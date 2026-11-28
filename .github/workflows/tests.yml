@@ -1,0 +1,59 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - 'lot/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    name: Full test suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Python packages
+        run: pip install pytest==9.1.1 pytest-xdist==3.8.0 playwright==1.63.0 PyYAML==6.0.3
+
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Rebuild every tool
+        run: |
+          for b in briefing_generator datacard_generator field_manual hq recon_station route_planner flight_configurator mission_plan; do
+            python build_$b.py
+          done
+
+      - name: Check dist/ is up to date
+        run: git diff --exit-code -- dist/
+
+      - name: Run the full suite
+        run: |
+          export MP_CHROMIUM="$(python -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()")"
+          echo "Chromium: $MP_CHROMIUM"
+          test -x "$MP_CHROMIUM"
+          export MP_SANS_SAUT=1
+          python -m pytest -n 4 --dist loadfile -p no:cacheprovider --durations=10 --junitxml=junit.xml tests/ 2>&1 | tee suite.log
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suite
+          path: |
+            junit.xml
+            suite.log
+          if-no-files-found: warn
