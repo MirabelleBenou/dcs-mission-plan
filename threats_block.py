@@ -1,7 +1,7 @@
 """La couche des menaces : les données de data/threats.json lues et embarquées (Route Planner, Field Manual), le script de la couche du Route Planner et sa feuille de style.
 
 load() refuse un fichier dont le format n'est pas « dcs-threats-v1 » ; ce qui est embarqué ne porte ni la source, ni l'écart, ni la fiche du guide de Goldwolf :
-seulement ce que la couche emploie (le capteur, et par système l'id, les deux noms, la nature, le capteur, les portées de tir et de détection, le plafond).
+seulement ce que la couche emploie (le capteur, et par système l'id, les deux noms, la nature, le capteur, les portées de tir et de détection, le plafond, le plancher).
 """
 import json
 import os
@@ -28,7 +28,8 @@ def load(path=PATH):
         if (not isinstance(s.get('id'), str) or s['id'] in seen or s.get('kind') not in KINDS or s.get('sensor') not in SENSORS
                 or not isinstance(s.get('name_fr'), str) or not isinstance(s.get('name_en'), str)
                 or type(s.get('fire_m')) is not int or type(s.get('detect_m')) is not int
-                or not (s.get('ceiling_m') is None or type(s['ceiling_m']) is int)):
+                or not (s.get('ceiling_m') is None or type(s['ceiling_m']) is int)
+                or not (s.get('floor_m') is None or (type(s['floor_m']) is int and s['floor_m'] >= 0))):
             raise SystemExit(f"[ERREUR] data/threats.json : système illisible : {s.get('id')!r}")
         seen.add(s['id'])
     if not seen:
@@ -39,7 +40,7 @@ def load(path=PATH):
 def js_data(d):
     """La constante THREATS de la page."""
     out = {'sensor_height_m': d['sensor_height_m'],
-           'systems': [{k: s[k] for k in ('id', 'name_fr', 'name_en', 'kind', 'sensor', 'fire_m', 'detect_m', 'ceiling_m')} for s in d['systems']]}
+           'systems': [dict({k: s[k] for k in ('id', 'name_fr', 'name_en', 'kind', 'sensor', 'fire_m', 'detect_m', 'ceiling_m')}, floor_m=s.get('floor_m')) for s in d['systems']]}
     txt = json.dumps(out, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     return 'const THREATS = ' + txt + ';\n'
 

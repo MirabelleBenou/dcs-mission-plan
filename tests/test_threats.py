@@ -85,19 +85,27 @@ def base_table():
     ]}
 
 
-def run(tmp_path, table, name='out.json', vehicles=VEHICLES_PY):
+def game_table(systems=None, **over):
+    g = {'format': 'dcs-threats-game-v1', 'dcs': '0.0.0', 'source': 'The game table.', 'systems': systems or {}}
+    g.update(over)
+    return g
+
+
+def run(tmp_path, table, name='out.json', vehicles=VEHICLES_PY, game=None):
     root = tmp_path / 'pydcs'
     (root / 'dcs').mkdir(parents=True, exist_ok=True)
     (root / 'dcs' / 'vehicles.py').write_text(vehicles, encoding='utf-8')
     tpath = tmp_path / 'table.json'
     tpath.write_text(json.dumps(table), encoding='utf-8')
+    gpath = tmp_path / 'game.json'
+    gpath.write_text(json.dumps(game if game is not None else game_table()), encoding='utf-8')
     out = tmp_path / name
-    gen.main(str(root), str(tpath), str(out))
+    gen.main(str(root), str(tpath), str(out), str(gpath))
     return out
 
 
-def systems(tmp_path, table):
-    return {s['id']: s for s in json.loads(run(tmp_path, table).read_text(encoding='utf-8'))['systems']}
+def systems(tmp_path, table, game=None):
+    return {s['id']: s for s in json.loads(run(tmp_path, table, game=game).read_text(encoding='utf-8'))['systems']}
 
 
 def test_largest_of_the_pieces_and_the_goldwolf_values(tmp_path):
@@ -164,7 +172,7 @@ def test_output_layout_and_two_runs_are_byte_identical(tmp_path):
     assert list(d) == ['format', 'source', 'sensor_height_m', 'gap_threshold', 'systems']
     assert d['format'] == 'dcs-threats-v1' and d['gap_threshold'] == 0.1
     assert d['sensor_height_m'] == {'search': 10, 'fire-control': 5, 'shooter': 2}
-    assert list(d['systems'][0]) == ['id', 'name_en', 'name_fr', 'kind', 'sensor', 'pieces', 'fire_m', 'detect_m', 'ceiling_m', 'goldwolf', 'whiskey', 'gap']
+    assert list(d['systems'][0]) == ['id', 'name_en', 'name_fr', 'kind', 'sensor', 'pieces', 'fire_m', 'detect_m', 'ceiling_m', 'floor_m', 'goldwolf', 'whiskey', 'gap']
     assert [s['id'] for s in d['systems']] == ['big', 'small', 'gun', 'radar']
     assert b'\\u' not in a
 
@@ -231,6 +239,76 @@ def test_refuses_an_unknown_kind_or_sensor(tmp_path):
     t = base_table()
     t['systems'][0]['sensor'] = 'eyes'
     refuse(tmp_path, t, 'eyes')
+
+
+# ---------- la table du jeu (R1) ----------
+GAME_BIG = {'detect_m': 90000, 'fire_m': 30000, 'ceiling_m': 12000, 'floor_m': 25}
+
+
+def test_the_game_table_comes_first_and_the_absent_keep_the_computation_with_a_null_floor(tmp_path):
+    s = systems(tmp_path, base_table(), game=game_table({'big': GAME_BIG}))
+    assert (s['big']['fire_m'], s['big']['detect_m'], s['big']['ceiling_m'], s['big']['floor_m']) == (30000, 90000, 12000, 25)
+    # les blocs de recoupement et l'écart ne changent pas : l'écart se mesure sur la portée de pydcs (25 km contre 35 km), non sur celle du jeu
+    assert s['big']['goldwolf'] == {'range_m': 35000, 'ceiling_m': 8500, 'page': 8}
+    assert s['big']['whiskey'] == {'ceiling_m': 8000, 'page': 4} and s['big']['gap'] is True
+    # un système que la table ne porte pas : le calcul d'avant, et floor_m null
+    assert (s['small']['fire_m'], s['small']['detect_m'], s['small']['ceiling_m'], s['small']['floor_m']) == (5000, 10000, 3600, None)
+    assert all(v['floor_m'] is None for k, v in s.items() if k != 'big')
+
+
+def test_a_game_value_of_zero_or_a_null_floor_is_kept(tmp_path):
+    g = game_table({'gun': {'detect_m': 0, 'fire_m': 0, 'ceiling_m': 0, 'floor_m': 0}, 'big': dict(GAME_BIG, floor_m=None)})
+    s = systems(tmp_path, base_table(), game=g)
+    assert (s['gun']['fire_m'], s['gun']['detect_m'], s['gun']['ceiling_m'], s['gun']['floor_m']) == (0, 0, 0, 0)
+    assert s['big']['floor_m'] is None
+
+
+def test_the_source_begins_with_the_game_sentence(tmp_path):
+    d = json.loads(run(tmp_path, base_table(), game=game_table(source='  A sentence.  ')).read_text(encoding='utf-8'))
+    assert d['source'].startswith('A sentence. ') and 'pydcs 1.0.0' in d['source'] and 'Goldwolf' in d['source']
+
+
+def test_refuses_a_game_table_of_another_format(tmp_path):
+    for bad in (game_table(format='dcs-threats-game-v2'), game_table(format=None), [1]):
+        with pytest.raises(SystemExit) as e:
+            run(tmp_path, base_table(), game=bad)
+        assert 'dcs-threats-game-v1' in str(e.value)
+
+
+def test_refuses_a_game_system_unknown_to_the_input_table(tmp_path):
+    with pytest.raises(SystemExit) as e:
+        run(tmp_path, base_table(), game=game_table({'big': GAME_BIG, 'nowhere': GAME_BIG}))
+    assert 'nowhere' in str(e.value) and 'big' not in str(e.value).split(':', 1)[1]
+
+
+@pytest.mark.parametrize('system', [
+    {'detect_m': 1, 'fire_m': 1, 'ceiling_m': 1},
+    dict(GAME_BIG, extra=1),
+    dict(GAME_BIG, floor_m=-1),
+    dict(GAME_BIG, floor_m=2.5),
+    dict(GAME_BIG, floor_m='25'),
+    dict(GAME_BIG, floor_m=True),
+    dict(GAME_BIG, ceiling_m=-5),
+    dict(GAME_BIG, fire_m=None),
+    dict(GAME_BIG, detect_m=None),
+    dict(GAME_BIG, fire_m=1.5),
+    [],
+])
+def test_refuses_an_unreadable_game_value(tmp_path, system):
+    with pytest.raises(SystemExit) as e:
+        run(tmp_path, base_table(), game=game_table({'big': system}))
+    assert 'big' in str(e.value)
+
+
+def test_refuses_a_game_table_without_source_or_systems(tmp_path):
+    with pytest.raises(SystemExit):
+        run(tmp_path, base_table(), game=game_table(source=''))
+    with pytest.raises(SystemExit):
+        run(tmp_path, base_table(), game=game_table([1]))
+
+
+def test_the_default_game_table_is_the_delivered_one():
+    assert Path(gen.DEFAULT_GAME) == ROOT / 'tools' / 'threats_jeu.json'
 
 
 # ---------- la lecture de vehicles.py par ast.parse : ce qu'elle refuse, et un cas commenté ----------
@@ -321,43 +399,54 @@ def test_refuses_a_system_with_no_pieces(tmp_path):
 # ---------- la table livrée ----------
 DATA = json.loads((ROOT / 'data' / 'threats.json').read_text(encoding='utf-8'))
 INPUT = json.loads((ROOT / 'tools' / 'threat_systems.json').read_text(encoding='utf-8'))
+GAME = json.loads((ROOT / 'tools' / 'threats_jeu.json').read_text(encoding='utf-8'))
+KEYS = ['id', 'name_en', 'name_fr', 'kind', 'sensor', 'pieces', 'fire_m', 'detect_m', 'ceiling_m', 'floor_m', 'goldwolf', 'whiskey', 'gap']
 
 
 def test_delivered_table_format():
     assert DATA['format'] == 'dcs-threats-v1' and DATA['gap_threshold'] == 0.1
     assert DATA['sensor_height_m'] == {'search': 10, 'fire-control': 5, 'shooter': 2}
-    assert 'Goldwolf' in DATA['source'] and 'Whiskey 188' in DATA['source'] and 'pydcs 1.0.0' in DATA['source']
-    assert len(DATA['systems']) == 57
+    assert DATA['source'].startswith(GAME['source'] + ' ') and 'pydcs 1.0.0' in DATA['source'] and 'Goldwolf' in DATA['source']
     ids = [s['id'] for s in DATA['systems']]
-    assert len(set(ids)) == 57
+    assert len(ids) == len(INPUT['systems']) and len(set(ids)) == len(ids)
     for s in DATA['systems']:
         assert s['kind'] in ('sam', 'aaa', 'radar') and s['sensor'] in DATA['sensor_height_m']
         assert isinstance(s['fire_m'], int) and isinstance(s['detect_m'], int) and s['pieces']
-        assert (s['goldwolf'] is None and s['whiskey'] is None) == (s['ceiling_m'] is None)
-        if s['whiskey']:
-            assert s['ceiling_m'] == s['whiskey']['ceiling_m']
-        elif s['goldwolf']:
-            assert s['ceiling_m'] == s['goldwolf']['ceiling_m']
+        assert s['floor_m'] is None or (type(s['floor_m']) is int and s['floor_m'] >= 0)
+        if s['id'] not in GAME['systems']:
+            assert s['floor_m'] is None
+            if s['whiskey']:
+                assert s['ceiling_m'] == s['whiskey']['ceiling_m']
+            elif s['goldwolf']:
+                assert s['ceiling_m'] == s['goldwolf']['ceiling_m']
+            else:
+                assert s['ceiling_m'] is None
         if not s['goldwolf']:
             assert s['gap'] is False
-    assert sum(1 for s in DATA['systems'] if s['gap']) == 28
 
 
-def test_delivered_table_known_values():
+def test_game_table_and_delivered_table_agree():
+    """La table du jeu fait foi pour ses systèmes (les quatre valeurs) ; les autres gardent le calcul et un plancher null. Aucune valeur écrite ici."""
+    assert GAME['format'] == 'dcs-threats-game-v1'
     by = {s['id']: s for s in DATA['systems']}
-    sa6 = by['sa-6']
-    assert (sa6['fire_m'], sa6['detect_m'], sa6['ceiling_m'], sa6['gap']) == (25000, 70000, 8000, True)
-    assert sa6['goldwolf'] == {'range_m': 35000, 'ceiling_m': 8500, 'page': 8}
-    assert sa6['whiskey'] == {'ceiling_m': 8000, 'page': 4}
-    assert by['sa-22']['gap'] is False
-    assert by['1l13']['detect_m'] == 300000 and by['1l13']['gap'] is True
+    assert set(GAME['systems']) <= set(by)
+    for sid, v in GAME['systems'].items():
+        for k in ('detect_m', 'fire_m', 'ceiling_m', 'floor_m'):
+            assert by[sid][k] == v[k], (sid, k)
+    for sid, s in by.items():
+        if sid not in GAME['systems']:
+            assert s['floor_m'] is None, sid
 
 
 def test_delivered_gap_is_recomputed_from_the_goldwolf_range_and_the_reference_range():
+    """L'écart se mesure sur la portée de pydcs : relue ici pour les seuls systèmes que la table du jeu ne porte pas (leur portée est celle de pydcs)."""
     for s in DATA['systems']:
         g = s['goldwolf']
         if g is None:
             assert s['gap'] is False, s['id']
+            continue
+        if s['id'] in GAME['systems']:
+            assert isinstance(s['gap'], bool), s['id']
             continue
         ref = s['detect_m'] if s['kind'] == 'radar' else s['fire_m']
         assert ref > 0, s['id']
@@ -379,18 +468,19 @@ def test_input_and_delivered_tables_agree():
             assert d['whiskey'] is None
         else:
             assert d['whiskey'] == {'ceiling_m': round(w['ceiling_ft'] * 0.3048), 'page': w['page']}
-            assert d['ceiling_m'] == d['whiskey']['ceiling_m']
-        if w is None and g is not None:
-            assert d['ceiling_m'] == d['goldwolf']['ceiling_m']
-        if w is None and g is None:
-            assert d['ceiling_m'] is None
-        assert list(d) == ['id', 'name_en', 'name_fr', 'kind', 'sensor', 'pieces', 'fire_m', 'detect_m', 'ceiling_m', 'goldwolf', 'whiskey', 'gap']
+        if i['id'] not in GAME['systems']:
+            if w is not None:
+                assert d['ceiling_m'] == d['whiskey']['ceiling_m']
+            elif g is not None:
+                assert d['ceiling_m'] == d['goldwolf']['ceiling_m']
+            else:
+                assert d['ceiling_m'] is None
+        assert list(d) == KEYS
 
 
-def test_the_18_whiskey_systems():
-    got = {s['id']: (s['whiskey']['ceiling_m'], s['whiskey']['page']) for s in DATA['systems'] if s['whiskey']}
-    assert len(got) == 18 and len(DATA['systems']) == 57
-    assert got['sa-15'] == (6000, 13) and got['sa-15-m2'] == (6000, 13) and got['sa-6'] == (8000, 4) and got['sa-10'] == (25000, 7) and got['sa-5'] == (40000, 3)
+def test_the_whiskey_blocks_are_kept_for_the_cross_check():
+    got = {s['id']: s['whiskey'] for s in DATA['systems'] if s['whiskey']}
+    assert got == {i['id']: {'ceiling_m': round(i['whiskey']['ceiling_ft'] * 0.3048), 'page': i['whiskey']['page']} for i in INPUT['systems'] if i.get('whiskey')}
 
 
 def test_no_page_embeds_the_threats_yet():

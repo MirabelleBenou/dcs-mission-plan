@@ -4,16 +4,23 @@ avec pour chacun la portée de tir et de détection la plus grande de ses pièce
 detection_range et threat_range de chaque type, en mètres), et la portée et le plafond de la fiche du DCS Threats Guide de Goldwolf.
 pydcs se lit en texte, jamais importé ni exécuté.
 
-Usage : python3 tools/gen_threats.py <dossier racine de pydcs 1.0.0> tools/threat_systems.json data/threats.json
+Puis tools/threats_jeu.json (format dcs-threats-game-v1, les valeurs que déclare le jeu) : pour chaque système qu'il porte, detect_m, fire_m,
+ceiling_m et floor_m sont les siens ; un système qu'il ne porte pas garde le calcul ci-dessus et floor_m null. Les blocs goldwolf, whiskey et gap
+restent ceux du calcul ci-dessus (le recoupement ; gap se mesure sur la portée de pydcs).
+
+Usage : python3 tools/gen_threats.py <dossier racine de pydcs 1.0.0> tools/threat_systems.json data/threats.json [tools/threats_jeu.json]
 """
 import ast
 import json
+import os
 import sys
 
-SOURCE = ("pydcs 1.0.0 (LGPL-3.0-or-later) — dcs/vehicles.py, AirDefence: detection_range and threat_range of each unit type, "
-          "grouped into systems; Goldwolf, DCS Threats Guide (beta v1, 17 August 2026), range and ceiling of each system's fiche, "
-          "credited to its author; [107th] Whiskey 188, DCS SAM Threat Guide (V2.1, freeware, values taken from the game's files), "
-          "max altitude of each fiche, preferred to Goldwolf's ceiling, credited to its author.")
+GAME_FORMAT = 'dcs-threats-game-v1'
+GAME_KEYS = ('detect_m', 'fire_m', 'ceiling_m', 'floor_m')
+DEFAULT_GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'threats_jeu.json')
+SOURCE_REST = ("pydcs 1.0.0 (LGPL-3.0-or-later) — dcs/vehicles.py, AirDefence: the grouping of the unit types into systems, and the "
+               "detection_range and threat_range of the systems the game table does not hold; Goldwolf, DCS Threats Guide (beta v1, 17 August 2026), "
+               "the ceiling of the Flak 38, credited to its author.")
 SENSOR_HEIGHT_M = {"search": 10, "fire-control": 5, "shooter": 2}
 GAP_THRESHOLD = 0.1
 KINDS = ('sam', 'aaa', 'radar')
@@ -116,8 +123,40 @@ def read_air_defence(root):
     return types
 
 
-def main(root, table_path, out_path):
+def _int_or_none(v, minimum=0):
+    return v is None or (type(v) is int and v >= minimum)
+
+
+def read_game(path):
+    """Lit la table du jeu (dcs-threats-game-v1) ; refuse un autre format ou une valeur illisible. Rend (phrase source, {id: {les quatre valeurs}})."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            g = json.load(f)
+    except (OSError, ValueError) as e:
+        raise SystemExit('[ERREUR] table du jeu illisible (%s) : %s' % (path, e))
+    if not isinstance(g, dict) or g.get('format') != GAME_FORMAT:
+        raise SystemExit('[ERREUR] %s : le format doit être « %s »' % (path, GAME_FORMAT))
+    src = g.get('source')
+    if not isinstance(src, str) or not src.strip():
+        raise SystemExit('[ERREUR] %s : la phrase source est absente' % path)
+    systems = g.get('systems')
+    if not isinstance(systems, dict):
+        raise SystemExit('[ERREUR] %s : systems doit être un objet' % path)
+    for sid, v in systems.items():
+        if not isinstance(v, dict) or sorted(v) != sorted(GAME_KEYS):
+            raise SystemExit('[ERREUR] %s : système %s : les clés doivent être exactement %s' % (path, sid, ', '.join(GAME_KEYS)))
+        for k in GAME_KEYS:
+            if not _int_or_none(v[k]):
+                raise SystemExit('[ERREUR] %s : système %s : %s doit être un entier >= 0 ou null (%r)' % (path, sid, k, v[k]))
+        for k in ('detect_m', 'fire_m'):
+            if v[k] is None:
+                raise SystemExit('[ERREUR] %s : système %s : %s ne peut pas être null' % (path, sid, k))
+    return src.strip(), systems
+
+
+def main(root, table_path, out_path, game_path=DEFAULT_GAME):
     types = read_air_defence(root)
+    game_source, game = read_game(game_path)
     with open(table_path, encoding='utf-8') as f:
         table = json.load(f)
     excluded = table.get('excluded', [])
@@ -168,15 +207,22 @@ def main(root, table_path, out_path):
             gap = abs(goldwolf['range_m'] - ref) / ref > GAP_THRESHOLD
         if whiskey:
             ceiling_m = whiskey['ceiling_m']
+        floor_m = None
+        if sid in game:
+            gv = game[sid]
+            fire_m, detect_m, ceiling_m, floor_m = gv['fire_m'], gv['detect_m'], gv['ceiling_m'], gv['floor_m']
         out_systems.append({
             'id': sid, 'name_en': s['name_en'], 'name_fr': s['name_fr'], 'kind': s['kind'], 'sensor': s['sensor'],
-            'pieces': list(s['pieces']), 'fire_m': fire_m, 'detect_m': detect_m, 'ceiling_m': ceiling_m,
+            'pieces': list(s['pieces']), 'fire_m': fire_m, 'detect_m': detect_m, 'ceiling_m': ceiling_m, 'floor_m': floor_m,
             'goldwolf': goldwolf, 'whiskey': whiskey, 'gap': gap,
         })
+    unknown = sorted(g for g in game if g not in seen)
+    if unknown:
+        raise SystemExit('[ERREUR] table du jeu : systèmes inconnus de la table d\'entrée : %s' % ', '.join(unknown))
     orphans = sorted(t for t, v in types.items() if (v['detection_range'] or v['threat_range']) and t not in used)
     if orphans:
         raise SystemExit('[ERREUR] types AirDefence à portée non nulle rangés dans aucun système ni dans excluded : %s' % orphans)
-    out = {'format': 'dcs-threats-v1', 'source': SOURCE, 'sensor_height_m': SENSOR_HEIGHT_M,
+    out = {'format': 'dcs-threats-v1', 'source': game_source + ' Then ' + SOURCE_REST, 'sensor_height_m': SENSOR_HEIGHT_M,
            'gap_threshold': GAP_THRESHOLD, 'systems': out_systems}
     with open(out_path, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
@@ -185,4 +231,4 @@ def main(root, table_path, out_path):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])
