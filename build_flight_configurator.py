@@ -856,7 +856,7 @@ I18N_FR = {
     'kb.why.nothing': 'l’outil ne rend rien',
     'kb.why.page': 'la page n’existe plus',
     'kb.why.card': 'la carte n’existe plus',
-    'kb.red.q': 'Kneeboard de {0}, page {1} : une heure verrouillée n’est pas tenue ({2}). Exporter quand même ?',
+    'kb.red.q': 'Kneeboard de {0}, page {1} : une heure verrouillée n’est pas tenue ({2}). Exporter quand même ?',
     'kb.red.go': 'Exporter',
     'bar.ok.kb.many': 'Prêt à exporter : {0} — {1} pages de kneeboard',
     'bar.ok.kb.one': 'Prêt à exporter : {0} — 1 page de kneeboard',
@@ -2743,7 +2743,7 @@ function restoreFlight(f) {       // un groupe sans fcId en reçoit un par resto
   if (types.some(x => x !== '' && PAYLOAD_TYPES.indexOf(x) < 0)) return null;
   const nf = newFlight();
   Object.keys(f).forEach(k => { if (uiKeyOk(k) && ['name', 'type', 'coalition', 'route', 'routeLink', 'units'].indexOf(k) < 0) nf[k] = f[k]; });
-  if (has(f, 'kneeboard')) { const kl = kbCleanLines(f.kneeboard); if (kl.length) nf.kneeboard = kl; else delete nf.kneeboard; }       // les pages du kneeboard : des lignes lisibles seulement (un groupe sans page n'a pas la clé)
+  if (Object.prototype.hasOwnProperty.call(f, 'kneeboard')) { const kl = kbCleanLines(f.kneeboard); if (kl.length) nf.kneeboard = kl; else delete nf.kneeboard; }       // les pages du kneeboard : des lignes lisibles seulement (un groupe sans page n'a pas la clé)
   if (typeof nf.fcId !== 'string' || nf.fcId === '') nf.fcId = newId();
   nf.name = str(f.name);
   nf.coalition = (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '';
@@ -5279,7 +5279,7 @@ async function kbExport(name) {
     kbBusy(tf('kb.busy', 0, total));
     // une Datacard à heure rouge : la question du DG, une fois par carte de chaque groupe ; « Annuler » n'écrit rien
     const dgs = all.filter(x => x.l.src === 'dg'), asked = new Set();
-    if (dgs.length) {
+    if (dgs.length && kbInShell()) {       // hors du shell, la page ne se rend pas : l'arrêt plus bas le dit
       const r = await window.parent.MP_KB_TOOL('dg', { op: 'red', items: dgs.map(x => ({ card: x.l.card, cs: x.l.cs })) });
       const red = r && Array.isArray(r.red) ? r.red : [];
       for (let i = 0; i < dgs.length; i++) {

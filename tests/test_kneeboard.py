@@ -558,7 +558,7 @@ def test_a_datacard_with_a_red_time_asks_before_the_export_and_cancel_writes_not
     fc.locator('#fn-go').click()
     attendre(fc, "!!document.getElementById('ui-confirm') && !document.getElementById('ui-confirm').hidden", 'la question du DG', delai=30000)
     assert fc.evaluate("() => [document.getElementById('ui-confirm-title').textContent, document.getElementById('ui-confirm-ok').textContent]") == \
-        ['Kneeboard de CAESAR, page 01 : une heure verrouillée n’est pas tenue (KARAVOSTASI). Exporter quand même ?', 'Exporter']
+        ['Kneeboard de CAESAR, page 01 : une heure verrouillée n’est pas tenue (KARAVOSTASI). Exporter quand même\u202f?', 'Exporter']
     fc.locator('#ui-confirm-cancel').click()
     attendre(fc, "document.getElementById('ui-confirm').hidden && !KB.busy && !document.getElementById('btn-export').disabled", "l'export abandonné")
     assert fc.evaluate('() => window.__dl') == []
