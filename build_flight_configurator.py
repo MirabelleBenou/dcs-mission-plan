@@ -825,7 +825,7 @@ I18N_FR = {
     'kb.pages.one': '1 page',
     'kb.pages.many': '{0} pages',
     'kb.dest.none': 'Aucune page.',
-    'kb.dest.one': 'Dans le kneeboard des {0} de la mission, rangée sous « {1}_01 » : chaque pilote de {0} les voit.',
+    'kb.dest.one': 'Dans le kneeboard des {0} de la mission, rangée sous « {1}_01 » : chaque pilote de {0} la voit.',
     'kb.dest.many': 'Dans le kneeboard des {0} de la mission, rangées sous « {1}_01 » à « {1}_{2} » : chaque pilote de {0} les voit.',
     'kb.s.export': '{0} · fait à l’export',
     'kb.s.kept': '{0} · gardé dans ce navigateur',
@@ -846,7 +846,7 @@ I18N_FR = {
     'kb.note': 'Les pages du Briefing et du Datacard Generator sont faites à l’export, telles qu’ils sont à ce moment ; celles de Charts et des fichiers (image ou PDF) sont gardées dans ce navigateur. DCS ne lit que des images : chaque page d’un PDF devient une image, et tout part en JPEG.',
     'kb.line.many': 'Kneeboard : {0} pages',
     'kb.line.one': 'Kneeboard : 1 page',
-    'kb.line.none': 'Kneeboard : Aucune page',
+    'kb.line.none': 'Kneeboard : aucune page',
     'kb.see': 'Voir le kneeboard ↓',
     'kb.t.bg': 'Briefing {0} — page {1}',
     'kb.untitled': 'sans nom',
@@ -861,6 +861,7 @@ I18N_FR = {
     'bar.ok.kb.many': 'Prêt à exporter : {0} — {1} pages de kneeboard',
     'bar.ok.kb.one': 'Prêt à exporter : {0} — 1 page de kneeboard',
     'kb.missing': ' ({0} absentes, exportées sans elles)',
+    'kb.missing.one': ' (1 absente, exportée sans elle)',
     'kb.busy': 'Pages du kneeboard {0}/{1}…',
     'kb.file.bad': '{0} ne se lit pas : ni une image ni un PDF lisible.',
     'kb.pdf.max': '{0} : 40 premières pages ajoutées sur {1}.',
@@ -878,11 +879,14 @@ I18N_FR = {
     'kb.dg.title': 'Une datacard du Datacard Generator',
     'kb.dg.card': 'Datacard',
     'kb.dg.opt': '{0} — {1} pages',
+    'kb.dg.opt.one': '{0} — 1 page',
     'kb.pages': 'Pages',
     'kb.all': 'Toutes',
     'kb.pick': 'Choisir…',
     'kb.list.none': '{0} : aucune page.',
     'kb.fail': '⚠ L’ajout ou l’export du kneeboard a échoué.',
+    'bar.kb.dup': 'Deux groupes donnent le même nom aux pages du kneeboard : « {0} » et « {1} » ({2}). Renommez l’un des deux.',
+    'kb.put.fail': '{0} : la page n’a pas pu être gardée dans ce navigateur (stockage plein ou refusé).',
 }
 
 I18N_EN = {
@@ -1290,7 +1294,7 @@ I18N_EN = {
     'kb.pages.one': '1 page',
     'kb.pages.many': '{0} pages',
     'kb.dest.none': 'No page.',
-    'kb.dest.one': 'In the kneeboard of the mission’s {0}, filed as “{1}_01”: every {0} pilot sees them.',
+    'kb.dest.one': 'In the kneeboard of the mission’s {0}, filed as “{1}_01”: every {0} pilot sees it.',
     'kb.dest.many': 'In the kneeboard of the mission’s {0}, filed as “{1}_01” to “{1}_{2}”: every {0} pilot sees them.',
     'kb.s.export': '{0} · made at export',
     'kb.s.kept': '{0} · kept in this browser',
@@ -1311,7 +1315,7 @@ I18N_EN = {
     'kb.note': 'Briefing and Datacard Generator pages are made at export, as they are at that moment; Charts and file pages (image or PDF) are kept in this browser. DCS reads images only: each PDF page becomes an image, and everything goes as JPEG.',
     'kb.line.many': 'Kneeboard: {0} pages',
     'kb.line.one': 'Kneeboard: 1 page',
-    'kb.line.none': 'Kneeboard: No page',
+    'kb.line.none': 'Kneeboard: no page',
     'kb.see': 'See the kneeboard ↓',
     'kb.t.bg': 'Briefing {0} — page {1}',
     'kb.untitled': 'untitled',
@@ -1326,6 +1330,7 @@ I18N_EN = {
     'bar.ok.kb.many': 'Ready to export: {0} — {1} kneeboard pages',
     'bar.ok.kb.one': 'Ready to export: {0} — 1 kneeboard page',
     'kb.missing': ' ({0} missing, exported without them)',
+    'kb.missing.one': ' (1 missing, exported without it)',
     'kb.busy': 'Kneeboard pages {0}/{1}…',
     'kb.file.bad': '{0} cannot be read: neither an image nor a readable PDF.',
     'kb.pdf.max': '{0}: first 40 pages added out of {1}.',
@@ -1343,11 +1348,14 @@ I18N_EN = {
     'kb.dg.title': 'A datacard from the Datacard Generator',
     'kb.dg.card': 'Datacard',
     'kb.dg.opt': '{0} — {1} pages',
+    'kb.dg.opt.one': '{0} — 1 page',
     'kb.pages': 'Pages',
     'kb.all': 'All',
     'kb.pick': 'Choose…',
     'kb.list.none': '{0}: no page.',
     'kb.fail': '⚠ Adding or exporting the kneeboard failed.',
+    'bar.kb.dup': 'Two groups give the same name to their kneeboard pages: “{0}” and “{1}” ({2}). Rename one of them.',
+    'kb.put.fail': '{0}: the page could not be kept in this browser (storage full or refused).',
 }
 
 CSS_COMMON = """
@@ -3803,6 +3811,8 @@ function exportIssues() {
   const dups = duplicateNames();
   if (dups.length) out.push({ key: 'bar.dup', args: [dups.join(', ')] });
   if (badFreq) out.push({ key: 'bar.bad.freq', args: [badFreq] });
+  const kd = kbDupNames();
+  if (kd) out.push({ key: 'bar.kb.dup', args: kd });       // les pages de deux groupes porteraient le même nom
   return out;
 }
 function unitRadiosOut(f, u) {
@@ -4587,7 +4597,7 @@ function refreshBar() {
   const empty = !S.flights.length;
   const kc = kbCount(), kz = kc.n - kc.k > 0;       // des pages de kneeboard : le paquet est un .zip (sauf si toutes manquent)
   let msg = issues.length ? (empty && !UI.exportTried ? t('bar.start') : issues.map(i => tf(i.key, ...i.args)).join(' '))
-    : (kc.n ? tf(kc.n === 1 ? 'bar.ok.kb.one' : 'bar.ok.kb.many', packageFileName() + (kz ? '.zip' : '.json'), kc.n) + (kc.k ? tf('kb.missing', kc.k) : '') : tf('bar.ok', packageFileName() + '.json'));
+    : (kc.n ? tf(kc.n === 1 ? 'bar.ok.kb.one' : 'bar.ok.kb.many', packageFileName() + (kz ? '.zip' : '.json'), kc.n) + kbMissingText(kc.k) : tf('bar.ok', packageFileName() + '.json'));
   if (UI.clamped > 0) msg += ' · ' + tf('bar.clamped', UI.clamped);
   // Un vol sans route (le paquet porterait route: null) : HQ ne pourra pas le créer s'il manque à la mission ; l'export n'est pas bloqué. Le message n'est dit que quand l'export est possible, à la suite du message « Prêt à exporter » : jamais à côté d'un message qui le bloque
   if (issues.length === 0) S.flights.forEach((f, fi) => { if (!f.route || !f.route.points || !f.route.points['1']) msg += ' · ' + tf('bar.noroute', flightLabel(f, fi)); });
@@ -4840,6 +4850,17 @@ function kbPaintSoon() {
 }
 // Une ligne sans son image : gardée mais absente de ce navigateur, ou envoyée et perdue (rechargement)
 function kbMissing(l) { return KB_KEPT.indexOf(l.src) >= 0 ? KB.have.get(l.id) === false : (l.src === 'sent' && !KB.mem.has(l.id)); }
+function kbMissingText(k) { return k ? (k === 1 ? t('kb.missing.one') : tf('kb.missing', k)) : ''; }
+// Deux groupes dont les pages porteraient le même nom (« Élan » et « Elan ») : [a, b, g] pour le premier couple dont l'un au moins a des pages, sinon null
+function kbDupNames() {
+  const seen = {};
+  for (let fi = 0; fi < S.flights.length; fi++) {
+    const f = S.flights[fi], lab = flightLabel(f, fi), g = kbAscii(lab);
+    if (has(seen, g) && (kbLines(f).length || kbLines(seen[g].f).length)) return [seen[g].lab, lab, g];
+    if (!has(seen, g) || !kbLines(seen[g].f).length) seen[g] = { f: f, lab: lab };
+  }
+  return null;
+}
 // Les pages du paquet : n lignes en tout, k sans leur image (exportées sans elles)
 function kbCount() {
   let n = 0, k = 0;
@@ -5001,8 +5022,9 @@ async function kbPdfPages(buf) {
 async function kbFiles(files) {
   const s = kbSel();
   if (!s || !files.length) return;
-  const f = s.f, lines = [];
+  const f = s.f;
   for (const file of files) {
+    const lines = [];       // les lignes d'un fichier s'écrivent dès qu'il est lu
     let buf = null;
     try { buf = await file.arrayBuffer(); } catch (e) { buf = null; }
     const head = buf ? new Uint8Array(buf, 0, Math.min(5, buf.byteLength)) : null;
@@ -5013,23 +5035,24 @@ async function kbFiles(files) {
         const r = await kbPdfPages(buf);
         for (let i = 0; i < r.pages.length; i++) {
           const id = kbNewId(), title = tf('kb.t.pdf', file.name, i + 1, r.n);
-          await kbPut(id, r.pages[i], title);
+          if (!await kbPut(id, r.pages[i], title)) { showToast(tf('kb.put.fail', title), { type: 'err', ms: 6000 }); continue; }
           KB.have.set(id, true); kbSetImage(id, r.pages[i]);
           lines.push({ id: id, src: 'pdf', title: title });
         }
         if (r.n > KB_PDF_MAX) showToast(tf('kb.pdf.max', file.name, r.n), { type: 'err', ms: 6000 });
       } else {
         const jpeg = await kbJpegOf(new Blob([buf], { type: file.type || 'application/octet-stream' })), id = kbNewId();
-        await kbPut(id, jpeg, file.name);
-        KB.have.set(id, true); kbSetImage(id, jpeg);
-        lines.push({ id: id, src: 'img', title: file.name });
+        if (await kbPut(id, jpeg, file.name)) {
+          KB.have.set(id, true); kbSetImage(id, jpeg);
+          lines.push({ id: id, src: 'img', title: file.name });
+        } else showToast(tf('kb.put.fail', file.name), { type: 'err', ms: 6000 });
       }
     } catch (e) {
       console.warn('[FC] kneeboard : fichier illisible', file.name, e);
       showToast(tf('kb.file.bad', file.name), { type: 'err', ms: 6000 });
     }
+    if (S.flights.indexOf(f) >= 0) kbAppend(f, lines);
   }
-  if (S.flights.indexOf(f) >= 0) kbAppend(f, lines);
 }
 
 // ----- La fenêtre du kneeboard (une .ui-modal) : + Briefing, + Datacard, + Charts… -----
@@ -5100,7 +5123,7 @@ async function kbAddDg(btn) {
   const md = { kind: 'dg', title: t('kb.dg.title'), k: k0 >= 0 ? k0 : 0, f: s.f };
   md.count = () => cards[md.k].n;
   md.body = () => `<div class="ui-field"><span class="ui-lbl" id="kb-dg-lbl">${esc(t('kb.dg.card'))}</span><div class="kb-cards" role="radiogroup" aria-labelledby="kb-dg-lbl">${cards.map((c, i) =>
-      `<label class="kb-pk"><input type="radio" name="kb-dg" data-kbc="${i}"${i === md.k ? ' checked' : ''}><span>${esc(tf('kb.dg.opt', c.label, c.n))}</span></label>`).join('')}</div></div>`;
+      `<label class="kb-pk"><input type="radio" name="kb-dg" data-kbc="${i}"${i === md.k ? ' checked' : ''}><span>${esc(c.n === 1 ? tf('kb.dg.opt.one', c.label) : tf('kb.dg.opt', c.label, c.n))}</span></label>`).join('')}</div></div>`;
   md.go = () => {
     const c = cards[md.k], out = [];
     for (let i = 1; i <= c.n; i++) out.push({ id: kbNewId(), src: 'dg', card: c.ref, cs: c.cs, page: i, title: tf('kb.t.dg', c.label, i, c.n) });
@@ -5161,10 +5184,10 @@ function kbAddAc() {
     for (const i of Array.from(md.sel).sort((a, b) => a - b)) {
       const p = pages[i];
       if (!p) continue;
-      const r = await fetch(KB_FICHES + encodeURIComponent(md.th) + '/' + encodeURI(p.fichier));
+      const r = await fetch(KB_FICHES + encodeURIComponent(md.th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'));
       if (!r.ok) throw new Error('http');
       const jpeg = await kbJpegOf(await r.blob()), id = kbNewId(), title = md.fiche + ' — ' + (p.titre || String(i + 1));
-      await kbPut(id, jpeg, title);
+      if (!await kbPut(id, jpeg, title)) { showToast(tf('kb.put.fail', title), { type: 'err', ms: 6000 }); continue; }       // pas gardée : pas de ligne
       KB.have.set(id, true); kbSetImage(id, jpeg);
       out.push({ id: id, src: 'ac', theatre: md.th, edition: edition, fiche: md.fiche, fichier: p.fichier, title: title });
     }
@@ -5188,7 +5211,8 @@ async function kbGo() {
     showToast(t(md.kind === 'ac' ? 'kb.ac.fail' : 'kb.fail'), { type: 'err', ms: 6000 });
     return;
   }
-  if (KB.md === md) kbModalClose();
+  if (KB.md !== md) return;       // la fenêtre a été fermée pendant l'ajout : rien n'est ajouté (les images déjà gardées partiront au prochain ménage)
+  kbModalClose();
   if (S.flights.indexOf(md.f) >= 0) kbAppend(md.f, lines);
 }
 function kbBind() {
@@ -5267,13 +5291,15 @@ function kbBusy(text) {
   }
 }
 // Le motif d'un arrêt, nommé par le groupe et la page
-function kbStop(f, fi, nn, l, why) { return tf('kb.stop', flightLabel(f, fi), pad2(nn), l.title, t('kb.why.' + why)); }
+function kbStop(x, why) { return tf('kb.stop', x.g.label, pad2(x.nn), x.l.title, t('kb.why.' + why)); }
 async function kbExport(name) {
   KB.busy = true;
   renderKb();
   try {
-    const all = [];       // { f, fi, l, nn } : chaque ligne, dans l'ordre du paquet
-    S.flights.forEach((f, fi) => kbLines(f).forEach((l, i) => all.push({ f: f, fi: fi, l: l, nn: i + 1 })));
+    // ce qui part est figé ici, avant la première attente : le paquet, les groupes et leurs lignes (un geste pendant le rendu ne change rien à ce paquet)
+    const pkg = buildPackage(), groups = S.flights.map((f, fi) => ({ fcId: f.fcId, label: flightLabel(f, fi), lines: kbLines(f).map(l => Object.assign({}, l)) }));
+    const all = [];       // { g, l, nn } : chaque ligne, dans l'ordre du paquet
+    groups.forEach(g => g.lines.forEach((l, i) => all.push({ g: g, l: l, nn: i + 1 })));
     const total = all.length;
     let done = 0;
     kbBusy(tf('kb.busy', 0, total));
@@ -5283,10 +5309,10 @@ async function kbExport(name) {
       const r = await window.parent.MP_KB_TOOL('dg', { op: 'red', items: dgs.map(x => ({ card: x.l.card, cs: x.l.cs })) });
       const red = r && Array.isArray(r.red) ? r.red : [];
       for (let i = 0; i < dgs.length; i++) {
-        const x = dgs[i], key = x.f.fcId + '|' + String(x.l.card);
+        const x = dgs[i], key = x.g.fcId + '|' + String(x.l.card);
         if (!Array.isArray(red[i]) || !red[i].length || asked.has(key)) continue;
         asked.add(key);
-        if (!await askConfirm({ title: tf('kb.red.q', flightLabel(x.f, x.fi), pad2(x.nn), red[i].join(', ')), verb: t('kb.red.go') })) return;
+        if (!await askConfirm({ title: tf('kb.red.q', x.g.label, pad2(x.nn), red[i].join(', ')), verb: t('kb.red.go') })) return;
       }
     }
     // les pages faites à l'export, rendues par leur outil (le shell les rend hors de l'écran) ; une page qui ne se rend plus arrête tout
@@ -5296,9 +5322,9 @@ async function kbExport(name) {
       const nums = Array.from(new Set(bgs.map(x => Number(x.l.page)))).sort((a, b) => a - b);
       const r = kbInShell() ? await window.parent.MP_KB_TOOL('bg', { op: 'render', pages: nums }) : null;
       for (const x of bgs) {
-        if (!r || r.err || !Array.isArray(r.pngs)) { showToast(kbStop(x.f, x.fi, x.nn, x.l, 'nothing'), { type: 'err', ms: 8000 }); return; }
+        if (!r || r.err || !Array.isArray(r.pngs)) { showToast(kbStop(x, 'nothing'), { type: 'err', ms: 8000 }); return; }
         const b = r.pngs[nums.indexOf(Number(x.l.page))];
-        if (!b) { showToast(kbStop(x.f, x.fi, x.nn, x.l, 'page'), { type: 'err', ms: 8000 }); return; }
+        if (!b) { showToast(kbStop(x, 'page'), { type: 'err', ms: 8000 }); return; }
         png.set(x.l, b);
       }
     }
@@ -5306,17 +5332,17 @@ async function kbExport(name) {
       const r = kbInShell() ? await window.parent.MP_KB_TOOL('dg', { op: 'render', items: dgs.map(x => ({ card: x.l.card, cs: x.l.cs, page: Number(x.l.page) })) }) : null;
       for (let i = 0; i < dgs.length; i++) {
         const x = dgs[i], e = r && Array.isArray(r.res) ? r.res[i] : null;
-        if (!r || r.err || !Array.isArray(r.pngs)) { showToast(kbStop(x.f, x.fi, x.nn, x.l, 'nothing'), { type: 'err', ms: 8000 }); return; }
-        if (!r.pngs[i]) { showToast(kbStop(x.f, x.fi, x.nn, x.l, e === 'card' ? 'card' : (e === 'page' ? 'page' : 'nothing')), { type: 'err', ms: 8000 }); return; }
+        if (!r || r.err || !Array.isArray(r.pngs)) { showToast(kbStop(x, 'nothing'), { type: 'err', ms: 8000 }); return; }
+        if (!r.pngs[i]) { showToast(kbStop(x, e === 'card' ? 'card' : (e === 'page' ? 'page' : 'nothing')), { type: 'err', ms: 8000 }); return; }
         png.set(x.l, r.pngs[i]);
       }
     }
     // chaque page en JPEG ; une page gardée absente ou envoyée perdue part sans elle
-    const pkg = buildPackage(), zip = new JSZip();
+    const zip = new JSZip();
     let missing = 0, written = 0;
-    for (let fi = 0; fi < S.flights.length; fi++) {
-      const f = S.flights[fi], out = [], g = flightLabel(f, fi);
-      for (const l of kbLines(f)) {
+    for (let fi = 0; fi < groups.length; fi++) {
+      const out = [], g = groups[fi].label;
+      for (const l of groups[fi].lines) {
         let jpeg = null;
         if (png.has(l)) jpeg = await kbJpegOf(png.get(l));
         else if (l.src === 'sent') jpeg = KB.mem.get(l.id) || null;
@@ -5330,7 +5356,7 @@ async function kbExport(name) {
       }
       if (out.length) pkg.flights[fi].kneeboard = out;
     }
-    const text = JSON.stringify(pkg, null, 1), tail = missing ? tf('kb.missing', missing) : '';
+    const text = JSON.stringify(pkg, null, 1), tail = kbMissingText(missing);
     if (!written) {       // toutes les pages manquent : le .json d'aujourd'hui
       shareOrDownload(new Blob([text], { type: 'application/json' }), name + '.json', 'application/json', 'Flight Configurator', fcDownload);
       showToast(tf('export.done', name + '.json') + tail, { type: 'ok' });
@@ -6609,7 +6635,7 @@ def check(html):
     nf = re.findall(r'\bfetch\(', own)
     ok(len(nf) == 4 and 'fetch(FP_PLANS + encodeURIComponent(th)' in fn_body('fpPlanIndex') and 'fetch(url)' in fn_body('fpPlanFor') and "const url = FP_PLANS + encodeURIComponent(th) + '/' + e.fichier;" in fn_body('fpPlanFor')
        and "const FP_PLANS = PUBLIC_TILES + 'plans/'" in own, 'accès au réseau : fetch des plans de DCS Airfield Charts (fpPlanIndex, fpPlanFor), sous PUBLIC_TILES + « plans/ »')
-    ok("fetch(KB_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })" in fn_body('kbAcIndex') and "fetch(KB_FICHES + encodeURIComponent(md.th) + '/' + encodeURI(p.fichier))" in fn_body('kbAddAc')
+    ok("fetch(KB_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })" in fn_body('kbAcIndex') and "fetch(KB_FICHES + encodeURIComponent(md.th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'))" in fn_body('kbAddAc')
        and "const KB_FICHES = PUBLIC_TILES + 'fiches/'" in own, 'second accès au réseau : les pages de DCS Airfield Charts du kneeboard (kbAcIndex, kbAddAc), sous PUBLIC_TILES + « fiches/ »')
     ok(JS_APP.count('fpPlanFor(') == 2 and 'fpPlanFor(rTh(), b.id)' in fn_body('fpPlanOpen') and JS_APP.count('fpPlanIndex(') == 2 and 'fpPlanIndex(th).then' in fn_body('fpPlanFor'), "les plans ne sont demandés que par l'ouverture d'un plan (fpPlanOpen → fpPlanFor → fpPlanIndex)")
     ok(not re.search(r'font-weight:\s*(600|800|900|bold)|font:\s*(600|800|900|bold)\b', own), 'aucune graisse sans sa face (R295)')

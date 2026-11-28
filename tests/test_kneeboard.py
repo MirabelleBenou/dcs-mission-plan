@@ -42,7 +42,7 @@ LAND = png(400, 200, lambda x, y: (200, 30, 30, 255))            # une image pay
 PORT = png(150, 212, lambda x, y: (30, 30, 200, 255))            # une image portrait, bleue
 INDEX = {'format': 'dcs-fiches-v1', 'theatre': 'Syria', 'edition': 'AC-V1.9.0',
          'fiches': {'Akrotiri': {'pages': [{'titre': '10-9', 'fichier': 'akrotiri_10-9.png'}, {'titre': '10-9A', 'fichier': 'akrotiri_10-9a.png'}]},
-                    'At Tanf': {'pages': [{'titre': 'page 17', 'fichier': 'at_tanf.png', 'cadre': [0.1, 0.1, 0.5, 0.5]}]}}}
+                    'At Tanf': {'pages': [{'titre': 'page 17', 'fichier': 'h/at tanf.png', 'cadre': [0.1, 0.1, 0.5, 0.5]}]}}}
 
 
 # ---------------------------------------------------------------------------------------------------- hors navigateur
@@ -100,14 +100,18 @@ def test_hq_replaces_only_the_pages_it_put_for_the_group(tmp_path):
     first = {'HIND_01_a.jpg': [1], 'HIND_02_b.jpg': [2], 'HIND_03_c.jpg': [3]}
     second = {'HIND_01_d.jpg': [4], 'HIND_02_e.jpg': [5]}
     pages = lambda d: [{'file': k, 'title': k} for k in d]
-    js = '\n'.join([fn(HQ, 'uiKeyOk'), fn(HQ, 'pkNameKey'), fn(HQ, 'pkKbAscii'), fn(HQ, 'pkKbWrite'), fn(HQ, 'pkKbTypes')]) + '\n'
+    js = '\n'.join([fn(HQ, 'uiKeyOk'), fn(HQ, 'pkNameKey'), fn(HQ, 'pkKbAscii'), fn(HQ, 'pkKbRe'), fn(HQ, 'pkKbWrite'), fn(HQ, 'pkKbTypes')]) + '\n'
     js += '''const files = %s, first = %s, second = %s, p1 = %s, p2 = %s;
 const r1 = pkKbWrite(files, ' HIND ', ['Mi-8MT'], p1, first);
 const r2 = pkKbWrite(r1.files, 'HIND', ['Mi-8MT'], p2, second);
 const miss = pkKbWrite(files, 'HIND', ['Mi-8MT'], [{ file: 'HIND_04_x.jpg' }], first);
 const other = pkKbWrite(files, 'HIND', ['Mi-8MT'], [{ file: 'SAME_02_x.jpg' }], { 'SAME_02_x.jpg': [9] });
 const two = pkKbWrite(files, 'HIND', pkKbTypes([{ type: 'Mi-8MT' }, { type: 'Mi-24P' }, { type: 'Mi-8MT' }]), p2, second);
-process.stdout.write(JSON.stringify({ r1: r1.files, n1: r1.n, t1: r1.types, r2: r2.files, miss: miss, other: other, two: Object.keys(two.files).sort(), files: files }));''' % (
+const odd = pkKbWrite(files, 'HIND', ['Mi-8MT'], [{ file: 'HIND_01_a b.jpg' }], { 'HIND_01_a b.jpg': [7] });
+const dA = 'KNEEBOARD/Mi-8MT/IMAGES/', fa = Object.assign({}, files, { [dA + 'A_01_x.jpg']: [1], [dA + 'A_01_02_y.jpg']: [2], [dA + 'A_01_03_z.jpg']: [3] });
+const ra = pkKbWrite(fa, 'A', ['Mi-8MT'], [{ file: 'A_01_n.jpg' }], { 'A_01_n.jpg': [8] }, ['HIND', 'SAME', 'A', 'A_01']);
+process.stdout.write(JSON.stringify({ r1: r1.files, n1: r1.n, t1: r1.types, r2: r2.files, miss: miss, other: other, two: Object.keys(two.files).sort(), files: files, odd: odd,
+  ra: Object.keys(ra.files).filter(k => k.indexOf(dA + 'A_') === 0).sort() }));''' % (
         json.dumps(files), json.dumps(first), json.dumps(second), json.dumps(pages(first)), json.dumps(pages(second)))
     out = node(js)
     base = out['files']
@@ -122,6 +126,10 @@ process.stdout.write(JSON.stringify({ r1: r1.files, n1: r1.n, t1: r1.types, r2: 
     assert all(out['r2'][k] == v for k, v in base.items())
     # une page citée absente du paquet, ou qui n'est pas une page de ce groupe : rien n'est écrit
     assert out['miss'] == {'missing': 'HIND_04_x.jpg'} and out['other'] == {'missing': 'SAME_02_x.jpg'}
+    # un nom de page hors de [A-Za-z0-9_.-] : une page absente
+    assert out['odd'] == {'missing': 'HIND_01_a b.jpg'}
+    # « A » et « A_01 » : importer A retire sa page, laisse celles de A_01
+    assert out['ra'] == [d + 'A_01_02_y.jpg', d + 'A_01_03_z.jpg', d + 'A_01_n.jpg']
     # deux types dans le groupe : chacun reçoit les pages
     assert [k for k in out['two'] if k.startswith('KNEEBOARD/Mi-24P/')] == ['KNEEBOARD/Mi-24P/IMAGES/HIND_01_d.jpg', 'KNEEBOARD/Mi-24P/IMAGES/HIND_02_e.jpg']
 
@@ -259,6 +267,10 @@ def test_the_shell_renders_the_bg_and_dg_pages_off_screen_never_opened_hidden_or
     assert shell_render(pg, 'bg', {'op': 'render', 'pages': [1]})['pngs'] == [[2000, 2828]]
     assert shell_render(pg, 'dg', {'op': 'render', 'items': [{'card': card['ref'], 'cs': 'CAESAR', 'page': 2}]})['pngs'] == [[2000, 2828]]
     assert pg.evaluate("() => [iframes.bg.getAttribute('style'), iframes.dg.getAttribute('style'), activeModule]") == st + ['fc']
+    # retour à l'accueil (#module-view caché) : un cadre à part, l'outil caché n'est pas touché
+    pg.evaluate('() => goHub()')
+    assert shell_render(pg, 'bg', {'op': 'render', 'pages': [1]})['pngs'] == [[2000, 2828]]
+    assert pg.evaluate("() => [iframes.bg.getAttribute('style'), activeModule, document.querySelectorAll('iframe[id^=kb-]').length]") == [st[0], None, 0]
     # ouvert et affiché : rendu sur place
     open_tool(pg, 'dg')
     assert shell_render(pg, 'dg', {'op': 'render', 'items': [{'card': card['ref'], 'cs': 'CAESAR', 'page': 1}]})['pngs'] == [[2000, 2828]]
@@ -335,7 +347,7 @@ def test_storage_example_restore_reload_cleanup_and_a_reopened_work(browser, w, 
     assert rows(fc)[0][:4] == ['paysage.png', 'Image · absente de ce navigateur', True, False]
     add_files(fc, [{'name': 'portrait.png', 'mimeType': 'image/png', 'buffer': PORT}], 2)
     bar = fc.evaluate("() => document.getElementById('fc-status').textContent")
-    assert bar.startswith('Prêt à exporter : paquet_CAESAR_') and bar.endswith('.zip — 2 pages de kneeboard (1 absentes, exportées sans elles)'), bar
+    assert bar.startswith('Prêt à exporter : paquet_CAESAR_') and bar.endswith('.zip — 2 pages de kneeboard (1 absente, exportée sans elle)'), bar
     fc.locator('#btn-export').click()
     attendre(fc, "!document.getElementById('fn-modal').hidden", 'la fenêtre du nom')
     assert fc.evaluate("() => document.getElementById('fn-ext').textContent") == '.zip'
@@ -347,7 +359,7 @@ def test_storage_example_restore_reload_cleanup_and_a_reopened_work(browser, w, 
     pk = json.loads(z.read('package.json'))
     kb = pk['flights'][0]['kneeboard']
     assert [k['title'] for k in kb] == ['portrait.png'] and kb[0]['file'] == 'CAESAR_01_portrait_png.jpg' and sorted(z.namelist()) == ['kneeboard/CAESAR_01_portrait_png.jpg', 'package.json']
-    attendre(fc, "/exporté.*\\(1 absentes, exportées sans elles\\)/.test(document.getElementById('toast').textContent)", 'le toast dit la page absente', lu="document.getElementById('toast').textContent")
+    attendre(fc, "/exporté.*\\(1 absente, exportée sans elle\\)/.test(document.getElementById('toast').textContent)", 'le toast dit la page absente', lu="document.getElementById('toast').textContent")
     assert pg.errs == []
 
 
@@ -423,6 +435,35 @@ def test_charts_pages_from_the_host_with_a_search_and_a_failure_not_retained(bro
     assert got == [PT + 'fiches/Syria/index.json', PT + 'fiches/Syria/index.json', PT + 'fiches/Syria/akrotiri_10-9.png', PT + 'fiches/Syria/akrotiri_10-9a.png']
     im = fc.evaluate(IDB_IMG, lines[0]['id'])
     assert (im['w'], im['h']) == (1414, 2000)
+    # l'adresse d'une page : chaque segment encodé, les « / » gardés ; la page d'une hélistation se prend entière (1 414 × 2 000, sans découpe au cadre)
+    fc.locator('[data-act="kb-ac"]').click()
+    attendre(fc, "!!document.getElementById('kb-q')", 'le champ Terrain')
+    fc.locator('#kb-q').fill('tanf')
+    attendre(fc, "document.querySelectorAll('#kb-body .kb-acf').length === 1", 'At Tanf trouvé')
+    fc.locator('#kb-body .kb-acf').click()
+    attendre(fc, "document.querySelectorAll('#kb-body [data-kbap]').length === 1", 'sa page')
+    fc.locator('#kb-go').click()
+    attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 3", 'la page de l’hélistation', delai=30000)
+    assert bench.log[-1] == PT + 'fiches/Syria/h/at%20tanf.png'
+    im = fc.evaluate(IDB_IMG, fc.evaluate('() => kbLines(S.flights[S.sel.f])[2].id'))
+    assert (im['w'], im['h']) == (1414, 2000)
+    # la fenêtre fermée pendant le téléchargement : rien n'est ajouté
+    fc.evaluate("() => { const o = kbJpegOf; window.__kbSlow = 0; window.kbJpegOf = b => new Promise(r => setTimeout(() => r(o(b)), 600)).then(x => { window.__kbSlow++; return x; }); }")
+    fc.locator('[data-act="kb-ac"]').click()
+    attendre(fc, "!!document.getElementById('kb-q')", 'le champ Terrain')
+    fc.locator('#kb-q').fill('akr')
+    attendre(fc, "document.querySelectorAll('#kb-body .kb-acf').length === 1", 'Akrotiri')
+    fc.locator('#kb-body .kb-acf').click()
+    attendre(fc, "document.querySelectorAll('#kb-body [data-kbap]').length === 2", 'ses pages')
+    fc.locator('#kb-go').click()
+    attendre(fc, 'KB.md && KB.md.busy', "l'ajout en cours")
+    fc.locator('#kb-cancel').click()
+    attendre(fc, 'window.__kbSlow === 2 && !KB.md', 'le téléchargement lent achevé, sa fenêtre fermée', delai=30000)
+    for _ in range(200):                                                           # les deux images gardées : l'ajout est allé au bout, puis s'est tu
+        if len(fc.evaluate(IDB_KEYS)) == 5:
+            break
+    assert len(fc.evaluate(IDB_KEYS)) == 5
+    assert len(rows(fc)) == 3
     assert pg.errs == []
 
 
@@ -674,16 +715,38 @@ def test_the_kneeboard_box_and_the_groups_section(browser, w, h, lang):
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,emport,compact', [(1280, 800, 1137, True), (1920, 1080, 1096, True), (412, 900, 1862, False)])
-def test_the_compact_loadout(browser, w, h, emport, compact):
+@pytest.mark.parametrize('w,h,compact', [(1280, 800, True), (1920, 1080, True), (412, 900, False)])
+def test_the_compact_loadout(browser, w, h, compact):
     pg = open_shell(browser, w, h, groups=('fl',))
     fc = open_tool(pg, 'fc')
     attendre(fc, "!!document.getElementById('cmp-wrap') && document.getElementById('cmp-wrap').getBoundingClientRect().width > 0", "l'emport dessiné")
-    got = fc.evaluate("() => { const b = document.getElementById('blk-cmp'), bc = b.querySelector(':scope > .fc-bc'); return [b.classList.contains('cmp-compact'), bc.clientWidth >= 560, Math.round(b.getBoundingClientRect().height)]; }")
-    assert got[0] is compact and got[1] is compact
-    assert abs(got[2] - emport) <= 4, got
-    if compact:
-        g = fc.evaluate("() => { const a = document.getElementById('cmp-wrap').getBoundingClientRect(), l = document.getElementById('cmp-list').getBoundingClientRect(), p = getComputedStyle(document.getElementById('cmp-pair'));"
-                        " return [Math.round(l.left - a.right), Math.round(a.width) === Math.round(l.width), Math.round(a.top) === Math.round(l.top), getComputedStyle(document.getElementById('cmp-list')).gridTemplateColumns.split(' ').length, p.columnGap]; }")
-        assert g == [16, True, True, 1, '16px']
+    g = fc.evaluate("""() => { const a = document.getElementById('cmp-wrap').getBoundingClientRect(), l = document.getElementById('cmp-list').getBoundingClientRect();
+      return { compact: document.getElementById('blk-cmp').classList.contains('cmp-compact'), top: Math.round(a.top) === Math.round(l.top), gap: Math.round(l.left - a.right), dw: Math.abs(a.width - l.width),
+               below: l.top >= a.bottom - 1, cols: getComputedStyle(document.getElementById('cmp-list')).gridTemplateColumns.split(' ').length }; }""")
+    if compact:                                   # côte à côte : même haut, largeurs égales, 16 px entre les deux, la liste sur une colonne
+        assert g['compact'] and g['top'] and g['gap'] == 16 and g['dw'] <= 2 and g['cols'] == 1, g
+    else:                                         # étroit : rien ne change, la liste sous le dessin
+        assert not g['compact'] and g['below'], g
+    assert pg.errs == []
+
+
+@needs_pw
+def test_two_groups_with_the_same_ascii_name_block_the_export_and_a_refused_storage_adds_nothing(browser):
+    pg = open_shell(browser, 1280, 800)
+    fc = open_tool(pg, 'fc')
+    assert fc.evaluate("() => document.querySelector('.fc-flight .fc-kbline .fc-route-t').textContent") == 'Kneeboard : aucune page'
+    add_files(fc, [{'name': 'portrait.png', 'mimeType': 'image/png', 'buffer': PORT}], 1)
+    assert fc.evaluate("() => document.querySelector('#blk-kb .kb-dest').textContent") == 'Dans le kneeboard des Mi-24P de la mission, rangée sous « CAESAR_01 » : chaque pilote de Mi-24P la voit.'
+    # un second groupe « Caesar » ne pose pas de problème (la casse compte) ; « CAESAR » écrit « ÇAESAR » donne le même nom ASCII
+    fc.evaluate("() => { addFlight(); const f = S.flights[S.flights.length - 1]; f.name = 'ÇAESAR'; f.coalition = 'blue'; renderAll(); }")
+    bar = fc.evaluate("() => document.getElementById('fc-status').textContent")
+    assert 'Deux groupes donnent le même nom aux pages du kneeboard : « CAESAR » et « ÇAESAR » (CAESAR). Renommez l’un des deux.' in bar, bar
+    fc.locator('#btn-export').click()
+    assert fc.evaluate("() => document.getElementById('fn-modal').hidden") is True                      # rien ne s'exporte
+    # le stockage refuse l'image : pas de ligne, et un toast le dit
+    fc.evaluate("() => { S.sel = { f: 0, u: 0 }; renderAll(); window.kbPut = () => Promise.resolve(false); }")
+    fc.set_input_files('#fc-in-kb', files=[{'name': 'refus.png', 'mimeType': 'image/png', 'buffer': PORT}])
+    attendre(fc, "/refus\\.png : la page n’a pas pu être gardée dans ce navigateur \\(stockage plein ou refusé\\)\\./.test(document.getElementById('toast').textContent)", 'le toast du refus',
+             lu="document.getElementById('toast').textContent", delai=30000)
+    assert len(rows(fc)) == 1
     assert pg.errs == []

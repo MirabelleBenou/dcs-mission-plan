@@ -4994,7 +4994,7 @@ async function pkReadFile(file) {{
     catch (e) {{ return {{ reason: {{ key: 'pk.err.zip', args: [] }} }}; }}
     // les pages du kneeboard (lot mp-kneeboard) : kneeboard/<nom>.jpg, à la racine du dossier ; une page illisible est absente
     const jobs = [];
-    arch.forEach((path, e) => {{ if (!e.dir && /^kneeboard\/[^/]+\.jpg$/.test(path) && uiKeyOk(path.slice(10))) jobs.push(e.async('uint8array').then(b => {{ kbData[path.slice(10)] = b; }}, () => {{}})); }});
+    arch.forEach((path, e) => {{ if (!e.dir && /^kneeboard[/][A-Za-z0-9_.-]+[.]jpg$/.test(path) && uiKeyOk(path.slice(10))) jobs.push(e.async('uint8array').then(b => {{ kbData[path.slice(10)] = b; }}, () => {{}})); }});
     await Promise.all(jobs);
   }} else {{
     try {{ text = await file.text(); }} catch (e) {{ console.warn('[HQ] lecture du paquet :', e); return PK_READ; }}
@@ -5013,14 +5013,17 @@ function pkKbAscii(s) {{ return String(s).normalize('NFD').replace(/[\u0300-\u03
 // Les pages d'un vol dans les dossiers du kneeboard de la mission : pour chaque type d'unité du groupe, KNEEBOARD/<type>/IMAGES/ perd les fichiers <groupe>_<nn>_*.jpg (ceux qu'HQ y a posés),
 // puis reçoit chaque page du paquet, sous son nom. Rien d'autre ne change. files : les autres fichiers du .miz (nom → octets) ; data : les images du paquet (nom → octets).
 // Rend {{ files (une copie), n, types }}, ou {{ missing: nom }} quand une page citée manque à l'archive (ou ne porte pas le nom d'une page de ce groupe) : rien n'est écrit.
-function pkKbWrite(files, groupName, types, pages, data) {{
-  const re = new RegExp('^' + pkKbAscii(pkNameKey(groupName)) + '_[0-9]{{2}}_[^/]*[.]jpg$');      // le nom ASCII n'a que des lettres, des chiffres, - et _ : rien à échapper
+function pkKbRe(name) {{ return new RegExp('^' + pkKbAscii(pkNameKey(name)) + '_[0-9]{{2}}_[A-Za-z0-9_.-]*[.]jpg$'); }}      // le nom ASCII n'a que des lettres, des chiffres, - et _ : rien à échapper ; un nom de page hors de [A-Za-z0-9_.-] n'est ni lu ni retiré
+// others : les noms des autres groupes de la mission ; un fichier qui suit aussi la règle d'un groupe dont le nom ASCII prolonge celui-ci (« A » et « A_01 ») est épargné.
+function pkKbWrite(files, groupName, types, pages, data, others) {{
+  const g = pkKbAscii(pkNameKey(groupName)), re = pkKbRe(groupName);
+  const longer = (others || []).filter(o => {{ const a = pkKbAscii(pkNameKey(o)); return a !== g && a.indexOf(g + '_') === 0; }}).map(pkKbRe);
   for (const p of pages) if (!data || !Object.prototype.hasOwnProperty.call(data, p.file) || !re.test(p.file)) return {{ missing: p.file }};
   const out = {{}};
   Object.keys(files || {{}}).forEach(k => {{ if (uiKeyOk(k)) out[k] = files[k]; }});
   types.forEach(ty => {{
     const dir = 'KNEEBOARD/' + ty + '/IMAGES/';
-    Object.keys(out).forEach(k => {{ if (k.indexOf(dir) === 0 && re.test(k.slice(dir.length))) delete out[k]; }});
+    Object.keys(out).forEach(k => {{ const n = k.slice(dir.length); if (k.indexOf(dir) === 0 && re.test(n) && !longer.some(r => r.test(n))) delete out[k]; }});
     pages.forEach(p => {{ out[dir + p.file] = data[p.file]; }});
   }});
   return {{ files: out, n: pages.length, types: types.slice() }};
@@ -5994,7 +5997,7 @@ async function pkApply() {{
             // le kneeboard du groupe créé : les types de ses unités
             let kbTail = () => '';
             if (fl.chk.kneeboard && fl.avail.kneeboard) {{
-              const kr = pkKbWrite(work.otherFilesMap, fl.groupName, fl.types, fl.kb, pk.kbData);
+              const kr = pkKbWrite(work.otherFilesMap, fl.groupName, fl.types, fl.kb, pk.kbData, pkClientGroups(work).map(x => x.group.name));
               if (kr.missing) {{ const mf = kr.missing; warnN++; lines.push({{ cls: 'w', text: () => '⚠ ' + tf('pk.w.kbMissing', label, mf) }}); }}
               else {{ work = Object.assign({{}}, work, {{ otherFilesMap: kr.files }}); kbN++; kbTail = () => ' · ' + pkKbText(kr.n, kr.types); }}
             }}
@@ -6038,7 +6041,7 @@ async function pkApply() {{
         // le kneeboard (lot mp-kneeboard) : les pages vont aux types des unités du groupe de la mission ; une page absente de l'archive : rien n'est écrit pour ce kneeboard
         let kr = null;
         if (fl.chk.kneeboard && fl.avail.kneeboard) {{
-          kr = pkKbWrite(work.otherFilesMap, fl.groupName, pkKbTypes(tg.units), fl.kb, pk.kbData);
+          kr = pkKbWrite(work.otherFilesMap, fl.groupName, pkKbTypes(tg.units), fl.kb, pk.kbData, pkClientGroups(work).map(x => x.group.name));
           if (kr.missing) {{ warns.push({{ key: 'pk.w.kbMissing', args: [label, kr.missing] }}); kr = null; }}
           else {{ done.kb = kr.n; done.kbTypes = kr.types; }}
         }}

@@ -565,7 +565,9 @@ KB_JS_SRC = r"""/* ── Le kneeboard : le shell offre aux outils de lister et 
      Les appels passent un à un (KB.q). La réponse est recopiée dans le shell (les images en Blob du shell) avant que le cadre ne parte.
    MP_KB_TARGET() et MP_KB_SEND(outil, pages) : « Vers le kneeboard » du BG et du DG. Le Flight Configurator est chargé caché s'il ne l'est pas (un outil de la suite comme un autre,
      dans iframes) ; il dit son groupe choisi, puis prend les pages (MP_KB_RECEIVE), en mémoire seulement. */
-var KB = { q: Promise.resolve(), tools: ['bg', 'dg'], waitMs: 10000 };
+var KB = { q: Promise.resolve(), tools: ['bg', 'dg'], waitMs: 10000, callMs: 30000, cleanMs: 2000 };
+/* Le ménage des images du kneeboard (SUITE.kbClean) est attendu, au plus 2 s, avant qu'un outil démarre : le premier cadre ne reçoit son outil qu'après */
+function kbCleanWait() { var p = (typeof SUITE !== 'undefined' && SUITE.kbClean) || null; return p ? Promise.race([p.catch(function () {}), kbSleep(KB.cleanMs)]) : Promise.resolve(); }
 function kbSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function kbOffCss() { return 'display:block;position:fixed;left:-20000px;top:0;width:' + window.innerWidth + 'px;height:' + window.innerHeight + 'px;border:0;'; }
 /* La réponse d'un outil, recopiée dans le shell : les données par JSON, chaque image (pngs) en un Blob neuf */
@@ -593,7 +595,8 @@ async function kbCallNow(id, req) {
   var t0 = Date.now(), f = iframes[id], temp = null, old = null;
   while (f && f.mpState !== 'ready' && iframes[id] === f && Date.now() - t0 < KB.waitMs) await kbSleep(100);       /* l'outil se charge (on vient de l'ouvrir) : on l'attend */
   if (f && iframes[id] !== f) f = iframes[id] || null;
-  if (f && f.mpState === 'ready') {
+  var mv = document.getElementById('module-view'), shown = !!mv && getComputedStyle(mv).display !== 'none';
+  if (f && f.mpState === 'ready' && shown) {       /* #module-view caché (retour à l'accueil) : un cadre à part, posé sur body, comme pour un outil jamais ouvert */
     if (f.style.display === 'none') { old = f.getAttribute('style') || ''; f.style.cssText = kbOffCss(); }
   } else {
     temp = document.createElement('iframe');
@@ -607,7 +610,7 @@ async function kbCallNow(id, req) {
       setTimeout(function () { res(false); }, KB.waitMs);
     });
     document.body.appendChild(temp);
-    try { var h = await decodeModule(MODULE_HTML[id]); temp.mpKb = 'loading'; temp.srcdoc = h; }
+    try { var h = await decodeModule(MODULE_HTML[id]); await kbCleanWait(); temp.mpKb = 'loading'; temp.srcdoc = h; }
     catch (e) { temp.remove(); return { err: 'nothing' }; }
     if (!await loaded) { temp.remove(); return { err: 'nothing' }; }
     try { temp.contentDocument.body.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'cw-nato'); } catch (e) { /* le thème est facultatif */ }
@@ -615,7 +618,10 @@ async function kbCallNow(id, req) {
   try {
     var win = (temp || f).contentWindow;
     if (!await kbReady(win, t0)) return { err: 'nothing' };
-    return await kbCopy(await win.MP_KB_PAGES(req));
+    var late = {};       /* l'outil qui ne répond pas en 30 s : rien ne se rend, le cadre part et la file se libère */
+    var res = await Promise.race([win.MP_KB_PAGES(req), kbSleep(KB.callMs).then(function () { return late; })]);
+    if (res === late) return { err: 'nothing' };
+    return await kbCopy(res);
   } catch (e) {
     console.warn('[M·P] kneeboard ' + id + ' : ' + e);
     return { err: 'nothing' };
@@ -1646,7 +1652,8 @@ select[data-tbm-src] {{ display: none !important; }}
     document.getElementById('module-view').appendChild(iframe);
     iframes[id] = iframe;
     /* Le cadre est rangé tout de suite ; l'outil se décode, et srcdoc n'est posé qu'à la résolution (un cadre retiré entre-temps n'est pas rempli) */
-    decodeModule(MODULE_HTML[id]).then(function(html) {{
+    Promise.all([decodeModule(MODULE_HTML[id]), kbCleanWait()]).then(function(r) {{       /* le ménage du kneeboard d'abord (2 s au plus) */
+      var html = r[0];
       if (iframes[id] !== iframe) return;
       iframe.mpState = 'loading';
       iframe.srcdoc = html;

@@ -1200,7 +1200,7 @@ def _fc_wide(P):
                             ('display', 66, [L('fc', 'tb.display', add='▾')]), ('clear', 48, [L('fc', 'tb.clear')])))
     o += tb
     o.append(f'<rect x="{X0}" y="78" width="{X1 - X0}" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>')
-    o.append(P.text(X0 + 8, 89, 8, L('fc', 'bar.ok', args=(D('paquet_CAESAR.json'),)), anchor='start', op=.8))
+    o.append(P.text(X0 + 8, 89, 8, L('fc', 'bar.ok.kb.many', args=(D('paquet_CAESAR.zip'), '3')), anchor='start', op=.8))
     CT = 100
     # ── colonne de gauche : les groupes ──────────────────────────────────────────
     L0, L1 = X0, 350
@@ -1314,7 +1314,7 @@ def _fc_tall(P):
         ic[key] = x + 13
         x += 30
     o.append(f'<rect x="{X0}" y="98" width="{w}" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>')
-    o.append(P.text(X0 + 8, 109, 8, L('fc', 'bar.ok', args=(D('paquet_CAESAR.json'),)), anchor='start', op=.8))
+    o.append(P.text(X0 + 8, 109, 6.6, L('fc', 'bar.ok.kb.many', args=(D('paquet_CAESAR.zip'), '3')), anchor='start', op=.8))
     # le bloc des groupes
     GT = 122
     gx, gw, gy = X0 + 8, w - 16, GT + 30
@@ -1433,8 +1433,8 @@ def _fc_legend_rows():
          'ajoute un groupe, avec son nom, sa coalition et ses unités.',
          'adds a group, with its name, its coalition and its units.'),
         (12, [L('fc', 'sec.kb')],
-         'les pages du kneeboard du groupe choisi, dans l’ordre où chaque pilote du type de ses appareils les trouvera dans DCS ; ↑ et ↓ les rangent, ✕ en retire une. Chaque ligne dit sa source et son état : faite à l’export, gardée dans ce navigateur, ou envoyée et perdue au rechargement.',
-         'the kneeboard pages of the selected group, in the order each pilot of its aircraft type will find them in DCS; ↑ and ↓ order them, ✕ removes one. Each line gives its source and state: made at export, kept in this browser, or sent and lost on reload.'),
+         'les pages du kneeboard du groupe choisi, dans l’ordre de la boîte ; ↑ et ↓ les rangent, ✕ en retire une. Chaque ligne dit sa source et son état : faite à l’export, gardée dans ce navigateur, ou envoyée et perdue au rechargement.',
+         'the kneeboard pages of the selected group, in the box’s order; ↑ and ↓ order them, ✕ removes one. Each line gives its source and state: made at export, kept in this browser, or sent and lost on reload.'),
         (13, [L('fc', 'kb.add.bg'), D(', '), L('fc', 'kb.add.dg'), D(', '), L('fc', 'kb.add.ac'), D(', '), L('fc', 'kb.add.file')],
          'des pages du Briefing Generator et d’une datacard, faites à l’export du paquet ; des pages de DCS Airfield Charts, cherchées par terrain ; des images et des PDF, dont chaque page devient une image. Avec au moins une page, le paquet devient un .zip.',
          'pages from the Briefing Generator and from a datacard, made when the package is exported; DCS Airfield Charts pages, looked up by airfield; images and PDFs, each page of which becomes an image. With at least one page, the package becomes a .zip.'),

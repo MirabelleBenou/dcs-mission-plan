@@ -167,8 +167,8 @@ S0_LEGEND = {
            "CombatFlite → RP: the layers of a .cf file, read-only on the map.", ['rp']),
     'lua': ("RP ↔ DCS : les routes du Route Tool, à reprendre ou à lui donner.",
             "RP ↔ DCS: the Route Tool routes, to take back or to give it.", ['rp']),
-    'knee': ("DG → kneeboard, imprimé : les datacards, en PNG ou en PDF.",
-             "DG → kneeboard, printout: the datacards, as PNG or PDF.", ['dg']),
+    'knee': ("DG → kneeboard, imprimé : les datacards, envoyées au kneeboard du FC, en PNG ou en PDF.",
+             "DG → kneeboard, printout: the datacards, sent to the FC’s kneeboard, as PNG or PDF.", ['dg']),
 }
 
 # Le renvoi de fin de ligne : page → (ancre, FR, EN). « gestes » = la table des gestes de « Par où commencer ».
@@ -721,8 +721,8 @@ PANELS = {
             (['C2', 'C3'], _WORK_IN_FR, _WORK_IN_EN),
         ] + _share('dg'),
         'out': [
-            (['F12'], ('Les datacards : PNG, ZIP ou PDF', 'le kneeboard de DCS, l’imprimé', 'Exporter', 'pour les lire en vol ou les imprimer'),
-                      ('The datacards: PNG, ZIP or PDF', 'the DCS kneeboard, the printout', 'Export', 'to read them in flight or print them')),
+            (['F12'], ('Les datacards : PNG, ZIP ou PDF', 'le kneeboard par le FC, l’imprimé', 'Exporter', 'pour les lire en vol ou les imprimer'),
+                      ('The datacards: PNG, ZIP or PDF', 'the kneeboard through the FC, the printout', 'Export', 'to read them in flight or print them')),
             (['S8'], ('Une navigation modifiée', 'RP, FC', 'sans geste, dans le tableau Navigation', 'pour que le RP et le groupe suivent la carte'),
                      ('A modified navigation', 'RP, FC', 'no gesture, in the Navigation table', 'so the RP and the group follow the card')),
             (['S10'], ('Le retrait d’une datacard et de son groupe', 'FC', 'Supprimer la datacard et le groupe', 'pour le retirer partout'),
