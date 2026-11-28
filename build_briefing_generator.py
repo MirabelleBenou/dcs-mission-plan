@@ -2799,7 +2799,7 @@ __CSS__
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg>
     <span class="tb-btn-label" data-i18n="toolbar.save">Sauvegarder</span>
   </button>
-  <button class="tb-btn tb-file" id="btn-print" data-tb-direct data-i18n-title="toolbar.export.tooltip" title="Exporter en PDF ou PNG (kneeboard DCS)">
+  <button class="tb-btn tb-file" id="btn-print" data-tb-direct data-i18n-title="toolbar.export.tooltip" title="Exporter en PDF, en PNG ou vers le kneeboard">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
     <span class="tb-btn-label" data-i18n="toolbar.export">Exporter</span>
   </button>
@@ -3241,7 +3241,7 @@ const I18N = {
     'work.open.hint':         '.json',
     'work.save.tip':          'Sauvegarder tout le travail de Mission Plan (JSON)',
     'work.briefing':          'Ouvrir un briefing…',
-    'toolbar.export.tooltip': 'Exporter en PDF ou PNG (kneeboard DCS)',
+    'toolbar.export.tooltip': 'Exporter en PDF, en PNG ou vers le kneeboard',
     'toolbar.reset.tooltip':  'Effacer…',
     'toolbar.theme.tooltip':  'Thème graphique',
     'toolbar.lang.tooltip':   'Passer en anglais',
@@ -3261,8 +3261,13 @@ const I18N = {
     'modal.export.close':          'Fermer',
     'modal.export.title':          'Exporter le briefing',
     'modal.export.pdf.desc':       'Impression système',
-    'modal.export.png.desc':       'Kneeboard DCS · 2000×2828, A4',
+    'modal.export.png.desc':       'Impression haute définition · 2 000 × 2 828, A4',
     'modal.export.png.label':      'PNG · 2 000 × 2 828',
+    'modal.export.kb.desc':        'Page de kneeboard · JPEG 1 414 × 2 000, envoyée au Flight Configurator, dans le groupe choisi',
+    'modal.export.kb.send':        'Envoyer',
+    'toast.kb.sent.one':           '1 page envoyée au kneeboard de {g}',
+    'toast.kb.sent.many':          '{n} pages envoyées au kneeboard de {g}',
+    'toast.kb.nogroup':            'Créez d’abord un groupe dans le Flight Configurator.',
     'modal.export.png.checkAll':   'Tout cocher',
     'modal.export.png.uncheckAll': 'Tout décocher',
     // ── Section 00 META ──
@@ -3662,7 +3667,7 @@ const I18N = {
     'work.open.hint':         '.json',
     'work.save.tip':          'Save all the Mission Plan work (JSON)',
     'work.briefing':          'Open a briefing…',
-    'toolbar.export.tooltip': 'Export to PDF or PNG (DCS kneeboard)',
+    'toolbar.export.tooltip': 'Export to PDF, PNG or the kneeboard',
     'toolbar.reset.tooltip':  'Clear…',
     'toolbar.theme.tooltip':  'Graphic theme',
     'toolbar.lang.tooltip':   'Switch to French',
@@ -3682,8 +3687,13 @@ const I18N = {
     'modal.export.close':          'Close',
     'modal.export.title':          'Export the briefing',
     'modal.export.pdf.desc':       'System print',
-    'modal.export.png.desc':       'DCS Kneeboard · 2000×2828, A4',
+    'modal.export.png.desc':       'High-definition print · 2,000 × 2,828, A4',
     'modal.export.png.label':      'PNG · 2 000 × 2 828',
+    'modal.export.kb.desc':        'Kneeboard page · JPEG 1,414 × 2,000, sent to the Flight Configurator, into the selected group',
+    'modal.export.kb.send':        'Send',
+    'toast.kb.sent.one':           '1 page sent to the kneeboard of {g}',
+    'toast.kb.sent.many':          '{n} pages sent to the kneeboard of {g}',
+    'toast.kb.nogroup':            'Create a group in the Flight Configurator first.',
     'modal.export.png.checkAll':   'Check all',
     'modal.export.png.uncheckAll': 'Uncheck all',
     // ── Section 00 META ──
@@ -8941,9 +8951,11 @@ function openExportModal() {
   bAll.addEventListener('click', function() { list.querySelectorAll('.export-png-page-cb').forEach(function(cb) { cb.checked = true; }); refresh(); });
   bNone.addEventListener('click', function() { list.querySelectorAll('.export-png-page-cb').forEach(function(cb) { cb.checked = false; }); refresh(); });
   list.addEventListener('change', function(e) { if (e.target.classList.contains('export-png-page-cb')) refresh(); });
+  const note = { pdf: t('modal.export.pdf.desc'), png: t('modal.export.png.desc') };
+  if (kbShell()) note.kb = t('modal.export.kb.desc');       // « Kneeboard » : dans le shell seulement, les pages vont au Flight Configurator
   uiExportOpen({
-    modal: 'export-modal', title: t('modal.export.title'),
-    note: { pdf: t('modal.export.pdf.desc'), png: t('modal.export.png.desc') },
+    modal: 'export-modal', title: t('modal.export.title'), send: t('modal.export.kb.send'),
+    note: note,
     pages: [{ id: 'all', label: t('ui.all') }, { id: 'pick', label: t('modal.export.pick') }], page: 'all', pick: pick,
     defName: exportDefName,
     ext: function(fmt, page) { return fmt === 'pdf' ? '.pdf' : (exportIdx(page).length > 1 ? '.zip' : '.png'); },
@@ -8955,6 +8967,7 @@ function openExportModal() {
 }
 function exportGo(o) {
   const idx = exportIdx(o.page);
+  if (o.fmt === 'kb') { exportKbSend(idx); return; }
   if (o.fmt === 'pdf') {
     // PDF : le nom devient le titre du document le temps de l'impression ; les pages non choisies sont masquées
     const hide = o.page === 'all' ? [] : EXPT.pageEls.filter(function(_, i) { return idx.indexOf(i) < 0; });
@@ -9111,6 +9124,61 @@ async function executePngExport(checkedIdx, name) {
     uiExportBusy(false);
   }
 }
+
+/* ============= LE KNEEBOARD DU FLIGHT CONFIGURATOR (lot mp-kneeboard) ============= */
+/* Dans le shell : la fenêtre d'export offre « Kneeboard » (shell : MP_KB_TARGET, MP_KB_SEND) */
+function kbShell() { try { return window.parent !== window && typeof window.parent.MP_KB_SEND === 'function'; } catch (e) { return false; } }
+/* Le titre d'une page envoyée : celui de sa section, sinon « Briefing <opération> — page <i> » */
+function kbPageTitle(pageEl, i) {
+  const sec = pageEl ? pageEl.querySelector('.p-section') : null, s = sec ? sec.textContent.trim() : '';
+  return s || ('Briefing ' + ((state.meta.operation || '').trim() || (CURRENT_LANG === 'en' ? 'untitled' : 'sans nom')) + ' — page ' + i);
+}
+/* « Vers le kneeboard » : le Flight Configurator dit d'abord son groupe choisi (sans groupe, rien n'est envoyé) ; les pages choisies, rendues comme à l'export PNG, partent au groupe choisi */
+async function exportKbSend(idx) {
+  if (!idx.length || !kbShell()) return;
+  const goBtn = document.getElementById('export-png-go');
+  const originalBtnHtml = goBtn.innerHTML;
+  goBtn.disabled = true;
+  goBtn.setAttribute('aria-busy', 'true');
+  uiExportBusy(true);
+  try {
+    const tg = await window.parent.MP_KB_TARGET();
+    if (!tg || tg.err) { showToast(t(tg && tg.err === 'nogroup' ? 'toast.kb.nogroup' : 'msg.exportFailed'), { type: 'err' }); return; }
+    const pages = [];
+    for (let k = 0; k < idx.length; k++) {
+      goBtn.innerHTML = t('toast.exportGenProgress') + (k + 1) + '/' + idx.length + '…';
+      pages.push({ title: kbPageTitle(EXPT.pageEls[idx[k]], idx[k] + 1), png: await renderPageToPng(EXPT.pageEls[idx[k]]) });
+    }
+    const r = await window.parent.MP_KB_SEND('bg', pages);
+    if (!r || r.err) { showToast(t(r && r.err === 'nogroup' ? 'toast.kb.nogroup' : 'msg.exportFailed'), { type: 'err' }); return; }
+    uiExportClose();
+    showToast(t(r.n === 1 ? 'toast.kb.sent.one' : 'toast.kb.sent.many').replace('{n}', r.n).replace('{g}', r.group), { type: 'ok' });
+  } catch (err) {
+    console.error('[Kneeboard]', err);
+    showToast(t('msg.exportFailed'), { type: 'err' });
+  } finally {
+    goBtn.innerHTML = originalBtnHtml;
+    goBtn.disabled = false;
+    goBtn.removeAttribute('aria-busy');
+    uiExportBusy(false);
+  }
+}
+/* La seule fonction que le shell appelle (MP_KB_TOOL) : elle liste les pages de l'aperçu ou les rend en PNG par le code de l'export (renderPreview, renderPageToPng), telles que l'export PNG les donne.
+   req : { op: 'ready' } → vrai quand l'aperçu a ses pages ; { op: 'list' } → { name, pages: [{ hint }] } ; { op: 'render', pages: [i, …] (de 1 à n) } → { n, pngs: [Blob | null] } (null : la page n'existe plus).
+   Le shell pose l'outil hors de l'écran le temps de l'appel. */
+window.MP_KB_PAGES = async function (req) {
+  const op = req && req.op;
+  if (op === 'ready') return document.readyState === 'complete' && !!document.querySelector('#preview .page');
+  renderPreview();
+  const els = Array.from(document.querySelectorAll('#preview .page'));
+  if (op === 'list') return { name: (state.meta.operation || '').trim(), pages: els.map(el => { const sec = el.querySelector('.p-section'); return { hint: sec ? sec.textContent.trim() : '' }; }) };
+  if (op === 'render') {
+    const pngs = [];
+    for (const i of (Array.isArray(req.pages) ? req.pages : [])) pngs.push(Number.isInteger(i) && i >= 1 && i <= els.length ? await renderPageToPng(els[i - 1]) : null);
+    return { n: els.length, pngs: pngs };
+  }
+  return null;
+};
 
 // Bindings modale — câblés ici en global (pas dans init) pour rester cohérent
 // avec le pattern "fonctions globales, pas de closures" du projet (cf. DOCS §2.4)

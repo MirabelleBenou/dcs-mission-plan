@@ -106,7 +106,7 @@ const SUITE_GROUPS = {
 const SUITE_DROP = ['bg', 'dg', 'rp', 'fc', 'rs'];
 /* Le calme du stockage, mesuré comme gsSettled (group_store_block.py) : aucune écriture des clés pendant SUITE_CALM_MS, constaté à deux relectures de suite (toutes les SUITE_CALM_STEP_MS), au plus SUITE_CALM_MAX_MS */
 const SUITE_CALM_MS = 400, SUITE_CALM_MAX_MS = 3000, SUITE_CALM_STEP_MS = 50;
-const SUITE = { restore: null, toastN: 0, name: '', at: 0, from: null, busy: false, give: {} };
+const SUITE = { restore: null, toastN: 0, name: '', at: 0, from: null, busy: false, give: {}, kbClean: null };
 
 function suiteGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 /* Au démarrage du shell, avant qu'un outil s'ouvre : le briefing vit sous son nom neutre. Il se DÉPLACE, sans copie (un briefing lourd ne tient pas deux fois au stockage) : la valeur est lue, l'ancienne clé retirée, la neuve écrite et relue ;
@@ -168,6 +168,46 @@ function suiteCarryMine(val) {
     o.mine = dst;
     return JSON.stringify(o);
   } catch (e) { return val; }
+}
+/* Le kneeboard du Flight Configurator (lot mp-kneeboard) : les images gardées (pages de Charts et de fichiers) vivent dans l'IndexedDB mp_kneeboard_v1, magasin pages, une entrée { id, jpeg, title } par ligne ;
+   les lignes (le champ kneeboard de chaque groupe de flight_set_v1) sont dans le fichier de travail, les images n'y sont pas. Aucun geste n'efface une image (✕, retrait d'un groupe, Tout effacer, Exemple, Ouvrir) :
+   « Restaurer » retrouve donc toujours ses pages. Au démarrage du shell, avant qu'un outil s'ouvre, toute image qu'aucune ligne ne cite est effacée : les lignes de flight_set_v1 et celles d'un fc_state_v1 d'avant (v1, state.flights).
+   Rien n'est effacé si flight_set_v1 est absente mais flight_set_v1_illisible présente, ou si flight_set_v1 ne se lit pas. La base n'est jamais créée ici (une base absente n'a rien à effacer). SUITE.kbClean : la promesse du ménage (le nombre d'images effacées). */
+const SUITE_KB_DB = 'mp_kneeboard_v1', SUITE_KB_STORE = 'pages';
+function suiteKbCited() {
+  const ids = new Set(), raw = suiteGet('flight_set_v1');
+  const take = flights => { if (Array.isArray(flights)) flights.forEach(f => { if (f && typeof f === 'object' && Array.isArray(f.kneeboard)) f.kneeboard.forEach(l => { if (l && typeof l === 'object' && typeof l.id === 'string') ids.add(l.id); }); }); };
+  if (raw === null && suiteGet('flight_set_v1_illisible') !== null) return null;
+  if (raw !== null) {
+    let o = null;
+    try { o = JSON.parse(raw); } catch (e) { return null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o) || o.format !== 'dcs-flight-set-v1' || !Array.isArray(o.flights)) return null;
+    take(o.flights);
+  }
+  try { const st = JSON.parse(suiteGet('fc_state_v1') || 'null'); if (st && typeof st === 'object' && st.v === 1 && st.state && typeof st.state === 'object') take(st.state.flights); } catch (e) { /* un état illisible ne cite rien */ }
+  return ids;
+}
+function suiteKbClean() {
+  const ids = suiteKbCited();
+  if (!ids || typeof indexedDB === 'undefined') return Promise.resolve(0);
+  return new Promise(res => {
+    let rq;
+    try { rq = indexedDB.open(SUITE_KB_DB, 1); } catch (e) { res(0); return; }
+    rq.onupgradeneeded = e => { if (e.oldVersion === 0) { try { rq.transaction.abort(); } catch (err) { /* déjà close */ } } };       /* pas de base : rien à effacer, et le shell ne la crée pas */
+    rq.onerror = e => { if (e && e.preventDefault) e.preventDefault(); res(0); };
+    rq.onblocked = () => res(0);
+    rq.onsuccess = () => {
+      const db = rq.result;
+      let n = 0;
+      try {
+        if (!db.objectStoreNames.contains(SUITE_KB_STORE)) { db.close(); res(0); return; }
+        const tx = db.transaction(SUITE_KB_STORE, 'readwrite'), st = tx.objectStore(SUITE_KB_STORE), keys = st.getAllKeys();
+        keys.onsuccess = () => { (keys.result || []).forEach(k => { if (!ids.has(k)) { st.delete(k); n++; } }); };
+        tx.oncomplete = () => { db.close(); res(n); };
+        tx.onerror = tx.onabort = () => { db.close(); res(0); };
+      } catch (e) { db.close(); res(0); }
+    };
+  });
 }
 /* Les clés d'un fichier de travail, sous les noms d'aujourd'hui : le briefing d'un fichier d'avant (ancien nom) est lu comme la clé neuve ; si le fichier porte les deux, la neuve gagne. */
 function suiteFileKeys(keys) {

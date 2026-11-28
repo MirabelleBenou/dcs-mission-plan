@@ -1475,7 +1475,7 @@ __CSS__
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg>
     <span class="tb-btn-label" data-i18n="tb.json.export">Sauvegarder</span>
   </button>
-  <button class="tb-btn tb-file" id="btn-print" data-tb-direct data-i18n-title="tb.export.tip" title="Exporter en PDF ou PNG">
+  <button class="tb-btn tb-file" id="btn-print" data-tb-direct data-i18n-title="tb.export.tip" title="Exporter en PDF, en PNG ou vers le kneeboard">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
     <span class="tb-btn-label" data-i18n="tb.export">Exporter</span>
   </button>
@@ -1695,7 +1695,7 @@ const I18N = {
     'op.import.h': 'briefing, route, HQ, paquet',
     'tb.json.export': 'Sauvegarder',
     'tb.export': 'Exporter',
-    'tb.export.tip': 'Exporter en PDF ou PNG',
+    'tb.export.tip': 'Exporter en PDF, en PNG ou vers le kneeboard',
     'tb.reset': 'Effacer',
     'tb.reset.tip': 'Tout effacer…',
     'tb.theme.tip': 'Thème graphique',
@@ -1716,7 +1716,12 @@ const I18N = {
     'modal.close': 'Fermer',
     'ex.title': 'Exporter la datacard',
     'ex.note.pdf': 'Impression système',
-    'ex.note.png': 'Kneeboard DCS · 2000×2828, A4',
+    'ex.note.png': 'Impression haute définition · 2 000 × 2 828, A4',
+    'ex.note.kb': 'Page de kneeboard · JPEG 1 414 × 2 000, envoyée au Flight Configurator, dans le groupe choisi',
+    'ex.kb.send': 'Envoyer',
+    'toast.kb.one': '1 page envoyée au kneeboard de {g}',
+    'toast.kb.many': '{n} pages envoyées au kneeboard de {g}',
+    'toast.kb.nogroup': 'Créez d’abord un groupe dans le Flight Configurator.',
     'ex.png.label': 'PNG · 2 000 × 2 828',
     'ex.pick': 'Choisir…',
     'ex.checkAll': 'Tout cocher',
@@ -2247,7 +2252,7 @@ const I18N = {
     'op.import.h': 'briefing, route, HQ, package',
     'tb.json.export': 'Save',
     'tb.export': 'Export',
-    'tb.export.tip': 'Export to PDF or PNG',
+    'tb.export.tip': 'Export to PDF, PNG or the kneeboard',
     'tb.reset': 'Clear',
     'tb.reset.tip': 'Clear everything…',
     'tb.theme.tip': 'Graphic theme',
@@ -2268,7 +2273,12 @@ const I18N = {
     'modal.close': 'Close',
     'ex.title': 'Export the datacard',
     'ex.note.pdf': 'System print',
-    'ex.note.png': 'DCS Kneeboard · 2000×2828, A4',
+    'ex.note.png': 'High-definition print · 2,000 × 2,828, A4',
+    'ex.note.kb': 'Kneeboard page · JPEG 1,414 × 2,000, sent to the Flight Configurator, into the selected group',
+    'ex.kb.send': 'Send',
+    'toast.kb.one': '1 page sent to the kneeboard of {g}',
+    'toast.kb.many': '{n} pages sent to the kneeboard of {g}',
+    'toast.kb.nogroup': 'Create a group in the Flight Configurator first.',
     'ex.png.label': 'PNG · 2 000 × 2 828',
     'ex.pick': 'Choose…',
     'ex.checkAll': 'Check all',
@@ -8269,9 +8279,11 @@ function openExportModal() {
   bAll.addEventListener('click', () => { list.querySelectorAll('.exp-cb').forEach(cb => { cb.checked = true; }); refresh(); });
   bNone.addEventListener('click', () => { list.querySelectorAll('.exp-cb').forEach(cb => { cb.checked = false; }); refresh(); });
   list.addEventListener('change', e => { if (e.target.classList.contains('exp-cb')) refresh(); });
+  const note = { pdf: t('ex.note.pdf'), png: t('ex.note.png') };
+  if (kbShell()) note.kb = t('ex.note.kb');       /* « Kneeboard » : dans le shell seulement, les pages vont au Flight Configurator */
   uiExportOpen({
-    modal: 'export-modal', title: t('ex.title'),
-    note: { pdf: t('ex.note.pdf'), png: t('ex.note.png') },
+    modal: 'export-modal', title: t('ex.title'), send: t('ex.kb.send'),
+    note: note,
     pages: [{ id: 'all', label: t('ui.all') }, { id: 'pick', label: t('ex.pick') }], page: 'all', pick: pick,
     defName: dgExportDefName,
     ext: (fmt, page) => fmt === 'pdf' ? '.pdf' : (dgExportSel(page).length > 1 ? '.zip' : '.png'),
@@ -8284,6 +8296,7 @@ function openExportModal() {
 function closeExportModal() { uiExportClose(); }
 async function dgExportGo(o) {
   if (!(await dgExportRedOk(o))) return;       /* une heure verrouillée qui n'est pas tenue : on demande avant d'exporter ; « Annuler » n'exporte pas */
+  if (o.fmt === 'kb') { executeKbSend(o.page); return; }
   if (o.fmt === 'pdf') {
     /* le PDF : le nom devient le titre du document le temps de l'impression ; seules les pages choisies sont posées dans la feuille d'impression */
     DGX.print = o.page === 'all' ? null : dgPickedIdx();       /* la liste des pages choisies (index dans allExportPages), lue avant que la fenêtre ne se ferme */
@@ -8367,6 +8380,70 @@ async function executePngExport(page, name) {
     uiExportBusy(false);
   }
 }
+
+/* ============= LE KNEEBOARD DU FLIGHT CONFIGURATOR (lot mp-kneeboard) ============= */
+/* Dans le shell : la fenêtre d'export offre « Kneeboard » (shell : MP_KB_TARGET, MP_KB_SEND) */
+function kbShell() { try { return window.parent !== window && typeof window.parent.MP_KB_SEND === 'function'; } catch (e) { return false; } }
+/* « Vers le kneeboard » : le Flight Configurator dit d'abord son groupe choisi (sans groupe, rien n'est envoyé) ; les pages choisies, rendues comme à l'export PNG, partent au groupe choisi */
+async function executeKbSend(page) {
+  if (!dgMeasurable()) { showToast(t('toast.noMeasure'), { type: 'err' }); return; }
+  const sel = dgExportSel(page);
+  if (!sel.length || !kbShell()) return;
+  const goBtn = document.getElementById('export-png-go');
+  const original = goBtn.innerHTML;
+  goBtn.disabled = true;
+  goBtn.setAttribute('aria-busy', 'true');
+  uiExportBusy(true);
+  try {
+    const tg = await window.parent.MP_KB_TARGET();
+    if (!tg || tg.err) { showToast(t(tg && tg.err === 'nogroup' ? 'toast.kb.nogroup' : 'msg.exportFailed'), { type: 'err' }); return; }
+    const pages = [];
+    for (let i = 0; i < sel.length; i++) {
+      goBtn.textContent = t('ex.progress', { i: i + 1, n: sel.length });
+      pages.push({ title: sel[i].cs.toUpperCase() + ' — ' + t('ex.page') + ' ' + sel[i].page + '/' + sel[i].pages, png: await renderPageToPng(sel[i].html) });
+    }
+    const r = await window.parent.MP_KB_SEND('dg', pages);
+    if (!r || r.err) { showToast(t(r && r.err === 'nogroup' ? 'toast.kb.nogroup' : 'msg.exportFailed'), { type: 'err' }); return; }
+    closeExportModal();
+    showToast(t(r.n === 1 ? 'toast.kb.one' : 'toast.kb.many', { n: r.n, g: r.group }), { type: 'ok' });
+  } catch (err) {
+    console.error('[Kneeboard]', err);
+    showToast(t('msg.exportFailed'), { type: 'err' });
+  } finally {
+    goBtn.innerHTML = original;
+    goBtn.removeAttribute('aria-busy');
+    uiExportBusy(false);
+  }
+}
+/* La seule fonction que le shell appelle (MP_KB_TOOL) : elle liste les datacards ou rend leurs pages en PNG par le code de l'export (allExportPages, renderPageToPng), dans le mode affiché,
+   sans marque de saisie ni signal d'heure (DGT.plain) ; une saisie ouverte se valide d'abord, comme à l'ouverture de l'export (dgeCommit). Une carte se retrouve par son gsId, ou par son rang (carte libre).
+   req : { op: 'ready' } → vrai quand le plan se mesure ; { op: 'list' } → { mode, cards: [{ ref, gsId, cs, label, n }] } ;
+   { op: 'red', items: [{ card, cs }] } → { red: [[noms]] } (dgRedNames, la question de l'export) ; { op: 'render', items: [{ card, cs, page }] } → { pngs: [Blob | null], res: [null | 'card' | 'page'] }.
+   Le shell pose l'outil hors de l'écran le temps de l'appel. */
+window.MP_KB_PAGES = async function (req) {
+  const op = req && req.op;
+  if (op === 'ready') return document.readyState === 'complete' && dgMeasurable();
+  if (!dgMeasurable()) return { err: 'nothing' };
+  dgeCommit();
+  const all = allExportPages(), items = req && Array.isArray(req.items) ? req.items : [];
+  const csOf = c => str(c.flight.callsign).trim();
+  const idxOf = it => (typeof it.card === 'string' ? doc.cards.findIndex(c => c.gsId === it.card) : (Number.isInteger(it.card) && doc.cards[it.card] ? it.card : -1));
+  if (op === 'list') return { mode: doc.mode, cards: doc.cards.map((c, ci) => ({ ref: c.gsId ? c.gsId : ci, gsId: c.gsId || '', cs: csOf(c), label: csOf(c) || '#' + (ci + 1), n: all.filter(p => p.card === ci).length })) };
+  if (op === 'red') return { red: items.map(it => { const ci = idxOf(it); return ci >= 0 ? dgRedNames([{ card: ci }]) : []; }) };
+  if (op === 'render') {
+    const pngs = [], res = [];
+    for (const it of items) {
+      const ci = idxOf(it), c = ci >= 0 ? doc.cards[ci] : null;
+      if (!c || csOf(c) !== str(it.cs).trim()) { pngs.push(null); res.push('card'); continue; }
+      const p = all.filter(x => x.card === ci)[Number(it.page) - 1];
+      if (!p) { pngs.push(null); res.push('page'); continue; }
+      pngs.push(await renderPageToPng(p.html));
+      res.push(null);
+    }
+    return { pngs: pngs, res: res };
+  }
+  return null;
+};
 
 /* ============= EXPORT PDF : impression, une feuille A4 par page ============= */
 function fillPrintRoot() {

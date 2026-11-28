@@ -556,6 +556,107 @@ function navInit() {
 """
 
 
+# ── Le kneeboard du Flight Configurator (lot mp-kneeboard) : les pages du Briefing Generator et du Datacard Generator, rendues par l'outil lui-même ───────────
+# Texte brut (pas un f-string) : posé dans le gabarit par {KB_JS}.
+KB_JS_SRC = r"""/* ── Le kneeboard : le shell offre aux outils de lister et de rendre les pages du BG et du DG, et porte au Flight Configurator les pages envoyées ──────────────────────
+   MP_KB_TOOL(id, req) : l'outil id (bg ou dg) répond à req par sa seule fonction MP_KB_PAGES (ready, list, render, red), qui rend ses pages par son propre code d'export.
+     L'outil ouvert mais caché est posé un instant hors de l'écran (display: block, position: fixed, left: -20000px, à la taille de la fenêtre), puis remis tel qu'il était ;
+     un outil jamais ouvert est chargé dans un cadre hors de l'écran, attendu (10 s au plus), puis retiré. Rien ne s'affiche ; activeModule et iframes ne changent pas.
+     Les appels passent un à un (KB.q). La réponse est recopiée dans le shell (les images en Blob du shell) avant que le cadre ne parte.
+   MP_KB_TARGET() et MP_KB_SEND(outil, pages) : « Vers le kneeboard » du BG et du DG. Le Flight Configurator est chargé caché s'il ne l'est pas (un outil de la suite comme un autre,
+     dans iframes) ; il dit son groupe choisi, puis prend les pages (MP_KB_RECEIVE), en mémoire seulement. */
+var KB = { q: Promise.resolve(), tools: ['bg', 'dg'], waitMs: 10000 };
+function kbSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function kbOffCss() { return 'display:block;position:fixed;left:-20000px;top:0;width:' + window.innerWidth + 'px;height:' + window.innerHeight + 'px;border:0;'; }
+/* La réponse d'un outil, recopiée dans le shell : les données par JSON, chaque image (pngs) en un Blob neuf */
+async function kbCopy(res) {
+  if (!res || typeof res !== 'object') return res === undefined ? null : JSON.parse(JSON.stringify(res));
+  var pngs = Array.isArray(res.pngs) ? res.pngs : null, out = {};
+  Object.keys(res).forEach(function (k) { if (k !== 'pngs') out[k] = res[k]; });
+  out = JSON.parse(JSON.stringify(out));
+  if (pngs) {
+    out.pngs = [];
+    for (var i = 0; i < pngs.length; i++) out.pngs.push(pngs[i] ? new Blob([await pngs[i].arrayBuffer()], { type: 'image/png' }) : null);
+  }
+  return out;
+}
+/* L'outil prêt : sa fonction est là et dit oui (ready), au plus 10 s après le début de l'appel */
+async function kbReady(win, t0) {
+  for (;;) {
+    try { if (win && win.document.readyState === 'complete' && typeof win.MP_KB_PAGES === 'function' && await win.MP_KB_PAGES({ op: 'ready' })) return true; } catch (e) { /* pas encore */ }
+    if (Date.now() - t0 > KB.waitMs) return false;
+    await kbSleep(150);
+  }
+}
+async function kbCallNow(id, req) {
+  if (KB.tools.indexOf(id) < 0 || !MODULE_HTML[id]) return { err: 'nothing' };
+  var t0 = Date.now(), f = iframes[id], temp = null, old = null;
+  while (f && f.mpState !== 'ready' && iframes[id] === f && Date.now() - t0 < KB.waitMs) await kbSleep(100);       /* l'outil se charge (on vient de l'ouvrir) : on l'attend */
+  if (f && iframes[id] !== f) f = iframes[id] || null;
+  if (f && f.mpState === 'ready') {
+    if (f.style.display === 'none') { old = f.getAttribute('style') || ''; f.style.cssText = kbOffCss(); }
+  } else {
+    temp = document.createElement('iframe');
+    temp.id = 'kb-' + id;
+    temp.title = id;
+    temp.setAttribute('aria-hidden', 'true');
+    temp.tabIndex = -1;
+    temp.style.cssText = kbOffCss();
+    var loaded = new Promise(function (res) {
+      temp.addEventListener('load', function () { if (temp.mpKb === 'loading') { temp.mpKb = 'ready'; res(true); } });
+      setTimeout(function () { res(false); }, KB.waitMs);
+    });
+    document.body.appendChild(temp);
+    try { var h = await decodeModule(MODULE_HTML[id]); temp.mpKb = 'loading'; temp.srcdoc = h; }
+    catch (e) { temp.remove(); return { err: 'nothing' }; }
+    if (!await loaded) { temp.remove(); return { err: 'nothing' }; }
+    try { temp.contentDocument.body.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'cw-nato'); } catch (e) { /* le thème est facultatif */ }
+  }
+  try {
+    var win = (temp || f).contentWindow;
+    if (!await kbReady(win, t0)) return { err: 'nothing' };
+    return await kbCopy(await win.MP_KB_PAGES(req));
+  } catch (e) {
+    console.warn('[M·P] kneeboard ' + id + ' : ' + e);
+    return { err: 'nothing' };
+  } finally {
+    if (temp) temp.remove();
+    if (old !== null) { f.setAttribute('style', old); if (activeModule === id) f.style.display = 'block'; }       /* l'outil qu'on a ouvert pendant le rendu reste à l'écran */
+  }
+}
+window.MP_KB_TOOL = function (id, req) {
+  var job = KB.q.then(function () { return kbCallNow(id, req); });
+  KB.q = job.catch(function () {});
+  return job;
+};
+/* Le Flight Configurator, chargé caché s'il ne l'est pas ; sa fenêtre, ou null au bout de 10 s */
+async function kbFc() {
+  var t0 = Date.now();
+  if (!iframes.fc) mpMakeFrame('fc', true);
+  for (;;) {
+    var f = iframes.fc;
+    try { if (f && f.mpState === 'ready' && typeof f.contentWindow.MP_KB_RECEIVE === 'function') return f.contentWindow; } catch (e) { /* pas encore */ }
+    if (Date.now() - t0 > KB.waitMs) return null;
+    await kbSleep(100);
+  }
+}
+window.MP_KB_TARGET = async function () {
+  var w = await kbFc();
+  if (!w) return { err: 'fc' };
+  try { return JSON.parse(JSON.stringify(w.MP_KB_RECEIVE(null, null))); } catch (e) { return { err: 'fc' }; }
+};
+window.MP_KB_SEND = async function (tool, pages) {
+  var w = await kbFc();
+  if (!w) return { err: 'fc' };
+  try {
+    var copies = [];
+    for (var i = 0; i < pages.length; i++) copies.push({ title: String(pages[i].title || ''), png: new Blob([await pages[i].png.arrayBuffer()], { type: 'image/png' }) });
+    return JSON.parse(JSON.stringify(await w.MP_KB_RECEIVE(String(tool), copies)));
+  } catch (e) { console.warn('[M·P] kneeboard : ' + e); return { err: 'fc' }; }
+};
+"""
+
+
 def build_html(module_html_js, tile_uris, suite_examples_js):
     MESSAGES_CSS = build_messages_css()          # le toast : la feuille de messages_block.py, telle quelle (le shell parle par le même toast que les outils)
     UI_CSS = build_ui_css()                      # la feuille de ui_block.py, telle quelle : la fenêtre du nom est une .ui-modal (le shell ne reçoit pas le script de ui_block)
@@ -564,6 +665,7 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
     MESSAGES_JS = build_messages_block()
     SUITE_JS = build_suite_file_block()
     NAV_JS = NAV_JS_SRC
+    KB_JS = KB_JS_SRC
     SUITE_HTML = build_suite_file_html()
     tile_hq = tile_uris.get('hq', '')
     tile_bg = tile_uris.get('bg', '')
@@ -1456,6 +1558,107 @@ select[data-tbm-src] {{ display: none !important; }}
 
   window.addEventListener('storage', function(e) {{ if (e.key === KEY_LANG || e.key === null) adoptStoredLang(); }});       /* un outil change la langue par son drapeau : le shell la reprend aussitôt, sans attendre un changement d'outil */
 
+  /* Le cadre d'un outil : créé, rangé dans iframes, décodé ; srcdoc posé à la résolution. hidden : rangé caché (le Flight Configurator que « Vers le kneeboard » charge sans l'ouvrir). */
+  function mpMakeFrame(id, hidden) {{
+    var iframe = document.createElement('iframe');
+    iframe.id = 'iframe-' + id;
+    iframe.title = id;
+    iframe.mpState = 'decoding';                                         /* decoding : l'outil se décode, le cadre est vide ; loading : srcdoc posé ; ready : chargé */
+
+    iframe.addEventListener('load', function() {{
+      if (iframe.mpState === 'decoding') return;                        /* le « load » du cadre vide, à son insertion : pas encore l'outil */
+      try {{ if (iframe.contentWindow.location.href === 'about:blank') return; }} catch(e) {{}}
+      iframe.mpState = 'ready';
+      if (activeModule === id) document.getElementById('module-loading').classList.add('hidden');          /* l'outil chargé n'est pas celui qu'on regarde (retour à l'accueil, autre outil) : « Chargement… » reste à celui qui se charge */
+      if (typeof suiteOnLoad === 'function') suiteOnLoad(id);
+      toastWatch(iframe);
+      var doc = iframe.contentDocument;
+      navWatch(doc);                                                    /* un niveau ouvert dans l'outil (fenêtre, menu) : l'historique le suit */
+      navFrame(iframe);
+      /* Injection bouton retour dans .toolbar (pas #app-header — cf. vérif grep) */
+      var toolbar = doc && doc.querySelector('.toolbar');
+      if (toolbar && !toolbar.querySelector('.mp-back-injected')) {{
+        var back = doc.createElement('button');
+        back.className = 'mp-back-injected';
+        back.textContent = t('back');
+        back.style.cssText = 'font-family:"Roboto Mono",monospace;font-weight:400;font-size:11px;cursor:pointer;color:#d9a54a;'
+          + 'background:transparent;border:1px solid #c0892a;border-radius:3px;padding:4px 10px;'
+          + 'margin-right:12px;letter-spacing:.03em;min-height:44px;box-sizing:border-box;flex-shrink:0;';
+        back.addEventListener('click', goHub);
+        toolbar.insertBefore(back, toolbar.firstChild);
+        /* La barre des outils dans le shell : un seul style pour tous les outils (défilement de la barre, bouton retour
+           réduit à la flèche et tampon masqué sous 760 px, fondu sur le bord droit), que le tampon existe ou non */
+        if (!doc.getElementById('mp-toolbar-style')) {{
+          var tbs = doc.createElement('style');
+          tbs.id = 'mp-toolbar-style';
+          tbs.textContent =
+              'html,body{{overscroll-behavior-y:none;}}'
+            + '.toolbar{{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;}}'
+            + '.toolbar::-webkit-scrollbar{{display:none;}}'
+            + '.toolbar.mp-fade-r::after{{content:"";position:sticky;right:0;flex:0 0 28px;width:28px;align-self:stretch;'
+            + 'margin-left:calc(-28px - var(--mp-fade-gap,0px));pointer-events:none;opacity:1;z-index:2;background:inherit;'
+            + '-webkit-mask-image:linear-gradient(270deg,#000,transparent);mask-image:linear-gradient(270deg,#000,transparent);}}'
+            + '@media (max-width:759px){{'
+            + '.mp-wing-stamp{{display:none !important;}}'
+            + '.toolbar .mp-back-injected{{box-sizing:border-box !important;width:44px !important;min-width:44px !important;'
+            + 'height:44px !important;min-height:44px !important;padding:0 !important;font-size:13px !important;'
+            + 'line-height:1 !important;overflow:hidden;white-space:nowrap;}}'
+            + '}}';
+          doc.head.appendChild(tbs);
+        }}
+        barSync[id] = mpBindToolbar(iframe, toolbar, back);
+        /* Tampon escadrille — clone du .tb-brand natif de BG (BG exclu : il l'a déjà) */
+        var sn = wingShortName();
+        var acc = (getComputedStyle(document.documentElement).getPropertyValue('--a-' + id) || '').trim() || '#c0892a';
+        if (id !== 'bg' && sn && !toolbar.querySelector('.mp-wing-stamp')) {{
+          if (!doc.getElementById('mp-stamp-style')) {{
+            var st = doc.createElement('style');
+            st.id = 'mp-stamp-style';
+            st.textContent =
+              '.mp-wing-stamp{{display:inline-flex;align-items:center;gap:10px;'
+            + 'margin-right:12px;padding-right:12px;border-right:1px solid #807454;'
+            + "font-family:'Stardos Stencil','Impact','Arial Narrow Bold',sans-serif;"
+            + 'font-weight:700;letter-spacing:2px;font-size:16px;color:var(--paper,#e8e3d8);'
+            + 'white-space:nowrap;flex-shrink:0;}}'
+            + '.mp-wing-stamp::before{{content:"";display:inline-block;width:8px;height:8px;'
+            + 'border-radius:50%;background:' + acc + ';box-shadow:0 0 8px ' + acc + ';'
+            + 'animation:mp-pulse 2s ease-in-out infinite;flex-shrink:0;}}'
+            + '@keyframes mp-pulse{{0%,100%{{opacity:1;}}50%{{opacity:.4;}}}}';
+            doc.head.appendChild(st);
+          }}
+          var stamp = doc.createElement('span');
+          stamp.className = 'mp-wing-stamp';
+          var lbl = doc.createElement('span');
+          lbl.className = 'mp-wing-stamp-label';
+          lbl.textContent = sn;
+          stamp.appendChild(lbl);
+          toolbar.insertBefore(stamp, back.nextSibling);
+        }}
+        /* Déplacer #btn-lang en fin de toolbar */
+        var btnLang = doc.getElementById('btn-lang');
+        if (btnLang) toolbar.appendChild(btnLang);
+      }}
+      try {{ doc.body.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'cw-nato'); }} catch(e) {{}}
+      if (activeModule === id) {{ try {{ iframe.contentWindow.focus(); }} catch(e) {{}} }}       /* l'outil ouvert reçoit le clavier : Ctrl+S lui parvient sans clic ; un outil caché ne le prend pas */
+    }});
+
+    if (hidden) iframe.style.display = 'none';
+    document.getElementById('module-view').appendChild(iframe);
+    iframes[id] = iframe;
+    /* Le cadre est rangé tout de suite ; l'outil se décode, et srcdoc n'est posé qu'à la résolution (un cadre retiré entre-temps n'est pas rempli) */
+    decodeModule(MODULE_HTML[id]).then(function(html) {{
+      if (iframes[id] !== iframe) return;
+      iframe.mpState = 'loading';
+      iframe.srcdoc = html;
+    }}).catch(function(e) {{
+      if (iframes[id] !== iframe) {{ iframe.remove(); return; }}         /* un cadre périmé (retiré entre-temps) : rien à dire, le cadre neuf a son propre sort */
+      console.warn('[M·P] Module ' + id + ' : ' + e);
+      delete iframes[id];                    /* le cadre vide n'est pas gardé : un autre essai repart de zéro */
+      iframe.remove();
+      if (activeModule === id) showLoadError();
+    }});
+  }}
+
   function openModule(id) {{
     if (!MODULE_HTML[id]) {{
       console.warn('[M·P] Module ' + id + ' : base64 vide');
@@ -1475,102 +1678,7 @@ select[data-tbm-src] {{ display: none !important; }}
       loading.classList.remove('hidden');
       loading.textContent = t('loading') + '…';
 
-      var iframe = document.createElement('iframe');
-      iframe.id = 'iframe-' + id;
-      iframe.title = id;
-      iframe.mpState = 'decoding';                                         /* decoding : l'outil se décode, le cadre est vide ; loading : srcdoc posé ; ready : chargé */
-
-      iframe.addEventListener('load', function() {{
-        if (iframe.mpState === 'decoding') return;                        /* le « load » du cadre vide, à son insertion : pas encore l'outil */
-        try {{ if (iframe.contentWindow.location.href === 'about:blank') return; }} catch(e) {{}}
-        iframe.mpState = 'ready';
-        if (activeModule === id) loading.classList.add('hidden');          /* l'outil chargé n'est pas celui qu'on regarde (retour à l'accueil, autre outil) : « Chargement… » reste à celui qui se charge */
-        if (typeof suiteOnLoad === 'function') suiteOnLoad(id);
-        toastWatch(iframe);
-        var doc = iframe.contentDocument;
-        navWatch(doc);                                                    /* un niveau ouvert dans l'outil (fenêtre, menu) : l'historique le suit */
-        navFrame(iframe);
-        /* Injection bouton retour dans .toolbar (pas #app-header — cf. vérif grep) */
-        var toolbar = doc && doc.querySelector('.toolbar');
-        if (toolbar && !toolbar.querySelector('.mp-back-injected')) {{
-          var back = doc.createElement('button');
-          back.className = 'mp-back-injected';
-          back.textContent = t('back');
-          back.style.cssText = 'font-family:"Roboto Mono",monospace;font-weight:400;font-size:11px;cursor:pointer;color:#d9a54a;'
-            + 'background:transparent;border:1px solid #c0892a;border-radius:3px;padding:4px 10px;'
-            + 'margin-right:12px;letter-spacing:.03em;min-height:44px;box-sizing:border-box;flex-shrink:0;';
-          back.addEventListener('click', goHub);
-          toolbar.insertBefore(back, toolbar.firstChild);
-          /* La barre des outils dans le shell : un seul style pour tous les outils (défilement de la barre, bouton retour
-             réduit à la flèche et tampon masqué sous 760 px, fondu sur le bord droit), que le tampon existe ou non */
-          if (!doc.getElementById('mp-toolbar-style')) {{
-            var tbs = doc.createElement('style');
-            tbs.id = 'mp-toolbar-style';
-            tbs.textContent =
-                'html,body{{overscroll-behavior-y:none;}}'
-              + '.toolbar{{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;}}'
-              + '.toolbar::-webkit-scrollbar{{display:none;}}'
-              + '.toolbar.mp-fade-r::after{{content:"";position:sticky;right:0;flex:0 0 28px;width:28px;align-self:stretch;'
-              + 'margin-left:calc(-28px - var(--mp-fade-gap,0px));pointer-events:none;opacity:1;z-index:2;background:inherit;'
-              + '-webkit-mask-image:linear-gradient(270deg,#000,transparent);mask-image:linear-gradient(270deg,#000,transparent);}}'
-              + '@media (max-width:759px){{'
-              + '.mp-wing-stamp{{display:none !important;}}'
-              + '.toolbar .mp-back-injected{{box-sizing:border-box !important;width:44px !important;min-width:44px !important;'
-              + 'height:44px !important;min-height:44px !important;padding:0 !important;font-size:13px !important;'
-              + 'line-height:1 !important;overflow:hidden;white-space:nowrap;}}'
-              + '}}';
-            doc.head.appendChild(tbs);
-          }}
-          barSync[id] = mpBindToolbar(iframe, toolbar, back);
-          /* Tampon escadrille — clone du .tb-brand natif de BG (BG exclu : il l'a déjà) */
-          var sn = wingShortName();
-          var acc = (getComputedStyle(document.documentElement).getPropertyValue('--a-' + id) || '').trim() || '#c0892a';
-          if (id !== 'bg' && sn && !toolbar.querySelector('.mp-wing-stamp')) {{
-            if (!doc.getElementById('mp-stamp-style')) {{
-              var st = doc.createElement('style');
-              st.id = 'mp-stamp-style';
-              st.textContent =
-                '.mp-wing-stamp{{display:inline-flex;align-items:center;gap:10px;'
-              + 'margin-right:12px;padding-right:12px;border-right:1px solid #807454;'
-              + "font-family:'Stardos Stencil','Impact','Arial Narrow Bold',sans-serif;"
-              + 'font-weight:700;letter-spacing:2px;font-size:16px;color:var(--paper,#e8e3d8);'
-              + 'white-space:nowrap;flex-shrink:0;}}'
-              + '.mp-wing-stamp::before{{content:"";display:inline-block;width:8px;height:8px;'
-              + 'border-radius:50%;background:' + acc + ';box-shadow:0 0 8px ' + acc + ';'
-              + 'animation:mp-pulse 2s ease-in-out infinite;flex-shrink:0;}}'
-              + '@keyframes mp-pulse{{0%,100%{{opacity:1;}}50%{{opacity:.4;}}}}';
-              doc.head.appendChild(st);
-            }}
-            var stamp = doc.createElement('span');
-            stamp.className = 'mp-wing-stamp';
-            var lbl = doc.createElement('span');
-            lbl.className = 'mp-wing-stamp-label';
-            lbl.textContent = sn;
-            stamp.appendChild(lbl);
-            toolbar.insertBefore(stamp, back.nextSibling);
-          }}
-          /* Déplacer #btn-lang en fin de toolbar */
-          var btnLang = doc.getElementById('btn-lang');
-          if (btnLang) toolbar.appendChild(btnLang);
-        }}
-        try {{ doc.body.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'cw-nato'); }} catch(e) {{}}
-        if (activeModule === id) {{ try {{ iframe.contentWindow.focus(); }} catch(e) {{}} }}       /* l'outil ouvert reçoit le clavier : Ctrl+S lui parvient sans clic ; un outil caché ne le prend pas */
-      }});
-
-      mv.appendChild(iframe);
-      iframes[id] = iframe;
-      /* Le cadre est rangé tout de suite ; l'outil se décode, et srcdoc n'est posé qu'à la résolution (un cadre retiré entre-temps n'est pas rempli) */
-      decodeModule(MODULE_HTML[id]).then(function(html) {{
-        if (iframes[id] !== iframe) return;
-        iframe.mpState = 'loading';
-        iframe.srcdoc = html;
-      }}).catch(function(e) {{
-        if (iframes[id] !== iframe) {{ iframe.remove(); return; }}         /* un cadre périmé (retiré entre-temps) : rien à dire, le cadre neuf a son propre sort */
-        console.warn('[M·P] Module ' + id + ' : ' + e);
-        delete iframes[id];                    /* le cadre vide n'est pas gardé : un autre essai repart de zéro */
-        iframe.remove();
-        if (activeModule === id) showLoadError();
-      }});
+      mpMakeFrame(id, false);
     }} else if (iframes[id].mpState !== 'ready') {{
       /* Le même outil, rouvert pendant son décodage ou son chargement : un seul cadre, un seul décodage ; « Chargement… » reste à l'écran jusqu'au « load » */
       iframes[id].style.display = 'block';
@@ -1692,6 +1800,7 @@ select[data-tbm-src] {{ display: none !important; }}
   }}
 
 {NAV_JS}
+{KB_JS}
 {MESSAGES_JS}
 {SUITE_JS}
 /* ============= LISTES DE LA BARRE — thème de l'interface (lot mp-ui-listes) =============
@@ -2026,6 +2135,7 @@ function tbmScrolled(e) {{
     try {{ localStorage.removeItem('mission_snapshot_v1'); }} catch(e) {{}}
     suiteMigrateBriefing();                              /* le briefing sous son nom neutre, avant qu'un outil s'ouvre */
     suiteMigratePresets();                               /* les presets d'emport d'un état d'avant passent à leur bibliothèque, avant qu'un outil s'ouvre */
+    SUITE.kbClean = suiteKbClean();                      /* le ménage des images du kneeboard qu'aucune ligne ne cite, avant qu'un outil s'ouvre */
     initLang();
     /* Thème : lire localStorage */
     try {{
@@ -2156,8 +2266,8 @@ def main():
     if 'briefing_state_v2' not in suite_keys or not old_name or old_name.group(1) in suite_keys or shell_text.count(old_name.group(1)) != 1:
         raise SystemExit("[ERREUR] le briefing n'est pas sous son nom neutre, ou l'ancien nom figure ailleurs que dans sa constante — build arrêté")
     init_head = html.split("function init() {", 1)[1].split("initLang();", 1)[0]
-    if "suiteMigrateBriefing();" not in init_head or "suiteMigratePresets();" not in init_head:
-        raise SystemExit("[ERREUR] init() ne migre pas le briefing et les presets avant initLang() — build arrêté")
+    if "suiteMigrateBriefing();" not in init_head or "suiteMigratePresets();" not in init_head or "SUITE.kbClean = suiteKbClean();" not in init_head:
+        raise SystemExit("[ERREUR] init() ne migre pas le briefing et les presets, ou ne fait pas le ménage du kneeboard, avant initLang() — build arrêté")
     # La règle de fusion des presets est une seule fonction (suite_file_block.build_presets_merge) : une fois dans le shell, telle quelle ; le Flight Configurator la reprend et le dit à son build
     if shell_text.count(build_presets_merge()) != 1:
         raise SystemExit("[ERREUR] la fusion des presets ne figure pas une fois, telle quelle, dans le shell — build arrêté")
