@@ -37,8 +37,17 @@ jobs:
             python build_$b.py
           done
 
-      - name: Check dist/ is up to date
-        run: git diff --exit-code -- dist/
+      # The runner's zlib is not the one used in sessions, so the shell's compressed tool block differs byte for byte; the suite decodes and checks that block.
+      - name: Check dist/ is up to date (the shell's compressed tools by the suite)
+        run: |
+          git diff --exit-code -- dist/ ':!dist/dcs_mission_plan.html'
+          strip() { sed '/^  const MODULE_HTML = {$/,/^};$/d'; }
+          git show HEAD:dist/dcs_mission_plan.html > /tmp/shell_head.html
+          [ "$(sed -n '/^  const MODULE_HTML = {$/,/^};$/p' /tmp/shell_head.html | wc -l)" = 9 ]
+          [ "$(sed -n '/^  const MODULE_HTML = {$/,/^};$/p' dist/dcs_mission_plan.html | wc -l)" = 9 ]
+          strip < /tmp/shell_head.html > /tmp/shell_head.rest
+          strip < dist/dcs_mission_plan.html > /tmp/shell_built.rest
+          cmp /tmp/shell_head.rest /tmp/shell_built.rest
 
       - name: Run the full suite
         run: |
