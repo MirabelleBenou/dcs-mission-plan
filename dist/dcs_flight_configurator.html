@@ -405,7 +405,7 @@ body[data-theme] {
 @media (min-width: 1100px) { .fc-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); } }
 .fc-block { border: 1px solid var(--khaki); background: rgba(20,24,12,.5); }
 details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
-#col-presets > .fc-block { margin-top: 16px; }
+#col-presets > .fc-block, #col-kb > .fc-block { margin-top: 16px; }
 .fc-bh { padding: 11px 14px; background: linear-gradient(90deg, var(--olive) 0%, var(--olive-dark) 100%); font-family: var(--f-stencil); font-size: 13px; letter-spacing: 2px; color: var(--amber); border-bottom: 1px solid var(--fc); min-height: 44px; display: flex; align-items: center; gap: 6px; }
 .fc-bh .fc-count { font-family: var(--f-typewriter); font-size: 12px; letter-spacing: 0; color: var(--paper); }
 .fc-bc { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
@@ -630,6 +630,11 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .cmp-wrap-flat .cmp-st .n { font-size: 12px; line-height: 20px; }
 .cmp-wrap-flat .cmp-st.has .n { color: var(--paper-light); }
 .cmp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 20px; }
+/* l'Emport compact (cmpCompact) : le dessin et la liste côte à côte ; sans la classe, la paire n'est qu'un passage (display: contents) et rien ne change */
+.cmp-pair { display: contents; }
+.cmp-compact .cmp-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 8px; }
+.cmp-compact .cmp-pair .cmp-svgbox { width: 100%; }
+.cmp-compact .cmp-pair .cmp-list { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
 .cmp-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 74px; align-items: center; gap: 2px 8px; padding: 3px 6px; border-radius: 4px; }
 .cmp-row.sel { background: var(--fc-dim); }
 .cmp-row > .sn { grid-column: 1; grid-row: 1; font-family: var(--f-typewriter); font-size: 13px; color: var(--khaki-light); }
@@ -16663,7 +16668,8 @@ const I18N = {
   "fn.close": "Fermer",
   "fn.export.title": "Exporter le paquet",
   "fn.export.go": "Exporter",
-  "export.done": "Paquet exporté : {0}"
+  "export.done": "Paquet exporté : {0}",
+  "sum.groups.many": "{0} groupes"
  },
  "en": {
   "ui.cancel": "Cancel",
@@ -17041,7 +17047,8 @@ const I18N = {
   "fn.close": "Close",
   "fn.export.title": "Export the package",
   "fn.export.go": "Export",
-  "export.done": "Package exported: {0}"
+  "export.done": "Package exported: {0}",
+  "sum.groups.many": "{0} groups"
  }
 };
 let CURRENT_LANG = 'fr';
@@ -18285,13 +18292,24 @@ function routeBlockHtml(su) {
   const f = su.f, rp = rpRead(), choosing = !hasRoute(f) || UI.rtChoose === f.fcId;
   return boxHtml('route', t('sec.route'), ` <span class="fc-count">· ${esc(flightLabel(f, su.fi))}</span>`, choosing ? routeChooseHtml(f, rp) : routeViewHtml(f, su.fi, rp));
 }
-// ----- Replier les trois boîtes de la colonne de droite (route, emport, presets) -----
-// L'état se garde dans fc_folds_v1 : { route, cmp, pr } (true = ouverte ; profil neuf : les trois ouvertes), hors de l'état du travail : replier n'est pas un changement du travail.
+// ----- Replier les boîtes : « Groupes » et la boîte Kneeboard à gauche, la route, l'emport et les presets à droite -----
+// L'état se garde dans fc_folds_v1 : { groups, kb, route, cmp, pr } (true = ouverte ; profil neuf : toutes ouvertes), hors de l'état du travail : replier n'est pas un changement du travail.
 // Le repli commun (ui_block) : triangle, en-tête de 44 px, et replié une ligne de résumé ; un redessin de la colonne garde le repli.
 const FC_FOLDS = 'fc_folds_v1';
-const BOX_ID = { route: 'blk-route', cmp: 'blk-cmp', pr: 'blk-pr' };
+const BOX_ID = { groups: 'blk-groups', kb: 'blk-kb', route: 'blk-route', cmp: 'blk-cmp', pr: 'blk-pr' };       // groups et kb : la colonne de gauche (« Groupes » et la boîte Kneeboard), repliables comme les trois de droite
 function boxOpen(id) { return uiFoldOpen(FC_FOLDS, id, true); }
+// Le résumé de « Groupes » replié : un groupe, « CAESAR · 2 × Mi-24P » (un « n × type » par type, séparés par « , ») ; plusieurs, « 3 groupes »
+function groupsSum() {
+  if (S.flights.length > 1) return tf('sum.groups.many', S.flights.length);
+  const f = S.flights[0];
+  if (!f) return '';
+  const counts = [];
+  f.units.forEach(u => { const c = counts.filter(x => x[0] === u.type)[0]; if (c) c[1]++; else counts.push([u.type, 1]); });
+  return uiJoin([flightLabel(f, 0), counts.map(c => c[1] + ' × ' + typeLabel(c[0])).join(', ')]);
+}
 function boxSum(id) {
+  if (id === 'groups') return groupsSum();
+  if (id === 'kb') return kbSum();
   const su = selUnit();
   if (id === 'route') {
     if (!su || !hasRoute(su.f)) return '';
@@ -18307,7 +18325,7 @@ function boxHtml(id, title, extra, inner) {
   return `<details class="fc-block" id="${BOX_ID[id]}" data-box="${id}" data-fold="${open}"${open ? ' open' : ''}><summary class="fc-bh ui-fold-head" aria-expanded="${open}">${esc(title)}${extra}${sum ? `<span class="ui-sum">${esc(sum)}</span>` : ''}</summary>
     <div class="fc-bc">${inner}</div></details>`;
 }
-function boxEls() { return Array.prototype.slice.call(document.querySelectorAll('#col-right details.fc-block')); }
+function boxEls() { return Array.prototype.slice.call(document.querySelectorAll('#col-left details.fc-block, #col-right details.fc-block')); }
 // Les résumés des boîtes repliées et les icônes « Tout replier » : après un geste, un redessin, un changement du travail
 function boxSync() {
   const ds = boxEls();
@@ -19079,17 +19097,16 @@ function unitsLabel(n) { return tf(n < 2 ? 'fl.units.one' : 'fl.units.many', n);
 function flightEl(fi) { return document.querySelector(`#col-left .fc-flight[data-f="${fi}"]`); }
 function unitEl(fi, ui) { return document.querySelector(`#col-left .fc-flight[data-f="${fi}"] .fc-unit[data-u="${ui}"]`); }
 
+// « Groupes » est une boîte repliable comme les autres (boxHtml : triangle, en-tête de 44 px, état gardé dans fc_folds_v1) ; la boîte Kneeboard du groupe choisi la suit (#col-kb)
 function renderLeft() {
-  document.getElementById('col-flights').innerHTML = `<section class="fc-block">
-    <div class="fc-bh">${esc(t('sec.flights'))} <span class="fc-count">(${S.flights.length})</span></div>
-    <div class="fc-bc">
+  document.getElementById('col-flights').innerHTML = boxHtml('groups', t('sec.flights'), ` <span class="fc-count">(${S.flights.length})</span>`, `
       ${S.flights.length ? '' : `<p class="ui-note">${esc(t('fl.empty'))}</p>`}
       <div class="fc-list" id="fc-list">${S.flights.map(flightHtml).join('')}</div>
-      <div class="miz-btn-row" style="margin-top:0"><button type="button" class="miz-btn primary" data-act="add-flight">${esc(t('fl.add'))}</button></div>
-    </div></section>`;
+      <div class="miz-btn-row" style="margin-top:0"><button type="button" class="miz-btn primary" data-act="add-flight">${esc(t('fl.add'))}</button></div>`) + '<div id="col-kb"></div>';
   S.flights.forEach((f, fi) => f.units.forEach((u, ui) => radioPosts(u.type).forEach(r => paintRadioMsg(fi, ui, r))));
   fcFlightIcons();
   S.flights.forEach((f, fi) => fcUnitIcons(fi));
+  renderKb();
 }
 // « Tout replier » : une icône à droite de l'en-tête de chaque groupe, dès un groupe (min : 1 ; les sous-blocs d'une unité n'en portent pas)
 function fcFlightIcons() {
@@ -19430,14 +19447,27 @@ function renderRight() {
   if (CMP.ro) { CMP.ro.disconnect(); CMP.ro = null; }
   const wrap = document.getElementById('cmp-wrap');
   if (su && su.u.type !== '' && wrap && typeof ResizeObserver === 'function') {      // si la colonne passe de part et d'autre de 900 px (rotation d'une tablette), l'emport se redessine dans l'autre mode
-    CMP.ro = new ResizeObserver(() => { if ((col.clientWidth < 900) !== CMP.small) renderRight(); else cmpDraw(); });
+    CMP.ro = new ResizeObserver(() => { if ((col.clientWidth < 900) !== CMP.small) renderRight(); else { cmpCompact(); cmpDraw(); } });
     CMP.ro.observe(wrap);
   }
+  cmpCompact();
   cmpUpdate();
   document.getElementById('col-presets').innerHTML = presetsHtml();
   renderRouteBlock();
 }
 
+// ---------- La boîte Kneeboard (lot mp-kneeboard) : posée sous « Groupes », propre au groupe choisi ----------
+function kbSum() { return ''; }
+function renderKb() { boxSync(); }
+
+// L'Emport compact : une boîte d'au moins 560 px de large (#blk-cmp > .fc-bc) met le dessin et la liste des points d'emport côte à côte (.cmp-compact : deux colonnes égales,
+// écart de 16 px, la liste sur une colonne) ; en dessous, rien ne change. La boîte repliée ou cachée (0 px) n'est pas compacte : le ResizeObserver du dessin refait le choix à son retour.
+function cmpCompact() {
+  const blk = document.getElementById('blk-cmp'), bc = blk && blk.querySelector(':scope > .fc-bc');
+  if (!blk) return;
+  const on = !!(bc && document.getElementById('cmp-wrap') && bc.clientWidth >= 560);
+  if (blk.classList.contains('cmp-compact') !== on) blk.classList.toggle('cmp-compact', on);
+}
 // Un emport est « armé » dès qu'une station porte une arme : « Garder dans mes presets » et « Vider l'emport » n'agissent qu'alors.
 function cmpArmed(lo) { return !!lo && Object.keys(cleanPylons(lo.pylons)).length > 0; }
 function cmpLineHtml(lo) {
@@ -19456,8 +19486,8 @@ function cmpHtml(su) {
     <div class="cmp-top"><div class="cmp-for"><span id="cmp-for-t">${esc(tf('cmp.for', flightLabel(f, su.fi), unitLabel(f, su.fi, su.u, su.ui)))}</span> <span class="snap-flight-tag">${esc(gameAircraftName(ty))}</span></div>
 </div>
     <div class="fc-lo-line" id="cmp-lo-line">${cmpLineHtml(lo)}</div>
-    ${CMP.pyl.length === 0 ? `<p class="ui-note cmp-nopylon">${esc(t('cmp.nopylon'))}</p>` : (CMP.view ? cmpDrawingHtml() : `<p class="ui-note">${esc(t('cmp.noview'))}</p>`)}
-    <div class="cmp-list" id="cmp-list">${CMP.pyl.map(p => cmpRowHtml(p, lo)).join('')}</div>
+    <div class="cmp-pair" id="cmp-pair">${CMP.pyl.length === 0 ? `<p class="ui-note cmp-nopylon">${esc(t('cmp.nopylon'))}</p>` : (CMP.view ? cmpDrawingHtml() : `<p class="ui-note">${esc(t('cmp.noview'))}</p>`)}
+    <div class="cmp-list" id="cmp-list">${CMP.pyl.map(p => cmpRowHtml(p, lo)).join('')}</div></div>
     <div class="cmp-foot">${CMP.view ? `<label class="pk-chk"><input type="checkbox" id="cmp-sym"${UI.cmp.sym ? ' checked' : ''}> ${esc(t('cmp.sym'))}</label>` : ''}<span class="cmp-tot" id="cmp-total"></span></div>
     <div class="cmp-tot cmp-detail" id="cmp-detail"></div>
     ${cmpSettingsHtml(f, su.ui, lo)}
@@ -20094,6 +20124,8 @@ function startSavePreset() {
 function backToUnit() {
   const su = selUnit();
   if (!su) return;
+  const gb = document.getElementById('blk-groups');
+  if (gb && !gb.open) gb.open = true;       // « Groupes » repliée s'ouvre pour montrer l'unité
   if (!flightOpen(su.f, su.fi)) { setFold(su.f, true); paintFold(); }
   if (su.u.folded) { su.u.folded = false; paintUnitFold(su.fi, su.ui); saveWork(); }      // une unité repliée se déplie pour y revenir
   const el = unitEl(su.fi, su.ui);
