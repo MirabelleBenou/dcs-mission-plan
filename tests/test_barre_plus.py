@@ -371,7 +371,7 @@ console.log(JSON.stringify(r));""")
 
 
 # ---------- le menu « ⋯ » dans un vrai DOM (Chromium) : une barre fabriquée avec la feuille et les scripts communs de ui_block ----------
-CHROMIUM = Path('/opt/pw-browsers/chromium')
+from _navigateur import CHROMIUM
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()

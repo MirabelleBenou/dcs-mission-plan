@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 from banc_attente import attendre, attendre_ecoute_storage, attendre_images, attendre_menaces, attendre_rp, attendre_shell, exemple  # noqa: E402
 
-CHROMIUM = Path('/opt/pw-browsers/chromium')
+from _navigateur import CHROMIUM
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()

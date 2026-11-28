@@ -104,7 +104,7 @@ def run_w(body):
 
 
 # ---------- Q1 : la note suit l'état de sa rangée (DOM, dans le shell) ----------
-CHROMIUM = Path('/opt/pw-browsers/chromium')
+from _navigateur import CHROMIUM
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()

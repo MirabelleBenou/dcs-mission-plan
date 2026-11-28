@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-CHROMIUM = Path('/opt/pw-browsers/chromium')
+from _navigateur import CHROMIUM
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()

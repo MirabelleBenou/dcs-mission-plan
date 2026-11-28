@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SET = Path(__file__).resolve().parent / 'dg_balises_navaids'
 NODE = shutil.which('node')
 needs_node = pytest.mark.skipif(NODE is None, reason='node absent')
-CHROMIUM = Path('/opt/pw-browsers/chromium')
+from _navigateur import CHROMIUM
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()

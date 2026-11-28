@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre, attendre_images, attendre_mise_en_page, attendre_outil, attendre_rp, attendre_shell, exemple, cadre_export  # noqa: E402
 from route_timing_block import build_block  # noqa: E402
 
-CHROMIUM = Path('/opt/pw-browsers/chromium')
+from _navigateur import CHROMIUM
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()

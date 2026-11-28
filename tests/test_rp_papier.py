@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / 'tests' / 'fixtures' / 'rp_papier'
-CHROMIUM = Path('/opt/pw-browsers/chromium')
+from _navigateur import CHROMIUM
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -382,8 +382,9 @@ def test_fallback_on_a_missing_or_bad_style_or_a_failing_base_and_back(browser):
         """Retenter, c'est choisir un autre fond puis le papier ; la Grille sort du repli (Topo, requêtes coupées, y resterait)."""
         choose(fr, 'grid')
         attendre(fr, "!inFallback", 'la grille choisie : hors du repli', lu='inFallback')
+        t0 = time.monotonic()
         choose(fr, 'papier')
-        return time.monotonic()
+        return t0
 
     # le style en 404
     bench.style_status['syria/style-clair.json'] = 404
