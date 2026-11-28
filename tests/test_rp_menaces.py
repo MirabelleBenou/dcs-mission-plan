@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
-from banc_attente import attendre, attendre_ecoute_storage, attendre_images, attendre_menaces, attendre_rp, attendre_shell, exemple  # noqa: E402
+from banc_attente import attendre, attendre_ecoute_storage, attendre_images, attendre_menaces, attendre_profil_repos, attendre_rp, attendre_shell, exemple  # noqa: E402
 
 from _navigateur import CHROMIUM
 try:
@@ -436,6 +436,29 @@ def test_a_route_sample_below_the_floor_above_the_ground_is_not_seen_by_that_sys
     setup(fr, zsu, route_over_the_crest(fr, alt=10))
     fr.wait_for_function("__RP.thr.seen && Object.keys(__RP.thr.seen).length > 0", timeout=20000)
     assert fr.evaluate("__RP.thr.seen['1'][0].name") == 'ZSU'
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_the_ground_profile_zone_starts_at_the_floor_above_the_ground(browser):
+    def zone_gaps(fr, system, kind):
+        a, b = tile_ll(TX, TY, 60 / 256, .5), tile_ll(TX, TY, 250 / 256, .5)
+        pts = [{'name': 'A', 'lat': a[0], 'lon': a[1], 'alt': 30, 'altRef': 'AGL'}, {'name': 'B', 'lat': b[0], 'lon': b[1], 'alt': 30, 'altRef': 'AGL'}]
+        setup(fr, [sym(0, system, name='X', kind=kind)], pts)
+        attendre_profil_repos(fr, zones=True)
+        return fr.evaluate("""() => { const P = __RP.prof, F = P.data.flat, out = [];
+            P.zones[0].runs.forEach(r => r.s.forEach(q => out.push(q.lo - F.g[q.k]))); return out; }""")
+    pg, fr = open_rp(browser)
+    display(fr, pg, True)
+    fr.evaluate("document.querySelector('#dsp-panel [data-k=profile]').click()")
+    attendre(fr, '!!DISP.profile === true', 'la case Profil du sol cochée', lu='DISP.profile')
+    attendre_images(fr, 2)
+    display(fr, pg, False)
+    sa2 = zone_gaps(fr, 'sa-2', 'sam')
+    assert sa2 and min(sa2) >= TDATA['sa-2']['floor_m'] - 1e-6, min(sa2)               # le bas de la zone : au moins le plancher au-dessus du sol
+    zsu = zone_gaps(fr, 'zsu-23-4', 'aaa')
+    assert zsu and min(zsu) < 1, min(zsu)                                              # sans plancher : la zone commence au sol, comme avant
     assert pg.errs == []
     pg.context.close()
 
@@ -1331,6 +1354,7 @@ def test_field_manual_rp_threats_says_the_values_without_naming_a_source():
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     rp = fm[fm.index('<section id="page-rp"'):fm.index('<!-- /page-rp -->')]
     sec = rp[rp.index('Les menaces</h4>'):rp.index('La fiche d’un aérodrome')]
+    assert 'et sous elle ses portées, son plafond, son plancher et son capteur.' in sec and 'and below it the ranges, the ceiling, the floor and the sensor.' in sec
     assert '<strong>Les valeurs.</strong> Les portées, les plafonds et les planchers sont ceux que déclare le jeu. La table suivante donne les systèmes.' in sec
     assert '<strong>The values.</strong> The ranges, ceilings and floors are those the game declares. The following table lists the systems.' in sec
     for word in ('pydcs', 'Goldwolf', 'Whiskey', 'Threats Guide', 'SAM Threat Guide', 'source', 'Source', 'sources', 'Les sources', 'The sources'):

@@ -5464,7 +5464,10 @@ function profCell(F, k, a, gr) {
   if (gx < 0 || gy < 0 || gx >= gr.g.side || gy >= gr.g.side) return null;
   const idx = gy * gr.g.side + gx, hv = gr.g.hv[idx];
   if (!isFinite(hv)) return null;
-  const g = F.g[k], lo = Math.max(g === g ? g : -Infinity, gr.g.g[idx] + hv), hi = gr.g.ceil == null ? Infinity : gr.g.gs + gr.g.ceil;
+  const g = F.g[k];
+  let lo = Math.max(g === g ? g : -Infinity, gr.g.g[idx] + hv);
+  const hi = gr.g.ceil == null ? Infinity : gr.g.gs + gr.g.ceil;
+  if (gr.g.floor != null) lo = Math.max(lo, (g === g ? g : gr.g.g[idx]) + gr.g.floor);          /* le plancher : au moins floor_m au-dessus du sol de l'échantillon */
   return hi < lo ? null : { lo: lo, hi: hi };
 }
 
