@@ -46,16 +46,16 @@ def js_data(d):
 
 
 FM_COLS = {
-    'fr': ('Système', 'Nature', 'Tir (km)', 'Détection (km)', 'Plafond (m)', 'Capteur'),
-    'en': ('System', 'Kind', 'Fire (km)', 'Detection (km)', 'Ceiling (m)', 'Sensor'),
+    'fr': ('Système', 'Nature', 'Tir (km)', 'Détection (km)', 'Plafond (m)', 'Plancher (m)', 'Capteur'),
+    'en': ('System', 'Kind', 'Fire (km)', 'Detection (km)', 'Ceiling (m)', 'Floor (m)', 'Sensor'),
 }
 FM_KIND = {'sam': 'SAM', 'aaa': 'AAA', 'radar': 'Radar'}
 FM_SENSOR = {
     'fr': {'search': 'radar de veille', 'fire-control': 'radar de conduite de tir', 'shooter': 'le tireur lui-même'},
     'en': {'search': 'search radar', 'fire-control': 'fire-control radar', 'shooter': 'the launcher itself'},
 }
-FM_CAPTION = {'fr': 'Les systèmes de défense aérienne du jeu : portées de tir et de détection, plafond, capteur.',
-              'en': 'The game’s air defence systems: firing and detection ranges, ceiling, sensor.'}
+FM_CAPTION = {'fr': 'Les systèmes de défense aérienne du jeu : portées de tir et de détection, plafond, plancher, capteur.',
+              'en': 'The game’s air defence systems: firing and detection ranges, ceiling, floor, sensor.'}
 
 
 def _grp(n, lang):
@@ -79,11 +79,11 @@ def fm_tables(d):
     from html import escape
     out = []
     for lang in ('fr', 'en'):
-        head = ''.join('<th scope="col"%s>%s</th>' % (' class="n"' if i in (2, 3, 4) else '', escape(c)) for i, c in enumerate(FM_COLS[lang]))
+        head = ''.join('<th scope="col"%s>%s</th>' % (' class="n"' if i in (2, 3, 4, 5) else '', escape(c)) for i, c in enumerate(FM_COLS[lang]))
         rows = []
         for s in d['systems']:
-            rows.append('<tr><th scope="row" class="s">%s</th><td>%s</td><td class="n">%s</td><td class="n">%s</td><td class="n">%s</td><td>%s</td></tr>' % (
-                escape(s['name_' + lang]), FM_KIND[s['kind']], _km(s['fire_m'], lang), _km(s['detect_m'], lang), _m(s['ceiling_m'], lang), escape(FM_SENSOR[lang][s['sensor']])))
+            rows.append('<tr><th scope="row" class="s">%s</th><td>%s</td><td class="n">%s</td><td class="n">%s</td><td class="n">%s</td><td class="n">%s</td><td>%s</td></tr>' % (
+                escape(s['name_' + lang]), FM_KIND[s['kind']], _km(s['fire_m'], lang), _km(s['detect_m'], lang), _m(s['ceiling_m'], lang), ('—' if s.get('floor_m') is None else _grp(s['floor_m'], lang)), escape(FM_SENSOR[lang][s['sensor']])))
         out.append('      <div class="fm-tbl-wrap lang-block" data-lang="%s" tabindex="0" role="region" aria-label="%s"><table class="fm-tbl"><thead><tr>%s</tr></thead><tbody>\n%s\n</tbody></table></div>' % (
             lang, escape(FM_CAPTION[lang]), head, '\n'.join(rows)))
     return '\n'.join(out)
@@ -216,7 +216,8 @@ function thrInfoLine(it) {
   const parts = [];
   if (sys.kind !== 'radar' && sys.fire_m > 0) parts.push(t('thr.p.fire', { v: fmtDist(sys.fire_m / 1000) }));
   if (sys.detect_m > 0) parts.push(t('thr.p.det', { v: fmtDist(sys.detect_m / 1000) }));
-  parts.push(t('thr.p.tail', { ceil: ceil, sensor: t('thr.sensor.' + sys.sensor) }));
+  const floor = sys.floor_m == null ? '' : ' · ' + t('thr.floor', { v: thrAlt(sys.floor_m) });
+  parts.push(t('thr.p.tail', { ceil: ceil, floor: floor, sensor: t('thr.sensor.' + sys.sensor) }));
   const first = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
   return [first].concat(parts.slice(1)).join(' · ');
 }
@@ -403,7 +404,7 @@ function thrBuildGrid(a, th, meta, opt, job) {
     const msg = { g: rd.g, side: side, K: K, mpp: mpp, R: R, zs: zs };
     return thrRunCalc(msg, !!(opt && opt.noWorker), job).then(r => {
       return { sys: a.sys, lat: lat, lon: lon, z: z, side: side, K: K, px0: px0, py0: py0, mpp: mpp, R: R, gs: gs, zs: zs, g: rd.g, hv: r.hv,
-        ceil: a.sys.ceiling_m, tiles: rd.tiles, worker: r.worker, calcMs: r.ms, ms: performance.now() - t0 };
+        ceil: a.sys.ceiling_m, floor: a.sys.floor_m, tiles: rd.tiles, worker: r.worker, calcMs: r.ms, ms: performance.now() - t0 };
     });
   });
 }
@@ -439,6 +440,7 @@ function thrPaintTile(cv, coords) {
   THR.paint.list.forEach(gr => {
     const s = Math.pow(2, gr.z - coords.z), gx0 = coords.x * 256 * s, gy0 = coords.y * 256 * s, size = 256 * s;
     if (gx0 + size <= gr.px0 || gy0 + size <= gr.py0 || gx0 >= gr.px0 + gr.side || gy0 >= gr.py0 + gr.side) return;
+    if (gr.floor != null && H < gr.floor) return;          /* sous son plancher, ce système ne teinte pas, où que ce soit */
     const hv = gr.hv, g = gr.g, side = gr.side, cap = gr.ceil == null ? Infinity : gr.ceil - H + gr.gs;
     for (let py = 0; py < 256; py++) {
       const gy = Math.floor((coords.y * 256 + py + 0.5) * s) - gr.py0;
@@ -592,6 +594,7 @@ function thrRouteCompute(seq) {
           const idx = gy * gr.side + gx;
           if (!(alt - gr.g[idx] >= gr.hv[idx])) return;
           if (gr.ceil != null && alt - gr.gs > gr.ceil) return;
+          if (gr.floor != null && alt - gr.g[idx] < gr.floor) return;          /* sous le plancher, au-dessus du sol qu'il survole : pas vu de ce système */
           kms[q] += sp.w / 1000;
           any = true;
         });

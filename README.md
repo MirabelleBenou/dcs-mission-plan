@@ -290,6 +290,7 @@ For code contributions: fork, branch, study the build scripts to understand the 
 - Built for the DCS World virtual aviation community
 - DCS map tiles by the **[DCS Olympus](https://github.com/Pax1601/DCSOlympus)** team — [Discord](https://discord.gg/kNAQkhUHnQ)
 - Syria DCS map and satellite tiles captured from DCS World's F10 map, © Eagle Dynamics, shared for non-commercial use.
+- The threats' ranges and altitudes are taken from **DCS World** (Eagle Dynamics)
 - Caucasus navigation chart by **Flappie** — [his website](http://dcsmaps.com/caucasus/openlayers) and the [GeoTIFF on DCS User Files](https://digitalcombatsimulator.com/en/files/3305623/), many thanks to him!
 - Map engine [Leaflet](https://leafletjs.com) (BSD-2-Clause); topographic tiles © OpenStreetMap contributors, SRTM, style © OpenTopoMap (CC-BY-SA); satellite imagery © Esri, Maxar, Earthstar Geographics; paper base map drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause), [PMTiles](https://github.com/protomaps/PMTiles) (BSD-3-Clause) and [maplibre-gl-leaflet](https://github.com/maplibre/maplibre-gl-leaflet) (ISC), map data © OpenStreetMap contributors (ODbL), relief Copernicus WorldDEM © DLR e.V., © Airbus DS; terrain relief © DCS World, Eagle Dynamics SA, read in the game (non-commercial use)
 - NATO military symbols drawn with **[milsymbol](https://github.com/spatialillusions/milsymbol)** by Måns Beckman (MIT)

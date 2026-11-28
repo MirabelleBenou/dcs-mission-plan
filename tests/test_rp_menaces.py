@@ -37,6 +37,39 @@ DOC = {'format': 'dcs-relief-tiles-v1', 'theatre': 'Syria', 'edition': 'test', '
 CREST_X0, CREST_X1 = 150, 160            # les colonnes de la crête, dans chaque tuile
 PLAIN_M, CREST_M = 100.0, 300.0
 NBSP = ' '
+TDATA = {s['id']: s for s in json.loads((ROOT / 'data' / 'threats.json').read_text(encoding='utf-8'))['systems']}
+
+
+def _jsround(x):
+    return math.floor(x + 0.5)
+
+
+def sheet_line(sid, lang='fr', nm=False, ft=False):
+    """La ligne de la fiche d'un système, composée comme l'app d'après data/threats.json (aucune valeur écrite dans le test)."""
+    s = TDATA[sid]
+
+    def dist(m):
+        v = m / 1000 / (1.852 if nm else 1)
+        r = _jsround(v * 10) / 10
+        txt = '%.1f' % r if r < 100 else str(_jsround(v))
+        return (txt.replace('.', ',') if lang == 'fr' else txt) + ' ' + ('NM' if nm else 'km')
+
+    def alt(m):
+        n = _jsround(m / 0.3048) if ft else _jsround(m)
+        return format(n, ',').replace(',', NBSP if lang == 'fr' else ',') + ' ' + ('ft' if ft else 'm')
+    fr = lang == 'fr'
+    parts = []
+    if s['kind'] != 'radar' and s['fire_m'] > 0:
+        parts.append(('Tir ' if fr else 'Fire ') + dist(s['fire_m']))
+    if s['detect_m'] > 0:
+        parts.append(('détection ' if fr else 'detection ') + dist(s['detect_m']))
+    ceil = ('plafond ' if fr else 'ceiling ') + alt(s['ceiling_m']) if s['ceiling_m'] is not None else ('plafond non connu' if fr else 'ceiling not known')
+    floor = (' · ' + ('plancher ' if fr else 'floor ') + alt(s['floor_m'])) if s['floor_m'] is not None else ''
+    sensor = {'fr': {'search': 'radar de veille', 'fire-control': 'radar de conduite de tir', 'shooter': 'le tireur lui-même'},
+              'en': {'search': 'search radar', 'fire-control': 'fire-control radar', 'shooter': 'the launcher itself'}}[lang][s['sensor']]
+    parts.append(ceil + floor + (' · capteur : ' if fr else ' · sensor: ') + sensor)
+    first = parts[0][0].upper() + parts[0][1:]
+    return ' · '.join([first] + parts[1:])
 # la largeur du pouce du curseur, lue dans la feuille de style de la page (un pseudo-élément ne se lit pas par getComputedStyle)
 THUMB_JS = "window.thumbW = function (sel) { sel = sel || '::-webkit-slider-thumb'; for (const sh of document.styleSheets) for (const r of sh.cssRules) if (r.selectorText && r.selectorText.indexOf('#rp-thr input') === 0 && r.selectorText.indexOf(sel) !== -1) return parseFloat(r.style.width); return NaN; };\n"
 
@@ -363,6 +396,74 @@ def test_route_is_judged_at_its_own_altitude_and_only_the_chosen_route_when_show
     pg.context.close()
 
 
+# ---------- le plancher : sous la hauteur de tir minimale, un système ne teinte pas ----------
+@needs_pw
+def test_a_system_with_a_floor_does_not_tint_below_it_and_tints_above(browser):
+    assert TDATA['sa-2']['floor_m'] == 25 and TDATA['zsu-23-4']['floor_m'] is None
+    pg, fr = open_rp(browser)
+    setup(fr, [sym(0, 'sa-2'), sym(1, 'zsu-23-4', kind='aaa', lat=east(fr, T_LAT, T_LON, 30)[0], lon=east(fr, T_LAT, T_LON, 30)[1])])
+    view_threat(fr, pg)
+    n0 = len(pg.bench.log)
+    ver = fr.evaluate("__RP.thr.ver")
+    for rank, h, painted in ((0, 0, False), (1, 15, False), (2, 30, True), (3, 60, True)):
+        set_rank(fr, pg, rank)
+        assert fr.evaluate("__RP.thr.paint.H") == h
+        assert tile_alpha(fr, 70, 128) == (110 if painted else 0), (rank, h)          # à l'ouest du SA-2, vu au ras du sol : teinté dès que la hauteur vérifiée atteint le plancher
+    assert fr.evaluate("__RP.thr.ver") == ver and len(pg.bench.log) == n0              # le plancher ne recalcule rien
+    # le même point, au ras du sol : un système sans plancher (ZSU-23-4) teinte
+    setup(fr, [sym(0, 'zsu-23-4', kind='aaa')])
+    view_threat(fr, pg)
+    set_rank(fr, pg, 0)
+    assert fr.evaluate("__RP.thr.paint.H") == 0 and tile_alpha(fr, 90, 128) == 110
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_a_route_sample_below_the_floor_above_the_ground_is_not_seen_by_that_system(browser):
+    pg, fr = open_rp(browser)
+    items = [sym(0, 'sa-2', name='SA-2')]
+    setup(fr, items)
+    setup(fr, items, route_over_the_crest(fr, alt=30))
+    fr.wait_for_function("__RP.thr.seen && Object.keys(__RP.thr.seen).length > 0", timeout=20000)
+    assert fr.evaluate("__RP.thr.seen['1'][0].name") == 'SA-2'                         # à 30 m du sol, au-dessus du plancher de 25 m : vue
+    setup(fr, items, route_over_the_crest(fr, alt=10))                                 # à 10 m du sol : sous le plancher
+    pg.wait_for_timeout(600)
+    assert fr.evaluate("Object.keys(__RP.thr.seen || {}).length") == 0 and fr.evaluate("__RP.thr.halo.getLayers().length") == 0
+    # un système sans plancher voit la même route à 10 m
+    zsu = [sym(0, 'zsu-23-4', name='ZSU', kind='aaa')]
+    setup(fr, zsu)
+    setup(fr, zsu, route_over_the_crest(fr, alt=10))
+    fr.wait_for_function("__RP.thr.seen && Object.keys(__RP.thr.seen).length > 0", timeout=20000)
+    assert fr.evaluate("__RP.thr.seen['1'][0].name") == 'ZSU'
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_the_sheet_gives_the_floor_in_both_languages_and_nothing_without_one(browser):
+    pg, fr = open_rp(browser)
+    setup(fr, [sym(0, '', kind='sam'), sym(1, '', kind='aaa')], wait=False)
+    fr.evaluate("delete CF_LAYERS[0].items[0].threat; delete CF_LAYERS[0].items[1].threat; drawLayers();")
+    pick = lambda v: fr.evaluate("(v) => { const s = document.querySelector('#dr-sheet select[data-f=threat]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }", v)
+    info = lambda: fr.evaluate("document.getElementById('dr-f-threat-info').textContent")
+    open_sheet(fr, 't0')
+    pick('sa-2')
+    assert info() == sheet_line('sa-2') and f'plafond 20{NBSP}000 m · plancher 25 m · capteur : ' in info()
+    fr.evaluate("setLang('en')")
+    open_sheet(fr, 't0')
+    assert info() == sheet_line('sa-2', 'en') and 'ceiling 20,000 m · floor 25 m · sensor: ' in info()
+    fr.evaluate("unChoose('ft')")
+    open_sheet(fr, 't0')
+    assert info() == sheet_line('sa-2', 'en', ft=True) and ' · floor 82 ft · ' in info()
+    fr.evaluate("setLang('fr'); unChoose('m')")
+    open_sheet(fr, 't1')
+    pick('zsu-23-4')
+    assert info() == sheet_line('zsu-23-4') and 'plancher' not in info()
+    assert pg.errs == []
+    pg.context.close()
+
+
 # ---------- la fiche du symbole ----------
 def open_sheet(fr, item_id='t0'):
     fr.evaluate("""(id) => { setTapMode('draw'); DR.layerId = 'L1'; drSelect('L1', id); DR.sheet = true; DR.sheetKey = ''; drSyncUi(); }""", item_id)
@@ -410,33 +511,33 @@ def test_sheet_info_line_choice_units_and_unknown_values(browser):
     assert info() == ''
     pick('sa-6')
     assert fr.evaluate("CF_LAYERS[0].items[0].threat") == 'sa-6'
-    assert info() == f'Tir 25,0 km · détection 70,0 km · plafond 8{NBSP}000 m · capteur : radar de conduite de tir'
+    assert info() == sheet_line('sa-6') and ' · plancher ' in info()
     pick('sa-15-m2')
-    assert info() == f'Tir 16,0 km · détection 32,0 km · plafond 6{NBSP}000 m · capteur : radar de conduite de tir'
+    assert info() == sheet_line('sa-15-m2')
     pick('igla')
-    assert info().endswith('capteur : le tireur lui-même') and f'plafond 3{NBSP}600 m' in info()
+    assert info() == sheet_line('igla') and info().endswith('capteur : le tireur lui-même')
     pick('chaparral')
-    assert f'plafond 3{NBSP}600 m' in info()
-    # un système qui reste sans plafond : un canon antiaérien
+    assert info() == sheet_line('chaparral') and 'plancher' not in info()               # sans plancher : rien après le plafond
+    # un système que le jeu ne porte pas reste sans plafond : un canon antiaérien
     open_sheet(fr, 't3')
-    pick('zsu-57-2')
-    assert info().endswith('capteur : le tireur lui-même') and 'plafond non connu' in info()
+    pick('flak-30')
+    assert info() == sheet_line('flak-30') and info().endswith('capteur : le tireur lui-même') and 'plafond non connu' in info()
     pick('')
     open_sheet(fr, 't0')
     pick('sa-6')
     fr.evaluate("unChoose('nm'); unChoose('ft')")
     open_sheet(fr, 't0')
-    assert info() == f'Tir 13,5 NM · détection 37,8 NM · plafond 26{NBSP}247 ft · capteur : radar de conduite de tir'
+    assert info() == sheet_line('sa-6', nm=True, ft=True)
     fr.evaluate("setLang('en')")
     open_sheet(fr, 't0')
-    assert info() == 'Fire 13.5 NM · detection 37.8 NM · ceiling 26,247 ft · sensor: fire-control radar'
+    assert info() == sheet_line('sa-6', 'en', nm=True, ft=True) and ' · floor ' in info()
     fr.evaluate("setLang('fr'); unChoose('km'); unChoose('m')")
     # un radar : sans tir
     open_sheet(fr, 't1')
     pick('1l13')
-    assert info() == f'Détection 300 km · plafond 20{NBSP}000 m · capteur : radar de veille'
+    assert info() == sheet_line('1l13') and info().startswith('Détection ') and 'Tir' not in info()
     pick('55g6')
-    assert info() == f'Détection 400 km · plafond 20{NBSP}000 m · capteur : radar de veille'
+    assert info() == sheet_line('55g6')
     # une valeur hors table : choisie, nommée « (inconnu) », ne dessine rien
     open_sheet(fr, 't2')
     o = options(fr)
@@ -663,7 +764,7 @@ def test_box_desktop_layout_and_hidden_in_draw_ruler_and_export_modes(browser):
         legend: Array.from(b.querySelectorAll('.thr-leg > span')).map(e => e.textContent), parent: b.parentNode.id, mapw: m.width }; })()""")
     assert box['hidden'] is False and box['parent'] == 'map' and box['mapw'] >= 760 and box['left'] <= 12 and box['z'] == '500'
     assert box['bg'] == 'rgba(26, 28, 20, 0.92)' and box['color'] == 'rgb(232, 220, 184)' and box['font'] == 'Oswald'
-    assert box['title'] == 'MENACES' and box['src'] == 'relief DCS · pydcs' and box['label'] == 'Hauteur vérifiée' and box['val'] == '30 m sol'
+    assert box['title'] == 'MENACES' and box['src'] == 'relief DCS' and box['label'] == 'Hauteur vérifiée' and box['val'] == '30 m sol'
     assert (box['min'], box['max'], box['step']) == ('0', '12', '1') and box['small'] == 0 and box['accent'] != 'auto'
     assert box['legend'] == ['vu à 30 m du sol, à portée de tir', 'portée de tir', 'détection', 'route vue, à son altitude prévue']
     # chaque repère est sous son cran
@@ -809,18 +910,19 @@ def test_field_manual_page_section_and_table():
     h = re.search(r'<h4 class="lang-block" data-lang="fr">Les menaces</h4>\s*<h4 class="lang-block" data-lang="en">Threats</h4>', rp)
     assert h and rp.index('Le relief') < h.start() < rp.index('La fiche d’un aérodrome')
     sec = rp[h.start():rp.index('La fiche d’un aérodrome')]
-    for needle in ('Goldwolf', 'pydcs', 'DCS Threats Guide', 'à plat', 'fouillis du sol', '10 m', '5 m', '2 m', 'halo jaune', 'Navigation', 'hauteur vérifiée', 'réglages d’écran', 'Un théâtre sans relief'):
+    for needle in ('à plat', 'fouillis du sol', '10 m', '5 m', '2 m', 'halo jaune', 'Navigation', 'hauteur vérifiée', 'réglages d’écran', 'Un théâtre sans relief'):
         assert needle in sec, needle
-    for needle in ('Goldwolf', 'pydcs', 'DCS Threats Guide', 'flat', 'ground clutter', '10 m', 'yellow halo', 'checked height', 'screen settings', 'A theatre without relief', 'Draw'):
+    for needle in ('flat', 'ground clutter', '10 m', 'yellow halo', 'checked height', 'screen settings', 'A theatre without relief', 'Draw'):
         assert needle in sec, needle
     tables = re.findall(r'<div class="fm-tbl-wrap lang-block" data-lang="(fr|en)"[^>]*>\s*<table class="fm-tbl">(.*?)</table></div>', sec, re.S)
     assert [t[0] for t in tables] == ['fr', 'en']
     data = json.loads((ROOT / 'data' / 'threats.json').read_text(encoding='utf-8'))['systems']
     for lang, body in tables:
-        rows = re.findall(r'<tr><th scope="row" class="s">(.*?)</th><td>(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td>(.*?)</td></tr>', body)
-        assert len(rows) == 57
+        rows = re.findall(r'<tr><th scope="row" class="s">(.*?)</th><td>(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td>(.*?)</td></tr>', body)
+        assert len(rows) == len(data)
         head = re.findall(r'<th scope="col"[^>]*>(.*?)</th>', body)
-        assert head == (['Système', 'Nature', 'Tir (km)', 'Détection (km)', 'Plafond (m)', 'Capteur'] if lang == 'fr' else ['System', 'Kind', 'Fire (km)', 'Detection (km)', 'Ceiling (m)', 'Sensor'])
+        assert head == (['Système', 'Nature', 'Tir (km)', 'Détection (km)', 'Plafond (m)', 'Plancher (m)', 'Capteur'] if lang == 'fr' else ['System', 'Kind', 'Fire (km)', 'Detection (km)', 'Ceiling (m)', 'Floor (m)', 'Sensor'])
+        assert re.findall(r'<th scope="col"( class="n")?>', body) == ['', '', ' class="n"', ' class="n"', ' class="n"', ' class="n"', '']
         for r, s in zip(rows, data):
             assert r[0].replace('&amp;', '&') == s['name_' + lang] and r[1] == {'sam': 'SAM', 'aaa': 'AAA', 'radar': 'Radar'}[s['kind']]
             dec = ',' if lang == 'fr' else '.'
@@ -828,9 +930,11 @@ def test_field_manual_page_section_and_table():
             assert (r[2], r[3]) == (want(s['fire_m']), want(s['detect_m']))
             sep = NBSP if lang == 'fr' else ','
             assert r[4] == ('—' if s['ceiling_m'] is None else format(s['ceiling_m'], ',').replace(',', sep))
-    by = {r[0]: r for r in re.findall(r'<tr><th scope="row" class="s">(.*?)</th><td>(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td>(.*?)</td></tr>', tables[0][1], re.S)}
-    assert by['SA-6 Kub Gainful'][2:5] == ('25,0', '70,0', '8' + NBSP + '000')
-    assert by['1L13 Nebo Box Spring'][2] == '—' and by['M48 Chaparral'][4] == '3' + NBSP + '600'
+            assert r[5] == ('—' if s['floor_m'] is None else format(s['floor_m'], ',').replace(',', sep))
+    by = {r[0]: r for r in re.findall(r'<tr><th scope="row" class="s">(.*?)</th><td>(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td><td>(.*?)</td></tr>', tables[0][1], re.S)}
+    sa6, sa6row = TDATA['sa-6'], by['SA-6 Kub Gainful']
+    assert sa6row[4] == format(sa6['ceiling_m'], ',').replace(',', NBSP) and sa6row[5] == str(sa6['floor_m'])
+    assert by['1L13 Nebo Box Spring'][2] == '—' and by['1L13 Nebo Box Spring'][5] == '—'
     assert 'overflow-x: auto' in fm[fm.index('.fm-tbl-wrap {'):fm.index('.fm-tbl-wrap {') + 200]
 
 
@@ -848,15 +952,16 @@ def test_field_manual_rp_plate_does_not_show_the_threats_and_the_page_holds_no_d
     d = json.loads((ROOT / 'data' / 'threats.json').read_text(encoding='utf-8'))
     assert rp.count('const THREATS = ') == 1
     emb = json.loads(re.search(r'const THREATS = (\{.*?\});\n', rp).group(1))
-    assert list(emb) == ['sensor_height_m', 'systems'] and len(emb['systems']) == 57 and emb['sensor_height_m'] == d['sensor_height_m']
-    assert all(list(s) == ['id', 'name_fr', 'name_en', 'kind', 'sensor', 'fire_m', 'detect_m', 'ceiling_m'] for s in emb['systems'])
+    assert list(emb) == ['sensor_height_m', 'systems'] and len(emb['systems']) == len(d['systems']) and emb['sensor_height_m'] == d['sensor_height_m']
+    assert all(list(s) == ['id', 'name_fr', 'name_en', 'kind', 'sensor', 'fire_m', 'detect_m', 'ceiling_m', 'floor_m'] for s in emb['systems'])
+    assert [s['floor_m'] for s in emb['systems']] == [s['floor_m'] for s in d['systems']]
     assert not re.search(r'goldwolf|whiskey|"gap"|gap_threshold', re.search(r'const THREATS = .*?;\n', rp).group(0), re.I)
 
 
 def test_dictionaries_hold_every_new_key_in_both_languages():
     rp = (ROOT / 'dist' / 'dcs_route_planner.html').read_text(encoding='utf-8')
     keys = ['dsp.threats', 'dsp.threats.tip', 'dr.f.threat', 'thr.none', 'thr.unknown', 'thr.p.fire', 'thr.p.det', 'thr.p.tail', 'thr.other', 'thr.ceil.none', 'thr.sensor.search', 'thr.sensor.fire-control', 'thr.sensor.shooter',
-            'cf.threat', 'thr.title', 'thr.src.relief', 'thr.src.none', 'thr.src.err', 'thr.h', 'thr.h.v', 'thr.leg.zone', 'thr.leg.fire', 'thr.leg.det', 'thr.leg.route', 'thr.lower', 'thr.higher', 'nav.thr', 'nav.thr.item', 'thr.ceil']
+            'cf.threat', 'thr.title', 'thr.src.relief', 'thr.src.none', 'thr.src.err', 'thr.h', 'thr.h.v', 'thr.leg.zone', 'thr.leg.fire', 'thr.leg.det', 'thr.leg.route', 'thr.lower', 'thr.higher', 'nav.thr', 'nav.thr.item', 'thr.ceil', 'thr.floor']
     for k in keys:
         assert len(re.findall(r"^    '%s': '" % re.escape(k), rp, re.M)) == 2, k
 
@@ -1040,11 +1145,11 @@ def test_zero_detection_or_fire_has_no_part_in_the_sheet_line_and_other_kind_is_
     pick = lambda v: fr.evaluate("(v) => { const s = document.querySelector('#dr-sheet select[data-f=threat]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }", v)
     info = lambda: fr.evaluate("document.getElementById('dr-f-threat-info').textContent")
     pick('bofors-40')
-    assert info() == f'Tir 2,0 km · plafond 3{NBSP}000 m · capteur : le tireur lui-même'
+    assert info() == sheet_line('bofors-40') and info().startswith('Tir ') and info().endswith('capteur : le tireur lui-même')
     assert 'détection' not in info() and '0,0' not in info()
     fr.evaluate("setLang('en')")
     open_sheet(fr, 't0')
-    assert info().startswith('Fire 2.0 km · ceiling 3,000 m') and 'detection' not in info()
+    assert info() == sheet_line('bofors-40', 'en') and 'detection' not in info()
     fr.evaluate("setLang('fr')")
     # un système d'une autre nature (un SA-6 sur un symbole AAA) : le symbole ne porte pas de menace ; l'option le dit, choisie
     fr.evaluate("drawLayers()")
@@ -1218,14 +1323,15 @@ def test_mixed_agl_to_msl_leg_is_judged_by_the_third_case_of_the_rule(browser):
 def test_field_manual_rp_threats_gives_the_checked_height_range():
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     rp = fm[fm.index('<section id="page-rp"'):fm.index('<!-- /page-rp -->')]
-    assert 'au téléphone, c’est une pastille repliée, en bas à droite au-dessus des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>. Elle va de 0 à 20 000 ft (6 000 m) au moins, plus haut si un système affiché a un plafond plus haut\u202f; au-dessus de son plafond, un système ne teinte plus.' in rp
-    assert 'on a phone it is a folded pill at the bottom right, above the map credits: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>. It goes from 0 to 20,000 ft (6,000 m) at least, higher if a system shown has a higher ceiling; above its ceiling, a system no longer tints.' in rp
+    assert 'au téléphone, c’est une pastille repliée, en bas à droite au-dessus des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>. Elle va de 0 à 20 000 ft (6 000 m) au moins, plus haut si un système affiché a un plafond plus haut\u202f; au-dessus de son plafond, un système ne teinte plus\u202f; sous son plancher non plus.' in rp
+    assert 'on a phone it is a folded pill at the bottom right, above the map credits: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>. It goes from 0 to 20,000 ft (6,000 m) at least, higher if a system shown has a higher ceiling; above its ceiling, a system no longer tints; below its floor, neither.' in rp
 
 
-def test_field_manual_rp_threats_credits_both_guides():
+def test_field_manual_rp_threats_says_the_values_without_naming_a_source():
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     rp = fm[fm.index('<section id="page-rp"'):fm.index('<!-- /page-rp -->')]
-    assert 'les plafonds viennent du DCS SAM Threat Guide de [107th] Whiskey 188 (V2.1, relevé dans les fichiers du jeu) et, pour les systèmes qu’il ne couvre pas, du DCS Threats Guide de Goldwolf (le Tor M2 prend le plafond du Tor)\u202f; nous les remercions tous deux.' in rp
-    assert 'the ceilings come from [107th] Whiskey 188’s DCS SAM Threat Guide (V2.1, taken from the game’s files) and, for the systems it does not cover, from Goldwolf’s DCS Threats Guide (the Tor M2 takes the Tor’s), with thanks to both.' in rp
-    assert 'les plafonds viennent du DCS Threats Guide de Goldwolf, que nous remercions.' not in rp
-    assert 'the ceilings come from Goldwolf’s DCS Threats Guide, with thanks.' not in rp
+    sec = rp[rp.index('Les menaces</h4>'):rp.index('La fiche d’un aérodrome')]
+    assert '<strong>Les valeurs.</strong> Les portées, les plafonds et les planchers sont ceux que déclare le jeu. La table suivante donne les systèmes.' in sec
+    assert '<strong>The values.</strong> The ranges, ceilings and floors are those the game declares. The following table lists the systems.' in sec
+    for word in ('pydcs', 'Goldwolf', 'Whiskey', 'Threats Guide', 'SAM Threat Guide', 'source', 'Source', 'sources', 'Les sources', 'The sources'):
+        assert word not in sec, word
