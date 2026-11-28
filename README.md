@@ -307,6 +307,7 @@ For code contributions: fork, branch, study the build scripts to understand the 
 - Fonts embedded in every tool: Oswald, Stardos Stencil, Caveat and Roboto Mono (SIL Open Font License 1.1), Special Elite (Apache License 2.0), from Google Fonts — licence texts in [`fonts/LICENSES.md`](fonts/LICENSES.md)
 - Squadron Ready Room insignia: original artwork of the project; lettering from Oswald (SIL Open Font License 1.1), converted to outlines.
 - PNG and ZIP exports: [html2canvas](https://github.com/niklasvh/html2canvas) by Niklas von Hertzen and [JSZip](https://github.com/Stuk/jszip) by Stuart Knightley (MIT)
+- PDF pages in the Flight Configurator's kneeboard: [PDF.js](https://github.com/mozilla/pdf.js) by Mozilla (Apache License 2.0)
 - Cold War kraft SVG file provided by Flappie, thanks to him !
 
 ---

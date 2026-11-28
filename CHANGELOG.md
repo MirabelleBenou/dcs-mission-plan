@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+32` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+33` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -100,6 +100,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ### HQ
 
+**Kneeboard pages from the flight package**
+- A new “Kneeboard” checkbox writes the package’s pages into the mission’s kneeboard for each aircraft type of the group; importing again replaces them and leaves every other kneeboard file alone.
+
 **No more “Application title” field in the Wing window**
 - No tool used it; a Wing configuration that has one still opens and keeps it.
 
@@ -131,6 +134,15 @@ Between two releases, the hosted version shows its build number at the bottom of
 - When a package creates a flight, a waypoint that pointed to a unit of the package’s mission is reported as removed, no longer as to be checked.
 
 ### Flight Configurator
+
+**A kneeboard for each group**
+- The new Kneeboard box, under Groups, builds the pages each pilot will find in DCS: Briefing and Datacard pages (made at export), DCS Airfield Charts pages, images and PDF files.
+- With at least one page, the package becomes a .zip that carries the pages as JPEG images; without any, it is the same .json as before.
+- Pages from Charts and from files are kept in this browser, outside the work file.
+- The Groups section folds like the other boxes.
+
+**A more compact Loadout box**
+- On a wide screen, the aircraft drawing and the list of stations sit side by side.
 
 **Every flyable aircraft of the game (75 types)**
 - Any of them can be configured, imported and kept as a preset, not only the Mi-24P, Mi-8MTV2, F-4E and Mirage F1EE.
@@ -166,6 +178,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - For an aircraft that carries no chaff, such as the Mi-8MT, the greyed chaff field now reads “not carried” instead of the flare limit.
 
 ### Briefing Generator
+
+**Send pages to the kneeboard**
+- In the suite, the export window offers “Kneeboard”: the chosen pages go to the Flight Configurator’s selected group.
+- The PNG export is described as a high-definition print (2,000 × 2,828).
 
 **Aircraft types under their designation**
 - Like in the other tools; the briefing still stores the game’s type name.
@@ -272,6 +288,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ### Datacard Generator
 
+**Send pages to the kneeboard**
+- In the suite, the export window offers “Kneeboard”: the chosen pages go to the Flight Configurator’s selected group.
+- The PNG export is described as a high-definition print (2,000 × 2,828).
+
 **DISS-15 values on Mi-24P and Mi-8MTV2 datacards**
 - New “Heading / distance + DISS” display: each waypoint’s DISS-15 values next to heading and distance; the block title tells the map angle, the north and the KM-2 value.
 
@@ -306,6 +326,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - A time the route's speeds can meet within the margin shows in orange; apply the speeds in the Route Planner.
 
 ### Field Manual
+
+**The kneeboard**
+- The Flight Configurator, HQ, Briefing Generator and Datacard Generator pages explain the kneeboard, and the Flight Configurator plate shows its box.
 
 **Links in the manual’s ink**
 - Links in the text take the manual’s ink instead of the browser’s blue; the Route Planner and Flight Configurator drawings show the new behaviour.

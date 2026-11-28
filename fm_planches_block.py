@@ -361,6 +361,10 @@ D_EXCEPTIONS = {
     ('hq', 'H·Q'): 'sigle écrit en dur dans l’outil, non traduit',
     # valeur d'exemple de la ligne Paillettes : le reste du gabarit « {0} % » une fois l'argument retiré
     ('fc', '0'): 'nombre d’exemple, égal au résidu du gabarit lo.pct',
+    # la boîte Kneeboard (lot mp-kneeboard) : le numéro d'une page est écrit par l'outil (pad2), hors dictionnaire ; il égale le résidu « _01 » des gabarits kb.dest.*
+    ('fc', '01'): 'numéro de page d’exemple écrit par l’outil, égal au résidu du gabarit kb.dest',
+    # le nom de l'outil source d'une page (« Briefing Generator ») est écrit en dur dans l'outil (KB_TOOL_NAME) ; son premier mot est aussi celui du bouton « + Briefing »
+    ('fc', 'briefing'): 'nom d’outil écrit en dur (KB_TOOL_NAME), le même mot que le bouton + Briefing',
     # le titre du bandeau de l'accueil est écrit en dur dans le shell ; sa norme tombe sur le bouton de retour « ◄ Mission Plan » (clé back)
     ('start', 'MISSION PLAN'): 'titre du bandeau écrit en dur dans l’accueil, distinct du bouton de retour',
 }
@@ -1030,8 +1034,11 @@ def aircraft_front_view(ac):
     return _VIEWS[ac]
 
 
-def _fc_loadout_block(P, x, y, w, narrow):
-    """Le bloc EMPORT : l'unité choisie, la vue de face, deux stations, Symétrique, la masse, carburant et le reste, Partir de et Garder. Renvoie (SVG, hauteur, ancres)."""
+def _fc_loadout_block(P, x, y, w, narrow, compact=False):
+    """Le bloc EMPORT : l'unité choisie, la vue de face, deux stations, Symétrique, la masse, carburant et le reste, Partir de et Garder. Renvoie (SVG, hauteur, ancres).
+    compact : l'Emport compact d'un écran large (la boîte d'au moins 560 px) : le dessin et la liste des points d'emport côte à côte, la liste sur une colonne."""
+    if compact:
+        return _fc_loadout_compact(P, x, y, w)
     o = [sv_box(x, y, w, 0)]          # le cadre est posé en dernier (hauteur connue)
     o += _head(P, x, y, w, [L('fc', 'sec.cmp')])
     o.append(_rule(x, x + w, y + 24))
@@ -1095,6 +1102,94 @@ def _fc_loadout_block(P, x, y, w, narrow):
     return o, h, anc
 
 
+def _fc_loadout_compact(P, x, y, w):
+    """L'Emport compact : le dessin à gauche, les points d'emport à droite (une colonne), puis le reste du bloc comme ailleurs. Renvoie (SVG, hauteur, ancres)."""
+    o = [sv_box(x, y, w, 0)]
+    o += _head(P, x, y, w, [L('fc', 'sec.cmp')])
+    o.append(_rule(x, x + w, y + 24))
+    o.append(P.text(x + 8, y + 38, 8, D('CAESAR · CAESAR-1'), anchor='start'))
+    s, _w = P.pill(x + 8 + 4.9 * 17 + 6, y + 30, [D('Mi-24P')])
+    o.append(s)
+    half = (w - 16 - 12) / 2
+    lx, rx = x + 8, x + 8 + half + 12
+    body, vw0, vh0 = aircraft_front_view('Mi-24P')
+    k = half / vw0
+    vt = y + 46
+    o.append(f'<g transform="translate({_n(lx)},{_n(vt)}) scale({_n(k)})" opacity=".85">{body}</g>')
+    wl = vt + vh0 * k + 6
+    for i in range(6):
+        px = lx + 8 + i * (half - 16) / 5
+        o.append(f'<rect x="{_n(px - 5)}" y="{_n(wl)}" width="10" height="8" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>')
+        o.append(P.text(px, wl + 18, 7, D(str(6 - i)), op=.7))
+    left_end = wl + 22
+    # la liste, sur une colonne : quatre stations
+    fw = half - 14 - 34
+    for i, (n, arme, kg) in enumerate((('1', '2 x 9M114', '104'), ('2', 'B-8V20A', '348'), ('3', 'B-8V20A', '348'), ('4', 'B-8V20A', '348'))):
+        yy = vt + i * 20
+        o.append(P.text(rx, yy + 11, 8, D(n), anchor='start', op=.8))
+        o.append(P.field(rx + 10, yy, fw, 15, [D(arme)], size=7))
+        o.append(P.text(rx + half, yy + 11, 7, D(kg + ' '), L('fc', 'u.kg'), anchor='end', op=.75))
+    right_end = vt + 4 * 20
+    sym = max(left_end, right_end) + 6
+    o.append(P.tick(x + 8, sym, True))
+    o.append(P.text(x + 20, sym + 7, 8, L('fc', 'cmp.sym'), anchor='start'))
+    ml = sym + 24
+    o.append(P.text(x + 8, ml, 8, L('fc', 'cmp.mass'), D(' 1 599,6 ', ' 1,599.6 '), L('fc', 'u.kg'), anchor='start', op=.8))
+    o.append(P.text(x + 8, ml + 11, 8, L('fc', 'cmp.takeoff', args={'y': [D('12 399,1 ', '12,399.1 '), L('fc', 'u.kg')], 'max': D('11 500', '11,500'), 'u': L('fc', 'u.kg')}), anchor='start', op=.8))
+    o.append(_bars(x + 8, ml + 22, w - 16, 2, 9))
+    fy = ml + 36
+    fw3 = (w - 16 - 12) / 3
+    for i, (lab, val) in enumerate(((L('fc', 'lo.fuel', args={'u': 'kg'}), '1701'), (L('fc', 'lo.flare'), '192'), (L('fc', 'lo.chaff'), '0'))):
+        o.append(P.lfield(x + 8 + i * (fw3 + 6), fy, fw3, [lab], [D(val)], size=8))
+    gy2 = fy + 29
+    o.append(P.lfield(x + 8, gy2, w - 16, [L('fc', 'lo.gunfull', args={'0': D('207,5', '207.5'), 'u': L('fc', 'u.kg')})], [D('100')], size=8))
+    last = (x + w - 8, gy2 + 18)
+    ey = gy2 + 36
+    o.append(P.text(x + 8, ey + 7, 8, L('fc', 'eq.title'), anchor='start', op=.75))
+    o.append(P.tick(x + 8, ey + 14, True))
+    o.append(P.text(x + 20, ey + 21, 8, D('Écran IR des tuyères · 160 ', 'IR exhaust screen · 160 '), L('fc', 'u.kg'), anchor='start', op=.85))
+    eqa = (x + w - 8, ey + 4)
+    py = ey + 36
+    o.append(P.lfield(x + 8, py, 96, [L('fc', 'cmp.from')], [L('fc', 'cmp.custom')], size=8))
+    o.append(P.btn(x + 8 + 96 + 6, py + 11, 128, 15, [L('fc', 'cmp.save')], size=8))
+    h = py + 34 - y
+    o[0] = sv_box(x, y, w, h)
+    anc = {'head': y + 12, 'sym': (x + 20 + 4.6 * 10 + 4, sym + 4), 'fuel': last, 'eq': eqa, 'save': (x + 8 + 96 + 6 + 128, py + 18), 'list': (rx, vt + 8)}
+    return o, h, anc
+
+
+def _fc_kb_block(P, x, y, w):
+    """La boîte KNEEBOARD du groupe choisi : la phrase de tête (en traits), trois pages (numéro, vignette, titre, source et état, ↑ ↓ ✕), les quatre boutons d'ajout, la note (en traits).
+    Renvoie (SVG, hauteur, ancres)."""
+    o = [sv_box(x, y, w, 0)]
+    o += _head(P, x, y, w, [L('fc', 'sec.kb'), D(' · CAESAR')])
+    o.append(_rule(x, x + w, y + 24))
+    o.append(_bars(x + 8, y + 34, w - 16, 2, 9))
+    rows = ((D('BG'), L('fc', 'kb.t.bg', args=(D('STEPPE WIND'), '1')), L('fc', 'kb.s.export', args=(D('Briefing Generator'),))),
+            (D('AC'), D('Akrotiri — 10-9'), L('fc', 'kb.s.kept', args=(L('fc', 'kb.src.ac'),))),
+            (D('PDF'), L('fc', 'kb.t.pdf', args=(D('consignes.pdf'), '1', '2')), L('fc', 'kb.s.kept', args=(L('fc', 'kb.src.pdf'),))))
+    ry = y + 54
+    o.append(_rule(x + 8, x + w - 8, ry))
+    for i, (sig, title, src) in enumerate(rows):
+        yy = ry + i * 28
+        o.append(P.text(x + 18, yy + 17, 8, D('0%d' % (i + 1)), anchor='end', op=.8))
+        o.append(f'<rect x="{_n(x + 24)}" y="{_n(yy + 4)}" width="14" height="20" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>')
+        o.append(P.text(x + 31, yy + 16, 5.5, sig, op=.8))
+        o.append(P.text(x + 42, yy + 12, 7.5, title, anchor='start'))
+        o.append(P.text(x + 42, yy + 22, 5.2, src, anchor='start', op=.65))
+        for j, g in enumerate(('↑', '↓', '✕')):
+            o.append(P.btn(x + w - 8 - (3 - j) * 17 + 1, yy + 7, 15, 15, [D(g)], size=7, op=.35 if (i == 0 and j == 0) else .65))
+        o.append(_rule(x + 8, x + w - 8, yy + 28))
+    by = ry + 3 * 28 + 8
+    bw = (w - 16 - 3 * 4) / 4
+    for j, key in enumerate(('kb.add.bg', 'kb.add.dg', 'kb.add.ac', 'kb.add.file')):
+        o.append(P.btn(x + 8 + j * (bw + 4), by, bw, 15, [L('fc', key)], size=6.5))
+    o.append(_bars(x + 8, by + 26, w - 16, 3, 9))
+    h = by + 26 + 2 * 9 + 10 - y
+    o[0] = sv_box(x, y, w, h)
+    return o, h, {'head': y + 12, 'row': ry + 14, 'add': (x + 8, by + 8)}
+
+
 def _fc_wide(P):
     o = ['']          # l'ouverture du SVG est posée en dernier : sa hauteur suit les deux colonnes
     o.append(P.title_wide('L’ÉCRAN DU FLIGHT CONFIGURATOR', 'THE FLIGHT CONFIGURATOR SCREEN', 24, 32))
@@ -1123,8 +1218,8 @@ def _fc_wide(P):
     GH = addu + 15 + 8 - gy
     addg = gy + GH + 6
     o.append(sv_box(L0, CT, L1 - L0, addg + 16 + 8 - CT))
-    o.append(P.text(L0 + 8, CT + 16, 8.5, L('fc', 'sec.flights'), D(' (1)'), anchor='start', ls=1.2))
-    o.append(_rule(L0 + 8, L1 - 8, CT + 22))
+    o += _head(P, L0, CT, L1 - L0, [L('fc', 'sec.flights'), D(' (1)')])
+    o.append(_rule(L0, L1, CT + 24))
     o.append(f'<rect x="{_n(gx)}" y="{_n(gy)}" width="{_n(gw)}" height="{_n(GH)}" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>')
     o += _fc_group_head(P, gx, gy, gw)
     o.append(P.lfield(gx + 8, gy + 22, 104, [L('fc', 'fl.name')], [D('CAESAR')]))
@@ -1146,6 +1241,10 @@ def _fc_wide(P):
     o += _fc_unit_head(P, ux, u2y, uw, '2')
     o.append(P.btn(ux, addu, 128, 15, [L('fc', 'u.add', args=('2',))], size=8))
     o.append(P.btn(gx, addg, 124, 16, [L('fc', 'fl.add')], size=8))
+    # la boîte Kneeboard du groupe choisi, sous Groupes
+    KT = addg + 16 + 8 + 6
+    kb, KH, kanc = _fc_kb_block(P, L0, KT, L1 - L0)
+    o += kb
     # ── colonne de droite : la route, l'emport, les presets ─────────────────────
     R0, R1 = 358, X1
     rw = R1 - R0
@@ -1163,7 +1262,7 @@ def _fc_wide(P):
     o.append(P.text(R0 + 160, CT + 84, 8, D('282°'), anchor='end', op=.8))
     o.append(P.text(R1 - 8, CT + 84, 8, D('30,1 ', '30.1 '), L('fc', 'u.km'), anchor='end', op=.8))
     ey0 = CT + 102
-    lo, EH, anc = _fc_loadout_block(P, R0, ey0, rw, False)
+    lo, EH, anc = _fc_loadout_block(P, R0, ey0, rw, False, compact=True)
     o += lo
     py0 = ey0 + EH + 6
     o.append(sv_box(R0, py0, rw, 68))
@@ -1171,7 +1270,7 @@ def _fc_wide(P):
     o.append(_rule(R0, R1, py0 + 24))
     o.append(P.btn(R0 + 8, py0 + 30, 140, 15, [L('fc', 'pr.load')], size=8))
     o.append(P.text(R0 + 8, py0 + 60, 8, L('fc', 'pr.mine', args=('0',)), anchor='start', op=.7))
-    o[0] = P.svg_open('pl-wide', 720, max(py0 + 68, addg + 16 + 8) + 22 + 10, 'L’écran du Flight Configurator, un groupe ouvert', 'The Flight Configurator screen, with a group open', 'fcw')
+    o[0] = P.svg_open('pl-wide', 720, max(py0 + 68, KT + KH) + 22 + 10, 'L’écran du Flight Configurator, un groupe ouvert', 'The Flight Configurator screen, with a group open', 'fcw')
     # ── les bulles ───────────────────────────────────────────────────────────────
     mid = bx['export'][0] + bx['export'][1] / 2
     o.append(P.bubble(1, mid, 28, mid, 49))
@@ -1185,12 +1284,14 @@ def _fc_wide(P):
     o.append(P.bubble(9, 80, ry - 3, ux, ry - 3))
     o.append(P.bubble(10, 80, ry2 + 7, ux + 8, ry2 + 7))
     o.append(P.bubble(11, 80, addg + 8, gx, addg + 8))
-    o.append(P.bubble(12, 640, CT + 12, R1, CT + 12))
-    o.append(P.bubble(13, 640, anc['head'], R1, anc['head']))
-    o.append(P.bubble(14, 640, anc['sym'][1], anc['sym'][0], anc['sym'][1]))
-    o.append(P.bubble(15, 640, anc['fuel'][1], anc['fuel'][0], anc['fuel'][1]))
-    o.append(P.bubble(16, 640, anc['eq'][1], anc['eq'][0], anc['eq'][1]))
-    o.append(P.bubble(17, 640, anc['save'][1], anc['save'][0], anc['save'][1]))
+    o.append(P.bubble(12, 80, kanc['head'], L0, kanc['head']))
+    o.append(P.bubble(13, 80, kanc['add'][1], kanc['add'][0], kanc['add'][1]))
+    o.append(P.bubble(14, 640, CT + 12, R1, CT + 12))
+    o.append(P.bubble(15, 640, anc['head'], R1, anc['head']))
+    o.append(P.bubble(16, 640, anc['sym'][1], anc['sym'][0], anc['sym'][1]))
+    o.append(P.bubble(17, 640, anc['fuel'][1], anc['fuel'][0], anc['fuel'][1]))
+    o.append(P.bubble(18, 640, anc['eq'][1], anc['eq'][0], anc['eq'][1]))
+    o.append(P.bubble(19, 640, anc['save'][1], anc['save'][0], anc['save'][1]))
     o.append('</g>')
     o.append('</svg>')
     return '\n          '.join(o)
@@ -1229,8 +1330,8 @@ def _fc_tall(P):
     GH = addu + 15 + 8 - gy
     addg = gy + GH + 6
     o.append(sv_box(X0, GT, w, addg + 16 + 8 - GT))
-    o.append(P.text(X0 + 8, GT + 16, 8.5, L('fc', 'sec.flights'), D(' (1)'), anchor='start', ls=1.2))
-    o.append(_rule(X0 + 8, X1 - 8, GT + 22))
+    o += _head(P, X0, GT, w, [L('fc', 'sec.flights'), D(' (1)')])
+    o.append(_rule(X0, X1, GT + 24))
     o.append(f'<rect x="{_n(gx)}" y="{_n(gy)}" width="{_n(gw)}" height="{_n(GH)}" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>')
     o += _fc_group_head(P, gx, gy, gw)
     o.append(P.lfield(gx + 8, gy + 22, 98, [L('fc', 'fl.name')], [D('CAESAR')]))
@@ -1253,8 +1354,11 @@ def _fc_tall(P):
     o += _fc_unit_head(P, ux, u2y, uw, '2')
     o.append(P.btn(ux, addu, 128, 15, [L('fc', 'u.add', args=('2',))], size=8))
     o.append(P.btn(gx, addg, 124, 16, [L('fc', 'fl.add')], size=8))
-    # la route, l'emport, les presets
-    RT = addg + 16 + 8 + 6
+    # la boîte Kneeboard, puis la route, l'emport, les presets
+    KT = addg + 16 + 8 + 6
+    kb, KH, kanc = _fc_kb_block(P, X0, KT, w)
+    o += kb
+    RT = KT + KH + 6
     o.append(sv_box(X0, RT, w, 74))
     o += _head(P, X0, RT, w, [L('fc', 'sec.route'), D(' · CAESAR')])
     o.append(_rule(X0, X1, RT + 24))
@@ -1280,12 +1384,14 @@ def _fc_tall(P):
     o.append(P.bubble(8, 30, fy4 + 18, ux + 8, fy4 + 18))
     o.append(P.bubble(9, 30, ry - 3, ux, ry - 3))
     o.append(P.bubble(11, 30, addg + 8, gx, addg + 8))
-    o.append(P.bubble(12, 30, RT + 12, X0, RT + 12))
-    o.append(P.bubble(13, 30, anc['head'], X0, anc['head']))
-    o.append(P.bubble(14, 30, anc['sym'][1], anc['sym'][0], anc['sym'][1]))
-    o.append(P.bubble(15, 30, anc['fuel'][1], X0 + 8, anc['fuel'][1]))
-    o.append(P.bubble(16, 330, anc['eq'][1], anc['eq'][0], anc['eq'][1]))
-    o.append(P.bubble(17, 330, anc['save'][1], anc['save'][0], anc['save'][1]))
+    o.append(P.bubble(12, 30, kanc['head'], X0, kanc['head']))
+    o.append(P.bubble(13, 30, kanc['add'][1], kanc['add'][0], kanc['add'][1]))
+    o.append(P.bubble(14, 30, RT + 12, X0, RT + 12))
+    o.append(P.bubble(15, 30, anc['head'], X0, anc['head']))
+    o.append(P.bubble(16, 30, anc['sym'][1], anc['sym'][0], anc['sym'][1]))
+    o.append(P.bubble(17, 30, anc['fuel'][1], X0 + 8, anc['fuel'][1]))
+    o.append(P.bubble(18, 330, anc['eq'][1], anc['eq'][0], anc['eq'][1]))
+    o.append(P.bubble(19, 330, anc['save'][1], anc['save'][0], anc['save'][1]))
     o.append('</g>')
     o.append('</svg>')
     return '\n          '.join(o)
@@ -1297,8 +1403,8 @@ def _fc_legend_rows():
          'écrit le paquet de vol : HQ applique ses parties cochées au groupe de même nom.',
          'writes the flight package: HQ applies its ticked parts to the group with the same name.'),
         (2, [L('fc', 'sec.flights')],
-         'vos groupes sont partagés avec le Route Planner et le Datacard Generator : un groupe créé ou renommé dans l’un apparaît dans les autres.',
-         'your groups are shared with the Route Planner and the Datacard Generator: a group created or renamed in one appears in the others.'),
+         'vos groupes sont partagés avec le Route Planner et le Datacard Generator : un groupe créé ou renommé dans l’un apparaît dans les autres. La section se replie comme les autres boîtes ; repliée, elle dit le groupe et ses appareils, ou le nombre de groupes.',
+         'your groups are shared with the Route Planner and the Datacard Generator: a group created or renamed in one appears in the others. The section folds like the other boxes; folded, it shows the group and its aircraft, or the number of groups.'),
         (3, [M('Un groupe', 'A group')],
          ['sa carte se replie par la flèche à gauche de son nom ; ✕ le retire de tous les outils. L’icône à droite de l’en-tête, « ', L('fc', 'fl.foldall'), ' » ou « ', L('fc', 'fl.unfoldall'), ' », replie ou déplie tous les groupes, même un seul.'],
          ['its card folds by the arrow at the left of its name; ✕ removes it from all tools. The icon at the right of the header, “', L('fc', 'fl.foldall'), '” or “', L('fc', 'fl.unfoldall'), '”, folds or unfolds all the groups, even a single one.']),
@@ -1326,22 +1432,28 @@ def _fc_legend_rows():
         (11, [L('fc', 'fl.add')],
          'ajoute un groupe, avec son nom, sa coalition et ses unités.',
          'adds a group, with its name, its coalition and its units.'),
-        (12, [L('fc', 'sec.route')],
+        (12, [L('fc', 'sec.kb')],
+         'les pages du kneeboard du groupe choisi, dans l’ordre où chaque pilote du type de ses appareils les trouvera dans DCS ; ↑ et ↓ les rangent, ✕ en retire une. Chaque ligne dit sa source et son état : faite à l’export, gardée dans ce navigateur, ou envoyée et perdue au rechargement.',
+         'the kneeboard pages of the selected group, in the order each pilot of its aircraft type will find them in DCS; ↑ and ↓ order them, ✕ removes one. Each line gives its source and state: made at export, kept in this browser, or sent and lost on reload.'),
+        (13, [L('fc', 'kb.add.bg'), D(', '), L('fc', 'kb.add.dg'), D(', '), L('fc', 'kb.add.ac'), D(', '), L('fc', 'kb.add.file')],
+         'des pages du Briefing Generator et d’une datacard, faites à l’export du paquet ; des pages de DCS Airfield Charts, cherchées par terrain ; des images et des PDF, dont chaque page devient une image. Avec au moins une page, le paquet devient un .zip.',
+         'pages from the Briefing Generator and from a datacard, made when the package is exported; DCS Airfield Charts pages, looked up by airfield; images and PDFs, each page of which becomes an image. With at least one page, the package becomes a .zip.'),
+        (14, [L('fc', 'sec.route')],
          'le bloc parle du groupe de l’unité choisie. Changer de route rouvre le choix, Retirer la vide.',
          'the block is about the chosen unit’s group. Change route reopens the choice, Remove empties it.'),
-        (13, [L('fc', 'sec.cmp')],
-         'l’unité choisie, que l’on touche sur sa carte, a son emport affiché ici : la vue de face de l’appareil, avec une case par station et la liste des armes permises. La masse des emports et la masse au décollage s’affichent, en orange au-delà du maximum recommandé ; dessous, une ligne dit chaque terme de la somme, calculée comme l’éditeur de DCS : l’appareil à vide avec ses options d’équipement, le carburant, les emports, les obus du canon au pourcentage choisi, et la cuve de certains avions. Les leurres et les paillettes ne pèsent rien.',
-         'the chosen unit, which you tap on its card, has its loadout shown here: the aircraft’s front view, with one box per station and the list of permitted weapons. The loadout mass and the take-off mass are shown, in orange beyond the recommended maximum; below, a line gives each term of the sum, worked out like the DCS editor: the empty aircraft with its equipment options, the fuel, the stores, the gun rounds at the chosen percentage, and the tank of some aircraft. Flares and chaff weigh nothing.'),
-        (14, [L('fc', 'cmp.sym')],
+        (15, [L('fc', 'sec.cmp')],
+         'l’unité choisie, que l’on touche sur sa carte, a son emport affiché ici : la vue de face de l’appareil, avec une case par station et la liste des armes permises ; sur un écran large, le dessin et la liste sont côte à côte. La masse des emports et la masse au décollage s’affichent, en orange au-delà du maximum recommandé ; dessous, une ligne dit chaque terme de la somme, calculée comme l’éditeur de DCS : l’appareil à vide avec ses options d’équipement, le carburant, les emports, les obus du canon au pourcentage choisi, et la cuve de certains avions. Les leurres et les paillettes ne pèsent rien.',
+         'the chosen unit, which you tap on its card, has its loadout shown here: the aircraft’s front view, with one box per station and the list of permitted weapons; on a wide screen, the drawing and the list sit side by side. The loadout mass and the take-off mass are shown, in orange beyond the recommended maximum; below, a line gives each term of the sum, worked out like the DCS editor: the empty aircraft with its equipment options, the fuel, the stores, the gun rounds at the chosen percentage, and the tank of some aircraft. Flares and chaff weigh nothing.'),
+        (16, [L('fc', 'cmp.sym')],
          'pose sur la station jumelle l’arme miroir. Une arme qui ne peut pas aller avec le reste est grisée, avec les stations qui la gênent ; le Kord du Mi-24P n’a qu’une porte.',
          'places the mirror weapon on the twin station. A weapon that cannot go with the rest is greyed out, with the stations that obstruct it; the Mi-24P’s Kord has only one door.'),
-        (15, [L('fc', 'lo.fuel', args={'u': 'kg'}), D(', '), L('fc', 'lo.flare'), D(', '), L('fc', 'lo.chaff'), D(', '), L('fc', 'lo.gun')],
+        (17, [L('fc', 'lo.fuel', args={'u': 'kg'}), D(', '), L('fc', 'lo.flare'), D(', '), L('fc', 'lo.chaff'), D(', '), L('fc', 'lo.gun')],
          'une valeur tapée hors limite est refusée. Le champ du canon n’existe que pour un appareil qui en a un ; son libellé dit la masse des obus au plein, et le pourcentage choisi la fait compter dans la masse au décollage.',
          'a typed value out of range is refused. The gun field only exists for an aircraft that has a gun; its label gives the rounds’ mass when full, and the percentage you choose makes it count in the take-off mass.'),
-        (16, [L('fc', 'eq.title')],
+        (18, [L('fc', 'eq.title')],
          ['une case par option que l’éditeur de DCS donne à l’appareil (écran IR des tuyères, blindage, demi-porte cargo…), avec sa masse ; une liste pour les options à plusieurs valeurs, comme le réservoir du Bf 109. Un geste recalcule la masse au même instant. Le paquet de vol porte ces options pour chaque unité (AddPropAircraft) et HQ les écrit dans la mission ; un appareil sans option n’a pas ce bloc.'],
          ['one box per option that the DCS editor gives the aircraft (IR exhaust screen, extra armour, cargo half-door…), with its mass; a list for the options with several values, like the Bf 109’s tank. A gesture recomputes the mass at once. The flight package carries these options for each unit (AddPropAircraft) and HQ writes them to the mission; an aircraft without options does not have this block.']),
-        (17, [L('fc', 'cmp.save')],
+        (19, [L('fc', 'cmp.save')],
          'enregistre l’emport sous un nom ; « Charger des presets (.lua) » reprend les fichiers de presets de l’escadre ; « Partir de » propose ces presets et une copie de l’emport d’une autre unité du même type.',
          'saves the loadout under a name; “Load presets (.lua)” takes up the wing’s preset files; “Start from” offers those presets and a copy of another unit’s loadout of the same type.'),
     ]
@@ -1354,8 +1466,8 @@ def build_plate_fc():
     legend = P.legend_html(_fc_legend_rows())
     P.verify(wide, tall)
     return P.figure_html(wide, tall,
-                         'Fig. 1 — L’écran du Flight Configurator, un groupe ouvert : la liste des groupes, leurs unités, puis la route, l’emport et les presets.',
-                         'Fig. 1 — The Flight Configurator screen with a group open: the group list, its units, then the route, the loadout and the presets.', legend)
+                         'Fig. 1 — L’écran du Flight Configurator, un groupe ouvert : la liste des groupes, leurs unités et le kneeboard du groupe choisi, puis la route, l’emport et les presets.',
+                         'Fig. 1 — The Flight Configurator screen with a group open: the group list, its units and the selected group’s kneeboard, then the route, the loadout and the presets.', legend)
 
 
 # ═════════════════════════════════════════════════════════════════════════════════
@@ -1527,8 +1639,8 @@ def _dg_tall(P):
 def _dg_legend_rows():
     return [
         (1, [L('dg', 'tb.export')],
-         'propose le PDF ou le PNG : le PDF passe par l’impression du navigateur, une feuille par page ; le PNG est une image par page au format d’une page de kneeboard, et plusieurs pages partent dans un ZIP. L’export suit la version jour ou nuit affichée.',
-         'offers PDF or PNG: the PDF goes through the browser’s print, one sheet per page; the PNG is one image per page in the format of a kneeboard page, and several pages leave in a ZIP. The export follows the day or night version shown.'),
+         'propose le PDF ou le PNG : le PDF passe par l’impression du navigateur, une feuille par page ; le PNG est une image par page en haute définition (2 000 × 2 828), et plusieurs pages partent dans un ZIP. L’export suit la version jour ou nuit affichée. Dans la suite, un troisième format, « Kneeboard », envoie les pages choisies au groupe choisi du Flight Configurator.',
+         'offers PDF or PNG: the PDF goes through the browser’s print, one sheet per page; the PNG is one image per page in high definition (2,000 × 2,828), and several pages leave in a ZIP. The export follows the day or night version shown. In the suite, a third format, “Kneeboard”, sends the chosen pages to the Flight Configurator’s selected group.'),
         (2, [L('dg', 'tb.display', add='▾')],
          'Jour | Nuit donne à tout le paquet sa version de jour ou de nuit ; seule cette bascule compte, les thèmes de l’outil ne changent pas la datacard. Les unités, partagées avec le Route Planner et le Flight Configurator, changent les intitulés de la fiche ; les valeurs saisies ne sont pas converties, sauf celles de la ligne carburant.',
          'Day | Night gives the whole deck its day or night version; only this switch counts, the tool’s themes do not change the datacard. The units, shared with the Route Planner and the Flight Configurator, change the sheet’s labels; entered values are not converted, except those of the fuel line.'),
@@ -2151,8 +2263,8 @@ def _bg_legend_rows():
          ['écrit le fichier de travail de toute la suite (« ', L('bg', 'work.save.tip'), ' », Ctrl+S) ; le briefing est en plus gardé automatiquement dans le navigateur (« ', L('bg', 'editor.autoSave'), ' »).'],
          ['writes the work file of the whole suite (“', L('bg', 'work.save.tip'), '”, Ctrl+S); the briefing is also kept automatically in the browser (“', L('bg', 'editor.autoSave'), '”).']),
         (3, [L('bg', 'toolbar.export')],
-         'vérifiez d’abord la mise en page dans l’aperçu. L’export porte les pages du format en cours, en PDF (par l’impression du navigateur, Ctrl+P puis « Enregistrer en PDF », y compris sur Android) ou en PNG par page.',
-         'check the layout in the preview first. The export carries the pages of the current format, as a PDF (through the browser’s print, Ctrl+P then “Save as PDF”, on Android too) or as one PNG per page.'),
+         'vérifiez d’abord la mise en page dans l’aperçu. L’export porte les pages du format en cours, en PDF (par l’impression du navigateur, Ctrl+P puis « Enregistrer en PDF », y compris sur Android) ou en PNG par page, en haute définition (2 000 × 2 828). Dans la suite, « Kneeboard » envoie les pages choisies au groupe choisi du Flight Configurator.',
+         'check the layout in the preview first. The export carries the pages of the current format, as a PDF (through the browser’s print, Ctrl+P then “Save as PDF”, on Android too) or as one PNG per page, in high definition (2,000 × 2,828). In the suite, “Kneeboard” sends the chosen pages to the Flight Configurator’s selected group.'),
         (4, [L('bg', 'toolbar.display', add='▾')],
          'choisit le format, Standard ou Avancé ; un point ambre sur le bouton signale Avancé. Changer de format ne perd rien : seules les sections affichées et les pages produites changent, et ce que vous avez saisi pour l’autre format revient quand vous y retournez.',
          'chooses the format, Standard or Advanced; an amber dot on the button marks Advanced. Changing format loses nothing: only the sections shown and the pages produced change, and what you entered for the other format comes back when you return to it.'),

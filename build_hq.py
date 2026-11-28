@@ -1762,6 +1762,10 @@ const I18N = {{
     'pk.part.radios': 'Radios',
     'pk.part.loadout': 'Emport',
     'pk.part.livery': 'Livrée',
+    'pk.part.kneeboard': 'Kneeboard',
+    'pk.rep.kb.one': '1 page de kneeboard pour {{1}}',
+    'pk.rep.kb.many': '{{0}} pages de kneeboard pour {{1}}',
+    'pk.w.kbMissing': '{{0}} : page {{1}} absente du paquet, kneeboard non écrit',
     'pk.nFlights.one': '{{0}} groupe',
     'pk.nFlights.many': '{{0}} groupes',
     'pk.warnTheatre': 'théâtre différent ({{0}} ≠ {{1}})',
@@ -2246,6 +2250,10 @@ const I18N = {{
     'pk.part.radios': 'Radios',
     'pk.part.loadout': 'Loadout',
     'pk.part.livery': 'Livery',
+    'pk.part.kneeboard': 'Kneeboard',
+    'pk.rep.kb.one': '1 kneeboard page for {{1}}',
+    'pk.rep.kb.many': '{{0}} kneeboard pages for {{1}}',
+    'pk.w.kbMissing': '{{0}}: page {{1}} missing from the package, kneeboard not written',
     'pk.nFlights.one': '{{0}} group',
     'pk.nFlights.many': '{{0}} groups',
     'pk.warnTheatre': 'different theatre ({{0}} ≠ {{1}})',
@@ -4679,7 +4687,7 @@ function flightTypes(f) {{
 function flightTypesLabel(f) {{ return flightTypes(f).map(gameAircraftName).join(' + '); }}
 // Dans la liste des vols : les types, et à défaut la catégorie (hélicoptère, avion).
 function flightTypeKeys(f) {{ const x = flightTypes(f); return x.length ? x : (f.category ? [f.category] : []); }}
-const PK_PARTS  = ['route', 'radios', 'loadout', 'livery'];
+const PK_PARTS  = ['route', 'radios', 'loadout', 'livery', 'kneeboard'];      // kneeboard : la case n'est montrée qu'à un vol qui a des pages
 let _PK_LIST    = [];            // paquets chargés, dans l'ordre de chargement
 let _PK_SEQ     = 0;
 let _PK_REFUSED = [];            // [{{ name, reason }}] du dernier chargement
@@ -4953,7 +4961,8 @@ function pkNormalize(obj, filename) {{
       groupFrequency: pkNum(f.groupFrequency),
       route: route, units: units,
       dep: pkDepartureOf(f.departure),      // le départ du Flight Configurator (lot vol-parking), ou null : le lot A inchangé
-      chk: {{ route: true, radios: true, loadout: true, livery: true }},
+      kb: (Array.isArray(f.kneeboard) ? f.kneeboard : []).filter(k => k && typeof k === 'object' && typeof k.file === 'string' && k.file !== '').map(k => ({{ file: k.file, title: typeof k.title === 'string' ? k.title : '' }})),      // les pages du kneeboard (lot mp-kneeboard), dans l'ordre
+      chk: {{ route: true, radios: true, loadout: true, livery: true, kneeboard: true }},
     }});
   }}
   if (!flights.length) return {{ reason: {{ key: 'pk.err.noFlight', args: [] }} }};
@@ -4971,25 +4980,54 @@ function pkNormalize(obj, filename) {{
 async function pkReadFile(file) {{
   const name = file.name;
   const PK_READ = {{ reason: {{ key: 'pk.err.read', args: [] }} }};
+  const kbData = {{}};
   let head;
   try {{ head = new Uint8Array(await file.slice(0, 2).arrayBuffer()); }} catch (e) {{ console.warn('[HQ] lecture du paquet :', e); return PK_READ; }}
   let text;
   if ((head.length === 2 && head[0] === 0x50 && head[1] === 0x4B) || name.toLowerCase().endsWith('.zip')) {{
-    let entry, buf;
+    let entry, buf, arch;
     try {{ buf = await file.arrayBuffer(); }} catch (e) {{ console.warn('[HQ] lecture du paquet :', e); return PK_READ; }}
-    try {{ entry = (await JSZip.loadAsync(buf)).file('package.json'); }}
+    try {{ arch = await JSZip.loadAsync(buf); entry = arch.file('package.json'); }}
     catch (e) {{ return {{ reason: {{ key: 'pk.err.zip', args: [] }} }}; }}
     if (!entry) return {{ reason: {{ key: 'pk.err.zip', args: [] }} }};
     try {{ text = await entry.async('string'); }}
     catch (e) {{ return {{ reason: {{ key: 'pk.err.zip', args: [] }} }}; }}
+    // les pages du kneeboard (lot mp-kneeboard) : kneeboard/<nom>.jpg, à la racine du dossier ; une page illisible est absente
+    const jobs = [];
+    arch.forEach((path, e) => {{ if (!e.dir && /^kneeboard\/[^/]+\.jpg$/.test(path) && uiKeyOk(path.slice(10))) jobs.push(e.async('uint8array').then(b => {{ kbData[path.slice(10)] = b; }}, () => {{}})); }});
+    await Promise.all(jobs);
   }} else {{
     try {{ text = await file.text(); }} catch (e) {{ console.warn('[HQ] lecture du paquet :', e); return PK_READ; }}
   }}
   if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
   let obj;
   try {{ obj = JSON.parse(text); }} catch (e) {{ return {{ reason: {{ key: 'pk.err.parse', args: [] }} }}; }}
-  return pkNormalize(obj, name);
+  const r = pkNormalize(obj, name);
+  if (r.pk) r.pk.kbData = kbData;      // les images du kneeboard du paquet : nom → octets (un .json n'en porte pas)
+  return r;
 }}
+
+// ---------- LE KNEEBOARD (lot mp-kneeboard) ----------
+// Le nom ASCII d'un groupe, la règle du Flight Configurator : accents retirés, tout autre caractère qu'une lettre, un chiffre, - ou _ devient _
+function pkKbAscii(s) {{ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]/gu, '_'); }}
+// Les pages d'un vol dans les dossiers du kneeboard de la mission : pour chaque type d'unité du groupe, KNEEBOARD/<type>/IMAGES/ perd les fichiers <groupe>_<nn>_*.jpg (ceux qu'HQ y a posés),
+// puis reçoit chaque page du paquet, sous son nom. Rien d'autre ne change. files : les autres fichiers du .miz (nom → octets) ; data : les images du paquet (nom → octets).
+// Rend {{ files (une copie), n, types }}, ou {{ missing: nom }} quand une page citée manque à l'archive (ou ne porte pas le nom d'une page de ce groupe) : rien n'est écrit.
+function pkKbWrite(files, groupName, types, pages, data) {{
+  const re = new RegExp('^' + pkKbAscii(pkNameKey(groupName)) + '_[0-9]{{2}}_[^/]*[.]jpg$');      // le nom ASCII n'a que des lettres, des chiffres, - et _ : rien à échapper
+  for (const p of pages) if (!data || !Object.prototype.hasOwnProperty.call(data, p.file) || !re.test(p.file)) return {{ missing: p.file }};
+  const out = {{}};
+  Object.keys(files || {{}}).forEach(k => {{ if (uiKeyOk(k)) out[k] = files[k]; }});
+  types.forEach(ty => {{
+    const dir = 'KNEEBOARD/' + ty + '/IMAGES/';
+    Object.keys(out).forEach(k => {{ if (k.indexOf(dir) === 0 && re.test(k.slice(dir.length))) delete out[k]; }});
+    pages.forEach(p => {{ out[dir + p.file] = data[p.file]; }});
+  }});
+  return {{ files: out, n: pages.length, types: types.slice() }};
+}}
+// Les types des unités d'un groupe de la mission, sans doublon, dans l'ordre
+function pkKbTypes(units) {{ const out = []; (units || []).forEach(u => {{ const ty = u && typeof u.type === 'string' ? u.type : ''; if (ty !== '' && out.indexOf(ty) < 0) out.push(ty); }}); return out; }}
+function pkKbText(n, types) {{ return tn('pk.rep.kb', n, types.map(gameAircraftName).join(', ')); }}
 
 async function pkLoadFiles(files) {{
   if (!_HQ_MIZ_CONTEXT) {{ showToast(t('toast.mizNotLoaded'), {{ type: 'err' }}); return; }}
@@ -5545,6 +5583,7 @@ function pkComputeState() {{
         radios:  fl.units.some(u => u.radios.length > 0),
         loadout: fl.units.some(u => !!u.payload),
         livery:  fl.units.some(u => !!u.liveryId),
+        kneeboard: fl.kb.length > 0,
       }};
       if (ctx && !fl.found && !fl.multi) {{
         if (scan === null) scan = pkMissionScan(ctx);
@@ -5657,6 +5696,7 @@ function pkRender() {{
         if (fl.supBy) html += '<div class="ui-avert">' + h(tf('pk.replacedBy', fl.supBy.filename)) + '</div>';
         html += '<div class="pk-parts' + (mkOn ? ' pk-in' : '') + '">';
         for (const part of PK_PARTS) {{
+          if (part === 'kneeboard' && !fl.avail.kneeboard) continue;      // la case Kneeboard : seulement pour un vol qui a des pages
           // Un vol à créer : la route est son départ (cochée, figée) ; les autres parties se cochent selon ce que le paquet porte
           const mkRoute = mkOn && fl.canCreate && part === 'route';
           const on = (!!ctx && fl.found && !fl.supBy && fl.avail[part]) || (mkOn && fl.canCreate && fl.avail[part] && part !== 'route');
@@ -5823,6 +5863,7 @@ function pkDoneText(done) {{
   }}
   if (done.payload) parts.push(tn('pk.rep.loadout', done.payload));
   if (done.livery) parts.push(tn('pk.rep.livery', done.livery));
+  if (done.kb) parts.push(pkKbText(done.kb, done.kbTypes));
   return parts.join(' · ');
 }}
 
@@ -5903,7 +5944,7 @@ async function pkApply() {{
     // Copie de travail : le contexte chargé n'est touché qu'après le dernier vol vérifié
     let work = {{ missionText: base.missionText, ast: base.ast, model: base.model, otherFilesMap: base.otherFilesMap, theatre: base.theatre }};
     const lines = [];
-    let applied = 0, absent = 0, warnN = 0, patchesN = 0, started = 0, same = 0, created = 0;
+    let applied = 0, absent = 0, warnN = 0, patchesN = 0, started = 0, same = 0, created = 0, kbN = 0;
     for (const s of seq) {{
       const {{ pk, fl }} = s;
       const label = fl.groupName;
@@ -5950,11 +5991,18 @@ async function pkApply() {{
             }}
             work = made.next;
             created++; patchesN += made.nPatches;
+            // le kneeboard du groupe créé : les types de ses unités
+            let kbTail = () => '';
+            if (fl.chk.kneeboard && fl.avail.kneeboard) {{
+              const kr = pkKbWrite(work.otherFilesMap, fl.groupName, fl.types, fl.kb, pk.kbData);
+              if (kr.missing) {{ const mf = kr.missing; warnN++; lines.push({{ cls: 'w', text: () => '⚠ ' + tf('pk.w.kbMissing', label, mf) }}); }}
+              else {{ work = Object.assign({{}}, work, {{ otherFilesMap: kr.files }}); kbN++; kbTail = () => ' · ' + pkKbText(kr.n, kr.types); }}
+            }}
             const country = made.country, startKey = fl.start === 'ground' ? 'pk.rep.startGround' : 'pk.rep.startAir', nU = made.nUnits;
             if (made.stands) {{      // sur la place : « Russia, sur la place à Akrotiri (H4, H2), à froid, 2 unités »
               const ids = made.stands.join(', '), baseName = fl.dep.airdrome, how = fl.start === 'parkingHot' ? 'pk.rep.hot' : 'pk.rep.cold';
-              lines.push({{ cls: 'ok', text: () => tf('pk.rep.createdStand', label, pk.filename, country, baseName, ids, t(how), tn('pk.rep.units', nU)) }});
-            }} else lines.push({{ cls: 'ok', text: () => tf('pk.rep.created', label, pk.filename, country, t(startKey), tn('pk.rep.units', nU)) }});
+              lines.push({{ cls: 'ok', text: () => tf('pk.rep.createdStand', label, pk.filename, country, baseName, ids, t(how), tn('pk.rep.units', nU)) + kbTail() }});
+            }} else lines.push({{ cls: 'ok', text: () => tf('pk.rep.created', label, pk.filename, country, t(startKey), tn('pk.rep.units', nU)) + kbTail() }});
             for (const w of made.warns) {{
               warnN++;
               lines.push({{ cls: 'w', text: () => '⚠ ' + tf.apply(null, [w.key].concat(w.args)) }});
@@ -5987,12 +6035,25 @@ async function pkApply() {{
         if (!tg) throw Object.assign(new Error('target group not found'), {{ pkErrors: [{{ key: 'pk.e.targetGone', args: [] }}] }});
         const {{ plan, warns, done }} = pkPlanFlight(work, pk, fl, tg);
         const built = buildPatchesFromPackage(plan, work);
+        // le kneeboard (lot mp-kneeboard) : les pages vont aux types des unités du groupe de la mission ; une page absente de l'archive : rien n'est écrit pour ce kneeboard
+        let kr = null;
+        if (fl.chk.kneeboard && fl.avail.kneeboard) {{
+          kr = pkKbWrite(work.otherFilesMap, fl.groupName, pkKbTypes(tg.units), fl.kb, pk.kbData);
+          if (kr.missing) {{ warns.push({{ key: 'pk.w.kbMissing', args: [label, kr.missing] }}); kr = null; }}
+          else {{ done.kb = kr.n; done.kbTypes = kr.types; }}
+        }}
+        const kbOnly = () => {{      // seul le kneeboard change : les fichiers du .miz, pas le texte de la mission
+          work = Object.assign({{}}, work, {{ otherFilesMap: kr.files }});
+          applied++; kbN++;
+          lines.push({{ cls: 'ok', text: () => tf('pk.rep.ok', label, pk.filename, pkDoneText({{ kb: done.kb, kbTypes: done.kbTypes }})) }});
+        }};
         if (built.patches.length === 0) {{
-          lines.push({{ cls: 'a', text: () => tf('pk.rep.nothing', label, pk.filename) }});
+          if (kr) kbOnly();
+          else lines.push({{ cls: 'a', text: () => tf('pk.rep.nothing', label, pk.filename) }});
         }} else if (built.patches.every(pt => pkPatchSame(work.missionText, pt))) {{
           // Le groupe porte déjà, valeur pour valeur, ce que le paquet écrirait : le texte de la mission ne change pas, rien n'est écrit ni compté
-          same++;
-          lines.push({{ cls: 'a', text: () => tf('pk.rep.nothing', label, pk.filename) }});
+          if (kr) kbOnly();
+          else {{ same++; lines.push({{ cls: 'a', text: () => tf('pk.rep.nothing', label, pk.filename) }}); }}
         }} else {{
           const patchedSrc = applyPatches(work.missionText, built.patches);
           try {{ retokenizeSafety(patchedSrc); }}
@@ -6002,8 +6063,9 @@ async function pkApply() {{
           const {{ tokens: rTk }} = DCS_TOKENIZER.tokenize(patchedSrc);
           const rAst = DCS_PARSER.parse(rTk);
           const rModel = DCS_EXTRACTOR.extract(rAst, patchedSrc, _mizFilename || '', work.otherFilesMap, patchedSrc.split('\\n'));
-          work = {{ missionText: patchedSrc, ast: rAst, model: rModel, otherFilesMap: work.otherFilesMap, theatre: work.theatre }};
+          work = {{ missionText: patchedSrc, ast: rAst, model: rModel, otherFilesMap: kr ? kr.files : work.otherFilesMap, theatre: work.theatre }};
           applied++; patchesN += built.patches.length;
+          if (kr) kbN++;
           lines.push({{ cls: 'ok', text: () => tf('pk.rep.ok', label, pk.filename, pkDoneText(done)) }});
         }}
         for (const w of warns) {{
@@ -6018,7 +6080,7 @@ async function pkApply() {{
         throw Object.assign(err, {{ pkFlight: label, pkFile: pk.filename }});
       }}
     }}
-    if (patchesN === 0) {{
+    if (patchesN === 0 && kbN === 0) {{
       _PK_REPORT = {{ lines, total: () => pkTotalText(applied, absent, warnN, created) }};
       showToast(t(same > 0 ? 'pk.rep.nochange' : 'toast.pkNoChange'));
       return;
@@ -6031,7 +6093,7 @@ async function pkApply() {{
     }}
     // Rien n'a échoué : l'archive est refaite à blanc (rebuildMizHQ, la même épreuve qu'avant) et le snapshot recalculé, puis seulement on change d'état.
     // Le .miz n'est remis qu'à « Sauvegarder .miz » ; le snapshot gardé (mission_snapshot_v1) reste celui du fichier ouvert ou sauvegardé.
-    await rebuildMizHQ(work.missionText);
+    await rebuildMizHQ(work.missionText, work.otherFilesMap);      // les autres fichiers du .miz : ceux du travail (le kneeboard a pu changer)
     const snap = await buildMissionSnapshot(work.ast, work.model, work.missionText, _mizFilename || 'mission.miz', work.theatre);
     const changed = hqCtxDiffers(base, work);
     _HQ_MIZ_CONTEXT = {{ missionText: work.missionText, ast: work.ast, model: work.model, otherFilesMap: work.otherFilesMap, theatre: work.theatre }};
