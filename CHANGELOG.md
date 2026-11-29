@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+34` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+35` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -135,14 +135,15 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ### Flight Configurator
 
+**Preview a kneeboard page**
+- Touch a page in the Kneeboard box to see it as it will go in the package; Previous and Next go through the group’s pages.
+- The fuel, flares, chaff and gun fields of the Loadout box line up, whatever the length of their labels.
+
 **A kneeboard for each group**
 - The new Kneeboard box, under Groups, builds the pages each pilot will find in DCS: Briefing and Datacard pages (made at export), DCS Airfield Charts pages, images and PDF files.
 - With at least one page, the package becomes a .zip that carries the pages as JPEG images; without any, it is the same .json as before.
 - Pages from Charts and from files are kept in this browser, outside the work file.
 - The Groups section folds like the other boxes.
-
-**A more compact Loadout box**
-- On a wide screen, the aircraft drawing and the list of stations sit side by side.
 
 **Every flyable aircraft of the game (75 types)**
 - Any of them can be configured, imported and kept as a preset, not only the Mi-24P, Mi-8MTV2, F-4E and Mirage F1EE.
@@ -203,6 +204,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - A briefing file, or a briefing kept by the browser, can no longer change how the page works through special keys such as __proto__.
 
 ### Route Planner
+
+**Our map tiles, always current**
+- On Syria, the DCS map and Satellite follow each new edition of our tiles without clearing the browser’s cache, and show each zoom level where it is served.
 
 **Map strips for the kneeboard**
 - Export ▾ › Map strips… draws each leg track up, to scale (1:50,000, 1:100,000 or 1:250,000), on A4 sheets: the map as shown, the route, its minute marks, its waypoints and grid north.
