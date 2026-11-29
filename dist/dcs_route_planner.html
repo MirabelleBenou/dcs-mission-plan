@@ -17821,7 +17821,7 @@ const BND_INK = '#1f1c16', BND_PAPER = '#f0e8d6', BND_LIGHT = '#f4f1e4', BND_DAR
 /* ce que le rendu n'emporte pas : les volets que le module redessine ou qui ne vont pas sur une planche, les marqueurs des calques, les commandes */
 const BND_SKIP_PANES = ['towns', 'airfields', 'refs', 'places', 'legticks', 'legnums', 'legboxes', 'drawedit', 'ring', 'ruler', 'popup'];
 const BND_SKIP_CLS = ['leaflet-control-container', 'ins-icon', 'sr-panel', 'ms-ic', 'cf-pt-icon', 'cf-name-icon', 'cf-tx-icon'].concat(BND_SKIP_PANES.map(p => 'leaflet-' + p + '-pane'));
-const BND = { busy: false, stop: false, den: 100000, checked: [], act: '', info: [] };
+const BND = { busy: false, stop: false, den: 100000, checked: [], act: '', prog: null, info: [] };
 
 /* px de planche par mètre au sol, à l'échelle 1:den (l'A4 : 1 414 px pour 210 mm) */
 function bndPxPerM(den) { return BND_W / BND_MM_W * 1000 / den; }
@@ -17913,13 +17913,14 @@ function bndSync(tm) {
   zip.classList.toggle('primary', !shell);       /* hors du shell, « Télécharger » est l'action principale */
   kb.disabled = busy || n === 0;
   zip.disabled = busy || n === 0;
-  if (!busy || BND.act !== 'kb') kb.textContent = t('bnd.kb');
-  if (!busy || BND.act !== 'zip') zip.textContent = t('bnd.zip');
+  kb.textContent = busy && BND.act === 'kb' && BND.prog ? t('bnd.busy', BND.prog) : t('bnd.kb');
+  zip.textContent = busy && BND.act === 'zip' && BND.prog ? t('bnd.busy', BND.prog) : t('bnd.zip');
 }
-/* Pendant le rendu, le bouton de l'action en cours dit où on en est */
+/* Pendant le rendu, le bouton de l'action en cours dit où on en est (bndSync le refait, dans la langue choisie) */
 function bndProgress(k, n) {
+  BND.prog = { k: k, n: n };
   const b = $(BND.act === 'kb' ? 'bnd-kb' : 'bnd-zip');
-  if (b) b.textContent = t('bnd.busy', { k: k, n: n });
+  if (b) b.textContent = t('bnd.busy', BND.prog);
 }
 /* Annuler (et la croix, le fond, Échap) : pendant le rendu, la suite s'arrête après la planche en cours ; sinon la fenêtre se ferme */
 function bndCancel() {
@@ -17951,29 +17952,41 @@ function bndBind() {
 }
 
 /* ---------- le rendu d'une bande ---------- */
-/* La carte telle qu'elle est, puis le mode du rendu : dpr 1 (la grille, les canevas des tracés), la route et ses repères retirés (le module les redessine) */
-function bndEnter() {
-  const box = map.getContainer();
-  const st = { style: box.getAttribute('style'), center: map.getCenter(), zoom: map.getZoom(), dpr: Object.getOwnPropertyDescriptor(window, 'devicePixelRatio'),
-    retina: L.Browser.retina, hidden: [], hosts: new Map(), bad: new Set(), seen: new Set(), partial: 0 };
-  map.closePopup();
-  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1 });
-  L.Browser.retina = false;
-  st.hidden = [routeGroup, decorGroup].filter(gr => gr && map.hasLayer(gr));
-  st.hidden.forEach(gr => map.removeLayer(gr));
-  return st;
+/* La carte telle qu'elle est, relevée sans rien changer : la vue, l'attribut style du conteneur, le dpr, la fenêtre ouverte (son contenu et sa place) */
+function bndSave() {
+  let pop = null;
+  map.eachLayer(l => { if (!pop && l instanceof L.Popup) pop = l; });
+  return { style: map.getContainer().getAttribute('style'), center: map.getCenter(), zoom: map.getZoom(), dpr: Object.getOwnPropertyDescriptor(window, 'devicePixelRatio'),
+    retina: L.Browser.retina, popup: pop, popupAt: pop ? pop.getLatLng() : null, hidden: [], hosts: new Map(), bad: new Set(), set: {} };
 }
-/* La carte revient exactement à son état d'avant, réussi, annulé ou non */
+/* Le mode du rendu : la fenêtre ouverte fermée, dpr 1 (la grille, les canevas des tracés), la route, ses repères et les autres routes retirés (le module redessine
+   la route) ; chaque changement est noté dans st.set, après qu'il a eu lieu */
+function bndEnter(st) {
+  if (st.popup) { map.closePopup(st.popup); st.set.popup = true; }
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1 });
+  st.set.dpr = true;
+  L.Browser.retina = false;
+  st.set.retina = true;
+  [routeGroup, decorGroup, othersGroup].forEach(gr => { if (gr && map.hasLayer(gr)) { map.removeLayer(gr); st.hidden.push(gr); } });
+}
+/* La carte revient exactement à son état d'avant, réussi, annulé ou non ; rien n'est remis qui n'a pas été changé */
 function bndLeave(st) {
   const box = map.getContainer();
   st.hidden.forEach(gr => { try { if (!map.hasLayer(gr)) gr.addTo(map); } catch (e) { /* ignore */ } });
-  try { if (st.dpr) Object.defineProperty(window, 'devicePixelRatio', st.dpr); else delete window.devicePixelRatio; } catch (e) { /* ignore */ }
-  L.Browser.retina = st.retina;
-  if (st.style == null) box.removeAttribute('style'); else box.setAttribute('style', st.style);
-  map.invalidateSize({ animate: false, pan: false });
-  map.setView(st.center, st.zoom, { animate: false });
-  scheduleGrid();
-  syncTowns();
+  if (st.set.dpr) { try { if (st.dpr) Object.defineProperty(window, 'devicePixelRatio', st.dpr); else delete window.devicePixelRatio; } catch (e) { /* ignore */ } }
+  if (st.set.retina) L.Browser.retina = st.retina;
+  if (st.set.view) {
+    if (st.style == null) box.removeAttribute('style'); else box.setAttribute('style', st.style);
+    map.invalidateSize({ animate: false, pan: false });
+    map.setView(st.center, st.zoom, { animate: false });
+    scheduleGrid();
+    syncTowns();
+  }
+  if (st.set.popup && st.popup) {       /* la fenêtre rouverte à sa place, sans déplacer la carte */
+    const p = st.popup, ap = p.options.autoPan;
+    p.options.autoPan = false;
+    try { p.setLatLng(st.popupAt); map.openPopup(p); } catch (e) { /* ignore */ } finally { p.options.autoPan = ap; }
+  }
 }
 /* La fin du chargement des tuiles de la carte (15 s au plus), puis deux images */
 async function bndTiles() {
@@ -17994,18 +18007,24 @@ function bndHost(img) {
     return (u.protocol === 'http:' || u.protocol === 'https:') && u.origin !== (window.origin || location.origin) ? u.host : '';
   } catch (e) { return ''; }
 }
-/* La lecture d'essai d'une tuile, comme html2canvas la refera (crossOrigin anonymous) : vrai si l'hôte la laisse lire */
-function bndProbe(url) {
+/* Une lecture d'essai d'une tuile, comme html2canvas la refera (crossOrigin anonymous) : 'ok', 'no' (refusée) ou 'late' (pas de réponse en 8 s) */
+function bndProbeOnce(url) {
   return new Promise(res => {
     const im = new Image();
     let done = false;
-    const end = ok => { if (done) return; done = true; clearTimeout(tm); im.onload = im.onerror = null; res(ok); };
-    const tm = setTimeout(() => end(false), BND_PROBE_MS);
+    const end = v => { if (done) return; done = true; clearTimeout(tm); im.onload = im.onerror = null; res(v); };
+    const tm = setTimeout(() => end('late'), BND_PROBE_MS);
     im.crossOrigin = 'anonymous';
-    im.onload = () => end(true);
-    im.onerror = () => end(false);
+    im.onload = () => end('ok');
+    im.onerror = () => end('no');
     im.src = url;
   });
+}
+/* L'hôte : 'ok', 'no' (refusé : ses tuiles sont écartées) ou 'unknown' (deux essais sans réponse : ses tuiles restent, la planche n'est pas dite partielle) */
+async function bndProbe(url) {
+  let r = await bndProbeOnce(url);
+  if (r === 'late') r = await bndProbeOnce(url);
+  return r === 'late' ? 'unknown' : r;
 }
 /* CORS, hôte par hôte, avant le rendu : une tuile de chaque hôte nouveau est lue ; les tuiles d'un hôte qui refuse sont écartées du rendu.
    Rend les hôtes refusés dont une tuile tombe dans la zone rendue (la planche est alors partielle) */
@@ -18018,7 +18037,7 @@ async function bndCors(st, rect) {
     const h = bndHost(im);
     if (!h) continue;
     if (!st.hosts.has(h)) st.hosts.set(h, bndProbe(im.currentSrc || im.src));
-    if (!(await st.hosts.get(h))) {
+    if ((await st.hosts.get(h)) === 'no') {
       st.bad.add(h);
       const r = im.getBoundingClientRect();
       if (!(r.right <= fx || r.left >= fx + rect.w || r.bottom <= fy || r.top >= fy + rect.h)) hit.add(h);
@@ -18057,9 +18076,11 @@ async function bndShoot(sp, den, st) {
   const W = Math.ceil(w / s0 * ca + h / s0 * sa) + 2 * BND_PAD, H = Math.ceil(w / s0 * sa + h / s0 * ca) + 2 * BND_PAD;
   if (W > BND_MAX_PX || H > BND_MAX_PX) throw new Error('carte agrandie de ' + W + ' × ' + H + ' px');
   const box = map.getContainer();
+  st.set.view = true;       /* le conteneur, sa taille et la vue reviendront */
   box.setAttribute('style', (st.style ? st.style + ';' : '') + 'position:fixed !important;left:' + (-(W + 200)) + 'px;top:0;width:' + W + 'px;height:' + H + 'px;z-index:0');       /* par l'attribut : il revient tel quel */
   map.invalidateSize({ animate: false, pan: false });
   map.setView(mid, z, { animate: false });
+  if (map.getZoom() !== z) throw new Error('zoom ' + map.getZoom() + ' au lieu de ' + z);       /* un zoom borné : la bande ne serait pas à l'échelle */
   await bndTiles();
   const pm = map.latLngToContainerPoint(mid);
   const s = map.distance(map.containerPointToLatLng([pm.x - 50, pm.y]), map.containerPointToLatLng([pm.x + 50, pm.y])) / 100 * k;       /* px de planche par px de carte, mesuré au milieu */
@@ -18087,7 +18108,7 @@ async function bndShoot(sp, den, st) {
   g.drawImage(shot, (rx - pm.x) * s, (ry - pm.y) * s, rw * s, rh * s);
   g.restore();
   shot.width = 0; shot.height = 0;       /* la mémoire du canevas de html2canvas, rendue tout de suite */
-  return { cv: cv, geo: { z: z, mid: mid, ang: ang, s: s, c: map.project(mid, z), w: w, h: h, W: W, H: H }, hit: hit };
+  return { cv: cv, geo: { z: map.getZoom(), mid: mid, ang: ang, s: s, c: map.project(mid, z), w: w, h: h, W: W, H: H }, hit: hit };
 }
 
 /* ---------- ce qui est redessiné droit ---------- */
@@ -18170,35 +18191,58 @@ function bndDrawLayers(g, geo, cache) {
     }
   });
 }
-/* Les villes et les aérodromes que la carte affiche : un point et le nom, sur un liseré papier ; un nom qui en chevauche un autre n'est pas posé */
-function bndDrawPlaces(g, geo, placed) {
-  const w = geo.w, h = geo.h;
-  const put = (q, txt, font, dot) => {
-    if (!bndInside(q, w, h, -8)) return;
-    g.font = font; g.textBaseline = 'middle';
-    const tw = g.measureText(txt).width, r = { l: q.x - 8, t: q.y - 15, r: q.x + 14 + tw + 4, b: q.y + 15 };
-    dot();
-    if (r.r > w - 4 || bndHits(r, placed)) return;
-    g.font = font; g.textBaseline = 'middle'; g.textAlign = 'left';
-    bndHalo(g, txt, q.x + 14, q.y, BND_INK, 'rgba(240,232,214,.92)', 5);
-    placed.push(r);
+/* Les villes et les aérodromes que la carte afficherait au zoom du rendu : un point et le nom, sur un liseré papier.
+   Les aérodromes comme leur volet (syncAfZoom) : un terrain dès le zoom 7, son nom dès 9 ; une hélistation dès 10, son nom dès 12 ; un nom qui tombe sur un obstacle ou un
+   autre nom n'est pas posé. Les villes par la règle de syncTowns : dès le zoom 10, celles à 10 NM ou moins de la route d'abord (par distance), puis l'ordre stable de la
+   liste ; le nom à droite, sinon à gauche, sinon la ville n'est pas dessinée. Les obstacles : les points, leurs noms, les minutes, le nord et l'échelle (bndObstacles). */
+const BND_PLACE_FONT = "500 22px 'Oswald', 'Arial Narrow', sans-serif", BND_PLACE_CAP = "700 22px 'Oswald', 'Arial Narrow', sans-serif", BND_AF_FONT = "600 22px 'Oswald', 'Arial Narrow', sans-serif";
+function bndDrawPlaces(g, geo, obs) {
+  const w = geo.w, h = geo.h, z = geo.z, placed = [];
+  const rect = (q, txt, font, side) => {
+    g.font = font;
+    const tw = g.measureText(txt).width;
+    return side === 'r' ? { l: q.x - 7, t: q.y - 15, r: q.x + 18 + tw, b: q.y + 15 } : { l: q.x - 18 - tw, t: q.y - 15, r: q.x + 7, b: q.y + 15 };
+  };
+  const free = r => r.l >= 2 && r.r <= w - 2 && r.t >= 0 && r.b <= h && !bndHits(r, obs) && !bndHits(r, placed);
+  const name = (q, txt, font, side) => {
+    g.font = font; g.textBaseline = 'middle'; g.textAlign = side === 'r' ? 'left' : 'right';
+    bndHalo(g, txt, q.x + (side === 'r' ? 14 : -14), q.y, BND_INK, 'rgba(240,232,214,.92)', 5);
+    g.textAlign = 'left';
   };
   const af = S.ui.airfields ? airfieldsOf(S.theatre) : null;
   (af || []).forEach(a => {
-    const q = bndP(geo, a[1], a[2]), heli = a[3] === 'h';
-    put(q, a[0], "600 22px 'Oswald', 'Arial Narrow', sans-serif", () => {
-      g.fillStyle = BND_PAPER; g.strokeStyle = BND_INK; g.lineWidth = 3.5;
-      if (heli) { g.fillRect(q.x - 8, q.y - 8, 16, 16); g.strokeRect(q.x - 8, q.y - 8, 16, 16); g.fillStyle = BND_INK; g.font = "700 12px 'Oswald', sans-serif"; g.textAlign = 'center'; g.fillText('H', q.x, q.y + 1); g.textAlign = 'left'; }
-      else { g.beginPath(); g.arc(q.x, q.y, 9, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = BND_INK; g.beginPath(); g.arc(q.x, q.y, 3, 0, Math.PI * 2); g.fill(); }
-    });
+    const heli = a[3] === 'h';
+    if (z < (heli ? 10 : 7)) return;
+    const q = bndP(geo, a[1], a[2]);
+    if (!bndInside(q, w, h, -8)) return;
+    g.fillStyle = BND_PAPER; g.strokeStyle = BND_INK; g.lineWidth = 3.5;
+    if (heli) { g.fillRect(q.x - 8, q.y - 8, 16, 16); g.strokeRect(q.x - 8, q.y - 8, 16, 16); g.fillStyle = BND_INK; g.font = "700 12px 'Oswald', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', q.x, q.y + 1); g.textAlign = 'left'; }
+    else { g.beginPath(); g.arc(q.x, q.y, 9, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = BND_INK; g.beginPath(); g.arc(q.x, q.y, 3, 0, Math.PI * 2); g.fill(); }
+    placed.push({ l: q.x - 10, t: q.y - 10, r: q.x + 10, b: q.y + 10 });
+    if (z < (heli ? 12 : 9)) return;
+    const r = rect(q, a[0], BND_AF_FONT, 'r');
+    if (!free(r)) return;
+    name(q, a[0], BND_AF_FONT, 'r');
+    placed.push(r);
   });
-  const tw = S.ui.towns && !townsOnChart() ? twList(S.theatre) : null;
-  (tw || []).forEach(e => {
-    const q = bndP(geo, e.lat, e.lon);
-    put(q, e.n, (e.caps ? '700' : '500') + " 22px 'Oswald', 'Arial Narrow', sans-serif", () => {
-      g.fillStyle = BND_INK; g.strokeStyle = BND_PAPER; g.lineWidth = 2;
-      g.beginPath(); g.arc(q.x, q.y, 5, 0, Math.PI * 2); g.fill(); g.stroke();
-    });
+  const list = S.ui.towns && !townsOnChart() && z >= TOWNS_ZOOM ? twList(S.theatre) : null;
+  if (!list) return;
+  const rt = twRoutePrep(), near = [], rest = [];
+  list.forEach(c => {
+    const q = bndP(geo, c.lat, c.lon);
+    if (!bndInside(q, w, h, 0)) return;
+    const d = rt.v.length ? twRouteDistKm(twVec(c.lat, c.lon), rt) / NM_KM : Infinity;
+    if (d <= TW_NEAR_NM) near.push({ c: c, q: q, d: d }); else rest.push({ c: c, q: q });
+  });
+  near.sort((a, b) => (a.d - b.d) || (a.c.n < b.c.n ? -1 : a.c.n > b.c.n ? 1 : 0));
+  near.concat(rest).forEach(x => {
+    const font = x.c.caps ? BND_PLACE_CAP : BND_PLACE_FONT, rr = rect(x.q, x.c.n, font, 'r'), rl = rect(x.q, x.c.n, font, 'l');
+    const side = free(rr) ? 'r' : free(rl) ? 'l' : '';
+    if (!side) return;
+    g.fillStyle = BND_INK; g.strokeStyle = BND_PAPER; g.lineWidth = 2;
+    g.beginPath(); g.arc(x.q.x, x.q.y, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+    name(x.q, x.c.n, font, side);
+    placed.push(side === 'r' ? rr : rl);
   });
 }
 /* La route entière (et ses virages), les traits des minutes de la branche, les références, les points ; rend les points et les traits (px de la bande) */
@@ -18295,7 +18339,7 @@ function bndTicks(geo, sp, tm, pts) {
   return out;
 }
 /* Ce que les noms des villes et des aérodromes évitent : les points, leurs noms, les traits des minutes et leurs chiffres */
-function bndObstacles(g, geo, sp, tm) {
+function bndObstacles(g, geo, sp, tm, bndDen) {
   const pts = S.points.map(p => bndP(geo, p.lat, p.lon)), out = [];
   pts.forEach((q, i) => {
     out.push({ l: q.x - 26, t: q.y - 26, r: q.x + 26, b: q.y + 26 });
@@ -18307,6 +18351,7 @@ function bndObstacles(g, geo, sp, tm) {
     out.push({ l: tk.x - tk.tl / 2 - 4, t: tk.y - 7, r: tk.x + tk.tl / 2 + 4, b: tk.y + 7 });
     if (tk.num) { const w = g.measureText(t('tick.fmt', { k: tk.m })).width; out.push({ l: tk.x - tk.tl / 2 - 14 - w, t: tk.y - 16, r: tk.x - tk.tl / 2 - 4, b: tk.y + 16 }); }
   });
+  out.push(bndNorthBox(g, geo), bndBarBox(g, geo, bndDen).box);       /* le cadran du nord et son étiquette, le cartouche de l'échelle */
   return out;
 }
 /* Une étiquette qui chevauche une étiquette déjà posée se décale : dessous, dessus, puis plus loin (la première place libre) */
@@ -18318,6 +18363,13 @@ function bndPlace(r, placed) {
   }
   return r;
 }
+/* La place du cadran du nord (en haut à droite) et de son étiquette « N grille » */
+const BND_NORTH_X = 66, BND_NORTH_Y = 66;
+function bndNorthBox(g, geo) {
+  g.font = "600 18px 'Oswald', 'Arial Narrow', sans-serif";
+  const nx = geo.w - BND_NORTH_X, ny = BND_NORTH_Y, half = Math.max(44, (g.measureText(t('bnd.north')).width + 16) / 2 + 2);
+  return { l: nx - half, t: ny - 44, r: nx + half, b: ny + 76 };
+}
 /* Le nord de la grille au milieu de la planche (l'axe x de llToDcs, celui du jeu et des caps du tableau), tourné ; rend son angle (degrés, horaire depuis le haut de la planche) */
 function bndNorth(g, geo) {
   const th = S.theatre, c = geo.mid;
@@ -18326,7 +18378,7 @@ function bndNorth(g, geo) {
   else n = { lat: c.lat + 1000 / 111320, lon: c.lng };
   const pc = map.project([c.lat, c.lng], geo.z), pn = map.project([n.lat, n.lon], geo.z);
   const a = Math.atan2(pn.x - pc.x, -(pn.y - pc.y)) - geo.ang;
-  const nx = geo.w - 66, ny = 66;
+  const nx = geo.w - BND_NORTH_X, ny = BND_NORTH_Y;
   g.save(); g.translate(nx, ny);
   g.beginPath(); g.arc(0, 0, 42, 0, Math.PI * 2); g.fillStyle = 'rgba(17,18,12,.82)'; g.fill(); g.lineWidth = 2; g.strokeStyle = BND_GOLD; g.stroke();
   g.rotate(a);
@@ -18344,12 +18396,16 @@ function bndNorth(g, geo) {
   return { x: nx, y: ny, deg: deg, tip: { x: nx + 26 * Math.sin(a), y: ny - 26 * Math.cos(a) } };
 }
 /* La barre d'échelle et « 1:<échelle> », en bas à gauche, sur un cartouche papier ; la longueur dans l'unité de distance de la route */
-function bndScaleBar(g, geo, den) {
+function bndBarBox(g, geo, den) {
   const nm = S.units.distance === 'nm', unitM = nm ? NM_M : 1000, pxU = bndPxPerM(den) * unitM;
   const len = expScaleLength(BND_BAR_PX / pxU), bw = len * pxU, bx = 30, by = geo.h - 40, lab = bndScaleText(den);
   g.font = "700 20px 'Roboto Mono', 'Courier New', monospace";
   const lw = g.measureText(lab).width;
-  g.fillStyle = 'rgba(244,241,228,.92)'; g.fillRect(bx - 14, by - 36, bw + lw + 48, 64);
+  return { nm: nm, len: len, bw: bw, bx: bx, by: by, lab: lab, lw: lw, box: { l: bx - 14, t: by - 36, r: bx - 14 + bw + lw + 48, b: by + 28 } };
+}
+function bndScaleBar(g, geo, den) {
+  const B = bndBarBox(g, geo, den), nm = B.nm, len = B.len, bw = B.bw, bx = B.bx, by = B.by, lab = B.lab;
+  g.fillStyle = 'rgba(244,241,228,.92)'; g.fillRect(B.box.l, B.box.t, B.box.r - B.box.l, B.box.b - B.box.t);
   for (let j = 0; j < 4; j++) { g.fillStyle = j % 2 ? BND_LIGHT : BND_INK; g.fillRect(bx + j * bw / 4, by, bw / 4, 12); }
   g.strokeStyle = BND_INK; g.lineWidth = 2; g.strokeRect(bx, by, bw, 12);
   g.fillStyle = BND_INK; g.textBaseline = 'alphabetic';
@@ -18364,7 +18420,7 @@ function bndDraw(res, sp, den, tm, cache) {
   const g = res.cv.getContext('2d'), geo = res.geo, placed = [];
   g.save();
   bndDrawLayers(g, geo, cache);       /* sous la route */
-  bndDrawPlaces(g, geo, bndObstacles(g, geo, sp, tm));
+  bndDrawPlaces(g, geo, bndObstacles(g, geo, sp, tm, den));
   const rt = bndDrawRoute(g, geo, sp, tm, placed);
   const north = bndNorth(g, geo);
   const bar = bndScaleBar(g, geo, den);
@@ -18422,75 +18478,79 @@ async function bndRun(act) {
   if (!pieces.length) return;
   const kb = act === 'kb';
   if (kb && !bndShell()) return;
-  BND.busy = true; BND.stop = false; BND.act = act; BND.info = [];
+  BND.busy = true; BND.stop = false; BND.act = act; BND.info = []; BND.prog = null;
   bndSync();
-  if (kb) {
-    let tg = null;
-    try { tg = await window.parent.MP_KB_TARGET(); } catch (e) { tg = null; }
-    if (!tg || tg.err || BND.stop) {       /* sans groupe, rien n'est rendu */
-      BND.busy = false;
-      if (BND.stop) { BND.stop = false; rtHide('bnd-modal'); return; }
-      bndSync();
-      showToast(t(tg && tg.err === 'nogroup' ? 'toast.bnd.nogroup' : 'toast.bnd.fail'), { type: 'err' });
+  let msg = null, close = false;       /* à la sortie, quelle qu'elle soit : busy rendu, la fenêtre et ses boutons refaits (bndSync), puis fermée ou le message */
+  try {
+    if (kb) {
+      let tg = null;
+      try { tg = await window.parent.MP_KB_TARGET(); } catch (e) { tg = null; }
+      if (BND.stop) { close = true; return; }
+      if (!tg || tg.err) { msg = { text: t(tg && tg.err === 'nogroup' ? 'toast.bnd.nogroup' : 'toast.bnd.fail'), type: 'err' }; return; }       /* sans groupe, rien n'est rendu */
+    }
+    const out = [], hosts = new Set();
+    let st = null, failed = false, partial = 0, route = '';
+    try {
+      const tm = timing();
+      route = bndRouteName();
+      if (typeof html2canvas !== 'function') throw new Error('html2canvas absent');
+      await expPrepFonts();
+      const cache = await bndPrepLayers();
+      st = bndSave();       /* rendu avant toute mutation : bndLeave remet ce qui a changé, même après un échec en route */
+      bndEnter(st);
+      for (let j = 0; j < pieces.length; j++) {
+        bndProgress(j + 1, pieces.length);
+        const sp = pieces[j];
+        const res = await bndShoot(sp, den, st);
+        const dr = bndDraw(res, sp, den, tm, cache);
+        const sh = bndSheet(res, sp, den, tm);
+        res.cv.width = 0; res.cv.height = 0;
+        const blob = await bndBlob(sh.cv);
+        sh.cv.width = 0; sh.cv.height = 0;
+        if (res.hit.size) { partial++; res.hit.forEach(h => hosts.add(h)); }
+        const a = bndPtName(sp.i - 1), b = bndPtName(sp.i);
+        out.push({ name: bndFileName(route, sp.i, a, b, sp.k, sp.n), title: t('bnd.page', { i: sp.i, a: a, b: b }) + (sp.n > 1 ? ' ' + sp.k + '/' + sp.n : ''), blob: blob });
+        BND.info.push({ i: sp.i, k: sp.k, n: sp.n, z: res.geo.z, s: res.geo.s, ang: res.geo.ang * 180 / Math.PI, map: [res.geo.W, res.geo.H], head: BND_HEAD,
+          pts: dr.pts.map(q => [q.x, q.y + BND_HEAD]), ticks: dr.ticks.map(x => [x.m, x.x, x.y + BND_HEAD, x.num]), north: { deg: dr.north.deg, x: dr.north.x, y: dr.north.y + BND_HEAD, tip: [dr.north.tip.x, dr.north.tip.y + BND_HEAD] },
+          bar: dr.bar, partial: res.hit.size > 0, headText: sh.head, foot: sh.foot });
+        if (BND.stop) break;
+      }
+    } catch (e) {
+      console.warn('[bandes de carte]', e);
+      failed = true;
+    } finally {
+      if (st) { try { bndLeave(st); } catch (e) { console.warn('[bandes de carte] retour de la carte', e); } }
+    }
+    if (BND.stop) { close = true; return; }       /* Annuler : rien n'est envoyé ni téléchargé */
+    if (failed || out.length !== pieces.length) { msg = { text: t('toast.bnd.fail'), type: 'err' }; return; }
+    const tail = partial ? ' ' + t(partial === 1 ? 'toast.bnd.part.1' : 'toast.bnd.part.n', { h: Array.from(hosts).join(', '), n: partial }) : '';
+    if (kb) {
+      let r = null;
+      try { r = await window.parent.MP_KB_SEND('rp', out.map(o => ({ title: o.title, png: o.blob }))); } catch (e) { r = null; }
+      if (!r || r.err) { msg = { text: t(r && r.err === 'nogroup' ? 'toast.bnd.nogroup' : 'toast.bnd.fail'), type: 'err' }; return; }
+      close = true;
+      msg = { text: t(r.n === 1 ? 'toast.bnd.sent.1' : 'toast.bnd.sent.n', { n: r.n, g: r.group }) + tail, type: 'ok', ms: partial ? 6500 : 3000 };
       return;
     }
-  }
-  const tm = timing(), route = bndRouteName(), out = [];
-  let st = null, failed = false, hosts = new Set(), partial = 0;
-  try {
-    if (typeof html2canvas !== 'function') throw new Error('html2canvas absent');
-    await expPrepFonts();
-    const cache = await bndPrepLayers();
-    st = bndEnter();
-    for (let j = 0; j < pieces.length; j++) {
-      bndProgress(j + 1, pieces.length);
-      const sp = pieces[j];
-      const res = await bndShoot(sp, den, st);
-      const dr = bndDraw(res, sp, den, tm, cache);
-      const sh = bndSheet(res, sp, den, tm);
-      res.cv.width = 0; res.cv.height = 0;
-      const blob = await bndBlob(sh.cv);
-      sh.cv.width = 0; sh.cv.height = 0;
-      if (res.hit.size) { partial++; res.hit.forEach(h => hosts.add(h)); }
-      const a = bndPtName(sp.i - 1), b = bndPtName(sp.i);
-      out.push({ name: bndFileName(route, sp.i, a, b, sp.k, sp.n), title: t('bnd.page', { i: sp.i, a: a, b: b }) + (sp.n > 1 ? ' ' + sp.k + '/' + sp.n : ''), blob: blob });
-      BND.info.push({ i: sp.i, k: sp.k, n: sp.n, z: res.geo.z, s: res.geo.s, ang: res.geo.ang * 180 / Math.PI, map: [res.geo.W, res.geo.H], head: BND_HEAD,
-        pts: dr.pts.map(q => [q.x, q.y + BND_HEAD]), ticks: dr.ticks.map(x => [x.m, x.x, x.y + BND_HEAD, x.num]), north: { deg: dr.north.deg, x: dr.north.x, y: dr.north.y + BND_HEAD, tip: [dr.north.tip.x, dr.north.tip.y + BND_HEAD] },
-        bar: dr.bar, partial: res.hit.size > 0, headText: sh.head, foot: sh.foot });
-      if (BND.stop) break;
-    }
-  } catch (e) {
-    console.warn('[bandes de carte]', e);
-    failed = true;
+    let zipBlob = null;
+    try {
+      if (typeof JSZip !== 'function') throw new Error('JSZip absent');
+      const zip = new JSZip();
+      out.forEach(o => zip.file(o.name, o.blob));
+      zipBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE', mimeType: 'application/zip' });
+    } catch (e) { console.warn('[bandes de carte] .zip', e); zipBlob = null; }
+    if (BND.stop) { close = true; return; }
+    if (!zipBlob) { msg = { text: t('toast.bnd.fail'), type: 'err' }; return; }
+    BND.zip = { name: bndZipName(route, new Date()), size: zipBlob.size };
+    deliverLua([zipBlob], BND.zip.name, '', 'application/zip');
+    close = true;
+    msg = { text: t(out.length === 1 ? 'toast.bnd.zip.1' : 'toast.bnd.zip.n', { n: out.length }) + tail, type: 'ok', ms: partial ? 6500 : 3000 };
   } finally {
-    if (st) { try { bndLeave(st); } catch (e) { console.warn('[bandes de carte] retour de la carte', e); } }
-    BND.busy = false;
+    BND.busy = false; BND.stop = false; BND.prog = null;
+    if (rtVisible('bnd-modal')) bndSync();
+    if (close) rtHide('bnd-modal');
+    if (msg) showToast(msg.text, msg.ms ? { type: msg.type, ms: msg.ms } : { type: msg.type });
   }
-  const stopped = BND.stop;
-  BND.stop = false;
-  if (stopped) { rtHide('bnd-modal'); return; }       /* Annuler : rien n'est envoyé ni téléchargé */
-  if (failed || out.length !== pieces.length) { bndSync(); showToast(t('toast.bnd.fail'), { type: 'err' }); return; }
-  const tail = partial ? ' ' + t(partial === 1 ? 'toast.bnd.part.1' : 'toast.bnd.part.n', { h: Array.from(hosts).join(', '), n: partial }) : '';
-  if (kb) {
-    let r = null;
-    try { r = await window.parent.MP_KB_SEND('rp', out.map(o => ({ title: o.title, png: o.blob }))); } catch (e) { r = null; }
-    if (!r || r.err) { bndSync(); showToast(t(r && r.err === 'nogroup' ? 'toast.bnd.nogroup' : 'toast.bnd.fail'), { type: 'err' }); return; }
-    rtHide('bnd-modal');
-    showToast(t(r.n === 1 ? 'toast.bnd.sent.1' : 'toast.bnd.sent.n', { n: r.n, g: r.group }) + tail, { type: 'ok', ms: partial ? 6500 : 3000 });
-    return;
-  }
-  let zipBlob = null;
-  try {
-    if (typeof JSZip !== 'function') throw new Error('JSZip absent');
-    const zip = new JSZip();
-    out.forEach(o => zip.file(o.name, o.blob));
-    zipBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE', mimeType: 'application/zip' });
-  } catch (e) { console.warn('[bandes de carte] .zip', e); zipBlob = null; }
-  if (!zipBlob) { bndSync(); showToast(t('toast.bnd.fail'), { type: 'err' }); return; }
-  BND.zip = { name: bndZipName(route, new Date()), size: zipBlob.size };
-  rtHide('bnd-modal');
-  deliverLua([zipBlob], BND.zip.name, '', 'application/zip');
-  showToast(t(out.length === 1 ? 'toast.bnd.zip.1' : 'toast.bnd.zip.n', { n: out.length }) + tail, { type: 'ok', ms: partial ? 6500 : 3000 });
 }
 
 /* ============= BARRE ET THÈME ============= */

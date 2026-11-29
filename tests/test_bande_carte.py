@@ -162,14 +162,14 @@ def browser():
         br.close()
 
 
-def open_shell(br, w, h, lang='fr', groups=('fl',)):
+def open_shell(br, w, h, lang='fr', groups=('fl',), dpr=1):
     touch = w < 700
-    ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch, accept_downloads=True)
+    ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch, accept_downloads=True, device_scale_factor=dpr)
     ctx.add_init_script("try{ if (!sessionStorage.getItem('bc-seeded')) { localStorage.setItem('lang_v1','%s'); sessionStorage.setItem('bc-seeded','1'); } }catch(e){}" % lang)
     pg = ctx.new_page()
     pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append('pageerror ' + str(e)[:300]))
-    pg.on('console', lambda m: pg.errs.append('console.%s %s' % (m.type, m.text[:300])) if m.type == 'error' else None)
+    pg.on('console', lambda m: pg.errs.append('console.%s %s @%s' % (m.type, m.text[:300], (m.location or {}).get('url', ''))) if m.type == 'error' else None)
     pg.bench = StripBench()
     pg.route('**/*', pg.bench.handler)
     pg.goto('about:blank')
@@ -180,11 +180,11 @@ def open_shell(br, w, h, lang='fr', groups=('fl',)):
     return pg
 
 
-def open_rp(pg):
+def open_rp(pg, zoom=11):
     pg.evaluate("openModule('rp')")
     fr = attendre_rp(pg, 30000)
     fr.evaluate("""(R) => { S.points = R.points.map((p, i) => { const q = { pid: 'p' + i, name: p.nom, lat: p.lat, lon: p.lon, alt: p.alt, altRef: p.ref }; if (p.gs) q.gs = p.gs; return q; });
-      S.name = R.name; S.groundSpeed = R.gs; persistState(); renderAll(); map.setView([33.80, 36.35], 11, { animate: false }); }""", ROUTE)
+      S.name = R.name; S.groundSpeed = R.gs; persistState(); renderAll(); map.setView([33.80, 36.35], R.zoom, { animate: false }); }""", dict(ROUTE, zoom=zoom))
     attendre(fr, "S.theatre === 'Syria' && S.points.length === 7 && !__RP.map._animatingZoom", 'la route de la maquette posée, sur la Syrie')
     attendre_tiles(fr)
     pg.errs[:] = [e for e in pg.errs if e.startswith('pageerror')]          # la console se juge à partir d'ici : le chargement du banc (les adresses qu'il refuse) n'en est pas
@@ -206,13 +206,14 @@ STATE = """() => { const m = __RP.map, c = m.getCenter(), s = m.getSize(), b = m
     retina: L.Browser.retina, grid: [gridCanvas.width, gridCanvas.height, gridCanvas.style.width, gridCanvas.style.height], layers: n, paths: paths, panes: panes,
     svg: box.querySelectorAll('svg path').length, canvas: m.getPane('overlayPane').querySelectorAll('canvas').length + m.getPane('layers').querySelectorAll('canvas').length,
     names: Array.from(box.querySelectorAll('.wp-name, .tw-nm, .af-name, .rp-tickn')).map(e => e.textContent).sort().join('|'),
-    groups: [routeGroup, decorGroup, refGroup, twLayer, cfGroup, othersGroup].map(g => m.hasLayer(g)) }; }"""
+    groups: [routeGroup, decorGroup, refGroup, twLayer, cfGroup, othersGroup].map(g => m.hasLayer(g)),
+    popup: (() => { let p = null; m.eachLayer(l => { if (!p && l instanceof L.Popup) p = l; }); const el = p && p.getElement(); return p ? [p.getLatLng().lat, p.getLatLng().lng, el ? el.textContent : null, el ? el.isConnected : null] : null; })() }; }"""
 
 
 def same_state(a, b):
     # la vue : les mêmes pixels (l'origine et les bords de la carte, au pixel près, entiers) ; le centre lu à moins d'un pixel (Leaflet le relit des pixels après un invalidateSize)
     assert abs(a['cp'][0] - b['cp'][0]) < 1 and abs(a['cp'][1] - b['cp'][1]) < 1, (a['c'], b['c'])
-    for k in ('z', 'size', 'pb', 'style', 'rect', 'dpr', 'own', 'retina', 'grid', 'layers', 'paths', 'panes', 'svg', 'canvas', 'names', 'groups'):
+    for k in ('z', 'size', 'pb', 'style', 'rect', 'dpr', 'own', 'retina', 'grid', 'layers', 'paths', 'panes', 'svg', 'canvas', 'names', 'groups', 'popup'):
         assert a[k] == b[k], (k, a[k], b[k])
 
 
@@ -254,6 +255,18 @@ PIXELS = """async ([b64, pts]) => { const bin = atob(b64), u = new Uint8Array(bi
   const bm = await createImageBitmap(new Blob([u], { type: 'image/jpeg' })), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0);
   return pts.map(p => Array.from(g.getImageData(Math.round(p[0]), Math.round(p[1]), 1, 1).data).slice(0, 3)); }"""
+
+
+# le long de chaque ligne de la planche, les passages sur le bleu du motif des tuiles du banc : [[début, fin], …] en px le long de la ligne
+RUNS = """async ([b64, lines]) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const bm = await createImageBitmap(new Blob([u], { type: 'image/jpeg' })), c = document.createElement('canvas'), W = c.width = bm.width, H = c.height = bm.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0); const d = g.getImageData(0, 0, W, H).data;
+  return lines.map(L => { const out = []; let run = null;
+    for (let t = -700; t <= 700; t += 0.5) { const x = Math.round(L.x + t * L.ux), y = Math.round(L.y + t * L.uy);
+      if (x < 0 || y < 175 || x >= W || y >= 1950) { if (run) { out.push(run); run = null; } continue; }
+      const i = (y * W + x) * 4, blue = d[i + 2] - d[i] > 12 && d[i + 2] - d[i + 1] > 8;
+      if (blue) { if (!run) run = [t, t]; else run[1] = t; } else if (run) { out.push(run); run = null; } }
+    if (run) out.push(run); return out; }); }"""
 
 
 def near(c, ref, tol=48):
@@ -318,6 +331,31 @@ def test_a_whole_leg_and_a_leg_in_two_pieces_to_scale_track_up_with_grid_north_a
         assert not any(near(c, col, 30) for c in px[n1:n1 + n2]), px[n1:n1 + n2]
         assert all(near(c, col) for c in px[n1 + n2:n1 + n2 + n3]), px[n1 + n2:n1 + n2 + n3]
         assert near(px[-1], rgb('#f2c14e'), 60), px[-1]
+    # l'échelle du fond, mesurée dans les pixels de la planche de la branche 3 : le motif des tuiles du banc (un trait bleu tous les 64 px de carte) se répète tous
+    # les 64 · s px le long de l'axe x de la carte ; s et l'angle sont calculés ici (Web Mercator), sans BND.info
+    a3, b3 = ROUTE['points'][2], ROUTE['points'][3]
+    merc = lambda p: (math.radians(p['lon']), math.log(math.tan(math.pi / 4 + math.radians(p['lat']) / 2)))  # noqa: E731
+    (ax, ay), (bx, by) = merc(a3), merc(b3)
+    ang = math.atan2(bx - ax, by - ay)                                                  # le cap à l'écran (0 vers le haut) : le y de l'écran descend, celui de Mercator monte
+    lat_mid = math.degrees(2 * math.atan(math.exp((ay + by) / 2)) - math.pi / 2)
+    s_exp = 40075016.686 * math.cos(math.radians(lat_mid)) / (256 * 2 ** 13) * PX_PER_M(100000)
+    ux, uy = math.cos(-ang), math.sin(-ang)
+    lines = [{'x': 707 - uy * o, 'y': 1062 + ux * o, 'ux': ux, 'uy': uy} for o in range(-700, 701, 100)]
+    runs = fr.evaluate(RUNS, [base64.b64encode(files[2][2]).decode(), lines])
+    slopes = []
+    for rr in runs:
+        if not rr or any(b - a > 10 for a, b in rr):
+            continue
+        cs = [(a + b) / 2 for a, b in rr]
+        if len(cs) < 6:
+            continue
+        d0 = sorted(y - x for x, y in zip(cs, cs[1:]))[(len(cs) - 1) // 2]
+        ks = [round((c - cs[0]) / d0) for c in cs]
+        n, mk, mc = len(cs), sum(ks) / len(cs), sum(cs) / len(cs)
+        slopes.append(sum((k - mk) * (c - mc) for k, c in zip(ks, cs)) / sum((k - mk) ** 2 for k in ks))
+    assert len(slopes) >= 4, runs
+    period = sorted(slopes)[len(slopes) // 2]
+    assert abs(period / (64 * s_exp) - 1) <= 0.005, (period, 64 * s_exp, slopes)
     # l'en-tête et le pied de la planche de la branche 3
     x = info[2]
     tm3 = fr.evaluate("() => { const tm = timing(); return [tm.legs[3].cap, speedText(tm.legs[3].v), fmtEte(tm.legs[3].sec), fmtDist(tm.legs[3].km), altText(S.points[3]), fmtElapsed(tm.el[3])]; }")
@@ -328,6 +366,28 @@ def test_a_whole_leg_and_a_leg_in_two_pieces_to_scale_track_up_with_grid_north_a
     attendre_images(fr, 3)
     same_state(before, fr.evaluate(STATE))
     assert json.loads(fr.evaluate("localStorage.getItem('rp_display_v1')"))['bandScale'] == 100000
+    assert pg.errs == []
+
+
+@needs_pw
+def test_at_dpr_3_from_the_zoom_of_the_render_with_a_window_open_the_map_comes_back_whole(browser):
+    pg = open_shell(browser, 345, 590, dpr=3)
+    fr = open_rp(pg, zoom=13)
+    fr.evaluate("() => { L.popup({ autoPan: false }).setLatLng([33.80, 36.35]).setContent('banc : une fenêtre ouverte').openOn(map); }")
+    attendre_images(fr, 3)
+    before = fr.evaluate(STATE)
+    assert before['dpr'] == 3 and before['own'] is True and before['z'] == 13 and before['grid'][0] == 3 * before['size'][0] and before['popup'][2].startswith('banc : une fenêtre ouverte')
+    menu_and_window(fr)
+    only(fr, [3, 4])
+    with pg.expect_download(timeout=120000) as dl:
+        fr.locator('#bnd-zip').click()
+    dl.value.path()
+    attendre(fr, "!BND.busy && document.getElementById('bnd-modal').hidden", 'la fenêtre des bandes fermée', delai=60000)
+    assert [x['z'] for x in fr.evaluate('() => BND.info')] == [13, 13]
+    attendre_images(fr, 3)
+    after = fr.evaluate(STATE)
+    same_state(before, after)
+    assert after['popup'][3] is True
     assert pg.errs == []
 
 
@@ -426,6 +486,16 @@ def test_cancel_during_the_render_and_a_failure_give_the_map_back(browser, w, h)
     attendre_images(fr, 3)
     same_state(before, fr.evaluate(STATE))
     assert downloads == [] and 'téléchargée' not in fr.evaluate("() => document.getElementById('toast').textContent")
+    # Échap pendant le rendu : comme Annuler
+    menu_and_window(fr)
+    fr.locator('#bnd-zip').click()
+    attendre(fr, "BND.busy && document.getElementById('bnd-zip').textContent === 'Planche 1 sur 10…'", 'la première planche en cours', delai=30000)
+    pg.keyboard.press('Escape')
+    attendre(fr, "!BND.busy && document.getElementById('bnd-modal').hidden", 'le rendu arrêté par Échap, la fenêtre fermée', delai=60000)
+    assert 1 <= fr.evaluate('() => BND.info.length') <= 2
+    attendre_images(fr, 3)
+    same_state(before, fr.evaluate(STATE))
+    assert downloads == []
     # un échec (html2canvas refuse) : le message, la carte revenue, la fenêtre reste ouverte
     menu_and_window(fr)
     only(fr, [4])
@@ -502,9 +572,13 @@ def test_a_base_map_host_without_cors_gives_a_partial_sheet_and_the_message(brow
                 assert info[0]['partial'] is True
                 assert toast == '1 planche téléchargée. Une partie du fond n’a pas pu être lue (%s) : 1 planche incomplète.' % host
                 assert len(with_origin) == 1                                           # une seule lecture avec CORS : la lecture d'essai, aucune requête de html2canvas
-                # la console : rien que la lecture d'essai refusée (le message CORS et son échec réseau), aucune erreur des tuiles du rendu
-                probe = [e for e in pg.errs if host in e or 'net::ERR_FAILED' in e]
-                assert len(probe) == 2 and all('CORS' in e or 'net::ERR_FAILED' in e for e in probe) and len(pg.errs) == 2, pg.errs
+                # la console : pour l'hôte refusé, au plus les deux erreurs de la lecture d'essai (le message CORS et son échec réseau, tous deux sur l'adresse
+                # de la tuile lue), aucune erreur venant du rendu
+                probe_url = 'http://%s%s' % (host, with_origin[0])
+                per_host = [e for e in pg.errs if host in e]
+                assert per_host == pg.errs and 1 <= len(per_host) <= 2, pg.errs
+                assert all(probe_url in e for e in per_host), (probe_url, pg.errs)
+                assert any('CORS' in e for e in per_host), pg.errs
                 # sans le fond, la planche garde la route : le tracé au milieu de la branche
                 x = info[0]
                 a, b = x['pts'][3], x['pts'][4]
