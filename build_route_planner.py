@@ -8801,7 +8801,7 @@ const KEY_SPLIT_LAND = 'rp_split_land_v1';
 const SP_MIN = 220, SP_MIN_LAND = 140, SP_MIN_F = 0.25, SP_MAX_F = 0.85, SP_DEF_F = 0.52, SP_STEP = 40, SP_DBL_MS = 350, SP_KB_PANEL = 100, SP_KB_MIN = 60;
 function spTopbar() { const a = document.getElementById('app'); return (a && a.getBoundingClientRect().top) || 60; }   /* le haut du contenu, lu sur le contenu : la barre (60 px) et, quand elle est là, la ligne de la mission d'HQ (--mp-top) */
 const SP_PORTRAIT_MQ = '(max-width: 1100px) and ((min-height: 600px) or (orientation: portrait))';
-const SP = { view: null, hold: null, away: false, el: null, wrap: null, mq: null, port: null, h: null, hl: null, drag: null, raf: 0, want: 0, last: 0, full: {}, in: false };
+const SP = { view: null, hold: null, away: false, el: null, wrap: null, mq: null, port: null, h: null, hl: null, drag: null, raf: 0, want: 0, last: 0, full: {}, in: false, iw: 0 };
 
 function spLand() { return !SP.port.matches; }
 function spGet() { return spLand() ? SP.hl : SP.h; }
@@ -8856,10 +8856,10 @@ function spKbKind() {
 function spSync() {
   if (!SP.el) return;
   if (SP.mq.matches) spAway();       /* la carte est cachée par le shell : sa vue est mise de côté avant que spApply ne l'invalide à 0 × 0 */
-  /* Le partage commence ou finit (la tablette tourne, le RP visible ou caché, ou la fenêtre passe 1 100 px) : la carte prend sa nouvelle taille par le haut gauche, et son centre glisserait ; la vue d'avant (centre et zoom) revient, à 1 px près.
+  /* Le partage commence ou finit, ou la tablette tourne sans le quitter (la largeur de la fenêtre change ; le RP visible ou caché), ou la fenêtre passe 1 100 px : la carte prend sa nouvelle taille par le haut gauche, et son centre glisserait ; la vue d'avant (centre et zoom) revient, à 1 px près.
      Sans rotation, ni la poignée, ni les flèches, ni le clavier de l'écran ne passent par là : ils gardent le coin haut gauche. */
-  const into = SP.mq.matches !== SP.in;
-  SP.in = SP.mq.matches;
+  const iw = window.innerWidth, into = SP.mq.matches !== SP.in || (SP.mq.matches && iw !== SP.iw);       /* dans le partage, une rotation change la largeur de la fenêtre (1 024 × 768 ↔ 768 × 1 024 reste dans la même disposition) ; le clavier de l'écran ne change que la hauteur */
+  SP.in = SP.mq.matches; SP.iw = iw;
   const keep = into && map && mapCreated && spSized() ? { c: map.getCenter(), z: map.getZoom() } : null;
   const h = spGet(), kb = SP.mq.matches ? spKbKind() : '';
   const full = SP.mq.matches && !!(SP.full.exp || SP.full.dr);     /* la carte en grand : le cadre d'export ou le dessin est ouvert (jusqu'à 1 100 px seulement) */
@@ -8918,6 +8918,7 @@ function spInit() {
   SP.mq = window.matchMedia('(max-width: 1100px)');
   SP.in = SP.mq.matches;
   SP.port = window.matchMedia(SP_PORTRAIT_MQ);
+  SP.iw = window.innerWidth;
   SP.h = spLoad(KEY_SPLIT);
   SP.hl = spLoad(KEY_SPLIT_LAND);
   const flush = () => {

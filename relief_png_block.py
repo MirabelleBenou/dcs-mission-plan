@@ -3,7 +3,7 @@
 
 Deux fonctions, communes aux trois lecteurs du relief (le cartouche « Alt. sol », le profil du sol, la couche des menaces) :
 - reliefPng(buf) : l'ArrayBuffer d'un fichier PNG (256 × 256, 8 bits, RGBA, non entrelacé) → les 256 × 256 × 4 octets RGBA, ou null. Les morceaux se lisent par leur longueur, les IDAT se concatènent,
-  le flux zlib est inflaté par DecompressionStream, les lignes sont défiltrées selon la norme (les cinq filtres). Ni la page, ni un canevas ne sont touchés : un navigateur qui brouille ce qu'une page lit
+  le flux zlib est inflaté par DecompressionStream, lu par son lecteur et arrêté dès que la tuile est complète, les lignes sont défiltrées selon la norme (les cinq filtres). Ni la page, ni un canevas ne sont touchés : un navigateur qui brouille ce qu'une page lit
   d'une image (Brave, Firefox en navigation privée) ne change pas un octet. Pas de repli : sans DecompressionStream, null.
 - reliefM(d, i, meta) : l'altitude (mètres) du pixel d'indice i du tableau RGBA d : NaN si l'alpha est 0, sinon base + (R × 65 536 + G × 256 + B) × pas, jamais sous 0 m.
 
@@ -41,9 +41,19 @@ async function reliefPng(buf) {
     const z = new Uint8Array(total);
     let o = 0;
     for (const c of idat) { z.set(c, o); o += c.length; }
-    const raw = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-    const stride = 256 * 4;
-    if (raw.length < 256 * (stride + 1)) return null;
+    const stride = 256 * 4, need = 256 * (stride + 1), raw = new Uint8Array(need);
+    /* Le flux inflaté se lit par morceaux et s'arrête dès que la tuile est complète : le reste est annulé, jamais inflaté (un fichier qui en voudrait plus est un fichier faux) */
+    const rd = new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    let got = 0;
+    while (got < need) {
+      const r = await rd.read();
+      if (r.done) break;
+      const k = Math.min(r.value.length, need - got);
+      raw.set(r.value.subarray(0, k), got);
+      got += k;
+    }
+    if (got >= need) { try { await rd.cancel(); } catch (e) { /* le flux est déjà fermé */ } }
+    if (got < need) return null;
     const out = new Uint8Array(RELIEF_N * 4);
     for (let y = 0; y < 256; y++) {
       const ft = raw[y * (stride + 1)], s = y * (stride + 1) + 1, d = y * stride;

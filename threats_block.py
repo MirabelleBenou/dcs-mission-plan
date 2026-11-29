@@ -700,7 +700,7 @@ function thrBoxFill(el, narrow, hasZone, top, st) {
   }
 }
 /* Le cartouche ou la pastille : la pastille quand la carte est étroite, ou quand le cartouche ne tient pas en hauteur dans la carte (sa hauteur mesurée, plus sa marge du bas et 10 px en haut) ;
-   la mesure se refait à chaque changement de taille de la carte (évènement resize), et la hauteur du cartouche se garde tant que son contenu ne change pas (THR.cardH) */
+   la mesure se refait à chaque changement de taille de la carte (évènement resize) ; la hauteur est celle du cartouche rempli, relue à chaque rendu en cartouche, gardée (THR.cardH) quand il n'est pas là */
 function thrBoxRender() {
   if (!mapCreated || !THR.circ) return;
   const el = thrBoxEl();
@@ -712,10 +712,11 @@ function thrBoxRender() {
   const ck = [CURRENT_LANG, S.units.altitude, hasZone ? 1 : 0, st, top].join('|');
   let narrow = W < THR_NARROW;
   if (!narrow) {
-    if (THR.boxSig === ck + '|0') { THR.cardH = el.offsetHeight; THR.cardKey = ck; }       /* le cartouche est là : sa hauteur se relit */
-    else if (THR.cardKey !== ck) {       /* sa hauteur n'est pas connue pour ce contenu : il se pose, se mesure */
+    if (THR.boxSig === ck + '|0') { thrBoxValue(); THR.cardH = el.offsetHeight; THR.cardKey = ck; }       /* le cartouche est là : sa hauteur se relit, valeur et légende remplies (la légende de la teinte change avec le rang et l'unité) */
+    else if (THR.cardKey !== ck) {       /* sa hauteur n'est pas connue pour ce contenu : il se pose, se remplit, se mesure */
       thrBoxFill(el, false, hasZone, top, st);
       THR.boxSig = ck + '|0';
+      thrBoxValue();
       THR.cardH = el.offsetHeight; THR.cardKey = ck;
     }
     if (!(THR.cardH > 0)) THR.cardKey = '';       /* pas mesurable (page cachée) : il tient, et la mesure se refera */

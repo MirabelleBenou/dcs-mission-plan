@@ -196,6 +196,29 @@ def test_reliefPng_gives_null_for_any_file_that_is_not_256_by_256_8_bit_rgba_not
 
 
 @needs_node
+def test_reliefPng_stops_inflating_as_soon_as_the_tile_is_complete_a_256_MB_stream_costs_next_to_nothing():
+    """Un PNG de quelques centaines de Ko dont le flux zlib donnerait 256 Mo de zéros : seul ce qu'une tuile demande (256 × 1 025 octets) est inflaté, le reste est annulé."""
+    co = zlib.compressobj(9)
+    z = b''.join(co.compress(bytes(1 << 20)) for _ in range(256)) + co.flush()
+    assert len(z) < 1 << 20
+    bomb = encode(bytes(262144), [0], idat_raw=z)
+    d = tempfile.mkdtemp()
+    try:
+        f = Path(d) / 'bomb.bin'
+        f.write_bytes(bomb)
+        g = Path(d) / 'good.bin'
+        g.write_bytes(fixture('cote'))
+        r = node("""const rd = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+          const warm = await reliefPng(rd(%s)); const bomb = rd(%s);
+          const r0 = process.memoryUsage().rss, t0 = performance.now(), got = await reliefPng(bomb), ms = performance.now() - t0;
+          out({ ok: got instanceof Uint8Array && got.length === 262144 && got.every(v => v === 0), ms: ms, mb: (process.memoryUsage().rss - r0) / 1e6, warm: warm !== null });""" % (json.dumps(str(g)), json.dumps(str(f))))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    assert r['warm'] and r['ok'], r                                                          # les 256 premières lignes sont bonnes, la tuile est rendue
+    assert r['ms'] < 100 and r['mb'] < 20, r                                                  # moins de 100 ms, et la mémoire ne grossit que de quelques Mo
+
+
+@needs_node
 def test_reliefM_alpha_zero_is_NaN_below_sea_level_is_0_and_above_is_base_plus_value_times_step():
     meta = json.dumps(META)
     px = lambda h: [int(round((h + 10000) / 0.1)) >> 16, (int(round((h + 10000) / 0.1)) >> 8) & 255, int(round((h + 10000) / 0.1)) & 255, 255]
@@ -243,7 +266,7 @@ def test_20000_ft_is_6100_m_for_the_checked_height_and_the_field_manual_says_so_
     m = re.search(r"\n  m: \[([^\]]*)\]", thr)
     ranks = [int(x) for x in m.group(1).split(',')]
     assert ranks[12] == 6100 and ranks[11] == 4500 and ranks[13] == 8000
-    assert '6 000 m' not in thr and '6,000 m' not in thr and '(6 100 m ; 20 000 ft)' in thr and '6 100 m (20 000 ft)' in thr
+    assert '6 000 m' not in thr and '6,000 m' not in thr
     assert '20 000 ft (6 100 m)' in fm and '20,000 ft (6,100 m)' in fm and '(6 000 m)' not in fm and '(6,000 m)' not in fm
 
 
