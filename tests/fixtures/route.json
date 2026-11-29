@@ -1,0 +1,10 @@
+{"name": "BEKAA · CAS", "gs": 220,
+ "points": [
+  {"nom": "DÉPART", "lat": 33.745, "lon": 36.76, "alt": 0, "ref": "AGL"},
+  {"nom": "COL", "lat": 33.79, "lon": 36.44, "alt": 1900, "ref": "MSL"},
+  {"nom": "IP", "lat": 33.80, "lon": 36.10, "alt": 30, "ref": "AGL"},
+  {"nom": "OBJ", "lat": 33.862, "lon": 36.035, "alt": 30, "ref": "AGL", "gs": 200},
+  {"nom": "BREAK", "lat": 33.8713, "lon": 36.0536, "alt": 30, "ref": "AGL", "gs": 200},
+  {"nom": "SORTIE", "lat": 33.70, "lon": 36.20, "alt": 30, "ref": "AGL"},
+  {"nom": "RETOUR", "lat": 33.745, "lon": 36.76, "alt": 0, "ref": "AGL"}
+ ]}

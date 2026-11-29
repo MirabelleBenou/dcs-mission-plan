@@ -563,8 +563,8 @@ KB_JS_SRC = r"""/* ── Le kneeboard : le shell offre aux outils de lister et 
      L'outil ouvert mais caché est posé un instant hors de l'écran (display: block, position: fixed, left: -20000px, à la taille de la fenêtre), puis remis tel qu'il était ;
      un outil jamais ouvert est chargé dans un cadre hors de l'écran, attendu (10 s au plus), puis retiré. Rien ne s'affiche ; activeModule et iframes ne changent pas.
      Les appels passent un à un (KB.q). La réponse est recopiée dans le shell (les images en Blob du shell) avant que le cadre ne parte.
-   MP_KB_TARGET() et MP_KB_SEND(outil, pages) : « Vers le kneeboard » du BG et du DG. Le Flight Configurator est chargé caché s'il ne l'est pas (un outil de la suite comme un autre,
-     dans iframes) ; il dit son groupe choisi, puis prend les pages (MP_KB_RECEIVE), en mémoire seulement. */
+   MP_KB_TARGET() et MP_KB_SEND(outil, pages) : « Vers le kneeboard » du BG et du DG, et les bandes de carte du Route Planner. Le Flight Configurator est chargé caché s'il ne
+     l'est pas (un outil de la suite comme un autre, dans iframes) ; il dit son groupe choisi, puis prend les pages (MP_KB_RECEIVE), en mémoire seulement ; chaque image garde son type. */
 var KB = { q: Promise.resolve(), tools: ['bg', 'dg'], waitMs: 10000, callMs: 30000, cleanMs: 2000 };
 /* Le ménage des images du kneeboard (SUITE.kbClean) est attendu, au plus 2 s, avant qu'un outil démarre : le premier cadre ne reçoit son outil qu'après */
 function kbCleanWait() { var p = (typeof SUITE !== 'undefined' && SUITE.kbClean) || null; return p ? Promise.race([p.catch(function () {}), kbSleep(KB.cleanMs)]) : Promise.resolve(); }
@@ -656,7 +656,7 @@ window.MP_KB_SEND = async function (tool, pages) {
   if (!w) return { err: 'fc' };
   try {
     var copies = [];
-    for (var i = 0; i < pages.length; i++) copies.push({ title: String(pages[i].title || ''), png: new Blob([await pages[i].png.arrayBuffer()], { type: 'image/png' }) });
+    for (var i = 0; i < pages.length; i++) copies.push({ title: String(pages[i].title || ''), png: new Blob([await pages[i].png.arrayBuffer()], { type: pages[i].png.type || 'image/png' }) });
     return JSON.parse(JSON.stringify(await w.MP_KB_RECEIVE(String(tool), copies)));
   } catch (e) { console.warn('[M·P] kneeboard : ' + e); return { err: 'fc' }; }
 };

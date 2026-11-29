@@ -678,7 +678,7 @@ def test_the_kneeboard_box_and_the_groups_section(browser, w, h, lang):
     r = rows(fc)
     assert [x[1] for x in r] == T['states'] and [x[2] for x in r] == [False, False, False, False, True, True]
     assert fc.evaluate("() => Array.from(document.querySelectorAll('#blk-kb .kb-n')).map(e => e.textContent)") == ['01', '02', '03', '04', '05', '06']
-    assert fc.evaluate("() => Array.from(document.querySelectorAll('#blk-kb .kb-th')).map(e => e.querySelector('img') ? 'img' : e.textContent + (e.classList.contains('mem') ? '-' : ''))") == ['BG', 'DG', 'AC', 'PDF', 'img', 'IMG']
+    assert fc.evaluate("() => Array.from(document.querySelectorAll('#blk-kb .kb-th')).map(e => e.querySelector('img') ? 'img' : e.textContent + (e.classList.contains('mem') ? '-' : ''))") == ['BG', 'DG', 'AC', 'PDF', 'img', 'IMG'] and fc.evaluate("() => ['bg', 'dg', 'rp'].map(k => kbState({ id: 'kbX', src: 'sent', tool: k }).sigle)") == ['BG', 'DG', 'RP']
     assert fc.evaluate("() => Array.from(document.querySelectorAll('#blk-kb .kb-row')[1].querySelectorAll('.kb-b')).map(b => b.getAttribute('aria-label'))") == T['aria']
     assert fc.evaluate("() => { const b = Array.from(document.querySelectorAll('#blk-kb .kb-b')).map(e => e.getBoundingClientRect()); return b.every(r => r.width >= 44 && r.height >= 44); }") is True
     assert fc.evaluate("() => [document.querySelector('#blk-kb .kb-row .kb-b[data-act=kb-up]').disabled, document.querySelectorAll('#blk-kb .kb-row')[5].querySelector('[data-act=kb-down]').disabled]") == [True, True]

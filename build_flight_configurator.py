@@ -4763,13 +4763,13 @@ function renderRight() {
 // Une ligne = une page : { id, src, …, title }, dans f.kneeboard (la fiche partagée flight_set_v1 : le fichier de travail, l'exemple et « Restaurer » la portent comme routeLink ; un groupe sans page n'a pas la clé).
 // src : 'bg' (une page du Briefing Generator, { page }) et 'dg' (une page d'une datacard, { card : gsId ou rang, cs : l'indicatif, page }), faites à l'export, par l'outil, au travers du shell (MP_KB_TOOL) ;
 //       'ac' (une page de DCS Airfield Charts, { theatre, edition, fiche, fichier }), 'pdf' et 'img' : leur image est gardée dans ce navigateur (IndexedDB mp_kneeboard_v1, magasin pages, { id, jpeg, title }) ;
-//       'sent' (envoyée du BG ou du DG par « Vers le kneeboard », { tool }) : l'image en mémoire de ce module seulement (KB.mem), perdue au rechargement.
+//       'sent' (envoyée du BG, du DG ou du Route Planner par « Vers le kneeboard », { tool }) : l'image en mémoire de ce module seulement (KB.mem), perdue au rechargement.
 // Aucun geste de ce module n'efface une image : le shell fait le ménage à son démarrage (suiteKbClean, suite_file_block.py). Toutes les pages partent en JPEG 1 414 × 2 000 (A4 portrait), qualité 0,9.
 const KB_SRCS = ['bg', 'dg', 'ac', 'pdf', 'img', 'sent'], KB_KEPT = ['ac', 'pdf', 'img'];
 const KB_W = 1414, KB_H = 2000, KB_Q = 0.9, KB_PDF_MAX = 40, KB_TITLE_MAX = 40;
 const KB_DB = 'mp_kneeboard_v1', KB_STORE = 'pages';
-const KB_TOOL_NAME = { bg: 'Briefing Generator', dg: 'Datacard Generator' };
-const KB_SIGLE = { bg: 'BG', dg: 'DG', ac: 'AC', pdf: 'PDF', img: 'IMG' };
+const KB_TOOL_NAME = { bg: 'Briefing Generator', dg: 'Datacard Generator', rp: 'Route Planner' };
+const KB_SIGLE = { bg: 'BG', dg: 'DG', rp: 'RP', ac: 'AC', pdf: 'PDF', img: 'IMG' };
 const KB_FICHES = PUBLIC_TILES + 'fiches/', KB_FICHES_FORMAT = 'dcs-fiches-v1';
 // Les terrains des théâtres : les hélistations (airfields.json) et les indicatifs OACI (airfield_icao.json), pour la recherche de « + Charts… »
 const KB_AF = @@KB_AF@@;
@@ -5252,7 +5252,7 @@ function kbBind() {
   document.getElementById('fc-in-kb').addEventListener('change', e => { const files = Array.prototype.slice.call(e.target.files); e.target.value = ''; kbFiles(files); });
 }
 
-// ----- « Vers le kneeboard » : le shell porte ici les pages envoyées par le BG et le DG (en PNG) ; elles vont au groupe choisi, en mémoire seulement.
+// ----- « Vers le kneeboard » : le shell porte ici les pages envoyées par le BG et le DG (en PNG) et les bandes de carte du Route Planner (en JPEG) ; elles vont au groupe choisi, en mémoire seulement.
 // MP_KB_RECEIVE(null, null) dit seulement le groupe choisi : { group } ou { err: 'nogroup' }. Sinon { n, group }.
 window.MP_KB_RECEIVE = function (tool, pages) {
   const s = kbSel();
@@ -5264,7 +5264,7 @@ window.MP_KB_RECEIVE = function (tool, pages) {
     for (const p of pages) {
       const jpeg = await kbJpegOf(p.png), id = kbNewId();
       KB.mem.set(id, jpeg); kbSetImage(id, jpeg);
-      lines.push({ id: id, src: 'sent', tool: tool === 'dg' ? 'dg' : 'bg', title: str(p.title) });
+      lines.push({ id: id, src: 'sent', tool: ['bg', 'dg', 'rp'].indexOf(tool) >= 0 ? tool : 'bg', title: str(p.title) });
     }
     if (S.flights.indexOf(s.f) >= 0) kbAppend(s.f, lines);
     return { n: lines.length, group: group };

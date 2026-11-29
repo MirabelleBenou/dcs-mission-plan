@@ -58,6 +58,7 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-nato"]) .rs-groups { color: #ab9d76; }
 :where(body[data-theme="cw-nato"]) .tb-btn.on { color: #efe8d5; }
 :where(body[data-theme="cw-nato"]) .ui-modal .rt-lbl { color: #c49037; }
+:where(body[data-theme="cw-nato"]) .bnd-total { color: #c49037; }
 :where(body[data-theme="cw-nato"]) .lbl { color: #c49037; }
 :where(body[data-theme="cw-soviet"]) .ed-head { color: #c89744; }
 :where(body[data-theme="cw-soviet"]) .ed-head small { color: #99a38e; }
@@ -68,6 +69,7 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-soviet"]) .pt-head span { color: #79866b; }
 :where(body[data-theme="cw-soviet"]) .pt-del { color: #79866b; }
 :where(body[data-theme="cw-soviet"]) .ui-modal .rt-note { color: #879279; }
+:where(body[data-theme="cw-soviet"]) #bnd-modal .rt-n { color: #879279; }
 :where(body[data-theme="modern-nato"]) .ed-head { color: #c6953f; }
 :where(body[data-theme="modern-nato"]) .ed-head small { color: #929fab; }
 :where(body[data-theme="modern-nato"]) .rs-groups { color: #8e9ca7; }
@@ -80,6 +82,7 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="modern-east"]) .pt-head span { color: #7d846c; }
 :where(body[data-theme="modern-east"]) .pt-del { color: #7d846c; }
 :where(body[data-theme="modern-east"]) .ui-modal .rt-note { color: #888e78; }
+:where(body[data-theme="modern-east"]) #bnd-modal .rt-n { color: #888e78; }
 /* lignes des menus de la barre (lot mp-ui-disposition) : le texte neutre des lignes « .dsp-opt » (Affichage, Ouvrir, Enregistrer, « … », listes) atteint 4,5 : 1 dans les quatre thèmes ; les thèmes cw-nato et modern-nato le tenaient déjà */
 :where(body[data-theme="cw-soviet"]) .dsp-opt:not([aria-checked="true"]):not(:hover):not(:focus-visible):not(.active):not([aria-selected="true"]):not([aria-disabled="true"]):not(.mn-danger) { color: #879279; }
 :where(body[data-theme="modern-east"]) .dsp-opt:not([aria-checked="true"]):not(:hover):not(:focus-visible):not(.active):not([aria-selected="true"]):not([aria-disabled="true"]):not(.mn-danger) { color: #888e78; }
@@ -94,7 +97,7 @@ ASSETS_PATH = os.path.join(HERE, 'assets.json')
 AIRFIELDS_PATH = os.path.join(HERE, 'airfields.json')
 TOWNS_PATH = os.path.join(HERE, 'towns.json')
 
-REQUIRED_ASSETS = ['STARDOS_400', 'STARDOS_700', 'OSWALD_500', 'OSWALD_700', 'ROBOTO_MONO_400', 'lib_leaflet', 'lib_leaflet_css', 'lib_milsymbol', 'lib_html2canvas',
+REQUIRED_ASSETS = ['STARDOS_400', 'STARDOS_700', 'OSWALD_500', 'OSWALD_700', 'ROBOTO_MONO_400', 'lib_leaflet', 'lib_leaflet_css', 'lib_milsymbol', 'lib_html2canvas', 'lib_jszip',
                    'lib_maplibre_gl', 'lib_maplibre_gl_worker', 'lib_maplibre_gl_css', 'lib_pmtiles', 'lib_maplibre_gl_leaflet']
 # Le fond papier (tools/gen_map_libs.py) : la clé d'assets.json, le marqueur de la page et le sha256 du fichier npm ; le texte embarqué en est l'octet
 MAP_LIBS = [('lib_maplibre_gl_css', '__LIB_MAPLIBRE_GL_CSS__', 'a90798a1953017790e590f7e1bd35ff103a8a4263972cb47290b78adf86f8c20'),       # maplibre-gl 6.17.0 dist/maplibre-gl.css
@@ -763,6 +766,23 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .ui-modal .rt-row input { width: 20px; height: 20px; accent-color: var(--amber); }
 .ui-modal .rt-nm { font-weight: 500; }
 .ui-modal .rt-n { white-space: normal; text-align: right; max-width: 55%; font-size: 11px; opacity: 1; color: var(--khaki-light); }
+/* la fenêtre « Bandes de carte » (lot bande-carte) : le panneau en colonne ; la liste des branches prend la place qui reste et défile seule */
+#bnd-modal .ui-panel { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 16px); }
+#bnd-modal .ui-panel > * { flex: none; }
+#bnd-modal .ui-panel > .bnd-list { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; margin: 0; }
+#bnd-modal .ui-title { margin-bottom: 8px; }
+#bnd-modal .rt-note { margin: 0 0 8px; line-height: 1.4; }
+#bnd-modal .rt-lbl { margin: 0; }
+.bnd-block { margin: 0 0 8px; }
+.bnd-block .rt-lbl { margin: 0 0 6px; }
+.bnd-seg { flex-wrap: nowrap; margin: 0; }
+.bnd-seg .ui-seg-btn { flex: 1 1 0; min-width: 0; padding: 0 6px; white-space: nowrap; letter-spacing: 1px; }
+.bnd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+.bnd-two { display: flex; gap: 6px; }
+.bnd-two .ui-btn { padding: 0 12px; }
+.bnd-total { margin: 8px 0 6px; font-family: var(--f-ui); font-weight: 700; font-size: 13px; letter-spacing: .5px; color: var(--amber); }
+#bnd-modal .ui-actions { margin-top: 4px; }
+#bnd-modal .ui-actions .ui-btn[hidden] { display: none; }
 
 /* ---------- plusieurs routes (lot rp-route-du-vol) : la liste, la fenêtre des groupes, la ligne « Routes » du menu Affichage ---------- */
 .rs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -1350,6 +1370,8 @@ __CSS__
 <script>__LIB_LEAFLET__</script>
 <script>__LIB_MILSYMBOL__</script>
 <script>__LIB_HTML2CANVAS__</script>
+<!-- JSZip v3.10.1 — embarqué pour le .zip des bandes de carte -->
+<script>__LIB_JSZIP__</script>
 </head>
 <body data-theme="cw-nato">
 
@@ -1582,6 +1604,35 @@ __CSS__
       <button type="button" class="ui-btn" id="rt-export-cancel" data-i18n="rt.cancel">Annuler</button>
     </div>
     <input type="file" id="file-rt" hidden>
+  </div>
+</div>
+
+<!-- ===== FENÊTRE : BANDES DE CARTE (une planche A4 par branche) ===== -->
+<div class="ui-modal" id="bnd-modal" hidden role="dialog" aria-modal="true" aria-labelledby="bnd-title">
+  <div class="ui-backdrop" id="bnd-backdrop"></div>
+  <div class="ui-panel" role="document">
+    <button type="button" class="ui-close" id="bnd-close" data-i18n-aria-label="modal.close" aria-label="Fermer">&times;</button>
+    <h2 class="ui-title" id="bnd-title" data-i18n="bnd.title">Bandes de carte</h2>
+    <p class="rt-note bnd-lead" data-i18n="bnd.lead">Une planche A4 par branche, cap en haut, à l’échelle ; une branche trop longue continue sur la planche suivante.</p>
+    <div class="bnd-block">
+      <span class="rt-lbl" id="bnd-scale-lbl" data-i18n="bnd.scale">Échelle</span>
+      <div class="ui-seg bnd-seg" id="bnd-scales" role="group" aria-labelledby="bnd-scale-lbl"></div>
+    </div>
+    <div class="bnd-head">
+      <span class="rt-lbl" id="bnd-legs-lbl" data-i18n="bnd.legs">Branches</span>
+      <div class="bnd-two">
+        <button type="button" class="ui-btn" id="bnd-all" data-i18n="bnd.all">Toutes</button>
+        <button type="button" class="ui-btn" id="bnd-none" data-i18n="bnd.none">Aucune</button>
+      </div>
+    </div>
+    <div class="rt-list bnd-list" id="bnd-list" role="group" aria-labelledby="bnd-legs-lbl"></div>
+    <p class="bnd-total" id="bnd-total"></p>
+    <p class="rt-note bnd-note" data-i18n="bnd.note">Le fond, la grille et les calques sont ceux de la carte. Les noms imprimés dans le fond tournent avec lui.</p>
+    <div class="ui-actions col">
+      <button type="button" class="ui-btn primary" id="bnd-kb" data-i18n="bnd.kb">Vers le kneeboard</button>
+      <button type="button" class="ui-btn" id="bnd-zip" data-i18n="bnd.zip">Télécharger (.zip)</button>
+      <button type="button" class="ui-btn" id="bnd-cancel" data-i18n="rt.cancel">Annuler</button>
+    </div>
   </div>
 </div>
 
@@ -2303,9 +2354,37 @@ const I18N = {
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
     'tb.save': 'Sauvegarder',
     'tb.export': 'Exporter',
-    'tb.export.tip': "Exporter l'image pour le briefing ou le fichier du Route Tool",
+    'tb.export.tip': 'Exporter l’image pour le briefing, les bandes de carte ou le fichier du Route Tool',
     'ex.bg': 'Image pour le briefing…',
     'ex.bg.h': 'PNG',
+    'ex.band': 'Bandes de carte…',
+    'ex.band.h': 'kneeboard · .zip',
+    'ex.band.off': 'Il faut au moins deux points.',
+    'bnd.title': 'Bandes de carte',
+    'bnd.lead': 'Une planche A4 par branche, cap en haut, à l’échelle ; une branche trop longue continue sur la planche suivante.',
+    'bnd.scale': 'Échelle',
+    'bnd.legs': 'Branches',
+    'bnd.all': 'Toutes',
+    'bnd.none': 'Aucune',
+    'bnd.sheet.1': '{n} planche',
+    'bnd.sheet.n': '{n} planches',
+    'bnd.total': '{n} · 1 414 × 2 000 px · JPEG',
+    'bnd.note': 'Le fond, la grille et les calques sont ceux de la carte. Les noms imprimés dans le fond tournent avec lui.',
+    'bnd.kb': 'Vers le kneeboard',
+    'bnd.zip': 'Télécharger (.zip)',
+    'bnd.busy': 'Planche {k} sur {n}…',
+    'bnd.head': 'BRANCHE {i}',
+    'bnd.foot': 'cap en haut · nord grille',
+    'bnd.north': 'N grille',
+    'bnd.page': 'Bande {i} {a}→{b}',
+    'toast.bnd.sent.1': '1 planche envoyée au kneeboard de {g}.',
+    'toast.bnd.sent.n': '{n} planches envoyées au kneeboard de {g}.',
+    'toast.bnd.zip.1': '1 planche téléchargée.',
+    'toast.bnd.zip.n': '{n} planches téléchargées.',
+    'toast.bnd.part.1': 'Une partie du fond n’a pas pu être lue ({h}) : 1 planche incomplète.',
+    'toast.bnd.part.n': 'Une partie du fond n’a pas pu être lue ({h}) : {n} planches incomplètes.',
+    'toast.bnd.fail': 'Les bandes n’ont pas pu être faites.',
+    'toast.bnd.nogroup': 'Créez d’abord un groupe dans le Flight Configurator.',
     'ex.rt': 'Route Tool…',
     'ex.rt.h': '.lua',
     'tb.clear': 'Effacer',
@@ -2928,9 +3007,37 @@ const I18N = {
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
     'tb.save': 'Save',
     'tb.export': 'Export',
-    'tb.export.tip': 'Export the image for the briefing or the Route Tool file',
+    'tb.export.tip': 'Export the image for the briefing, the map strips or the Route Tool file',
     'ex.bg': 'Image for the briefing…',
     'ex.bg.h': 'PNG',
+    'ex.band': 'Map strips…',
+    'ex.band.h': 'kneeboard · .zip',
+    'ex.band.off': 'At least two points are needed.',
+    'bnd.title': 'Map strips',
+    'bnd.lead': 'One A4 sheet per leg, track up, to scale; a leg too long continues on the next sheet.',
+    'bnd.scale': 'Scale',
+    'bnd.legs': 'Legs',
+    'bnd.all': 'All',
+    'bnd.none': 'None',
+    'bnd.sheet.1': '{n} sheet',
+    'bnd.sheet.n': '{n} sheets',
+    'bnd.total': '{n} · 1,414 × 2,000 px · JPEG',
+    'bnd.note': 'The base map, grid and layers are those of the map. Names printed in the base map turn with it.',
+    'bnd.kb': 'To the kneeboard',
+    'bnd.zip': 'Download (.zip)',
+    'bnd.busy': 'Sheet {k} of {n}…',
+    'bnd.head': 'LEG {i}',
+    'bnd.foot': 'track up · grid north',
+    'bnd.north': 'Grid N',
+    'bnd.page': 'Strip {i} {a}→{b}',
+    'toast.bnd.sent.1': '1 sheet sent to the kneeboard of {g}.',
+    'toast.bnd.sent.n': '{n} sheets sent to the kneeboard of {g}.',
+    'toast.bnd.zip.1': '1 sheet downloaded.',
+    'toast.bnd.zip.n': '{n} sheets downloaded.',
+    'toast.bnd.part.1': 'Part of the base map could not be read ({h}): 1 incomplete sheet.',
+    'toast.bnd.part.n': 'Part of the base map could not be read ({h}): {n} incomplete sheets.',
+    'toast.bnd.fail': 'The map strips could not be made.',
+    'toast.bnd.nogroup': 'Create a group in the Flight Configurator first.',
     'ex.rt': 'Route Tool…',
     'ex.rt.h': '.lua',
     'tb.clear': 'Clear',
@@ -3575,7 +3682,7 @@ let S = defaultState();
 let sel = -1;                 /* point sélectionné (non enregistré) */
 let selR = -1;                /* point de référence sélectionné (non enregistré) */
 const KEY_DISPLAY = 'rp_display_v1';
-const DISP = { routes: 'all', refs: true, draw: true, sym: true, cf: true, diss: false, relief: false, threats: true, profile: false, profFold: false, thrStep: 2 };     /* ce que le menu « Affichage » montre ; gardé dans rp_display_v1, jamais dans route_state_v1 ; routes : 'none' | 'active' | 'all' */
+const DISP = { routes: 'all', refs: true, draw: true, sym: true, cf: true, diss: false, relief: false, threats: true, profile: false, profFold: false, thrStep: 2, bandScale: 100000 };     /* ce que le menu « Affichage » montre ; gardé dans rp_display_v1, jamais dans route_state_v1 ; routes : 'none' | 'active' | 'all' */
 const ROUTES_SHOW = ['none', 'active', 'all'];
 function routeShown() { return DISP.routes !== 'none'; }
 let tapMode = 'read';         /* ce que fait un toucher sur la carte : 'read' (ouvre les fiches des calques, ne pose rien : le mode de chaque ouverture), 'wp' (pose un point), 'ref' (pose une référence), 'draw' (dessine dans un calque) ou 'ruler' (mesure sur la carte, ne pose rien) — non enregistré */
@@ -10887,7 +10994,7 @@ function bytesToText(bytes) {
 /* ---- Fenêtres : « Ouvrir une route du Route Tool » et « Exporter vers le Route Tool » ---- */
 const RT = { fileName: '', routes: [], theatre: 'Caucasus', sel: 0, opener: null };
 
-const RT_MODALS = ['rt-open-modal', 'rt-export-modal', 'cf-import-modal', 'clr-modal', 'ga-modal', 'imp-modal', 'fiche'];
+const RT_MODALS = ['rt-open-modal', 'rt-export-modal', 'bnd-modal', 'cf-import-modal', 'clr-modal', 'ga-modal', 'imp-modal', 'fiche'];
 function rtVisible(id) { return !$(id).hidden; }
 function rtShow(id, opener, focusId) {
   RT.opener = opener || null;
@@ -10897,6 +11004,7 @@ function rtShow(id, opener, focusId) {
   if (f) f.focus({ preventScroll: true });
 }
 function rtHide(id) {
+  if (id === 'bnd-modal' && BND.busy) { BND.stop = true; return; }      /* les bandes en cours : fermer, c'est Annuler (la carte revient après la planche en cours) */
   if (TBM.cur) tbmClose(false);      /* la liste ouverte se ferme avec la fenêtre */
   if (id === 'imp-modal') { impClose(); return; }      /* la fenêtre d'import (import_block.py) se ferme elle-même et rend le focus */
   if (id === 'fiche') ficheReset();
@@ -11311,11 +11419,11 @@ function openExportRouteTool() {
 }
 
 /* Remet le fichier au navigateur : partage (tablette) ou téléchargement, sous le nom exact <théâtre>.lua, UTF-8 sans BOM */
-function deliverLua(parts, fname, msg) {
-  const blob = new Blob(parts, { type: 'application/octet-stream' });
+function deliverLua(parts, fname, msg, type) {
+  const blob = new Blob(parts, { type: type || 'application/octet-stream' });
   if (navigator.share && navigator.canShare) {
     try {
-      const file = new File(parts, fname, { type: 'text/plain' });
+      const file = new File(parts, fname, { type: type || 'text/plain' });
       if (navigator.canShare({ files: [file] })) {
         navigator.share({ files: [file], title: t('app.title'), text: fname }).catch(() => {
           fallbackDownload(blob, fname, msg);
@@ -11472,6 +11580,7 @@ function loadDisplay() {
       Object.keys(DISP).forEach(k => { if (k !== 'routes' && typeof o[k] === 'boolean') DISP[k] = o[k]; });
       /* « routes » remplace « route » : un profil d'avant (route: false) s'ouvre sur « Aucune », (route: true) sur « Toutes » */
       if (Number.isInteger(o.thrStep) && o.thrStep >= 0 && o.thrStep <= 99) DISP.thrStep = o.thrStep;      /* le rang de la hauteur vérifiée (menaces) */
+      if (BND_SCALES.indexOf(o.bandScale) !== -1) DISP.bandScale = o.bandScale;      /* l'échelle des bandes de carte */
       if (ROUTES_SHOW.indexOf(o.routes) !== -1) DISP.routes = o.routes;
       else if (o.route === false) DISP.routes = 'none';
       else if (o.route === true) DISP.routes = 'all';
@@ -11479,7 +11588,7 @@ function loadDisplay() {
   } catch (e) { /* valeurs par défaut */ }
 }
 function saveDisplay() {
-  try { localStorage.setItem(KEY_DISPLAY, JSON.stringify({ routes: DISP.routes, refs: DISP.refs, draw: DISP.draw, sym: DISP.sym, cf: DISP.cf, diss: DISP.diss, relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep })); } catch (e) { /* stockage indisponible */ }
+  try { localStorage.setItem(KEY_DISPLAY, JSON.stringify({ routes: DISP.routes, refs: DISP.refs, draw: DISP.draw, sym: DISP.sym, cf: DISP.cf, diss: DISP.diss, relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale })); } catch (e) { /* stockage indisponible */ }
 }
 
 /* L'état d'une ligne : cochée, grisée, info-bulle */
@@ -11984,7 +12093,8 @@ function moreMenuToggle(btn) {
   ], k => { if (k === 'dup') duplicateRoute(); else if (k === 'del') deleteRoute(); });
 }
 
-/* « Exporter ▾ » (lot mp-ui-disposition-b) : l'image pour le briefing (le geste de l'ancien « → Vers le briefing »), le fichier du Route Tool (celui de l'ancien « Exporter vers le Route Tool », même état désactivé et même infobulle) */
+/* « Exporter ▾ » (lot mp-ui-disposition-b) : l'image pour le briefing (le geste de l'ancien « → Vers le briefing »), les bandes de carte (lot bande-carte, deux points au moins),
+   le fichier du Route Tool (celui de l'ancien « Exporter vers le Route Tool », même état désactivé et même infobulle) */
 function exportRtState() {
   const hasRt = hasRouteTool(S.theatre);
   return { disabled: !S.points.length || !hasRt, title: hasRt ? '' : t('tb.rt.off') };
@@ -11992,10 +12102,12 @@ function exportRtState() {
 function exportMenuToggle(btn) {
   if (MN.cur && MN.cur.btn === btn) { mnClose(false); return; }
   const rt = exportRtState();
+  const two = S.points.length >= 2;
   mnOpen(btn, 'ex-panel', t('tb.export'), [
     { k: 'bg', label: t('ex.bg'), hint: t('ex.bg.h') },
+    { k: 'band', label: t('ex.band'), hint: t('ex.band.h'), disabled: !two, title: two ? '' : t('ex.band.off') },
     { k: 'rt', label: t('ex.rt'), hint: t('ex.rt.h'), disabled: rt.disabled, title: rt.title }
-  ], k => { if (k === 'bg') expOpen(); else openExportRouteTool(); });
+  ], k => { if (k === 'bg') expOpen(); else if (k === 'band') bndOpen(btn); else openExportRouteTool(); });
 }
 
 /* ============= LES UNITÉS (lot mp-rp-unites-menu, puis mp-ui-disposition) =============
@@ -12408,6 +12520,682 @@ function expBind() {
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && EXP.on && !EXP.busy && !SR.open && !ev.defaultPrevented && !RT_MODALS.some(rtVisible) && !uiModalsOpen().length) { ev.preventDefault(); expClose(); } });
 }
 
+/* ============= LES BANDES DE CARTE (lot bande-carte) =============
+   « Exporter ▾ › Bandes de carte… » : chaque branche cochée devient une planche A4 portrait de 1 414 × 2 000 px (JPEG 0,9, le format du kneeboard),
+   ou plusieurs quand elle ne tient pas (n morceaux égaux, « k/n ») : un en-tête (la branche et ses chiffres du tableau Navigation), la bande, cap en
+   haut, à l'échelle choisie, et un pied. La bande : la carte agrandie hors de l'écran au rectangle qui contient la bande une fois tournée (plus une
+   marge), rendue par html2canvas sans ce que le module redessine (la route, ses repères et ses boîtes, les références, les villes, les aérodromes, les
+   lieux, les marqueurs des calques), tournée pour que la branche monte au milieu ; puis, droits par-dessus : les marqueurs des calques, les villes et
+   les aérodromes, la route, ses virages, ses minutes, les références, les points, le nord de la grille et l'échelle. Le temps du rendu, la grille et
+   les tracés en canevas se dessinent à devicePixelRatio 1 ; la carte revient ensuite exactement à son état d'avant (vue, zoom, taille, couches, tracés
+   en SVG, dpr). Une tuile d'un hôte qui refuse la lecture (CORS, vérifié hôte par hôte avant le rendu) est écartée : la planche est partielle et le
+   message le dit. Les planches partent au kneeboard du groupe choisi du Flight Configurator (par le shell), ou se téléchargent en .zip. */
+const BND_W = 1414, BND_H = 2000, BND_HEAD = 170, BND_FOOT = 46, BND_MM_W = 210, BND_Q = 0.9;
+const BND_SCALES = [50000, 100000, 250000];
+const BND_END_M = 1500;          /* la marge, en mètres, avant le premier point et après le dernier d'un morceau */
+const BND_FACTOR = 1.25;         /* le zoom du rendu : le plus petit zoom entier dont le facteur (px de planche par px de carte) ne dépasse pas 1,25 */
+const BND_PAD = 32;              /* la marge, en px de carte, de chaque côté du rectangle tourné */
+const BND_MAX_PX = 4000;         /* le plus grand côté admis de la carte agrandie */
+const BND_BAR_PX = 150;          /* la barre d'échelle : la plus grande longueur ronde qui tient dans 150 px de planche */
+const BND_WAIT_MS = 15000;       /* l'attente la plus longue des tuiles d'une bande */
+const BND_PROBE_MS = 8000;       /* la lecture d'essai d'une tuile (CORS) */
+const BND_BG = '#e6dcc2';        /* sous la carte : le fond de l'export en image */
+const BND_INK = '#1f1c16', BND_PAPER = '#f0e8d6', BND_LIGHT = '#f4f1e4', BND_DARK = '#11120c', BND_GOLD = '#f2c14e';
+/* ce que le rendu n'emporte pas : les volets que le module redessine ou qui ne vont pas sur une planche, les marqueurs des calques, les commandes */
+const BND_SKIP_PANES = ['towns', 'airfields', 'refs', 'places', 'legticks', 'legnums', 'legboxes', 'drawedit', 'ring', 'ruler', 'popup'];
+const BND_SKIP_CLS = ['leaflet-control-container', 'ins-icon', 'sr-panel', 'ms-ic', 'cf-pt-icon', 'cf-name-icon', 'cf-tx-icon'].concat(BND_SKIP_PANES.map(p => 'leaflet-' + p + '-pane'));
+const BND = { busy: false, stop: false, den: 100000, checked: [], act: '', info: [] };
+
+/* px de planche par mètre au sol, à l'échelle 1:den (l'A4 : 1 414 px pour 210 mm) */
+function bndPxPerM(den) { return BND_W / BND_MM_W * 1000 / den; }
+/* mètres au sol par px de carte, à la latitude lat et au zoom z (Web Mercator) */
+function bndMPerPx(lat, z) { return 40075016.686 * Math.cos(lat * Math.PI / 180) / (256 * Math.pow(2, z)); }
+/* Le zoom du rendu : le plus petit zoom entier (3 à 18) dont le facteur ne dépasse pas BND_FACTOR */
+function bndZoom(lat, den) {
+  for (let z = 3; z <= 18; z++) if (bndMPerPx(lat, z) * bndPxPerM(den) <= BND_FACTOR) return z;
+  return 18;
+}
+/* Le découpage d'une branche de m mètres : une longueur utile par planche (la hauteur de la bande moins 1,5 km à chaque bout) ; plus longue, la branche
+   se coupe en n morceaux égaux ; [{ s0, s1, k, n }], en mètres depuis le premier point */
+function bndCut(m, den) {
+  const room = (BND_H - BND_HEAD - BND_FOOT) / bndPxPerM(den) - 2 * BND_END_M;
+  const n = Math.max(1, Math.ceil(m / room)), out = [];
+  for (let k = 0; k < n; k++) out.push({ s0: m * k / n, s1: m * (k + 1) / n, k: k + 1, n: n });
+  return out;
+}
+/* La règle ASCII des pages du kneeboard (kbAscii du Flight Configurator) : accents retirés, tout autre caractère qu'une lettre, un chiffre, - ou _ devient _ */
+function bndAscii(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]/gu, '_'); }
+/* Le nom d'une planche : <route>_<nn>_<de>-<à>[_<k>-<n>].jpg */
+function bndFileName(route, i, a, b, k, n) {
+  return bndAscii(route) + '_' + String(i).padStart(2, '0') + '_' + bndAscii(a) + '-' + bndAscii(b) + (n > 1 ? '_' + k + '-' + n : '') + '.jpg';
+}
+/* Le nom de l'archive : bandes_<route>_<AAAAMMJJ-HHMMSS>.zip */
+function bndZipName(route, d) {
+  const p = x => String(x).padStart(2, '0');
+  return 'bandes_' + bndAscii(route) + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.zip';
+}
+/* « 1:100 000 » (en français), « 1:100,000 » (en anglais) */
+function bndScaleText(den) { return '1:' + String(den).replace(/\B(?=(\d{3})+(?!\d))/g, CURRENT_LANG === 'fr' ? ' ' : ','); }
+function bndSheets(n) { return t(n === 1 || (n === 0 && CURRENT_LANG === 'fr') ? 'bnd.sheet.1' : 'bnd.sheet.n', { n: n }); }
+function bndPtName(i) { const p = S.points[i]; return p && String(p.name).trim() !== '' ? String(p.name).trim() : String(i); }
+function bndRouteName() { return String(S.name || '').trim() !== '' ? String(S.name).trim() : t('cart.unnamed'); }
+/* Le shell qui porte le kneeboard du Flight Configurator */
+function bndShell() { try { return window.parent !== window && typeof window.parent.MP_KB_SEND === 'function' && typeof window.parent.MP_KB_TARGET === 'function'; } catch (e) { return false; } }
+
+/* Les morceaux des branches cochées, dans l'ordre : { i, m, s0, s1, k, n } */
+function bndPieces(den) {
+  const out = [];
+  for (let i = 1; i < S.points.length; i++) {
+    if (!BND.checked[i]) continue;
+    const m = legCalc(S.points[i - 1], S.points[i]).km * 1000;
+    bndCut(m, den).forEach(p => out.push(Object.assign({ i: i, m: m }, p)));
+  }
+  return out;
+}
+
+/* ---------- la fenêtre ---------- */
+function bndOpen(opener) {
+  if (S.points.length < 2 || BND.busy) return;
+  BND.den = BND_SCALES.indexOf(DISP.bandScale) !== -1 ? DISP.bandScale : 100000;
+  BND.checked = S.points.map((p, i) => i > 0);       /* toutes les branches cochées à chaque ouverture */
+  BND.stop = false;
+  bndRender();
+  rtShow('bnd-modal', opener, 'bnd-s-' + BND.den);
+}
+function bndRender() {
+  const tm = timing();
+  $('bnd-scales').innerHTML = BND_SCALES.map(d => '<button type="button" class="ui-seg-btn" id="bnd-s-' + d + '" data-den="' + d + '" aria-pressed="false">' + esc(bndScaleText(d)) + '</button>').join('');
+  let rows = '';
+  for (let i = 1; i < S.points.length; i++) {
+    rows += '<label class="rt-row"><input type="checkbox" data-i="' + i + '"' + (BND.checked[i] ? ' checked' : '') + '>' +
+      '<span class="rt-nm">' + esc(i + ' · ' + bndPtName(i - 1) + ' → ' + bndPtName(i)) + '</span><span class="rt-n" data-n="' + i + '"></span></label>';
+  }
+  $('bnd-list').innerHTML = rows;
+  bndSync(tm);
+}
+/* Ce qui suit l'échelle, les cases et le rendu en cours : le nombre de planches de chaque ligne, le total, les boutons */
+function bndSync(tm) {
+  tm = tm || timing();
+  const den = BND.den, busy = BND.busy, shell = bndShell();
+  document.querySelectorAll('#bnd-scales [data-den]').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.den === den ? 'true' : 'false'); b.disabled = busy; });
+  let n = 0;
+  for (let i = 1; i < S.points.length; i++) {
+    const k = bndCut(legCalc(S.points[i - 1], S.points[i]).km * 1000, den).length;
+    if (BND.checked[i]) n += k;
+    const r = document.querySelector('#bnd-list [data-n="' + i + '"]');
+    if (r) r.textContent = fmtDist(tm.legs[i] ? tm.legs[i].km : legCalc(S.points[i - 1], S.points[i]).km) + ' · ' + bndSheets(k);
+    const c = document.querySelector('#bnd-list input[data-i="' + i + '"]');
+    if (c) { c.disabled = busy; c.checked = !!BND.checked[i]; }
+  }
+  $('bnd-total').textContent = t('bnd.total', { n: bndSheets(n) });
+  $('bnd-all').disabled = busy;
+  $('bnd-none').disabled = busy;
+  const kb = $('bnd-kb'), zip = $('bnd-zip');
+  kb.hidden = !shell;
+  kb.classList.toggle('primary', shell);
+  zip.classList.toggle('primary', !shell);       /* hors du shell, « Télécharger » est l'action principale */
+  kb.disabled = busy || n === 0;
+  zip.disabled = busy || n === 0;
+  if (!busy || BND.act !== 'kb') kb.textContent = t('bnd.kb');
+  if (!busy || BND.act !== 'zip') zip.textContent = t('bnd.zip');
+}
+/* Pendant le rendu, le bouton de l'action en cours dit où on en est */
+function bndProgress(k, n) {
+  const b = $(BND.act === 'kb' ? 'bnd-kb' : 'bnd-zip');
+  if (b) b.textContent = t('bnd.busy', { k: k, n: n });
+}
+/* Annuler (et la croix, le fond, Échap) : pendant le rendu, la suite s'arrête après la planche en cours ; sinon la fenêtre se ferme */
+function bndCancel() {
+  if (BND.busy) { BND.stop = true; return; }
+  rtHide('bnd-modal');
+}
+function bndBind() {
+  ['bnd-backdrop', 'bnd-close', 'bnd-cancel'].forEach(id => $(id).addEventListener('click', bndCancel));
+  $('bnd-scales').addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-den]');
+    if (!b || BND.busy) return;
+    const d = +b.dataset.den;
+    if (BND_SCALES.indexOf(d) === -1) return;
+    BND.den = d;
+    DISP.bandScale = d;
+    saveDisplay();
+    bndSync();
+  });
+  $('bnd-list').addEventListener('change', e => {
+    const i = parseInt(e.target.dataset.i, 10);
+    if (!(i > 0) || BND.busy) return;
+    BND.checked[i] = e.target.checked;
+    bndSync();
+  });
+  $('bnd-all').addEventListener('click', () => { if (BND.busy) return; BND.checked = S.points.map((p, i) => i > 0); bndSync(); });
+  $('bnd-none').addEventListener('click', () => { if (BND.busy) return; BND.checked = S.points.map(() => false); bndSync(); });
+  $('bnd-kb').addEventListener('click', () => bndRun('kb'));
+  $('bnd-zip').addEventListener('click', () => bndRun('zip'));
+}
+
+/* ---------- le rendu d'une bande ---------- */
+/* La carte telle qu'elle est, puis le mode du rendu : dpr 1 (la grille, les canevas des tracés), la route et ses repères retirés (le module les redessine) */
+function bndEnter() {
+  const box = map.getContainer();
+  const st = { style: box.getAttribute('style'), center: map.getCenter(), zoom: map.getZoom(), dpr: Object.getOwnPropertyDescriptor(window, 'devicePixelRatio'),
+    retina: L.Browser.retina, hidden: [], hosts: new Map(), bad: new Set(), seen: new Set(), partial: 0 };
+  map.closePopup();
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1 });
+  L.Browser.retina = false;
+  st.hidden = [routeGroup, decorGroup].filter(gr => gr && map.hasLayer(gr));
+  st.hidden.forEach(gr => map.removeLayer(gr));
+  return st;
+}
+/* La carte revient exactement à son état d'avant, réussi, annulé ou non */
+function bndLeave(st) {
+  const box = map.getContainer();
+  st.hidden.forEach(gr => { try { if (!map.hasLayer(gr)) gr.addTo(map); } catch (e) { /* ignore */ } });
+  try { if (st.dpr) Object.defineProperty(window, 'devicePixelRatio', st.dpr); else delete window.devicePixelRatio; } catch (e) { /* ignore */ }
+  L.Browser.retina = st.retina;
+  if (st.style == null) box.removeAttribute('style'); else box.setAttribute('style', st.style);
+  map.invalidateSize({ animate: false, pan: false });
+  map.setView(st.center, st.zoom, { animate: false });
+  scheduleGrid();
+  syncTowns();
+}
+/* La fin du chargement des tuiles de la carte (15 s au plus), puis deux images */
+async function bndTiles() {
+  const t0 = performance.now();
+  await new Promise(r => setTimeout(r, 30));
+  while (performance.now() - t0 < BND_WAIT_MS) {
+    let loading = false;
+    map.eachLayer(l => { if (l instanceof L.GridLayer && typeof l.isLoading === 'function' && l.isLoading()) loading = true; });
+    if (!loading) break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  await expSettle();
+}
+/* L'hôte d'une tuile d'une autre origine que la page (http ou https), sinon '' */
+function bndHost(img) {
+  try {
+    const u = new URL(img.currentSrc || img.src, document.baseURI);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.origin !== (window.origin || location.origin) ? u.host : '';
+  } catch (e) { return ''; }
+}
+/* La lecture d'essai d'une tuile, comme html2canvas la refera (crossOrigin anonymous) : vrai si l'hôte la laisse lire */
+function bndProbe(url) {
+  return new Promise(res => {
+    const im = new Image();
+    let done = false;
+    const end = ok => { if (done) return; done = true; clearTimeout(tm); im.onload = im.onerror = null; res(ok); };
+    const tm = setTimeout(() => end(false), BND_PROBE_MS);
+    im.crossOrigin = 'anonymous';
+    im.onload = () => end(true);
+    im.onerror = () => end(false);
+    im.src = url;
+  });
+}
+/* CORS, hôte par hôte, avant le rendu : une tuile de chaque hôte nouveau est lue ; les tuiles d'un hôte qui refuse sont écartées du rendu.
+   Rend les hôtes refusés dont une tuile tombe dans la zone rendue (la planche est alors partielle) */
+async function bndCors(st, rect) {
+  const mr = map.getContainer().getBoundingClientRect(), fx = mr.left + rect.x, fy = mr.top + rect.y;
+  const imgs = Array.prototype.slice.call(map.getPane('tilePane').querySelectorAll('img.leaflet-tile'));
+  const hit = new Set();
+  for (const im of imgs) {
+    if (im.hasAttribute('crossorigin') || !im.complete || !im.naturalWidth) continue;       /* une couche déjà lue avec CORS (le relief), une tuile vide */
+    const h = bndHost(im);
+    if (!h) continue;
+    if (!st.hosts.has(h)) st.hosts.set(h, bndProbe(im.currentSrc || im.src));
+    if (!(await st.hosts.get(h))) {
+      st.bad.add(h);
+      const r = im.getBoundingClientRect();
+      if (!(r.right <= fx || r.left >= fx + rect.w || r.bottom <= fy || r.top >= fy + rect.h)) hit.add(h);
+    }
+  }
+  return hit;
+}
+function bndSkip(el, st) {
+  if (!el || el.nodeType !== 1) return false;
+  const c = el.classList;
+  for (let i = 0; i < BND_SKIP_CLS.length; i++) if (c.contains(BND_SKIP_CLS[i])) return true;
+  if (el.id === 'export-layer' || el.id === 'rp-alt' || el.id === 'rp-alt-x' || el.id === 'rp-thr') return true;
+  if (el.tagName === 'IMG' && c.contains('leaflet-tile')) {
+    if (el.complete && !el.naturalWidth) return true;       /* une tuile en échec : rien à lire, aucune requête de plus */
+    if (st.bad.size) { const h = bndHost(el); if (h && st.bad.has(h)) return true; }
+  }
+  return false;
+}
+/* Un point (lat, lon) sur la bande : autour du milieu du morceau, à l'échelle s, tourné de −ang ; ne dépend pas de la vue de la carte */
+function bndP(geo, lat, lon) {
+  const q = map.project([lat, lon], geo.z), dx = (q.x - geo.c.x) * geo.s, dy = (q.y - geo.c.y) * geo.s;
+  const c = Math.cos(-geo.ang), sn = Math.sin(-geo.ang);
+  return { x: geo.w / 2 + dx * c - dy * sn, y: geo.h / 2 + dx * sn + dy * c };
+}
+/* Une bande : la carte agrandie hors de l'écran (le rectangle tourné et sa marge), centrée sur le milieu du morceau, au zoom du rendu ; rendue, puis tournée
+   pour que a → b monte ; rend { cv, geo, hit } */
+async function bndShoot(sp, den, st) {
+  const a = S.points[sp.i - 1], b = S.points[sp.i];
+  const A = map.project([a.lat, a.lon], 18), B = map.project([b.lat, b.lon], 18);
+  const f = sp.m > 0 ? (sp.s0 + sp.s1) / 2 / sp.m : 0;
+  const mid = map.unproject(A.add(B.subtract(A).multiplyBy(f)), 18);
+  const z = bndZoom(mid.lat, den);
+  const ang = B.x === A.x && B.y === A.y ? 0 : Math.atan2(B.x - A.x, -(B.y - A.y));       /* le cap de la branche à l'écran, 0 vers le haut */
+  const k = bndPxPerM(den), w = BND_W, h = BND_H - BND_HEAD - BND_FOOT;
+  const ca = Math.abs(Math.cos(ang)), sa = Math.abs(Math.sin(ang)), s0 = bndMPerPx(mid.lat, z) * k;
+  const W = Math.ceil(w / s0 * ca + h / s0 * sa) + 2 * BND_PAD, H = Math.ceil(w / s0 * sa + h / s0 * ca) + 2 * BND_PAD;
+  if (W > BND_MAX_PX || H > BND_MAX_PX) throw new Error('carte agrandie de ' + W + ' × ' + H + ' px');
+  const box = map.getContainer();
+  box.setAttribute('style', (st.style ? st.style + ';' : '') + 'position:fixed !important;left:' + (-(W + 200)) + 'px;top:0;width:' + W + 'px;height:' + H + 'px;z-index:0');       /* par l'attribut : il revient tel quel */
+  map.invalidateSize({ animate: false, pan: false });
+  map.setView(mid, z, { animate: false });
+  await bndTiles();
+  const pm = map.latLngToContainerPoint(mid);
+  const s = map.distance(map.containerPointToLatLng([pm.x - 50, pm.y]), map.containerPointToLatLng([pm.x + 50, pm.y])) / 100 * k;       /* px de planche par px de carte, mesuré au milieu */
+  const bw = w / s * ca + h / s * sa, bh = w / s * sa + h / s * ca;
+  const rx = Math.floor(pm.x - bw / 2), ry = Math.floor(pm.y - bh / 2), rw = Math.ceil(pm.x + bw / 2) - rx, rh = Math.ceil(pm.y + bh / 2) - ry;
+  const hit = await bndCors(st, { x: rx, y: ry, w: rw, h: rh });
+  let sw = null, shot = null;
+  try {
+    sw = expCanvasPaths();
+    await expSettle();
+    const go = () => html2canvas(box, {
+      x: rx, y: ry, width: rw, height: rh, scale: s, useCORS: true, allowTaint: false, backgroundColor: BND_BG, logging: false,
+      windowWidth: W + 400, windowHeight: H, scrollX: 0, scrollY: 0, ignoreElements: el => bndSkip(el, st)
+    });
+    const gl = paperGl();
+    shot = gl ? await paperShoot(gl, s, go) : await go();       /* le fond papier : rendu à l'échelle de la planche le temps de la prise */
+  } finally {
+    if (sw) expRestorePaths(sw);
+  }
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  g.fillStyle = BND_BG; g.fillRect(0, 0, w, h);
+  g.save(); g.translate(w / 2, h / 2); g.rotate(-ang);
+  g.drawImage(shot, (rx - pm.x) * s, (ry - pm.y) * s, rw * s, rh * s);
+  g.restore();
+  shot.width = 0; shot.height = 0;       /* la mémoire du canevas de html2canvas, rendue tout de suite */
+  return { cv: cv, geo: { z: z, mid: mid, ang: ang, s: s, c: map.project(mid, z), w: w, h: h, W: W, H: H }, hit: hit };
+}
+
+/* ---------- ce qui est redessiné droit ---------- */
+function bndHalo(g, txt, x, y, fill, halo, lw) {
+  g.lineJoin = 'round'; g.miterLimit = 2;
+  g.lineWidth = lw; g.strokeStyle = halo; g.strokeText(txt, x, y);
+  g.fillStyle = fill; g.fillText(txt, x, y);
+}
+function bndInside(q, w, h, m) { return q.x > -m && q.y > -m && q.x < w + m && q.y < h + m; }
+function bndHits(r, list) { return list.some(o => r.l < o.r && r.r > o.l && r.t < o.b && r.b > o.t); }
+/* Les objets des calques affichés, dans l'ordre de la section (le premier dessous) */
+function bndItems() {
+  const out = [];
+  CF_LAYERS.forEach(l => { if (l.visible) l.items.forEach(it => { if (cfItemShown(l, it)) out.push(it); }); });
+  return out;
+}
+function bndSvgImg(svg) {
+  return new Promise(res => {
+    const im = new Image();
+    if (svg.indexOf('xmlns=') < 0) svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');       /* une image SVG exige son espace de noms (cfSymbolSvg ne le pose pas) */
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+/* Les images des points des calques (et des symboles si milsymbol ne sait pas dessiner sur un canevas), chargées avant le rendu : le dessin reste dans l'ordre */
+async function bndPrepLayers() {
+  const cache = new Map();
+  for (const it of bndItems()) {
+    let svg = '';
+    if (it.type === 'point') svg = cfSymbolSvg(it.kind, it.color);
+    else if (it.type === 'symbol') {
+      try { const sy = new ms.Symbol(it.sidc, symOpts(it.sidc, it.style, symPx(it.size), it.name, it.formation)); if (typeof sy.asCanvas !== 'function') svg = sy.asSVG(); } catch (e) { /* symbole illisible : rien */ }
+    }
+    if (svg && !cache.has(svg)) cache.set(svg, await bndSvgImg(svg));
+  }
+  return cache;
+}
+/* Les marqueurs des calques, droits, à leur place et à l'échelle de la bande : symboles (milsymbol), points (leur SVG), textes, noms des tracés */
+function bndDrawLayers(g, geo, cache) {
+  const s = geo.s, w = geo.w, h = geo.h;
+  const name = (txt, x, y, col, al, size, weight) => {
+    g.font = weight + ' ' + (size * s) + "px 'Oswald', 'Arial Narrow', sans-serif"; g.textBaseline = 'middle'; g.textAlign = al;
+    bndHalo(g, txt, x, y, col, 'rgba(240,232,214,.95)', 4 * s);
+    g.textAlign = 'left';
+  };
+  bndItems().forEach(it => {
+    if (it.type === 'symbol') {
+      const q = bndP(geo, it.lat, it.lon);
+      if (!bndInside(q, w, h, 300)) return;
+      let sy;
+      try { sy = new ms.Symbol(it.sidc, symOpts(it.sidc, it.style, symPx(it.size), it.name, it.formation)); } catch (e) { return; }
+      const an = sy.getAnchor();
+      if (typeof sy.asCanvas === 'function') g.drawImage(sy.asCanvas(s), q.x - an.x * s, q.y - an.y * s);
+      else { const im = cache.get(sy.asSVG()), sz = sy.getSize(); if (im) g.drawImage(im, q.x - an.x * s, q.y - an.y * s, sz.width * s, sz.height * s); }
+    } else if (it.type === 'point') {
+      const q = bndP(geo, it.lat, it.lon);
+      if (!bndInside(q, w, h, 300)) return;
+      const im = cache.get(cfSymbolSvg(it.kind, it.color));
+      if (im) g.drawImage(im, q.x - 9 * s, q.y - 9 * s, 18 * s, 18 * s);
+      if (it.name && geo.z >= CF_NAMES_ZOOM) name(it.name, q.x + 22 * s, q.y, BND_INK, 'left', 10.5, 500);
+    } else if (it.type === 'text') {
+      const q = bndP(geo, it.lat, it.lon);
+      if (!bndInside(q, w, h, 300)) return;
+      const fs = Math.max(6, Math.round(it.size / 4)) * s, lines = String(it.text).split(/\r\n|\r|\n/).map(x => x.trim());
+      g.font = (it.bold ? 700 : 500) + ' ' + fs + "px 'Oswald', 'Arial Narrow', sans-serif"; g.textBaseline = 'middle'; g.textAlign = 'center';
+      const tw = Math.max.apply(null, lines.map(l => g.measureText(l).width)) + 12 * s, th = lines.length * fs * 1.15 + 4 * s;
+      if (it.filled) { g.fillStyle = it.bg; g.fillRect(q.x - tw / 2, q.y - th / 2, tw, th); }
+      if (it.border) { g.strokeStyle = it.fg; g.lineWidth = 2 * s; g.strokeRect(q.x - tw / 2, q.y - th / 2, tw, th); }
+      g.fillStyle = it.fg;
+      lines.forEach((l, k) => g.fillText(l, q.x, q.y - th / 2 + 2 * s + fs * 1.15 * (k + 0.5)));
+      g.textAlign = 'left';
+    } else if (it.name && (it.type === 'zone' || it.type === 'orbit' || it.type === 'box' || (it.type === 'circle' && it.showName))) {
+      /* le nom d'un tracé, à la place que lui donne la carte (cfDrawZone, cfDrawCircle, cfDrawOrbit, cfDrawBox) */
+      const at = it.type === 'zone' ? (it.kind === 'corridor' || it.kind === 'flot' ? it.points[Math.floor(it.points.length / 2)] : cfMean(it.points))
+        : it.type === 'orbit' ? cfOrbitGeom(it).nameAt : it.type === 'box' ? cfBoxGeom(it).nameAt : [it.lat, it.lon];
+      const q = bndP(geo, at[0], at[1]);
+      if (!bndInside(q, w, h, 300)) return;
+      name(it.name, q.x, q.y, it.color, 'center', 11, 700);
+    }
+  });
+}
+/* Les villes et les aérodromes que la carte affiche : un point et le nom, sur un liseré papier ; un nom qui en chevauche un autre n'est pas posé */
+function bndDrawPlaces(g, geo, placed) {
+  const w = geo.w, h = geo.h;
+  const put = (q, txt, font, dot) => {
+    if (!bndInside(q, w, h, -8)) return;
+    g.font = font; g.textBaseline = 'middle';
+    const tw = g.measureText(txt).width, r = { l: q.x - 8, t: q.y - 15, r: q.x + 14 + tw + 4, b: q.y + 15 };
+    if (r.r > w - 4 || bndHits(r, placed)) { dot(); return; }
+    dot();
+    bndHalo(g, txt, q.x + 14, q.y, BND_INK, 'rgba(240,232,214,.92)', 5);
+    placed.push(r);
+  };
+  const af = S.ui.airfields ? airfieldsOf(S.theatre) : null;
+  (af || []).forEach(a => {
+    const q = bndP(geo, a[1], a[2]), heli = a[3] === 'h';
+    put(q, a[0], "600 22px 'Oswald', 'Arial Narrow', sans-serif", () => {
+      g.fillStyle = BND_PAPER; g.strokeStyle = BND_INK; g.lineWidth = 3.5;
+      if (heli) { g.fillRect(q.x - 8, q.y - 8, 16, 16); g.strokeRect(q.x - 8, q.y - 8, 16, 16); g.fillStyle = BND_INK; g.font = "700 12px 'Oswald', sans-serif"; g.textAlign = 'center'; g.fillText('H', q.x, q.y + 1); g.textAlign = 'left'; }
+      else { g.beginPath(); g.arc(q.x, q.y, 9, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = BND_INK; g.beginPath(); g.arc(q.x, q.y, 3, 0, Math.PI * 2); g.fill(); }
+    });
+  });
+  const tw = S.ui.towns && !townsOnChart() ? twList(S.theatre) : null;
+  (tw || []).forEach(e => {
+    const q = bndP(geo, e.lat, e.lon);
+    put(q, e.n, (e.caps ? '700' : '500') + " 22px 'Oswald', 'Arial Narrow', sans-serif", () => {
+      g.fillStyle = BND_INK; g.strokeStyle = BND_PAPER; g.lineWidth = 2;
+      g.beginPath(); g.arc(q.x, q.y, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+    });
+  });
+}
+/* La route entière (et ses virages), les traits des minutes de la branche, les références, les points ; rend les points et les traits (px de la bande) */
+function bndDrawRoute(g, geo, sp, tm, placed) {
+  const w = geo.w, h = geo.h, pts = S.points.map(p => bndP(geo, p.lat, p.lon));
+  const black = S.ui.trace === 'black', col = routeColor(), tcol = S.ui.ticks === 'black' ? BND_INK : col;
+  const line = (list, lw, c, dash) => {
+    g.lineWidth = lw; g.strokeStyle = c; g.setLineDash(dash || []);
+    g.beginPath(); list.forEach((q, k) => k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke(); g.setLineDash([]);
+  };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  if (pts.length > 1) {
+    if (black) { line(pts, 14, 'rgba(240,232,214,.75)'); line(pts, 7, BND_INK); }
+    else { line(pts, 16, 'rgba(31,28,22,.45)'); line(pts, 9, col); }
+  }
+  /* les virages, si le réglage est actif : l'arc (un liseré papier puis un pointillé de la couleur du tracé) et le point où commencer à tourner */
+  if (S.turnBank !== 0 && pts.length > 2) {
+    turnsOf(tm).forEach(o => {
+      if (!o || !o.turn || o.wide) return;
+      const arc = rtnArc(o).map(p => bndP(geo, p[0], p[1]));
+      g.lineCap = 'round'; line(arc, 9, 'rgba(240,232,214,.85)');
+      g.lineCap = 'butt'; line(arc, 4.5, black ? BND_INK : col, [10, 8]);
+      g.lineCap = 'round';
+      const q = bndP(geo, o.t1[0], o.t1[1]);
+      g.fillStyle = black ? BND_INK : col; g.strokeStyle = BND_PAPER; g.lineWidth = 3;
+      g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.fill(); g.stroke();
+    });
+  }
+  /* les traits des minutes de la branche : horizontaux, à chaque minute (ou toutes les 5 si elles sont serrées, la règle de drawTicks), plus longs toutes les 5 ; le chiffre à gauche */
+  const leg = tm.legs[sp.i], pa = pts[sp.i - 1], pb = pts[sp.i], len = Math.hypot(pb.x - pa.x, pb.y - pa.y), T = leg ? leg.sec / 60 : 0, ticks = [];
+  if (T > 0 && len > 0) {
+    const p = len / T;
+    const step = p >= TICK_DENSE_PX ? 1 : 5 * p >= TICK_DENSE_PX ? 5 : 0;
+    if (step) {
+      const nEvery = Math.max(1, Math.ceil(TICK_NUM_GAP / (step * p)));
+      let j = 0;
+      for (let m = step; m < T && T - m >= TICK_END_MIN; m += step) {
+        j++;
+        const f = m / T, x = pa.x + (pb.x - pa.x) * f, y = pa.y + (pb.y - pa.y) * f;
+        if (y < -40 || y > h + 40) continue;
+        const tl = m % 5 === 0 ? 46 : 30;
+        g.lineCap = 'butt';
+        g.strokeStyle = BND_PAPER; g.lineWidth = 10; g.beginPath(); g.moveTo(x - tl / 2 - 2, y); g.lineTo(x + tl / 2 + 2, y); g.stroke();
+        g.strokeStyle = tcol; g.lineWidth = 5; g.beginPath(); g.moveTo(x - tl / 2, y); g.lineTo(x + tl / 2, y); g.stroke();
+        g.lineCap = 'round';
+        const tk = { m: m, x: x, y: y, num: j % nEvery === 0 };
+        if (tk.num) {
+          g.font = "700 26px 'Roboto Mono', 'Courier New', monospace"; g.textBaseline = 'middle'; g.textAlign = 'right';
+          bndHalo(g, t('tick.fmt', { k: m }), x - tl / 2 - 8, y, tcol, BND_PAPER, 6);
+          g.textAlign = 'left';
+        }
+        ticks.push(tk);
+      }
+    }
+  }
+  /* les points de référence : le losange et sa lettre, le nom sur l'étiquette papier */
+  if (DISP.refs) S.refs.forEach((p, i) => {
+    const q = bndP(geo, p.lat, p.lon);
+    if (!bndInside(q, w, h, 40)) return;
+    g.save(); g.translate(q.x, q.y); g.rotate(Math.PI / 4);
+    g.fillStyle = BND_INK; g.fillRect(-14, -14, 28, 28); g.strokeStyle = BND_PAPER; g.lineWidth = 3; g.strokeRect(-14, -14, 28, 28);
+    g.restore();
+    g.font = "700 18px 'Oswald', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = BND_PAPER; g.fillText(refLetter(i), q.x, q.y + 1); g.textAlign = 'left';
+    const nm = String(p.name || '').trim();
+    if (nm) {
+      g.font = "700 22px 'Oswald', sans-serif";
+      const tw = g.measureText(nm).width, r = bndPlace({ l: q.x + 26, t: q.y - 17, r: q.x + 26 + tw + 18, b: q.y + 17 }, placed);
+      g.fillStyle = 'rgba(240,232,214,.9)'; g.fillRect(r.l, r.t, r.r - r.l, r.b - r.t);
+      g.fillStyle = col; g.fillRect(r.l, r.t, 4, r.b - r.t);
+      g.fillStyle = BND_INK; g.fillText(nm, r.l + 11, (r.t + r.b) / 2 + 1);
+      placed.push(r);
+    }
+  });
+  /* les points : le cercle numéroté, le nom en capitales sur un cartouche sombre ; un nom qui chevauche un nom déjà posé se décale */
+  S.points.forEach((p, i) => {
+    const q = pts[i];
+    if (!bndInside(q, w, h, 40)) return;
+    g.fillStyle = BND_PAPER; g.strokeStyle = col; g.lineWidth = 5;
+    g.beginPath(); g.arc(q.x, q.y, 22, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = col; g.font = "700 24px 'Stardos Stencil', 'Oswald', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i), q.x, q.y + 1);
+    g.textAlign = 'left';
+    const nm = String(p.name || '').trim().toUpperCase();
+    if (!nm) return;
+    g.font = "700 28px 'Oswald', 'Arial Narrow', sans-serif";
+    const tw = g.measureText(nm).width, r = bndPlace({ l: q.x + 30, t: q.y - 20, r: q.x + 30 + tw + 16, b: q.y + 20 }, placed);
+    g.fillStyle = 'rgba(31,28,22,.88)'; g.fillRect(r.l, r.t, r.r - r.l, r.b - r.t);
+    g.fillStyle = BND_LIGHT; g.fillText(nm, r.l + 8, (r.t + r.b) / 2 + 1);
+    placed.push(r);
+  });
+  return { pts: pts, ticks: ticks };
+}
+/* Une étiquette qui chevauche une étiquette déjà posée se décale : dessous, dessus, puis plus loin (la première place libre) */
+function bndPlace(r, placed) {
+  const hh = r.b - r.t + 4;
+  for (const d of [0, hh, -hh, 2 * hh, -2 * hh, 3 * hh, -3 * hh]) {
+    const c = { l: r.l, t: r.t + d, r: r.r, b: r.b + d };
+    if (!bndHits(c, placed)) return c;
+  }
+  return r;
+}
+/* Le nord de la grille au milieu de la planche (l'axe x de llToDcs, celui du jeu et des caps du tableau), tourné ; rend son angle (degrés, horaire depuis le haut de la planche) */
+function bndNorth(g, geo) {
+  const th = S.theatre, c = geo.mid;
+  let n;
+  if (hasGrid(th)) { const d = llToDcs(th, c.lat, c.lng); n = dcsToLl(th, d.x + 1000, d.y); }
+  else n = { lat: c.lat + 1000 / 111320, lon: c.lng };
+  const pc = map.project([c.lat, c.lng], geo.z), pn = map.project([n.lat, n.lon], geo.z);
+  const a = Math.atan2(pn.x - pc.x, -(pn.y - pc.y)) - geo.ang;
+  const nx = geo.w - 66, ny = 66;
+  g.save(); g.translate(nx, ny);
+  g.beginPath(); g.arc(0, 0, 42, 0, Math.PI * 2); g.fillStyle = 'rgba(17,18,12,.82)'; g.fill(); g.lineWidth = 2; g.strokeStyle = BND_GOLD; g.stroke();
+  g.rotate(a);
+  g.beginPath(); g.moveTo(0, -33); g.lineTo(-12, 2); g.lineTo(0, -7); g.closePath(); g.fillStyle = BND_GOLD; g.fill();
+  g.beginPath(); g.moveTo(0, -33); g.lineTo(0, -7); g.lineTo(12, 2); g.closePath(); g.fillStyle = '#8a7a3c'; g.fill();
+  g.font = "700 22px 'Stardos Stencil', 'Oswald', sans-serif"; g.fillStyle = BND_LIGHT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, 22);
+  g.restore();
+  /* « N grille », droit, sous le cercle */
+  g.font = "600 18px 'Oswald', 'Arial Narrow', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lab = t('bnd.north'), lw = g.measureText(lab).width + 16;
+  g.fillStyle = 'rgba(17,18,12,.82)'; g.fillRect(nx - lw / 2, ny + 48, lw, 26);
+  g.fillStyle = BND_LIGHT; g.fillText(lab, nx, ny + 61);
+  g.textAlign = 'left';
+  const deg = ((a * 180 / Math.PI) % 360 + 360) % 360;
+  return { x: nx, y: ny, deg: deg, tip: { x: nx + 26 * Math.sin(a), y: ny - 26 * Math.cos(a) } };
+}
+/* La barre d'échelle et « 1:<échelle> », en bas à gauche, sur un cartouche papier ; la longueur dans l'unité de distance de la route */
+function bndScaleBar(g, geo, den) {
+  const nm = S.units.distance === 'nm', unitM = nm ? NM_M : 1000, pxU = bndPxPerM(den) * unitM;
+  const len = expScaleLength(BND_BAR_PX / pxU), bw = len * pxU, bx = 30, by = geo.h - 40, lab = bndScaleText(den);
+  g.font = "700 20px 'Roboto Mono', 'Courier New', monospace";
+  const lw = g.measureText(lab).width;
+  g.fillStyle = 'rgba(244,241,228,.92)'; g.fillRect(bx - 14, by - 36, bw + lw + 48, 64);
+  for (let j = 0; j < 4; j++) { g.fillStyle = j % 2 ? BND_LIGHT : BND_INK; g.fillRect(bx + j * bw / 4, by, bw / 4, 12); }
+  g.strokeStyle = BND_INK; g.lineWidth = 2; g.strokeRect(bx, by, bw, 12);
+  g.fillStyle = BND_INK; g.textBaseline = 'alphabetic';
+  g.font = "400 20px 'Roboto Mono', 'Courier New', monospace";
+  g.textAlign = 'left'; g.fillText('0', bx - 5, by - 10);
+  g.textAlign = 'right'; g.fillText(expNum(len) + ' ' + t(nm ? 'u.nm' : 'u.km'), bx + bw + 8, by - 10);
+  g.textAlign = 'left'; g.font = "700 20px 'Roboto Mono', 'Courier New', monospace"; g.fillText(lab, bx + bw + 18, by + 12);
+  return { x: bx, y: by, w: bw, len: len };
+}
+/* Tout ce qui est redessiné droit, sur le canevas de la bande */
+function bndDraw(res, sp, den, tm, cache) {
+  const g = res.cv.getContext('2d'), geo = res.geo, placed = [];
+  g.save();
+  bndDrawLayers(g, geo, cache);       /* sous la route */
+  bndDrawPlaces(g, geo, placed);
+  const rt = bndDrawRoute(g, geo, sp, tm, placed);
+  const north = bndNorth(g, geo);
+  const bar = bndScaleBar(g, geo, den);
+  g.restore();
+  return { pts: rt.pts, ticks: rt.ticks, north: north, bar: bar };
+}
+
+/* ---------- la planche ---------- */
+/* La police la plus grande (de size à min) qui tient dans maxW ; sinon le texte coupé par « … » */
+function bndFit(g, txt, weight, size, min, family, maxW) {
+  let z = size;
+  for (; z > min; z--) { g.font = weight + ' ' + z + 'px ' + family; if (g.measureText(txt).width <= maxW) return txt; }
+  g.font = weight + ' ' + min + 'px ' + family;
+  while (txt.length > 2 && g.measureText(txt).width > maxW) txt = txt.replace(/…$/, '').slice(0, -1).replace(/\s+$/, '') + '…';
+  return txt;
+}
+/* Les chiffres de la ligne de la branche au tableau Navigation, dans son ordre, avec ses unités et ses textes : cap · vitesse · ETE, la distance, puis
+   l'altitude et le temps du point d'arrivée (l'heure réelle quand la route a des heures, sinon le temps écoulé) */
+function bndNumbers(i, tm) {
+  const lg = tm.legs[i];
+  const cells = t('nav.leg', { cap: lg.cap, spd: speedText(lg.v), ete: fmtEte(lg.sec) }).replace(/^↓\s*/, '');
+  return [cells, fmtDist(lg.km), altText(S.points[i]), tm.h.has ? timeText(tm, i) : t('nav.t', { t: timeText(tm, i) })].join(' · ');
+}
+function bndSheet(res, sp, den, tm) {
+  const cv = document.createElement('canvas');
+  cv.width = BND_W; cv.height = BND_H;
+  const g = cv.getContext('2d');
+  g.fillStyle = BND_LIGHT; g.fillRect(0, 0, BND_W, BND_H);
+  g.drawImage(res.cv, 0, BND_HEAD);
+  const OSW = "'Oswald', 'Arial Narrow', sans-serif", MONO = "'Roboto Mono', 'Courier New', monospace", room = BND_W - 44;
+  /* l'en-tête : la branche [· k/n], « DE → À », les chiffres du tableau */
+  g.fillStyle = BND_DARK; g.fillRect(0, 0, BND_W, BND_HEAD);
+  g.fillStyle = BND_GOLD; g.fillRect(0, BND_HEAD - 4, BND_W, 4);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  let l1 = t('bnd.head', { i: sp.i }) + (sp.n > 1 ? ' · ' + sp.k + '/' + sp.n : '');
+  l1 = bndFit(g, l1, 700, 28, 18, OSW, room);
+  g.fillStyle = BND_GOLD; g.fillText(l1, 22, 40);
+  const l2 = bndFit(g, bndPtName(sp.i - 1).toUpperCase() + ' → ' + bndPtName(sp.i).toUpperCase(), 700, 44, 24, OSW, room);
+  g.fillStyle = BND_LIGHT; g.fillText(l2, 22, 96);
+  const l3 = bndFit(g, bndNumbers(sp.i, tm), 400, 28, 16, MONO, room);
+  g.fillStyle = '#e8dcb8'; g.fillText(l3, 22, 142);
+  /* le pied : la route, le théâtre, cap en haut, nord grille, l'échelle */
+  g.fillStyle = BND_DARK; g.fillRect(0, BND_H - BND_FOOT, BND_W, BND_FOOT);
+  g.textBaseline = 'middle';
+  const foot = bndFit(g, [bndRouteName().toUpperCase(), t('th.' + S.theatre).toUpperCase(), t('bnd.foot'), bndScaleText(den)].join(' · '), 500, 20, 14, OSW, room);
+  g.fillStyle = '#c9c3a3'; g.fillText(foot, 22, BND_H - BND_FOOT / 2);
+  return { cv: cv, head: [l1, l2, l3], foot: foot };
+}
+function bndBlob(cv) { return new Promise((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error('toBlob'))), 'image/jpeg', BND_Q)); }
+
+/* ---------- le déroulé ---------- */
+async function bndRun(act) {
+  if (BND.busy || !rtVisible('bnd-modal')) return;
+  const den = BND.den, pieces = bndPieces(den);
+  if (!pieces.length) return;
+  const kb = act === 'kb';
+  if (kb && !bndShell()) return;
+  BND.busy = true; BND.stop = false; BND.act = act; BND.info = [];
+  bndSync();
+  if (kb) {
+    let tg = null;
+    try { tg = await window.parent.MP_KB_TARGET(); } catch (e) { tg = null; }
+    if (!tg || tg.err || BND.stop) {       /* sans groupe, rien n'est rendu */
+      BND.busy = false;
+      if (BND.stop) { BND.stop = false; rtHide('bnd-modal'); return; }
+      bndSync();
+      showToast(t(tg && tg.err === 'nogroup' ? 'toast.bnd.nogroup' : 'toast.bnd.fail'), { type: 'err' });
+      return;
+    }
+  }
+  const tm = timing(), route = bndRouteName(), out = [];
+  let st = null, failed = false, hosts = new Set(), partial = 0;
+  try {
+    if (typeof html2canvas !== 'function') throw new Error('html2canvas absent');
+    await expPrepFonts();
+    const cache = await bndPrepLayers();
+    st = bndEnter();
+    for (let j = 0; j < pieces.length; j++) {
+      bndProgress(j + 1, pieces.length);
+      const sp = pieces[j];
+      const res = await bndShoot(sp, den, st);
+      const dr = bndDraw(res, sp, den, tm, cache);
+      const sh = bndSheet(res, sp, den, tm);
+      res.cv.width = 0; res.cv.height = 0;
+      const blob = await bndBlob(sh.cv);
+      sh.cv.width = 0; sh.cv.height = 0;
+      if (res.hit.size) { partial++; res.hit.forEach(h => hosts.add(h)); }
+      const a = bndPtName(sp.i - 1), b = bndPtName(sp.i);
+      out.push({ name: bndFileName(route, sp.i, a, b, sp.k, sp.n), title: t('bnd.page', { i: sp.i, a: a, b: b }) + (sp.n > 1 ? ' ' + sp.k + '/' + sp.n : ''), blob: blob });
+      BND.info.push({ i: sp.i, k: sp.k, n: sp.n, z: res.geo.z, s: res.geo.s, ang: res.geo.ang * 180 / Math.PI, map: [res.geo.W, res.geo.H], head: BND_HEAD,
+        pts: dr.pts.map(q => [q.x, q.y + BND_HEAD]), ticks: dr.ticks.map(x => [x.m, x.x, x.y + BND_HEAD, x.num]), north: { deg: dr.north.deg, x: dr.north.x, y: dr.north.y + BND_HEAD, tip: [dr.north.tip.x, dr.north.tip.y + BND_HEAD] },
+        bar: dr.bar, partial: res.hit.size > 0, headText: sh.head, foot: sh.foot });
+      if (BND.stop) break;
+    }
+  } catch (e) {
+    console.warn('[bandes de carte]', e);
+    failed = true;
+  } finally {
+    if (st) { try { bndLeave(st); } catch (e) { console.warn('[bandes de carte] retour de la carte', e); } }
+    BND.busy = false;
+  }
+  const stopped = BND.stop;
+  BND.stop = false;
+  if (stopped) { rtHide('bnd-modal'); return; }       /* Annuler : rien n'est envoyé ni téléchargé */
+  if (failed || out.length !== pieces.length) { bndSync(); showToast(t('toast.bnd.fail'), { type: 'err' }); return; }
+  const tail = partial ? ' ' + t(partial === 1 ? 'toast.bnd.part.1' : 'toast.bnd.part.n', { h: Array.from(hosts).join(', '), n: partial }) : '';
+  if (kb) {
+    let r = null;
+    try { r = await window.parent.MP_KB_SEND('rp', out.map(o => ({ title: o.title, png: o.blob }))); } catch (e) { r = null; }
+    if (!r || r.err) { bndSync(); showToast(t(r && r.err === 'nogroup' ? 'toast.bnd.nogroup' : 'toast.bnd.fail'), { type: 'err' }); return; }
+    rtHide('bnd-modal');
+    showToast(t(r.n === 1 ? 'toast.bnd.sent.1' : 'toast.bnd.sent.n', { n: r.n, g: r.group }) + tail, { type: 'ok', ms: partial ? 6500 : 3000 });
+    return;
+  }
+  let zipBlob = null;
+  try {
+    if (typeof JSZip !== 'function') throw new Error('JSZip absent');
+    const zip = new JSZip();
+    out.forEach(o => zip.file(o.name, o.blob));
+    zipBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE', mimeType: 'application/zip' });
+  } catch (e) { console.warn('[bandes de carte] .zip', e); zipBlob = null; }
+  if (!zipBlob) { bndSync(); showToast(t('toast.bnd.fail'), { type: 'err' }); return; }
+  BND.zip = { name: bndZipName(route, new Date()), size: zipBlob.size };
+  rtHide('bnd-modal');
+  deliverLua([zipBlob], BND.zip.name, '', 'application/zip');
+  showToast(t(out.length === 1 ? 'toast.bnd.zip.1' : 'toast.bnd.zip.n', { n: out.length }) + tail, { type: 'ok', ms: partial ? 6500 : 3000 });
+}
+
 /* ============= BARRE ET THÈME ============= */
 function revealInScroller(bar, el) {
   if (!bar || !el || bar.scrollWidth <= bar.clientWidth) return;
@@ -12474,6 +13262,7 @@ function setLang(lang) {
   refreshAttribution();
   if (rtVisible('rt-open-modal')) rtOpenRender();
   if (rtVisible('rt-export-modal')) rtExportRender();
+  if (rtVisible('bnd-modal')) { if (BND.busy) bndSync(); else bndRender(); }
   if (rtVisible('cf-import-modal')) cfImportRender();
   if (rtVisible('clr-modal')) clrRender();
   if (impIsOpen()) impRender();
@@ -12645,6 +13434,7 @@ function bindEvents() {
   $('btn-clear').addEventListener('click', ev => openClearModal(ev.currentTarget));
   clrBind();
   expBind();
+  bndBind();
   $('theme').addEventListener('change', e => { applyTheme(e.target.value, true); drawRoute(); });
   $('btn-lang').addEventListener('click', () => setLang(CURRENT_LANG === 'fr' ? 'en' : 'fr'));
   initScrollBar(document.querySelector('.toolbar'));
@@ -12751,6 +13541,10 @@ def build():
     if '</script' in lib_h2c.lower():
         raise SystemExit("[ERREUR] html2canvas contient </script : impossible de l'embarquer en ligne")
     html = html.replace('__LIB_HTML2CANVAS__', lib_h2c)
+    lib_zip = A['lib_jszip']
+    if '</script' in lib_zip.lower() or not lib_zip.startswith('/*!\n\nJSZip v3.10.1'):
+        raise SystemExit("[ERREUR] JSZip : la bibliothèque attendue (v3.10.1, sans </script) n'est pas celle d'assets.json")
+    html = html.replace('__LIB_JSZIP__', lib_zip)
     html = html.replace('__APP_JS__', js)
     html = html.replace('__APP_VERSION__', SUITE_VERSION)
     # Le fond papier : les cinq textes, inertes, posés en dernier (aucun remplacement ne passe plus sur eux)
@@ -12773,7 +13567,7 @@ def build():
     print("[OK] Route Planner : réglage DISS-15 (Masquer / Afficher, libellés FR et EN, gardé dans rp_display_v1)")
     # Le relief de DCS : la table des théâtres, le panneau, la ligne du menu (la première, sans sous-titre) et ses textes FR et EN, le réglage d'écran
     if ("const RELIEF_THEATRES = ['Caucasus', 'GermanyCW', 'Syria'];" not in js or "reliefPane.style.zIndex = 250;" not in js
-            or "{ g: '', k: 'relief', l: 'dsp.relief' }," not in js or "relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep })" not in js or '|| !!DISP.relief || !DISP.threats || !!DISP.profile;' not in js
+            or "{ g: '', k: 'relief', l: 'dsp.relief' }," not in js or "relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale })" not in js or '|| !!DISP.relief || !DISP.threats || !!DISP.profile;' not in js
             or len(re.findall(r"'attr\.relief': '", js)) != 2 or len(re.findall(r"'relief\.err\.(?:net|fmt)': '\u26a0 ", js)) != 4
             or js.index("{ g: '', k: 'relief'") > js.index("{ g: '', k: 'threats'") or js.index("{ g: '', k: 'threats'") > js.index("{ g: '', k: 'profile'") or js.index("{ g: '', k: 'profile'") > js.index("{ g: 'mission', k: 'routes'")
             or "createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })" not in js or "j.tileSize !== 256" not in js
