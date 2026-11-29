@@ -630,11 +630,6 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .cmp-wrap-flat .cmp-st .n { font-size: 12px; line-height: 20px; }
 .cmp-wrap-flat .cmp-st.has .n { color: var(--paper-light); }
 .cmp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 20px; }
-/* l'Emport compact (cmpCompact) : le dessin et la liste côte à côte ; sans la classe, la paire n'est qu'un passage (display: contents) et rien ne change */
-.cmp-pair { display: contents; }
-.cmp-compact .cmp-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 8px; }
-.cmp-compact .cmp-pair .cmp-svgbox { width: 100%; }
-.cmp-compact .cmp-pair .cmp-list { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
 .cmp-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 74px; align-items: center; gap: 2px 8px; padding: 3px 6px; border-radius: 4px; }
 .cmp-row.sel { background: var(--fc-dim); }
 .cmp-row > .sn { grid-column: 1; grid-row: 1; font-family: var(--f-typewriter); font-size: 13px; color: var(--khaki-light); }
@@ -661,6 +656,10 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .cmp-tot .cmp-over { color: var(--mp-warn); }
 .fc-chip { font-family: var(--f-ui); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--khaki); color: var(--khaki-light); white-space: nowrap; }
 .fc-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+/* Les réglages alignés : chaque champ passe sur les trois lignes de sa rangée (libellé, champ, barre), partagées par tous les champs de la rangée (sous-grille) ; le libellé prend la hauteur libre et pousse son champ en bas,
+   la barre (carburant, canon) suit son champ : à la même hauteur, quelle que soit la longueur des libellés. */
+.fc-set > .ed-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 5px; }
+.fc-set > .ed-field > label { align-self: start; }
 .fc-eq { margin-top: 14px; }
 .fc-eq .pk-chk { font-family: var(--f-typewriter); font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--paper-light); gap: 8px; }
 .fc-eq .pk-chk::before { content: none; }
@@ -19647,10 +19646,9 @@ function renderRight() {
   if (CMP.ro) { CMP.ro.disconnect(); CMP.ro = null; }
   const wrap = document.getElementById('cmp-wrap');
   if (su && su.u.type !== '' && wrap && typeof ResizeObserver === 'function') {      // si la colonne passe de part et d'autre de 900 px (rotation d'une tablette), l'emport se redessine dans l'autre mode
-    CMP.ro = new ResizeObserver(() => { if ((col.clientWidth < 900) !== CMP.small) renderRight(); else { cmpCompact(); cmpDraw(); } });
+    CMP.ro = new ResizeObserver(() => { if ((col.clientWidth < 900) !== CMP.small) renderRight(); else cmpDraw(); });
     CMP.ro.observe(wrap);
   }
-  cmpCompact();
   cmpUpdate();
   document.getElementById('col-presets').innerHTML = presetsHtml();
   renderRouteBlock();
@@ -20275,14 +20273,6 @@ async function kbExport(name) {
   }
 }
 
-// L'Emport compact : une boîte d'au moins 560 px de large (#blk-cmp > .fc-bc) met le dessin et la liste des points d'emport côte à côte (.cmp-compact : deux colonnes égales,
-// écart de 16 px, la liste sur une colonne) ; en dessous, rien ne change. La boîte repliée ou cachée (0 px) n'est pas compacte : le ResizeObserver du dessin refait le choix à son retour.
-function cmpCompact() {
-  const blk = document.getElementById('blk-cmp'), bc = blk && blk.querySelector(':scope > .fc-bc');
-  if (!blk) return;
-  const on = !!(bc && document.getElementById('cmp-wrap') && bc.clientWidth >= 560);
-  if (blk.classList.contains('cmp-compact') !== on) blk.classList.toggle('cmp-compact', on);
-}
 // Un emport est « armé » dès qu'une station porte une arme : « Garder dans mes presets » et « Vider l'emport » n'agissent qu'alors.
 function cmpArmed(lo) { return !!lo && Object.keys(cleanPylons(lo.pylons)).length > 0; }
 function cmpLineHtml(lo) {
@@ -20301,8 +20291,8 @@ function cmpHtml(su) {
     <div class="cmp-top"><div class="cmp-for"><span id="cmp-for-t">${esc(tf('cmp.for', flightLabel(f, su.fi), unitLabel(f, su.fi, su.u, su.ui)))}</span> <span class="snap-flight-tag">${esc(gameAircraftName(ty))}</span></div>
 </div>
     <div class="fc-lo-line" id="cmp-lo-line">${cmpLineHtml(lo)}</div>
-    <div class="cmp-pair" id="cmp-pair">${CMP.pyl.length === 0 ? `<p class="ui-note cmp-nopylon">${esc(t('cmp.nopylon'))}</p>` : (CMP.view ? cmpDrawingHtml() : `<p class="ui-note">${esc(t('cmp.noview'))}</p>`)}
-    <div class="cmp-list" id="cmp-list">${CMP.pyl.map(p => cmpRowHtml(p, lo)).join('')}</div></div>
+    ${CMP.pyl.length === 0 ? `<p class="ui-note cmp-nopylon">${esc(t('cmp.nopylon'))}</p>` : (CMP.view ? cmpDrawingHtml() : `<p class="ui-note">${esc(t('cmp.noview'))}</p>`)}
+    <div class="cmp-list" id="cmp-list">${CMP.pyl.map(p => cmpRowHtml(p, lo)).join('')}</div>
     <div class="cmp-foot">${CMP.view ? `<label class="pk-chk"><input type="checkbox" id="cmp-sym"${UI.cmp.sym ? ' checked' : ''}> ${esc(t('cmp.sym'))}</label>` : ''}<span class="cmp-tot" id="cmp-total"></span></div>
     <div class="cmp-tot cmp-detail" id="cmp-detail"></div>
     ${cmpSettingsHtml(f, su.ui, lo)}

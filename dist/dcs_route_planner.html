@@ -3165,7 +3165,8 @@ const OUR_LAYERS = {
              bounds: [[40.6442, 36.2470], [45.6131, 45.4817]] }
 };
 /* Nos captures de la carte F10 de DCS, par théâtre : « Carte DCS » (alt) et « Satellite » (sat) se posent à la place des fonds habituels (miroir, Olympus, Esri) :
-   une seule couche chacune, chemin sous l'adresse publique, zooms natifs, emprise [[sud, ouest], [nord, est]] (aucune tuile demandée hors de l'emprise). Un autre théâtre s'y ajoute par une ligne. */
+   la couche d'aujourd'hui : chemin sous l'adresse publique, zooms natifs, emprise [[sud, ouest], [nord, est]] (aucune tuile demandée hors de l'emprise). C'est celle que le RP pose avant la lecture du fichier
+   tuiles.json de la couche, ou quand ce fichier manque ou n'est pas valide ; le fichier (ownTilesRead) donne ensuite l'édition et les passages. Un autre théâtre s'y ajoute par une ligne. */
 const THEATRE_TILES = {
   Syria: {
     alt: { path: 'alt-syria/{z}/{x}/{y}.png',  minNativeZoom: 8, maxNativeZoom: 15, maxZoom: 18, bounds: [[31.00, 32.10], [38.25, 41.15]] },
@@ -7633,6 +7634,55 @@ function frameRoute() {
 function theatreTiles(id) { const o = Object.prototype.hasOwnProperty.call(THEATRE_TILES, S.theatre) ? THEATRE_TILES[S.theatre] : null; return o && (id === 'dcs' || id === 'sat') ? o[id === 'dcs' ? 'alt' : 'sat'] : null; }
 function attrText(id) { if (isPaper(id)) return t('attr.papier', { m: paperMention(id) }); if (theatreTiles(id)) return t('attr.dcs.ed'); return id === 'grid' ? '' : t('attr.' + id); }
 
+/* Nos tuiles, leur édition et leurs passages (contrat dcs-tiles-layer-v1 : PUBLIC_TILES + « <couche>-<théâtre>/tuiles.json »). Pour un fond de THEATRE_TILES, le fichier est lu une fois par ouverture et par couche, au premier
+   setBase() qui la demande (fetch, cache: 'no-cache' : l'ETag est revalidé) ; un échec ne se garde pas (le fond suivant relit). Il donne l'édition (?e=<édition> dans l'adresse des tuiles : le cache saute quand elles changent) et
+   les passages, du plus large au plus fin : une couche Leaflet par passage. Avant la lecture, ou si elle échoue ou que le fichier n'est pas valide, la couche d'aujourd'hui (THEATRE_TILES) reste, sans ?e= et sans rien dire.
+   Quand le fichier arrive et que ce fond est toujours posé, les couches sont refaites (setBase) ; la vue ne bouge pas. C'est le seul accès au réseau ajouté : une requête par couche et par session. */
+const OT_FORMAT = 'dcs-tiles-layer-v1';
+const OT = { got: new Map(), asked: new Map() };        /* dossier de la couche → le fichier lu et valide ; dossier → la lecture en cours */
+function ownTilesDir(own) { return own.path.split('/')[0]; }
+function ownTilesExt(own) { const m = /\.([a-z0-9]+)$/.exec(own.path); return m ? m[1] : ''; }
+function ownTilesInt(v) { return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 22; }
+function ownTilesNum(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi; }
+/* Le fichier lu, nettoyé ({ edition, passages: [{ minNativeZoom, maxNativeZoom, bounds }] }), ou null s'il n'est pas valide ; un champ inconnu s'ignore */
+function ownTilesClean(j, own) {
+  if (!j || typeof j !== 'object' || Array.isArray(j) || j.format !== OT_FORMAT) return null;
+  if (typeof j.edition !== 'string' || !/^\d{8}(-[a-z])?$/.test(j.edition)) return null;
+  if (j.ext !== ownTilesExt(own)) return null;
+  if (!Array.isArray(j.passages) || !j.passages.length) return null;
+  const out = [];
+  for (let i = 0; i < j.passages.length; i++) {
+    const ps = j.passages[i], b = ps && ps.bounds;
+    if (!ps || typeof ps !== 'object' || Array.isArray(ps)) return null;
+    if (!ownTilesInt(ps.minNativeZoom) || !ownTilesInt(ps.maxNativeZoom) || ps.minNativeZoom > ps.maxNativeZoom) return null;
+    if (!Array.isArray(b) || b.length !== 2 || !Array.isArray(b[0]) || !Array.isArray(b[1]) || b[0].length !== 2 || b[1].length !== 2) return null;
+    if (!ownTilesNum(b[0][0], -90, 90) || !ownTilesNum(b[1][0], -90, 90) || !ownTilesNum(b[0][1], -180, 180) || !ownTilesNum(b[1][1], -180, 180)) return null;
+    if (!(b[0][0] < b[1][0]) || !(b[0][1] < b[1][1])) return null;
+    if (out.length && ps.minNativeZoom <= out[out.length - 1].maxNativeZoom) return null;       /* du plus large au plus fin, sans niveaux natifs qui se chevauchent */
+    out.push({ minNativeZoom: ps.minNativeZoom, maxNativeZoom: ps.maxNativeZoom, bounds: [[b[0][0], b[0][1]], [b[1][0], b[1][1]]] });
+  }
+  return { edition: j.edition, passages: out };
+}
+function ownTilesRead(id) {
+  const own = theatreTiles(id);
+  if (!own) return;
+  const dir = ownTilesDir(own);
+  if (OT.got.has(dir) || OT.asked.has(dir)) return;
+  let p;
+  try {
+    p = fetch(PUBLIC_TILES + dir + '/tuiles.json', { cache: 'no-cache' })
+      .then(r => { if (r.status !== 200) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(j => { const f = ownTilesClean(j, own); if (!f) throw new Error('tuiles.json non valide'); return f; });
+  } catch (e) { return; }
+  OT.asked.set(dir, p);
+  p.then(f => {
+    OT.asked.delete(dir);
+    OT.got.set(dir, f);
+    const cur = theatreTiles(S.ui.layer);
+    if (cur && ownTilesDir(cur) === dir && baseLayers.length) setBase();       /* ce fond est toujours posé : ses couches sont refaites (la vue ne bouge pas) */
+  }, () => { OT.asked.delete(dir); });       /* un échec ne se garde pas */
+}
+
 /* Le miroir des tuiles DCS. La page hôte peut écrire localStorage['map_layers_v1'] (même origine que ce module ; le module ne
    l'écrit jamais) : {"configSchemaVersion":1,"dcs":{"url":"/chemin/{key}/{z}/{x}/{y}.png"}}. Deux cas : avec cette clé valide,
    chaque tuile vient d'abord du miroir de la page hôte, puis d'Olympus ; sans cette clé, ou si elle n'est pas valide, chaque tuile
@@ -7700,6 +7750,13 @@ function tileLayersFor(id) {
   if (id === 'topo') return [L.tileLayer(TOPO_URL, { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 18, attribution: attribution })];
   const own = theatreTiles(id);
   if (own) {
+    const file = OT.got.get(ownTilesDir(own));
+    if (file) {        /* le fichier tuiles.json lu et valide : une couche par passage, du plus large au plus fin, avec l'édition (?e=) */
+      const base = PUBLIC_TILES + ownTilesDir(own) + '/{z}/{x}/{y}.' + ownTilesExt(own) + '?e=' + file.edition;
+      return file.passages.map((ps, i) => L.tileLayer(base, Object.assign(
+        { minNativeZoom: ps.minNativeZoom, maxNativeZoom: ps.maxNativeZoom, maxZoom: 18, bounds: [[ps.bounds[0][0], ps.bounds[0][1]], [ps.bounds[1][0], ps.bounds[1][1]]], attribution: attribution },
+        i > 0 ? { minZoom: ps.minNativeZoom } : {})));
+    }
     return [L.tileLayer(PUBLIC_TILES + own.path, { minNativeZoom: own.minNativeZoom, maxNativeZoom: own.maxNativeZoom, maxZoom: own.maxZoom, bounds: own.bounds, attribution: attribution })];
   }
   if (id === 'sat') return [L.tileLayer(SAT_URL, { maxNativeZoom: 19, maxZoom: 18, attribution: attribution })];
@@ -9912,7 +9969,7 @@ function setBase() {
   if (navigator.onLine === false) { setFallback(true); return; }
   const gen = baseGen;
   if (isPaper(id)) paperBase(id, gen);       /* le fond papier : sa couche se pose quand ses bibliothèques et son style sont là */
-  else baseLayers = tileLayersFor(id);
+  else { baseLayers = tileLayersFor(id); ownTilesRead(id); }
   baseLayers.forEach(l => {
     l.on('tileload', () => { if (gen !== baseGen) return; tileOk++; if (inFallback) setFallback(false); });
     l.on('tileerror', () => { if (gen !== baseGen) return; tileErr++; checkFallback(); });

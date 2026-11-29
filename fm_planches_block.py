@@ -1034,11 +1034,8 @@ def aircraft_front_view(ac):
     return _VIEWS[ac]
 
 
-def _fc_loadout_block(P, x, y, w, narrow, compact=False):
-    """Le bloc EMPORT : l'unité choisie, la vue de face, deux stations, Symétrique, la masse, carburant et le reste, Partir de et Garder. Renvoie (SVG, hauteur, ancres).
-    compact : l'Emport compact d'un écran large (la boîte d'au moins 560 px) : le dessin et la liste des points d'emport côte à côte, la liste sur une colonne."""
-    if compact:
-        return _fc_loadout_compact(P, x, y, w)
+def _fc_loadout_block(P, x, y, w, narrow):
+    """Le bloc EMPORT : l'unité choisie, la vue de face, deux stations, Symétrique, la masse, carburant et le reste, Partir de et Garder. Renvoie (SVG, hauteur, ancres)."""
     o = [sv_box(x, y, w, 0)]          # le cadre est posé en dernier (hauteur connue)
     o += _head(P, x, y, w, [L('fc', 'sec.cmp')])
     o.append(_rule(x, x + w, y + 24))
@@ -1099,62 +1096,6 @@ def _fc_loadout_block(P, x, y, w, narrow, compact=False):
     h = py + 34 - y
     o[0] = sv_box(x, y, w, h)
     anc = {'head': y + 12, 'sym': (x + 20 + 4.6 * 10 + 4, sym + 4), 'fuel': last, 'eq': eqa, 'save': (x + 8 + sel + 6 + gw_, py + 18)}
-    return o, h, anc
-
-
-def _fc_loadout_compact(P, x, y, w):
-    """L'Emport compact : le dessin à gauche, les points d'emport à droite (une colonne), puis le reste du bloc comme ailleurs. Renvoie (SVG, hauteur, ancres)."""
-    o = [sv_box(x, y, w, 0)]
-    o += _head(P, x, y, w, [L('fc', 'sec.cmp')])
-    o.append(_rule(x, x + w, y + 24))
-    o.append(P.text(x + 8, y + 38, 8, D('CAESAR · CAESAR-1'), anchor='start'))
-    s, _w = P.pill(x + 8 + 4.9 * 17 + 6, y + 30, [D('Mi-24P')])
-    o.append(s)
-    half = (w - 16 - 12) / 2
-    lx, rx = x + 8, x + 8 + half + 12
-    body, vw0, vh0 = aircraft_front_view('Mi-24P')
-    k = half / vw0
-    vt = y + 46
-    o.append(f'<g transform="translate({_n(lx)},{_n(vt)}) scale({_n(k)})" opacity=".85">{body}</g>')
-    wl = vt + vh0 * k + 6
-    for i in range(6):
-        px = lx + 8 + i * (half - 16) / 5
-        o.append(f'<rect x="{_n(px - 5)}" y="{_n(wl)}" width="10" height="8" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>')
-        o.append(P.text(px, wl + 18, 7, D(str(6 - i)), op=.7))
-    left_end = wl + 22
-    # la liste, sur une colonne : quatre stations
-    fw = half - 14 - 34
-    for i, (n, arme, kg) in enumerate((('1', '2 x 9M114', '104'), ('2', 'B-8V20A', '348'), ('3', 'B-8V20A', '348'), ('4', 'B-8V20A', '348'))):
-        yy = vt + i * 20
-        o.append(P.text(rx, yy + 11, 8, D(n), anchor='start', op=.8))
-        o.append(P.field(rx + 10, yy, fw, 15, [D(arme)], size=7))
-        o.append(P.text(rx + half, yy + 11, 7, D(kg + ' '), L('fc', 'u.kg'), anchor='end', op=.75))
-    right_end = vt + 4 * 20
-    sym = max(left_end, right_end) + 6
-    o.append(P.tick(x + 8, sym, True))
-    o.append(P.text(x + 20, sym + 7, 8, L('fc', 'cmp.sym'), anchor='start'))
-    ml = sym + 24
-    o.append(P.text(x + 8, ml, 8, L('fc', 'cmp.mass'), D(' 1 599,6 ', ' 1,599.6 '), L('fc', 'u.kg'), anchor='start', op=.8))
-    o.append(P.text(x + 8, ml + 11, 8, L('fc', 'cmp.takeoff', args={'y': [D('12 399,1 ', '12,399.1 '), L('fc', 'u.kg')], 'max': D('11 500', '11,500'), 'u': L('fc', 'u.kg')}), anchor='start', op=.8))
-    o.append(_bars(x + 8, ml + 22, w - 16, 2, 9))
-    fy = ml + 36
-    fw3 = (w - 16 - 12) / 3
-    for i, (lab, val) in enumerate(((L('fc', 'lo.fuel', args={'u': 'kg'}), '1701'), (L('fc', 'lo.flare'), '192'), (L('fc', 'lo.chaff'), '0'))):
-        o.append(P.lfield(x + 8 + i * (fw3 + 6), fy, fw3, [lab], [D(val)], size=8))
-    gy2 = fy + 29
-    o.append(P.lfield(x + 8, gy2, w - 16, [L('fc', 'lo.gunfull', args={'0': D('207,5', '207.5'), 'u': L('fc', 'u.kg')})], [D('100')], size=8))
-    last = (x + w - 8, gy2 + 18)
-    ey = gy2 + 36
-    o.append(P.text(x + 8, ey + 7, 8, L('fc', 'eq.title'), anchor='start', op=.75))
-    o.append(P.tick(x + 8, ey + 14, True))
-    o.append(P.text(x + 20, ey + 21, 8, D('Écran IR des tuyères · 160 ', 'IR exhaust screen · 160 '), L('fc', 'u.kg'), anchor='start', op=.85))
-    eqa = (x + w - 8, ey + 4)
-    py = ey + 36
-    o.append(P.lfield(x + 8, py, 96, [L('fc', 'cmp.from')], [L('fc', 'cmp.custom')], size=8))
-    o.append(P.btn(x + 8 + 96 + 6, py + 11, 128, 15, [L('fc', 'cmp.save')], size=8))
-    h = py + 34 - y
-    o[0] = sv_box(x, y, w, h)
-    anc = {'head': y + 12, 'sym': (x + 20 + 4.6 * 10 + 4, sym + 4), 'fuel': last, 'eq': eqa, 'save': (x + 8 + 96 + 6 + 128, py + 18), 'list': (rx, vt + 8)}
     return o, h, anc
 
 
@@ -1262,7 +1203,7 @@ def _fc_wide(P):
     o.append(P.text(R0 + 160, CT + 84, 8, D('282°'), anchor='end', op=.8))
     o.append(P.text(R1 - 8, CT + 84, 8, D('30,1 ', '30.1 '), L('fc', 'u.km'), anchor='end', op=.8))
     ey0 = CT + 102
-    lo, EH, anc = _fc_loadout_block(P, R0, ey0, rw, False, compact=True)
+    lo, EH, anc = _fc_loadout_block(P, R0, ey0, rw, False)
     o += lo
     py0 = ey0 + EH + 6
     o.append(sv_box(R0, py0, rw, 68))
@@ -1442,8 +1383,8 @@ def _fc_legend_rows():
          'le bloc parle du groupe de l’unité choisie. Changer de route rouvre le choix, Retirer la vide.',
          'the block is about the chosen unit’s group. Change route reopens the choice, Remove empties it.'),
         (15, [L('fc', 'sec.cmp')],
-         'l’unité choisie, que l’on touche sur sa carte, a son emport affiché ici : la vue de face de l’appareil, avec une case par station et la liste des armes permises ; sur un écran large, le dessin et la liste sont côte à côte. La masse des emports et la masse au décollage s’affichent, en orange au-delà du maximum recommandé ; dessous, une ligne dit chaque terme de la somme, calculée comme l’éditeur de DCS : l’appareil à vide avec ses options d’équipement, le carburant, les emports, les obus du canon au pourcentage choisi, et la cuve de certains avions. Les leurres et les paillettes ne pèsent rien.',
-         'the chosen unit, which you tap on its card, has its loadout shown here: the aircraft’s front view, with one box per station and the list of permitted weapons; on a wide screen, the drawing and the list sit side by side. The loadout mass and the take-off mass are shown, in orange beyond the recommended maximum; below, a line gives each term of the sum, worked out like the DCS editor: the empty aircraft with its equipment options, the fuel, the stores, the gun rounds at the chosen percentage, and the tank of some aircraft. Flares and chaff weigh nothing.'),
+         'l’unité choisie, que l’on touche sur sa carte, a son emport affiché ici : la vue de face de l’appareil, avec une case par station et la liste des armes permises. La masse des emports et la masse au décollage s’affichent, en orange au-delà du maximum recommandé ; dessous, une ligne dit chaque terme de la somme, calculée comme l’éditeur de DCS : l’appareil à vide avec ses options d’équipement, le carburant, les emports, les obus du canon au pourcentage choisi, et la cuve de certains avions. Les leurres et les paillettes ne pèsent rien.',
+         'the chosen unit, which you tap on its card, has its loadout shown here: the aircraft’s front view, with one box per station and the list of permitted weapons. The loadout mass and the take-off mass are shown, in orange beyond the recommended maximum; below, a line gives each term of the sum, worked out like the DCS editor: the empty aircraft with its equipment options, the fuel, the stores, the gun rounds at the chosen percentage, and the tank of some aircraft. Flares and chaff weigh nothing.'),
         (16, [L('fc', 'cmp.sym')],
          'pose sur la station jumelle l’arme miroir. Une arme qui ne peut pas aller avec le reste est grisée, avec les stations qui la gênent ; le Kord du Mi-24P n’a qu’une porte.',
          'places the mirror weapon on the twin station. A weapon that cannot go with the rest is greyed out, with the stations that obstruct it; the Mi-24P’s Kord has only one door.'),

@@ -1,10 +1,10 @@
-"""Le kneeboard du paquet de vol (lot mp-kneeboard) : le Flight Configurator compose les pages de chaque groupe, HQ les écrit dans la mission ; l'Emport compact.
+"""Le kneeboard du paquet de vol (lot mp-kneeboard) : le Flight Configurator compose les pages de chaque groupe, HQ les écrit dans la mission.
 Hors navigateur (node, sur les fonctions extraites des pages construites, et Python sur les fichiers) : le nom ASCII d'une page, HQ et les dossiers du kneeboard d'un .miz de tests/miz_fixture.py
 (deux imports successifs, un second vol du même type, un fichier KNEEBOARD/IMAGES/autre.jpg).
 Au navigateur (le shell construit, chromium ; aucun réseau : sous l'adresse publique, le banc sert un index dcs-fiches-v1 et ses pages), à 1 280 × 800 et 360 × 780 : le rendu hors de l'écran (outil
 ouvert, caché, jamais ouvert), « Vers le kneeboard » du Datacard Generator et du Briefing Generator, le stockage (Exemple → Restaurer, rechargement et ménage, travail rouvert : lignes « absente »),
 le PDF de trois pages et l'image paysage, les pages de Charts, le paquet .zip et le .json sans page, HQ, l'heure rouge d'une Datacard, l'empreinte d'une page du DG, la boîte et Groupes
-(textes, 44 px, contraste dans les quatre thèmes), l'Emport compact. Les contrôles passent par le DOM et les fichiers, jamais par une capture ; chaque geste attend un état (tests/banc_attente.py)."""
+(textes, 44 px, contraste dans les quatre thèmes). Les contrôles passent par le DOM et les fichiers, jamais par une capture ; chaque geste attend un état (tests/banc_attente.py)."""
 import hashlib
 import json
 import shutil
@@ -701,6 +701,7 @@ def test_the_kneeboard_box_and_the_groups_section(browser, w, h, lang):
     # « Voir le kneeboard ↓ » ouvre la boîte repliée
     fc.locator('#blk-kb > summary').click()
     attendre(fc, "!document.getElementById('blk-kb').open", 'la boîte repliée')
+    attendre(fc, "document.querySelector('#blk-kb > summary .ui-sum').textContent === arg", 'le résumé de la boîte repliée posé', lu="document.querySelector('#blk-kb > summary .ui-sum').textContent", arg=T['sum'])
     assert fc.evaluate("() => document.querySelector('#blk-kb > summary .ui-sum').textContent") == T['sum']
     if w < 1100:
         fc.locator('.fc-flight .fc-kbline .fc-see').click()
@@ -711,22 +712,6 @@ def test_the_kneeboard_box_and_the_groups_section(browser, w, h, lang):
     fc.locator('#blk-groups > summary').click()
     attendre(fc, "!document.getElementById('blk-groups').open", 'Groupes repliée')
     assert fc.evaluate("() => [document.querySelector('#blk-groups > summary .ui-sum').textContent, JSON.parse(localStorage.getItem('fc_folds_v1')).groups]") == [T['groups'], False]
-    assert pg.errs == []
-
-
-@needs_pw
-@pytest.mark.parametrize('w,h,compact', [(1280, 800, True), (1920, 1080, True), (412, 900, False)])
-def test_the_compact_loadout(browser, w, h, compact):
-    pg = open_shell(browser, w, h, groups=('fl',))
-    fc = open_tool(pg, 'fc')
-    attendre(fc, "!!document.getElementById('cmp-wrap') && document.getElementById('cmp-wrap').getBoundingClientRect().width > 0", "l'emport dessiné")
-    g = fc.evaluate("""() => { const a = document.getElementById('cmp-wrap').getBoundingClientRect(), l = document.getElementById('cmp-list').getBoundingClientRect();
-      return { compact: document.getElementById('blk-cmp').classList.contains('cmp-compact'), top: Math.round(a.top) === Math.round(l.top), gap: Math.round(l.left - a.right), dw: Math.abs(a.width - l.width),
-               below: l.top >= a.bottom - 1, cols: getComputedStyle(document.getElementById('cmp-list')).gridTemplateColumns.split(' ').length }; }""")
-    if compact:                                   # côte à côte : même haut, largeurs égales, 16 px entre les deux, la liste sur une colonne
-        assert g['compact'] and g['top'] and g['gap'] == 16 and g['dw'] <= 2 and g['cols'] == 1, g
-    else:                                         # étroit : rien ne change, la liste sous le dessin
-        assert not g['compact'] and g['below'], g
     assert pg.errs == []
 
 

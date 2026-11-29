@@ -1,6 +1,8 @@
 """Route Planner : nos captures de la carte F10 sur Syria (« Carte DCS » et « Satellite »), jouées sur le shell construit (chromium, 1 280 x 800).
-Aucun réseau : les requêtes hors file:/data:/blob: sont notées puis servies (nos tuiles, les tuiles des autres théâtres) ou refusées. Les contrôles
-passent par le DOM et les requêtes."""
+Aucun réseau : les requêtes hors file:/data:/blob: sont notées puis servies (nos tuiles, leur fichier tuiles.json, les tuiles des autres théâtres) ou refusées. Les contrôles
+passent par le DOM et les requêtes. Deux cas pour les deux fonds : sans fichier tuiles.json (404) la couche d'aujourd'hui, sans « ?e= » ; avec le fichier servi aujourd'hui (un passage z8-z15,
+l'emprise d'aujourd'hui) les mêmes zooms et la même emprise, avec l'édition du fichier dans l'adresse des tuiles."""
+import json
 import math
 import re
 import sys
@@ -29,6 +31,15 @@ ED_FR = 'Carte DCS © Eagle Dynamics'
 ED_EN = 'DCS map © Eagle Dynamics'
 TILE = FAB.png(256, 256, (40, 120, 200))
 CORS = {'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/png'}
+JSON_CORS = {'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}
+# le fichier que Charts-Tuiles sert aujourd'hui, par couche : un passage z8-z15, l'emprise d'aujourd'hui
+SERVED = {'alt-syria': ('20261121', 'png'), 'sat-syria': ('20261128', 'webp')}
+
+
+def tuiles_json(layer):
+    ed, ext = SERVED[layer]
+    return json.dumps({'format': 'dcs-tiles-layer-v1', 'couche': layer.split('-')[0], 'theatre': 'syria', 'edition': ed, 'ext': ext,
+                       'passages': [{'nom': 'z8-z15', 'minNativeZoom': 8, 'maxNativeZoom': 15, 'bounds': [[31.0, 32.1], [38.25, 41.15]]}]})
 
 
 def tile_box(z, x, y):
@@ -38,24 +49,36 @@ def tile_box(z, x, y):
 
 
 def inside(u):
-    m = re.search(r'/(\d+)/(\d+)/(\d+)\.(?:png|webp)$', u)
+    m = re.search(r'/(\d+)/(\d+)/(\d+)\.(?:png|webp)(?:\?e=\d{8}(?:-[a-z])?)?$', u)
     z, x, y = map(int, m.groups())
     s, w, n, e = tile_box(z, x, y)
     return 8 <= z <= 15 and s < BOUNDS[2] and n > BOUNDS[0] and w < BOUNDS[3] and e > BOUNDS[1]
 
 
-def serve_tiles(pg):
-    """Sert toute tuile demandée (la nôtre, celles de l'hôte, d'Olympus, d'Esri) pour que la page l'affiche ; tout est noté dans pg.bench.log."""
+def serve_tiles(pg, files=False):
+    """Sert toute tuile demandée (la nôtre, celles de l'hôte, d'Olympus, d'Esri) pour que la page l'affiche ; tout est noté dans pg.bench.log.
+    files : le fichier tuiles.json de chaque couche est servi (le fichier d'aujourd'hui, SERVED) ; sinon il manque (404)."""
     base = pg.bench.handler
 
     def h(route):
         url = route.request.url
+        if url.endswith('/tuiles.json') and url.startswith((PT + 'alt-', PT + 'sat-')):
+            pg.bench.log.append(url)
+            layer = url[len(PT):].split('/')[0]
+            if files and layer in SERVED:
+                return route.fulfill(status=200, headers=JSON_CORS, body=tuiles_json(layer))
+            return route.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='')
         if url.startswith((PT + 'alt-', PT + 'sat-', MIRROR_HOST, OLYMPUS, ESRI)):
             pg.bench.log.append(url)
             return route.fulfill(status=200, headers=CORS, body=TILE)
         return base(route)
     pg.unroute('**/*')
     pg.route('**/*', h)
+
+
+def tile_urls(log, start=0):
+    """Les adresses de tuiles notées (hors fichiers tuiles.json)."""
+    return [u for u in log[start:] if not u.endswith('/tuiles.json')]
 
 
 def tiles_seen(fr):
@@ -71,24 +94,29 @@ def pose(fr, lat, lon, z, attend=True):
 
 
 @needs_pw
+@pytest.mark.parametrize('files', [False, True], ids=['sans-fichier', 'avec-fichier'])
 @pytest.mark.parametrize('mirror', [False, True])
 @pytest.mark.parametrize('fond', ['dcs', 'sat'])
-def test_syria_shows_only_our_tiles_in_their_zone_with_their_credit(browser, fond, mirror):
+def test_syria_shows_only_our_tiles_in_their_zone_with_their_credit(browser, fond, mirror, files):
     pg, fr = open_rp(browser)
-    serve_tiles(pg)
+    serve_tiles(pg, files)
     if mirror:
         fr.evaluate("(c) => localStorage.setItem('map_layers_v1', c)", MIRROR_CFG)
         assert fr.evaluate("readMirrorUrl()") == '/dcs/{key}/{z}/{x}/{y}.png'
     assert fr.evaluate("S.theatre") == 'Syria'
     prefix, ext = (ALT, '.png') if fond == 'dcs' else (SAT, '.webp')
-    # la vue du théâtre (zoom 7), puis deux vues dans l'emprise, puis une vue hors de l'emprise
-    n0 = len(pg.bench.log)
+    layer = 'alt-syria' if fond == 'dcs' else 'sat-syria'
+    suffix = ('?e=' + SERVED[layer][0]) if files else ''          # l'édition du fichier, quand il est servi ; sinon la couche d'aujourd'hui, sans « ?e= »
+    n0 = n_choose = len(pg.bench.log)
     choose(fr, fond)
+    if files:       # les tuiles demandées avant la lecture du fichier sont celles de la couche d'aujourd'hui, sans « ?e= » : on compte à partir de la lecture
+        attendre(fr, "OT.got.has('%s') && __RP.baseLayers.length === 1 && __RP.baseLayers[0]._url.indexOf('?e=') !== -1" % layer, 'le fichier tuiles.json lu, la couche refaite', lu='[[...OT.got.keys()], __RP.baseLayers.map(l => l._url)]')
+        n0 = len(pg.bench.log)
     pose(fr, 34.8, 35.8, 7)
     pose(fr, 33.5, 36.3, 12)
     pose(fr, 36.2, 37.2, 15)
-    got = pg.bench.log[n0:]
-    assert got and all(u.startswith(prefix) and u.endswith(ext) for u in got), got
+    got = tile_urls(pg.bench.log, n0)
+    assert got and all(u.startswith(prefix) and u.endswith(ext + suffix) for u in got), got
     assert all(inside(u) for u in got), [u for u in got if not inside(u)]
     zs = {int(u[len(prefix):].split('/')[0]) for u in got}
     assert min(zs) == 8 and max(zs) == 15, zs
@@ -96,11 +124,14 @@ def test_syria_shows_only_our_tiles_in_their_zone_with_their_credit(browser, fon
     assert fr.evaluate("__RP.baseLayers.length") == 1
     o = fr.evaluate("(() => { const l = __RP.baseLayers[0], b = l.options.bounds; return [l.options.minNativeZoom, l.options.maxNativeZoom, l.options.maxZoom, !!l.options.mirrorOnly, [b[0][0], b[0][1], b[1][0], b[1][1]]]; })()")
     assert o == [8, 15, 18, False, list(BOUNDS)], o
+    assert fr.evaluate("__RP.baseLayers[0]._url") == prefix + '{z}/{x}/{y}' + ext + suffix
+    # le fichier de ce fond : une seule lecture depuis le choix du fond
+    assert pg.bench.log[n_choose:].count(prefix + 'tuiles.json') == 1, pg.bench.log[n_choose:]
     # hors de l'emprise : aucune demande
     n1 = len(pg.bench.log)
     pose(fr, 29.0, 45.5, 10, attend=False)
     pose(fr, 28.5, 46.0, 12, attend=False)
-    assert pg.bench.log[n1:] == [], pg.bench.log[n1:]
+    assert tile_urls(pg.bench.log, n1) == [], pg.bench.log[n1:]
     # ni miroir, ni Olympus, ni Esri, tout du long
     assert not [u for u in pg.bench.log if u.startswith((MIRROR_HOST, OLYMPUS, ESRI))], pg.bench.log
     assert not [u for u in pg.bench.log if '/outils/tuiles/' in u]
