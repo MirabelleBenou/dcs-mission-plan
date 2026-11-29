@@ -1,7 +1,7 @@
 """Route Planner : nos captures de la carte F10 sur Syria (« Carte DCS » et « Satellite »), jouées sur le shell construit (chromium, 1 280 x 800).
 Aucun réseau : les requêtes hors file:/data:/blob: sont notées puis servies (nos tuiles, leur fichier tuiles.json, les tuiles des autres théâtres) ou refusées. Les contrôles
-passent par le DOM et les requêtes. Deux cas pour les deux fonds : sans fichier tuiles.json (404) la couche d'aujourd'hui, sans « ?e= » ; avec le fichier servi aujourd'hui (un passage z8-z15,
-l'emprise d'aujourd'hui) les mêmes zooms et la même emprise, avec l'édition du fichier dans l'adresse des tuiles."""
+passent par le DOM et les requêtes. Deux cas pour les deux fonds : sans fichier tuiles.json (404) la couche de base (THEATRE_TILES), sans « ?e= » ; avec le fichier que le banc sert (un passage z8-z15,
+l'emprise de la couche de base) les mêmes zooms et la même emprise, avec l'édition du fichier dans l'adresse des tuiles."""
 import json
 import math
 import re
@@ -32,7 +32,7 @@ ED_EN = 'DCS map © Eagle Dynamics'
 TILE = FAB.png(256, 256, (40, 120, 200))
 CORS = {'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/png'}
 JSON_CORS = {'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}
-# le fichier que Charts-Tuiles sert aujourd'hui, par couche : un passage z8-z15, l'emprise d'aujourd'hui
+# le fichier tuiles.json que le banc sert, par couche (les éditions sont celles de ce fichier de banc, pas celles de l'hôte de nos tuiles) : un passage z8-z15, l'emprise de la couche de base
 SERVED = {'alt-syria': ('20261121', 'png'), 'sat-syria': ('20261128', 'webp')}
 
 
@@ -57,7 +57,7 @@ def inside(u):
 
 def serve_tiles(pg, files=False):
     """Sert toute tuile demandée (la nôtre, celles de l'hôte, d'Olympus, d'Esri) pour que la page l'affiche ; tout est noté dans pg.bench.log.
-    files : le fichier tuiles.json de chaque couche est servi (le fichier d'aujourd'hui, SERVED) ; sinon il manque (404)."""
+    files : le fichier tuiles.json de chaque couche est servi (le fichier du banc, SERVED) ; sinon il manque (404)."""
     base = pg.bench.handler
 
     def h(route):
@@ -106,10 +106,10 @@ def test_syria_shows_only_our_tiles_in_their_zone_with_their_credit(browser, fon
     assert fr.evaluate("S.theatre") == 'Syria'
     prefix, ext = (ALT, '.png') if fond == 'dcs' else (SAT, '.webp')
     layer = 'alt-syria' if fond == 'dcs' else 'sat-syria'
-    suffix = ('?e=' + SERVED[layer][0]) if files else ''          # l'édition du fichier, quand il est servi ; sinon la couche d'aujourd'hui, sans « ?e= »
+    suffix = ('?e=' + SERVED[layer][0]) if files else ''          # l'édition du fichier, quand il est servi ; sinon la couche de base, sans « ?e= »
     n0 = n_choose = len(pg.bench.log)
     choose(fr, fond)
-    if files:       # les tuiles demandées avant la lecture du fichier sont celles de la couche d'aujourd'hui, sans « ?e= » : on compte à partir de la lecture
+    if files:       # les tuiles demandées avant la lecture du fichier sont celles de la couche de base, sans « ?e= » : on compte à partir de la lecture
         attendre(fr, "OT.got.has('%s') && __RP.baseLayers.length === 1 && __RP.baseLayers[0]._url.indexOf('?e=') !== -1" % layer, 'le fichier tuiles.json lu, la couche refaite', lu='[[...OT.got.keys()], __RP.baseLayers.map(l => l._url)]')
         n0 = len(pg.bench.log)
     pose(fr, 34.8, 35.8, 7)

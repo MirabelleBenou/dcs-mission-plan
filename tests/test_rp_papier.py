@@ -629,7 +629,7 @@ def test_level_14_of_the_mirror_over_cold_war_germany_between_levels_13_and_15(b
         const a = f(__RP.baseLayers[2], '/14/8542/5438.png'), b = f(__RP.baseLayers[3], '/15/17085/10876.png'); return [a.left, a.top, a.right, a.bottom, b.left, b.top, b.right, b.bottom]; })()""")
     assert geo[0] - 1 <= geo[4] and geo[6] <= geo[2] + 1 and geo[1] - 1 <= geo[5] and geo[7] <= geo[3] + 1, geo
     assert fr.evaluate("mirrorCut") is False
-    # Syria : une seule couche, la nôtre (THEATRE_TILES), ni miroir ni Olympus ; le banc ne sert pas son fichier tuiles.json (refusé) : la couche d'aujourd'hui, sans « ?e= »
+    # Syria : une seule couche, la nôtre (THEATRE_TILES), ni miroir ni Olympus ; le banc ne sert pas son fichier tuiles.json (refusé) : la couche de base, sans « ?e= »
     set_theatre(fr, 'Syria')
     attendre(fr, "dcsKey() === 'alt-syria' && S.ui.layer === 'dcs' && __RP.baseLayers.length === 1", 'la Carte DCS de Syria', lu='[dcsKey(), S.ui.layer, __RP.baseLayers.length]')
     syria = fr.evaluate("__RP.baseLayers.map(l => [l.options.minNativeZoom, l.options.maxNativeZoom, l.options.maxZoom, l._url, !!l.options.mirrorOnly, l.options.bounds ? [l.options.bounds[0][0], l.options.bounds[0][1], l.options.bounds[1][0], l.options.bounds[1][1]] : null])")

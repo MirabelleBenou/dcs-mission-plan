@@ -4595,7 +4595,7 @@ function attrText(id) { if (isPaper(id)) return t('attr.papier', { m: paperMenti
    les passages, du plus large au plus fin : une couche Leaflet par passage. Avant la lecture, ou si elle échoue ou que le fichier n'est pas valide, la couche d'aujourd'hui (THEATRE_TILES) reste, sans ?e= et sans rien dire.
    Quand le fichier arrive et que ce fond est toujours posé, les couches sont refaites (setBase) ; la vue ne bouge pas. C'est le seul accès au réseau ajouté : une requête par couche et par session. */
 const OT_FORMAT = 'dcs-tiles-layer-v1';
-const OT = { got: new Map(), asked: new Map() };        /* dossier de la couche → le fichier lu et valide ; dossier → la lecture en cours */
+const OT = { got: new Map(), asked: new Map(), late: '' };        /* dossier de la couche → le fichier lu et valide ; dossier → la lecture en cours ; late : le dossier dont les couches attendent la fin d'un export */
 function ownTilesDir(own) { return own.path.split('/')[0]; }
 function ownTilesExt(own) { const m = /\.([a-z0-9]+)$/.exec(own.path); return m ? m[1] : ''; }
 function ownTilesInt(v) { return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 22; }
@@ -4635,8 +4635,19 @@ function ownTilesRead(id) {
     OT.asked.delete(dir);
     OT.got.set(dir, f);
     const cur = theatreTiles(S.ui.layer);
-    if (cur && ownTilesDir(cur) === dir && baseLayers.length) setBase();       /* ce fond est toujours posé : ses couches sont refaites (la vue ne bouge pas) */
+    if (cur && ownTilesDir(cur) === dir && baseLayers.length) {       /* ce fond est toujours posé : ses couches sont refaites (la vue ne bouge pas) */
+      if (BND.busy || EXP.busy) OT.late = dir;       /* sauf pendant une bande de carte ou une image : la planche garde son fond, les couches sont refaites à la fin (ownTilesLate) */
+      else setBase();
+    }
   }, () => { OT.asked.delete(dir); });       /* un échec ne se garde pas */
+}
+/* À la fin d'une bande de carte ou d'un export en image : les couches que l'arrivée du fichier a fait attendre, si ce fond est toujours posé */
+function ownTilesLate() {
+  const dir = OT.late;
+  if (!dir) return;
+  OT.late = '';
+  const cur = theatreTiles(S.ui.layer);
+  if (cur && ownTilesDir(cur) === dir && baseLayers.length && !BND.busy && !EXP.busy) setBase();
 }
 
 /* Le miroir des tuiles DCS. La page hôte peut écrire localStorage['map_layers_v1'] (même origine que ce module ; le module ne
@@ -12562,6 +12573,7 @@ async function expRun() {
     EXP.busy = false;
     $('export-layer').classList.remove('busy');
     $('exp-go').disabled = false;
+    ownTilesLate();
   }
   if (!out) { showToast(t('toast.mapFail'), { type: 'err' }); return; }
   expDeliver(out.dataUrl, out.width, out.height, partial);
@@ -13327,6 +13339,7 @@ async function bndRun(act) {
     msg = { text: t(out.length === 1 ? 'toast.bnd.zip.1' : 'toast.bnd.zip.n', { n: out.length }) + tail, type: 'ok', ms: partial ? 6500 : 3000 };
   } finally {
     BND.busy = false; BND.stop = false; BND.prog = null;
+    ownTilesLate();
     if (rtVisible('bnd-modal')) bndSync();
     if (close) rtHide('bnd-modal');
     if (msg) showToast(msg.text, msg.ms ? { type: msg.type, ms: msg.ms } : { type: msg.type });

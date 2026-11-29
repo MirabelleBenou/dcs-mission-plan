@@ -657,9 +657,11 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fc-chip { font-family: var(--f-ui); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--khaki); color: var(--khaki-light); white-space: nowrap; }
 .fc-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 /* Les réglages alignés : chaque champ passe sur les trois lignes de sa rangée (libellé, champ, barre), partagées par tous les champs de la rangée (sous-grille) ; le libellé prend la hauteur libre et pousse son champ en bas,
-   la barre (carburant, canon) suit son champ : à la même hauteur, quelle que soit la longueur des libellés. */
-.fc-set > .ed-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 5px; }
-.fc-set > .ed-field > label { align-self: start; }
+   la barre (carburant, canon) suit son champ : à la même hauteur, quelle que soit la longueur des libellés. Sans sous-grille (@supports), la disposition reste celle d'avant. */
+@supports (grid-template-rows: subgrid) {
+  .fc-set > .ed-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 5px; }
+  .fc-set > .ed-field > label { align-self: start; }
+}
 .fc-eq { margin-top: 14px; }
 .fc-eq .pk-chk { font-family: var(--f-typewriter); font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--paper-light); gap: 8px; }
 .fc-eq .pk-chk::before { content: none; }
@@ -676,8 +678,10 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--olive); }
 .kb-row { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--olive); }
 .kb-n { font-family: var(--f-stencil); font-size: 15px; color: var(--amber); text-align: right; }
-.kb-th { box-sizing: border-box; width: 34px; height: 48px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--khaki); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 10px; letter-spacing: .04em; }
+.kb-th { position: relative; box-sizing: border-box; width: 34px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--khaki); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 10px; letter-spacing: .04em; }
 .kb-th.mem { border-style: dashed; }
+/* la zone de toucher de la vignette : 44 px de large au moins (son dessin reste de 34 × 48) */
+.kb-th::after { content: ""; position: absolute; top: 0; bottom: 0; left: -6px; right: -6px; }
 .kb-th img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .kb-tx { min-width: 0; }
 .kb-t { font-family: var(--f-ui); font-size: 14px; color: var(--paper-light); overflow-wrap: anywhere; }
@@ -685,6 +689,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-s.warn { color: var(--mp-warn); }
 .kb-ctl { display: flex; align-items: center; gap: 6px; }
 .kb-th, .kb-tx { cursor: zoom-in; }
+.kb-th[aria-disabled="true"], .kb-tx[aria-disabled="true"] { cursor: default; }
 .kb-tx { min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
 .kb-tx:focus-visible, .kb-th:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 /* l'aperçu d'une page (kbvOpen) : une fenêtre de suite, la page entière sur un fond sombre, Précédente | k / n | Suivante dessous */
@@ -19819,9 +19824,9 @@ function kbState(l) {
   return { sigle: KB_SIGLE[l.src], text: tf(l.src === 'img' ? 'kb.s.kept.f' : 'kb.s.kept', src), warn: false, url: KB.url.get(l.id) || '', dashed: false };
 }
 function kbRowHtml(l, i, n) {
-  const st = kbState(l), b = (act, key, glyph, off) => `<button type="button" class="kb-b" data-act="${act}" aria-label="${esc(t(key))}" title="${esc(t(key))}"${off ? ' disabled' : ''}>${glyph}</button>`;
-  return `<li class="kb-row" data-kb="${esc(l.id)}"><span class="kb-n">${pad2(i + 1)}</span><span class="kb-th${st.dashed ? ' mem' : ''}" data-act="kb-view">${st.url ? `<img src="${esc(st.url)}" alt="">` : esc(st.sigle)}</span>
-      <div class="kb-tx" data-act="kb-view" role="button" tabindex="0"><div class="kb-t">${esc(l.title)}</div><div class="kb-s${st.warn ? ' warn' : ''}">${esc(st.text)}</div></div>
+  const st = kbState(l), off1 = KB.busy ? ' aria-disabled="true"' : '', b = (act, key, glyph, off) => `<button type="button" class="kb-b" data-act="${act}" aria-label="${esc(t(key))}" title="${esc(t(key))}"${off ? ' disabled' : ''}>${glyph}</button>`;
+  return `<li class="kb-row" data-kb="${esc(l.id)}"><span class="kb-n">${pad2(i + 1)}</span><span class="kb-th${st.dashed ? ' mem' : ''}" data-act="kb-view"${off1}>${st.url ? `<img src="${esc(st.url)}" alt="">` : esc(st.sigle)}</span>
+      <div class="kb-tx" data-act="kb-view" role="button" tabindex="0"${off1}><div class="kb-t">${esc(l.title)}</div><div class="kb-s${st.warn ? ' warn' : ''}">${esc(st.text)}</div></div>
       <div class="kb-ctl">${b('kb-up', 'kb.up', '↑', i === 0)}${b('kb-down', 'kb.down', '↓', i === n - 1)}${b('kb-rm', 'kb.rm', '✕', false)}</div></li>`;
 }
 function kbInner(f, fi) {
@@ -19838,6 +19843,7 @@ function renderKb() {
   kbCheck();
   host.innerHTML = s ? boxHtml('kb', t('sec.kb'), ` <span class="fc-count">· ${esc(flightLabel(s.f, s.fi))}</span>`, kbInner(s.f, s.fi)) : '';
   boxSync();
+  kbvFollow();
 }
 function kbLineHtml(f) {
   const n = kbLines(f).length;
@@ -19886,11 +19892,13 @@ function kbAppend(f, lines) {
   kbChanged(null);
 }
 
-// ----- L'aperçu d'une page (lot mp-retours-train-2) : toucher la vignette ou le titre d'une ligne ouvre la page telle qu'elle partira dans le paquet (JPEG 1 414 × 2 000), dans une fenêtre de suite (.ui-modal) ; Précédente / Suivante
+// ----- L'aperçu d'une page : toucher la vignette ou le titre d'une ligne ouvre la page telle qu'elle partira dans le paquet (JPEG 1 414 × 2 000), dans une fenêtre de suite (.ui-modal) ; Précédente / Suivante
 // (et les flèches ← →) parcourent les pages du groupe. Les pages gardées et envoyées montrent leur image (celle de la vignette, KB.url) ; celles du BG et du DG sont rendues à l'ouverture par le shell (MP_KB_TOOL, op 'render'),
 // puis mises en JPEG comme à l'export : leur URL d'objet n'est pas gardée (révoquée au changement de page et à la fermeture). Rien ne change dans le travail. Échap, la croix et le retour du téléphone ferment (ui_block, le shell).
-// md : { el, f (le groupe), i (le rang de la page), id (la ligne d'où l'on vient), opener, at, url (l'URL d'objet de la page rendue) } ; seq : un rendu qui n'est plus le dernier est abandonné
-const KBV = { md: null, seq: 0 };
+// Un seul rendu à la fois (KBV.busy) : un rendu en cours n'est jamais doublé ; à son retour, s'il n'est plus celui de la page courante, seule la page courante est rendue ; fermer l'aperçu n'en lance aucun.
+// L'aperçu suit la boîte (kbvFollow, depuis renderKb) : il retrouve sa page par son id, se redessine, ou se ferme si elle a disparu.
+// md : { el, f (le groupe), i (le rang de la page), id (l'id de la page montrée), from (l'id de la ligne d'où l'on vient), opener, at, url (l'URL d'objet de la page rendue), sig (ce que la scène montre), need (un rendu attend la page courante) }
+const KBV = { md: null, busy: false };
 function kbvFree() {
   const md = KBV.md;
   if (md && md.url) { URL.revokeObjectURL(md.url); md.url = ''; }
@@ -19910,14 +19918,39 @@ async function kbvRender(l) {
     return { why: e === 'card' ? 'card' : (e === 'page' ? 'page' : 'nothing') };
   } catch (e) { return { why: 'nothing' }; }
 }
-async function kbvShow() {
+// Ce que la scène montre d'une ligne : change quand la page, son état ou son image change (pas quand seul le texte de l'en-tête change)
+function kbvSig(l) {
+  return [l.id, l.src, l.page, l.card, l.cs, kbInShell() ? 1 : 0, kbMissing(l) ? 1 : 0, KB.url.get(l.id) || ''].join('|');
+}
+function kbvMsg(md, text) { const p = document.createElement('p'); p.className = 'kbv-msg'; p.textContent = text; md.el.querySelector('.kbv-stage').replaceChildren(p); }
+function kbvPic(md, l, url) { const im = document.createElement('img'); im.alt = l.title; im.src = url; md.el.querySelector('.kbv-stage').replaceChildren(im); }
+// Le rendu de la page courante du BG ou du DG : un seul à la fois ; s'il revient périmé, on rend la page courante, et elle seule
+async function kbvRun() {
+  if (KBV.busy || !KBV.md) return;
+  const md = KBV.md, l0 = kbLines(md.f)[md.i], sig = md.sig;
+  if (!l0) return;
+  KBV.busy = true;
+  let jpeg = null, why = 'nothing';
+  try {
+    const r = await kbvRender(l0);
+    why = r.why || 'nothing';
+    if (r.png && KBV.md === md && md.sig === sig) { try { jpeg = await kbJpegOf(r.png); } catch (e) { why = 'nothing'; } }
+  } finally { KBV.busy = false; }
+  if (!KBV.md) return;                            // fermé : rien n'est lancé
+  if (KBV.md !== md || md.sig !== sig) { if (KBV.md.need) kbvRun(); return; }       // périmé : la page courante seulement
+  md.need = false;
+  if (!jpeg) { kbvMsg(md, tf('kb.v.fail', t('kb.why.' + why))); return; }
+  md.url = URL.createObjectURL(jpeg);
+  kbvPic(md, l0, md.url);
+}
+// Dessine l'aperçu : l'en-tête et la navigation toujours ; la scène seulement si ce qu'elle montre a changé
+function kbvShow() {
   const md = KBV.md;
   if (!md) return;
-  const seq = ++KBV.seq;
-  kbvFree();
   const L = kbLines(md.f);
   if (S.flights.indexOf(md.f) < 0 || md.i < 0 || md.i >= L.length) { kbvClose(); return; }
-  const l = L[md.i], st = kbState(l), el = md.el, stage = el.querySelector('.kbv-stage'), prev = el.querySelector('.kbv-prev'), next = el.querySelector('.kbv-next');
+  const l = L[md.i], st = kbState(l), el = md.el, prev = el.querySelector('.kbv-prev'), next = el.querySelector('.kbv-next');
+  md.id = l.id;
   el.querySelector('.kbv-n').textContent = pad2(md.i + 1);
   el.querySelector('.kbv-t').textContent = l.title;
   el.querySelector('.kbv-s').textContent = st.text + t('kb.v.pkg');
@@ -19925,28 +19958,31 @@ async function kbvShow() {
   prev.disabled = md.i === 0; next.disabled = md.i === L.length - 1;
   el.querySelector('.kbv-pos').textContent = (md.i + 1) + ' / ' + L.length;
   el.querySelector('.ui-close').setAttribute('aria-label', t('fn.close'));
-  const msg = text => { const p = document.createElement('p'); p.className = 'kbv-msg'; p.textContent = text; stage.replaceChildren(p); };
-  const pic = url => { const im = document.createElement('img'); im.alt = l.title; im.src = url; stage.replaceChildren(im); };
-  const live = () => seq === KBV.seq && KBV.md === md;
   if (!prev.disabled || !next.disabled) { const a = document.activeElement; if (a && a.disabled) (prev.disabled ? next : prev).focus({ preventScroll: true }); }
+  const sig = kbvSig(l);
+  if (sig === md.sig) return;
+  md.sig = sig; md.need = false;
+  kbvFree();
   if (l.src === 'bg' || l.src === 'dg') {
-    if (!kbInShell()) { msg(t('kb.v.shell')); return; }
-    msg(t('kb.v.render'));
-    const r = await kbvRender(l);
-    if (!live()) return;
-    let jpeg = null, why = r.why || 'nothing';
-    if (r.png) { try { jpeg = await kbJpegOf(r.png); } catch (e) { why = 'nothing'; } }
-    if (!live()) return;
-    if (!jpeg) { msg(tf('kb.v.fail', t('kb.why.' + why))); return; }
-    md.url = URL.createObjectURL(jpeg);
-    pic(md.url);
+    if (!kbInShell()) { kbvMsg(md, t('kb.v.shell')); return; }
+    kbvMsg(md, t('kb.v.render'));
+    md.need = true;
+    kbvRun();
     return;
   }
-  if (kbMissing(l)) { msg(t(l.src === 'sent' ? 'kb.v.lost' : 'kb.v.absent')); return; }
+  if (kbMissing(l)) { kbvMsg(md, t(l.src === 'sent' ? 'kb.v.lost' : 'kb.v.absent')); return; }
   const url = KB.url.get(l.id);
-  if (url) { pic(url); return; }
-  msg(t('kb.v.render'));       // une page gardée dont l'image n'est pas encore lue (kbCheck) : on attend sa lecture
-  setTimeout(() => { if (live()) kbvShow(); }, 100);
+  if (url) { kbvPic(md, l, url); return; }
+  kbvMsg(md, t('kb.v.render'));       // une page gardée dont l'image n'est pas encore lue (kbCheck) : posé une fois ; l'image arrivée, renderKb (kbPaintSoon) redessine par kbvFollow
+}
+// La boîte a changé (lignes, langue, page reçue, image lue) : l'aperçu ouvert retrouve sa page par son id ; elle a disparu : il se ferme
+function kbvFollow() {
+  const md = KBV.md;
+  if (!md) return;
+  const L = kbLines(md.f), i = S.flights.indexOf(md.f) < 0 ? -1 : L.findIndex(l => l.id === md.id);
+  if (i < 0) { kbvClose(); return; }
+  md.i = i;
+  kbvShow();
 }
 function kbvStep(d) {
   const md = KBV.md;
@@ -19963,12 +19999,11 @@ function kbvKey(e) {
 function kbvClose() {
   const md = KBV.md;
   if (!md) return;
-  KBV.seq++;
   kbvFree();
   KBV.md = null;
   window.removeEventListener('keydown', kbvKey);
   md.el.remove();
-  const row = document.querySelector(`#blk-kb .kb-row[data-kb="${CSS.escape(md.id)}"] .kb-tx`), o = row || md.opener;       // la ligne d'où l'on est venu (la boîte a pu être redessinée)
+  const row = document.querySelector(`#blk-kb .kb-row[data-kb="${CSS.escape(md.from)}"] .kb-tx`), o = row || md.opener;       // la ligne d'où l'on est venu (la boîte a pu être redessinée)
   if (o && o.isConnected && o.focus && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* le focus est facultatif */ } }
 }
 function kbvOpen(id, opener) {
@@ -19984,7 +20019,7 @@ function kbvOpen(id, opener) {
     <div class="kbv-stage" aria-live="polite"></div>
     <div class="kbv-nav"><button type="button" class="ui-btn kbv-prev"></button><span class="kbv-pos"></span><button type="button" class="ui-btn kbv-next"></button></div></div>`;
   document.body.appendChild(el);
-  KBV.md = { el: el, f: s.f, i: i, id: id, opener: opener || document.activeElement, at: performance.now(), url: '' };
+  KBV.md = { el: el, f: s.f, i: i, id: id, from: id, opener: opener || document.activeElement, at: performance.now(), url: '', sig: '', need: false };
   el.querySelector('.ui-close').addEventListener('click', kbvClose);
   el.querySelector('.ui-backdrop').addEventListener('click', () => { if (KBV.md && performance.now() - KBV.md.at > 400) kbvClose(); });
   el.querySelector('.kbv-prev').addEventListener('click', () => kbvStep(-1));

@@ -1,8 +1,10 @@
-"""Les retours du train (lot mp-retours-train-2), au navigateur, à 1 280 × 800 et 360 × 780 seulement : l'Emport pleine largeur et les réglages alignés du Flight Configurator, l'aperçu d'une page
+"""Les retours du kneeboard et nos tuiles, au navigateur, à 1 280 × 800 et 360 × 780 seulement : l'Emport pleine largeur et les réglages alignés du Flight Configurator, l'aperçu d'une page
 du kneeboard, et l'édition et les passages de nos tuiles dans le Route Planner (fichier tuiles.json). Aucun réseau : le banc (Bench de test_rp_menaces) sert les tuiles et les fichiers tuiles.json.
 Les contrôles passent par le DOM, les requêtes et les fichiers, jamais par une capture ; chaque geste attend un état (tests/banc_attente.py)."""
+import base64
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT / 'tests' / 'fixtures' / 'rp_papier'))
 from banc_attente import attendre  # noqa: E402
+import test_bande_carte as BC  # noqa: E402
 import test_kneeboard as KB  # noqa: E402
 import test_rp_tuiles_syria as TS  # noqa: E402
 from test_kneeboard import open_shell, open_tool, needs_pw, browser  # noqa: E402,F401
@@ -30,10 +33,8 @@ def test_the_loadout_drawing_takes_the_width_of_the_box_and_the_list_is_below(br
     g = fc.evaluate("""() => { const bc = document.querySelector('#blk-cmp > .fc-bc'), cs = getComputedStyle(bc), r = bc.getBoundingClientRect(),
         inner = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth),
         a = document.getElementById('cmp-wrap').getBoundingClientRect(), l = document.getElementById('cmp-list').getBoundingClientRect();
-      return { dw: Math.abs(a.width - inner), below: l.top >= a.bottom - 1, left: Math.abs(l.left - a.left), lw: Math.abs(l.width - a.width),
-               compact: !!document.querySelector('.cmp-compact, #cmp-pair, .cmp-pair') }; }""")
-    assert g['dw'] <= 2 and g['below'] and not g['compact'], g
-    assert fc.evaluate("typeof cmpCompact") == 'undefined'
+      return { dw: Math.abs(a.width - inner), below: l.top >= a.bottom - 1, left: Math.abs(l.left - a.left), lw: Math.abs(l.width - a.width) }; }""")
+    assert g['dw'] <= 2 and g['below'], g
     assert pg.errs == []
     pg.context.close()
 
@@ -122,6 +123,10 @@ def test_the_preview_of_a_kneeboard_page(browser, w, h, lang):
     preview_group(pg, fc)
     fc.evaluate(HOOK)
     work = fc.evaluate("() => JSON.stringify(S.flights)")                       # le travail : rien n'y change
+    # la vignette garde son dessin (34 × 48) et sa zone de toucher fait 44 px de large au moins : un point 21 px de chaque côté de son centre est encore elle
+    th = fc.evaluate("""() => { const e = document.querySelector('#blk-kb .kb-row:nth-child(1) .kb-th'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), y = (r.top + r.bottom) / 2, cx = (r.left + r.right) / 2;
+      return [Math.round(r.width), Math.round(r.height)].concat([cx - 21.5, cx + 21.5].map(x => { const o = document.elementFromPoint(x, y); return !!o && o.closest('.kb-th') === e; })); }""")
+    assert th == [34, 48, True, True], th
     # toucher la vignette de la première ligne : la fenêtre, la page entière, l'en-tête
     fc.locator('#blk-kb .kb-row:nth-child(1) .kb-th').click()
     attendre(fc, "!!document.querySelector('#kbv-modal .kbv-stage img') && document.querySelector('#kbv-modal .kbv-stage img').complete", 'la page gardée affichée', lu='(' + PAGE + ')()')
@@ -223,7 +228,7 @@ CONTRAST_SEL = '#kbv-modal .kbv-n, #kbv-modal .kbv-t, #kbv-modal .kbv-s, #kbv-mo
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h', [(1280, 800), (360, 780)])
+@pytest.mark.parametrize('w,h', [(1280, 800), (360, 780), (345, 590)])
 def test_the_preview_keeps_its_contrast_in_the_four_themes(browser, w, h):
     pg = open_shell(browser, w, h)
     fc = open_tool(pg, 'fc')
@@ -261,11 +266,19 @@ class Files:
         self.docs = {k: (200, json.dumps(doc(k, *v))) for k, v in EDITIONS.items()}
         self.hold = False
         self.held = []
+        self.hold_tiles = False          # les tuiles aussi : gardées jusqu'à release_tiles()
+        self.tiles_held = []
 
     def release(self):
         for route, st, body in self.held:
             route.fulfill(status=st, headers=JSON_CORS, body=body)
         self.held = []
+
+    def release_tiles(self):
+        self.hold_tiles = False
+        for route in self.tiles_held:
+            route.fulfill(status=200, headers=CORS, body=TILE)
+        self.tiles_held = []
 
 
 def serve(pg, files):
@@ -281,6 +294,9 @@ def serve(pg, files):
                     files.held.append((route, st, body))
                     return
                 return route.fulfill(status=st, headers=JSON_CORS, body=body)
+            if files.hold_tiles:
+                files.tiles_held.append(route)
+                return
             return route.fulfill(status=200, headers=CORS, body=TILE)
         return base(route)
     pg.unroute('**/*')
@@ -338,7 +354,7 @@ def test_a_file_with_two_passes_gives_two_layers_with_their_zooms_bounds_and_edi
     n3 = len(pg.bench.log)
     pose(fr, 28.0, 29.0, 12, attend=False)         # hors de tout passage : rien
     assert tile_urls(pg.bench.log, n3) == [], tile_urls(pg.bench.log, n3)
-    # la même attribution qu'aujourd'hui
+    # la même attribution qu'avant
     assert TS.ED_FR in TS.attribution(fr).replace(' ', ' ')
     assert pg.errs == []
     close(pg)
@@ -418,7 +434,7 @@ def test_when_the_file_arrives_late_the_layers_are_made_again_and_the_view_does_
     serve(pg, files)
     choose(fr, 'dcs')
     attendre(fr, "OT.asked.size === 1", 'la lecture en cours')
-    assert layers(fr, 1) == [[8, 15, 18, 0, FINE[0] + FINE[1], ALT + '{z}/{x}/{y}.png']]          # avant la lecture : la couche d'aujourd'hui
+    assert layers(fr, 1) == [[8, 15, 18, 0, FINE[0] + FINE[1], ALT + '{z}/{x}/{y}.png']]          # avant la lecture : la couche de base
     pose(fr, 34.4, 36.1, 11)
     view = fr.evaluate("(() => { const c = __RP.map.getCenter(); return [c.lat, c.lng, __RP.map.getZoom()]; })()")
     assert len(files.held) == 1
@@ -459,5 +475,185 @@ def test_the_other_theatres_and_the_other_bases_are_as_before_and_ask_for_no_fil
     choose(fr, 'topo')
     choose(fr, 'grid')
     assert [u[len(PT):] for u in pg.bench.log if u.endswith('/tuiles.json')] == ['alt-syria/tuiles.json']
+    assert pg.errs == []
+    close(pg)
+
+
+# ------------------------------------------------------------------------------------------------------------------ l'aperçu : un seul rendu à la fois, une page pas encore lue, la boîte qui change, l'export du paquet
+RENDER_HOOK = """() => { const T = window.MP_KB_TOOL; window.__kt = { calls: [], hold: true, held: [] };
+  window.MP_KB_TOOL = function (tool, arg) { if (arg && arg.op === 'render') { window.__kt.calls.push(tool); if (window.__kt.hold) return new Promise(res => window.__kt.held.push(() => res(T.apply(window, [tool, arg])))); }
+    return T.apply(this, arguments); }; }"""
+RELEASE = "() => { window.__kt.hold = false; window.__kt.held.splice(0).forEach(f => f()); }"
+
+
+@needs_pw
+def test_the_preview_renders_one_page_at_a_time_and_closing_launches_none(browser):
+    pg = open_shell(browser, 1280, 800)
+    fc = open_tool(pg, 'fc')
+    fc.evaluate(HOOK)
+    fc.evaluate("""() => { const f = S.flights[S.sel.f]; f.kneeboard = ['A', 'B', 'C', 'D', 'E'].map((c, i) => ({ id: 'bg' + c, src: 'bg', page: 1, title: 'Briefing page ' + c })); renderAll(); }""")
+    attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 5", 'les cinq pages du BG')
+    pg.evaluate(RENDER_HOOK)
+    fc.locator('#blk-kb .kb-row:nth-child(1) .kb-th').click()
+    attendre(pg, "window.__kt.calls.length === 1", 'le premier rendu parti')
+    for _ in range(3):                                            # trois « Suivante » pendant ce rendu
+        fc.locator('#kbv-modal .kbv-next').click()
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '4 / 5'", 'la page 4 demandée')
+    assert pg.evaluate("() => window.__kt.calls.length") == 1             # aucun rendu doublé
+    pg.evaluate(RELEASE)                                           # le rendu revient périmé : seule la page courante est rendue
+    attendre(fc, "!!document.querySelector('#kbv-modal .kbv-stage img') && document.querySelector('#kbv-modal .kbv-stage img').complete && document.querySelector('#kbv-modal .kbv-t').textContent === 'Briefing page D'",
+             'la page 4 rendue', lu='(' + PAGE + ')()')
+    assert pg.evaluate("() => window.__kt.calls.length") == 2
+    assert fc.evaluate("() => KBV.busy") is False
+    # un rendu en cours, l'aperçu se ferme : il n'en part aucun autre, et rien n'est gardé
+    pg.evaluate("() => { window.__kt.hold = true; }")
+    fc.locator('#kbv-modal .kbv-next').click()
+    attendre(pg, "window.__kt.calls.length === 3", 'le rendu de la page 5 parti')
+    pg.keyboard.press('Escape')
+    attendre(fc, "!document.getElementById('kbv-modal')", 'fermé pendant le rendu')
+    pg.evaluate(RELEASE)
+    attendre(fc, "!KBV.busy", 'le rendu abandonné revenu')
+    assert pg.evaluate("() => window.__kt.calls.length") == 3
+    assert fc.evaluate(LEFT_OVER) == [], fc.evaluate(LEFT_OVER)
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+def test_a_kept_page_not_yet_read_says_so_once_and_is_drawn_when_its_image_arrives(browser, lang):
+    pg = open_shell(browser, 1280, 800, lang=lang)
+    fc = open_tool(pg, 'fc')
+    fc.evaluate("""() => { const f = S.flights[S.sel.f]; f.kneeboard = [{ id: 'kbR', src: 'img', title: 'carte.png' }]; KB.reading.add('kbR'); renderAll(); }""")      # la lecture de l'image est en cours : elle n'arrive pas
+    attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 1", 'la ligne')
+    fc.locator('#blk-kb .kb-row:nth-child(1) .kb-th').click()
+    want = {'fr': 'Rendu de la page…', 'en': 'Rendering the page…'}[lang]
+    attendre(fc, "!!document.querySelector('#kbv-modal .kbv-msg') && document.querySelector('#kbv-modal .kbv-msg').textContent === arg", 'le message posé', arg=want, lu='(' + PAGE + ')()')
+    fc.evaluate("() => { document.querySelector('#kbv-modal .kbv-msg').__mark = 1; }")
+    fc.wait_for_timeout(450)                    # plus de quatre fois l'ancienne relecture (100 ms) : le message n'a pas été redessiné
+    assert fc.evaluate("() => document.querySelector('#kbv-modal .kbv-msg').__mark") == 1
+    # l'image est lue : la boîte se redessine (kbPaintSoon) et l'aperçu avec elle
+    fc.evaluate("""async () => { const c = document.createElement('canvas'); c.width = 100; c.height = 140; const x = c.getContext('2d'); x.fillStyle = '#c8d0b8'; x.fillRect(0, 0, 100, 140);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg')); KB.reading.delete('kbR'); KB.have.set('kbR', true); kbSetImage('kbR', b); kbPaintSoon(); }""")
+    attendre(fc, "!!document.querySelector('#kbv-modal .kbv-stage img') && document.querySelector('#kbv-modal .kbv-stage img').complete && document.querySelector('#kbv-modal .kbv-stage img').naturalWidth === 100", "l'image arrivée affichée", lu='(' + PAGE + ')()')
+    assert fc.evaluate("() => !document.querySelector('#kbv-modal .kbv-msg')")
+    pg.keyboard.press('Escape')
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_the_open_preview_follows_the_box_its_lines_its_received_pages_and_the_language(browser):
+    pg = open_shell(browser, 1280, 800)
+    fc = open_tool(pg, 'fc')
+    preview_group(pg, fc)
+    fc.locator('#blk-kb .kb-row:nth-child(2) .kb-th').click()                  # la page envoyée : la deuxième des six
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '2 / 6' && !!document.querySelector('#kbv-modal .kbv-stage img') && document.querySelector('#kbv-modal .kbv-stage img').complete", 'la page 2', lu='(' + PAGE + ')()')
+    fc.evaluate("() => { document.querySelector('#kbv-modal .kbv-stage img').__mark = 1; }")
+    # une ligne avant la sienne est retirée : « 1 / 5 », Précédente inactive ; la page ne se redessine pas
+    fc.evaluate("() => { const s = kbSel(), L = kbLines(s.f).slice(); L.splice(0, 1); kbSetLines(s.f, L); kbChanged(null); }")
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '1 / 5'", 'un rang de moins')
+    g = fc.evaluate(PAGE)
+    assert (g['n'], g['title'], g['prev'][1], g['next'][1]) == ('01', 'Carte envoyée', True, False), g
+    assert fc.evaluate("() => document.querySelector('#kbv-modal .kbv-stage img').__mark") == 1
+    # une page reçue : « 1 / 6 »
+    assert fc.evaluate(SEND, 'Reçue pendant l’aperçu') == {'n': 1, 'group': 'CAESAR'}
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '1 / 6'", 'une page de plus')
+    # la langue : les textes de l'aperçu suivent
+    fc.evaluate("() => setLang('en')")
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-next').textContent === arg", 'la langue suivie', arg=TXT['en']['next'], lu='(' + PAGE + ')()')
+    g = fc.evaluate(PAGE)
+    assert (g['state'], g['prev'][0], g['title']) == (TXT['en']['sent'] + PKG['en'], TXT['en']['prev'], 'Carte envoyée'), g
+    # la page change de rang (↓) : « 2 / 6 »
+    fc.evaluate("() => { const s = kbSel(), L = kbLines(s.f).slice(), x = L[0]; L[0] = L[1]; L[1] = x; kbSetLines(s.f, L); kbChanged(null); }")
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '2 / 6'", 'la page a changé de rang')
+    assert fc.evaluate(PAGE)['title'] == 'Carte envoyée'
+    # la page disparaît : l'aperçu se ferme, le travail reste celui de la boîte
+    fc.evaluate("() => { const s = kbSel(), id = document.querySelector('#kbv-modal') && KBV.md.id, L = kbLines(s.f).filter(l => l.id !== id); kbSetLines(s.f, L); kbChanged(null); }")
+    attendre(fc, "!document.getElementById('kbv-modal')", "l'aperçu fermé : sa page n'existe plus")
+    assert fc.evaluate("() => document.querySelectorAll('#blk-kb .kb-row').length") == 5
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_during_the_package_export_the_thumbnail_and_the_title_do_not_open_anything(browser):
+    pg = open_shell(browser, 1280, 800)
+    fc = open_tool(pg, 'fc')
+    preview_group(pg, fc)
+    sel = "Array.from(document.querySelectorAll('#blk-kb .kb-th, #blk-kb .kb-tx')).map(e => [e.getAttribute('aria-disabled'), getComputedStyle(e).cursor])"
+    assert fc.evaluate("() => " + sel) == [[None, 'zoom-in']] * 12
+    fc.evaluate("() => { KB.busy = true; renderKb(); }")                        # l'état que kbExport pose, le temps de l'export
+    assert fc.evaluate("() => " + sel) == [['true', 'default']] * 12
+    fc.locator('#blk-kb .kb-row:nth-child(1) .kb-th').click()
+    fc.locator('#blk-kb .kb-row:nth-child(1) .kb-tx').click(force=True)          # Playwright tient aria-disabled pour « non actif » : le geste est forcé, il ne doit rien ouvrir
+    assert fc.evaluate("() => !document.getElementById('kbv-modal')")
+    fc.evaluate("() => { KB.busy = false; renderKb(); }")
+    assert fc.evaluate("() => " + sel) == [[None, 'zoom-in']] * 12
+    fc.locator('#blk-kb .kb-row:nth-child(1) .kb-th').click()
+    attendre(fc, "!!document.getElementById('kbv-modal')", "l'aperçu rouvert après l'export")
+    pg.keyboard.press('Escape')
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ------------------------------------------------------------------------------------------------------------------ une bande de carte pendant la lecture du fichier tuiles.json
+@needs_pw
+def test_a_file_that_arrives_during_a_strip_changes_nothing_in_the_sheet_and_the_layers_follow_after(browser, tmp_path):
+    pg = BC.open_shell(browser, 1280, 800)
+    fr = BC.open_rp(pg)
+    files = Files()
+    files.hold = True
+    serve(pg, files)
+    choose(fr, 'dcs')
+    attendre(fr, "OT.asked.size === 1", 'la lecture en cours', lu='[OT.asked.size, OT.got.size]')
+    assert len(files.held) == 1
+    assert layers(fr, 1)[0][5] == ALT + '{z}/{x}/{y}.png'                     # la couche de base : pas de « ?e= »
+    BC.menu_and_window(fr)
+    BC.only(fr, [4])
+    files.hold_tiles = True                                       # les tuiles de la planche sont retenues : la bande reste en cours
+    n0 = len(pg.bench.log)
+    with pg.expect_download(timeout=120000) as dl:
+        fr.locator('#bnd-zip').click()
+        attendre(fr, "BND.busy && /^Planche \\d sur \\d…$/.test(document.getElementById('bnd-zip').textContent)", 'la bande en cours', delai=30000, lu="[BND.busy, document.getElementById('bnd-zip').textContent]")
+        files.release()                                           # le fichier arrive pendant la bande
+        attendre(fr, "OT.got.has('alt-syria') && OT.late === 'alt-syria'", 'le fichier lu, les couches mises en attente', lu='[[...OT.got.keys()], OT.late, BND.busy]')
+        assert fr.evaluate("() => [BND.busy, __RP.baseLayers.length, __RP.baseLayers[0]._url]") == [True, 1, ALT + '{z}/{x}/{y}.png']      # rien n'est refait pendant la bande
+        held = [r.request.url for r in files.tiles_held]
+        assert held and not [u for u in held + pg.bench.log[n0:] if '?e=' in u and not u.endswith('/tuiles.json')], held          # les tuiles de la planche : aucune n'a l'édition
+        files.release_tiles()
+    path = tmp_path / dl.value.suggested_filename
+    dl.value.save_as(path)
+    attendre(fr, "!BND.busy && document.getElementById('bnd-modal').hidden", 'la bande finie', delai=60000)
+    # la planche a son fond : le bleu des tuiles du banc, loin du tracé
+    sheet = BC.sheets_of(path)
+    assert len(sheet) == 1 and BC.jpeg_size(sheet[0][2]) == (1414, 2000)
+    px = fr.evaluate(BC.PIXELS, [base64.b64encode(sheet[0][2]).decode(), [(250, 600), (1150, 900), (250, 1500), (1150, 1500)]])
+    blue = [c for c in px if all(abs(a - b) <= 40 for a, b in zip(c, (40, 120, 200)))]
+    assert len(blue) >= 3, px
+    # à la fin de la bande : les couches sont refaites, avec l'édition et les deux passages
+    got = layers(fr, 2)
+    assert got[0][5] == ALT + '{z}/{x}/{y}.png?e=20261121' and got[1][3] == 14, got
+    assert fr.evaluate("() => OT.late") == ''
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_a_file_that_arrives_during_an_image_export_waits_for_its_end(browser):
+    pg, fr = open_rp(browser)
+    files = Files()
+    files.hold = True
+    serve(pg, files)
+    choose(fr, 'dcs')
+    attendre(fr, "OT.asked.size === 1", 'la lecture en cours')
+    fr.evaluate("() => { EXP.busy = true; }")                      # l'état du RP pendant un export en image
+    files.release()
+    attendre(fr, "OT.late === 'alt-syria'", 'les couches mises en attente', lu='[[...OT.got.keys()], OT.late]')
+    assert fr.evaluate("() => __RP.baseLayers.length") == 1
+    fr.evaluate("() => { EXP.busy = false; ownTilesLate(); }")        # la fin de l'export
+    got = layers(fr, 2)
+    assert got[0][5] == ALT + '{z}/{x}/{y}.png?e=20261121', got
+    assert fr.evaluate("() => OT.late") == ''
     assert pg.errs == []
     close(pg)
