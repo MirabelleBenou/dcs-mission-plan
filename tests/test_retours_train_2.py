@@ -69,3 +69,395 @@ def test_the_settings_of_a_row_line_up_for_both_aircraft(browser, w, h, lang):
             assert all(c['bar'] is None or c['bar'] >= c['bottom'] for c in r)         # la barre suit son champ
     assert pg.errs == []
     pg.context.close()
+
+
+# ------------------------------------------------------------------------------------------------------------------ l'aperçu d'une page du kneeboard
+PKG = {'fr': ' · telle qu’elle partira dans le paquet (JPEG 1 414 × 2 000)', 'en': ' · as it will go in the package (JPEG 1,414 × 2,000)'}
+TXT = {'fr': {'img': 'Image · gardée dans ce navigateur', 'sent': 'Envoyée du Datacard Generator · perdue au rechargement', 'dg': 'Datacard Generator · fait à l’export',
+              'bg': 'Briefing Generator · fait à l’export', 'absent': 'Image · absente de ce navigateur', 'lost': 'Envoyée du Briefing Generator · perdue : à renvoyer',
+              'absentmsg': 'Cette page n’est pas dans ce navigateur.', 'lostmsg': 'Page perdue au rechargement : à renvoyer.', 'shell': 'Cette page se fait à l’export, dans la suite.',
+              'card': 'Cette page ne se rend plus (la carte n’existe plus).', 'prev': '← Précédente', 'next': 'Suivante →'},
+       'en': {'img': 'Image · kept in this browser', 'sent': 'Sent from the Datacard Generator · lost on reload', 'dg': 'Datacard Generator · made at export',
+              'bg': 'Briefing Generator · made at export', 'absent': 'Image · not in this browser', 'lost': 'Sent from the Briefing Generator · lost: send it again',
+              'absentmsg': 'This page is not in this browser.', 'lostmsg': 'Page lost on reload: send it again.', 'shell': 'This page is made at export, in the suite.',
+              'card': 'This page can no longer be rendered (the card no longer exists).', 'prev': '← Previous', 'next': 'Next →'}}
+# les URL d'objet créées et révoquées par le cadre du Flight Configurator, à partir de là
+HOOK = """() => { window.__ou = { made: [], revoked: [] }; const C = URL.createObjectURL, R = URL.revokeObjectURL;
+  URL.createObjectURL = function (b) { const u = C.apply(this, arguments); window.__ou.made.push(u); return u; };
+  URL.revokeObjectURL = function (u) { window.__ou.revoked.push(u); return R.apply(this, arguments); }; }"""
+LEFT_OVER = "() => window.__ou.made.filter(u => window.__ou.revoked.indexOf(u) < 0).sort()"
+PAGE = """() => { const m = document.getElementById('kbv-modal'); if (!m) return null; const im = m.querySelector('.kbv-stage img'), msg = m.querySelector('.kbv-msg'), p = m.querySelector('.ui-panel').getBoundingClientRect(),
+  r = im ? im.getBoundingClientRect() : null;
+  return { n: m.querySelector('.kbv-n').textContent, title: m.querySelector('.kbv-t').textContent, state: m.querySelector('.kbv-s').textContent, pos: m.querySelector('.kbv-pos').textContent,
+    prev: [m.querySelector('.kbv-prev').textContent, m.querySelector('.kbv-prev').disabled], next: [m.querySelector('.kbv-next').textContent, m.querySelector('.kbv-next').disabled],
+    msg: msg ? msg.textContent : null, img: im ? [im.naturalWidth, im.naturalHeight, im.complete, im.currentSrc.slice(0, 5)] : null,
+    rect: r ? [r.left, r.top, r.right, r.bottom] : null, panel: [p.left, p.top, p.right, p.bottom], win: [innerWidth, innerHeight],
+    fits: !r || (r.left >= p.left - 1 && r.right <= p.right + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth),
+    ratio: r ? r.width / r.height : null, sw: document.documentElement.scrollWidth <= innerWidth }; }"""
+SEND = """async (title) => { const c = document.createElement('canvas'); c.width = 1414; c.height = 2000; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1414, 2000);
+  x.fillStyle = '#a9c2a0'; x.fillRect(60, 60, 1294, 110); const b = await new Promise(r => c.toBlob(r, 'image/png')); return await window.MP_KB_RECEIVE('dg', [{ title: title, png: b }]); }"""
+
+
+def preview_group(pg, fc):
+    """Six pages : un fichier gardé (img), une page envoyée, une page du DG et une du BG (rendues par le shell), un fichier absent, une page envoyée perdue."""
+    add_files = KB.add_files
+    add_files(fc, [{'name': 'paysage.png', 'mimeType': 'image/png', 'buffer': KB.LAND}], 1)
+    assert fc.evaluate(SEND, 'Carte envoyée') == {'n': 1, 'group': 'CAESAR'}
+    attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 2", 'deux lignes')
+    ref = pg.evaluate("async () => (await MP_KB_TOOL('dg', { op: 'list' })).cards.filter(c => c.cs === 'CAESAR')[0].ref")
+    fc.evaluate("""(ref) => { const f = S.flights[S.sel.f];
+      f.kneeboard = f.kneeboard.concat([{ id: 'kbD', src: 'dg', card: ref, cs: 'CAESAR', page: 1, title: 'Datacard CAESAR — page 1 sur 2' }, { id: 'kbB', src: 'bg', page: 1, title: 'Briefing STEPPE WIND — page 1' },
+        { id: 'kbI', src: 'img', title: 'photo.png' }, { id: 'kbL', src: 'sent', tool: 'bg', title: 'Carte perdue' }]);
+      KB.have.set('kbI', false); renderAll(); }""", ref)
+    attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 6", 'les six lignes')
+
+
+@needs_pw
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+@pytest.mark.parametrize('w,h', SIZES)
+def test_the_preview_of_a_kneeboard_page(browser, w, h, lang):
+    X = TXT[lang]
+    pg = open_shell(browser, w, h, lang=lang)
+    fc = open_tool(pg, 'fc')
+    preview_group(pg, fc)
+    fc.evaluate(HOOK)
+    work = fc.evaluate("() => JSON.stringify(S.flights)")                       # le travail : rien n'y change
+    # toucher la vignette de la première ligne : la fenêtre, la page entière, l'en-tête
+    fc.locator('#blk-kb .kb-row:nth-child(1) .kb-th').click()
+    attendre(fc, "!!document.querySelector('#kbv-modal .kbv-stage img') && document.querySelector('#kbv-modal .kbv-stage img').complete", 'la page gardée affichée', lu='(' + PAGE + ')()')
+    g = fc.evaluate(PAGE)
+    assert fc.evaluate("() => document.getElementById('kbv-modal').classList.contains('ui-modal') && document.querySelectorAll('.ui-modal:not([hidden])').length") == 1
+    assert (g['n'], g['title'], g['state'], g['pos']) == ('01', 'paysage.png', X['img'] + PKG[lang], '1 / 6'), g
+    assert g['prev'] == [X['prev'], True] and g['next'] == [X['next'], False], g
+    assert g['img'][:3] == [1414, 2000, True] and g['fits'] and abs(g['ratio'] - 1414 / 2000) < 0.01 and g['sw'], g           # la page entière, dans la fenêtre
+    # les cibles : 44 px
+    t44 = fc.evaluate("() => ['#kbv-modal .ui-close', '#kbv-modal .kbv-prev', '#kbv-modal .kbv-next'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })")
+    assert all(a >= 44 and b >= 44 for a, b in t44), t44
+    # → la page envoyée (en mémoire)
+    fc.locator('#kbv-modal .kbv-next').click()
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '2 / 6' && !!document.querySelector('#kbv-modal .kbv-stage img') && document.querySelector('#kbv-modal .kbv-stage img').complete", 'la page envoyée', lu='(' + PAGE + ')()')
+    g = fc.evaluate(PAGE)
+    assert (g['n'], g['title'], g['state']) == ('02', 'Carte envoyée', X['sent'] + PKG[lang]) and g['img'][:3] == [1414, 2000, True] and g['fits'], g
+    # → la page du DG, rendue par le shell, puis mise en JPEG 1 414 × 2 000 ; son URL d'objet est à elle
+    pg.keyboard.press('ArrowRight')
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '3 / 6' && !!document.querySelector('#kbv-modal .kbv-stage img') && document.querySelector('#kbv-modal .kbv-stage img').complete", 'la page du DG rendue', lu='(' + PAGE + ')()')
+    g = fc.evaluate(PAGE)
+    assert (g['n'], g['title'], g['state']) == ('03', 'Datacard CAESAR — page 1 sur 2', X['dg'] + PKG[lang]), g
+    assert g['img'] == [1414, 2000, True, 'blob:'] and g['fits'] and g['prev'][1] is False, g
+    dg_url = fc.evaluate("() => document.querySelector('#kbv-modal .kbv-stage img').src")
+    assert dg_url in fc.evaluate(LEFT_OVER)
+    # → la page du BG : l'URL de la page du DG est révoquée au changement de page
+    pg.keyboard.press('ArrowRight')
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '4 / 6' && !!document.querySelector('#kbv-modal .kbv-stage img') && document.querySelector('#kbv-modal .kbv-stage img').complete && document.querySelector('#kbv-modal .kbv-stage img').currentSrc.slice(0, 5) === 'blob:'",
+             'la page du BG rendue', lu='(' + PAGE + ')()')
+    g = fc.evaluate(PAGE)
+    assert (g['n'], g['state']) == ('04', X['bg'] + PKG[lang]) and g['img'][:3] == [1414, 2000, True], g
+    assert dg_url not in fc.evaluate(LEFT_OVER) and dg_url in fc.evaluate("() => window.__ou.revoked")
+    # → le fichier absent, puis la page envoyée perdue : le texte à la place de l'image
+    fc.locator('#kbv-modal .kbv-next').click()
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '5 / 6' && !!document.querySelector('#kbv-modal .kbv-msg')", 'le fichier absent', lu='(' + PAGE + ')()')
+    g = fc.evaluate(PAGE)
+    assert (g['n'], g['state'], g['msg'], g['img']) == ('05', X['absent'] + PKG[lang], X['absentmsg'], None), g
+    pg.keyboard.press('ArrowRight')
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '6 / 6' && !!document.querySelector('#kbv-modal .kbv-msg')", 'la page perdue', lu='(' + PAGE + ')()')
+    g = fc.evaluate(PAGE)
+    assert (g['n'], g['state'], g['msg']) == ('06', X['lost'] + PKG[lang], X['lostmsg']), g
+    # au bout, Suivante est inactive et → ne fait rien
+    assert g['next'][1] is True and g['prev'][1] is False
+    pg.keyboard.press('ArrowRight')
+    assert fc.evaluate(PAGE)['pos'] == '6 / 6'
+    pg.keyboard.press('ArrowLeft')
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '5 / 6'", 'la page précédente')
+    # Échap ferme : la fenêtre part, le travail ne change pas, aucune URL d'objet créée depuis l'ouverture ne reste (celles des vignettes, plus anciennes, ne sont pas touchées)
+    pg.keyboard.press('Escape')
+    attendre(fc, "!document.getElementById('kbv-modal')", 'la fenêtre fermée')
+    assert fc.evaluate("() => JSON.stringify(S.flights)") == work
+    assert fc.evaluate(LEFT_OVER) == [], fc.evaluate(LEFT_OVER)
+    assert fc.evaluate("() => document.activeElement.closest('.kb-row') && document.activeElement.closest('.kb-row').getAttribute('data-kb')") == fc.evaluate("() => kbLines(S.flights[S.sel.f])[0].id")       # le focus revient à la ligne d'où l'on est venu
+    # le titre d'une ligne ouvre aussi ; la croix ferme ; le fond ferme ; le retour du téléphone ferme
+    fc.locator('#blk-kb .kb-row:nth-child(3) .kb-tx').click()
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos') && document.querySelector('#kbv-modal .kbv-pos').textContent === '3 / 6'", 'la page 3 ouverte par son titre')
+    fc.locator('#kbv-modal .ui-close').click()
+    attendre(fc, "!document.getElementById('kbv-modal')", 'fermée par la croix')
+    fc.locator('#blk-kb .kb-row:nth-child(1) .kb-tx').click()
+    attendre(fc, "!!document.getElementById('kbv-modal')", 'rouverte')
+    fc.wait_for_timeout(450)                    # le fond ne ferme qu'après le geste qui a ouvert (400 ms)
+    fc.evaluate("() => document.querySelector('#kbv-modal .ui-backdrop').click()")
+    attendre(fc, "!document.getElementById('kbv-modal')", 'fermée par le fond')
+    fc.locator('#blk-kb .kb-row:nth-child(1) .kb-tx').click()
+    attendre(fc, "!!document.getElementById('kbv-modal')", 'rouverte pour le retour')
+    attendre(pg, "history.state && history.state.mp === 2", "le niveau « fenêtre » posé par le shell", lu='history.state')
+    pg.evaluate('() => history.back()')
+    attendre(fc, "!document.getElementById('kbv-modal')", 'fermée par le retour du téléphone', delai=20000)
+    assert fc.evaluate(LEFT_OVER) == []
+    assert fc.evaluate("() => JSON.stringify(S.flights)") == work
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+def test_the_preview_outside_the_shell_and_with_a_page_that_no_longer_renders(browser, lang):
+    X = TXT[lang]
+    pg = open_shell(browser, 1280, 800, lang=lang)
+    fc = open_tool(pg, 'fc')
+    preview_group(pg, fc)
+    # la carte de la datacard n'existe plus : la raison de l'export (kb.why.card)
+    fc.evaluate("() => { const l = kbLines(S.flights[S.sel.f]).find(x => x.id === 'kbD'); l.card = 'nope'; l.cs = 'AUTRE'; }")
+    fc.locator('#blk-kb .kb-row:nth-child(3) .kb-th').click()
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-msg').textContent === arg", 'la page qui ne se rend plus', arg=X['card'], lu='(' + PAGE + ')()')
+    assert fc.evaluate(PAGE)['img'] is None
+    pg.keyboard.press('Escape')
+    attendre(fc, "!document.getElementById('kbv-modal')", 'fermée')
+    # hors du shell : les pages du BG et du DG se font à l'export
+    fc.evaluate("() => { window.kbInShell = () => false; }")
+    fc.locator('#blk-kb .kb-row:nth-child(4) .kb-th').click()
+    attendre(fc, "!!document.querySelector('#kbv-modal .kbv-msg') && document.querySelector('#kbv-modal .kbv-msg').textContent === arg", 'hors du shell', arg=X['shell'], lu='(' + PAGE + ')()')
+    pg.keyboard.press('ArrowLeft')
+    attendre(fc, "document.querySelector('#kbv-modal .kbv-pos').textContent === '3 / 6' && document.querySelector('#kbv-modal .kbv-msg').textContent === arg", 'le DG aussi', arg=X['shell'])
+    assert pg.errs == []
+    pg.context.close()
+
+
+CONTRAST_SEL = '#kbv-modal .kbv-n, #kbv-modal .kbv-t, #kbv-modal .kbv-s, #kbv-modal .kbv-msg, #kbv-modal .kbv-pos, #kbv-modal .kbv-nav .ui-btn:not(:disabled), #kbv-modal .ui-close'
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(1280, 800), (360, 780)])
+def test_the_preview_keeps_its_contrast_in_the_four_themes(browser, w, h):
+    pg = open_shell(browser, w, h)
+    fc = open_tool(pg, 'fc')
+    fc.evaluate(KB.SEED_LINES)
+    attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 6", 'les six lignes')
+    fc.locator('#blk-kb .kb-row:nth-child(6) .kb-th').click()          # le fichier absent : le texte à la place de l'image
+    attendre(fc, "!!document.querySelector('#kbv-modal .kbv-msg')", 'le texte du fichier absent')
+    for th in ('cw-nato', 'cw-soviet', 'modern-nato', 'modern-east'):
+        fc.evaluate('(t) => document.body.setAttribute("data-theme", t)', th)
+        cs = fc.evaluate(KB.CONTRAST, CONTRAST_SEL)
+        assert len(cs) >= 6 and min(cs) >= 4.5, (th, cs)
+    pg.keyboard.press('Escape')
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ------------------------------------------------------------------------------------------------------------------ nos tuiles : l'édition et les passages
+def doc(layer, ed, ext, passages=None, **over):
+    d = {'format': 'dcs-tiles-layer-v1', 'couche': layer.split('-')[0], 'theatre': 'syria', 'edition': ed, 'ext': ext, 'zones': [], 'nom': 'inconnu',
+         'passages': passages if passages is not None else [
+             {'nom': 'large', 'minNativeZoom': 8, 'maxNativeZoom': 13, 'bounds': [[30.2, 27.7], [39.3, 44.1]]},
+             {'nom': 'fin', 'minNativeZoom': 14, 'maxNativeZoom': 15, 'bounds': [[31.0, 32.1], [38.25, 41.15]]}]}
+    d.update(over)
+    return d
+
+
+EDITIONS = {'alt-syria': ('20261121', 'png'), 'sat-syria': ('20261128', 'webp')}
+WIDE = [[30.2, 27.7], [39.3, 44.1]]
+FINE = [[31.0, 32.1], [38.25, 41.15]]
+
+
+class Files:
+    """Les fichiers tuiles.json du banc : dossier de la couche → (statut, corps) ; held : les réponses gardées jusqu'à release()."""
+    def __init__(self):
+        self.docs = {k: (200, json.dumps(doc(k, *v))) for k, v in EDITIONS.items()}
+        self.hold = False
+        self.held = []
+
+    def release(self):
+        for route, st, body in self.held:
+            route.fulfill(status=st, headers=JSON_CORS, body=body)
+        self.held = []
+
+
+def serve(pg, files):
+    base = pg.bench.handler
+
+    def h(route):
+        url = route.request.url
+        if url.startswith(PT + 'alt-syria/') or url.startswith(PT + 'sat-syria/'):
+            pg.bench.log.append(url)
+            if url.endswith('/tuiles.json'):
+                st, body = files.docs.get(url[len(PT):].split('/')[0], (404, ''))
+                if files.hold:
+                    files.held.append((route, st, body))
+                    return
+                return route.fulfill(status=st, headers=JSON_CORS, body=body)
+            return route.fulfill(status=200, headers=CORS, body=TILE)
+        return base(route)
+    pg.unroute('**/*')
+    pg.route('**/*', h)
+
+
+LAYERS = "__RP.baseLayers.map(l => [l.options.minNativeZoom, l.options.maxNativeZoom, l.options.maxZoom, l.options.minZoom, l.options.bounds[0].concat(l.options.bounds[1]), l._url])"
+
+
+def layers(fr, n):
+    attendre(fr, "__RP.baseLayers.length === arg", '%d couches posées' % n, arg=n, lu="__RP.baseLayers.map(l => l._url)", delai=20000)
+    return fr.evaluate(LAYERS)
+
+
+def asked(pg, name):
+    return [u for u in pg.bench.log if u == PT + name + '/tuiles.json']
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', SIZES)
+def test_a_file_with_two_passes_gives_two_layers_with_their_zooms_bounds_and_edition_and_is_read_once(browser, w, h):
+    pg, fr = open_rp(browser, w, h, touch=w < 700)
+    files = Files()
+    serve(pg, files)
+    assert fr.evaluate("S.theatre") == 'Syria'
+    # Carte DCS : une couche par passage, dans l'ordre du fichier ; le second prend son minNativeZoom pour minZoom
+    choose(fr, 'dcs')
+    got = layers(fr, 2)
+    assert got == [[8, 13, 18, 0, WIDE[0] + WIDE[1], ALT + '{z}/{x}/{y}.png?e=20261121'], [14, 15, 18, 14, FINE[0] + FINE[1], ALT + '{z}/{x}/{y}.png?e=20261121']], got
+    # Satellite : son édition, son extension
+    choose(fr, 'sat')
+    got = layers(fr, 2)
+    assert [g[5] for g in got] == [SAT + '{z}/{x}/{y}.webp?e=20261128'] * 2 and [g[:4] for g in got] == [[8, 13, 18, 0], [14, 15, 18, 14]], got
+    # deux changements de fond de plus : toujours une seule requête du fichier par couche
+    choose(fr, 'dcs')
+    layers(fr, 2)
+    choose(fr, 'sat')
+    layers(fr, 2)
+    assert len(asked(pg, 'alt-syria')) == 1 and len(asked(pg, 'sat-syria')) == 1, [u for u in pg.bench.log if u.endswith('tuiles.json')]
+    # les tuiles : celles du passage large (z8-z13) partout où il est servi, celles du fin (z14-z15) dans son emprise seule, toutes avec ?e=
+    choose(fr, 'dcs')
+    layers(fr, 2)
+    n0 = len(pg.bench.log)
+    pose(fr, 33.5, 36.3, 12)
+    z12 = tile_urls(pg.bench.log, n0)
+    assert z12 and all('/12/' in u and u.endswith('.png?e=20261121') for u in z12), z12[:3]
+    n1 = len(pg.bench.log)
+    pose(fr, 36.2, 37.2, 15)                       # dans l'emprise du passage fin : z13 (large, agrandi) et z15 (fin)
+    zs = {int(u[len(ALT):].split('/')[0]) for u in tile_urls(pg.bench.log, n1)}
+    assert zs == {13, 15} and all(u.endswith('.png?e=20261121') for u in tile_urls(pg.bench.log, n1))
+    n2 = len(pg.bench.log)
+    pose(fr, 30.6, 29.0, 15)                       # dans le large, hors du fin (au sud de 31,00 N) : pas de z15
+    zs = {int(u[len(ALT):].split('/')[0]) for u in tile_urls(pg.bench.log, n2)}
+    assert zs == {13}, zs
+    n3 = len(pg.bench.log)
+    pose(fr, 28.0, 29.0, 12, attend=False)         # hors de tout passage : rien
+    assert tile_urls(pg.bench.log, n3) == [], tile_urls(pg.bench.log, n3)
+    # la même attribution qu'aujourd'hui
+    assert TS.ED_FR in TS.attribution(fr).replace(' ', ' ')
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+def test_without_a_file_or_with_a_file_that_is_not_valid_it_is_todays_layer_without_an_edition(browser):
+    pg, fr = open_rp(browser)
+    files = Files()
+    files.docs['alt-syria'] = (404, '')                              # pas de fichier
+    files.docs['sat-syria'] = (200, json.dumps(doc('sat-syria', '20261128', 'webp', format='autre')))      # un fichier qui n'est pas le contrat
+    serve(pg, files)
+    today = lambda d, e: [[8, 15, 18, 0, FINE[0] + FINE[1], d + '{z}/{x}/{y}.' + e]]
+    choose(fr, 'dcs')
+    attendre(fr, "OT.asked.size === 0 && __RP.baseLayers.length === 1", 'la lecture finie')
+    assert layers(fr, 1) == today(ALT, 'png')
+    choose(fr, 'sat')
+    attendre(fr, "OT.asked.size === 0 && __RP.baseLayers.length === 1", 'la lecture finie')
+    assert layers(fr, 1) == today(SAT, 'webp')
+    n0 = len(pg.bench.log)
+    pose(fr, 33.5, 36.3, 12)
+    assert tile_urls(pg.bench.log, n0) and not [u for u in tile_urls(pg.bench.log, n0) if '?e=' in u]
+    # un échec ne se garde pas : le fond choisi de nouveau relit le fichier, et le trouve quand il est là
+    files.docs['alt-syria'] = (200, json.dumps(doc('alt-syria', '20261122', 'png')))
+    choose(fr, 'dcs')
+    got = layers(fr, 2)
+    assert got[0][5] == ALT + '{z}/{x}/{y}.png?e=20261122', got
+    assert len(asked(pg, 'alt-syria')) == 2 and len(asked(pg, 'sat-syria')) == 1
+    assert fr.evaluate("S.ui.layer") == 'dcs' and pg.errs == []
+    close(pg)
+
+
+BAD = [
+    ('format inconnu', lambda d: d.update(format='dcs-tiles-layer-v2')),
+    ('pas de format', lambda d: d.pop('format')),
+    ('édition mal écrite', lambda d: d.update(edition='2026-11-21')),
+    ('édition d\'un seul chiffre de trop', lambda d: d.update(edition='202611211')),
+    ('suffixe en majuscule', lambda d: d.update(edition='20261121-B')),
+    ('extension d\'une autre couche', lambda d: d.update(ext='webp')),
+    ('aucun passage', lambda d: d.update(passages=[])),
+    ('passages n\'est pas un tableau', lambda d: d.update(passages={'a': 1})),
+    ('minNativeZoom au-dessus de maxNativeZoom', lambda d: d['passages'][0].update(minNativeZoom=14, maxNativeZoom=13)),
+    ('zoom hors de 0 à 22', lambda d: d['passages'][1].update(maxNativeZoom=23)),
+    ('zoom décimal', lambda d: d['passages'][0].update(maxNativeZoom=13.5)),
+    ('niveaux natifs qui se chevauchent', lambda d: d['passages'][1].update(minNativeZoom=13)),
+    ('du plus fin au plus large', lambda d: d['passages'].reverse()),
+    ('emprise renversée', lambda d: d['passages'][0].update(bounds=[[39.3, 27.7], [30.2, 44.1]])),
+    ('emprise hors du globe', lambda d: d['passages'][0].update(bounds=[[30.2, 27.7], [99.0, 44.1]])),
+    ('emprise sans nombres', lambda d: d['passages'][0].update(bounds=[['a', 27.7], [39.3, 44.1]])),
+    ('emprise sans second coin', lambda d: d['passages'][0].update(bounds=[[30.2, 27.7]])),
+    ('un passage sans emprise', lambda d: d['passages'][0].pop('bounds')),
+]
+
+
+@needs_pw
+def test_every_rule_of_the_file_is_checked_and_an_unknown_field_is_ignored(browser):
+    pg, fr = open_rp(browser)
+    serve(pg, Files())
+    good = doc('alt-syria', '20261121-b', 'png')
+    own = "THEATRE_TILES.Syria.alt"
+    ok = fr.evaluate("([d, own]) => ownTilesClean(d, THEATRE_TILES.Syria.alt)", [good, own])
+    assert ok == {'edition': '20261121-b', 'passages': [{'minNativeZoom': 8, 'maxNativeZoom': 13, 'bounds': WIDE}, {'minNativeZoom': 14, 'maxNativeZoom': 15, 'bounds': FINE}]}, ok
+    for name, mut in BAD:
+        d = json.loads(json.dumps(good))
+        mut(d)
+        assert fr.evaluate("(d) => ownTilesClean(d, THEATRE_TILES.Syria.alt)", d) is None, name
+    assert fr.evaluate("() => [null, 3, 'x', [], {}].map(d => ownTilesClean(d, THEATRE_TILES.Syria.alt))") == [None] * 5
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+def test_when_the_file_arrives_late_the_layers_are_made_again_and_the_view_does_not_move(browser):
+    pg, fr = open_rp(browser)
+    files = Files()
+    files.hold = True
+    serve(pg, files)
+    choose(fr, 'dcs')
+    attendre(fr, "OT.asked.size === 1", 'la lecture en cours')
+    assert layers(fr, 1) == [[8, 15, 18, 0, FINE[0] + FINE[1], ALT + '{z}/{x}/{y}.png']]          # avant la lecture : la couche d'aujourd'hui
+    pose(fr, 34.4, 36.1, 11)
+    view = fr.evaluate("(() => { const c = __RP.map.getCenter(); return [c.lat, c.lng, __RP.map.getZoom()]; })()")
+    assert len(files.held) == 1
+    files.release()
+    got = layers(fr, 2)
+    assert got[0][5] == ALT + '{z}/{x}/{y}.png?e=20261121' and got[1][3] == 14, got
+    assert fr.evaluate("(() => { const c = __RP.map.getCenter(); return [c.lat, c.lng, __RP.map.getZoom()]; })()") == view
+    # le fond a changé pendant la lecture : le fichier arrive, mais ce fond n'est plus posé : rien n'est refait
+    files.hold = True
+    choose(fr, 'sat')
+    attendre(fr, "OT.asked.size === 1", 'la lecture du Satellite en cours')
+    choose(fr, 'topo')
+    assert len(files.held) == 1
+    files.release()
+    attendre(fr, "OT.got.has('sat-syria')", 'le fichier du Satellite lu')
+    assert fr.evaluate("[S.ui.layer, __RP.baseLayers.length, __RP.baseLayers.every(l => l._url.indexOf('syria') < 0)]") == ['topo', 1, True]
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+def test_the_other_theatres_and_the_other_bases_are_as_before_and_ask_for_no_file(browser):
+    pg, fr = open_rp(browser)
+    serve(pg, Files())
+    set_theatre(fr, 'Caucasus')
+    choose(fr, 'dcs')
+    attendre(fr, "__RP.baseLayers.length > 0 && S.theatre === 'Caucasus'", 'la Carte DCS du Caucase')
+    choose(fr, 'sat')
+    choose(fr, 'topo')
+    set_theatre(fr, 'GermanyCW')
+    choose(fr, 'dcs')
+    attendre(fr, "S.theatre === 'GermanyCW' && S.ui.layer === 'dcs' && __RP.baseLayers.length >= 3", 'les couches de la Carte DCS de GermanyCW', lu='[S.theatre, S.ui.layer, __RP.baseLayers.length]')
+    assert [u for u in pg.bench.log if u.endswith('/tuiles.json')] == []
+    assert fr.evaluate("__RP.baseLayers.every(l => l._url.indexOf('?e=') < 0)")
+    assert fr.evaluate("OT.got.size + OT.asked.size") == 0
+    # de retour sur Syria : la Carte DCS lit son fichier (une fois) ; Topo et la grille n'en lisent aucun, ni celui du Satellite tant qu'on ne le choisit pas
+    set_theatre(fr, 'Syria')
+    choose(fr, 'topo')
+    choose(fr, 'grid')
+    assert [u[len(PT):] for u in pg.bench.log if u.endswith('/tuiles.json')] == ['alt-syria/tuiles.json']
+    assert pg.errs == []
+    close(pg)

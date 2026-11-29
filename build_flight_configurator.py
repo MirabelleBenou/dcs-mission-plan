@@ -856,6 +856,14 @@ I18N_FR = {
     'kb.why.nothing': 'l’outil ne rend rien',
     'kb.why.page': 'la page n’existe plus',
     'kb.why.card': 'la carte n’existe plus',
+    'kb.v.pkg': ' · telle qu’elle partira dans le paquet (JPEG 1 414 × 2 000)',
+    'kb.v.prev': '← Précédente',
+    'kb.v.next': 'Suivante →',
+    'kb.v.render': 'Rendu de la page…',
+    'kb.v.fail': 'Cette page ne se rend plus ({0}).',
+    'kb.v.shell': 'Cette page se fait à l’export, dans la suite.',
+    'kb.v.absent': 'Cette page n’est pas dans ce navigateur.',
+    'kb.v.lost': 'Page perdue au rechargement : à renvoyer.',
     'kb.red.q': 'Kneeboard de {0}, page {1} : une heure verrouillée n’est pas tenue ({2}). Exporter quand même ?',
     'kb.red.go': 'Exporter',
     'bar.ok.kb.many': 'Prêt à exporter : {0} — {1} pages de kneeboard',
@@ -1325,6 +1333,14 @@ I18N_EN = {
     'kb.why.nothing': 'the tool renders nothing',
     'kb.why.page': 'the page no longer exists',
     'kb.why.card': 'the card no longer exists',
+    'kb.v.pkg': ' · as it will go in the package (JPEG 1,414 × 2,000)',
+    'kb.v.prev': '← Previous',
+    'kb.v.next': 'Next →',
+    'kb.v.render': 'Rendering the page…',
+    'kb.v.fail': 'This page can no longer be rendered ({0}).',
+    'kb.v.shell': 'This page is made at export, in the suite.',
+    'kb.v.absent': 'This page is not in this browser.',
+    'kb.v.lost': 'Page lost on reload: send it again.',
     'kb.red.q': 'Kneeboard of {0}, page {1}: a locked time is not met ({2}). Export anyway?',
     'kb.red.go': 'Export',
     'bar.ok.kb.many': 'Ready to export: {0} — {1} kneeboard pages',
@@ -1973,6 +1989,22 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-s { margin-top: 2px; font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); overflow-wrap: anywhere; }
 .kb-s.warn { color: var(--mp-warn); }
 .kb-ctl { display: flex; align-items: center; gap: 6px; }
+.kb-th, .kb-tx { cursor: zoom-in; }
+.kb-tx { min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+.kb-tx:focus-visible, .kb-th:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+/* l'aperçu d'une page (kbvOpen) : une fenêtre de suite, la page entière sur un fond sombre, Précédente | k / n | Suivante dessous */
+.ui-panel.kbv-panel { width: min(720px, calc(100vw - 24px)); height: calc(100vh - 24px); height: calc(100dvh - 24px); max-height: none; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+.kbv-head { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin-right: 44px; }
+.kbv-n { font-family: var(--f-stencil); color: var(--amber); font-size: 18px; }
+:where(body[data-theme="cw-nato"]) .kbv-n { color: #c49037; }       /* comme le titre d'une fenêtre (ui_block) : l'ambre de ce thème tient 4,5 : 1 sur le fond de la fenêtre */
+.kbv-t { font-family: var(--f-ui); font-size: 16px; color: var(--paper-light); overflow-wrap: anywhere; min-width: 0; }
+.kbv-s { font-family: var(--f-typewriter); font-size: 12px; line-height: 1.45; color: var(--khaki-light); width: 100%; overflow-wrap: anywhere; }
+.kbv-stage { flex: 1 1 0; min-height: 0; display: flex; justify-content: center; align-items: center; background: #0c0d08; border: 1px solid var(--olive); padding: 8px; overflow: hidden; }
+.kbv-stage img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.6); }
+.kbv-msg { margin: 0; text-align: center; font-family: var(--f-typewriter); font-size: 13px; line-height: 1.45; color: var(--paper); }
+.kbv-nav { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kbv-nav .ui-btn { min-width: 44px; min-height: 44px; }
+.kbv-pos { font-family: var(--f-typewriter); font-size: 13px; color: var(--paper); }
 .kb-b { box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 0; background: transparent; border: 1px solid var(--khaki); border-radius: 0; color: var(--paper-light); font-size: 16px; cursor: pointer; }
 .kb-b:hover { border-color: var(--amber); color: var(--amber); }
 .kb-b:disabled { opacity: .35; cursor: default; }
@@ -2002,8 +2034,8 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-acpc { display: flex; align-items: center; gap: 6px; min-height: 44px; font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); }
 .kb-acerr { margin: 0; }
 /* contrastes (4,5 : 1 au moins, texte sous 18 px) : le texte neutre de la boîte, dans les deux thèmes où --khaki-light ne les tient pas ; les teintes de .fc-post .fc-sum (MP-20) */
-:where(body[data-theme="cw-soviet"]) .kb-dest, :where(body[data-theme="cw-soviet"]) .kb-s:not(.warn), :where(body[data-theme="cw-soviet"]) .kb-note { color: #8f9a83; }
-:where(body[data-theme="modern-east"]) .kb-dest, :where(body[data-theme="modern-east"]) .kb-s:not(.warn), :where(body[data-theme="modern-east"]) .kb-note { color: #929884; }
+:where(body[data-theme="cw-soviet"]) .kb-dest, :where(body[data-theme="cw-soviet"]) .kb-s:not(.warn), :where(body[data-theme="cw-soviet"]) .kb-note, :where(body[data-theme="cw-soviet"]) .kbv-s { color: #8f9a83; }
+:where(body[data-theme="modern-east"]) .kb-dest, :where(body[data-theme="modern-east"]) .kb-s:not(.warn), :where(body[data-theme="modern-east"]) .kb-note, :where(body[data-theme="modern-east"]) .kbv-s { color: #929884; }
 
 /* ---------- Mes presets ---------- */
 .fc-lib { display: flex; flex-direction: column; gap: 6px; }
@@ -4890,8 +4922,8 @@ function kbState(l) {
 }
 function kbRowHtml(l, i, n) {
   const st = kbState(l), b = (act, key, glyph, off) => `<button type="button" class="kb-b" data-act="${act}" aria-label="${esc(t(key))}" title="${esc(t(key))}"${off ? ' disabled' : ''}>${glyph}</button>`;
-  return `<li class="kb-row" data-kb="${esc(l.id)}"><span class="kb-n">${pad2(i + 1)}</span><span class="kb-th${st.dashed ? ' mem' : ''}">${st.url ? `<img src="${esc(st.url)}" alt="">` : esc(st.sigle)}</span>
-      <div class="kb-tx"><div class="kb-t">${esc(l.title)}</div><div class="kb-s${st.warn ? ' warn' : ''}">${esc(st.text)}</div></div>
+  return `<li class="kb-row" data-kb="${esc(l.id)}"><span class="kb-n">${pad2(i + 1)}</span><span class="kb-th${st.dashed ? ' mem' : ''}" data-act="kb-view">${st.url ? `<img src="${esc(st.url)}" alt="">` : esc(st.sigle)}</span>
+      <div class="kb-tx" data-act="kb-view" role="button" tabindex="0"><div class="kb-t">${esc(l.title)}</div><div class="kb-s${st.warn ? ' warn' : ''}">${esc(st.text)}</div></div>
       <div class="kb-ctl">${b('kb-up', 'kb.up', '↑', i === 0)}${b('kb-down', 'kb.down', '↓', i === n - 1)}${b('kb-rm', 'kb.rm', '✕', false)}</div></li>`;
 }
 function kbInner(f, fi) {
@@ -4954,6 +4986,115 @@ function kbAppend(f, lines) {
   if (!lines.length) return;
   kbSetLines(f, kbLines(f).concat(lines));
   kbChanged(null);
+}
+
+// ----- L'aperçu d'une page (lot mp-retours-train-2) : toucher la vignette ou le titre d'une ligne ouvre la page telle qu'elle partira dans le paquet (JPEG 1 414 × 2 000), dans une fenêtre de suite (.ui-modal) ; Précédente / Suivante
+// (et les flèches ← →) parcourent les pages du groupe. Les pages gardées et envoyées montrent leur image (celle de la vignette, KB.url) ; celles du BG et du DG sont rendues à l'ouverture par le shell (MP_KB_TOOL, op 'render'),
+// puis mises en JPEG comme à l'export : leur URL d'objet n'est pas gardée (révoquée au changement de page et à la fermeture). Rien ne change dans le travail. Échap, la croix et le retour du téléphone ferment (ui_block, le shell).
+// md : { el, f (le groupe), i (le rang de la page), id (la ligne d'où l'on vient), opener, at, url (l'URL d'objet de la page rendue) } ; seq : un rendu qui n'est plus le dernier est abandonné
+const KBV = { md: null, seq: 0 };
+function kbvFree() {
+  const md = KBV.md;
+  if (md && md.url) { URL.revokeObjectURL(md.url); md.url = ''; }
+}
+// Une page du BG ou du DG, rendue par le shell : le PNG, ou la raison pour laquelle elle ne se rend pas ('nothing', 'page', 'card')
+async function kbvRender(l) {
+  try {
+    if (l.src === 'bg') {
+      const r = await window.parent.MP_KB_TOOL('bg', { op: 'render', pages: [Number(l.page)] });
+      if (!r || r.err || !Array.isArray(r.pngs)) return { why: 'nothing' };
+      return r.pngs[0] ? { png: r.pngs[0] } : { why: 'page' };
+    }
+    const r = await window.parent.MP_KB_TOOL('dg', { op: 'render', items: [{ card: l.card, cs: l.cs, page: Number(l.page) }] });
+    if (!r || r.err || !Array.isArray(r.pngs)) return { why: 'nothing' };
+    if (r.pngs[0]) return { png: r.pngs[0] };
+    const e = Array.isArray(r.res) ? r.res[0] : null;
+    return { why: e === 'card' ? 'card' : (e === 'page' ? 'page' : 'nothing') };
+  } catch (e) { return { why: 'nothing' }; }
+}
+async function kbvShow() {
+  const md = KBV.md;
+  if (!md) return;
+  const seq = ++KBV.seq;
+  kbvFree();
+  const L = kbLines(md.f);
+  if (S.flights.indexOf(md.f) < 0 || md.i < 0 || md.i >= L.length) { kbvClose(); return; }
+  const l = L[md.i], st = kbState(l), el = md.el, stage = el.querySelector('.kbv-stage'), prev = el.querySelector('.kbv-prev'), next = el.querySelector('.kbv-next');
+  el.querySelector('.kbv-n').textContent = pad2(md.i + 1);
+  el.querySelector('.kbv-t').textContent = l.title;
+  el.querySelector('.kbv-s').textContent = st.text + t('kb.v.pkg');
+  prev.textContent = t('kb.v.prev'); next.textContent = t('kb.v.next');
+  prev.disabled = md.i === 0; next.disabled = md.i === L.length - 1;
+  el.querySelector('.kbv-pos').textContent = (md.i + 1) + ' / ' + L.length;
+  el.querySelector('.ui-close').setAttribute('aria-label', t('fn.close'));
+  const msg = text => { const p = document.createElement('p'); p.className = 'kbv-msg'; p.textContent = text; stage.replaceChildren(p); };
+  const pic = url => { const im = document.createElement('img'); im.alt = l.title; im.src = url; stage.replaceChildren(im); };
+  const live = () => seq === KBV.seq && KBV.md === md;
+  if (!prev.disabled || !next.disabled) { const a = document.activeElement; if (a && a.disabled) (prev.disabled ? next : prev).focus({ preventScroll: true }); }
+  if (l.src === 'bg' || l.src === 'dg') {
+    if (!kbInShell()) { msg(t('kb.v.shell')); return; }
+    msg(t('kb.v.render'));
+    const r = await kbvRender(l);
+    if (!live()) return;
+    let jpeg = null, why = r.why || 'nothing';
+    if (r.png) { try { jpeg = await kbJpegOf(r.png); } catch (e) { why = 'nothing'; } }
+    if (!live()) return;
+    if (!jpeg) { msg(tf('kb.v.fail', t('kb.why.' + why))); return; }
+    md.url = URL.createObjectURL(jpeg);
+    pic(md.url);
+    return;
+  }
+  if (kbMissing(l)) { msg(t(l.src === 'sent' ? 'kb.v.lost' : 'kb.v.absent')); return; }
+  const url = KB.url.get(l.id);
+  if (url) { pic(url); return; }
+  msg(t('kb.v.render'));       // une page gardée dont l'image n'est pas encore lue (kbCheck) : on attend sa lecture
+  setTimeout(() => { if (live()) kbvShow(); }, 100);
+}
+function kbvStep(d) {
+  const md = KBV.md;
+  if (!md) return;
+  const n = kbLines(md.f).length, j = md.i + d;
+  if (j < 0 || j >= n) return;
+  md.i = j;
+  kbvShow();
+}
+function kbvKey(e) {
+  if (!KBV.md || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); kbvStep(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); kbvStep(1); }
+}
+function kbvClose() {
+  const md = KBV.md;
+  if (!md) return;
+  KBV.seq++;
+  kbvFree();
+  KBV.md = null;
+  window.removeEventListener('keydown', kbvKey);
+  md.el.remove();
+  const row = document.querySelector(`#blk-kb .kb-row[data-kb="${CSS.escape(md.id)}"] .kb-tx`), o = row || md.opener;       // la ligne d'où l'on est venu (la boîte a pu être redessinée)
+  if (o && o.isConnected && o.focus && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* le focus est facultatif */ } }
+}
+function kbvOpen(id, opener) {
+  const s = kbSel();
+  if (!s || KB.busy || KBV.md) return;
+  const i = kbLines(s.f).findIndex(l => l.id === id);
+  if (i < 0) return;
+  const el = document.createElement('div');
+  el.className = 'ui-modal'; el.id = 'kbv-modal';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'kbv-head');
+  el.innerHTML = `<div class="ui-backdrop"></div><div class="ui-panel kbv-panel" role="document"><button type="button" class="ui-close" aria-label="">&times;</button>
+    <div class="kbv-head" id="kbv-head"><span class="kbv-n"></span><span class="kbv-t"></span><span class="kbv-s"></span></div>
+    <div class="kbv-stage" aria-live="polite"></div>
+    <div class="kbv-nav"><button type="button" class="ui-btn kbv-prev"></button><span class="kbv-pos"></span><button type="button" class="ui-btn kbv-next"></button></div></div>`;
+  document.body.appendChild(el);
+  KBV.md = { el: el, f: s.f, i: i, id: id, opener: opener || document.activeElement, at: performance.now(), url: '' };
+  el.querySelector('.ui-close').addEventListener('click', kbvClose);
+  el.querySelector('.ui-backdrop').addEventListener('click', () => { if (KBV.md && performance.now() - KBV.md.at > 400) kbvClose(); });
+  el.querySelector('.kbv-prev').addEventListener('click', () => kbvStep(-1));
+  el.querySelector('.kbv-next').addEventListener('click', () => kbvStep(1));
+  window.addEventListener('keydown', kbvKey);
+  kbvShow();
+  const first = el.querySelector('.kbv-next:not(:disabled)') || el.querySelector('.kbv-prev:not(:disabled)') || el.querySelector('.ui-close');
+  first.focus({ preventScroll: true });
 }
 
 // ----- Les images : tout part en JPEG 1 414 × 2 000, la page entière tenue dans le format, centrée sur fond blanc -----
@@ -6077,6 +6218,7 @@ const ACTIONS = {
     const b = document.getElementById('blk-kb');
     if (b) { if (!b.open) b.open = true; b.scrollIntoView({ block: 'start', behavior: 'smooth' }); }       // « Voir le kneeboard » : la boîte repliée s'ouvre
   },
+  'kb-view': c => { const row = c.b.closest('.kb-row'); if (row) kbvOpen(row.getAttribute('data-kb'), c.b.closest('.kb-tx') || c.b.closest('.kb-th')); },
   'kb-up': c => kbRowAct(c.b, 'kb-up'),
   'kb-down': c => kbRowAct(c.b, 'kb-down'),
   'kb-rm': c => kbRowAct(c.b, 'kb-rm'),
@@ -6331,6 +6473,10 @@ function bindColumns() {
     if (a === 'tc-back') tcBack(); else if (a === 'tc-keep') tcKeep();
   });
   left.addEventListener('focusin', onFocusIn);
+  left.addEventListener('keydown', e => {       // le titre d'une page du kneeboard est un bouton : Entrée et Espace ouvrent l'aperçu
+    const tx = e.target.closest ? e.target.closest('.kb-tx[role="button"]') : null;
+    if (tx && e.target === tx && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tx.click(); }
+  });
   right.addEventListener('click', e => {      // une case du dessin désigne sa station
     const cell = e.target.closest ? e.target.closest('.cmp-st') : null;
     if (cell) { UI.cmp.st = cell.getAttribute('data-st'); cmpUpdate(); }
