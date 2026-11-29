@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+36` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+37` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -179,6 +179,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - For an aircraft that carries no chaff, such as the Mi-8MT, the greyed chaff field now reads “not carried” instead of the flare limit.
 
 ### Briefing Generator
+
+**Aircraft names recognised in the radio plan**
+- Every aircraft name the suite shows (F/A-18C, Mirage 2000C, AJS-37, Ka-50 III…) and every DCS type name is now recognised when typed in the radio plan; an aircraft with no known radio sets still shows none, and “Mirage” alone, which could be an F1 or a 2000C, is no longer taken for an F1.
 
 **Send pages to the kneeboard**
 - In the suite, the export window offers “Kneeboard”: the chosen pages go to the Flight Configurator’s selected group.

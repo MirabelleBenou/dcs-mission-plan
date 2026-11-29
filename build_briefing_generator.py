@@ -7,6 +7,7 @@ Usage : python3 build_briefing_generator.py
 
 import json
 import os
+import re
 
 from aircraft_types_block import build_block as build_aircraft_types_block
 from radio_block import build_block as build_radio_block
@@ -4770,69 +4771,13 @@ const RADIO_CHANNELS_MAX = 12;
 
 @@RADIO_BLOCK@@
 /* Alias libellé BG (libre) → clé DCS de RADIO_POSTES (radio_block.py, la table du Comm Plan Editor, la même que celle du Flight Configurator et du Datacard Generator).
-   Normalisation : toLowerCase().trim(), espaces/tirets condensés en espace simple.
-   Priorité : exact → alias → sous-chaîne → null. */
-const AIRCRAFT_RADIO_ALIAS = {
-  // Mi-24
-  "mi 24p": "Mi-24P", "mi24p": "Mi-24P", "mi-24p": "Mi-24P",
-  "mi 24": "Mi-24P",  "mi24":  "Mi-24P",  "hind":  "Mi-24P",
-  // Mi-8
-  "mi 8mt": "Mi-8MT", "mi8mt": "Mi-8MT", "mi-8mt": "Mi-8MT",
-  "mi 8": "Mi-8MT",   "mi8":   "Mi-8MT",  "hip":   "Mi-8MT",
-  // Ka-50
-  "ka 50": "Ka-50_3", "ka50": "Ka-50_3", "ka-50": "Ka-50_3", "hokum": "Ka-50_3",
-  // F-16
-  "f 16": "F-16C_50", "f16": "F-16C_50", "f-16": "F-16C_50", "viper": "F-16C_50",
-  "f 16c": "F-16C_50", "f16c": "F-16C_50",
-  // F-4
-  "f 4": "F-4E-45MC", "f4": "F-4E-45MC", "f-4": "F-4E-45MC",
-  "phantom": "F-4E-45MC", "f 4e": "F-4E-45MC", "f4e": "F-4E-45MC",
-  "f 4e phantom ii": "F-4E-45MC", "f-4e phantom ii": "F-4E-45MC",
-  // F-5
-  "f 5": "F-5E-3", "f5": "F-5E-3", "f-5": "F-5E-3",
-  "f 5e": "F-5E-3", "f5e": "F-5E-3", "tiger ii": "F-5E-3",
-  // F-15
-  "f 15e": "F-15ESE", "f15e": "F-15ESE", "f-15e": "F-15ESE",
-  "strike eagle": "F-15ESE", "f 15e strike eagle": "F-15ESE",
-  "f 15": "F-15C",  "f15":  "F-15C",  "f-15": "F-15C", "eagle": "F-15C",
-  // F-14
-  "f 14": "F-14B", "f14": "F-14B", "f-14": "F-14B", "tomcat": "F-14B",
-  "f 14b": "F-14B", "f14b": "F-14B",
-  // FA-18
-  "fa 18": "FA-18C_hornet", "fa18": "FA-18C_hornet", "fa-18": "FA-18C_hornet",
-  "f 18": "FA-18C_hornet",  "f18":  "FA-18C_hornet",  "hornet": "FA-18C_hornet",
-  "f/a 18": "FA-18C_hornet", "f/a18": "FA-18C_hornet",
-  // Mirage F1
-  "mirage f1": "Mirage-F1CE", "miragem f1": "Mirage-F1CE",
-  "f1": "Mirage-F1CE", "mirage f1ce": "Mirage-F1CE",
-  // M-2000
-  "m 2000": "M-2000C", "m2000": "M-2000C", "m-2000": "M-2000C",
-  "mirage 2000": "M-2000C", "mirage2000": "M-2000C",
-  // A-10
-  "a 10": "A-10C_2", "a10": "A-10C_2", "a-10": "A-10C_2",
-  "warthog": "A-10C_2", "hog": "A-10C_2",
-  // AH-64
-  "ah 64": "AH-64D_BLK_II", "ah64": "AH-64D_BLK_II", "ah-64": "AH-64D_BLK_II",
-  "apache": "AH-64D_BLK_II", "apache ah 64d": "AH-64D_BLK_II",
-  "ah 64d": "AH-64D_BLK_II", "ah-64d": "AH-64D_BLK_II",
-  // UH-1
-  "uh 1": "UH-1H", "uh1": "UH-1H", "uh-1": "UH-1H",
-  "huey": "UH-1H", "iroquois": "UH-1H",
-  // Gazelle
-  "gazelle": "SA342M", "sa342": "SA342M", "sa 342": "SA342M",
-  "sa342m": "SA342M", "sa 342m": "SA342M",
-  // MiG-29
-  "mig 29": "MiG-29S", "mig29": "MiG-29S", "mig-29": "MiG-29S", "fulcrum": "MiG-29S",
-  // MiG-21
-  "mig 21": "MiG-21Bis", "mig21": "MiG-21Bis", "mig-21": "MiG-21Bis", "fishbed": "MiG-21Bis",
-  // Su-25
-  "su 25": "Su-25T", "su25": "Su-25T", "su-25": "Su-25T", "frogfoot": "Su-25T",
-  // Su-27
-  "su 27": "Su-27", "su27": "Su-27", "su-27": "Su-27", "flanker": "Su-27",
-};
+   La table est écrite au build (build_briefing_generator.py : les alias tapés, puis le nom affiché et l'identifiant de chacun des 60 types non WWII).
+   Normalisation : toLowerCase().trim(), « / » supprimé, espaces/tirets/« _ » condensés en espace simple.
+   Priorité : exact → alias (si la cible a des postes) → sous-chaîne → null. */
+const AIRCRAFT_RADIO_ALIAS = @@AIRCRAFT_RADIO_ALIAS@@;
 
 function _normalizeAcft(name) {
-  return (name || '').toLowerCase().trim().replace(/[\s\-]+/g, ' ');
+  return (name || '').toLowerCase().trim().replace(/\//g, '').replace(/[\s\-_]+/g, ' ');
 }
 
 function resolveAircraftRadioKey(name) {
@@ -4840,8 +4785,11 @@ function resolveAircraftRadioKey(name) {
   // 1. Match exact
   if (Object.prototype.hasOwnProperty.call(RADIO_POSTES, name)) return name;
   const norm = _normalizeAcft(name);
-  // 2. Alias
-  if (Object.prototype.hasOwnProperty.call(AIRCRAFT_RADIO_ALIAS, norm)) return AIRCRAFT_RADIO_ALIAS[norm];
+  // « mirage » seul : un Mirage F1 ou un Mirage 2000C, on ne choisit pas
+  if (norm === 'mirage') return null;
+  // 2. Alias, si sa cible a des postes (sinon la sous-chaîne)
+  if (Object.prototype.hasOwnProperty.call(AIRCRAFT_RADIO_ALIAS, norm)
+      && Object.prototype.hasOwnProperty.call(RADIO_POSTES, AIRCRAFT_RADIO_ALIAS[norm])) return AIRCRAFT_RADIO_ALIAS[norm];
   // 3. Sous-chaîne heuristique (clé contient le nom ou inversement)
   const normLow = norm;
   for (const key of Object.keys(RADIO_POSTES)) {
@@ -9418,6 +9366,154 @@ def build_hq_date_block():
 HTML = HTML.replace('<body data-theme="cw-nato" data-format="simple">\n', '<body data-theme="cw-nato" data-format="simple">\n' + SHELL_ONLY_TAG, 1)
 HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + CONTRAST_CSS)
 HTML = HTML.replace('@@BG_TABS@@', json.dumps({k: [[t, ss] for t, ss in v] for k, v in BG_TABS.items()}, separators=(',', ':')))
+# ── ALIAS DES APPAREILS DU PLAN RADIO ──────────────────────
+# Les alias tapés (les surnoms) priment ; s'y ajoutent, pour chacun des 60 types non WWII, le nom que la suite affiche (data/aircraft_names.json)
+# et l'identifiant DCS, normalisés comme _normalizeAcft (une seule règle, ici ; le test tests/test_bg_alias_appareils.py la recoupe avec le JS).
+AIRCRAFT_RADIO_ALIAS_TYPED = {
+    'mi 24p': 'Mi-24P',
+    'mi24p': 'Mi-24P',
+    'mi-24p': 'Mi-24P',
+    'mi 24': 'Mi-24P',
+    'mi24': 'Mi-24P',
+    'hind': 'Mi-24P',
+    'mi 8mt': 'Mi-8MT',
+    'mi8mt': 'Mi-8MT',
+    'mi-8mt': 'Mi-8MT',
+    'mi 8': 'Mi-8MT',
+    'mi8': 'Mi-8MT',
+    'hip': 'Mi-8MT',
+    'ka 50': 'Ka-50_3',
+    'ka50': 'Ka-50_3',
+    'ka-50': 'Ka-50_3',
+    'hokum': 'Ka-50_3',
+    'f 16': 'F-16C_50',
+    'f16': 'F-16C_50',
+    'f-16': 'F-16C_50',
+    'viper': 'F-16C_50',
+    'f 16c': 'F-16C_50',
+    'f16c': 'F-16C_50',
+    'f 4': 'F-4E-45MC',
+    'f4': 'F-4E-45MC',
+    'f-4': 'F-4E-45MC',
+    'phantom': 'F-4E-45MC',
+    'f 4e': 'F-4E-45MC',
+    'f4e': 'F-4E-45MC',
+    'f 4e phantom ii': 'F-4E-45MC',
+    'f-4e phantom ii': 'F-4E-45MC',
+    'f 5': 'F-5E-3',
+    'f5': 'F-5E-3',
+    'f-5': 'F-5E-3',
+    'f 5e': 'F-5E-3',
+    'f5e': 'F-5E-3',
+    'tiger ii': 'F-5E-3',
+    'f 15e': 'F-15ESE',
+    'f15e': 'F-15ESE',
+    'f-15e': 'F-15ESE',
+    'strike eagle': 'F-15ESE',
+    'f 15e strike eagle': 'F-15ESE',
+    'f 15': 'F-15C',
+    'f15': 'F-15C',
+    'f-15': 'F-15C',
+    'eagle': 'F-15C',
+    'f 14': 'F-14B',
+    'f14': 'F-14B',
+    'f-14': 'F-14B',
+    'tomcat': 'F-14B',
+    'f 14b': 'F-14B',
+    'f14b': 'F-14B',
+    'fa 18': 'FA-18C_hornet',
+    'fa18': 'FA-18C_hornet',
+    'fa-18': 'FA-18C_hornet',
+    'f 18': 'FA-18C_hornet',
+    'f18': 'FA-18C_hornet',
+    'hornet': 'FA-18C_hornet',
+    'f/a 18': 'FA-18C_hornet',
+    'f/a18': 'FA-18C_hornet',
+    'mirage f1': 'Mirage-F1CE',
+    'miragem f1': 'Mirage-F1CE',
+    'f1': 'Mirage-F1CE',
+    'mirage f1ce': 'Mirage-F1CE',
+    'm 2000': 'M-2000C',
+    'm2000': 'M-2000C',
+    'm-2000': 'M-2000C',
+    'mirage 2000': 'M-2000C',
+    'mirage2000': 'M-2000C',
+    'a 10': 'A-10C_2',
+    'a10': 'A-10C_2',
+    'a-10': 'A-10C_2',
+    'warthog': 'A-10C_2',
+    'hog': 'A-10C_2',
+    'ah 64': 'AH-64D_BLK_II',
+    'ah64': 'AH-64D_BLK_II',
+    'ah-64': 'AH-64D_BLK_II',
+    'apache': 'AH-64D_BLK_II',
+    'apache ah 64d': 'AH-64D_BLK_II',
+    'ah 64d': 'AH-64D_BLK_II',
+    'ah-64d': 'AH-64D_BLK_II',
+    'uh 1': 'UH-1H',
+    'uh1': 'UH-1H',
+    'uh-1': 'UH-1H',
+    'huey': 'UH-1H',
+    'iroquois': 'UH-1H',
+    'gazelle': 'SA342M',
+    'sa342': 'SA342M',
+    'sa 342': 'SA342M',
+    'sa342m': 'SA342M',
+    'sa 342m': 'SA342M',
+    'mig 29': 'MiG-29S',
+    'mig29': 'MiG-29S',
+    'mig-29': 'MiG-29S',
+    'fulcrum': 'MiG-29S',
+    'mig 21': 'MiG-21Bis',
+    'mig21': 'MiG-21Bis',
+    'mig-21': 'MiG-21Bis',
+    'fishbed': 'MiG-21Bis',
+    'su 25': 'Su-25T',
+    'su25': 'Su-25T',
+    'su-25': 'Su-25T',
+    'frogfoot': 'Su-25T',
+    'su 27': 'Su-27',
+    'su27': 'Su-27',
+    'su-27': 'Su-27',
+    'flanker': 'Su-27',
+}
+
+AIRCRAFT_WWII = {'FW-190D9', 'FW-190A8', 'Bf-109K-4', 'SpitfireLFMkIX', 'SpitfireLFMkIXCW', 'P-51D', 'P-51D-30-NA', 'P-47D-30', 'P-47D-30bl1',
+                 'P-47D-40', 'MosquitoFBMkVI', 'F4U-1D', 'I-16', 'La-7', 'TF-51D'}
+
+
+def normalize_acft(name):
+    return re.sub(r'[\s\-_]+', ' ', (name or '').lower().strip().replace('/', ''))
+
+
+def build_aircraft_radio_alias():
+    _dir = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(_dir, 'data', 'aircraft_types.json'), encoding='utf-8') as f:
+        _types = json.load(f)
+    with open(os.path.join(_dir, 'data', 'aircraft_names.json'), encoding='utf-8') as f:
+        _names = json.load(f)['names']
+    _ids = [t for t in _types['helicopters'] + _types['planes'] if t not in AIRCRAFT_WWII]
+    _manquants = [t for t in _ids if not _names.get(t)]
+    if _manquants:
+        print("  [FAIL] alias des appareils : pas de nom dans data/aircraft_names.json pour " + ", ".join(_manquants))
+        raise SystemExit(1)
+    _alias = dict(AIRCRAFT_RADIO_ALIAS_TYPED)
+    _ecartees = []
+    for _t in _ids:
+        for _k in (normalize_acft(_names[_t]), normalize_acft(_t)):
+            if _k in _alias:
+                if _alias[_k] != _t:
+                    _ecartees.append((_k, _t, _alias[_k]))
+            else:
+                _alias[_k] = _t
+    for _k, _t, _c in _ecartees:
+        print("  [INFO] alias des appareils : la clé générée '%s' (%s) est écartée par l'alias tapé -> %s" % (_k, _t, _c))
+    _inatteignables = [k for k in AIRCRAFT_RADIO_ALIAS_TYPED if normalize_acft(k) != k]
+    print("  [OK] alias des appareils : %d tapés (dont %d inatteignables), %d en tout, %d types" % (len(AIRCRAFT_RADIO_ALIAS_TYPED), len(_inatteignables), len(_alias), len(_ids)))
+    return '{\n' + ',\n'.join('  %s: %s' % (json.dumps(k, ensure_ascii=False), json.dumps(v, ensure_ascii=False)) for k, v in _alias.items()) + '\n}'
+
+
+HTML = HTML.replace('@@AIRCRAFT_RADIO_ALIAS@@', build_aircraft_radio_alias(), 1)
 HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block()).replace('@@TBM_JS@@\n', build_tbm_block())
 HTML = HTML.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
 HTML = HTML.replace('__LIB_JSZIP__', A['lib_jszip'])
