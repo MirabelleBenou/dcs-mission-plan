@@ -12900,8 +12900,9 @@ function bndDrawPlaces(g, geo, placed) {
     if (!bndInside(q, w, h, -8)) return;
     g.font = font; g.textBaseline = 'middle';
     const tw = g.measureText(txt).width, r = { l: q.x - 8, t: q.y - 15, r: q.x + 14 + tw + 4, b: q.y + 15 };
-    if (r.r > w - 4 || bndHits(r, placed)) { dot(); return; }
     dot();
+    if (r.r > w - 4 || bndHits(r, placed)) return;
+    g.font = font; g.textBaseline = 'middle'; g.textAlign = 'left';
     bndHalo(g, txt, q.x + 14, q.y, BND_INK, 'rgba(240,232,214,.92)', 5);
     placed.push(r);
   };
@@ -12949,33 +12950,19 @@ function bndDrawRoute(g, geo, sp, tm, placed) {
       g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.fill(); g.stroke();
     });
   }
-  /* les traits des minutes de la branche : horizontaux, à chaque minute (ou toutes les 5 si elles sont serrées, la règle de drawTicks), plus longs toutes les 5 ; le chiffre à gauche */
-  const leg = tm.legs[sp.i], pa = pts[sp.i - 1], pb = pts[sp.i], len = Math.hypot(pb.x - pa.x, pb.y - pa.y), T = leg ? leg.sec / 60 : 0, ticks = [];
-  if (T > 0 && len > 0) {
-    const p = len / T;
-    const step = p >= TICK_DENSE_PX ? 1 : 5 * p >= TICK_DENSE_PX ? 5 : 0;
-    if (step) {
-      const nEvery = Math.max(1, Math.ceil(TICK_NUM_GAP / (step * p)));
-      let j = 0;
-      for (let m = step; m < T && T - m >= TICK_END_MIN; m += step) {
-        j++;
-        const f = m / T, x = pa.x + (pb.x - pa.x) * f, y = pa.y + (pb.y - pa.y) * f;
-        if (y < -40 || y > h + 40) continue;
-        const tl = m % 5 === 0 ? 46 : 30;
-        g.lineCap = 'butt';
-        g.strokeStyle = BND_PAPER; g.lineWidth = 10; g.beginPath(); g.moveTo(x - tl / 2 - 2, y); g.lineTo(x + tl / 2 + 2, y); g.stroke();
-        g.strokeStyle = tcol; g.lineWidth = 5; g.beginPath(); g.moveTo(x - tl / 2, y); g.lineTo(x + tl / 2, y); g.stroke();
-        g.lineCap = 'round';
-        const tk = { m: m, x: x, y: y, num: j % nEvery === 0 };
-        if (tk.num) {
-          g.font = "700 26px 'Roboto Mono', 'Courier New', monospace"; g.textBaseline = 'middle'; g.textAlign = 'right';
-          bndHalo(g, t('tick.fmt', { k: m }), x - tl / 2 - 8, y, tcol, BND_PAPER, 6);
-          g.textAlign = 'left';
-        }
-        ticks.push(tk);
-      }
+  /* les traits des minutes de la branche : horizontaux, plus longs toutes les 5 minutes ; le chiffre à gauche */
+  const ticks = bndTicks(geo, sp, tm, pts);
+  ticks.forEach(tk => {
+    g.lineCap = 'butt';
+    g.strokeStyle = BND_PAPER; g.lineWidth = 10; g.beginPath(); g.moveTo(tk.x - tk.tl / 2 - 2, tk.y); g.lineTo(tk.x + tk.tl / 2 + 2, tk.y); g.stroke();
+    g.strokeStyle = tcol; g.lineWidth = 5; g.beginPath(); g.moveTo(tk.x - tk.tl / 2, tk.y); g.lineTo(tk.x + tk.tl / 2, tk.y); g.stroke();
+    g.lineCap = 'round';
+    if (tk.num) {
+      g.font = BND_TICK_FONT; g.textBaseline = 'middle'; g.textAlign = 'right';
+      bndHalo(g, t('tick.fmt', { k: tk.m }), tk.x - tk.tl / 2 - 8, tk.y, tcol, BND_PAPER, 6);
+      g.textAlign = 'left';
     }
-  }
+  });
   /* les points de référence : le losange et sa lettre, le nom sur l'étiquette papier */
   if (DISP.refs) S.refs.forEach((p, i) => {
     const q = bndP(geo, p.lat, p.lon);
@@ -13011,6 +12998,39 @@ function bndDrawRoute(g, geo, sp, tm, placed) {
     placed.push(r);
   });
   return { pts: pts, ticks: ticks };
+}
+/* Les traits des minutes de la branche, en px de la bande : un trait par minute entière depuis le premier point dès 7 px par minute, sinon toutes les 5,
+   aucun à moins de 3 s de l'arrivée (la règle de drawTicks et des constantes TICK_*) ; un chiffre sur nEvery traits ; la durée est celle du minutage */
+const BND_TICK_FONT = "700 26px 'Roboto Mono', 'Courier New', monospace";
+function bndTicks(geo, sp, tm, pts) {
+  const leg = tm.legs[sp.i], pa = pts[sp.i - 1], pb = pts[sp.i], len = Math.hypot(pb.x - pa.x, pb.y - pa.y), T = leg ? leg.sec / 60 : 0, out = [];
+  if (!(T > 0) || !(len > 0)) return out;
+  const p = len / T, step = p >= TICK_DENSE_PX ? 1 : 5 * p >= TICK_DENSE_PX ? 5 : 0;
+  if (!step) return out;
+  const nEvery = Math.max(1, Math.ceil(TICK_NUM_GAP / (step * p)));
+  let j = 0;
+  for (let m = step; m < T && T - m >= TICK_END_MIN; m += step) {
+    j++;
+    const f = m / T, x = pa.x + (pb.x - pa.x) * f, y = pa.y + (pb.y - pa.y) * f;
+    if (y < -40 || y > geo.h + 40) continue;
+    out.push({ m: m, x: x, y: y, tl: m % 5 === 0 ? 46 : 30, num: j % nEvery === 0 });
+  }
+  return out;
+}
+/* Ce que les noms des villes et des aérodromes évitent : les points, leurs noms, les traits des minutes et leurs chiffres */
+function bndObstacles(g, geo, sp, tm) {
+  const pts = S.points.map(p => bndP(geo, p.lat, p.lon)), out = [];
+  pts.forEach((q, i) => {
+    out.push({ l: q.x - 26, t: q.y - 26, r: q.x + 26, b: q.y + 26 });
+    const nm = String(S.points[i].name || '').trim().toUpperCase();
+    if (nm) { g.font = "700 28px 'Oswald', 'Arial Narrow', sans-serif"; out.push({ l: q.x + 30, t: q.y - 20, r: q.x + 46 + g.measureText(nm).width, b: q.y + 20 }); }
+  });
+  g.font = BND_TICK_FONT;
+  bndTicks(geo, sp, tm, pts).forEach(tk => {
+    out.push({ l: tk.x - tk.tl / 2 - 4, t: tk.y - 7, r: tk.x + tk.tl / 2 + 4, b: tk.y + 7 });
+    if (tk.num) { const w = g.measureText(t('tick.fmt', { k: tk.m })).width; out.push({ l: tk.x - tk.tl / 2 - 14 - w, t: tk.y - 16, r: tk.x - tk.tl / 2 - 4, b: tk.y + 16 }); }
+  });
+  return out;
 }
 /* Une étiquette qui chevauche une étiquette déjà posée se décale : dessous, dessus, puis plus loin (la première place libre) */
 function bndPlace(r, placed) {
@@ -13067,7 +13087,7 @@ function bndDraw(res, sp, den, tm, cache) {
   const g = res.cv.getContext('2d'), geo = res.geo, placed = [];
   g.save();
   bndDrawLayers(g, geo, cache);       /* sous la route */
-  bndDrawPlaces(g, geo, placed);
+  bndDrawPlaces(g, geo, bndObstacles(g, geo, sp, tm));
   const rt = bndDrawRoute(g, geo, sp, tm, placed);
   const north = bndNorth(g, geo);
   const bar = bndScaleBar(g, geo, den);
