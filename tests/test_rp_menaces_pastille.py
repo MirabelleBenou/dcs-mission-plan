@@ -139,14 +139,22 @@ def test_the_pill_follows_the_credits_when_the_phone_turns_and_the_wide_box_is_l
     b = fr.evaluate(BOX)
     g = gap(fr)
     assert b['pill'] is True and b['mapw'] < 760 and abs(g['gap'] - 6) <= 1 and g['over'] == 0, (b, g)
-    # 915 × 412 : la carte est large, le cartouche large ne reçoit rien (ni classe, ni style en ligne, ni écart propre à la pastille)
+    # 915 × 412 : la carte est large (915 px) mais basse (140 px) : le cartouche large (150 px, plus 28 px de marge et 10 px en haut) n'y tient pas, c'est la pastille, calée sur les crédits, toute dans la carte
     pg.set_viewport_size({'width': 915, 'height': 412})
     settle(pg, 5)
     b = fr.evaluate(BOX)
     g = gap(fr)
+    assert b['pill'] is True and b['mapw'] >= 760 and abs(g['gap'] - 6) <= 1 and g['over'] == 0 and g['inside'] is True, (b, g)
+    assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'       # le titre : l'ambre lisible, sur une carte claire aussi
+    # 780 × 582 : la carte est large et assez haute (223 px) : le cartouche large ne reçoit rien (ni classe, ni style en ligne, ni écart propre à la pastille)
+    pg.set_viewport_size({'width': 780, 'height': 582})
+    settle(pg, 5)
+    b = fr.evaluate(BOX)
     bottom_over = fr.evaluate("""() => { const b = document.getElementById('rp-thr').getBoundingClientRect(); return Array.from(document.querySelectorAll('.leaflet-bottom .leaflet-control')).map(e => e.getBoundingClientRect())
       .filter(r => r.width > 0 && r.height > 0 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom).length; }""")
-    assert b['pill'] is False and b['style'] is None and b['bottom'] == 28 and b['mapw'] >= 760 and bottom_over == 0, (b, bottom_over)       # le dépassement vers le haut de la carte (140 px) est connu, hors lot
+    assert b['pill'] is False and b['style'] is None and b['bottom'] == 28 and b['mapw'] >= 760 and bottom_over == 0, (b, bottom_over)
+    assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'
+    assert fr.evaluate("(() => { const b = document.getElementById('rp-thr').getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect(); return b.top >= m.top + 10 && b.bottom <= m.bottom - 28 + 0.5; })()")
     pg.set_viewport_size({'width': 360, 'height': 780})
     settle(pg, 5)
     assert fr.evaluate(BOX)['pill'] is True and abs(gap(fr)['gap'] - 6) <= 1
@@ -163,6 +171,7 @@ def test_the_wide_box_is_the_same_as_before_at_1280_and_1440(browser):
           return { cls: b.className, style: b.getAttribute('style'), left: q.left - m.left, bottom: m.bottom - q.bottom, w: q.width, h: q.height, cb: cs.bottom, disp: cs.display, kids: b.children.length,
             fold: !!b.querySelector('.thr-fold'), btn: b.querySelectorAll('.thr-b').length, range: !!document.getElementById('thr-range') }; }""")
         assert r['cls'] == '' and r['style'] is None and r['left'] == 10 and r['bottom'] == 28 and r['w'] == 280 and r['cb'] == '28px' and r['fold'] is False and r['btn'] == 0 and r['range'] is True, r
+        assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'       # le titre en ambre lisible (5 : 1 sur le fond du cartouche posé sur une carte blanche)
         pg.context.close()
 
 
@@ -380,8 +389,8 @@ def test_dragging_the_handle_keeps_the_top_left_corner_as_before(browser):
 def test_the_field_manual_says_it():
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     rp = fm[fm.index('<section id="page-rp"'):fm.index('<!-- /page-rp -->')]
-    assert 'au téléphone, c’est une pastille repliée, en bas à droite au-dessus des crédits de la carte : <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>.' in rp
-    assert 'on a phone it is a folded pill at the bottom right, above the map credits: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>.' in rp
+    assert 'quand la carte est basse ou étroite (au téléphone, par exemple), c’est une pastille repliée, en bas à droite au-dessus des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>.' in rp
+    assert 'when the map is short or narrow (on a phone, for instance) it is a folded pill at the bottom right, above the map credits: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>.' in rp
     assert 'une pastille avec <strong>−</strong>' not in rp and 'it is a pill with' not in rp
     rpd = (ROOT / 'dist' / 'dcs_route_planner.html').read_text(encoding='utf-8')
     for k in ('thr.set', 'thr.fold'):

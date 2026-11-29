@@ -695,12 +695,11 @@ def test_s3_a_plain_at_100_m_starts_at_zero_with_no_negative_graduation(browser)
 
 
 @needs_pw
-def test_s4_a_ground_at_minus_300_m_starts_500_m_lower_rounded_to_the_step(browser):
+def test_s4_a_ground_at_minus_300_m_reads_as_the_sea_and_the_scale_never_goes_below_zero(browser):
     r = scale_of(browser, lambda x, y: rgb(-300), [pt('A', 60 / 256, .5), pt('B', 250 / 256, .5)])
-    m, ft = r['m'], r['ft']
-    assert m['glo'] == pytest.approx(-300, abs=0.1) and m['nan'] == 0, m
-    sm = abs(m['ticks'][0] - m['ticks'][1])
-    assert m['ulo'] <= -800 < m['ulo'] + sm and m['ulo'] % sm == 0, (m, sm)
-    sf = abs(ft['ticks'][0] - ft['ticks'][1])
-    assert ft['ulo'] <= -800 / 0.3048 < ft['ulo'] + sf and ft['ulo'] % sf == 0, (ft, sf)
+    for u in ('m', 'ft'):
+        o = r[u]
+        assert o['nan'] == 0 and o['glo'] == 0 and o['ghi'] == 0, o                                        # aucun sol sous 0 m : le sol à -300 m vaut 0 m, ni trou ni valeur négative
+        assert o['ulo'] == 0 and min(o['ticks']) >= 0, o                                                   # le bas de l'échelle est 0 : plus bas des 500 m sous le plus bas, jamais sous 0
+        assert all('≥' not in x for x in o['rows']), o
     assert r['errs'] == []

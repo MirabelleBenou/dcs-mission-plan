@@ -215,3 +215,34 @@ def test_dragging_the_handle_after_coming_back_keeps_the_top_left_corner_as_befo
     assert fr.evaluate(DRIFT, [v0, v1]) > 20                                          # le centre, lui, a glissé : le comportement de la base
     assert pg.errs == []
     pg.context.close()
+
+
+# ---------- règle 4 : la tablette tournée (de 1 280 × 800 à 800 × 1 280 et retour) ----------
+@needs_pw
+def test_turning_a_tablet_through_the_split_keeps_the_centre_and_the_zoom_both_ways_shown_or_hidden(browser):
+    """La rotation fait entrer la carte dans le partage (800 px de large) ou l'en faire sortir (1 280 px) : le centre (à 1 px près, au zoom d'avant) et le zoom d'avant reviennent, le RP visible
+    ou caché pendant la rotation (autre outil ouvert). Une seule paire de tailles ; les cas 1 180 × 820 ↔ 820 × 1 180 se jouent au banc de mesure, hors de la suite."""
+    LAND, PORT = (1280, 800), (800, 1280)
+    pg, fr = open_rp(browser, w=LAND[0], h=LAND[1])
+    setup(fr, [sym(0, 'sa-8')])
+    for hidden in (False, True):
+        for a, b in ((LAND, PORT), (PORT, LAND)):
+            if tuple(pg.evaluate("[innerWidth, innerHeight]")) != a:
+                pg.set_viewport_size({'width': a[0], 'height': a[1]})
+                attendre_fenetre(pg, a[0], a[1])
+                attendre_mise_en_page(fr)
+            aim(fr, pg)
+            v0 = fr.evaluate(VIEW)
+            if hidden:
+                quitter_rp(pg, 'dg')
+            pg.set_viewport_size({'width': b[0], 'height': b[1]})
+            attendre_fenetre(pg, b[0], b[1])
+            if hidden:
+                revenir_rp(pg, fr)
+            else:
+                attendre_mise_en_page(fr)
+            v1 = fr.evaluate(VIEW)
+            same(fr, v0, v1, (hidden, a, b))                                               # le centre à 1 px, le même zoom
+            assert abs(v1['w'] - fr.evaluate("$('map').clientWidth")) <= 1 and abs(v1['h'] - fr.evaluate("$('map').clientHeight")) <= 1, (hidden, a, b, v1)       # la carte a pris sa nouvelle taille
+    assert pg.errs == []
+    pg.context.close()

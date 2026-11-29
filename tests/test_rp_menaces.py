@@ -287,7 +287,7 @@ def test_zone_is_painted_at_the_checked_height_above_the_visibility_height(brows
     col = TCOL + dx
     for rank, painted in ((6, False), (7, True), (11, True), (12, False)):                  # 300 m : non ; 500 m : oui
         set_rank(fr, pg, rank)
-        assert fr.evaluate("__RP.thr.paint.H") == [0, 15, 30, 60, 100, 150, 300, 500, 1000, 2000, 3000, 4500, 6000][rank]
+        assert fr.evaluate("__RP.thr.paint.H") == [0, 15, 30, 60, 100, 150, 300, 500, 1000, 2000, 3000, 4500, 6100][rank]
         assert tile_alpha(fr, col, 128) == (110 if painted else 0), rank
     set_rank(fr, pg, 2)
     assert tile_alpha(fr, 70, 128) == 110                                      # à l'ouest, vu au ras du sol
@@ -300,14 +300,14 @@ def test_zone_is_painted_at_the_checked_height_above_the_visibility_height(brows
 @needs_pw
 def test_ceiling_cuts_the_zone_and_changing_the_height_does_not_recompute_the_grids(browser):
     pg, fr = open_rp(browser)
-    setup(fr, [sym(0, 'sa-19')])                                               # plafond 3 600 m : le dernier rang offert est le rang 12 (6 000 m), jamais moins
+    setup(fr, [sym(0, 'sa-19')])                                               # plafond 3 600 m : le dernier rang offert est le rang 12 (6 100 m), jamais moins
     view_threat(fr, pg)
     assert fr.evaluate("__RP.thr.paint.H") == 30 and fr.evaluate("__RP.thrTop()") == 12
     n0 = len(pg.bench.log)
     ver = fr.evaluate("__RP.thr.ver")
     set_rank(fr, pg, 10)                                                       # 3 000 m : sous le plafond
     assert tile_alpha(fr, 70, 128) == 110
-    set_rank(fr, pg, 12)                                                       # 6 000 m : au-dessus du plafond, rien n'est peint (100 + 6 000 − 100 > 3 600)
+    set_rank(fr, pg, 12)                                                       # 6 100 m : au-dessus du plafond, rien n'est peint (100 + 6 100 − 100 > 3 600)
     assert tile_alpha(fr, 70, 128) == 0 and tile_alpha(fr, 60, 100) == 0
     assert fr.evaluate("__RP.thr.ver") == ver and len(pg.bench.log) == n0     # ni nouveau calcul, ni nouvelle tuile
     pg.context.close()
@@ -656,7 +656,7 @@ def test_height_is_kept_read_back_in_ft_and_the_last_step_follows_the_ceilings(b
     pg, fr = open_rp(browser)
     setup(fr, [sym(0, 'sa-8')])
     ticks = lambda: fr.evaluate("Array.from(document.querySelectorAll('#rp-thr .thr-tk')).map(e => e.textContent)")
-    assert ticks() == ['0', '30', '100', '300', '2' + NBSP + '000', '6' + NBSP + '000']       # plafond 5 100 m : le rang 12 (6 000 m) clôt la suite
+    assert ticks() == ['0', '30', '100', '300', '2' + NBSP + '000', '6' + NBSP + '100']       # plafond 5 100 m : le rang 12 (6 100 m) clôt la suite
     assert fr.evaluate("document.getElementById('thr-range').max") == '12' and fr.evaluate("document.getElementById('thr-v').textContent") == '30 m sol'
     set_rank(fr, pg, 7)
     assert fr.evaluate("DISP.thrStep") == 7 and json.loads(fr.evaluate("localStorage.getItem('rp_display_v1')"))['thrStep'] == 7
@@ -670,7 +670,7 @@ def test_height_is_kept_read_back_in_ft_and_the_last_step_follows_the_ceilings(b
     assert fr.evaluate("document.getElementById('thr-v').textContent") == '1,500 ft AGL'
     assert fr.evaluate("Math.abs(__RP.thrH() - 1500 * FT_M) < 1e-9")
     fr.evaluate("setLang('fr'); unChoose('m')")
-    # le dernier rang offert : le premier qui atteint le plus grand plafond connu ; sans plafond connu, le rang 12 ; jamais moins que le rang 12 (6 000 m ; 20 000 ft)
+    # le dernier rang offert : le premier qui atteint le plus grand plafond connu ; sans plafond connu, le rang 12 ; jamais moins que le rang 12 (6 100 m ; 20 000 ft)
     top = lambda items: (setup(fr, items), fr.evaluate("__RP.thrTop()"))[1]
     assert top([sym(0, 'sa-8'), sym(1, 'sa-5', *east(fr, T_LAT, T_LON, 1))]) == 18                       # 40 000 m : au-delà du dernier rang (30 000 m), le dernier rang
     assert top([sym(0, 'stinger')]) == 12 and top([sym(0, 'stinger'), sym(1, 'sa-19', *east(fr, T_LAT, T_LON, 1))]) == 12
@@ -684,7 +684,7 @@ def test_height_is_kept_read_back_in_ft_and_the_last_step_follows_the_ceilings(b
     # le rang gardé n'est pas réécrit quand il dépasse : la hauteur est celle du dernier rang offert
     fr.evaluate("DISP.thrStep = 15; saveDisplay();")
     setup(fr, [sym(0, 'stinger')])
-    assert fr.evaluate("[DISP.thrStep, __RP.thrRank(), __RP.thrH()]") == [15, 12, 6000]
+    assert fr.evaluate("[DISP.thrStep, __RP.thrRank(), __RP.thrH()]") == [15, 12, 6100]
     assert json.loads(fr.evaluate("localStorage.getItem('rp_display_v1')"))['thrStep'] == 15
     assert pg.errs == []
     pg.context.close()
@@ -874,7 +874,7 @@ def test_box_on_a_phone_is_a_pill_with_two_44px_buttons(browser):
     assert i['step'] == 0 and i['v'] == '0 m sol' and [b[4] for b in i['btn']] == [True, False]                  # grisé au bas bout
     fr.evaluate("for (let k = 0; k < 20; k++) document.querySelector('#rp-thr .thr-b[data-d=\"1\"]').click()")
     i = info()
-    assert i['step'] == 12 and i['v'] == '6' + NBSP + '000 m sol' and [b[4] for b in i['btn']] == [False, True]    # grisé au haut bout (plafond 5 100 m)
+    assert i['step'] == 12 and i['v'] == '6' + NBSP + '100 m sol' and [b[4] for b in i['btn']] == [False, True]    # grisé au haut bout (plafond 5 100 m)
     fr.evaluate("setLang('en')")
     pg.wait_for_timeout(200)
     assert [b[2] for b in info()['btn']] == ['Lower', 'Higher']
@@ -1346,8 +1346,8 @@ def test_mixed_agl_to_msl_leg_is_judged_by_the_third_case_of_the_rule(browser):
 def test_field_manual_rp_threats_gives_the_checked_height_range():
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     rp = fm[fm.index('<section id="page-rp"'):fm.index('<!-- /page-rp -->')]
-    assert 'au téléphone, c’est une pastille repliée, en bas à droite au-dessus des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>. Elle va de 0 à 20 000 ft (6 000 m) au moins, plus haut si un système affiché a un plafond plus haut\u202f; au-dessus de son plafond, un système ne teinte plus\u202f; sous son plancher non plus.' in rp
-    assert 'on a phone it is a folded pill at the bottom right, above the map credits: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>. It goes from 0 to 20,000 ft (6,000 m) at least, higher if a system shown has a higher ceiling; above its ceiling, a system no longer tints; below its floor, neither.' in rp
+    assert 'quand la carte est basse ou étroite (au téléphone, par exemple), c’est une pastille repliée, en bas à droite au-dessus des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>. Elle va de 0 à 20 000 ft (6 100 m) au moins, plus haut si un système affiché a un plafond plus haut\u202f; au-dessus de son plafond, un système ne teinte plus\u202f; sous son plancher non plus.' in rp
+    assert 'when the map is short or narrow (on a phone, for instance) it is a folded pill at the bottom right, above the map credits: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>. It goes from 0 to 20,000 ft (6,100 m) at least, higher if a system shown has a higher ceiling; above its ceiling, a system no longer tints; below its floor, neither.' in rp
 
 
 def test_field_manual_rp_threats_says_the_values_without_naming_a_source():
