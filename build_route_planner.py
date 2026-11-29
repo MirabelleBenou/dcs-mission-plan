@@ -41,6 +41,7 @@ from mission_line_block import build_block as build_mission_line_block, build_cs
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
 from shell_only_block import build_block as build_shell_only_block
 import threats_block
+from relief_png_block import build_block as build_relief_png_block
 from brand_block import add_tab_icons as brand_tab_icons
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
 SHELL_ONLY_TAG = '<script data-lang-key="lang_v1">\n' + build_shell_only_block() + '</script>\n'
@@ -5037,7 +5038,7 @@ const RE = {
   toasted: new Set(),          /* les théâtres dont l'échec a déjà eu son toast */
   tiles: new Map(),            /* adresse de la tuile d'altitude → promesse de ses octets RGBA (ou null) */
   layer: null, meta: null, id: '', key: '', seq: 0,
-  canvas: null, raf: 0, ev: null, stamp: 0, pend: '', shown: null,
+  raf: 0, ev: null, stamp: 0, pend: '', shown: null,
   touch: false,                /* le type du dernier pointerdown sur la carte : vrai pour un doigt ou un stylet, faux pour la souris */
   live: false,       /* la dernière valeur de reliefLive() vue par reliefLiveSync */
   dwell: 0, dwellX: 0, dwellY: 0       /* l'attente du pointeur sur un pixel avant de demander une tuile absente du cache */
@@ -5121,24 +5122,13 @@ function reliefDrop() {
   reliefLiveSync();
 }
 
-/* Une tuile d'altitude : une seule demande par tuile, même pour des appels simultanés ; en échec (absente, erreur, CORS), elle est gardée comme vide.
-   Lue par fetch (CORS) puis createImageBitmap sans conversion de couleur ni prémultiplication, pour que les octets R, G, B soient ceux du fichier. */
+/* Une tuile d'altitude : une seule demande par tuile, même pour des appels simultanés ; en échec (absente, erreur, CORS, fichier illisible), elle est gardée comme vide.
+   Lue par fetch (CORS) puis décodée à l'octet (reliefPng) : les octets R, G, B sont ceux du fichier, quoi que le navigateur fasse des images lues. */
 function reliefTile(url) {
   if (RE.tiles.has(url)) return RE.tiles.get(url);
   const p = fetch(url, { mode: 'cors' })
-    .then(r => (r.ok ? r.blob() : null))
-    .then(blob => (blob ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) : null))
-    .then(bm => {
-      if (!bm) return null;
-      try {
-        if (bm.width !== 256 || bm.height !== 256) return null;
-        if (!RE.canvas) { RE.canvas = document.createElement('canvas'); RE.canvas.width = 256; RE.canvas.height = 256; }
-        const cx = RE.canvas.getContext('2d', { willReadFrequently: true });
-        cx.clearRect(0, 0, 256, 256);
-        cx.drawImage(bm, 0, 0);
-        return cx.getImageData(0, 0, 256, 256).data;
-      } catch (e) { return null; } finally { if (bm.close) bm.close(); }
-    })
+    .then(r => (r.ok ? r.arrayBuffer() : null))
+    .then(buf => (buf ? reliefPng(buf) : null))
     .catch(() => null);
   RE.tiles.set(url, p);
   while (RE.tiles.size > RELIEF_CACHE) RE.tiles.delete(RE.tiles.keys().next().value);
@@ -5158,15 +5148,14 @@ function reliefLoc(lat, lon) {
 }
 
 /* L'altitude du sol (mètres, non arrondie) au point, ou null : hors des bornes, hors carte (alpha 0), tuile vide, relief non posé.
-   Terrain-RGB : h = base + (R × 65536 + G × 256 + B) × pas ; la tuile est celle du niveau natif le plus fin qui contient le point ; sans délai */
+   Terrain-RGB (reliefM : jamais sous 0 m) ; la tuile est celle du niveau natif le plus fin qui contient le point ; sans délai */
 function reliefAltAt(lat, lon) {
   const loc = reliefLoc(lat, lon), m = RE.meta;
   if (!loc) return Promise.resolve(null);
   return reliefTile(loc.url).then(d => {
     if (!d) return null;
-    const i = (loc.py * 256 + loc.px) * 4;
-    if (d[i + 3] === 0) return null;
-    return m.base + (d[i] * 65536 + d[i + 1] * 256 + d[i + 2]) * m.step;
+    const v = reliefM(d, (loc.py * 256 + loc.px) * 4, m);
+    return v === v ? v : null;       /* NaN : hors carte (alpha 0) */
   });
 }
 
@@ -5309,6 +5298,7 @@ function reliefBind() {
   map.on('moveend', () => { if (RE.ev) { reliefDwellStop(); reliefSchedule(); } });       /* la carte a bougé sous un pointeur immobile (molette, boutons), ou le zoom passe sous minZoom : la valeur se relit */
 }
 
+@@RELIEF_PNG_BLOCK@@
 @@THREATS_BLOCK@@
 
 /* ============= LE PROFIL DU SOL (lot mp-route-profil) =============
@@ -5340,7 +5330,7 @@ const PROF_TXT_DN = 3;         /* ... et 3 px dessous, reste dans le graphique *
 const PROF_YEL = '#ffd400', PROF_GREEN = '#8fe08f', PROF_LINE = '#f08a6c', PROF_RED = '#c8102e';
 const PROF = {
   tiles: new Map(),            /* adresse de la tuile d'altitude → promesse de ses mètres (Float32Array de 65 536, NaN là où l'alpha est 0) ou de null */
-  canvas: null, el: null, wrap: null, svg: null, bub: null,
+  el: null, wrap: null, svg: null, bub: null,
   data: null,                  /* le dernier relevé fini : { key, th, legs, flat, pts, total } */
   key: '', seq: 0, timer: 0, rsig: '', nsig: 'off', shown: false, h: 0, desc: null,
   view: null,                  /* l'échelle du dernier dessin (pour les mesures et le curseur) */
@@ -5376,25 +5366,13 @@ function profTile(url, meta) {
   if (hit) return hit;
   /* 200 : la tuile ; 404 ou 410 : absente (inconnu, gardé) ; toute autre réponse ou un réseau en échec : une erreur, qui ne se garde pas (le prochain relevé relit) */
   const p = fetch(url, { mode: 'cors' })
-    .then(r => { if (r.ok) return r.blob(); if (r.status === 404 || r.status === 410) return null; throw new Error('tile ' + r.status); })
-    .then(blob => (blob ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).catch(() => null) : null))
-    .then(bm => {
-      if (!bm) return null;
-      try {
-        if (bm.width !== 256 || bm.height !== 256) return null;
-        if (!PROF.canvas) { PROF.canvas = document.createElement('canvas'); PROF.canvas.width = 256; PROF.canvas.height = 256; }
-        const cx = PROF.canvas.getContext('2d', { willReadFrequently: true });
-        cx.clearRect(0, 0, 256, 256);
-        cx.drawImage(bm, 0, 0);
-        const d = cx.getImageData(0, 0, 256, 256).data, out = new Float32Array(65536);
-        for (let i = 0; i < 65536; i++) {
-          const k = i * 4;
-          if (d[k + 3] === 0) { out[i] = NaN; continue; }
-          const hh = meta.base + (d[k] * 65536 + d[k + 1] * 256 + d[k + 2]) * meta.step;
-          out[i] = hh < -1000 ? 0 : hh;       /* un sol impossible (sous -1 000 m : la base du Terrain-RGB) vaut la mer du relevé : 0 m, ni trou ni « ≥ » */
-        }
-        return out;
-      } catch (e) { return null; } finally { if (bm.close) bm.close(); }
+    .then(r => { if (r.ok) return r.arrayBuffer(); if (r.status === 404 || r.status === 410) return null; throw new Error('tile ' + r.status); })
+    .then(buf => (buf ? reliefPng(buf) : null))
+    .then(d => {
+      if (!d) return null;
+      const out = new Float32Array(RELIEF_N);
+      for (let i = 0; i < RELIEF_N; i++) out[i] = reliefM(d, i * 4, meta);       /* NaN : hors carte (alpha 0), inconnu gardé ; sous 0 m : 0 */
+      return out;
     });
   p.catch(() => { if (PROF.tiles.get(url) === p) PROF.tiles.delete(url); });
   PROF.tiles.set(url, p);
@@ -5750,8 +5728,8 @@ function profSvg(G, d, grids) {
   if (!isFinite(vlo)) { vlo = 0; vhi = 1000; }
   const span0 = Math.max(vhi - vlo, 50), pad = span0 * 0.1;
   const nt = Math.max(axisY - mt < 60 ? 1 : 3, Math.min(6, Math.floor((axisY - mt) / 34)));       /* un graphique de 60 px : peu de graduations, lisibles */
-  /* le bas de l'échelle : 500 m sous le plus bas, sans descendre sous 0 quand tout est au-dessus de 0 */
-  const vb = vlo >= 0 ? Math.max(0, vlo - 500) : vlo - 500;
+  /* le bas de l'échelle : 500 m sous le plus bas, jamais sous 0 (aucun sol sous le niveau de la mer) */
+  const vb = Math.max(0, vlo - 500);
   let step = profNice(((vhi + pad) - vb) * uf / nt);
   let ulo = Math.floor(vb * uf / step) * step;
   let uhi = Math.ceil((vhi + pad) * uf / step) * step;
@@ -8823,7 +8801,7 @@ const KEY_SPLIT_LAND = 'rp_split_land_v1';
 const SP_MIN = 220, SP_MIN_LAND = 140, SP_MIN_F = 0.25, SP_MAX_F = 0.85, SP_DEF_F = 0.52, SP_STEP = 40, SP_DBL_MS = 350, SP_KB_PANEL = 100, SP_KB_MIN = 60;
 function spTopbar() { const a = document.getElementById('app'); return (a && a.getBoundingClientRect().top) || 60; }   /* le haut du contenu, lu sur le contenu : la barre (60 px) et, quand elle est là, la ligne de la mission d'HQ (--mp-top) */
 const SP_PORTRAIT_MQ = '(max-width: 1100px) and ((min-height: 600px) or (orientation: portrait))';
-const SP = { view: null, hold: null, away: false, el: null, wrap: null, mq: null, port: null, h: null, hl: null, drag: null, raf: 0, want: 0, last: 0, full: {} };
+const SP = { view: null, hold: null, away: false, el: null, wrap: null, mq: null, port: null, h: null, hl: null, drag: null, raf: 0, want: 0, last: 0, full: {}, in: false };
 
 function spLand() { return !SP.port.matches; }
 function spGet() { return spLand() ? SP.hl : SP.h; }
@@ -8878,6 +8856,11 @@ function spKbKind() {
 function spSync() {
   if (!SP.el) return;
   if (SP.mq.matches) spAway();       /* la carte est cachée par le shell : sa vue est mise de côté avant que spApply ne l'invalide à 0 × 0 */
+  /* Le partage commence ou finit (la tablette tourne, le RP visible ou caché, ou la fenêtre passe 1 100 px) : la carte prend sa nouvelle taille par le haut gauche, et son centre glisserait ; la vue d'avant (centre et zoom) revient, à 1 px près.
+     Sans rotation, ni la poignée, ni les flèches, ni le clavier de l'écran ne passent par là : ils gardent le coin haut gauche. */
+  const into = SP.mq.matches !== SP.in;
+  SP.in = SP.mq.matches;
+  const keep = into && map && mapCreated && spSized() ? { c: map.getCenter(), z: map.getZoom() } : null;
   const h = spGet(), kb = SP.mq.matches ? spKbKind() : '';
   const full = SP.mq.matches && !!(SP.full.exp || SP.full.dr);     /* la carte en grand : le cadre d'export ou le dessin est ouvert (jusqu'à 1 100 px seulement) */
   document.body.classList.toggle('rp-mapfull', full);
@@ -8888,6 +8871,7 @@ function spSync() {
   else if (full) spApply(spPlace());                                 /* toute la hauteur : la poignée et la barre d'onglets sont cachées, rien n'est écrit (ni rp_split_v1 ni rp_split_land_v1) ; à la fermeture, la hauteur gardée revient */
   else if (SP.mq.matches) spApply(spClamp(h != null ? h : SP_DEF_F * spPlace()));
   else spClear();
+  if (keep && !pendingView && spSized() && map.getZoom() === keep.z && map.project(map.getCenter(), keep.z).distanceTo(map.project(keep.c, keep.z)) > 0.5) map.setView(keep.c, keep.z, { animate: false });       /* une vue demandée pendant l'absence (pendingView) gagne */
 }
 
 /* Le champ du panneau qui a le focus pendant le clavier est amené dans la partie visible du panneau */
@@ -8932,6 +8916,7 @@ function spInit() {
   SP.wrap = document.querySelector('.mapwrap');
   if (!SP.el || !SP.wrap) return;
   SP.mq = window.matchMedia('(max-width: 1100px)');
+  SP.in = SP.mq.matches;
   SP.port = window.matchMedia(SP_PORTRAIT_MQ);
   SP.h = spLoad(KEY_SPLIT);
   SP.hl = spLoad(KEY_SPLIT_LAND);
@@ -13666,7 +13651,7 @@ def build():
     js = JS.replace('__AIRFIELDS__', airfields_js).replace('__TOWNS__', towns_js)
     js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block())
     js = js.replace('@@TBM_JS@@\n', build_tbm_block())
-    js = js.replace('@@THREATS_BLOCK@@\n', threats_block.build_block())
+    js = js.replace('@@RELIEF_PNG_BLOCK@@\n', build_relief_png_block()).replace('@@THREATS_BLOCK@@\n', threats_block.build_block())
     if '@@' in js:
         raise SystemExit("[ERREUR] Marqueur @@ non remplacé dans le script")
     lib = A['lib_leaflet']
@@ -13720,7 +13705,7 @@ def build():
             or "{ g: '', k: 'relief', l: 'dsp.relief' }," not in js or "relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale })" not in js or '|| !!DISP.relief || !DISP.threats || !!DISP.profile;' not in js
             or len(re.findall(r"'attr\.relief': '", js)) != 2 or len(re.findall(r"'relief\.err\.(?:net|fmt)': '\u26a0 ", js)) != 4
             or js.index("{ g: '', k: 'relief'") > js.index("{ g: '', k: 'threats'") or js.index("{ g: '', k: 'threats'") > js.index("{ g: '', k: 'profile'") or js.index("{ g: '', k: 'profile'") > js.index("{ g: 'mission', k: 'routes'")
-            or "createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })" not in js or "j.tileSize !== 256" not in js
+            or "async function reliefPng(buf) {" not in js or "createImageBitmap" in js or "getImageData" in js or "j.tileSize !== 256" not in js
             or "el.id === 'rp-alt' || el.id === 'rp-alt-x'" not in js or "const RELIEF_DWELL = 150;" not in js
             or "function cfReading() { return tapMode === 'read' && !reliefLive(); }" not in js or "function reliefLiveSync() {" not in js or js.count('reliefLiveSync();') != 2):
         raise SystemExit("[ERREUR] Route Planner : la case Relief (théâtres, panneau, ligne du menu, textes FR et EN, rp_display_v1) n'est pas complète")

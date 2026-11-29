@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+35` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+36` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -205,6 +205,15 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ### Route Planner
 
+**Ground elevation read exactly in every browser**
+- The relief’s elevation tiles are read byte for byte, so browsers that blur what a page reads from an image (Brave, Firefox in private mode) no longer put stray points on the threat layer or a wrong figure under the pointer.
+- Ground below sea level counts as 0 m everywhere, and the ground profile’s scale never goes below 0.
+
+**Small fixes on a tablet and a phone**
+- Turning a tablet between landscape and portrait keeps the map’s centre and zoom, with the Route Planner shown or not.
+- When the map is too short for the Threats box (a phone held sideways), the box becomes the folded pill; its title is easier to read on a light map.
+- The threats’ checked height gives 20,000 ft as 6,100 m, like the ground profile.
+
 **Our map tiles, always current**
 - On Syria, the DCS map and Satellite follow each new edition of our tiles without clearing the browser’s cache, and show each zoom level where it is served.
 
@@ -334,6 +343,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - A time the route's speeds can meet within the margin shows in orange; apply the speeds in the Route Planner.
 
 ### Field Manual
+
+**Route Planner: the Threats pill**
+- The page says the Threats box becomes a pill whenever the map is short or narrow.
 
 **The kneeboard**
 - The Flight Configurator, HQ, Briefing Generator and Datacard Generator pages explain the kneeboard, and the Flight Configurator plate shows its box.

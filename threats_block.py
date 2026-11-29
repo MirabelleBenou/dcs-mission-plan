@@ -99,7 +99,7 @@ CSS = r"""
 #rp-thr { position: absolute; left: 10px; bottom: 28px; z-index: 500; box-sizing: border-box; width: 280px; max-width: calc(100% - 20px); padding: 7px 10px 8px;
   font: 500 12px/1.3 var(--f-ui); letter-spacing: .03em; background: rgba(26,28,20,.92); color: #e8dcb8; border: 1px solid var(--amber); border-radius: 2px; }
 #rp-thr .thr-h, #rp-thr .thr-r { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-#rp-thr .thr-t { color: var(--amber); font-weight: 700; letter-spacing: .16em; font-size: 12px; }
+#rp-thr .thr-t { color: #c8923a; font-weight: 700; letter-spacing: .16em; font-size: 12px; }
 #rp-thr .thr-src { font-size: 11px; text-align: right; }
 #rp-thr .thr-r { margin-top: 6px; }
 #rp-thr .thr-r label { font-size: 12px; }
@@ -152,21 +152,22 @@ const THR_NATURE = { 'GPEWMS--': 'sam', 'GPEWAH--': 'aaa', 'GPESR---': 'radar' }
 const THR_BY_ID = {};
 THREATS.systems.forEach(s => { THR_BY_ID[s.id] = s; });
 const THR_STEPS = {
-  m: [0, 15, 30, 60, 100, 150, 300, 500, 1000, 2000, 3000, 4500, 6000, 8000, 10000, 15000, 20000, 25000, 30000],
+  m: [0, 15, 30, 60, 100, 150, 300, 500, 1000, 2000, 3000, 4500, 6100, 8000, 10000, 15000, 20000, 25000, 30000],
   ft: [0, 50, 100, 200, 300, 500, 1000, 1500, 3000, 6500, 10000, 15000, 20000, 26000, 33000, 50000, 65000, 82000, 100000]
 };
 const THR_RANK_DEF = 2;        /* la hauteur vérifiée au départ : 30 m (100 ft) */
-const THR_RANK_MIN = 12;       /* le dernier rang offert au moins : 6 000 m (20 000 ft) */
+const THR_RANK_MIN = 12;       /* le dernier rang offert au moins : 6 100 m (20 000 ft) */
 const THR_TILES_MAX = 512;     /* tuiles d'altitude gardées au plus, dans un cache qui n'est pas celui du relief */
 const THR_PX_MAX = 1024;       /* le rayon d'une grille, en pixels, au niveau choisi */
 const THR_RAY_STEP = 0.5;      /* un échantillon tous les 0,5 pixel le long d'un rayon */
 const THR_SAMPLE_M = 100;      /* un échantillon de route tous les 100 m */
 const THR_NARROW = 760;        /* sous cette largeur de carte, le cartouche est une pastille */
+const THR_BOX_BOTTOM = 28;     /* la marge du cartouche au bas de la carte (bottom de #rp-thr) */
+const THR_BOX_TOP = 10;        /* la marge qu'il garde en haut de la carte : plus haut que cela, c'est la pastille */
 const THR_RED = '#c8102e';
 const THR_ZONE_ALPHA = 110;    /* rgba(200, 16, 46, 0.43) */
 const THR = {
   tiles: new Map(),            /* adresse de la tuile d'altitude → { p: promesse de ses mètres (Float32Array de 65 536) ou de null } */
-  canvas: null,
   grids: new Map(),            /* clé (système, lat, lon, théâtre) → grille calculée */
   jobs: new Map(),             /* clé → le calcul en cours */
   bad: new Set(),              /* les clés dont le calcul a échoué : pas de nouvel essai tant que la menace reste active */
@@ -175,7 +176,7 @@ const THR = {
   circ: null, halo: null, circSig: '', haloSig: '',
   zone: null, zoneSig: '', paint: { H: 0, list: [] },
   seen: null, spans: null, routeSig: '', routeSeq: 0, routeTimer: 0,       /* spans : les suites vues, en mètres depuis le départ ({ pk: la route jugée, list: [{ d0, d1 }] }), pour le profil du sol */
-  box: null, boxSig: '', raf: 0, open: false,       /* open : la pastille dépliée (« − » et « + » vus) ; en mémoire seulement, repliée à chaque ouverture du RP */
+  box: null, boxSig: '', cardH: 0, cardKey: '', raf: 0, open: false,       /* open : la pastille dépliée (« − » et « + » vus) ; en mémoire seulement, repliée à chaque ouverture du RP */
   blob: ''
 };
 
@@ -189,7 +190,7 @@ function thrCarries(it) {
 function thrSysName(sys) { return CURRENT_LANG === 'fr' ? sys.name_fr : sys.name_en; }
 function thrSteps() { return THR_STEPS[S.units.altitude === 'ft' ? 'ft' : 'm']; }
 function thrStepM(rank) { const v = thrSteps()[rank]; return S.units.altitude === 'ft' ? v * FT_M : v; }
-/* Le dernier rang offert : le premier dont la hauteur atteint le plus grand plafond connu des menaces actives ; jamais moins que le rang 12 (6 000 m ; 20 000 ft) ; sans plafond connu, le rang 12 */
+/* Le dernier rang offert : le premier dont la hauteur atteint le plus grand plafond connu des menaces actives ; jamais moins que le rang 12 (6 100 m ; 20 000 ft) ; sans plafond connu, le rang 12 */
 function thrTop() {
   let ceil = -1;
   THR.act.forEach(a => { if (a.sys.ceiling_m != null && a.sys.ceiling_m > ceil) ceil = a.sys.ceiling_m; });
@@ -254,28 +255,18 @@ function thrActive() {
 /* ---- le sol : les tuiles d'altitude (Terrain-RGB) du relief de DCS, dans un cache à part ---- */
 function thrMercV(lat) { const sn = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI); }
 function thrMpp(lat, z) { return 40075016.686 * Math.cos(lat * Math.PI / 180) / (256 * Math.pow(2, z)); }
-/* Les mètres d'une tuile (Float32Array de 65 536), ou null : tuile absente, illisible, hors carte ; un pixel d'alpha 0 vaut 0 m */
+/* Les mètres d'une tuile (Float32Array de 65 536), ou null : tuile absente, illisible, hors carte ; un pixel d'alpha 0 vaut 0 m, et aucun sol ne descend sous 0 m (reliefM) */
 function thrTile(url, meta) {
   const hit = THR.tiles.get(url);
   if (hit) return hit;
   const p = fetch(url, { mode: 'cors' })
-    .then(r => (r.ok ? r.blob() : null))
-    .then(blob => (blob ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) : null))
-    .then(bm => {
-      if (!bm) return null;
-      try {
-        if (bm.width !== 256 || bm.height !== 256) return null;
-        if (!THR.canvas) { THR.canvas = document.createElement('canvas'); THR.canvas.width = 256; THR.canvas.height = 256; }
-        const cx = THR.canvas.getContext('2d', { willReadFrequently: true });
-        cx.clearRect(0, 0, 256, 256);
-        cx.drawImage(bm, 0, 0);
-        const d = cx.getImageData(0, 0, 256, 256).data, out = new Float32Array(65536);
-        for (let i = 0; i < 65536; i++) {
-          const k = i * 4;
-          out[i] = d[k + 3] === 0 ? 0 : meta.base + (d[k] * 65536 + d[k + 1] * 256 + d[k + 2]) * meta.step;
-        }
-        return out;
-      } catch (e) { return null; } finally { if (bm.close) bm.close(); }
+    .then(r => (r.ok ? r.arrayBuffer() : null))
+    .then(buf => (buf ? reliefPng(buf) : null))
+    .then(d => {
+      if (!d) return null;
+      const out = new Float32Array(RELIEF_N);
+      for (let i = 0; i < RELIEF_N; i++) { const v = reliefM(d, i * 4, meta); out[i] = v === v ? v : 0; }
+      return out;
     })
     .catch(() => null);
   THR.tiles.set(url, p);
@@ -684,38 +675,56 @@ function thrBoxValue() {
   if (rg) { rg.value = String(r); rg.setAttribute('aria-valuetext', thrHText()); }
   el.querySelectorAll('.thr-b').forEach(b => { b.disabled = parseInt(b.dataset.d, 10) < 0 ? r <= 0 : r >= top; });
 }
+/* Le contenu du cartouche (narrow faux) ou de la pastille (narrow vrai) ; la classe thr-pill suit */
+function thrBoxFill(el, narrow, hasZone, top, st) {
+  const src = t(st === 'none' ? 'thr.src.none' : st === 'err' ? 'thr.src.err' : 'thr.src.relief');
+  const title = '<b class="thr-t">' + esc(t('thr.title')) + '</b>';
+  el.classList.toggle('thr-pill', narrow);
+  if (narrow) {
+    el.innerHTML = title + (hasZone ? '<span class="thr-v" id="thr-v"></span><button type="button" class="thr-b" data-d="-1" aria-label="' + esc(t('thr.lower')) + '">−</button>' +
+      '<button type="button" class="thr-b" data-d="1" aria-label="' + esc(t('thr.higher')) + '">+</button><button type="button" class="thr-fold"></button>' : '<span class="thr-src">' + esc(src) + '</span>');
+  } else {
+    let h = '<div class="thr-h">' + title + '<span class="thr-src">' + esc(src) + '</span></div>';
+    if (hasZone) {
+      const marks = [0, 2, 4, 6, 9].filter(k => k <= top);
+      if (marks.indexOf(top) === -1) marks.push(top);
+      const steps = thrSteps();
+      h += '<div class="thr-r"><label for="thr-range">' + esc(t('thr.h')) + '</label><b id="thr-v"></b></div>' +
+        '<input type="range" id="thr-range" min="0" max="' + top + '" step="1" value="0" aria-label="' + esc(t('thr.h')) + '">' +
+        '<div class="thr-ticks">' + marks.map(k => '<span class="thr-tk" style="left: calc(8px + (100% - 16px) * ' + (top ? k / top : 0) + ')">' + esc(thrNum(steps[k])) + '</span>').join('') + '</div>';
+    }
+    h += '<div class="thr-leg">' + (hasZone ? '<span><i class="thr-sw zone"></i><span id="thr-lz"></span></span>' : '') +
+      '<span><i class="thr-sw fire"></i>' + esc(t('thr.leg.fire')) + '</span><span><i class="thr-sw det"></i>' + esc(t('thr.leg.det')) + '</span>' +
+      (hasZone ? '<span><i class="thr-sw halo"></i>' + esc(t('thr.leg.route')) + '</span>' : '') + '</div>';
+    el.innerHTML = h;
+  }
+}
+/* Le cartouche ou la pastille : la pastille quand la carte est étroite, ou quand le cartouche ne tient pas en hauteur dans la carte (sa hauteur mesurée, plus sa marge du bas et 10 px en haut) ;
+   la mesure se refait à chaque changement de taille de la carte (évènement resize), et la hauteur du cartouche se garde tant que son contenu ne change pas (THR.cardH) */
 function thrBoxRender() {
   if (!mapCreated || !THR.circ) return;
   const el = thrBoxEl();
   const show = THR.act.length > 0 && tapMode !== 'draw' && tapMode !== 'ruler' && !EXP.on;
   el.hidden = !show;
   if (!show) return;
-  const W = $('map').clientWidth, narrow = W < THR_NARROW, top = thrTop(), st = THR.state;
+  const mp = $('map'), W = mp.clientWidth, H = mp.clientHeight, top = thrTop(), st = THR.state;
   const hasZone = st === 'ok' || st === 'wait';
-  const sig = [CURRENT_LANG, S.units.altitude, narrow ? 1 : 0, hasZone ? 1 : 0, st, top].join('|');
+  const ck = [CURRENT_LANG, S.units.altitude, hasZone ? 1 : 0, st, top].join('|');
+  let narrow = W < THR_NARROW;
+  if (!narrow) {
+    if (THR.boxSig === ck + '|0') { THR.cardH = el.offsetHeight; THR.cardKey = ck; }       /* le cartouche est là : sa hauteur se relit */
+    else if (THR.cardKey !== ck) {       /* sa hauteur n'est pas connue pour ce contenu : il se pose, se mesure */
+      thrBoxFill(el, false, hasZone, top, st);
+      THR.boxSig = ck + '|0';
+      THR.cardH = el.offsetHeight; THR.cardKey = ck;
+    }
+    if (!(THR.cardH > 0)) THR.cardKey = '';       /* pas mesurable (page cachée) : il tient, et la mesure se refera */
+    else narrow = THR.cardH + THR_BOX_BOTTOM + THR_BOX_TOP > H;
+  }
+  const sig = ck + '|' + (narrow ? 1 : 0);
   if (sig !== THR.boxSig) {
     THR.boxSig = sig;
-    const src = t(st === 'none' ? 'thr.src.none' : st === 'err' ? 'thr.src.err' : 'thr.src.relief');
-    const title = '<b class="thr-t">' + esc(t('thr.title')) + '</b>';
-    el.classList.toggle('thr-pill', narrow);
-    if (narrow) {
-      el.innerHTML = title + (hasZone ? '<span class="thr-v" id="thr-v"></span><button type="button" class="thr-b" data-d="-1" aria-label="' + esc(t('thr.lower')) + '">−</button>' +
-        '<button type="button" class="thr-b" data-d="1" aria-label="' + esc(t('thr.higher')) + '">+</button><button type="button" class="thr-fold"></button>' : '<span class="thr-src">' + esc(src) + '</span>');
-    } else {
-      let h = '<div class="thr-h">' + title + '<span class="thr-src">' + esc(src) + '</span></div>';
-      if (hasZone) {
-        const marks = [0, 2, 4, 6, 9].filter(k => k <= top);
-        if (marks.indexOf(top) === -1) marks.push(top);
-        const steps = thrSteps();
-        h += '<div class="thr-r"><label for="thr-range">' + esc(t('thr.h')) + '</label><b id="thr-v"></b></div>' +
-          '<input type="range" id="thr-range" min="0" max="' + top + '" step="1" value="0" aria-label="' + esc(t('thr.h')) + '">' +
-          '<div class="thr-ticks">' + marks.map(k => '<span class="thr-tk" style="left: calc(8px + (100% - 16px) * ' + (top ? k / top : 0) + ')">' + esc(thrNum(steps[k])) + '</span>').join('') + '</div>';
-      }
-      h += '<div class="thr-leg">' + (hasZone ? '<span><i class="thr-sw zone"></i><span id="thr-lz"></span></span>' : '') +
-        '<span><i class="thr-sw fire"></i>' + esc(t('thr.leg.fire')) + '</span><span><i class="thr-sw det"></i>' + esc(t('thr.leg.det')) + '</span>' +
-        (hasZone ? '<span><i class="thr-sw halo"></i>' + esc(t('thr.leg.route')) + '</span>' : '') + '</div>';
-      el.innerHTML = h;
-    }
+    thrBoxFill(el, narrow, hasZone, top, st);
   }
   thrFoldApply();
   thrBoxValue();
