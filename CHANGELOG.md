@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+33` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+34` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -203,6 +203,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - A briefing file, or a briefing kept by the browser, can no longer change how the page works through special keys such as __proto__.
 
 ### Route Planner
+
+**Map strips for the kneeboard**
+- Export ▾ › Map strips… draws each leg track up, to scale (1:50,000, 1:100,000 or 1:250,000), on A4 sheets: the map as shown, the route, its minute marks, its waypoints and grid north.
+- The sheets go to the Flight Configurator’s kneeboard, or download as a .zip.
 
 **Opens in Read mode**
 - A tap on the map no longer adds a waypoint by mistake; choose Waypoint to lay the route.
