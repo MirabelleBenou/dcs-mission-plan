@@ -1,7 +1,10 @@
 """Les caps suivent le nord du jeu : le cap Vrai affiché ou saisi est le cap grille (depuis le nord de la grille du théâtre),
 au Route Planner, au Datacard Generator et au Flight Configurator ; la géométrie reste géodésique. Joué sur le shell construit
 (dist/dcs_mission_plan.html, chromium), sans réseau ; les contrôles passent par le DOM."""
+import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -179,24 +182,57 @@ def test_typed_heading_and_distance_place_the_point_at_the_grid_heading_in_the_d
     ctx.close()
 
 
-@needs_pw
-def test_grid_inverse_functions_and_theatres_without_a_projection(browser):
-    ctx, pg, fr = open_mod(browser, 'rp', '__RP')
-    r = fr.evaluate("""() => { const out = {}, a = { lat: 52.386, lon: 11.82 };
-      for (const th of ['GermanyCW', 'Caucasus', 'Syria', 'Nevada']) {
-        const p = th === 'GermanyCW' ? a : th === 'Caucasus' ? { lat: 42.18, lon: 42.48 } : th === 'Syria' ? { lat: 35.4, lon: 38.9 } : { lat: 36.236, lon: -115.034 };
-        const x = gridDest(th, p, 123.4, 80), o = gridOrigin(th, p, 123.4, 80);
-        out[th] = [gridBrg(th, p, x), legCalc(p, x).km, gridBrg(th, o, p), legCalc(o, p).km];
-      }
-      const q = { lat: 13.48, lon: 144.8 }, w = { lat: 13.695414, lon: 144.967119 };
-      out.none = [gridBrg('MarianaIslandsWWII', q, w), legCalc(q, w).brg, gridBrg('Iraq', q, w) === legCalc(q, w).brg, gridBrg('Afghanistan', q, w) === legCalc(q, w).brg,
-        gridDest('Iraq', q, 45, 30).lat === legDest(q, 45, 30).lat];
-      return out; }""")
+NODE = shutil.which('node')
+RP_HTML = page('dcs_route_planner.html')
+
+
+def _rp_fn(name):
+    i = RP_HTML.index('function %s(' % name)
+    k = RP_HTML.index('{', i)
+    depth = 0
+    while True:
+        c = RP_HTML[k]
+        depth += c == '{'
+        depth -= c == '}'
+        if depth == 0:
+            return RP_HTML[i:k + 1]
+        k += 1
+
+
+def _rp_grid_prelude():
+    """Ce que les cinq fonctions de la grille inverse appellent, lu dans dist/dcs_route_planner.html (aucune fonction extraite ne touche le DOM ni S) :
+    le bloc des constantes WGS84/UTM (NAV_R_KM à UTM_DELTA, 10 noms), TM_PARAMS, et 8 fonctions (19 noms en tout)."""
+    a = RP_HTML.index('const NAV_R_KM')
+    consts = RP_HTML[a:RP_HTML.index('const MGRS_BANDS', a)]
+    b = RP_HTML.index('const TM_PARAMS = {')
+    tm = RP_HTML[b:RP_HTML.index('};', b) + 2]
+    fns = [_rp_fn(n) for n in ('llToDcs', 'hasGrid', 'gridBrg', 'gridDest', 'gridOrigin', 'legCalc', 'legDest', 'legOrigin')]
+    code = '\n'.join([consts, tm] + fns)
+    assert not re.search(r'\b(document|window|S\.)', code)
+    return code
+
+
+@pytest.mark.skipif(NODE is None, reason='node absent')
+def test_grid_inverse_functions_and_theatres_without_a_projection():
+    js = _rp_grid_prelude() + """
+const out = {}, a = { lat: 52.386, lon: 11.82 };
+for (const th of ['GermanyCW', 'Caucasus', 'Syria', 'Nevada']) {
+  const p = th === 'GermanyCW' ? a : th === 'Caucasus' ? { lat: 42.18, lon: 42.48 } : th === 'Syria' ? { lat: 35.4, lon: 38.9 } : { lat: 36.236, lon: -115.034 };
+  const x = gridDest(th, p, 123.4, 80), o = gridOrigin(th, p, 123.4, 80);
+  out[th] = [gridBrg(th, p, x), legCalc(p, x).km, gridBrg(th, o, p), legCalc(o, p).km];
+}
+const q = { lat: 13.48, lon: 144.8 }, w = { lat: 13.695414, lon: 144.967119 };
+out.none = [gridBrg('MarianaIslandsWWII', q, w), legCalc(q, w).brg, gridBrg('Iraq', q, w) === legCalc(q, w).brg, gridBrg('Afghanistan', q, w) === legCalc(q, w).brg,
+  gridDest('Iraq', q, 45, 30).lat === legDest(q, 45, 30).lat];
+console.log(JSON.stringify(out));
+"""
+    res = subprocess.run([NODE, '-e', js], capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, res.stderr
+    r = json.loads(res.stdout)
     for th in ('GermanyCW', 'Caucasus', 'Syria', 'Nevada'):
         assert r[th][0] == pytest.approx(123.4, abs=1e-6) and r[th][1] == pytest.approx(80, abs=1e-6), th
         assert r[th][2] == pytest.approx(123.4, abs=1e-5) and r[th][3] == pytest.approx(80, abs=1e-6), th
     assert r['none'][0] == r['none'][1] and r['none'][2:] == [True, True, True]
-    ctx.close()
 
 
 # ---------- C2 bis : l'étiquette de rotation d'une boîte ----------
