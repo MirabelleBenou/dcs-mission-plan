@@ -419,14 +419,14 @@ def test_the_strip_on_a_phone_fits_the_touch_button_and_the_bubble(browser, w, h
     tick(fr, pg)
     attendre_profil_repos(fr)
     on = rects(fr)
-    gh = max(60, min(130, before['wrap'][3] - 60 - 140))                                                    # sous 760 px : la carte garde 140 px, le graphique entre 60 et 130 px
-    assert on['prof'][3] == 60 + gh and on['prof'][2] == on['map'][2]                                       # au doigt, sous 760 px : l'en-tête fait 44 px, plus la ligne de la légende (16 px)
-    assert abs(on['map'][3] - (before['map'][3] - (60 + gh))) < 0.1 and on['map'][3] > 0
+    gh = max(60, min(130, before['wrap'][3] - 44 - 140))                                                    # sous 760 px : la carte garde 140 px, le graphique entre 60 et 130 px
+    assert on['prof'][3] == 44 + gh and on['prof'][2] == on['map'][2]                                       # au doigt : l'en-tête fait 44 px ; la légende, qui tient à droite du titre, n'ajoute pas de ligne
+    assert abs(on['map'][3] - (before['map'][3] - (44 + gh))) < 0.1 and on['map'][3] > 0
     assert on['prof'][1] + on['prof'][3] == on['wrap'][1] + on['wrap'][3]                                  # au-dessus de la poignée, dans la carte
     assert on['btn'][2] == 44 and on['btn'][3] == 44
     sw = fr.evaluate("(() => { const e = document.getElementById('rp-prof'); return [e.scrollWidth, e.clientWidth, document.querySelector('.prof-svg').scrollWidth]; })()")
     assert sw[0] == sw[1]
-    assert fr.evaluate("document.querySelector('.prof-leg').hidden") is False                               # la légende passe sur une seconde ligne, sous le titre
+    assert fr.evaluate("document.querySelector('.prof-leg').hidden") is False and not fr.evaluate("document.getElementById('rp-prof').classList.contains('prof-leg2')")   # la légende est à droite du titre, quand elle y tient
     # les noms sont coupés à 4 lettres, sauf le premier et le dernier
     assert fr.evaluate("Array.from(document.querySelectorAll('.prof-pn')).map(e => e.textContent)") == ['0 DÉPART', '1 COL', '2 RETOUR']
     sv = fr.evaluate("(() => { const b = document.querySelector('.prof-svg').getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; })()")
@@ -443,7 +443,7 @@ def test_the_strip_on_a_phone_fits_the_touch_button_and_the_bubble(browser, w, h
     fr.evaluate("document.querySelector('#rp-prof button').click()")
     attendre(fr, 'DISP.profFold === true', 'le bandeau replié (DISP.profFold)', lu='DISP.profFold')
     attendre_repos(fr)
-    assert rects(fr)['prof'][3] == 60 and abs(rects(fr)['map'][3] - (before['map'][3] - 60)) < 0.1
+    assert rects(fr)['prof'][3] == 44 and abs(rects(fr)['map'][3] - (before['map'][3] - 44)) < 0.1
     assert pg.errs == []
     pg.context.close()
 
@@ -492,7 +492,7 @@ def test_a2_the_fold_button_stays_in_the_header_open_or_folded(browser, w, h, to
     route(fr, [pt('A', 60 / 256, .5), pt('B', 250 / 256, .5)])
     tick(fr, pg)
     attendre_profil_repos(fr)
-    head = 26 if not touch else 60                                                                         # au doigt, à 412 px : 44 px et la ligne de la légende
+    head = 26 if not touch else 44                                                                         # au doigt : 44 px (la légende tient à droite du titre)
     btn = 44 if touch else 26
     for fold in (False, True):
         if fold:
@@ -500,7 +500,7 @@ def test_a2_the_fold_button_stays_in_the_header_open_or_folded(browser, w, h, to
             attendre(fr, 'DISP.profFold === true', 'le bandeau replié (DISP.profFold)', lu='DISP.profFold')
             attendre_repos(fr)
         r = rects(fr)
-        assert r['prof'][3] == head + (0 if fold else (130 if touch else 190))                               # l'en-tête : 26 px à la souris, 60 px au doigt sous 760 px
+        assert r['prof'][3] == head + (0 if fold else (130 if touch else 190))                               # l'en-tête : 26 px à la souris, 44 px au doigt
         assert r['btn'][2] == 44 and r['btn'][3] == btn, r                                                   # le bouton : 44 de large, 44 × 44 au doigt, 26 à la souris
         assert r['btn'][1] >= r['prof'][1] - 0.01 and r['btn'][1] + r['btn'][3] <= r['prof'][1] + head + 0.01 # dans l'en-tête
         assert r['prof'][1] >= r['map'][1] + r['map'][3] - 0.01                                              # le bandeau ne mord pas sur la carte
@@ -527,14 +527,14 @@ def test_a3_the_graph_gives_way_so_that_the_map_keeps_its_room_on_a_small_phone(
     tick(fr, pg)
     attendre_profil_repos(fr)
     on = rects(fr)
-    assert on['svg'][3] == 130 and on['map'][3] >= 140 and abs(on["map"][3] - (base["map"][3] - 190)) < 0.1
+    assert on['svg'][3] == 130 and on['map'][3] >= 140 and abs(on["map"][3] - (base["map"][3] - 174)) < 0.1
     # le téléphone rétréci : le graphique cède, jamais sous 60 px
     pg.set_viewport_size({'width': 345, 'height': 590})
     attendre_fenetre(pg, 345, 590)
     attendre_profil_repos(fr)
     small = rects(fr)
-    gh = max(60, min(130, small['wrap'][3] - 60 - 140))
-    assert small['svg'][3] == gh == 60 and small['prof'][3] == 60 + gh and small['map'][3] == small['wrap'][3] - 60 - gh
+    gh = max(60, min(130, small['wrap'][3] - 44 - 140))
+    assert small['svg'][3] == gh == 60 and small['prof'][3] == 44 + gh and small['map'][3] == small['wrap'][3] - 44 - gh
     z = fr.evaluate("""() => { const m = document.getElementById('map').getBoundingClientRect(), a = document.querySelector('.leaflet-control-zoom-out').getBoundingClientRect();
       return [a.top - m.top, m.bottom - a.bottom, a.left - m.left, m.right - a.right]; }""")
     assert min(z) >= 0, z                                                                                  # le « − » du zoom est entier dans la carte
@@ -547,7 +547,7 @@ def test_a3_the_graph_gives_way_so_that_the_map_keeps_its_room_on_a_small_phone(
     attendre_fenetre(pg, 390, 700)
     attendre_profil_repos(fr)
     r = rects(fr)
-    assert abs(r['svg'][3] - max(60, min(130, r['wrap'][3] - 60 - 140))) <= 1 and 60 <= r['svg'][3] <= 130          # clientHeight arrondit la hauteur de .mapwrap
+    assert abs(r['svg'][3] - max(60, min(130, r['wrap'][3] - 44 - 140))) <= 1 and 60 <= r['svg'][3] <= 130          # clientHeight arrondit la hauteur de .mapwrap
     assert pg.errs == []
     pg.context.close()
 
