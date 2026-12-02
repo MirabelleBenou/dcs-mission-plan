@@ -475,8 +475,9 @@ def test_a1_the_leg_row_is_still_there_after_a_tiny_move_of_a_point(browser):
     attendre_profil_repos(fr)
     assert len(prof_rows(fr)) == 1
     for _ in range(2):
-        fr.evaluate("S.points[1].lat += 1e-6; renderAll();")                                      # la clé change, le relevé rend les mêmes chiffres
-        assert prof_rows(fr) == []                                                                # le relevé est périmé : pas de ligne en attendant
+        # la clé change, le relevé rend les mêmes chiffres ; le relevé est périmé : pas de ligne en attendant. Le changement et la lecture se font dans le même appel : le recalcul est asynchrone et,
+        # sous charge, il peut finir entre deux appels du banc (la ligne est alors déjà revenue)
+        assert fr.evaluate("() => { S.points[1].lat += 1e-6; renderAll(); return Array.from(document.querySelectorAll('table.nav tr.prof')).map(e => e.textContent); }") == []
         attendre_profil_repos(fr)                                                                 # le recalcul rend la clé courante, le profil est redessiné
         assert len(prof_rows(fr)) == 1, 'la ligne tr.prof manque après le recalcul'
     assert fr.evaluate("PROF.nsig") == fr.evaluate("profNavSig()")

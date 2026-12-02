@@ -126,6 +126,10 @@ def test_the_references_are_redrawn_at_each_mode_change_even_when_the_display_me
 @needs_pw
 def test_touching_a_point_or_a_reference_in_read_mode_selects_it(browser):
     pg, fr = prepare(browser, w=412, h=860)
+    # le banc n'a pas de réseau : le bandeau « Fond indisponible » arrive quand le délai des tuiles est écoulé et, sur 412 px, recouvre la référence ; le fond « grille » n'en a pas
+    fr.evaluate("() => dspSetBase('grid')")
+    attendre(fr, "S.ui.layer === 'grid' && !inFallback && !document.getElementById('fallback').classList.contains('show')", 'le fond grille, sans bandeau de repli', lu="[S.ui.layer, inFallback, document.getElementById('fallback').classList.contains('show')]")
+    attendre_mise_en_page(fr)
     s = ecran(pg, fr)
     pg.touchscreen.tap(*s['p1'])
     attendre(fr, 'sel === 1 && selR === -1', 'le point 1 sélectionné', lu='[sel, selR]')
