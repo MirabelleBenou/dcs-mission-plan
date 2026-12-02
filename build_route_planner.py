@@ -355,12 +355,6 @@ button, input, select { font: inherit; }
 #rp-prof .prof-t { flex: none; color: var(--amber); font: 700 12px/1 var(--f-ui); letter-spacing: .16em; white-space: nowrap; }
 #rp-prof .prof-leg { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 11px/1 var(--f-ui); letter-spacing: .03em; }
 #rp-prof .prof-leg[hidden] { display: none; }
-#rp-prof .prof-ref { margin-left: auto; }       /* ASL | AGL : à droite du titre (et de la légende), avant le bouton de repli */
-#rp-prof .prof-ref .tb-btn { height: calc(var(--prof-head, 26px) - 8px); padding: 0 8px; font-size: 11px; letter-spacing: 1px; }
-@media (pointer: coarse) {       /* au doigt : 44 px de haut, comme le bouton de repli (qui couvre aussi le bord de 2 px) */
-  #rp-prof .prof-ref { align-self: flex-start; margin-top: -2px; }
-  #rp-prof .prof-ref .tb-btn { height: var(--prof-head, 44px); }
-}
 #rp-prof .prof-fb { position: absolute; right: 0; top: -2px; z-index: 5; box-sizing: border-box; width: 44px; height: var(--prof-head, 26px); margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: transparent; color: #c8923a; font: 700 17px/1 var(--f-ui); cursor: pointer; touch-action: manipulation; }
 #rp-prof .prof-fb:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; }
 #rp-prof .prof-g { position: relative; }
@@ -390,7 +384,6 @@ button, input, select { font: inherit; }
 #rp-prof .prof-sl { position: absolute; right: 0; z-index: 5; box-sizing: border-box; width: 44px; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: stretch; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 #rp-prof .prof-sl[hidden] { display: none; }
 #rp-prof .prof-slv { flex: none; box-sizing: border-box; width: 44px; height: 16px; overflow: hidden; text-align: center; white-space: nowrap; color: #c8923a; font: 700 10px/16px var(--f-ui); letter-spacing: 0; }
-#rp-prof .prof-slv.agl { height: 28px; white-space: normal; line-height: 14px; }       /* en AGL, « 2 200 m/sol » ou « 15,000 ft AGL » passe sur deux lignes : le nombre, puis l'unité et son suffixe */
 #rp-prof .prof-slt { position: relative; flex: 1 1 0; min-height: 0; width: 44px; }
 #rp-prof .prof-sli { -webkit-appearance: none; appearance: none; position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: var(--prof-sll, 40px); height: 44px; margin: -22px 0 0 calc(var(--prof-sll, 40px) / -2); padding: 0; transform: rotate(-90deg); background: transparent; accent-color: #c8923a; cursor: pointer; touch-action: none; }
 #rp-prof .prof-sli::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: rgba(200,146,58,.45); }
@@ -2457,11 +2450,6 @@ const I18N = {
     'prof.seen': 'vu dès {v} ({n})',
     'prof.leg': '▲ Point le plus haut **{h}** · sécurité **{s}**',
     'prof.fold': 'Replier le profil',
-    'prof.ref': 'Altitudes',
-    'prof.asl.tip': 'Au-dessus du niveau de la mer',
-    'prof.agl.tip': 'Au-dessus du sol',
-    'prof.agl.h': '{v} {u}/sol',
-    'prof.flight': 'vol {h}',
     'prof.unfold': 'Déplier le profil',
     'prof.top': 'Haut du graphique',
     'prof.legend': '▇ vu et à portée de tir des menaces (jusqu\'au plafond) · ▬ route vue (sous l\'axe) · ━ point le plus haut · ╍╍ sécurité',
@@ -3115,11 +3103,6 @@ const I18N = {
     'prof.seen': 'seen from {v} ({n})',
     'prof.leg': '▲ Highest point **{h}** · safety **{s}**',
     'prof.fold': 'Fold the profile',
-    'prof.ref': 'Altitudes',
-    'prof.asl.tip': 'Above sea level',
-    'prof.agl.tip': 'Above ground level',
-    'prof.agl.h': '{v} {u} AGL',
-    'prof.flight': 'flight {h}',
     'prof.unfold': 'Unfold the profile',
     'prof.top': 'Top of the graph',
     'prof.legend': '▇ seen and within firing range of threats (up to ceiling) · ▬ route seen (below the axis) · ━ highest point · ╍╍ safety',
@@ -3688,7 +3671,7 @@ const $ = id => document.getElementById(id);
 function defaultState() {
   return {
     format: FORMAT_ID, name: '', theatre: 'Caucasus',
-    units: { distance: 'km', altitude: 'm', profRef: 'asl' },
+    units: { distance: 'km', altitude: 'm' },
     navDisplay: { ref: 'true', decl: '', mode: 'calc', year: '', force: false },
     groundSpeed: GS_DEFAULT, speedMargin: RTM_MARGIN_DEFAULT, legBoxes: 'full', turnBank: 0,
     points: [],
@@ -3804,7 +3787,7 @@ function parseRoute(src) {
     format: FORMAT_ID,
     name: str(src.name),
     theatre: THEATRE_IDS.indexOf(src.theatre) !== -1 ? src.theatre : d.theatre,
-    units: { distance: un.distance === 'nm' ? 'nm' : 'km', altitude: un.altitude === 'ft' ? 'ft' : 'm', profRef: un.profRef === 'agl' ? 'agl' : 'asl' },       /* profRef : les altitudes du Profil du sol, au-dessus de la mer (asl) ou du sol (agl) ; toute autre valeur vaut asl */
+    units: { distance: un.distance === 'nm' ? 'nm' : 'km', altitude: un.altitude === 'ft' ? 'ft' : 'm' },
     navDisplay: readNavDisplay(nd),
     groundSpeed: (typeof src.groundSpeed === 'number' && isFinite(src.groundSpeed) && src.groundSpeed > 0) ? src.groundSpeed : GS_DEFAULT,
     speedMargin: rtmMargin(src.speedMargin),
@@ -5339,7 +5322,6 @@ const PROF_SL_W = 44;          /* la colonne du curseur du haut, collée au bord
 const PROF_SL_MR = 52;         /* la marge droite du graphique quand la colonne est là : la colonne et 8 px */
 const PROF_SL_MIN_GH = 100;    /* la colonne n'est là que si le graphique fait au moins 100 px de haut */
 const PROF_SL_VAL = 16;        /* la valeur du haut, en tête de la colonne */
-const PROF_SL_VAL2 = 28;       /* et sur deux lignes, en AGL (le nombre, puis l'unité et son suffixe) */
 const PROF_SL_AUTO = 24;       /* le bouton AUTO, à la souris (44 px au doigt) */
 const PROF_TOP_FT = 20000;     /* le haut du curseur : 20 000 ft ... */
 const PROF_TOP_M = 6100;       /* ... ou 6 100 m */
@@ -5362,35 +5344,6 @@ const PROF = {
 function profWanted() { return !!DISP.profile && reliefTheatre(S.theatre); }
 function profKey() { return JSON.stringify([S.theatre, S.points.map(p => [p.lat, p.lon])]); }
 function profUnit() { return t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m'); }
-/* Une hauteur au-dessus du sol (m) dans l'unité d'altitude : « 444 m/sol », « 1,455 ft AGL » */
-function profAglText(m) { return t('prof.agl.h', { v: thrNum(altValue(m)), u: profUnit() }); }
-/* La hauteur de la ligne de vol (m, au-dessus de la mer) à x mètres du départ : la droite entre les deux points qui l'encadrent (el et pd de la dernière vue) */
-function profFlightAt(v, x) {
-  for (let i = 1; i < v.pd.length; i++) {
-    if (x <= v.pd[i]) return v.el[i - 1] + (v.el[i] - v.el[i - 1]) * (v.pd[i] > v.pd[i - 1] ? (x - v.pd[i - 1]) / (v.pd[i] - v.pd[i - 1]) : 0);
-  }
-  return v.el[v.el.length - 1];
-}
-/* Les deux boutons ASL / AGL du bandeau : leur nom, leurs infobulles et celui qui est enfoncé suivent la langue et S.units.profRef */
-function profRefSync() {
-  const rf = PROF.el ? PROF.el.querySelector('.prof-ref') : null;
-  if (!rf) return;
-  rf.setAttribute('aria-label', t('prof.ref'));
-  rf.querySelectorAll('.tb-btn').forEach(b => {
-    const r = b.getAttribute('data-ref'), on = S.units.profRef === r;
-    b.title = t('prof.' + r + '.tip');
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
-}
-/* Le choix ASL / AGL : gardé avec les unités (S.units.profRef, route_state_v1), le profil se redessine */
-function profSetRef(r) {
-  r = r === 'agl' ? 'agl' : 'asl';
-  if (S.units.profRef === r) return;
-  S.units.profRef = r;
-  persistState();
-  profRender(true);
-}
 function profGeom() {
   const W = PROF.wrap ? PROF.wrap.clientWidth : 0, WH = PROF.wrap ? PROF.wrap.clientHeight : 0, narrow = W < THR_NARROW, fold = !!DISP.profFold;
   const head = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? PROF_HEAD_TOUCH : PROF_HEAD;
@@ -5696,7 +5649,7 @@ function profRender(keepCursor) {
   const grids = profGrids(), thrOn = DISP.threats && THR.state === 'ok' && THR.act.length > 0, d = PROF.data, fresh = !!d && d.key === profKey() && !d.fail;
   /* la colonne du curseur du haut : le bandeau déplié, le graphique dessiné, au moins 100 px de haut ; absente, l'échelle est en Auto */
   G.col = fresh && !G.fold && S.points.length >= 2 && G.slOk;
-  const sig = JSON.stringify([fresh ? d.key : '', S.points.map(p => [p.name, p.alt, p.altRef]), CURRENT_LANG, S.units.altitude, S.units.distance, S.units.profRef, G.W, G.gh, G.head, G.fold, !!d && d.fail && d.key === profKey(), THR.ver, grids.map(x => x.a.key + '|' + x.a.name),
+  const sig = JSON.stringify([fresh ? d.key : '', S.points.map(p => [p.name, p.alt, p.altRef]), CURRENT_LANG, S.units.altitude, S.units.distance, G.W, G.gh, G.head, G.fold, !!d && d.fail && d.key === profKey(), THR.ver, grids.map(x => x.a.key + '|' + x.a.name),
     DISP.threats, THR.state, THR.spans, S.points.length].concat(G.col ? [1, PROF.topM] : []));
   PROF.shown = true;
   if (!el.parentNode) PROF.wrap.appendChild(el);
@@ -5719,7 +5672,6 @@ function profRender(keepCursor) {
   fb.setAttribute('aria-label', t(G.fold ? 'prof.unfold' : 'prof.fold'));
   fb.title = t(G.fold ? 'prof.unfold' : 'prof.fold');
   fb.setAttribute('aria-expanded', G.fold ? 'false' : 'true');
-  profRefSync();
   const gbox = el.querySelector('.prof-g');
   gbox.hidden = G.fold;
   PROF.view = null; PROF.zones = []; PROF.bars = [];
@@ -5746,11 +5698,10 @@ function profRender(keepCursor) {
 function profSlSync(G) {
   const v = PROF.view, sl = PROF.sl;
   if (!sl || !v || !G.col) return;
-  const txt = v.agl ? profAglText(v.top / v.uf - v.gm) : thrNum(v.top) + ' ' + profUnit();       /* en AGL : le haut moins le sol le plus bas de la route */
+  const txt = thrNum(v.top) + ' ' + profUnit();
   sl.style.top = (G.head - 2) + 'px';
   sl.style.height = G.gh + 'px';
-  sl.style.setProperty('--prof-sll', Math.max(20, G.gh - (v.agl ? PROF_SL_VAL2 : PROF_SL_VAL) - G.btn) + 'px');
-  PROF.slv.classList.toggle('agl', !!v.agl);
+  sl.style.setProperty('--prof-sll', Math.max(20, G.gh - PROF_SL_VAL - G.btn) + 'px');
   PROF.sla.style.height = G.btn + 'px';
   PROF.slv.textContent = txt;
   const i = PROF.sli;
@@ -5775,13 +5726,9 @@ function profSvg(G, d, grids) {
   el.forEach(see);
   d.legs.forEach(lg => { if (!lg) return; if (lg.hi >= 0) see(lg.g[lg.hi]); const sv = profSafeVal(lg.safe); if (sv != null) see(ft ? sv * FT_M : sv); });
   if (!isFinite(vlo)) { vlo = 0; vhi = 1000; }
-  /* le sol le plus bas de la route (le minimum du sol connu) : le zéro de l'axe en AGL ; sans aucun sol connu, les altitudes restent lues au-dessus de la mer */
-  let gm = Infinity;
-  for (let k = 0; k < N; k++) if (F.g[k] === F.g[k] && F.g[k] < gm) gm = F.g[k];
-  const agl = S.units.profRef === 'agl' && gm !== Infinity, g0 = agl ? gm * uf : 0;
   const span0 = Math.max(vhi - vlo, 50), pad = span0 * 0.1;
   const nt = Math.max(axisY - mt < 60 ? 1 : 3, Math.min(6, Math.floor((axisY - mt) / 34)));       /* un graphique de 60 px : peu de graduations, lisibles */
-  /* le bas de l'échelle, le même en ASL et en AGL : le plus bas de ce qui est dessiné moins une petite marge (20 m ou 4 % de l'étendue), jamais sous 0 (aucun sol sous le niveau de la mer) ; il n'est pas arrondi au pas */
+  /* le bas de l'échelle : le plus bas de ce qui est dessiné moins une petite marge (20 m ou 4 % de l'étendue), jamais sous 0 (aucun sol sous le niveau de la mer) ; il n'est pas arrondi au pas */
   const vb = Math.max(0, vlo - Math.max(20, (vhi - vlo) * 0.04));
   let step = profNice(((vhi + pad) - vb) * uf / nt);
   let ulo = vb * uf;
@@ -5799,16 +5746,15 @@ function profSvg(G, d, grids) {
   }
   const X = dm => ml + dm / D * pw, Y = vm => mt + (1 - (vm * uf - ulo) / (uhi - ulo)) * (axisY - mt);
   const topM = uhi / uf;
-  PROF.view = { W: G.W, gh: G.gh, ml: ml, mr: mr, mt: mt, axisY: axisY, pw: pw, D: D, ulo: ulo, uhi: uhi, uf: uf, X: X, Y: Y, col: !!G.col, set: set, top: uhi, sMin: sMin, sMax: sMax, sStep: sStep,
-    agl: agl, gm: gm, el: el, pd: pd };       /* agl : lu au-dessus du sol (gm, le sol le plus bas, en mètres) ; el et pd : la ligne de vol, pour la bulle */
+  PROF.view = { W: G.W, gh: G.gh, ml: ml, mr: mr, mt: mt, axisY: axisY, pw: pw, D: D, ulo: ulo, uhi: uhi, uf: uf, X: X, Y: Y, col: !!G.col, set: set, top: uhi, sMin: sMin, sMax: sMax, sStep: sStep };
   let s = '<defs><clipPath id="prof-clip"><rect x="' + ml + '" y="' + mt + '" width="' + pw + '" height="' + (axisY - mt) + '"/></clipPath>' +
     (set ? '<clipPath id="prof-clip-top"><rect x="0" y="' + mt + '" width="' + G.W + '" height="' + (G.gh - mt) + '"/></clipPath>' : '') + '</defs>';
   /* réglé, ce qui dépasse le haut est coupé (le sol, la ligne de vol, les deux chiffres) ; un texte qui ne tient pas dans le cadre ne se dessine pas */
   const cg = set ? '<g clip-path="url(#prof-clip-top)">' : '', ce = set ? '</g>' : '';
-  /* la grille et les axes : les multiples du pas au-dessus du bas ; en AGL, le sol le plus bas de la route plus des multiples du pas, étiquetés 0, un pas, deux pas… */
-  for (let n = agl ? 0 : Math.ceil(ulo / step - 1e-9); g0 + n * step <= uhi + step * 1e-6; n++) {
-    const v = g0 + n * step, y = mt + (1 - (v - ulo) / (uhi - ulo)) * (axisY - mt);
-    s += '<line x1="' + ml + '" x2="' + (G.W - mr) + '" y1="' + y.toFixed(2) + '" y2="' + y.toFixed(2) + '" class="prof-grid"/><text x="' + (ml - 4) + '" y="' + (y + 3.5).toFixed(2) + '" text-anchor="end" class="prof-ax">' + esc(thrNum(n * step)) + '</text>';
+  /* la grille et les axes : les multiples du pas au-dessus du bas, étiquetés par leur valeur (ASL) */
+  for (let n = Math.ceil(ulo / step - 1e-9); n * step <= uhi + step * 1e-6; n++) {
+    const v = n * step, y = mt + (1 - (v - ulo) / (uhi - ulo)) * (axisY - mt);
+    s += '<line x1="' + ml + '" x2="' + (G.W - mr) + '" y1="' + y.toFixed(2) + '" y2="' + y.toFixed(2) + '" class="prof-grid"/><text x="' + (ml - 4) + '" y="' + (y + 3.5).toFixed(2) + '" text-anchor="end" class="prof-ax">' + esc(thrNum(v)) + '</text>';
   }
   s += '<text x="' + (ml - 4) + '" y="' + (mt - 6) + '" text-anchor="end" class="prof-ax prof-un">' + esc(profUnit()) + '</text>';
   const dtot = D / 1000 / (nm ? NM_KM : 1), dstep = profNice(dtot / Math.max(2, Math.floor(pw / 90)));
@@ -5887,7 +5833,7 @@ function profSvg(G, d, grids) {
     if (sv != null) {
       const y = Y(ft ? sv * FT_M : sv);
       s += '<line x1="' + x0.toFixed(2) + '" x2="' + x1.toFixed(2) + '" y1="' + y.toFixed(2) + '" y2="' + y.toFixed(2) + '" class="prof-safe" data-leg="' + i + '"/>' +
-        (!set || (y - 3 - PROF_TXT_UP >= mt && y - 3 + PROF_TXT_DN <= axisY) ? '<text x="' + (x0 + 4).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" class="prof-sv" data-leg="' + i + '">' + esc((lg.safe.unk ? '≥ ' : '') + thrNum(agl && lg.hi >= 0 ? sv - altValue(lg.g[lg.hi]) : sv)) + '</text>' : '');       /* en AGL : au-dessus du point le plus haut de la branche */
+        (!set || (y - 3 - PROF_TXT_UP >= mt && y - 3 + PROF_TXT_DN <= axisY) ? '<text x="' + (x0 + 4).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" class="prof-sv" data-leg="' + i + '">' + esc((lg.safe.unk ? '≥ ' : '') + thrNum(sv)) + '</text>' : '');
     }
     if (lg.hi >= 0) {
       const hv = lg.g[lg.hi], y = Y(hv), xm = X(lg.cum + lg.m * lg.hi / lg.n);
@@ -5944,13 +5890,12 @@ function profCursorShow(k) {
   const d = PROF.data, v = PROF.view, F = d.flat;
   PROF.cur = k;
   const xs = v.X(F.d[k]), g = F.g[k], known = g === g;
-  const agl = v.agl && known;       /* en AGL, des hauteurs au-dessus du sol ici ; le sol inconnu ici : la bulle d'ASL */
-  let txt = fmtDist(F.d[k] / 1000) + ' · ' + (agl ? t('prof.flight', { h: profAglText(profFlightAt(v, F.d[k]) - g) }) : t('prof.ground') + ' ' + (known ? thrNum(altValue(g)) + ' ' + profUnit() : '—'));
+  let txt = fmtDist(F.d[k] / 1000) + ' · ' + t('prof.ground') + ' ' + (known ? thrNum(altValue(g)) + ' ' + profUnit() : '—');
   const seen = [];
   profGrids().forEach(x => { const c = profCell(F, k, x.a, x); if (c) seen.push({ lo: c.lo, n: x.a.name }); });
   if (seen.length) {
     seen.sort((a, b) => a.lo - b.lo);
-    txt += ' · ' + t('prof.seen', { v: agl ? profAglText(seen[0].lo - g) : thrAlt(seen[0].lo), n: seen.map(q => q.n).join(', ') });
+    txt += ' · ' + t('prof.seen', { v: thrAlt(seen[0].lo), n: seen.map(q => q.n).join(', ') });
   }
   PROF.svg.querySelector('#prof-cur').innerHTML = '<line x1="' + xs.toFixed(2) + '" x2="' + xs.toFixed(2) + '" y1="' + v.mt + '" y2="' + v.axisY + '" class="prof-cl"/>' +
     (known && v.Y(g) >= v.mt ? '<circle cx="' + xs.toFixed(2) + '" cy="' + v.Y(g).toFixed(2) + '" r="4" class="prof-cd"/>' : '');       /* un sol au-dessus du haut réglé : pas de rond hors du cadre */
@@ -5974,16 +5919,13 @@ function profInit() {
   const el = document.createElement('div');
   el.id = 'rp-prof';
   el.setAttribute('role', 'region');
-  el.innerHTML = '<div class="prof-h"><b class="prof-t"></b><span class="prof-leg"></span><button type="button" class="prof-fb" aria-expanded="true"></button>' +
-    '<span class="tb-group prof-ref" role="group"><button type="button" class="tb-btn" data-ref="asl">ASL</button><button type="button" class="tb-btn" data-ref="agl">AGL</button></span></div>' +
+  el.innerHTML = '<div class="prof-h"><b class="prof-t"></b><span class="prof-leg"></span><button type="button" class="prof-fb" aria-expanded="true"></button></div>' +
     '<div class="prof-g"><svg class="prof-svg" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false" width="0" height="0"></svg><div class="prof-bub" role="status" hidden></div></div>' +
     '<div class="prof-sl" hidden><div class="prof-slv" aria-hidden="true"></div><div class="prof-slt"><input type="range" class="prof-sli" aria-orientation="vertical" min="0" max="1" step="1" value="0"></div><button type="button" class="prof-sla" aria-pressed="true">AUTO</button></div>';
   PROF.el = el;
   PROF.sl = el.querySelector('.prof-sl'); PROF.slv = el.querySelector('.prof-slv'); PROF.sli = el.querySelector('.prof-sli'); PROF.sla = el.querySelector('.prof-sla');
   PROF.svg = el.querySelector('.prof-svg'); PROF.bub = el.querySelector('.prof-bub');
   PROF.el.querySelector('.prof-fb').addEventListener('click', () => { DISP.profFold = !DISP.profFold; saveDisplay(); profRender(); });
-  profRefSync();
-  PROF.el.querySelector('.prof-ref').addEventListener('click', e => { const b = e.target.closest('.tb-btn'); if (b) profSetRef(b.getAttribute('data-ref')); });
   const gb = PROF.el.querySelector('.prof-g');
   gb.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse') { try { gb.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } PROF.drag = e.pointerId; }
@@ -10062,9 +10004,7 @@ function setRoute(route, noKey) {
   S.name = route.name;
   S.theatre = route.theatre;
   mpTheatreWrite(S.theatre);
-  const profRef = S.units.profRef;       /* le choix ASL / AGL du Profil du sol est un réglage d'affichage : une route lue ne le change pas */
   S.units = route.units;
-  S.units.profRef = profRef === 'agl' ? 'agl' : 'asl';
   if (!noKey) mpUnitsWrite();
   S.navDisplay = route.navDisplay;
   S.groundSpeed = route.groundSpeed;

@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+40` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+41` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -273,7 +273,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - For each leg, the strip and the navigation sheet give the highest point under the route and a safety altitude (the highest ground within 5 NM, plus 300 m); both are indications, without warnings.
 - With Threats ticked, the strip also shows in red where an aircraft is seen and within firing range, up to the ceiling, and marks under its axis where the route is seen; hovering over or touching it shows the distance, the ground and the threats that see that point, and the same point on the map.
 - A slider on the right of the graph sets its top, up to 20,000 ft: higher to see the threats up to their ceiling, lower to look at the ground up close; AUTO goes back to the automatic scale, as each new route does. It is absent when the graph is too low.
-- ASL and AGL, next to the strip’s title, choose how altitudes read: above sea level (the default) or above the ground. The drawing stays the same, its bottom now just under the lowest ground; in AGL, the axis counts from the route’s lowest ground, a leg’s safety figure reads above its highest point, and the bubble and the slider give heights above the ground. The choice is kept.
+- The bottom of the graph now sits just under the lowest ground or point drawn, by a small margin, instead of 500 m below it rounded to the step; altitudes read above sea level.
 
 **Real times on the route**
 - In the Navigation section, touch a waypoint's time to type a real time (in the datacard's time reference): the other waypoints' times follow from the route's speeds, the map shows times instead of elapsed time, and the total adds the arrival time.
