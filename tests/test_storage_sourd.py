@@ -1,5 +1,5 @@
 """Un outil réaffiché relit ce que les autres ont changé, même quand le navigateur n'a livré aucun évènement « storage » à son cadre.
-Le cadre sourd : un écouteur « storage » en capture sur sa fenêtre, qui arrête l'évènement avant ceux de l'outil.
+Le cadre sourd : un écouteur « storage » posé par un script d'amorçage, avant ceux de l'outil, qui arrête l'évènement quand le drapeau de la fenêtre est levé.
 Les contrôles passent par l'état des pages (DOM et variables de l'outil), jamais par une capture."""
 import sys
 from pathlib import Path
@@ -7,10 +7,28 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_route_heures import CHROMIUM, needs_pw, open_dg, open_rp, shell  # noqa: E402
+from test_route_heures import CHROMIUM, SEED, SHELL, attendre_shell, exemple, needs_pw, open_dg, open_rp  # noqa: E402
 from banc_attente import attendre  # noqa: E402
 
-SOURD = "() => window.addEventListener('storage', e => e.stopImmediatePropagation(), true)"
+AMORCE = "window.addEventListener('storage', e => { if (window.__mpSourd) e.stopImmediatePropagation(); });"
+SOURD = "() => { window.__mpSourd = true; }"
+
+
+def shell(br, w, h, lang='fr'):
+    """Comme shell() du banc, avec le script d'amorçage posé avant le chargement : il s'exécute dans chaque document neuf, cadres srcdoc compris"""
+    ctx = br.new_context(viewport={'width': w, 'height': h}, locale=lang + '-' + lang.upper())
+    ctx.add_init_script(SEED.replace('@@', lang))
+    ctx.add_init_script(AMORCE)
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
+    pg = ctx.new_page()
+    pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
+    pg.goto(SHELL, wait_until='commit')
+    attendre_shell(pg, 60000)
+    for g in ('mc', 'fl'):
+        exemple(pg, g)
+    pg.add_style_tag(content='.toast, #toast, [class*="toast"] { display: none !important; }')
+    return pg
 NAV_AUTRE = {'ref': 'mag', 'mode': 'manual', 'decl': '7', 'year': '1984', 'force': False}
 
 
@@ -83,11 +101,10 @@ def test_a_deaf_datacard_generator_reads_back_by_the_focus_event_alone(browser):
     dg.evaluate(SOURD)
     dg.evaluate("() => { window.__show = 0; window.mpOnShow = () => { window.__show++; }; }")        # le retour ne passe pas par mpOnShow
     avant = dg_state(dg)
-    fr.evaluate("""() => { S.units.distance = 'nm'; S.units.altitude = 'ft'; mpUnitsWrite(); }""")  # le RP, caché, écrit les unités
+    fr.evaluate("() => { S.units.distance = 'nm'; S.units.altitude = 'ft'; mpUnitsWrite(); }")       # le RP, caché, écrit les unités
     pg.wait_for_timeout(400)
     assert dg_state(dg) == avant and avant['u'] == ['km', 'm']                                       # T0
-    pg.evaluate("() => { window.focus(); document.querySelectorAll('iframe').forEach(f => { if (f.contentWindow === window.__dgw) f.contentWindow.focus(); }); }")
-    dg.evaluate("() => window.dispatchEvent(new Event('focus'))") if not dg.evaluate("() => window.__got") else None
+    dg.evaluate("() => window.dispatchEvent(new Event('focus'))")
     attendre(dg, "dgU.distance === 'nm' && dgU.altitude === 'ft'", 'le focus a fait relire les unités', lu='[dgU.distance, dgU.altitude, window.__show]')
     assert dg.evaluate("() => window.__show") == 0
     assert pg.errs == []
