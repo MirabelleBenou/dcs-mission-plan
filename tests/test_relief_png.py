@@ -257,7 +257,7 @@ def test_the_three_readers_use_the_one_decoder_and_the_one_pixel_rule_and_no_can
     assert "DecompressionStream('deflate')" in blk and 'Math.max(0, meta.base' in blk
     for o, n in (('RE', 'canvas'), ('PROF', 'canvas'), ('THR', 'canvas')):
         assert o + '.' + n not in rp + thr, o
-    assert 'hh < -1000' not in rp and 'Math.max(0, vlo - 500)' in rp and 'vlo >= 0' not in rp
+    assert 'hh < -1000' not in rp and 'Math.max(0, vlo - Math.max(20, (vhi - vlo) * 0.04))' in rp and 'vlo >= 0' not in rp
 
 
 def test_20000_ft_is_6100_m_for_the_checked_height_and_the_field_manual_says_so_in_both_languages():

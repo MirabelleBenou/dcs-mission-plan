@@ -17,8 +17,11 @@ from banc_attente import (attendre, attendre_fenetre, attendre_profil_repos, att
 
 NB = ' '                      # l'espace fine des milliers, en français
 THREAT = [sym(0, 'sa-6', name='S6')]
-# l'échelle de la base (MP-V2.1.0+20) sur ce banc : bas, haut et pas des graduations, par taille et par unité
-BASE_SCALE = {(1280, 800): {'m': (0, 800, 200), 'ft': (0, 3000, 1000)}, (412, 915): {'m': (0, 1000, 500), 'ft': (0, 3000, 1000)}}
+# l'échelle de la base sur ce banc : bas, haut et pas des graduations, par taille et par unité.
+# Le bas (MP-V2.1.0+40) est le plus bas de ce qui est dessiné (le sol à 100 m) moins max(20 m, 4 % de l'étendue jusqu'au plus haut, la sécurité de 600 m, ou 2 000 ft = 609,6 m en pieds) : 80 m, et 79,6 m = 261,2 ft
+BAS_M, BAS_FT = 100 - max(20, 0.04 * (600 - 100)), (100 - max(20, 0.04 * (2000 * 0.3048 - 100))) / 0.3048
+SL_MIN = math.ceil((BAS_M + 300) / 100) * 100                       # le curseur du haut commence 300 m au-dessus du bas (arrondi au pas du curseur) : 380 m → 400 m
+BASE_SCALE = {(1280, 800): {'m': (BAS_M, 800, 200), 'ft': (BAS_FT, 3000, 1000)}, (412, 915): {'m': (BAS_M, 1000, 500), 'ft': (BAS_FT, 3000, 1000)}}
 
 
 
@@ -100,7 +103,7 @@ def test_auto_is_the_scale_of_the_base_and_pressing_auto_gives_it_back(browser, 
     for u in ('m', 'ft'):
         unit(fr, pg, u)
         sc = scale(fr)
-        assert (sc['bottom'], sc['top'], sc['step']) == BASE_SCALE[(w, h)][u] and sc['set'] is False and sc['topM'] is None, (u, sc)
+        assert (sc['bottom'], sc['top'], sc['step']) == pytest.approx(BASE_SCALE[(w, h)][u], abs=1e-6) and sc['set'] is False and sc['topM'] is None, (u, sc)
         assert col(fr)['pressed'] == 'true' and col(fr)['atext'] == 'AUTO'
         before = fr.evaluate("document.querySelector('.prof-svg').innerHTML")
         c = col(fr)
@@ -134,8 +137,8 @@ def test_a_set_top_sets_the_graduations_and_the_zone_climbs_to_the_ceiling(brows
         unit(fr, pg, u)
         set_top(fr, pg, val)
         sc = scale(fr)
-        assert (sc['bottom'], sc['top'], sc['set']) == (0, val, True), sc
-        assert sorted(sc['ticks']) == [k * sc['step'] for k in range(int(val // sc['step']) + 1)], sc                 # les graduations se recalculent sur le haut réglé
+        assert (sc['bottom'], sc['top'], sc['set']) == pytest.approx((BAS_M if u == 'm' else BAS_FT, val, True), abs=1e-6), sc                 # le bas ne dépend pas du haut réglé
+        assert sorted(sc['ticks']) == [k * sc['step'] for k in range(math.ceil(sc['bottom'] / sc['step'] - 1e-9), int(val // sc['step']) + 1)], sc                 # les graduations se recalculent sur le haut réglé : les multiples du pas au-dessus du bas
         z = fr.evaluate("""() => { const p = document.querySelector('path.prof-zone'), b = p.getBBox(), v = __RP.prof.view, c = __RP.prof.zones[0].top;
           return { y0: b.y, y1: b.y + b.height, yc: v.Y(Math.min(c, v.uhi / v.uf)), mt: v.mt, ceil: c }; }""")
         assert abs(z['y0'] - z['yc']) < 0.6 and z['y0'] > z['mt'] + 1, (u, z)        # 6 100 m et 20 000 ft sont au-dessus du plafond de 5 100 m : la zone s'arrête à son plafond, en dessous du haut
@@ -207,10 +210,10 @@ def test_bounds_and_steps_in_metres_and_in_feet(browser):
     pg, fr = start(browser)
     unit(fr, pg, 'm')
     c = col(fr)
-    assert (c['min'], c['max'], c['step']) == ('300', '6100', '100') and c['type'] == 'range' and c['orient'] == 'vertical'
+    assert (c['min'], c['max'], c['step']) == (str(SL_MIN), '6100', '100') and c['type'] == 'range' and c['orient'] == 'vertical'
     unit(fr, pg, 'ft')
     c = col(fr)
-    assert (c['min'], c['max'], c['step']) == ('1000', '20000', '500')                  # 300 m = 984 ft, arrondi au pas supérieur ; 20 000 ft
+    assert (c['min'], c['max'], c['step']) == (str(math.ceil((BAS_FT * 0.3048 + 300) / 0.3048 / 500) * 500), '20000', '500')                  # le bas + 300 m (379,6 m = 1 245 ft), arrondi au pas supérieur : 1 500 ft ; 20 000 ft
     # en Auto : la valeur affichée est le haut de l'échelle, la poignée s'y tient
     assert c['text'] == '3' + NB + '000 ft' and c['value'] == '3000' and c['vtext'] == '3' + NB + '000 ft'
     set_top(fr, pg, 20000)
@@ -232,16 +235,16 @@ def test_bounds_and_steps_in_metres_and_in_feet(browser):
 
 @needs_pw
 def test_bounds_follow_the_ground_and_a_high_route_raises_the_top(browser):
-    # un sol à 1 000 m : le bas de l'échelle est 500 m, le curseur commence à 800 m (1 000 ft de plus en pieds : 2 625 → 3 000 ft)
+    # un sol à 1 000 m, une route à 1 500 m : le bas de l'échelle est 20 m sous le sol (4 % de l'étendue, 20 m au moins), le curseur commence 300 m plus haut, à 1 300 m (980 + 300 = 1 280 m → 4 199 ft → 4 500 ft en pieds)
     pg, fr = open_t(browser, 1280, 800, False)
     pg.bench.elev = __import__('test_rp_menaces').png(256, 256, lambda x, y: __import__('test_rp_menaces').rgb(1000))
     tick(fr, pg)
     route(fr, [pt('A', 60 / 256, .5, 1500, 'MSL'), pt('B', 250 / 256, .5, 1500, 'MSL')])
     attendre_profil_repos(fr)
     c = col(fr)
-    assert (c['min'], c['max'], c['step']) == ('800', '6100', '100'), c
+    assert (c['min'], c['max'], c['step']) == ('1300', '6100', '100'), c
     unit(fr, pg, 'ft')
-    assert (col(fr)['min'], col(fr)['max'], col(fr)['step']) == ('3000', '20000', '500')
+    assert (col(fr)['min'], col(fr)['max'], col(fr)['step']) == ('4500', '20000', '500')
     # une route à 7 000 m : le haut automatique dépasse 6 100 m, le curseur monte au haut automatique arrondi au pas supérieur
     route(fr, [pt('A', 60 / 256, .5, 7000, 'MSL'), pt('B', 250 / 256, .5, 7000, 'MSL')])
     attendre_profil_repos(fr)
@@ -510,10 +513,10 @@ def test_back_to_auto_at_a_reload_and_nothing_is_written(browser):
     s0, w0 = fr.evaluate(store), fr.evaluate(work)
     disp = json.loads(fr.evaluate("localStorage.getItem('rp_display_v1')"))
     assert 'topM' not in disp and 'top' not in disp
-    for val in (1000, 6100, 300):
+    for val in (1000, 6100, SL_MIN):
         set_top(fr, pg, val)
     attendre_repos(fr)
-    assert fr.evaluate("__RP.prof.topM") == 300
+    assert fr.evaluate("__RP.prof.topM") == SL_MIN
     assert fr.evaluate(store) == s0 and fr.evaluate(work) == w0                          # le stockage du navigateur et le fichier de travail : identiques
     unit(fr, pg, 'ft')
     s1, w1 = fr.evaluate(store), fr.evaluate(work)
@@ -553,14 +556,14 @@ def test_the_keyboard_sets_the_top_by_one_step_and_enter_goes_back_to_auto(brows
     attendre_repos(fr)
     assert float(col(fr)['value']) == start_v + 100 and scale(fr)['top'] == start_v + 100
     pg.keyboard.press('Home')
-    attendre(fr, "document.querySelector('.prof-sli').value === '300'", 'le curseur du haut au minimum (300)', lu="document.querySelector('.prof-sli').value")
+    attendre(fr, "document.querySelector('.prof-sli').value === '%d'" % SL_MIN, 'le curseur du haut au minimum (%d)' % SL_MIN, lu="document.querySelector('.prof-sli').value")
     attendre_repos(fr)
-    assert scale(fr)['top'] == 300 and col(fr)['value'] == '300'
+    assert scale(fr)['top'] == SL_MIN and col(fr)['value'] == str(SL_MIN)
     pg.keyboard.press('Home')
     pg.keyboard.press('ArrowDown')
-    attendre(fr, "document.querySelector('.prof-sli').value === '300'", 'le curseur du haut au minimum (300), sans passer dessous', lu="document.querySelector('.prof-sli').value")
+    attendre(fr, "document.querySelector('.prof-sli').value === '%d'" % SL_MIN, 'le curseur du haut au minimum (%d), sans passer dessous' % SL_MIN, lu="document.querySelector('.prof-sli').value")
     attendre_repos(fr)
-    assert scale(fr)['top'] == 300                                                       # jamais sous le bas + 300 m
+    assert scale(fr)['top'] == SL_MIN                                                    # jamais sous le bas + 300 m
     # AUTO à Entrée
     fr.evaluate("document.querySelector('.prof-sla').focus()")
     pg.keyboard.press('Enter')

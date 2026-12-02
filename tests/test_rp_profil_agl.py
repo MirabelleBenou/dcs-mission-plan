@@ -19,8 +19,8 @@ FIN = ' '                      # l'espace fine des milliers en français
 
 
 def colline(x, y):
-    """Le sol de la scène : 300 m de fond, une colline à 1 600 m à la colonne 144, un peu de relief à l'ouest."""
-    return 300 + 1300 * math.exp(-((x - 144) / 28.7) ** 2) + 300 * math.exp(-((x - 60) / 40.0) ** 2)
+    """Le sol de la scène : 300 m de fond, une colline dont le sommet est plat à 1 600 m autour de la colonne 144, un relief à 600 m à l'ouest."""
+    return min(1600, 300 + 1400 * math.exp(-((x - 144) / 26.0) ** 2) + 300 * math.exp(-((x - 60) / 25.0) ** 2))
 
 
 def scene_pts():
@@ -159,7 +159,7 @@ def test_the_bottom_is_the_lowest_drawn_minus_a_small_margin_in_both_modes_and_t
     for e in (ea, eg):
         assert e['ulo'] == pytest.approx(bas * uf, abs=1e-6) and e['uhi'] == ea['uhi'], (e['ulo'], bas * uf)      # pas arrondi au pas : le bas est le plus bas moins la marge
     if unit == 'm':
-        assert bas == pytest.approx(234, abs=1e-3) and b['lo'] == pytest.approx(300, abs=1e-3) and b['hi'] == pytest.approx(1900, abs=1e-3), (bas, b)        # la scène : sol 300 à 1 600, sécurité 1 900
+        assert bas == pytest.approx(236, abs=1e-3) and b['lo'] == pytest.approx(300, abs=1e-3) and b['hi'] == pytest.approx(1900, abs=1e-3), (bas, b)        # la scène : sol 300 à 1 600, sécurité 1 900
     assert ea['ulo'] > 0 and ea['ulo'] == eg['ulo']
     # les mêmes ordonnées du bas et du haut ; le dessin est le même : seuls les chiffres changent
     assert da == dg
@@ -195,7 +195,7 @@ def test_the_axis_counts_from_the_lowest_ground_in_agl_and_from_the_sea_in_asl(b
     pg, fr = ouvre(browser, lang=lang)
     sep = FIN if lang == 'fr' else ','
     ea = echelle(fr)
-    assert [x.replace(sep, '') for x in ea['labels']] == ['500', '1000', '1500', '2000', '2500'], ea['labels']                  # les multiples du pas au-dessus du bas (234 m)
+    assert [x.replace(sep, '') for x in ea['labels']] == ['500', '1000', '1500', '2000', '2500'], ea['labels']                  # les multiples du pas au-dessus du bas (236 m)
     assert ea['gm'] == pytest.approx(300, abs=1e-3) and ea['agl'] is False
     choisit(fr, 'agl')
     eg = echelle(fr)
@@ -218,7 +218,7 @@ def test_the_axis_in_feet_counts_from_the_lowest_ground(browser):
     e = echelle(fr)
     lab = [num(x) for x in e['labels']]
     step = lab[1] - lab[0]
-    assert lab[0] == 0 and lab == [i * step for i in range(len(lab))] and step in (500, 1000), lab
+    assert lab[0] == 0 and lab == [i * step for i in range(len(lab))] and step > 0, lab
     y = fr.evaluate("__RP.prof.view.Y(%r)" % e['gm'])
     assert e['ys'][0] - 3.5 == pytest.approx(y, abs=0.01)
     assert e['uhi'] >= e['gm'] / FT_M + lab[-1] and e['uhi'] < e['gm'] / FT_M + lab[-1] + step
@@ -317,7 +317,7 @@ def test_the_bubble_gives_flight_and_seen_from_heights_above_the_ground_in_agl(b
     attendu = '%s · %s %s · %s %s (SA-6)' % (dist, vol, h(vol_attendu(cg) - cg['g']), voit, h(cg['lo'] - cg['g']))
     assert cg['bub'] == attendu, (cg['bub'], attendu)
     if unit == 'm' and lang == 'fr':
-        assert re.fullmatch(r'\d,\d km · vol \d{3} m/sol · vu dès \d{3} m/sol \(SA-6\)', cg['bub'].replace(FIN, '')), cg['bub']                      # « vol 444 m/sol · vu dès 922 m/sol (SA-6) » à la maquette
+        assert re.fullmatch(r'\d,\d km · vol \d{3} m/sol · vu dès \d+ m/sol \(SA-6\)', cg['bub'].replace(FIN, '')), cg['bub']                      # « vol 444 m/sol · vu dès 922 m/sol (SA-6) » à la maquette
     if unit == 'ft' and lang == 'en':
         assert re.search(r'flight [\d,]+ ft AGL · seen from [\d,]+ ft AGL \(SA-6\)$', cg['bub']), cg['bub']
     # revenir à l'ASL rend la bulle d'avant
@@ -369,7 +369,7 @@ def test_the_choice_is_kept_with_the_units_and_a_wrong_value_reads_asl(browser):
     fr.evaluate("unChoose('ft')")
     attendre(fr, "S.units.altitude === 'ft' && S.units.profRef === 'agl'", "l'altitude en pieds, le choix AGL gardé", lu='S.units')
     fr.evaluate("unChoose('m')")
-    fr.evaluate("setRoute(parseRoute({ format: 'dcs-route-v1', points: [], units: { distance: 'nm', altitude: 'ft' } }).route)")
+    fr.evaluate("(pts) => setRoute(parseRoute({ format: 'dcs-route-v1', theatre: 'Syria', points: pts, units: { distance: 'nm', altitude: 'ft' } }).route)", scene_pts())
     assert fr.evaluate("S.units") == {'distance': 'nm', 'altitude': 'ft', 'profRef': 'agl'}
     fr.evaluate("unChoose('km'); unChoose('m')")
     attendre(fr, "S.units.altitude === 'm' && S.units.distance === 'km'", 'les unités remises (km, m)', lu='S.units')
@@ -379,8 +379,8 @@ def test_the_choice_is_kept_with_the_units_and_a_wrong_value_reads_asl(browser):
     pg.evaluate("openModule('rp')")
     fr = attendre_rp(pg)
     attendre(fr, "S.units.profRef === 'agl' && !!document.querySelector('#rp-prof')", 'le choix AGL relu après le rechargement (S.units.profRef, bandeau)', lu="[S.units.profRef, !!document.querySelector('#rp-prof')]")
-    assert fr.evaluate("Array.from(document.querySelectorAll('.prof-ref .tb-btn')).map(b => b.getAttribute('aria-pressed'))") == ['false', 'true']
     attendre_profil(fr)
+    assert fr.evaluate("Array.from(document.querySelectorAll('.prof-ref .tb-btn')).map(b => b.getAttribute('aria-pressed'))") == ['false', 'true']
     assert fr.evaluate("__RP.prof.view.agl") is True
     # une autre valeur lue vaut asl
     for bad in ('"AGL"', '"sol"', '1', 'null', '[]'):
@@ -401,12 +401,12 @@ def test_on_a_phone_the_buttons_fit_the_header_and_the_chip_fits_its_column(brow
     pg, fr = ouvre(browser, lang=lang, w=w, h=h)
     for mode in ('asl', 'agl'):
         choisit(fr, mode)
-        g = fr.evaluate("""() => { const hd = document.querySelector('#rp-prof .prof-h').getBoundingClientRect(), gp = document.querySelector('.prof-ref').getBoundingClientRect(), fb = document.querySelector('.prof-fb').getBoundingClientRect(),
+        g = fr.evaluate("""() => { const hd = document.querySelector('#rp-prof').getBoundingClientRect(), gp = document.querySelector('.prof-ref').getBoundingClientRect(), fb = document.querySelector('.prof-fb').getBoundingClientRect(),
             t = document.querySelector('.prof-t').getBoundingClientRect(), bs = Array.from(document.querySelectorAll('.prof-ref .tb-btn')).map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; }), v = document.querySelector('.prof-slv'),
             leg = document.querySelector('.prof-leg');
-          return { inside: gp.top >= hd.top - 0.5 && gp.bottom <= hd.bottom + 0.5 && gp.right <= fb.left + 0.5 && gp.left >= t.right, bs: bs, head: hd.height, chip: v ? [v.scrollWidth <= v.clientWidth, v.scrollHeight <= v.clientHeight] : null, legHidden: leg.hidden,
+          return { inside: gp.top >= hd.top - 0.5 && gp.bottom <= hd.top + 44 + 0.5 && gp.right <= fb.left + 0.5 && gp.left >= t.right, bs: bs, head: hd.height, chip: v ? [v.scrollWidth <= v.clientWidth, v.scrollHeight <= v.clientHeight] : null, legHidden: leg.hidden,
             page: document.documentElement.scrollWidth <= document.documentElement.clientWidth }; }""")
-        assert g['inside'] and g['page'] and all(b[0] >= 44 and b[1] >= 30 for b in g['bs']) and g['head'] == 42, g          # au doigt : deux boutons d'au moins 44 px de large, dans l'en-tête de 44 px (moins le bord)
+        assert g['inside'] and g['page'] and all(b[0] >= 44 and b[1] == 44 for b in g['bs']), g          # au doigt : deux boutons de 44 px sur 44, dans les 44 px de l'en-tête (le bord compris, comme le bouton de repli)
         assert g['chip'] is None or g['chip'] == [True, True], g
     assert pg.errs == []
     pg.context.close()

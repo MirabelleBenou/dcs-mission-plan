@@ -674,23 +674,25 @@ def test_s1_an_impossible_ground_reads_as_the_sea_without_a_gap_and_the_scale_st
 
 
 @needs_pw
-def test_s2_a_plain_at_1000_m_starts_500_m_below_it(browser):
+def test_s2_a_plain_at_1000_m_starts_a_small_margin_below_it(browser):
+    # le bas (MP-V2.1.0+40) : le plus bas de ce qui est dessiné (le sol à 1 000 m) moins max(20 m, 4 % de l'étendue jusqu'au plus haut, la ligne de vol à 1 500 m), sans arrondi au pas : 980 m (avant : 500 m, arrondi au pas)
     r = scale_of(browser, lambda x, y: rgb(1000), [pt('A', 60 / 256, .5, 1500, 'MSL'), pt('B', 250 / 256, .5, 1500, 'MSL')])
     m, ft = r['m'], r['ft']
-    step_m = m['ticks'][0] - m['ticks'][1] if len(m['ticks']) > 1 else None
-    assert m['ulo'] <= 500 and m['ulo'] > 500 - (m['uhi'] - m['ulo']) and m['ulo'] % 50 == 0 and m['ulo'] >= 0, m
-    step_f = abs(ft['ticks'][0] - ft['ticks'][1])
-    assert ft['ulo'] <= 1640.4 and ft['ulo'] > 1640.4 - step_f and ft['ulo'] % step_f == 0, ft
-    sm = abs(m['ticks'][0] - m['ticks'][1])
-    assert m['ulo'] <= 500 < m['ulo'] + sm and m['ulo'] % sm == 0
+    bas = 1000 - max(20, 0.04 * (1500 - 1000))
+    assert m['ulo'] == pytest.approx(bas, abs=1e-6) and m['ulo'] > 0, m
+    assert ft['ulo'] == pytest.approx(bas / 0.3048, abs=1e-6), ft
+    for o in (m, ft):                                                                                      # les graduations : les multiples du pas au-dessus du bas
+        step = abs(o['ticks'][0] - o['ticks'][1])
+        assert o['ticks'][0] % step == 0 and o['ticks'][0] >= o['ulo'] and o['ticks'][0] - step < o['ulo'] and o['ticks'][-1] <= o['uhi'], o
     assert r['errs'] == []
 
 
 @needs_pw
-def test_s3_a_plain_at_100_m_starts_at_zero_with_no_negative_graduation(browser):
+def test_s3_a_plain_at_100_m_starts_a_small_margin_below_it_with_no_negative_graduation(browser):
+    # le bas : 100 m (le sol) moins max(20 m, 4 % de l'étendue jusqu'à la sécurité : 600 m, ou 2 000 ft = 609,6 m) ; avant : 0 (500 m sous le plus bas, jamais sous 0)
     r = scale_of(browser, lambda x, y: rgb(100), [pt('A', 60 / 256, .5), pt('B', 250 / 256, .5)])
-    for u in ('m', 'ft'):
-        assert r[u]['ulo'] == 0 and min(r[u]['ticks']) >= 0, r[u]
+    assert r['m']['ulo'] == pytest.approx(100 - max(20, 0.04 * (600 - 100)), abs=1e-6) and min(r['m']['ticks']) >= 0, r['m']
+    assert r['ft']['ulo'] == pytest.approx((100 - max(20, 0.04 * (2000 * 0.3048 - 100))) / 0.3048, abs=1e-6) and min(r['ft']['ticks']) >= 0, r['ft']
     assert r['errs'] == []
 
 

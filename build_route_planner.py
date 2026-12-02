@@ -357,6 +357,10 @@ button, input, select { font: inherit; }
 #rp-prof .prof-leg[hidden] { display: none; }
 #rp-prof .prof-ref { margin-left: auto; }       /* ASL | AGL : à droite du titre (et de la légende), avant le bouton de repli */
 #rp-prof .prof-ref .tb-btn { height: calc(var(--prof-head, 26px) - 8px); padding: 0 8px; font-size: 11px; letter-spacing: 1px; }
+@media (pointer: coarse) {       /* au doigt : 44 px de haut, comme le bouton de repli (qui couvre aussi le bord de 2 px) */
+  #rp-prof .prof-ref { align-self: flex-start; margin-top: -2px; }
+  #rp-prof .prof-ref .tb-btn { height: var(--prof-head, 44px); }
+}
 #rp-prof .prof-fb { position: absolute; right: 0; top: -2px; z-index: 5; box-sizing: border-box; width: 44px; height: var(--prof-head, 26px); margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: transparent; color: #c8923a; font: 700 17px/1 var(--f-ui); cursor: pointer; touch-action: manipulation; }
 #rp-prof .prof-fb:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; }
 #rp-prof .prof-g { position: relative; }
@@ -5367,6 +5371,18 @@ function profFlightAt(v, x) {
   }
   return v.el[v.el.length - 1];
 }
+/* Les deux boutons ASL / AGL du bandeau : leur nom, leurs infobulles et celui qui est enfoncé suivent la langue et S.units.profRef */
+function profRefSync() {
+  const rf = PROF.el ? PROF.el.querySelector('.prof-ref') : null;
+  if (!rf) return;
+  rf.setAttribute('aria-label', t('prof.ref'));
+  rf.querySelectorAll('.tb-btn').forEach(b => {
+    const r = b.getAttribute('data-ref'), on = S.units.profRef === r;
+    b.title = t('prof.' + r + '.tip');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
 /* Le choix ASL / AGL : gardé avec les unités (S.units.profRef, route_state_v1), le profil se redessine */
 function profSetRef(r) {
   r = r === 'agl' ? 'agl' : 'asl';
@@ -5703,14 +5719,7 @@ function profRender(keepCursor) {
   fb.setAttribute('aria-label', t(G.fold ? 'prof.unfold' : 'prof.fold'));
   fb.title = t(G.fold ? 'prof.unfold' : 'prof.fold');
   fb.setAttribute('aria-expanded', G.fold ? 'false' : 'true');
-  const rf = el.querySelector('.prof-ref');
-  rf.setAttribute('aria-label', t('prof.ref'));
-  rf.querySelectorAll('.tb-btn').forEach(b => {
-    const r = b.getAttribute('data-ref'), on = S.units.profRef === r;
-    b.title = t('prof.' + r + '.tip');
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
+  profRefSync();
   const gbox = el.querySelector('.prof-g');
   gbox.hidden = G.fold;
   PROF.view = null; PROF.zones = []; PROF.bars = [];
@@ -5973,6 +5982,7 @@ function profInit() {
   PROF.sl = el.querySelector('.prof-sl'); PROF.slv = el.querySelector('.prof-slv'); PROF.sli = el.querySelector('.prof-sli'); PROF.sla = el.querySelector('.prof-sla');
   PROF.svg = el.querySelector('.prof-svg'); PROF.bub = el.querySelector('.prof-bub');
   PROF.el.querySelector('.prof-fb').addEventListener('click', () => { DISP.profFold = !DISP.profFold; saveDisplay(); profRender(); });
+  profRefSync();
   PROF.el.querySelector('.prof-ref').addEventListener('click', e => { const b = e.target.closest('.tb-btn'); if (b) profSetRef(b.getAttribute('data-ref')); });
   const gb = PROF.el.querySelector('.prof-g');
   gb.addEventListener('pointerdown', e => {
