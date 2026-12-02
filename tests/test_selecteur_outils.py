@@ -8,6 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
+from banc_attente import attendre, attendre_barre_stable, attendre_images, attendre_navigation_stable, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -81,30 +82,32 @@ def shell(br, w, h, touch=True, lang='fr'):
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(SHELL, wait_until='commit')
-    pg.wait_for_function("() => typeof window.MP_WORK_EXAMPLE === 'function' && !!document.getElementById('card-hq')", timeout=60000)
-    pg.wait_for_timeout(1300)
+    attendre_shell(pg, 60000)
     for g in ('fl', 'mc'):
-        pg.evaluate('(g) => window.MP_WORK_EXAMPLE(g)', g)
-        pg.wait_for_timeout(700)
+        exemple(pg, g)
     pg.errs = errs
     return pg
 
 
-def open_card(pg, tid, wait=2300):
+def open_card(pg, tid):
     if tid == 'fm':
         pg.evaluate("() => document.getElementById('btn-fm').click()")
     else:
         card = pg.locator('#card-' + tid)
         card.scroll_into_view_if_needed()
         card.click()
-    pg.wait_for_selector('#iframe-' + tid, state='attached')
-    pg.wait_for_timeout(wait)
-    return pg.query_selector('#iframe-' + tid).content_frame()
+    fr = attendre_outil(pg, tid)
+    attendre_barre_stable(fr)
+    return fr
 
 
 def to_wall(pg):
     pg.evaluate("() => { const f = document.querySelector('iframe:not([style*=\"display: none\"])'); const b = f && f.contentDocument.querySelector('.mp-back-injected'); if (b) b.click(); }")
-    pg.wait_for_timeout(500)
+    wall(pg)
+
+
+def wall(pg):
+    attendre(pg, "document.getElementById('landing').style.display !== 'none' && !activeModule", "le retour à l'accueil (#landing affiché, aucun outil actif)", lu='[document.getElementById("landing").style.display, activeModule]')
 
 
 def nav(pg):
@@ -112,11 +115,23 @@ def nav(pg):
         idx: navigation.currentEntry.index, wall: document.getElementById('landing').style.display !== 'none', y: Math.round(window.scrollY) })""")
 
 
+PANEL = "!!document.querySelector('.tb-sw-panel')"
+
+
+def panel(fr, ouvert):
+    attendre(fr, PANEL + (' === true' if ouvert else ' === false'), 'la liste des outils %s (.tb-sw-panel dans le DOM)' % ('ouverte' if ouvert else 'fermée'))
+
+
 def pick(pg, fr, name):
     fr.locator('.toolbar .tb-brand').click()
-    pg.wait_for_timeout(300)
+    panel(fr, True)
     fr.locator('.tb-sw-panel li.tbm-opt').filter(has_text=re.compile('^' + re.escape(name) + '$')).first.click()
-    pg.wait_for_timeout(700)
+    if name == '◄ Mission Plan':
+        wall(pg)
+    elif name == NAME[pg.evaluate('activeModule')]:
+        panel(fr, False)                                    # la ligne de l'outil ouvert ne fait que fermer la liste
+    else:
+        attendre_outil(pg, [k for k, v in NAME.items() if v == name][0])
 
 
 @needs_pw
@@ -131,7 +146,7 @@ def test_the_mark_is_a_button_and_the_list_fits_without_scrolling(browser):
         assert b['role'] == 'button' and b['hp'] == 'menu' and b['ex'] == 'false' and b['name'] == b['vis'] + ', changer d’outil' and b['title'] == 'Changer d’outil' and b['tab'] == 0, (tid, b)
         assert b['h'] >= 43.99 and b['inside'] and not b['over'] and b['sw'][0] <= b['sw'][1], (tid, b)
         fr.locator('.toolbar .tb-brand').tap()
-        pg.wait_for_timeout(350)
+        panel(fr, True)
         r = fr.evaluate("""() => { const p = document.querySelector('.tb-sw-panel'), q = p.getBoundingClientRect(), lis = [...p.querySelectorAll('li')];
             return { ex: document.querySelector('.toolbar .tb-brand').getAttribute('aria-expanded'), inside: q.left >= 0 && q.right <= document.documentElement.clientWidth && q.bottom <= innerHeight, scroll: [p.scrollHeight, p.clientHeight],
                      texts: lis.map(li => li.classList.contains('tb-sw-sep') ? '' : li.textContent), h: lis.filter(li => li.classList.contains('tbm-opt')).map(li => Math.round(li.getBoundingClientRect().height)),
@@ -140,7 +155,7 @@ def test_the_mark_is_a_button_and_the_list_fits_without_scrolling(browser):
         assert r['ex'] == 'true' and r['inside'] and r['scroll'][0] <= r['scroll'][1], (tid, r)
         assert r['texts'] == LIST and set(r['h']) == {44} and r['cur'] == [NAME[tid]] and r['marks'] == 1 and r['groups'] == 2, (tid, r)
         fr.locator('.toolbar .tb-brand').tap()
-        pg.wait_for_timeout(250)
+        panel(fr, False)
         assert not fr.evaluate("() => !!document.querySelector('.tb-sw-panel')")
         to_wall(pg)
     assert not pg.errs
@@ -150,7 +165,7 @@ def test_the_mark_is_a_button_and_the_list_fits_without_scrolling(browser):
 def test_choosing_a_tool_shows_it_with_its_work_and_adds_one_entry_only(browser):
     pg = shell(browser, 412, 915)
     pg.evaluate('window.scrollTo(0, 1500)')
-    pg.wait_for_timeout(300)
+    attendre(pg, 'scrollY > 1000', 'le mur défilé (scrollY > 1000)', lu='scrollY')
     base = nav(pg)
     fr = open_card(pg, 'rp')
     wall_y = pg.evaluate('NAV.wallY')
@@ -161,9 +176,10 @@ def test_choosing_a_tool_shows_it_with_its_work_and_adds_one_entry_only(browser)
     dg.locator('[data-path="meta.operation"]').fill('OPERATION TEST 42')
     dg.evaluate("() => document.querySelector('[data-path=\"meta.operation\"]').dispatchEvent(new Event('change', { bubbles: true }))")
     dg.evaluate("() => document.querySelectorAll('#tab-bar [role=tab]')[3].click()")
-    pg.wait_for_timeout(400)
+    attendre(dg, "document.querySelectorAll('#tab-bar [role=tab]')[3].classList.contains('current')", "le quatrième onglet courant")
     dg.evaluate("() => { document.getElementById('editor').scrollTop = 300; }")
-    pg.wait_for_timeout(250)
+    attendre(dg, "document.getElementById('editor').scrollTop > 0", "l'éditeur défilé (scrollTop > 0)", lu="document.getElementById('editor').scrollTop")
+    attendre_images(dg, 2)
     top = dg.evaluate("() => Math.round(document.getElementById('editor').scrollTop)")
     assert top > 0
     pick(pg, dg, 'Flight Configurator')
@@ -180,13 +196,14 @@ def test_choosing_a_tool_shows_it_with_its_work_and_adds_one_entry_only(browser)
     pick(pg, dg, 'Datacard Generator')
     assert nav(pg)['active'] == 'dg' and nav(pg)['idx'] == idx0 and not dg.evaluate("() => !!document.querySelector('.tb-sw-panel')")
     dg.locator('.toolbar .tb-brand').click()
-    pg.wait_for_timeout(500)
+    panel(dg, True)
     pg.evaluate('history.back()')
-    pg.wait_for_timeout(900)
+    panel(dg, False)
     assert nav(pg)['active'] == 'dg' and not dg.evaluate("() => !!document.querySelector('.tb-sw-panel')")
     # un retour de plus : le mur, au défilement qu'il avait
     pg.evaluate('history.back()')
-    pg.wait_for_timeout(1100)
+    wall(pg)
+    attendre_navigation_stable(pg)
     s = nav(pg)
     assert s['wall'] and s['active'] is None and s['idx'] == base['idx'] and abs(s['y'] - wall_y) <= 1 and s['state'] in (None, {'mp': 0})
     # « ◄ Mission Plan » fait ce que fait « ◄ »
@@ -197,6 +214,11 @@ def test_choosing_a_tool_shows_it_with_its_work_and_adds_one_entry_only(browser)
     assert not pg.errs
 
 
+def menus(fr, more, sw):
+    attendre(fr, "!!document.querySelector('.tb-more-panel') === arg[0] && !!document.querySelector('.tb-sw-panel') === arg[1]", 'le menu « ⋯ » %s, la liste des outils %s' % ('ouvert' if more else 'fermé', 'ouverte' if sw else 'fermée'),
+             lu="[!!document.querySelector('.tb-more-panel'), !!document.querySelector('.tb-sw-panel')]", arg=[more, sw])
+
+
 @needs_pw
 def test_keyboard_and_mouse_and_the_more_menu(browser):
     pg = shell(browser, 1280, 800, touch=False)
@@ -205,7 +227,7 @@ def test_keyboard_and_mouse_and_the_more_menu(browser):
     pg.keyboard.press('Tab')
     assert fr.evaluate("() => document.activeElement.classList.contains('tb-brand')")
     pg.keyboard.press('Enter')
-    pg.wait_for_timeout(300)
+    panel(fr, True)
     assert fr.evaluate("() => document.querySelector('.toolbar .tb-brand').getAttribute('aria-expanded')") == 'true'
     seq = [fr.evaluate('() => document.activeElement.textContent')]
     for _ in range(7):
@@ -218,19 +240,19 @@ def test_keyboard_and_mouse_and_the_more_menu(browser):
         pg.keyboard.press('ArrowDown')
     assert fr.evaluate('() => document.activeElement.textContent') == 'Recon Station'
     pg.keyboard.press('Enter')
-    pg.wait_for_timeout(1800)
+    rs = attendre_outil(pg, 'rs')
+    attendre_barre_stable(rs)
     assert nav(pg)['active'] == 'rs'
-    rs = pg.query_selector('#iframe-rs').content_frame()
     rs.evaluate("() => document.querySelector('.toolbar .tb-brand').focus()")
     pg.keyboard.press('Enter')
-    pg.wait_for_timeout(300)
+    panel(rs, True)
     pg.keyboard.press('Escape')
-    pg.wait_for_timeout(300)
+    panel(rs, False)
     assert rs.evaluate("() => !document.querySelector('.tb-sw-panel') && document.activeElement.classList.contains('tb-brand')")
     rs.locator('.toolbar .tb-brand').click()
-    pg.wait_for_timeout(300)
+    panel(rs, True)
     pg.mouse.click(700, 500)
-    pg.wait_for_timeout(400)
+    panel(rs, False)
     assert rs.evaluate("() => !document.querySelector('.tb-sw-panel')")
     pg.context.close()
     # « ⋯ » ouvert (412 px, doigt) : la marque le ferme et ouvre la liste, et l'inverse
@@ -238,13 +260,13 @@ def test_keyboard_and_mouse_and_the_more_menu(browser):
     fr = open_card(pg, 'hq')
     st = "() => ({ more: !!document.querySelector('.tb-more-panel'), sw: !!document.querySelector('.tb-sw-panel'), n: document.querySelectorAll('.tbm-panel').length })"
     fr.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(350)
+    menus(fr, True, False)
     assert fr.evaluate(st) == {'more': True, 'sw': False, 'n': 1}
     fr.locator('.toolbar .tb-brand').tap()
-    pg.wait_for_timeout(350)
+    menus(fr, False, True)
     assert fr.evaluate(st) == {'more': False, 'sw': True, 'n': 1}
     fr.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(350)
+    menus(fr, True, False)
     assert fr.evaluate(st) == {'more': True, 'sw': False, 'n': 1}
     assert not pg.errs
 
@@ -258,8 +280,7 @@ GAP = """() => { const b = document.querySelector('.toolbar .tb-brand'); let n =
 def test_the_mark_adds_no_toolbar_step_at_1280(browser, lang):
     pg = shell(browser, 1280, 800, touch=False, lang=lang)
     for tid in ORDER:
-        fr = open_card(pg, tid, 1800)
-        pg.wait_for_timeout(500)
+        fr = open_card(pg, tid)
         top = fr.evaluate("""() => { const bar = document.querySelector('.toolbar'); return bar.classList.contains('tb-st8') ? 8 : bar.classList.contains('tb-st7') ? 7 : [...bar.classList].filter(x => /^tb-st[1-6]$/.test(x)).length; }""")
         assert top <= BASE_STEPS_1280[tid], (tid, top)
         assert fr.evaluate(GAP) >= 0.5, tid          # la zone de la marque ne chevauche pas l'élément suivant
@@ -270,7 +291,6 @@ def test_the_mark_adds_no_toolbar_step_at_1280(browser, lang):
 def test_the_mark_does_not_overlap_the_next_element_on_a_tablet(browser):
     pg = shell(browser, 820, 1180)
     for tid in ORDER:
-        fr = open_card(pg, tid, 1800)
-        pg.wait_for_timeout(400)
+        fr = open_card(pg, tid)
         assert fr.evaluate(GAP) >= 0.5, tid
         to_wall(pg)
