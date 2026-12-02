@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+37` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+38` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -208,6 +208,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ### Route Planner
 
+**Changes made in another tool are always picked up**
+- Coming back to the Route Planner, it reads again the theatre, units, heading settings, routes and flight groups that another tool changed, even when the browser did not tell it at the time; a change the Datacard Generator made to a route other than the active one is no longer overwritten.
+
 **Ground elevation read exactly in every browser**
 - The relief’s elevation tiles are read byte for byte, so browsers that blur what a page reads from an image (Brave, Firefox in private mode) no longer put stray points on the threat layer or a wrong figure under the pointer.
 - Ground below sea level counts as 0 m everywhere, and the ground profile’s scale never goes below 0.
@@ -307,6 +310,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The threat sheet and the Field Manual table give the floor.
 
 ### Datacard Generator
+
+**Changes made in another tool are always picked up**
+- Coming back to the Datacard Generator, it reads again the theatre, units, heading settings, routes and flight groups that another tool changed, even when the browser did not tell it at the time.
 
 **Send pages to the kneeboard**
 - In the suite, the export window offers “Kneeboard”: the chosen pages go to the Flight Configurator’s selected group.

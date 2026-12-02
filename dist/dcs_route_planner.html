@@ -7176,7 +7176,7 @@ function mpNavFollow() {
 const RLD = { timer: 0, wait: false, stale: false, base: null, raw: null };       /* stale : une route a changé dans le stockage depuis la dernière lecture ; base : l'état lu ou écrit en dernier (pour rejouer la seule saisie en cours) */
 /* Ce que le stockage portait la dernière fois que cet écran l'a lu ou écrit : sans lui, un évènement « storage » qui n'arrive pas (le navigateur ne le livre pas toujours à un cadre du shell) laisserait cet écran
    écraser, à sa prochaine écriture, ce que le Datacard Generator a écrit, ou ne pas le montrer au retour */
-function rpRawNow() { try { return localStorage.getItem(KEY_STATE); } catch (e) { return null; } }
+function rpRawNow() { try { return localStorage.getItem(KEY_STATE) + '\u0000' + localStorage.getItem(KEY_SET); } catch (e) { return null; } }       /* les deux clés : une route non active, changée par un autre outil, n'écrit que route_set_v1 */
 function rpMark() { RLD.base = rpSnap(); RLD.raw = rpRawNow(); }
 function rpStoredDiffers() { return rpRawNow() !== RLD.raw; }
 /* L'outil redevient visible, ou reçoit le focus : si la route du stockage n'est plus celle qu'il a lue, il se relit (sans rien écrire) */
@@ -16152,7 +16152,6 @@ function routesBind() {
       if (rtVisible('ga-modal')) { gaSync(); gaRender(); }
     }
   });
-  window.addEventListener('focus', () => { adoptNotice(gsAdoptRoutes({})); routesRender(); });
 }
 
 /* ============= LE ROUTE TOOL DE DCS : PROJECTIONS, LECTURE, ÉCRITURE ============= */
@@ -18740,7 +18739,26 @@ function applyTheme(id, persist) {
 }
 
 /* Le shell réaffiche le Route Planner (retour de l'accueil) : le mode de toucher revient à Lire, sauf pendant le cadre d'export, qui garde la carte en lecture et rend le mode d'avant à sa fermeture */
-function mpOnShow() { if (!EXP.on) setTapMode('read'); thrFoldReset(); }       /* chaque ouverture du RP : la pastille des menaces repliée */
+function mpOnShow() { if (!EXP.on) setTapMode('read'); thrFoldReset(); rpCatchUp(); }       /* chaque ouverture du RP : la pastille des menaces repliée, puis ce que les autres outils ont changé */
+/* Ce que l'outil a vu la dernière fois du cliché de mission et des calques (le texte stocké) : sans lui, un évènement « storage » qui n'arrive pas ne laisserait pas voir qu'ils ont changé */
+const RCU = { snap: null, layers: null };
+function rcuRead(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function rcuMark() { RCU.snap = rcuRead('mission_snapshot_v1'); RCU.layers = rcuRead(KEY_LAYERS); }
+/* Retour dans l'outil (il redevient visible, ou sa fenêtre reçoit le focus) : il rejoue, dans l'ordre de l'écouteur « storage », ce qu'un évènement perdu aurait fait ; sans changement, rien n'est écrit */
+function rpCatchUp() {
+  if (!S) return;
+  const snap = rcuRead('mission_snapshot_v1');
+  if (snap !== RCU.snap) { RCU.snap = snap; if (navIsCalc()) { renderNav(); drawRoute(); syncControls(); } }
+  mpTheatreFollow();
+  mpUnitsFollow();
+  mpNavFollow();
+  rpFollowStore();
+  const lay = rcuRead(KEY_LAYERS);
+  const wiped = lay === null && RCU.layers !== null;
+  RCU.layers = lay;
+  if (wiped) rpLayersWiped();
+  adoptNotice(gsAdoptRoutes({})); routesRender();
+}
 function setLang(lang) {
   if (lang !== 'fr' && lang !== 'en') return;
   if (lang === CURRENT_LANG) return;
@@ -18837,6 +18855,8 @@ function bindEvents() {
   });
   /* HQ charge une autre mission pendant que le Route Planner est ouvert : l'année se relit */
   window.addEventListener('storage', e => {
+    if (e.key === 'mission_snapshot_v1' || e.key === null) RCU.snap = rcuRead('mission_snapshot_v1');
+    if (e.key === KEY_LAYERS || e.key === null) RCU.layers = rcuRead(KEY_LAYERS);
     if (e.key === 'mission_snapshot_v1' && navIsCalc()) { renderNav(); drawRoute(); syncControls(); }
     if (e.key === KEY_THEATRE) mpTheatreFollow();       /* le Datacard Generator a changé le théâtre */
     if (e.key === KEY_UNITS) mpUnitsFollow();           /* ... ou les unités */
@@ -18844,7 +18864,7 @@ function bindEvents() {
     if (e.key === KEY_SET || e.key === KEY_STATE || e.key === null) rpReloadSoon();       /* ... ou une route (son bloc d'écriture) */
     if (e.key === KEY_LAYERS && e.newValue === null) rpLayersWiped();       /* ... ou « Tout effacer » */
   });
-  window.addEventListener('focus', rpFollowStore);
+  window.addEventListener('focus', rpCatchUp);
   document.addEventListener('focusout', () => { if (RLD.wait) setTimeout(() => { if (RLD.wait && !rpBusy()) rpReload(); }, 60); });
   $('route-name').addEventListener('input', e => { S.name = e.target.value; persistState(); routesRender(); });
   routesBind();
@@ -19555,6 +19575,7 @@ function init() {
   { const u = mpUnitsRead(); if (u) mpUnitsFollow(); else mpUnitsWrite(); }       /* les unités partagées : prises si elles diffèrent, sinon écrites */
   mlSetup({ lang: () => CURRENT_LANG, read: rpMissionLine, theatreName: id => THEATRES.some(x => x.id === id) ? t('th.' + id) : String(id), onLayout: () => { spSync(); spResize(); } });       /* la ligne de la mission d'HQ (bloc commun) : ce que le module en prend ; le contenu change de hauteur quand elle paraît */
   persistState();
+  rcuMark();
   /* Les polices embarquées servent au canevas : redessiner la grille une fois chargées */
   if (document.fonts && document.fonts.load) {
     Promise.all([
