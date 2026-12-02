@@ -937,6 +937,11 @@ select[data-tbm-src] { display: none !important; }
 #rp-prof .prof-t { flex: none; color: var(--amber); font: 700 12px/1 var(--f-ui); letter-spacing: .16em; white-space: nowrap; }
 #rp-prof .prof-leg { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 11px/1 var(--f-ui); letter-spacing: .03em; }
 #rp-prof .prof-leg[hidden] { display: none; }
+/* bandeau étroit (sous THR_NARROW) : la légende passe sur une seconde ligne, sous le titre, en entier ; l'en-tête grandit de PROF_LEG_LINE */
+#rp-prof.prof-narrow .prof-h { flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
+#rp-prof.prof-narrow .prof-t { display: flex; align-items: center; height: calc(var(--prof-head, 42px) - 18px); }
+#rp-prof.prof-narrow .prof-leg { flex: 0 0 100%; height: 16px; line-height: 14px; }
+#rp-prof.prof-narrow .prof-fb { height: calc(var(--prof-head, 42px) - 16px); }
 #rp-prof .prof-fb { position: absolute; right: 0; top: -2px; z-index: 5; box-sizing: border-box; width: 44px; height: var(--prof-head, 26px); margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: transparent; color: #c8923a; font: 700 17px/1 var(--f-ui); cursor: pointer; touch-action: manipulation; }
 #rp-prof .prof-fb:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; }
 #rp-prof .prof-g { position: relative; }
@@ -9086,6 +9091,7 @@ function thrProbe(sysId, lat, lon, noWorker) {
    La ligne de vol est une droite d'un point à l'autre, chaque point à son altitude prévue : une indication, jamais une alerte. Par branche : le point le plus haut (les échantillons connus) et la sécurité
    (le plus haut pixel du niveau natif à 9 260 m au plus du segment, plus 300 m, arrondi au-dessus). Avec « Menaces » : la zone vue et la barre « route vue » (celle du halo de la carte). */
 const PROF_HEAD = 26;          /* le bandeau replié, à la souris : le bord supérieur de 2 px et l'en-tête */
+const PROF_LEG_LINE = 16;      /* la seconde ligne de l'en-tête, la légende, au bandeau étroit */
 const PROF_HEAD_TOUCH = 44;    /* et au doigt (pointer: coarse) : l'en-tête tient le bouton de 44 px */
 const PROF_GH_MIN = 60;        /* le graphique d'un petit écran ne descend pas sous 60 px */
 const PROF_MAP_MIN = 140;      /* la carte garde 140 px s'il reste de la place */
@@ -9124,12 +9130,12 @@ function profKey() { return JSON.stringify([S.theatre, S.points.map(p => [p.lat,
 function profUnit() { return t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m'); }
 function profGeom() {
   const W = PROF.wrap ? PROF.wrap.clientWidth : 0, WH = PROF.wrap ? PROF.wrap.clientHeight : 0, narrow = W < THR_NARROW, fold = !!DISP.profFold;
-  const head = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? PROF_HEAD_TOUCH : PROF_HEAD;
+  const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), head = (coarse ? PROF_HEAD_TOUCH : PROF_HEAD) + (narrow ? PROF_LEG_LINE : 0);
   /* sous 760 px, le graphique s'adapte à la place pour que la carte garde 140 px, sans descendre sous 60 px (sous ce plancher, la carte rétrécit) */
   /* (le même calcul, 190 px au plus, pour une carte large dont .mapwrap est très basse : un téléphone en paysage ; à un écran de bureau, rien ne change) */
   const gh = Math.max(PROF_GH_MIN, Math.min(narrow ? PROF_GH_NARROW : PROF_GH, WH - head - PROF_MAP_MIN));
   /* la colonne du curseur du haut : elle tient dans un graphique d'au moins 100 px ; AUTO y fait 44 px au doigt */
-  const touch = head === PROF_HEAD_TOUCH;
+  const touch = coarse;
   return { W: W, WH: WH, narrow: narrow, gh: gh, head: head, fold: fold, H: head + (fold ? 0 : gh), slOk: gh >= PROF_SL_MIN_GH, btn: touch ? 44 : PROF_SL_AUTO };
 }
 /* Le haut réglé revient à Auto à chaque changement de route choisie (une autre, une neuve, la choisie supprimée) et de théâtre : la clé est le théâtre et le rid de la route active */
@@ -9443,8 +9449,8 @@ function profRender(keepCursor) {
   el.style.height = G.H + 'px';
   el.querySelector('.prof-t').textContent = t('prof.title');
   const lg = el.querySelector('.prof-leg');
-  lg.hidden = G.narrow;
-  if (!G.narrow) lg.innerHTML = profLegendHtml(thrOn);
+  lg.hidden = false;
+  lg.innerHTML = profLegendHtml(thrOn);
   const fb = el.querySelector('.prof-fb');
   fb.textContent = G.fold ? '▴' : '▾';
   fb.setAttribute('aria-label', t(G.fold ? 'prof.unfold' : 'prof.fold'));
@@ -9493,7 +9499,8 @@ function profSlSync(G) {
 
 function profSvg(G, d, grids) {
   const F = d.flat, N = F.N, D = Math.max(d.total, 1), pts = S.points, ft = S.units.altitude === 'ft', uf = ft ? 1 / FT_M : 1, nm = S.units.distance === 'nm';
-  const ml = G.narrow ? 36 : 42, mr = G.col ? PROF_SL_MR : 8, mt = G.narrow ? 16 : 18, axisY = G.gh - 18, pw = G.W - ml - mr;
+  let ml = G.narrow ? 36 : 42, pw;
+  const mr = G.col ? PROF_SL_MR : 8, mt = G.narrow ? 16 : 18, axisY = G.gh - 18;
   /* l'élévation de la ligne de vol à chaque point : l'altitude en MER, ou le sol au point (inconnu : 0) plus l'altitude en SOL */
   const el = pts.map((p, i) => (p.altRef === 'AGL' ? p.alt + (d.gp[i] === d.gp[i] ? d.gp[i] : 0) : p.alt));
   const pd = []; { let c = 0; pts.forEach((p, i) => { if (i > 0) c += d.legs[i].m; pd.push(c); }); }
@@ -9522,6 +9529,11 @@ function profSvg(G, d, grids) {
     step = profNice((uhi - vb * uf) / nt);
     ulo = vb * uf;
   }
+  /* la marge de gauche tient l'étiquette la plus longue : la graduation du haut, qui porte l'unité */
+  const nTop = Math.floor(uhi / step + 1e-6);
+  { const cx = (profSvg.cx = profSvg.cx || document.createElement('canvas').getContext('2d')); cx.font = '10px ' + getComputedStyle(PROF.svg).fontFamily;
+    ml = Math.max(ml, Math.ceil(cx.measureText(thrNum(nTop * step) + ' ' + profUnit()).width) + 8); }
+  pw = G.W - ml - mr;
   const X = dm => ml + dm / D * pw, Y = vm => mt + (1 - (vm * uf - ulo) / (uhi - ulo)) * (axisY - mt);
   const topM = uhi / uf;
   PROF.view = { W: G.W, gh: G.gh, ml: ml, mr: mr, mt: mt, axisY: axisY, pw: pw, D: D, ulo: ulo, uhi: uhi, uf: uf, X: X, Y: Y, col: !!G.col, set: set, top: uhi, sMin: sMin, sMax: sMax, sStep: sStep };
@@ -9532,9 +9544,8 @@ function profSvg(G, d, grids) {
   /* la grille et les axes : les multiples du pas au-dessus du bas, étiquetés par leur valeur (ASL) */
   for (let n = Math.ceil(ulo / step - 1e-9); n * step <= uhi + step * 1e-6; n++) {
     const v = n * step, y = mt + (1 - (v - ulo) / (uhi - ulo)) * (axisY - mt);
-    s += '<line x1="' + ml + '" x2="' + (G.W - mr) + '" y1="' + y.toFixed(2) + '" y2="' + y.toFixed(2) + '" class="prof-grid"/><text x="' + (ml - 4) + '" y="' + (y + 3.5).toFixed(2) + '" text-anchor="end" class="prof-ax">' + esc(thrNum(v)) + '</text>';
+    s += '<line x1="' + ml + '" x2="' + (G.W - mr) + '" y1="' + y.toFixed(2) + '" y2="' + y.toFixed(2) + '" class="prof-grid"/><text x="' + (ml - 4) + '" y="' + (y + 3.5).toFixed(2) + '" text-anchor="end" class="prof-ax">' + esc(thrNum(v) + (n === nTop ? ' ' + profUnit() : '')) + '</text>';
   }
-  s += '<text x="' + (ml - 4) + '" y="' + (mt - 6) + '" text-anchor="end" class="prof-ax prof-un">' + esc(profUnit()) + '</text>';
   const dtot = D / 1000 / (nm ? NM_KM : 1), dstep = profNice(dtot / Math.max(2, Math.floor(pw / 90)));
   for (let v = 0; v <= dtot + dstep * 1e-6; v += dstep) {
     const x = ml + v / dtot * pw;

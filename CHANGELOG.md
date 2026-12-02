@@ -274,6 +274,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - With Threats ticked, the strip also shows in red where an aircraft is seen and within firing range, up to the ceiling, and marks under its axis where the route is seen; hovering over or touching it shows the distance, the ground and the threats that see that point, and the same point on the map.
 - A slider on the right of the graph sets its top, up to 20,000 ft: higher to see the threats up to their ceiling, lower to look at the ground up close; AUTO goes back to the automatic scale, as each new route does. It is absent when the graph is too low.
 - The bottom of the graph now sits just under the lowest ground or point drawn, by a small margin, instead of 500 m below it rounded to the step; altitudes read above sea level.
+- On a narrow strip (a tablet, a phone), the legend now sits on a second line under the title instead of being hidden; the unit of the vertical axis is read on its top graduation (“3,000 m”) and no longer overlaps the first waypoint’s name.
 
 **Real times on the route**
 - In the Navigation section, touch a waypoint's time to type a real time (in the datacard's time reference): the other waypoints' times follow from the route's speeds, the map shows times instead of elapsed time, and the total adds the arrival time.
