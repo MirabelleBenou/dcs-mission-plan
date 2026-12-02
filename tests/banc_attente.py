@@ -249,6 +249,19 @@ def attendre_navigation_stable(pg, delai=DELAI):
                   lecture="() => ({ state: history.state, hash: location.hash, outil: activeModule, niveau: navLevel(), entree: navigation.currentEntry.index, nombre: navigation.entries().length })", delai=delai, polling=100)
 
 
+ELEMENT_REPOS = """(sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect();
+  const k = JSON.stringify([Math.round(r.left * 10), Math.round(r.top * 10), Math.round(r.width * 10), Math.round(r.height * 10)]);
+  const avant = window.__banc_elt; window.__banc_elt = k; return avant === k; }"""
+
+
+def attendre_element_stable(cible, sel, delai=DELAI):
+    """L'élément `sel` ne bouge plus à l'écran : des images de rendu sont passées et deux lectures de son rectangle à 100 ms d'écart sont égales (une carte qui se soulève sous le pointeur, une transition finie)."""
+    attendre_images(cible, 2, delai)
+    cible.evaluate('() => { window.__banc_elt = null; }')
+    attendre_etat(cible, ELEMENT_REPOS, "l'élément %s au repos (deux lectures égales de son rectangle à 100 ms)" % sel,
+                  lecture="(sel) => { const e = document.querySelector(sel); const r = e && e.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height]; }", arg=sel, delai=delai, polling=100)
+
+
 def attendre_python(page, condition, etat, delai=DELAI):
     """Attend qu'une condition côté Python soit vraie en laissant la page traiter ses évènements (dialogues, fermeture) ; chaque tour est un aller-retour vers la page, jamais une durée fixe."""
     import time

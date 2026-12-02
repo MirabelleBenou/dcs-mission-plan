@@ -70,7 +70,8 @@ def test_in_read_mode_a_route_point_and_a_reference_do_not_move_when_dragged_but
         attendre_mise_en_page(fr)
         assert fr.evaluate(STATE) == st0, cle
     s1 = ecran(pg, fr)
-    # le geste passe à la carte, qui se déplace : les marqueurs la suivent d'un bloc, aucun ne bouge par rapport aux autres
+    # le geste passe à la carte, qui se déplace (voulu : en Lire, glisser sur un point déplace la carte) : le point reste au même endroit de la carte,
+    # donc les marqueurs la suivent d'un bloc, aucun ne bouge par rapport aux autres
     dx, dy = s1['p1'][0] - s0['p1'][0], s1['p1'][1] - s0['p1'][1]
     for k in ('p0', 'r0'):
         assert abs((s1[k][0] - s0[k][0]) - dx) <= 1 and abs((s1[k][1] - s0[k][1]) - dy) <= 1, (k, s0, s1)
@@ -133,4 +134,34 @@ def test_touching_a_point_or_a_reference_in_read_mode_selects_it(browser):
     pg.mouse.click(*ecran(pg, fr)['p0'])
     attendre(fr, 'sel === 0 && selR === -1', 'le point 0 sélectionné à la souris', lu='[sel, selR]')
     assert fr.evaluate("() => tapMode") == 'read' and pg.errs == []
+    pg.context.close()
+
+
+def glisser_doigt(pg, xy, dx, dy):
+    """Un glisser au doigt (Input.dispatchTouchEvent, session CDP) du centre d'un marqueur"""
+    cdp = pg.context.new_cdp_session(pg)
+    x, y = xy
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for i in range(1, 9):
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * i / 8, 'y': y + dy * i / 8}]})
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    cdp.detach()
+
+
+@needs_pw
+def test_a_finger_drag_moves_a_route_point_in_point_mode_and_does_not_in_read_mode(browser):
+    pg, fr = prepare(browser, w=412, h=860)
+    poser_mode(fr, 'wp')
+    attendre(fr, "ptMarkers.every(m => m.dragging.enabled())", 'points glissables en mode Point', lu='ptMarkers.map(m => m.dragging.enabled())')
+    st0 = fr.evaluate(STATE)
+    glisser_doigt(pg, ecran(pg, fr)['p0'], 30, 20)
+    # le témoin : en mode Point le doigt déplace le point (sinon le banc ne sait pas glisser au doigt et ce test n'éprouve rien)
+    attendre(fr, "S.points[0].lat !== arg[0] || S.points[0].lon !== arg[1]", 'le point 0 déplacé au doigt en mode Point', lu='S.points[0]', arg=st0['pts'][0])
+    poser_mode(fr, 'read')
+    attendre(fr, "ptMarkers.every(m => !m.dragging.enabled())", 'points figés en Lire', lu='ptMarkers.map(m => m.dragging.enabled())')
+    st1 = fr.evaluate(STATE)
+    glisser_doigt(pg, ecran(pg, fr)['p0'], 30, 20)
+    attendre_mise_en_page(fr)
+    assert fr.evaluate(STATE) == st1
+    assert pg.errs == []
     pg.context.close()

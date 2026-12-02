@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
-from banc_attente import attendre, attendre_barre_stable, attendre_images, attendre_navigation_stable, attendre_outil, attendre_shell, exemple
+from banc_attente import attendre, attendre_barre_stable, attendre_element_stable, attendre_images, attendre_navigation_stable, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -95,6 +95,11 @@ def open_card(pg, tid):
     else:
         card = pg.locator('#card-' + tid)
         card.scroll_into_view_if_needed()
+        # la carte se soulève sous le pointeur (Chrome le met à jour une centaine de ms après un défilement) : cliquée en mouvement, Playwright refait le défilement et le mur n'est plus au même endroit.
+        # Le pointeur est posé sur la carte d'abord, puis on attend qu'elle ait fini de se soulever.
+        box = card.bounding_box()
+        pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+        attendre_element_stable(pg, '#card-' + tid)
         card.click()
     fr = attendre_outil(pg, tid)
     attendre_barre_stable(fr)
