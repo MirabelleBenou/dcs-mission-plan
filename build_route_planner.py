@@ -1490,7 +1490,7 @@ __CSS__
             <button type="button" class="tb-btn" id="btn-add-ref" data-i18n="add.ref">+ Réf.</button>
           </div>
         </div>
-        <p class="ui-note" data-i18n="help.route">Touchez la carte pour ajouter un point ; glissez un point pour le déplacer ; le « + » d'une branche insère un point.</p>
+        <p class="ui-note" data-i18n="help.route">Touchez la carte pour ajouter un point ; glissez un point pour le déplacer, sauf en mode Lire ; le « + » d'une branche insère un point.</p>
       </div>
     </div>
     <div class="ed-section" data-section="refs" data-open="false">
@@ -2549,7 +2549,7 @@ const I18N = {
     'ref.MSL': 'MER',
     'refl.AGL': 'sol',
     'refl.MSL': 'mer',
-    'help.route': 'Touchez la carte pour ajouter un point\u202f; glissez un point pour le déplacer\u202f; le « + » d\'une branche insère un point.',
+    'help.route': 'Touchez la carte pour ajouter un point\u202f; glissez un point pour le déplacer, sauf en mode Lire\u202f; le « + » d\'une branche insère un point.',
     'tip.insert': 'Insérer un point',
     'tip.delete': 'Supprimer',
     'tap.wp': 'Point',
@@ -3202,7 +3202,7 @@ const I18N = {
     'ref.MSL': 'MSL',
     'refl.AGL': 'AGL',
     'refl.MSL': 'MSL',
-    'help.route': 'Tap the map to add a waypoint; drag a waypoint to move it; a leg\'s “+” inserts a waypoint.',
+    'help.route': 'Tap the map to add a waypoint; drag a waypoint to move it, except in Read mode; a leg\'s “+” inserts a waypoint.',
     'tip.insert': 'Insert a waypoint',
     'tip.delete': 'Delete',
     'tap.wp': 'Waypoint',
@@ -6668,7 +6668,7 @@ function drawRoute() {
     }
   }
   pts.forEach((p, i) => {
-    const mk = L.marker([p.lat, p.lon], { draggable: true, autoPan: true, zIndexOffset: i === sel ? 2000 : 1000, icon: wpIcon(p, i, tm), title: p.name });
+    const mk = L.marker([p.lat, p.lon], { draggable: tapMode !== 'read', autoPan: true, zIndexOffset: i === sel ? 2000 : 1000, icon: wpIcon(p, i, tm), title: p.name });
     ptMarkers.push(mk);
     mk.on('dragstart', twDragStart);
     mk.on('drag', ev => {
@@ -6873,7 +6873,7 @@ function drawRefs() {
   if (!refGroup) return;
   refGroup.clearLayers();
   (DISP.refs ? S.refs : []).forEach((p, i) => {
-    const mk = L.marker([p.lat, p.lon], { pane: 'refs', draggable: true, autoPan: true, zIndexOffset: i === selR ? 1000 : 0, icon: rfIcon(p, i), title: p.name });
+    const mk = L.marker([p.lat, p.lon], { pane: 'refs', draggable: tapMode !== 'read', autoPan: true, zIndexOffset: i === selR ? 1000 : 0, icon: rfIcon(p, i), title: p.name });
     mk.on('dragstart', twDragStart);
     mk.on('drag', ev => {
       const q = ev.target.getLatLng();
@@ -9659,7 +9659,7 @@ function setTapMode(m, keep) {
     }
     drawLayers();   /* les objets ne sont touchables qu'en mode Lire ; une cible agit comme un aérodrome dans les deux autres */
     drawRoute();    /* les « + » d'insertion ne s'affichent pas en mode Lire */
-    if (shown.indexOf('refs') !== -1) drawRefs();
+    if (shown.indexOf('refs') !== -1 || tapMode !== was) drawRefs();   /* les références ne se glissent pas en mode Lire : refaites à chaque changement de mode, affichées ou non */
   }
   $('map').classList.toggle('rp-ruling', tapMode === 'ruler');
   rlRender();

@@ -132,6 +132,7 @@ def pick(pg, fr, name):
         panel(fr, False)                                    # la ligne de l'outil ouvert ne fait que fermer la liste
     else:
         attendre_outil(pg, [k for k, v in NAME.items() if v == name][0])
+    attendre_navigation_stable(pg)                          # le shell a fini de poser ou de retirer son niveau d'historique avant que le test lise l'index
 
 
 @needs_pw
@@ -192,6 +193,7 @@ def test_choosing_a_tool_shows_it_with_its_work_and_adds_one_entry_only(browser)
     assert dg.evaluate("() => document.querySelector('[data-path=\"meta.operation\"]').value") == 'OPERATION TEST 42'
     assert dg.evaluate("() => [Math.round(document.getElementById('editor').scrollTop), [...document.querySelectorAll('#tab-bar [role=tab]')].findIndex(t => t.classList.contains('current'))]") == [top, 3]
     # la ligne de l'outil ouvert ne fait que fermer ; liste ouverte, le retour ne ferme qu'elle
+    attendre_navigation_stable(pg)
     idx0 = nav(pg)['idx']
     pick(pg, dg, 'Datacard Generator')
     assert nav(pg)['active'] == 'dg' and nav(pg)['idx'] == idx0 and not dg.evaluate("() => !!document.querySelector('.tb-sw-panel')")
