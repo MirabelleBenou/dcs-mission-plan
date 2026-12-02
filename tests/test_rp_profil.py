@@ -689,10 +689,10 @@ def test_s2_a_plain_at_1000_m_starts_a_small_margin_below_it(browser):
 
 @needs_pw
 def test_s3_a_plain_at_100_m_starts_a_small_margin_below_it_with_no_negative_graduation(browser):
-    # le bas : 100 m (le sol) moins max(20 m, 4 % de l'étendue jusqu'à la sécurité : 600 m, ou 2 000 ft = 609,6 m) ; avant : 0 (500 m sous le plus bas, jamais sous 0)
+    # le bas : 100 m (le sol) moins max(20 m, 4 % de l'étendue jusqu'à la sécurité : 400 m, ou 1 400 ft = 426,7 m) = 20 m ; avant : 0 (500 m sous le plus bas, jamais sous 0)
     r = scale_of(browser, lambda x, y: rgb(100), [pt('A', 60 / 256, .5), pt('B', 250 / 256, .5)])
-    assert r['m']['ulo'] == pytest.approx(100 - max(20, 0.04 * (600 - 100)), abs=1e-6) and min(r['m']['ticks']) >= 0, r['m']
-    assert r['ft']['ulo'] == pytest.approx((100 - max(20, 0.04 * (2000 * 0.3048 - 100))) / 0.3048, abs=1e-6) and min(r['ft']['ticks']) >= 0, r['ft']
+    assert r['m']['ulo'] == pytest.approx(100 - max(20, 0.04 * (400 - 100)), abs=1e-6) and min(r['m']['ticks']) >= 0, r['m']
+    assert r['ft']['ulo'] == pytest.approx((100 - max(20, 0.04 * (1400 * 0.3048 - 100))) / 0.3048, abs=1e-6) and min(r['ft']['ticks']) >= 0, r['ft']
     assert r['errs'] == []
 
 

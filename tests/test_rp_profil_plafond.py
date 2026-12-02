@@ -21,7 +21,9 @@ THREAT = [sym(0, 'sa-6', name='S6')]
 # Le bas (MP-V2.1.0+40) est le plus bas de ce qui est dessiné (le sol à 100 m) moins max(20 m, 4 % de l'étendue jusqu'au plus haut, la sécurité de 600 m, ou 2 000 ft = 609,6 m en pieds) : 80 m, et 79,6 m = 261,2 ft
 BAS_M, BAS_FT = 100 - max(20, 0.04 * (600 - 100)), (100 - max(20, 0.04 * (2000 * 0.3048 - 100))) / 0.3048
 SL_MIN = math.ceil((BAS_M + 300) / 100) * 100                       # le curseur du haut commence 300 m au-dessus du bas (arrondi au pas du curseur) : 380 m → 400 m
-BASE_SCALE = {(1280, 800): {'m': (BAS_M, 800, 200), 'ft': (BAS_FT, 3000, 1000)}, (412, 915): {'m': (BAS_M, 1000, 500), 'ft': (BAS_FT, 3000, 1000)}}
+# Le haut et le pas suivent le bas : l'étendue à graduer est plus courte de 80 m (avant : à partir de 0), le pas peut passer au cran du dessous (4 graduations visées à 1 280 px, 3 à 412 px) ;
+# avant → après : 1 280 px en pieds 3 000 ft / 1 000 → 2 500 ft / 500 ; 412 px en mètres 1 000 m / 500 → 800 m / 200 ; 1 280 px en mètres (800 m / 200) et 412 px en pieds (3 000 ft / 1 000) ne changent pas
+BASE_SCALE = {(1280, 800): {'m': (BAS_M, 800, 200), 'ft': (BAS_FT, 2500, 500)}, (412, 915): {'m': (BAS_M, 800, 200), 'ft': (BAS_FT, 3000, 1000)}}
 
 
 
@@ -138,7 +140,8 @@ def test_a_set_top_sets_the_graduations_and_the_zone_climbs_to_the_ceiling(brows
         set_top(fr, pg, val)
         sc = scale(fr)
         assert (sc['bottom'], sc['top'], sc['set']) == pytest.approx((BAS_M if u == 'm' else BAS_FT, val, True), abs=1e-6), sc                 # le bas ne dépend pas du haut réglé
-        assert sorted(sc['ticks']) == [k * sc['step'] for k in range(math.ceil(sc['bottom'] / sc['step'] - 1e-9), int(val // sc['step']) + 1)], sc                 # les graduations se recalculent sur le haut réglé : les multiples du pas au-dessus du bas
+        # les graduations se recalculent sur le haut réglé : ce sont les multiples d'un pas (1, 2 ou 5 × une puissance de 10) au-dessus du bas, jusqu'au haut (avec une seule graduation, le pas ne se lit pas : on essaie les pas)
+        assert any(sorted(sc['ticks']) == [k * st for k in range(math.ceil(sc['bottom'] / st - 1e-9), int(val // st) + 1)] for st in [m * 10 ** e for e in range(0, 5) for m in (1, 2, 5)]), sc
         z = fr.evaluate("""() => { const p = document.querySelector('path.prof-zone'), b = p.getBBox(), v = __RP.prof.view, c = __RP.prof.zones[0].top;
           return { y0: b.y, y1: b.y + b.height, yc: v.Y(Math.min(c, v.uhi / v.uf)), mt: v.mt, ceil: c }; }""")
         assert abs(z['y0'] - z['yc']) < 0.6 and z['y0'] > z['mt'] + 1, (u, z)        # 6 100 m et 20 000 ft sont au-dessus du plafond de 5 100 m : la zone s'arrête à son plafond, en dessous du haut
@@ -215,7 +218,7 @@ def test_bounds_and_steps_in_metres_and_in_feet(browser):
     c = col(fr)
     assert (c['min'], c['max'], c['step']) == (str(math.ceil((BAS_FT * 0.3048 + 300) / 0.3048 / 500) * 500), '20000', '500')                  # le bas + 300 m (379,6 m = 1 245 ft), arrondi au pas supérieur : 1 500 ft ; 20 000 ft
     # en Auto : la valeur affichée est le haut de l'échelle, la poignée s'y tient
-    assert c['text'] == '3' + NB + '000 ft' and c['value'] == '3000' and c['vtext'] == '3' + NB + '000 ft'
+    assert c['text'] == '2' + NB + '500 ft' and c['value'] == '2500' and c['vtext'] == '2' + NB + '500 ft'
     set_top(fr, pg, 20000)
     c = col(fr)
     assert c['text'] == '20' + NB + '000 ft' and c['vtext'] == c['text'] and c['value'] == '20000' and c['topM'] == pytest.approx(20000 * 0.3048)

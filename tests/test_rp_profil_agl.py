@@ -1,6 +1,7 @@
 """Le choix ASL / AGL du Profil du sol du Route Planner (MP-V2.1.0+40), joué sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau : le banc de test_rp_menaces sert le relief
 (ici une colline fabriquée : le sol va de 300 à 1 600 m) et le SA-6 des tests de menaces. Les contrôles passent par le DOM, dans le shell ; les attentes sont des attentes d'état (banc_attente).
-Les sections suivent les règles du cadrage : le choix et son défaut, le bas du graphique, l'axe en AGL, les chiffres en AGL (sécurité, bulle, curseur du haut), le choix gardé, les tailles, les textes et le numéro."""
+Les sections : le choix et son défaut, le bas du graphique, l'axe en AGL, les chiffres en AGL (sécurité, bulle, curseur du haut), le choix gardé, les tailles, les textes et le numéro."""
+import json
 import math
 import re
 import sys
@@ -10,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
-from test_rp_menaces import (png, rgb, NBSP, browser, display, needs_pw, open_rp, setup, sym, tile_ll, TX, TY)  # noqa: E402,F401
+from test_rp_menaces import (Bench, SHELL, png, rgb, NBSP, browser, display, needs_pw, open_rp, setup, sym, tile_ll, TX, TY)  # noqa: E402,F401
 from test_rp_profil import legs, pt, rects, route, tick  # noqa: E402
 from banc_attente import attendre, attendre_profil, attendre_profil_repos, attendre_repos, attendre_rp, attendre_shell  # noqa: E402
 
@@ -39,6 +40,24 @@ def ouvre(browser, lang='fr', unit='m', menaces=True, pixel=colline, pts=None, w
     route(fr, pts or scene_pts(), [sym(0, 'sa-6', name='SA-6', kind='sam')] if menaces else None)
     attendre_profil_repos(fr, zones=menaces)
     return pg, fr
+
+
+def reouvre(browser, store, lang='fr'):
+    """Ouvre le RP sur un stockage lu d'une page précédente (le même que l'ancienne page l'a laissé), sans poser l'exemple du banc : ce que fait un nouveau chargement."""
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 800})
+    ctx.add_init_script("try{localStorage.setItem('lang_v1','%s')}catch(e){}" % lang)
+    ctx.add_init_script("try { if (!sessionStorage.getItem('seeded')) { const d = %s; for (const k in d) localStorage.setItem(k, d[k]); sessionStorage.setItem('seeded', '1'); } } catch (e) {}" % json.dumps(store))
+    pg = ctx.new_page()
+    pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+    pg.bench = Bench()
+    pg.bench.elev = png(256, 256, lambda x, y: rgb(colline(x, y)))
+    pg.route('**/*', pg.bench.handler)
+    pg.goto('about:blank')
+    pg.goto(SHELL, wait_until='commit')
+    attendre_shell(pg)
+    pg.evaluate("openModule('rp')")
+    return pg, attendre_rp(pg)
 
 
 def choisit(fr, mode):
@@ -240,7 +259,7 @@ def test_the_safety_figure_reads_above_the_highest_point_of_its_leg_in_agl_only(
     for (i, a), (_, g) in zip(ea['sv'], eg['sv']):
         assert num(g) == num(a) - u(lg[i - 1]['hi'], unit), (a, g, lg)             # la valeur moins le point le plus haut de la branche, dans l'unité affichée
     if unit == 'm':
-        assert num(ea['sv'][0][1]) == 1900 and num(eg['sv'][0][1]) == 300, (ea['sv'], eg['sv'])      # la scène de la maquette : 1 900 m MER, 300 m au-dessus du sommet de la première branche
+        assert num(ea['sv'][0][1]) == 1900 and num(eg['sv'][0][1]) == 300, (ea['sv'], eg['sv'])      # la scène : 1 900 m MER, soit 300 m au-dessus du sommet de la première branche
     # la feuille de Navigation garde ses deux chiffres en ASL
     assert fr.evaluate("Array.from(document.querySelectorAll('table.nav tr.prof')).map(e => e.textContent)") == rows
     assert all('/sol' not in r and 'AGL' not in r for r in rows)
@@ -317,7 +336,7 @@ def test_the_bubble_gives_flight_and_seen_from_heights_above_the_ground_in_agl(b
     attendu = '%s · %s %s · %s %s (SA-6)' % (dist, vol, h(vol_attendu(cg) - cg['g']), voit, h(cg['lo'] - cg['g']))
     assert cg['bub'] == attendu, (cg['bub'], attendu)
     if unit == 'm' and lang == 'fr':
-        assert re.fullmatch(r'\d,\d km · vol \d{3} m/sol · vu dès \d+ m/sol \(SA-6\)', cg['bub'].replace(FIN, '')), cg['bub']                      # « vol 444 m/sol · vu dès 922 m/sol (SA-6) » à la maquette
+        assert re.fullmatch(r'\d,\d km · vol \d{3} m/sol · vu dès \d+ m/sol \(SA-6\)', cg['bub'].replace(FIN, '')), cg['bub']                      # la forme : « vol 444 m/sol · vu dès 922 m/sol (SA-6) »
     if unit == 'ft' and lang == 'en':
         assert re.search(r'flight [\d,]+ ft AGL · seen from [\d,]+ ft AGL \(SA-6\)$', cg['bub']), cg['bub']
     # revenir à l'ASL rend la bulle d'avant
@@ -373,15 +392,14 @@ def test_the_choice_is_kept_with_the_units_and_a_wrong_value_reads_asl(browser):
     assert fr.evaluate("S.units") == {'distance': 'nm', 'altitude': 'ft', 'profRef': 'agl'}
     fr.evaluate("unChoose('km'); unChoose('m')")
     attendre(fr, "S.units.altitude === 'm' && S.units.distance === 'km'", 'les unités remises (km, m)', lu='S.units')
-    # le rechargement garde le choix
-    pg.reload(wait_until='commit')
-    attendre_shell(pg)
-    pg.evaluate("openModule('rp')")
-    fr = attendre_rp(pg)
-    attendre(fr, "S.units.profRef === 'agl' && !!document.querySelector('#rp-prof')", 'le choix AGL relu après le rechargement (S.units.profRef, bandeau)', lu="[S.units.profRef, !!document.querySelector('#rp-prof')]")
+    # le rechargement garde le choix : le stockage de cette page, relu par une page neuve (sans l'exemple du banc, qui l'écraserait)
+    store = fr.evaluate("Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))")
+    assert json.loads(store['route_state_v1'])['units'] == {'distance': 'km', 'altitude': 'm', 'profRef': 'agl'}
+    pg.context.close()
+    pg, fr = reouvre(browser, store)
     attendre_profil(fr)
+    assert fr.evaluate("S.units.profRef") == 'agl' and fr.evaluate("__RP.prof.view.agl") is True
     assert fr.evaluate("Array.from(document.querySelectorAll('.prof-ref .tb-btn')).map(b => b.getAttribute('aria-pressed'))") == ['false', 'true']
-    assert fr.evaluate("__RP.prof.view.agl") is True
     # une autre valeur lue vaut asl
     for bad in ('"AGL"', '"sol"', '1', 'null', '[]'):
         assert fr.evaluate("(bad) => { const o = JSON.parse(localStorage.getItem('route_state_v1')); o.units.profRef = JSON.parse(bad); return parseRoute(o).route.units.profRef; }", bad) == 'asl', bad
@@ -390,6 +408,16 @@ def test_the_choice_is_kept_with_the_units_and_a_wrong_value_reads_asl(browser):
     assert fr.evaluate("(() => { const o = JSON.parse(localStorage.getItem('route_state_v1')); o.units.profRef = 'agl'; return parseRoute(o).route.units.profRef; })()") == 'agl'
     choisit(fr, 'asl')
     attendre(fr, "JSON.parse(localStorage.getItem('route_state_v1')).units.profRef === 'asl'", 'le choix ASL écrit', lu="JSON.parse(localStorage.getItem('route_state_v1')).units")
+    assert pg.errs == []
+    store = fr.evaluate("Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))")
+    pg.context.close()
+    # un stockage où le choix est écrit autrement (« AGL » en majuscules) : la page neuve lit asl
+    o = json.loads(store['route_state_v1'])
+    o['units']['profRef'] = 'AGL'
+    pg, fr = reouvre(browser, dict(store, route_state_v1=json.dumps(o)))
+    attendre_profil(fr)
+    assert fr.evaluate("S.units.profRef") == 'asl' and fr.evaluate("__RP.prof.view.agl") is False
+    assert fr.evaluate("Array.from(document.querySelectorAll('.prof-ref .tb-btn')).map(b => b.getAttribute('aria-pressed'))") == ['true', 'false']
     assert pg.errs == []
     pg.context.close()
 
