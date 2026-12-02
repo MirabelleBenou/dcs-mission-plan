@@ -355,11 +355,11 @@ button, input, select { font: inherit; }
 #rp-prof .prof-t { flex: none; color: var(--amber); font: 700 12px/1 var(--f-ui); letter-spacing: .16em; white-space: nowrap; }
 #rp-prof .prof-leg { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 11px/1 var(--f-ui); letter-spacing: .03em; }
 #rp-prof .prof-leg[hidden] { display: none; }
-/* bandeau étroit (sous THR_NARROW) : la légende passe sur une seconde ligne, sous le titre, en entier ; l'en-tête grandit de PROF_LEG_LINE */
-#rp-prof.prof-narrow .prof-h { flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
-#rp-prof.prof-narrow .prof-t { display: flex; align-items: center; height: calc(var(--prof-head, 42px) - 18px); }
-#rp-prof.prof-narrow .prof-leg { flex: 0 0 100%; height: 16px; line-height: 14px; }
-#rp-prof.prof-narrow .prof-fb { height: calc(var(--prof-head, 42px) - 16px); }
+/* la légende à droite du titre quand elle y tient ; sinon (.prof-leg2) sur une seconde ligne, sous le titre, et l'en-tête grandit de PROF_LEG_LINE ; replié, pas de légende */
+#rp-prof.prof-leg2 .prof-h { flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
+#rp-prof.prof-leg2 .prof-t { display: flex; align-items: center; height: calc(var(--prof-head, 42px) - 18px); }
+#rp-prof.prof-leg2 .prof-leg { flex: 0 0 100%; height: 16px; line-height: 14px; }
+#rp-prof.prof-leg2 .prof-fb { height: calc(var(--prof-head, 42px) - 16px); }
 #rp-prof .prof-fb { position: absolute; right: 0; top: -2px; z-index: 5; box-sizing: border-box; width: 44px; height: var(--prof-head, 26px); margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: transparent; color: #c8923a; font: 700 17px/1 var(--f-ui); cursor: pointer; touch-action: manipulation; }
 #rp-prof .prof-fb:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; }
 #rp-prof .prof-g { position: relative; }
@@ -5313,7 +5313,19 @@ function reliefBind() {
    La ligne de vol est une droite d'un point à l'autre, chaque point à son altitude prévue : une indication, jamais une alerte. Par branche : le point le plus haut (les échantillons connus) et la sécurité
    (le plus haut pixel du niveau natif à 9 260 m au plus du segment, plus 300 m, arrondi au-dessus). Avec « Menaces » : la zone vue et la barre « route vue » (celle du halo de la carte). */
 const PROF_HEAD = 26;          /* le bandeau replié, à la souris : le bord supérieur de 2 px et l'en-tête */
-const PROF_LEG_LINE = 16;      /* la seconde ligne de l'en-tête, la légende, au bandeau étroit */
+const PROF_LEG_LINE = 16;      /* la seconde ligne de l'en-tête, la légende, quand elle ne tient pas à droite du titre */
+/* La légende tient-elle à droite du titre, sur la ligne de l'en-tête ? (mesurée : polices et espacements de .prof-t et .prof-leg) */
+function profLegFits(W, on) {
+  const cx = (profLegFits.cx = profLegFits.cx || document.createElement('canvas').getContext('2d')), host = document.getElementById('rp-prof') || PROF.wrap || document.body, fam = getComputedStyle(host).fontFamily;
+  const tt = t('prof.title'), lt = t(on ? 'prof.legend' : 'prof.legend.base');
+  cx.font = '700 12px ' + fam; const tw = cx.measureText(tt).width + tt.length * 12 * .16;
+  cx.font = '500 11px ' + fam; const lw = cx.measureText(lt).width + lt.length * 11 * .03;
+  if (!profLegFits.fw && document.fonts && document.fonts.load) {      /* la police embarquée peut ne pas être là au premier rendu : une fois chargée, l'en-tête se mesure de nouveau */
+    profLegFits.fw = true;
+    Promise.all([document.fonts.load('700 12px ' + fam), document.fonts.load('500 11px ' + fam)]).then(() => { PROF.rsig = ''; profRender(true); }).catch(() => {});
+  }
+  return 10 + tw + 12 + lw + 48 <= W;
+}
 const PROF_HEAD_TOUCH = 44;    /* et au doigt (pointer: coarse) : l'en-tête tient le bouton de 44 px */
 const PROF_GH_MIN = 60;        /* le graphique d'un petit écran ne descend pas sous 60 px */
 const PROF_MAP_MIN = 140;      /* la carte garde 140 px s'il reste de la place */
@@ -5352,13 +5364,13 @@ function profKey() { return JSON.stringify([S.theatre, S.points.map(p => [p.lat,
 function profUnit() { return t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m'); }
 function profGeom() {
   const W = PROF.wrap ? PROF.wrap.clientWidth : 0, WH = PROF.wrap ? PROF.wrap.clientHeight : 0, narrow = W < THR_NARROW, fold = !!DISP.profFold;
-  const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), head = (coarse ? PROF_HEAD_TOUCH : PROF_HEAD) + (narrow ? PROF_LEG_LINE : 0);
+  const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), thrOn = DISP.threats && THR.state === 'ok' && THR.act.length > 0, leg2 = !fold && !profLegFits(W, thrOn), head = (coarse ? PROF_HEAD_TOUCH : PROF_HEAD) + (leg2 ? PROF_LEG_LINE : 0);
   /* sous 760 px, le graphique s'adapte à la place pour que la carte garde 140 px, sans descendre sous 60 px (sous ce plancher, la carte rétrécit) */
   /* (le même calcul, 190 px au plus, pour une carte large dont .mapwrap est très basse : un téléphone en paysage ; à un écran de bureau, rien ne change) */
   const gh = Math.max(PROF_GH_MIN, Math.min(narrow ? PROF_GH_NARROW : PROF_GH, WH - head - PROF_MAP_MIN));
   /* la colonne du curseur du haut : elle tient dans un graphique d'au moins 100 px ; AUTO y fait 44 px au doigt */
   const touch = coarse;
-  return { W: W, WH: WH, narrow: narrow, gh: gh, head: head, fold: fold, H: head + (fold ? 0 : gh), slOk: gh >= PROF_SL_MIN_GH, btn: touch ? 44 : PROF_SL_AUTO };
+  return { W: W, WH: WH, narrow: narrow, leg2: leg2, gh: gh, head: head, fold: fold, H: head + (fold ? 0 : gh), slOk: gh >= PROF_SL_MIN_GH, btn: touch ? 44 : PROF_SL_AUTO };
 }
 /* Le haut réglé revient à Auto à chaque changement de route choisie (une autre, une neuve, la choisie supprimée) et de théâtre : la clé est le théâtre et le rid de la route active */
 function profGuard() {
@@ -5671,8 +5683,9 @@ function profRender(keepCursor) {
   el.style.height = G.H + 'px';
   el.querySelector('.prof-t').textContent = t('prof.title');
   const lg = el.querySelector('.prof-leg');
-  lg.hidden = false;
-  lg.innerHTML = profLegendHtml(thrOn);
+  el.classList.toggle('prof-leg2', G.leg2);
+  lg.hidden = G.fold;
+  if (!G.fold) lg.innerHTML = profLegendHtml(thrOn);
   const fb = el.querySelector('.prof-fb');
   fb.textContent = G.fold ? '▴' : '▾';
   fb.setAttribute('aria-label', t(G.fold ? 'prof.unfold' : 'prof.fold'));
