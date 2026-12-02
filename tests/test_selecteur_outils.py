@@ -197,8 +197,10 @@ def test_choosing_a_tool_shows_it_with_its_work_and_adds_one_entry_only(browser)
     assert nav(pg)['active'] == 'dg' and nav(pg)['idx'] == idx0 and not dg.evaluate("() => !!document.querySelector('.tb-sw-panel')")
     dg.locator('.toolbar .tb-brand').click()
     panel(dg, True)
+    attendre_navigation_stable(pg)                          # le niveau d'historique de la liste est posé avant le retour
     pg.evaluate('history.back()')
     panel(dg, False)
+    attendre_navigation_stable(pg)
     assert nav(pg)['active'] == 'dg' and not dg.evaluate("() => !!document.querySelector('.tb-sw-panel')")
     # un retour de plus : le mur, au défilement qu'il avait
     pg.evaluate('history.back()')
