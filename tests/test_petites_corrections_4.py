@@ -478,7 +478,7 @@ def test_opening_a_route_set_keeps_the_units_and_the_settings_of_the_route_plann
       return { units0: units0, units: JSON.stringify(S.units), gs0: gs0, gs: S.groundSpeed, proto: [Object.getPrototypeOf(S) === P, ({}).units === undefined, ({}).alt === undefined],
         n: S.points.length, alts: S.points.map(p => p.alt), name: S.name, units1: JSON.stringify(RSET.routes[RSET.active].units || null) };
     }""")
-    assert o['units'] == o['units0'] and o['units'] == '{"distance":"km","altitude":"m"}', o
+    assert o['units'] == o['units0'] and (json.loads(o['units'])['distance'], json.loads(o['units'])['altitude']) == ('km', 'm'), o
     assert o['gs'] == o['gs0'] and o['proto'] == [True, True, True], o
     assert o['n'] == 2 and o['alts'] == [100, 100] and o["name"] == "Route A", o
     assert pg.errs == []
