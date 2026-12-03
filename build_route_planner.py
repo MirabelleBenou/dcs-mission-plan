@@ -12,7 +12,9 @@ via magvar_block.py.
 Usage : python3 build_route_planner.py
 """
 
+import argparse
 import hashlib
+import html as html_lib
 import json
 import os
 import re
@@ -20,7 +22,7 @@ import shutil
 import subprocess
 import sys
 
-from version_block import SUITE_VERSION
+from version_block import SUITE_VERSION, DEV_BUILD
 from magvar_block import build_block as build_magvar_block
 from diss_block import build_block as build_diss_block, verify as diss_verify
 from projection_block import build_block as build_projection_block
@@ -94,6 +96,43 @@ CONTRAST_CSS = r"""
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_PATH = os.path.join(HERE, 'dist', 'dcs_route_planner.html')
+
+# ============================================================
+# PROFILS DE PAGE (jamais dans la page normale : rien de ceci n'entre dans dist/dcs_route_planner.html)
+# Le seul profil, « mission-map » : la page du Route Planner en lecture seule, sans la garde du module seul, avec l'interface window.RPMM.
+# Il se construit par `python3 -B build_route_planner.py --profile mission-map --out <fichier>` (voir main()).
+# ============================================================
+PROFILES = ('mission-map',)
+PROFILE_MM_CSS = """/* Profil « Mission Map » : l'édition des routes disparaît (masqué, jamais retiré : le script du Route Planner lit ces éléments) */
+#btn-save, #btn-export-menu, #btn-clear, .tb-files-end, .tb-classif, #theme { display: none !important; }
+#tapmode .tb-btn[data-tap="wp"], #tapmode .tb-btn[data-tap="ref"] { display: none !important; }
+#panel .ed-section[data-section="route"], #panel .ed-section[data-section="refs"], #panel .ed-section[data-section="nav"], #panel #sec-layers { display: none !important; }
+#tab-bar { display: none !important; }
+"""
+# L'interface window.RPMM (contrat 1), posée à la fin du script de l'App : les fonctions du Route Planner telles quelles (même fonction, pas une copie), la carte et l'état en lecture.
+# `ready` et l'évènement rpmm:ready partent au moment où init() pose window.__RP (la carte est alors créée) : l'écouteur est un accesseur posé avant, sans toucher au code de l'App.
+PROFILE_MM_JS = r"""
+/* ===== PROFIL MISSION MAP : window.RPMM (contrat 1) ===== */
+(function () {
+  let resolveReady;
+  const ready = new Promise(r => { resolveReady = r; });
+  const fire = () => { resolveReady(); document.dispatchEvent(new CustomEvent('rpmm:ready')); };
+  if (window.__RP) fire();
+  else Object.defineProperty(window, '__RP', {
+    configurable: true, enumerable: true,
+    get() { return undefined; },
+    set(v) { Object.defineProperty(window, '__RP', { value: v, writable: true, configurable: true, enumerable: true }); fire(); }
+  });
+  window.RPMM = Object.freeze({
+    contract: 1,
+    version: @@VERSION@@,
+    setTheatre, toMGRS, toDMS, legInfo, declAt, navYear, rpDissD0, dissCells, dissKind, fmtDist, fmtVar,
+    map: () => map,
+    state: () => S,
+    ready
+  });
+})();
+"""
 ASSETS_PATH = os.path.join(HERE, 'assets.json')
 AIRFIELDS_PATH = os.path.join(HERE, 'airfields.json')
 TOWNS_PATH = os.path.join(HERE, 'towns.json')
@@ -13691,7 +13730,43 @@ else init();
 # ============================================================
 # ASSEMBLAGE
 # ============================================================
-def build():
+def _profile_inputs(profile, out_path, add_css, add_js, title):
+    """Les options du profil, contrôlées avant tout calcul et tout fichier : (css, js) = les textes des fichiers --add-css et --add-js, dans l'ordre donné."""
+    if profile is None:
+        for _o, _v in (('--out', out_path), ('--add-css', add_css), ('--add-js', add_js), ('--title', title)):
+            if _v:
+                raise SystemExit(f"[ERREUR] {_o} ne s'emploie qu'avec --profile — rien d'écrit")
+        return [], []
+    if profile not in PROFILES:
+        raise SystemExit(f"[ERREUR] profil inconnu : « {profile} » (profils : {', '.join(PROFILES)}) — rien d'écrit")
+    if not out_path:
+        raise SystemExit("[ERREUR] --profile exige --out <fichier> : le profil ne s'écrit jamais à la place de dist/dcs_route_planner.html — rien d'écrit")
+    _dist = os.path.realpath(os.path.join(HERE, 'dist'))
+    _out = os.path.realpath(out_path)
+    if _out == _dist or _out.startswith(_dist + os.sep):
+        raise SystemExit(f"[ERREUR] --out ne peut pas désigner un fichier sous dist/ ({out_path}) : le shell embarque le Route Planner de dist/ à l'octet — rien d'écrit")
+    if os.path.isdir(_out):
+        raise SystemExit(f"[ERREUR] --out désigne un dossier ({out_path}), pas un fichier — rien d'écrit")
+    texts = {'css': [], 'js': []}
+    for kind, files, closing in (('css', add_css, '</style'), ('js', add_js, '</script')):
+        for f in files:
+            try:
+                with open(f, encoding='utf-8', newline='') as fh:
+                    txt = fh.read()
+            except (OSError, UnicodeDecodeError) as e:
+                raise SystemExit(f"[ERREUR] --add-{kind} {f} : illisible ({e}) — rien d'écrit")
+            if closing in txt.lower():
+                raise SystemExit(f"[ERREUR] --add-{kind} {f} : contient « {closing} », impossible à embarquer en ligne — rien d'écrit")
+            texts[kind].append(txt)
+    return texts['css'], texts['js']
+
+
+def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
+    """Sans argument : la page normale, dist/dcs_route_planner.html (garde du module seul en tête du <body>), exactement comme avant.
+    profile='mission-map' : la page du profil dans out_path (jamais sous dist/), sans la garde, avec window.RPMM ; add_css / add_js (listes de fichiers) et title ne s'emploient qu'avec un profil."""
+    add_css, add_js = list(add_css or []), list(add_js or [])
+    css_texts, js_texts = _profile_inputs(profile, out_path, add_css, add_js, title)
+    out_path = OUT_PATH if profile is None else out_path
     airfields_js = json.dumps(AF['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     towns_js = json.dumps(TW['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = JS.replace('__AIRFIELDS__', airfields_js).replace('__TOWNS__', towns_js)
@@ -13700,6 +13775,15 @@ def build():
     js = js.replace('@@RELIEF_PNG_BLOCK@@\n', build_relief_png_block()).replace('@@THREATS_BLOCK@@\n', threats_block.build_block())
     if '@@' in js:
         raise SystemExit("[ERREUR] Marqueur @@ non remplacé dans le script")
+    if profile == 'mission-map':
+        _mm_version = f'MP-V{SUITE_VERSION}+{DEV_BUILD}' if DEV_BUILD > 0 else f'MP-V{SUITE_VERSION}'
+        js += PROFILE_MM_JS.replace('@@VERSION@@', json.dumps(_mm_version))
+        if title is not None:
+            # le script de l'App remet le titre à chaque application des textes (applyI18nStatic) : sans ceci, --title ne durerait pas jusqu'à l'ouverture
+            _t = "document.title = 'Route Planner — Mission Plan';"
+            if js.count(_t) != 1:
+                raise SystemExit("[ERREUR] --title : l'affectation de document.title n'est plus là où le profil l'attend")
+            js = js.replace(_t, 'document.title = ' + json.dumps(title, ensure_ascii=False).replace('</', '<\\/') + ';')
     lib = A['lib_leaflet']
     if '</script' in lib.lower():
         raise SystemExit("[ERREUR] Leaflet contient </script : impossible de l'embarquer en ligne")
@@ -13711,7 +13795,10 @@ def build():
     if not lib_ms.startswith('/*! milsymbol 3.0.5'):
         raise SystemExit("[ERREUR] lib_milsymbol : la mention de licence MIT n'est plus en tête")
 
-    html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
+    if profile is None:
+        html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
+    else:      # le profil s'ouvre seul : pas de garde du module seul
+        html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
     html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + threats_block.CSS + CONTRAST_CSS)
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
@@ -13728,6 +13815,11 @@ def build():
     html = html.replace('__LIB_JSZIP__', lib_zip)
     html = html.replace('__APP_JS__', js)
     html = html.replace('__APP_VERSION__', SUITE_VERSION)
+    _head_end = '</script>\n</head>\n<body data-theme="cw-nato"'
+    if profile == 'mission-map':
+        if html.count(_head_end) != 1:
+            raise SystemExit("[ERREUR] profil : la fin du <head> n'est pas où le profil l'attend")
+        html = html.replace(_head_end, '</script>\n<style data-profile="mission-map">\n' + PROFILE_MM_CSS + '</style>\n</head>\n<body data-theme="cw-nato"', 1)
     # Le fond papier : les cinq textes, inertes, posés en dernier (aucun remplacement ne passe plus sur eux)
     for _k, _mark, _sha in MAP_LIBS:
         _txt = A[_k]
@@ -13775,26 +13867,59 @@ def build():
     if re.search(r'<link[^>]+rel=["\']?stylesheet', html, re.I):
         raise SystemExit("[ERREUR] Une feuille de style externe subsiste")
 
-    os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
-    with open(OUT_PATH, 'w', encoding='utf-8', newline='\n') as f:
+    if profile is not None:
+        # ce que le profil reçoit de l'appelant, après les contrôles (ce sont des textes à lui) : titre, CSS à la fin du <head>, JS juste avant </body>
+        if title is not None:
+            _tt = '<title>Route Planner — Mission Plan</title>'
+            if html.count(_tt) != 1:
+                raise SystemExit("[ERREUR] --title : le <title> n'est plus où le profil l'attend")
+            html = html.replace(_tt, '<title>' + html_lib.escape(title) + '</title>', 1)
+        if css_texts:
+            _own_end = '</style>\n</head>\n<body data-theme="cw-nato"'       # la fin du <head> après la feuille du profil : le CSS ajouté vient après elle
+            if html.count(_own_end) != 1:
+                raise SystemExit("[ERREUR] --add-css : la fin du <head> n'est pas où le profil l'attend")
+            html = html.replace(_own_end, '</style>\n<style data-profile-add="css">\n' + '\n'.join(css_texts) + '\n</style>\n</head>\n<body data-theme="cw-nato"', 1)
+        if js_texts:
+            if not html.endswith('</body>\n</html>\n'):
+                raise SystemExit("[ERREUR] profil : la fin du <body> n'est pas où le profil l'attend")
+            html = html[:-len('</body>\n</html>\n')] + '<script data-profile-add="js">\n' + '\n'.join(js_texts) + '\n</script>\n</body>\n</html>\n'
+
+    if os.path.dirname(out_path):
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
 
     # Syntaxe du script applicatif, si node est disponible
     node = shutil.which('node')
     if node:
-        tmp = OUT_PATH + '.check.js'
+        tmp = out_path + '.check.js'
         try:
-            with open(tmp, 'w', encoding='utf-8') as f:
-                f.write(js)
-            r = subprocess.run([node, '--check', tmp], capture_output=True, text=True)
-            if r.returncode != 0:
-                raise SystemExit("[ERREUR] Syntaxe JS invalide :\n" + r.stderr)
+            for _label, _txt in [('script de la page', js)] + [(f'--add-js {_f}', _t) for _f, _t in zip(add_js, js_texts)]:
+                with open(tmp, 'w', encoding='utf-8', newline='') as f:
+                    f.write(_txt)
+                r = subprocess.run([node, '--check', tmp], capture_output=True, text=True)
+                if r.returncode != 0:
+                    raise SystemExit(f"[ERREUR] Syntaxe JS invalide ({_label}) :\n" + r.stderr)
         finally:
             if os.path.exists(tmp):
                 os.remove(tmp)
-    size = os.path.getsize(OUT_PATH)
-    print(f"[OK] {os.path.relpath(OUT_PATH, HERE)} — {size / 1024:.0f} Ko — v{SUITE_VERSION}")
+    size = os.path.getsize(out_path)
+    if profile is None:
+        print(f"[OK] {os.path.relpath(out_path, HERE)} — {size / 1024:.0f} Ko — v{SUITE_VERSION}")
+    else:
+        print(f"[OK] {out_path} — {size / 1024:.0f} Ko — v{SUITE_VERSION} — profil {profile}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Construit le Route Planner : sans option, dist/dcs_route_planner.html ; avec --profile, la page d'un profil dans --out.")
+    ap.add_argument('--profile', help="le profil de page (seul : %s) ; exige --out" % ', '.join(PROFILES))
+    ap.add_argument('--out', help="le fichier du profil (jamais sous dist/ du dépôt) ; obligatoire avec --profile")
+    ap.add_argument('--add-css', action='append', default=[], metavar='FICHIER', help="CSS ajouté à la fin du <head> du profil (répétable, dans l'ordre donné)")
+    ap.add_argument('--add-js', action='append', default=[], metavar='FICHIER', help="JS ajouté juste avant </body> du profil, après le script de l'App (répétable, dans l'ordre donné)")
+    ap.add_argument('--title', help="remplace le <title> du profil")
+    a = ap.parse_args(argv)
+    build(profile=a.profile, out_path=a.out, add_css=a.add_css, add_js=a.add_js, title=a.title)
 
 
 if __name__ == '__main__':
-    build()
+    main()

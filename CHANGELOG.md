@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+41` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+42` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -379,6 +379,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Threats**
 - The Route Planner page explains the threats layer and lists the game’s air defence systems with their ranges and ceilings.
+
+### For maintainers
+
+**A read-only "Mission Map" build of the Route Planner**
+- `python3 build_route_planner.py --profile mission-map --out <file>` builds a separate page from the same source: routes can be read and drawn on but not edited (no Save, Export, Clear, Theme, Point and Ref. modes, no Route, Ref. and Nav. sections, no phone tab bar), it opens on its own, and it offers a small programming interface, `window.RPMM`, to the page that embeds it. `--add-css`, `--add-js` and `--title` add that page's own blocks. The hosted suite and its files are unchanged.
 
 ## MP-V2.1.0 — 2026-11-16
 A small release after v2.0.0: the Field Manual now draws every screen of the suite, and a few fixes in HQ and the Route Planner.
