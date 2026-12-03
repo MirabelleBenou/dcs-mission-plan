@@ -12269,7 +12269,7 @@ function dsxHeliportIds(ast) {
   }
   return out;
 }
-// La liste d'une base sans Dynamic Spawn, pour l'activer : 'empty' ({}), 'list' (chaque entrée à initialAmount > 0 est un type hors de la table, aucun lien non nul) ; '' sinon (jamais offerte)
+// La liste d'une base sans Dynamic Spawn, pour l'activer : 'empty' ({}), 'list' (aucun type de la table à initialAmount > 0 ni à unlimited = true : c'est une quantité voulue ; aucun lien non nul) ; '' sinon (jamais offerte)
 function dsxActForm(w) {
   if (w.dyn || !w.dsNode || w.dsNode.value !== false || w.anyLink || !w.acNode || !(w.kind === 'airport' || w.farp)) return '';
   if (!w.acNode.entries.length) return 'empty';
@@ -12279,7 +12279,8 @@ function dsxActForm(w) {
       if (!te.key || !te.value || te.value.kind !== 'table') return '';
       const ie = dsxEntry(te.value, 'initialAmount');
       if (!ie || !ie.value || ie.value.kind !== 'number') return '';
-      if (ie.value.value > 0 && dsxInTable(ce.key.value + '|' + te.key.value)) return '';
+      const un = dsxEntry(te.value, 'unlimited');
+      if ((ie.value.value > 0 || (un && un.value && un.value.kind === 'bool' && un.value.value === true)) && dsxInTable(ce.key.value + '|' + te.key.value)) return '';
     }
   }
   return 'list';
@@ -12288,7 +12289,7 @@ function dsxActForm(w) {
 function dsxActKind(f, w, tids) {
   if (!dsxInTable(f.tk) || !(w.kind === 'airport' || w.farp) || !dsxSideOk(f, w, tids)) return '';
   if (!w.dyn) return w.actForm ? 'on' : '';
-  return (!(f.tk in w.types) && w.cats[f.cat]) ? 'type' : '';
+  return (!(f.tk in w.types) && w.cats[f.cat] && w.cats[f.cat].entries.length) ? 'type' : '';       // un bloc de catégorie vide ({}) : rien à compléter, la base reste dans « Pourquoi… »
 }
 
 // Lit `warehouses` (lecture seule) : tous les entrepôts, avec leurs types d'appareils et les nœuds à écrire
@@ -12775,7 +12776,7 @@ function dsxVerify(base, DS, plan, mAst, wText, wRootNew, work) {
     for (const a of plan.actMap.values()) {
       const exp = {};
       for (const e of a.list) exp[a.w.key + '|' + e.tk] = e.gid;
-      if (a.kind === 'on') for (const k of Object.keys(after)) if (k.indexOf(a.w.key + '|') === 0 && after[k] && !(k in exp)) throw delErr('dyn.w.e.links', dynWhName(a.w), '');
+      if (a.kind === 'on') for (const k of Object.keys(after)) if (k.indexOf(a.w.key + '|') === 0 && after[k] && !(k in exp)) throw delErr('dyn.w.e.links', dynWhName(a.w), gameAircraftName(k.split('|')[3]));
       for (const e of a.list) if ((after[a.w.key + '|' + e.tk] || 0) !== e.gid) throw delErr('dyn.w.e.links', dynWhName(a.w), gameAircraftName(e.type));
     }
     // les camps relus : celui attendu pour chaque entrepôt (le nouveau pour un aérodrome neutre passé à un camp, l'ancien pour tous les autres)
@@ -13047,7 +13048,7 @@ async function dsxApply() {
     if (hqCtxDiffers(base, work)) _HQ_DIRTY += 1;
     _PK_EXPORT_SEL.clear();
     renderSnapshot(HQ_SNAPSHOT);
-    // Le compte rendu : les six compteurs, une ligne par changement, puis les signalements
+    // Le compte rendu : les huit compteurs, une ligne par changement, puis les signalements
     const nm = f => f.name, S = s => t('pk.flt.' + s, s);
     const lines = [{ cls: 'ok', text: () => [tn('dyn.w.rep.n', plan.N), tn('dyn.w.rep.a', plan.A), tn('dyn.w.rep.t', plan.T), tn('dyn.w.rep.m', plan.M), tn('dyn.w.rep.k', plan.K), tn('dyn.w.rep.l', plan.L), tn('dyn.w.rep.h', plan.H), tn('dyn.w.rep.s', plan.S)].join(' · ') }];
     for (const m of plan.marks) lines.push({ cls: 'a', text: () => tf(m.on ? 'dyn.w.rep.mark' : 'dyn.w.rep.unmark', nm(m.f), m.f.label) });

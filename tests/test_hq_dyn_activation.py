@@ -304,6 +304,77 @@ def test_inactive_forms_mods_at_100_are_replaced_whole_and_a_stock_type_at_100_i
     assert 'warehouses|%d:on' % FARP_STOCK not in li and w != new
 
 
+# ---------- « Pourquoi… » et les bases qui ne se complètent pas ----------
+def why_paragraphs(gid, **kw):
+    """Les paragraphes de « Pourquoi… » qui nomment des bases (dyn.w.off, dyn.w.notype) pour le template gid."""
+    sel = {'tmpl': [gid]}
+    h = go(sel, extra="console.log(JSON.stringify({ h: dsxBody() }));", **kw)['h']
+    card = h[h.index('data-dsx-gid="%d"' % gid):]
+    why = card[card.index('class="dsx-why"'):]
+    why = why[:why.index('</details>')]
+    return re.findall(r'<p data-dsx-off="1">(.*?)</p>', why)
+
+
+@needs_node
+def test_why_names_only_the_bases_that_are_not_offered_to_enable():
+    # Mi-24P rouge : les bases « à activer » (dont l'aérodrome actif « Alpha », type à ajouter) n'y sont plus nommées, par leurs noms
+    paras = why_paragraphs(RED_MI24)
+    assert len(paras) == 1 and paras[0].startswith('dyn.w.off|')
+    assert 'FARP Stock' in paras[0]                                                  # la seule base inactive du type qui reste non offerte (type d'origine à 100)
+    assert 'FARP Red' not in paras[0] and 'FARP Mods' not in paras[0] and 'FARP Zero' not in paras[0]       # à activer : plus dans dyn.w.off
+    assert 'Alpha' not in ''.join(paras)                                             # à activer (type ajouté) : plus dans dyn.w.notype
+    assert 'dyn.w.offMore|5' in paras[0]                                             # 11 inactives, 5 à activer, 1 nommée : 5 autres « sans le type »
+    # un type hors de la table : rien à activer, « Alpha » reste nommée dans dyn.w.notype et toutes les inactives dans dyn.w.off
+    paras = why_paragraphs(RED_MOD)
+    assert paras == ['dyn.w.off|dyn.w.offOnly|11', 'dyn.w.notype|ModHeli|Alpha']
+
+
+EMPTY_BLOCK_LISTS = {
+    'une ligne': listing(3, [('helicopters', []), ('planes', [stock('F-5E')])]).replace('\t\t\t\t["helicopters"] = \n\t\t\t\t{\n\t\t\t\t}, -- end of ["helicopters"]\n', '\t\t\t\t["helicopters"] = {},\n'),
+    'deux lignes': listing(3, [('helicopters', []), ('planes', [stock('F-5E')])]),
+}
+
+
+@needs_node
+@pytest.mark.parametrize('form', sorted(EMPTY_BLOCK_LISTS))
+def test_an_active_base_with_an_empty_category_block_is_not_offered_for_the_type(form):
+    lst = EMPTY_BLOCK_LISTS[form]
+    assert ('["helicopters"] = {},' in lst) == (form == 'une ligne')
+    wh = warehouses_text()
+    assert wh.count(ACTIVE_LIST) == 1
+    wh = wh.replace(ACTIVE_LIST, lst)
+    out = go({'tmpl': []}, warehouses=wh, extra=LIST_ACT)
+    assert not any(k.startswith('airports|1:') for k in out['act'][str(RED_MI24)])          # ni « type ajouté » (Mi-24P : hélicoptères, vide), ni « activer » (elle est active)
+    assert 'airports|2:on' in out['act'][str(RED_MI24)]                              # les autres bases restent offertes
+    paras = why_paragraphs(RED_MI24, warehouses=wh)
+    assert any(p.startswith('dyn.w.notype|Mi-24P|') and 'Alpha' in p for p in paras)        # elle reste dans « Pourquoi… » : « Alpha » sans le type
+    # cocher n'importe quelle autre base ne se bloque pas sur elle
+    ok = go({'tmpl': [RED_MI24], 'link': {RED_MI24: ['airports|2']}}, warehouses=wh, extra=WRITE)
+    assert ok['A'] == 1 and ok['T'] == 0
+
+
+@needs_node
+def test_a_stock_type_with_unlimited_true_is_a_wanted_quantity_and_the_base_is_not_offered():
+    def with_list(lst):
+        wh = warehouses_text()
+        old = base(FARP_ZERO, 'red', False, EMPTY)
+        assert wh.count(old) == 1
+        return wh.replace(old, base(FARP_ZERO, 'red', False, lst))
+    key = 'warehouses|%d' % FARP_ZERO
+    lim = lambda cats: listing(3, cats).replace('["unlimited"] = false', '["unlimited"] = true')
+    # un type d'origine à 0, unlimited = true : une quantité voulue, jamais offerte ; unlimited = false : offerte (comme FARP Red)
+    out = go({'tmpl': []}, warehouses=with_list(lim([('helicopters', [stock('Mi-8MT', 0)])])), extra=LIST_ACT)
+    assert key + ':on' not in out['act'][str(RED_MI24)]
+    out = go({'tmpl': []}, warehouses=with_list(listing(3, [('helicopters', [stock('Mi-8MT', 0)])])), extra=LIST_ACT)
+    assert key + ':on' in out['act'][str(RED_MI24)]
+    # un type hors de la table (un mod), unlimited = true : il est remplacé comme les mods à 100, la base reste offerte
+    out = go({'tmpl': []}, warehouses=with_list(lim([('helicopters', [('SomeModHeli', [1, 2, 6, 999], 0, None)])])), extra=LIST_ACT)
+    assert key + ':on' in out['act'][str(RED_MI24)]
+    # le type de la table à unlimited = true dans la catégorie « planes » compte aussi
+    out = go({'tmpl': []}, warehouses=with_list(lim([('planes', [stock('F-5E', 0)])])), extra=LIST_ACT)
+    assert key + ':on' not in out['act'][str(RED_MI24)]
+
+
 # ---------- le texte écrit ----------
 def diff_regions(a, b):
     """Les morceaux qui diffèrent entre a et b (préfixe et suffixe communs retirés, ligne à ligne)."""
@@ -351,15 +422,19 @@ def test_the_block_follows_the_indentation_of_the_aircrafts_line(ind):
 
 
 @needs_node
-def test_added_type_goes_before_the_end_of_its_category_with_its_link():
-    out = go({'tmpl': [RED_MI24], 'link': {RED_MI24: ['airports|1']}}, extra=WRITE)
-    old, new = warehouses_text(), out['wText']
+@pytest.mark.parametrize('eol', ['\n', '\r\n'])
+def test_added_type_goes_before_the_end_of_its_category_with_its_link(eol):
+    out = go({'tmpl': [RED_MI24], 'link': {RED_MI24: ['airports|1']}}, eol=eol, extra=WRITE)     # relu par dsxVerify (WRITE) : le texte écrit passe la relecture
+    old, new = warehouses_text(eol), out['wText']
     assert out['A'] == 0 and out['T'] == 1 and out['acts'] == [['type', 'airports|1', 'Mi-24P']]
-    ins = entry(5, 'Mi-24P', ws_of('Mi-24P'), 100, RED_MI24)
-    close = '\t\t\t\t}, -- end of ["helicopters"]\n'
-    at = old.index(close, old.index('[1] = \n'))
+    ins = entry(5, 'Mi-24P', ws_of('Mi-24P'), 100, RED_MI24).replace('\n', eol)
+    close = '\t\t\t\t}, -- end of ["helicopters"]' + eol
+    at = old.index(close, old.index('[1] = ' + eol))
     assert new == old[:at] + ins + old[at:]                                           # une insertion, rien d'autre : le reste à l'octet (dynamicSpawn déjà vrai)
-    assert 'Mi-24P' in ins and '["linkDynTempl"] = %d,\n' % RED_MI24 in ins
+    assert 'Mi-24P' in ins and '["linkDynTempl"] = %d,%s' % (RED_MI24, eol) in ins
+    # les fins de ligne du fichier, partout : en CRLF aucun \n nu, en LF aucun \r ; l'insertion ajoute exactement ses lignes
+    assert (new.count('\n') == new.count('\r\n')) if eol == '\r\n' else ('\r' not in new)
+    assert new.count('\n') - old.count('\n') == ins.count('\n')
 
 
 @needs_node
