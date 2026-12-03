@@ -9010,8 +9010,8 @@ function spSync() {
 /* La poignée entre le panneau et la carte (cols_block.py), au-delà de 1 100 px : la carte change de largeur, elle garde son centre et son zoom. Pendant un glissé, les vues d'une même rafale partent de la vue
    du début (elle est reprise après 300 ms sans changement) : l'arrondi de Leaflet ne dérive pas. Jusqu'à 1 100 px la poignée n'existe pas : rien à faire. */
 const RPC = { view: null, timer: 0 };
-function rpColsWidth() {
-  if (!map || !mapCreated || (SP.mq && SP.mq.matches)) return;
+function rpColsWidth(w, changed) {
+  if (changed === false || !map || !mapCreated || (SP.mq && SP.mq.matches)) return;      /* retour d'une absence à la même largeur : la carte n'a rien à refaire (le shell et onSize rendent la vue) */
   if (!RPC.view && spSized()) RPC.view = { c: map.getCenter(), z: map.getZoom() };
   clearTimeout(RPC.timer);
   RPC.timer = setTimeout(() => { RPC.view = null; }, 300);

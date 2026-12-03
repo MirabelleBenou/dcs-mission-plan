@@ -1,7 +1,6 @@
 """La poignée entre la saisie et l'aperçu (Briefing Generator, Datacard Generator) ou la carte (Route Planner), au-delà de 1 100 px, et la carte du Route Planner sur toute la fenêtre.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau) ; les contrôles passent par le DOM, jamais par une capture.
 MP_ZR_TABLE=<fichier> : le tableau des gestes (largeurs, clés, aria-value*) y est écrit en JSON."""
-import hashlib
 import json
 import os
 import re
@@ -40,13 +39,24 @@ FULL_FR = ('masque le panneau : la carte prend toute la fenêtre, sous la barre 
 FULL_EN = ('hides the panel: the map takes the whole window, under the top bar, at every screen size; the same button or Esc brings the panel back.')
 FM_RP_FR = ('la carte se réduit le temps de la saisie. La poignée entre le panneau et la carte règle leur largeur sur grand écran ; le bouton sous la loupe donne à la carte toute la fenêtre, à toutes les tailles d’écran.')
 FM_RP_EN = ('the map shrinks for the time of the entry. On a big screen, the handle between the panel and the map sets their widths; the button under the magnifier gives the map the whole window, at every screen size.')
-CHANGELOG_SHA = 'ee898cb351f4ac0f2396dd32aa550ca1eb90ac1d303f08e2e6cdce31e8d79e51'
+CHANGELOG_LINES = ['**Resize the editor and the preview**',
+                   '- On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator and the Route Planner have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.',
+                   '- The briefing preview scales down when the page no longer fits.',
+                   '**The map on the whole window**',
+                   '- A button under the magnifier hides the panel and gives the map the whole window, at every screen size; the same button or Esc brings the panel back.']
 
 
 def test_the_texts_are_where_the_lot_says():
     import cols_block
-    assert hashlib.sha256((ROOT / 'CHANGELOG.md').read_bytes()).hexdigest() == CHANGELOG_SHA
-    assert re.search(r'^DEV_BUILD = 45$', (ROOT / 'version_block.py').read_text(encoding='utf-8'), re.M)
+    # les entrées du lot sont dans « Unreleased » du CHANGELOG (pas l'empreinte du fichier : le lot suivant l'écrit aussi)
+    unreleased = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8').split('\n## Unreleased', 1)[1].split('\n## ', 1)[0].split('\n')
+    for line in CHANGELOG_LINES:
+        assert unreleased.count(line) == 1, line
+    # le pied de l'accueil du shell construit porte le numéro de version_block.py
+    build = int(re.search(r'^DEV_BUILD = (\d+)$', (ROOT / 'version_block.py').read_text(encoding='utf-8'), re.M).group(1))
+    suite = re.search(r'^SUITE_VERSION = "([^"]+)"$', (ROOT / 'version_block.py').read_text(encoding='utf-8'), re.M).group(1)
+    foot = '<span id="foot-version" data-dev-build>MP-V%s+%d</span>' % (suite, build) if build else '<span id="foot-version">v%s</span>' % suite
+    assert (ROOT / 'dist' / 'dcs_mission_plan.html').read_text(encoding='utf-8').count(foot) == 1
     for f, tools in (('build_briefing_generator.py', ('ui.split',)), ('build_datacard_generator.py', ('ui.split',)), ('build_route_planner.py', ('ui.split', 'map.full', 'map.fullOff'))):
         src = (ROOT / f).read_text(encoding='utf-8')
         for k in tools:
@@ -62,7 +72,7 @@ def test_the_texts_are_where_the_lot_says():
     assert pl.count("M('La poignée', 'The handle')") == 3
     fm = (ROOT / 'build_field_manual.py').read_text(encoding='utf-8')
     assert fm.count(FM_RP_FR) == 1 and fm.count(FM_RP_EN) == 1
-    assert 'Sur grand écran, le panneau est à gauche et la carte à droite. Au téléphone' in fm and 'handle between them sets' not in fm      # le début du paragraphe est celui d'avant le lot
+    assert 'Sur grand écran, le panneau est à gauche et la carte à droite. Au téléphone' in fm      # le début du paragraphe est celui d'avant le lot
     # le texte du bloc des colonnes : le même, à l'octet, dans les trois dist
     for f in ('dcs_briefing_generator.html', 'dcs_datacard_generator.html', 'dcs_route_planner.html'):
         d = (ROOT / 'dist' / f).read_text(encoding='utf-8')
@@ -458,4 +468,122 @@ def test_the_keys_are_display_preferences_outside_the_work_file(browser):
     fr = open_tool(pg, 'rp')
     assert fr.evaluate("() => GS_CONTENT_KEYS").__class__ is list
     assert not any(k in fr.evaluate("() => GS_CONTENT_KEYS") for k in KEYS)
+    assert pg.errs == []
+
+
+@needs_pw
+def test_the_rp_map_keeps_its_centre_and_zoom_when_the_handle_is_dragged_and_with_the_arrow_keys(browser):
+    pg = shell(browser, 1440, 900)
+    fr = open_tool(pg, 'rp')
+    viser(fr, 34.75, 32.45, 10)
+    attendre_vue_stable(fr)
+    VIEW = "() => { const c = __RP.map.getCenter(); return { lat: c.lat, lng: c.lng, zoom: __RP.map.getZoom() }; }"
+    v0 = fr.evaluate(VIEW)
+    drag(pg, 'rp', fr, handle_xy(pg, 'rp', fr)[0] + 200)
+    s = settled(fr, 'rp')
+    assert abs(s['left']['w'] - 640) < 0.01 and s['keys'][2] == '640'
+    attendre_vue_stable(fr)
+    v1 = fr.evaluate(VIEW)
+    assert v1['zoom'] == v0['zoom'] and px(fr, v0, v1) <= 1, (v0, v1)                      # glissé de +200 puis lâché : le centre de la carte, en pixels projetés, à 1 px près
+    focus_handle(fr)
+    for want in (600, 560, 520):
+        pg.keyboard.press('ArrowLeft')
+        attendre(fr, "localStorage.getItem('rp_cols_v1') === String(arg) && Math.abs(document.querySelector('#panel').getBoundingClientRect().width - arg) < 0.01", 'la touche ← écrit %d' % want, lu="localStorage.getItem('rp_cols_v1')", arg=want)
+    attendre_vue_stable(fr)
+    v2 = fr.evaluate(VIEW)
+    assert v2['zoom'] == v0['zoom'] and px(fr, v0, v2) <= 1, (v0, v2)                      # puis ← trois fois
+    assert pg.errs == []
+
+
+CANCELS = {
+    'pointercancel': "(id) => document.querySelector('.ui-vsplit').dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, bubbles: true }))",
+    'lostpointercapture': "(id) => document.querySelector('.ui-vsplit').releasePointerCapture(id)",
+    'blur': "() => window.dispatchEvent(new Event('blur'))",
+}
+
+
+@needs_pw
+def test_a_cancelled_drag_writes_nothing_and_gives_the_width_back_in_each_tool(browser):
+    pg = shell(browser, 1440, 900)
+    for tid in ('bg', 'dg', 'rp'):
+        fr = open_tool(pg, tid)
+        t = TOOLS[tid]
+        d, key = t['d'], KEYS.index(t['key'])
+        fr.evaluate("() => document.querySelector('.ui-vsplit').addEventListener('pointerdown', e => { window.__pid = e.pointerId; })")
+        focus_handle(fr)
+        pg.keyboard.press('ArrowRight')                                                        # une largeur voulue écrite : d + 40
+        attendre(fr, "localStorage.getItem(arg[0]) === String(arg[1])", 'd + 40 écrit', lu="localStorage.getItem(arg[0])", arg=[t['key'], d + 40])
+        want = d + 40
+        for kind, js in CANCELS.items():
+            before = settled(fr, tid)
+            assert abs(before['left']['w'] - want) < 0.01 and before['keys'][key] == str(want), (tid, kind, before['left'], before['keys'])
+            x, y = handle_xy(pg, tid, fr)
+            pg.mouse.move(x, y)
+            pg.mouse.down()
+            for i in range(1, 9):
+                pg.mouse.move(x + 150 * i / 8, y)
+            attendre(fr, "Math.abs(document.querySelector(arg[0]).getBoundingClientRect().width - arg[1]) < 0.01 && document.querySelector('.ui-vsplit').classList.contains('on')", 'le glissé suit le pointeur', lu="document.querySelector(arg[0]).getBoundingClientRect().width", arg=[t['left'], want + 150])
+            fr.evaluate(js, fr.evaluate("() => window.__pid"))
+            pg.mouse.move(x + 156, y + 4)                                                          # Chromium rend la capture (lostpointercapture) au prochain événement du pointeur
+            attendre(fr, "Math.abs(document.querySelector(arg[0]).getBoundingClientRect().width - arg[1]) < 0.01 && !document.querySelector('.ui-vsplit').classList.contains('on')", '%s : la largeur revient, la poignée est lâchée' % kind,
+                     lu="[document.querySelector(arg[0]).getBoundingClientRect().width, document.querySelector('.ui-vsplit').className]", arg=[t['left'], want])
+            pg.mouse.up()
+            s = settled(fr, tid)
+            assert abs(s['left']['w'] - want) < 0.01 and s['now'] == str(want) and s['keys'][key] == str(want), (tid, kind, s['left'], s['now'], s['keys'])      # rien d'écrit, la largeur d'avant
+            # les touches repartent de la largeur affichée
+            focus_handle(fr)
+            pg.keyboard.press('ArrowRight')
+            want += 40
+            attendre(fr, "localStorage.getItem(arg[0]) === String(arg[1]) && Math.abs(document.querySelector(arg[2]).getBoundingClientRect().width - arg[1]) < 0.01", '%s : → repart de la largeur affichée (%d)' % (kind, want), lu="localStorage.getItem(arg[0])", arg=[t['key'], want, t['left']])
+        back(pg)
+    assert pg.errs == []
+
+
+@needs_pw
+def test_nothing_is_written_when_the_window_is_resized_or_the_tool_is_hidden_and_shown(browser):
+    pg = shell(browser, 1440, 900, keys={k: '948' for k in KEYS})
+    NOW = "() => document.querySelector('.ui-vsplit').getAttribute('aria-valuenow')"
+    KEYS_NOW = "() => ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1'].map(k => localStorage.getItem(k))"
+    for tid in ('bg', 'dg', 'rp'):
+        fr = open_tool(pg, tid)
+        attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '948'", 'la largeur voulue, 948', lu=NOW)
+        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        # la fenêtre 1 440 → 1 200 → 1 440 : l'affichage est borné puis rendu, la clé n'est pas touchée
+        pg.set_viewport_size({'width': 1200, 'height': 800})
+        attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '708'", 'la largeur bornée à 1 200, 708', lu=NOW)
+        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        pg.set_viewport_size({'width': 1440, 'height': 900})
+        attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '948'", 'la largeur rendue à 1 440, 948', lu=NOW)
+        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        # l'outil caché par le shell, la fenêtre changée pendant l'absence, puis l'outil montré
+        back(pg)
+        assert fr.evaluate(NOW) == '948' and fr.evaluate(KEYS_NOW) == ['948'] * 3
+        pg.set_viewport_size({'width': 1200, 'height': 800})
+        pg.wait_for_timeout(300)
+        assert fr.evaluate(NOW) == '948' and fr.evaluate(KEYS_NOW) == ['948'] * 3        # caché : rien ne change
+        fr = open_tool(pg, tid)
+        attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '708'", 'la largeur bornée au retour, 708', lu=NOW)
+        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        pg.set_viewport_size({'width': 1440, 'height': 900})
+        attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '948'", 'la largeur rendue, 948', lu=NOW)
+        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        back(pg)
+    assert pg.errs == []
+
+
+@needs_pw
+def test_the_briefing_preview_rendered_while_the_tool_is_hidden_is_scaled_when_it_is_shown_again(browser):
+    pg = shell(browser, 1440, 900)
+    fr = open_tool(pg, 'bg')
+    PAGE = "() => { const p = document.querySelector('#preview .page'), w = document.getElementById('preview-wrap'); return { tf: p.style.transform, right: p.getBoundingClientRect().right, wrapRight: w.getBoundingClientRect().left + w.clientWidth }; }"
+    focus_handle(fr)
+    pg.keyboard.press('End')
+    attendre(fr, "document.querySelector('#preview .page').style.transform !== ''", 'la page mise à l’échelle à la borne haute', lu="document.querySelector('#preview .page').style.transform")
+    back(pg)
+    fr.evaluate("() => renderPreview()")                                                     # un rendu forcé pendant que le Briefing Generator est caché : la largeur lue est nulle
+    fr = open_tool(pg, 'bg')
+    attendre(fr, "(() => { const p = document.querySelector('#preview .page'), w = document.getElementById('preview-wrap'); return /^scale\\(/.test(p.style.transform) && p.getBoundingClientRect().right <= w.getBoundingClientRect().left + w.clientWidth + 0.5; })()",
+             'la page entière dans l’aperçu au retour', lu='(%s)()' % PAGE)
+    p = fr.evaluate(PAGE)
+    assert p['right'] <= p['wrapRight'] + 0.5, p
     assert pg.errs == []

@@ -12,9 +12,10 @@ colsInit({ app, left, right, key, def, onWidth }) :
   app      le conteneur en grille (.app) ; left la zone de saisie (#editor, #panel) ; right l'aperçu ou la carte (#preview-wrap, .mapwrap)
   key      la clé de localStorage (bg_cols_v1, dg_cols_v1, rp_cols_v1) : la largeur voulue de la saisie, en pixels entiers ; préférence d'affichage, hors du fichier de travail
   def      la largeur d'aujourd'hui (460, 460, 440) : la plus étroite que la saisie prenne, et celle du double-clic
-  onWidth  appelée après chaque changement de la largeur affichée (au-delà de 1 100 px seulement)
+  onWidth  onWidth(largeur, changé) : appelée après chaque changement de la largeur affichée (au-delà de 1 100 px seulement), et au premier passage visible après que l'outil a été caché par le shell
+           (changé = faux : la largeur n'a pas bougé, l'outil revient d'une absence, ce qui laisse à un aperçu rendu pendant ce temps de se remettre à l'échelle)
 Bornes : la saisie va de def à (largeur de app − 12 − 480). Glisser : la largeur suit en direct, elle est écrite au lâcher. Clavier (poignée focalisée) : ← et → de 40 px, Début = def,
-Fin = la borne haute, chaque touche écrit. Double-clic : def, la clé est retirée. Tout autre changement (fenêtre redimensionnée, rotation, outil caché) ne fait que borner l'affichage : rien n'est écrit.
+Fin = la borne haute, chaque touche écrit. Double-clic : def, la clé est retirée. Un glissé annulé (pointercancel, capture perdue, fenêtre qui perd le focus) n'écrit rien et rend la largeur d'avant. Tout autre changement (fenêtre redimensionnée, rotation, outil caché) ne fait que borner l'affichage : rien n'est écrit.
 Jusqu'à 1 100 px la poignée n'existe pas (display: none) et aucune règle de la disposition ne change.
 
 Usage (par les builds) : from cols_block import build_block, build_css, verify
@@ -70,17 +71,19 @@ function colsLimits(C) {
 }
 function colsClamp(L, w) { return Math.round(Math.max(L.lo, Math.min(L.hi, w))); }
 
-/* Pose la largeur affichée (la voulue bornée, ou celle du glissé en cours) : la variable de la grille, les aria-value*, puis onWidth si la largeur affichée a changé au-delà de 1 100 px. N'écrit rien. */
+/* Pose la largeur affichée (la voulue bornée, ou celle du glissé en cours) : la variable de la grille, les aria-value*, puis onWidth si la largeur affichée a changé au-delà de 1 100 px
+   (ou si l'outil était caché au passage d'avant). N'écrit rien. */
 function colsApply(C) {
   const L = colsLimits(C);
-  if (!(L.W > 0)) return;
-  const wide = C.mq.matches, w = colsClamp(L, C.drag ? C.drag.want : C.want), was = C.shown, wasWide = C.wide;
-  C.shown = w; C.wide = wide;
+  if (!(L.W > 0)) { C.hidden = true; return; }      /* l'outil est caché par le shell : on le note, le premier passage visible rappelle onWidth même si la largeur n'a pas changé (un aperçu rendu pendant l'absence) */
+  const wide = C.mq.matches, w = colsClamp(L, C.drag ? C.drag.want : C.want), was = C.shown, wasWide = C.wide, wasHidden = C.hidden;
+  C.shown = w; C.wide = wide; C.hidden = false;
   C.app.style.setProperty('--cols-l', w + 'px');
   C.h.setAttribute('aria-valuemin', String(L.lo));
   C.h.setAttribute('aria-valuemax', String(L.hi));
   C.h.setAttribute('aria-valuenow', String(w));
-  if (wide && (w !== was || !wasWide) && C.onWidth) C.onWidth(w);
+  const changed = w !== was || !wasWide;
+  if (wide && (changed || wasHidden) && C.onWidth) C.onWidth(w, changed);      /* changed = faux : la largeur est celle d'avant, l'outil revient seulement d'une absence */
 }
 
 /* Le double-clic : la largeur d'origine, la clé retirée */
@@ -104,7 +107,7 @@ function colsInit(o) {
   h.setAttribute('aria-label', t('ui.split'));
   h.innerHTML = '<span class="grip"></span>';
   const C = { app: app, left: left, right: right, h: h, key: o.key, def: o.def, onWidth: o.onWidth, mq: window.matchMedia(COLS_MQ),
-    want: colsRead(o.key) || o.def, shown: -1, wide: false, drag: null, raf: 0, last: 0 };
+    want: colsRead(o.key) || o.def, shown: -1, wide: false, hidden: false, drag: null, raf: 0, last: 0 };
   /* la poignée se met avant celle des deux zones qui vient la dernière dans le document : l'ordre de tabulation va de la zone de gauche à la poignée, puis à celle de droite */
   app.insertBefore(h, (left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING) ? right : left);
   app.style.setProperty('--cols-l', C.def + 'px');
@@ -128,7 +131,7 @@ function colsInit(o) {
     d.want = d.w0 + dx;
     if (!C.raf) C.raf = requestAnimationFrame(() => { C.raf = 0; if (C.drag) colsApply(C); });      /* au plus une fois par image */
   });
-  const up = e => {
+  const up = e => {      /* pointerup seulement : le lâcher écrit */
     const d = C.drag;
     if (!d || e.pointerId !== d.id) return;
     if (C.raf) { cancelAnimationFrame(C.raf); C.raf = 0; }
@@ -142,13 +145,25 @@ function colsInit(o) {
       C.last = 0;
       return;
     }
-    if (e.type !== 'pointerup') return;
     const now = performance.now();
     if (C.last && now - C.last <= COLS_DBL_MS) { C.last = 0; colsReset(C); }      /* deux touchers sans glisser */
     else C.last = now;
   };
+  /* Un glissé annulé (pointercancel, capture perdue sans pointerup avant, fenêtre qui perd le focus) : rien n'est écrit, la largeur affichée revient à la voulue, la poignée est lâchée */
+  const cancel = e => {
+    const d = C.drag;
+    if (!d || (e && e.pointerId !== undefined && e.pointerId !== d.id)) return;
+    if (C.raf) { cancelAnimationFrame(C.raf); C.raf = 0; }
+    C.drag = null;
+    C.last = 0;
+    h.classList.remove('on');
+    try { h.releasePointerCapture(d.id); } catch (x) { /* ignore */ }
+    colsApply(C);
+  };
   h.addEventListener('pointerup', up);
-  h.addEventListener('pointercancel', up);
+  h.addEventListener('pointercancel', cancel);
+  h.addEventListener('lostpointercapture', cancel);
+  window.addEventListener('blur', () => cancel());
   h.addEventListener('dblclick', () => colsReset(C));
   h.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;

@@ -25,7 +25,7 @@ SCREEN = """() => {
 def prepare(br, w=1280, h=800):
     """Le Route Planner ouvert par le shell (mode Lire de l'ouverture), deux points de route et une référence, les références affichées, la carte posée dessus."""
     pg, fr = open_rp(br, w=w, h=h)
-    viser(fr, LAT, LON, 11)
+    viser(fr, LAT, LON, 11 if w >= 600 else 10)      # à 412 px la colonne des commandes de la carte (zoom, loupe, carte pleine) passe sur le point 0 au zoom 11 : le banc part un cran plus loin
     fr.evaluate("""([lat, lon]) => {
         DISP.refs = true;
         S.points = []; S.refs = [];

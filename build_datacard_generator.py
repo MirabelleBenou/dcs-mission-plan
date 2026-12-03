@@ -6368,7 +6368,8 @@ function renderPreview() {
 function dgRelayout() { if (DG_UI.needLayout && dgMeasurable()) renderPreview(); }
 
 /* La poignée entre l'éditeur et l'aperçu (cols_block.py) change la place de l'aperçu : comme un changement de largeur de la fenêtre, une saisie ouverte sur la page est validée et le survol effacé, puis l'échelle se refait */
-function dgColsWidth() {
+function dgColsWidth(w, changed) {
+  if (changed === false) { applyPreviewScale(); return; }      /* l'outil revient d'une absence, la largeur est la même : seule l'échelle se refait, une saisie ouverte reste ouverte */
   if (DGE.ed) dgeClose(true);
   dgeRendered();
   applyPreviewScale();
