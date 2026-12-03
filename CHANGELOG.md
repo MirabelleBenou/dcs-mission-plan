@@ -383,7 +383,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### For maintainers
 
 **A read-only "Mission Map" build of the Route Planner**
-- `python3 build_route_planner.py --profile mission-map --out <file>` builds a separate page from the same source: routes can be read and drawn on but not edited (no Save, Export, Clear, Theme, Point and Ref. modes, no Route, Ref. and Nav. sections, no phone tab bar), it opens on its own, and it offers a small programming interface, `window.RPMM`, to the page that embeds it. `--add-css`, `--add-js` and `--title` add that page's own blocks. The hosted suite and its files are unchanged.
+- `python3 build_route_planner.py --profile mission-map --out <file>` builds a separate page from the same source: routes can be read and drawn on but not edited (no Save, Export, Clear, Theme, Point and Ref. modes, no Route, Ref. and Nav. sections, no phone tab bar), it opens on its own, and it offers a small programming interface, `window.RPMM`, to the page that embeds it. It keeps its own saved state, apart from the suite's. `--add-css`, `--add-js` and `--title` add that page's own blocks. The hosted suite and its files are unchanged.
 
 ## MP-V2.1.0 — 2026-11-16
 A small release after v2.0.0: the Field Manual now draws every screen of the suite, and a few fixes in HQ and the Route Planner.

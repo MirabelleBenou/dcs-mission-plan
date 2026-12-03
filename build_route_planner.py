@@ -108,6 +108,50 @@ PROFILE_MM_CSS = """/* Profil « Mission Map » : l'édition des routes dispara�
 #tapmode .tb-btn[data-tap="wp"], #tapmode .tb-btn[data-tap="ref"] { display: none !important; }
 #panel .ed-section[data-section="route"], #panel .ed-section[data-section="refs"], #panel .ed-section[data-section="nav"], #panel #sec-layers { display: none !important; }
 #tab-bar { display: none !important; }
+/* Le Thème, en entier : le bouton qui remplace #theme (et, par lui, l'entrée « Thème » du menu « ⋯ » du téléphone, qui saute ce qui est masqué) */
+[aria-controls="tbm-list-theme"] { display: none !important; }
+/* Le théâtre suit les paquets : son sélecteur et son bouton restent visibles mais inertes à la main (hors de l'ordre de tabulation par le script du profil) ; RPMM.setTheatre est le seul moyen */
+#theatre, [aria-controls="tbm-list-theatre"] { pointer-events: none; }
+"""
+# Le stockage du profil est à lui : chaque clé de localStorage que le Route Planner lit ou écrit est préfixée « mm. », sauf la langue (partagée telle quelle).
+# Le script de l'App appelle `localStorage` partout (aucun point d'accès unique) : ce bloc, posé avant lui dans le seul profil, remplace l'accesseur de window.localStorage par un objet
+# à la même interface (getItem, setItem, removeItem, key, length, clear), et traduit les évènements « storage » (la clé « mm.x » arrive à l'écouteur sous le nom « x », les clés d'autrui sont ignorées).
+PROFILE_MM_STORAGE_JS = r"""
+(function () {
+  const PFX = 'mm.', SHARED = ['lang_v1'];
+  const d = Object.getOwnPropertyDescriptor(window, 'localStorage') || Object.getOwnPropertyDescriptor(Window.prototype, 'localStorage');
+  if (!d || !d.get) return;
+  const real = () => d.get.call(window);
+  const own = k => (SHARED.indexOf(String(k)) !== -1 ? String(k) : PFX + String(k));
+  const mine = k => SHARED.indexOf(k) !== -1 || k.indexOf(PFX) === 0;
+  const plain = k => (k.indexOf(PFX) === 0 ? k.slice(PFX.length) : k);
+  const keys = () => { const r = real(), a = []; for (let i = 0; i < r.length; i++) { const k = r.key(i); if (mine(k)) a.push(k); } return a; };
+  const ls = {
+    getItem: k => real().getItem(own(k)),
+    setItem: (k, v) => real().setItem(own(k), v),
+    removeItem: k => real().removeItem(own(k)),
+    key: i => { const a = keys(); return i >= 0 && i < a.length ? plain(a[i]) : null; },
+    clear: () => { const r = real(); keys().forEach(k => { if (k.indexOf(PFX) === 0) r.removeItem(k); }); },
+    get length() { return keys().length; }
+  };
+  Object.defineProperty(window, 'localStorage', { configurable: true, enumerable: true, get() { return ls; } });
+  const wrapped = new WeakMap(), add = window.addEventListener, rem = window.removeEventListener;
+  const tr = l => {
+    let w = wrapped.get(l);
+    if (!w) {
+      w = function (e) {
+        const k = e.key;
+        if (k !== null && !mine(k)) return undefined;
+        const v = k !== null && k.indexOf(PFX) === 0 ? new Proxy(e, { get(t, p) { if (p === 'key') return plain(k); const x = t[p]; return typeof x === 'function' ? x.bind(t) : x; } }) : e;
+        return typeof l === 'function' ? l.call(this, v) : l.handleEvent(v);
+      };
+      wrapped.set(l, w);
+    }
+    return w;
+  };
+  window.addEventListener = function (type, l, o) { return add.call(this, type, type === 'storage' && l ? tr(l) : l, o); };
+  window.removeEventListener = function (type, l, o) { return rem.call(this, type, type === 'storage' && l && wrapped.has(l) ? wrapped.get(l) : l, o); };
+})();
 """
 # L'interface window.RPMM (contrat 1), posée à la fin du script de l'App : les fonctions du Route Planner telles quelles (même fonction, pas une copie), la carte et l'état en lecture.
 # `ready` et l'évènement rpmm:ready partent au moment où init() pose window.__RP (la carte est alors créée) : l'écouteur est un accesseur posé avant, sans toucher au code de l'App.
@@ -116,13 +160,13 @@ PROFILE_MM_JS = r"""
 (function () {
   let resolveReady;
   const ready = new Promise(r => { resolveReady = r; });
-  const fire = () => { resolveReady(); document.dispatchEvent(new CustomEvent('rpmm:ready')); };
-  if (window.__RP) fire();
-  else Object.defineProperty(window, '__RP', {
-    configurable: true, enumerable: true,
-    get() { return undefined; },
-    set(v) { Object.defineProperty(window, '__RP', { value: v, writable: true, configurable: true, enumerable: true }); fire(); }
-  });
+  const fire = () => {
+    /* le théâtre suit les paquets : son bouton ne se prend plus au clavier (le CSS du profil le rend inerte à la souris et au doigt) */
+    const th = document.getElementById('theatre'), tb = document.querySelector('[aria-controls="tbm-list-theatre"]');
+    [th, tb].forEach(e => { if (e) e.tabIndex = -1; });
+    if (tb) tb.setAttribute('aria-disabled', 'true');
+    resolveReady(); document.dispatchEvent(new CustomEvent('rpmm:ready'));
+  };
   window.RPMM = Object.freeze({
     contract: 1,
     version: @@VERSION@@,
@@ -130,6 +174,13 @@ PROFILE_MM_JS = r"""
     map: () => map,
     state: () => S,
     ready
+  });
+  /* RPMM est posé avant que ready se résolve et que rpmm:ready parte, que la page ait démarré ou non */
+  if (window.__RP) fire();
+  else Object.defineProperty(window, '__RP', {
+    configurable: true, enumerable: true,
+    get() { return undefined; },
+    set(v) { Object.defineProperty(window, '__RP', { value: v, writable: true, configurable: true, enumerable: true }); fire(); }
   });
 })();
 """
@@ -13734,13 +13785,18 @@ def _profile_inputs(profile, out_path, add_css, add_js, title):
     """Les options du profil, contrôlées avant tout calcul et tout fichier : (css, js) = les textes des fichiers --add-css et --add-js, dans l'ordre donné."""
     if profile is None:
         for _o, _v in (('--out', out_path), ('--add-css', add_css), ('--add-js', add_js), ('--title', title)):
-            if _v:
+            if _v is not None and _v != []:
                 raise SystemExit(f"[ERREUR] {_o} ne s'emploie qu'avec --profile — rien d'écrit")
         return [], []
     if profile not in PROFILES:
         raise SystemExit(f"[ERREUR] profil inconnu : « {profile} » (profils : {', '.join(PROFILES)}) — rien d'écrit")
-    if not out_path:
+    if out_path is None or out_path == '':
         raise SystemExit("[ERREUR] --profile exige --out <fichier> : le profil ne s'écrit jamais à la place de dist/dcs_route_planner.html — rien d'écrit")
+    for _o, _v in (('--title', title), ('--add-css', add_css), ('--add-js', add_js)):
+        if _v == '' or (isinstance(_v, list) and '' in _v):
+            raise SystemExit(f"[ERREUR] {_o} : valeur vide — rien d'écrit")
+    if title is not None and ('<' in title or '>' in title):
+        raise SystemExit("[ERREUR] --title ne peut contenir ni « < » ni « > » — rien d'écrit")
     _dist = os.path.realpath(os.path.join(HERE, 'dist'))
     _out = os.path.realpath(out_path)
     if _out == _dist or _out.startswith(_dist + os.sep):
@@ -13748,15 +13804,16 @@ def _profile_inputs(profile, out_path, add_css, add_js, title):
     if os.path.isdir(_out):
         raise SystemExit(f"[ERREUR] --out désigne un dossier ({out_path}), pas un fichier — rien d'écrit")
     texts = {'css': [], 'js': []}
-    for kind, files, closing in (('css', add_css, '</style'), ('js', add_js, '</script')):
+    for kind, files, closings in (('css', add_css, ('</style', '<!--')), ('js', add_js, ('<!--', '<script', '</script'))):
         for f in files:
             try:
-                with open(f, encoding='utf-8', newline='') as fh:
+                with open(f, encoding='utf-8-sig', newline='') as fh:       # utf-8-sig : un BOM ne reste pas dans la feuille (il rendrait invalide sa première règle)
                     txt = fh.read()
             except (OSError, UnicodeDecodeError) as e:
                 raise SystemExit(f"[ERREUR] --add-{kind} {f} : illisible ({e}) — rien d'écrit")
-            if closing in txt.lower():
-                raise SystemExit(f"[ERREUR] --add-{kind} {f} : contient « {closing} », impossible à embarquer en ligne — rien d'écrit")
+            for closing in closings:
+                if closing in txt.lower():
+                    raise SystemExit(f"[ERREUR] --add-{kind} {f} : contient « {closing} », impossible à embarquer en ligne — rien d'écrit")
             texts[kind].append(txt)
     return texts['css'], texts['js']
 
@@ -13778,12 +13835,6 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     if profile == 'mission-map':
         _mm_version = f'MP-V{SUITE_VERSION}+{DEV_BUILD}' if DEV_BUILD > 0 else f'MP-V{SUITE_VERSION}'
         js += PROFILE_MM_JS.replace('@@VERSION@@', json.dumps(_mm_version))
-        if title is not None:
-            # le script de l'App remet le titre à chaque application des textes (applyI18nStatic) : sans ceci, --title ne durerait pas jusqu'à l'ouverture
-            _t = "document.title = 'Route Planner — Mission Plan';"
-            if js.count(_t) != 1:
-                raise SystemExit("[ERREUR] --title : l'affectation de document.title n'est plus là où le profil l'attend")
-            js = js.replace(_t, 'document.title = ' + json.dumps(title, ensure_ascii=False).replace('</', '<\\/') + ';')
     lib = A['lib_leaflet']
     if '</script' in lib.lower():
         raise SystemExit("[ERREUR] Leaflet contient </script : impossible de l'embarquer en ligne")
@@ -13819,7 +13870,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     if profile == 'mission-map':
         if html.count(_head_end) != 1:
             raise SystemExit("[ERREUR] profil : la fin du <head> n'est pas où le profil l'attend")
-        html = html.replace(_head_end, '</script>\n<style data-profile="mission-map">\n' + PROFILE_MM_CSS + '</style>\n</head>\n<body data-theme="cw-nato"', 1)
+        html = html.replace(_head_end, '</script>\n<script data-profile="mission-map">' + PROFILE_MM_STORAGE_JS + '</script>\n<style data-profile="mission-map">\n' + PROFILE_MM_CSS + '</style>\n</head>\n<body data-theme="cw-nato"', 1)
     # Le fond papier : les cinq textes, inertes, posés en dernier (aucun remplacement ne passe plus sur eux)
     for _k, _mark, _sha in MAP_LIBS:
         _txt = A[_k]
@@ -13874,6 +13925,14 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
             if html.count(_tt) != 1:
                 raise SystemExit("[ERREUR] --title : le <title> n'est plus où le profil l'attend")
             html = html.replace(_tt, '<title>' + html_lib.escape(title) + '</title>', 1)
+            # le script de l'App remet le titre à chaque application des textes (applyI18nStatic) : sans ceci, --title ne durerait pas jusqu'à l'ouverture.
+            # Posé ici, après tous les remplacements : le même titre dans <title> et dans document.title
+            _t = "document.title = 'Route Planner — Mission Plan';"
+            _t2 = 'document.title = ' + json.dumps(title, ensure_ascii=False).replace('<', '\\u003c') + ';'
+            if html.count(_t) != 1 or js.count(_t) != 1:
+                raise SystemExit("[ERREUR] --title : l'affectation de document.title n'est plus là où le profil l'attend")
+            html = html.replace(_t, _t2, 1)
+            js = js.replace(_t, _t2, 1)
         if css_texts:
             _own_end = '</style>\n</head>\n<body data-theme="cw-nato"'       # la fin du <head> après la feuille du profil : le CSS ajouté vient après elle
             if html.count(_own_end) != 1:
@@ -13886,23 +13945,39 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
 
     if os.path.dirname(out_path):
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    with open(out_path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(html)
+    node = shutil.which('node')      # syntaxe du script applicatif (et du JS ajouté), si node est disponible
 
-    # Syntaxe du script applicatif, si node est disponible
-    node = shutil.which('node')
-    if node:
-        tmp = out_path + '.check.js'
+    def node_check(tmp, pieces):
+        for _label, _txt in pieces:
+            with open(tmp, 'w', encoding='utf-8', newline='') as f:
+                f.write(_txt)
+            r = subprocess.run([node, '--check', tmp], capture_output=True, text=True)
+            if r.returncode != 0:
+                raise SystemExit(f"[ERREUR] Syntaxe JS invalide ({_label}) :\n" + r.stderr)
+
+    if profile is None:
+        with open(out_path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(html)
+        if node:
+            tmp = out_path + '.check.js'
+            try:
+                node_check(tmp, [('script de la page', js)])
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+    else:
+        # le profil : rien n'est écrit sous le nom de --out tant qu'un contrôle peut échouer ; la page va dans un temporaire à côté, renommé une fois node --check passé, effacé sinon
+        part, tmp = out_path + '.part', out_path + '.check.js'
         try:
-            for _label, _txt in [('script de la page', js)] + [(f'--add-js {_f}', _t) for _f, _t in zip(add_js, js_texts)]:
-                with open(tmp, 'w', encoding='utf-8', newline='') as f:
-                    f.write(_txt)
-                r = subprocess.run([node, '--check', tmp], capture_output=True, text=True)
-                if r.returncode != 0:
-                    raise SystemExit(f"[ERREUR] Syntaxe JS invalide ({_label}) :\n" + r.stderr)
+            with open(part, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(html)
+            if node:
+                node_check(tmp, [('script de la page', js)] + [(f'--add-js {_f}', _t) for _f, _t in zip(add_js, js_texts)])
+            os.replace(part, out_path)
         finally:
-            if os.path.exists(tmp):
-                os.remove(tmp)
+            for _f in (part, tmp):
+                if os.path.exists(_f):
+                    os.remove(_f)
     size = os.path.getsize(out_path)
     if profile is None:
         print(f"[OK] {os.path.relpath(out_path, HERE)} — {size / 1024:.0f} Ko — v{SUITE_VERSION}")
