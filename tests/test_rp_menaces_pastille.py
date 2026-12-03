@@ -555,7 +555,8 @@ OPEN_MEASURE = """() => { const q = s => document.querySelector(s), b = q('#rp-t
   const top = document.elementFromPoint(r.left + r.width / 2, r.top + 1);
   return { pill: b.classList.contains('thr-pill'), vis: getComputedStyle(b).visibility, low: b.classList.contains('thr-low'), maph: m.height, rect: [r.left, r.top, r.width, r.height], inside: r.top >= m.top - 0.5 && r.bottom <= m.bottom + 0.5, gap: a.top - r.bottom,
     over: ctl, overTb: !!tbr && hit(tbr, r), hitTop: at(r.left + r.width / 2, r.top + 1), hitCentre: at(r.left + r.width / 2, r.top + r.height / 2), seen: top ? (top.id || String(top.className)).slice(0, 24) : null, bh: bh,
-    tap: (() => { const t = q('#tapmode'), x = t && t.getBoundingClientRect(); return x && x.width > 0 ? x.bottom : null; })(), zones: document.querySelectorAll('#map path.leaflet-interactive, #map canvas, #map .leaflet-tile-pane img').length, zoneLayer: !!(__RP.thr.zone) }; }"""
+    tap: (() => { const t = q('#tapmode'), x = t && t.getBoundingClientRect(); return x && x.width > 0 ? x.bottom : null; })(), zones: document.querySelectorAll('#map path.leaflet-interactive, #map canvas, #map .leaflet-tile-pane img').length, zoneLayer: !!(__RP.thr.zone), up: b.classList.contains('thr-up'),
+    btnLow: Array.from(b.querySelectorAll('.thr-b, .thr-fold')).filter(e => getComputedStyle(e).display !== 'none').map(e => { const q2 = e.getBoundingClientRect(); return [4, 8, 12].map(d => { const t2 = document.elementFromPoint(q2.left + q2.width / 2, q2.bottom - d); return !!t2 && b.contains(t2); }); }) }; }"""
 THR_ITEMS = [sym(0, 'sa-6', name='S6')]
 
 
@@ -604,10 +605,11 @@ def test_with_the_ground_profile_open_at_780_the_pill_never_covers_the_mode_butt
         assert m['over'] == [] and m['overTb'] is False and m['hitTop'] is True and m['hitCentre'] is True, (touch, fold_open, m)       # ni #tapmode, ni un autre contrôle (hors crédits), ni la barre
         assert m['bh'] and all(abs(x[1] - 44) <= 0.5 for x in m['bh']), (touch, fold_open, m)
         assert [x[0] for x in m['bh']] == (['−', '+', '‹'] if fold_open else ['±']), (touch, fold_open, m)
-        if touch:                                                     # au doigt : règle 2, haut entre 0 et 6 px sous les boutons de mode
+        if touch:                                                     # au doigt : règle 2, haut entre 0 et 6 px sous les boutons de mode ; au-dessus de la mention : le bas de chaque bouton est dans la pastille
             assert m['tap'] is not None and -0.5 <= m['rect'][1] - m['tap'] <= 6.5 and abs(m['gap'] - 6) > 1, (touch, fold_open, m)
-        else:                                                         # à la souris : règle 1, 6 px au-dessus des crédits
-            assert abs(m['gap'] - 6) <= 1, (touch, fold_open, m)
+            assert m['up'] is True and m['btnLow'] and all(all(r) for r in m['btnLow']), (touch, fold_open, m)
+        else:                                                         # à la souris : règle 1, 6 px au-dessus des crédits, sans la classe
+            assert abs(m['gap'] - 6) <= 1 and m['up'] is False, (touch, fold_open, m)
     assert pg.errs == []
     pg.context.close()
 
@@ -633,6 +635,6 @@ def test_a_hidden_pill_leaves_no_thr_low_on_the_wide_box_when_the_window_grows(b
     pg.set_viewport_size({'width': 1280, 'height': 800})
     settle(pg, 6)
     m = fr.evaluate(OPEN_MEASURE)
-    assert m['pill'] is False and m['low'] is False and m['vis'] == 'visible', m
+    assert m['pill'] is False and m['low'] is False and m['up'] is False and m['vis'] == 'visible', m
     assert pg.errs == []
     pg.context.close()

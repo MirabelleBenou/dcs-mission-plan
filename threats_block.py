@@ -125,6 +125,7 @@ CSS = r"""
 #rp-thr.thr-pill.thr-shut > .thr-fold { margin-left: 8px; }
 #rp-thr.thr-pill .thr-v { font-weight: 700; font-size: 13px; white-space: nowrap; }
 #rp-thr.thr-pill .thr-src { font-size: 11px; }
+#rp-thr.thr-up { z-index: 1001; }       /* remontée sur la mention de la carte (règle 2) : au-dessus du coin bas de Leaflet (z-index 1000), le bas des boutons ne touche pas les crédits */
 #rp-thr.thr-low { visibility: hidden; }       /* la carte est plus basse que la pastille : elle se cache (la hauteur reste mesurable) et ne capte aucun doigt */
 #rp-thr[hidden] { display: none; }       /* après .thr-pill (même spécificité) : décoché, la pastille disparaît aussi */
 #rp-thr .thr-b { flex: none; box-sizing: border-box; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-left: 1px solid rgba(232,220,184,.35); border-radius: 0; background: transparent;
@@ -749,14 +750,14 @@ function thrFoldReset() { THR.open = false; thrFoldApply(); }
    le bas de la feuille de style si aucune mention n'est vue), T0 le bas des boutons de mode (#tapmode) s'ils sont affichés et recoupent la pastille en largeur (repliée ou dépliée), sinon 0 ;
    la pastille ne passe jamais sur les boutons de mode ; le repli ne joue que sur un vrai recouvrement. Ordre de repli :
    1. H − B − h ≥ T0 (aucun recouvrement, même à 0 px) : le bas est B (6 px au-dessus des crédits), inchangé ;
-   2. sinon H − h ≥ T0 : le haut de la pastille est 6 px sous les boutons de mode si la place le permet, sinon contre eux (bas de la carte), sur le bout des crédits ;
+   2. sinon H − h ≥ T0 : le haut de la pastille est 6 px sous les boutons de mode si la place le permet, sinon contre eux (bas de la carte), sur le bout des crédits ; elle porte alors la classe thr-up, qui l'élève au-dessus de la mention ;
    3. sinon la pastille se cache (classe thr-low, visibility: hidden : sa hauteur reste mesurable, elle ne capte aucun doigt, le repli est gardé) et revient dès que la carte est assez haute ;
    le cartouche large ne reçoit rien (ni classe, ni bas) */
 function thrBoxPlace() {
   const el = THR.box;
   if (!el) return;
   if (!el.classList.contains('thr-pill')) {
-    el.classList.remove('thr-low');
+    el.classList.remove('thr-low', 'thr-up');
     if (el.style.bottom) { el.style.removeProperty('bottom'); if (!el.getAttribute('style')) el.removeAttribute('style'); }
     return;
   }
@@ -772,9 +773,11 @@ function thrBoxPlace() {
   let T = 0;
   const tm = document.getElementById('tapmode'), tr = tm ? tm.getBoundingClientRect() : null, pr = el.getBoundingClientRect();
   if (tr && tr.width > 0 && tr.height > 0 && pr.width > 0 && tr.left < pr.right && pr.left < tr.right) T = Math.max(0, tr.bottom - (cr.top + c.clientTop));
-  if (!(h > 0)) { if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, B) + 'px'; el.classList.remove('thr-low'); return; }       /* hauteur non mesurable : la valeur d'aujourd'hui, sans borne */
+  if (!(h > 0)) { if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, B) + 'px'; el.classList.remove('thr-low', 'thr-up'); return; }       /* hauteur non mesurable : la valeur d'aujourd'hui, sans borne */
   const low = H - h < T;
+  const up = !low && H - B - h < T;       /* règle 2 : la pastille est remontée sur la mention */
   el.classList.toggle('thr-low', low);
+  el.classList.toggle('thr-up', up);
   if (low) return;
   if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, H - B - h >= T ? B : H - T - 6 - h) + 'px';
   else if (H - B - h < T) el.style.bottom = Math.max(0, H - T - 6 - h) + 'px';
