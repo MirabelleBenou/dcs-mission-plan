@@ -41,6 +41,7 @@ from import_block import build_block as build_import_block, build_css as build_i
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
+from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 import threats_block
 from relief_png_block import build_block as build_relief_png_block
@@ -700,6 +701,10 @@ table.nav .co.diss .dv { white-space: nowrap; }
 /* recherche sur la carte : la loupe sous le zoom, son panneau à sa droite, l'anneau qui signale le résultat */
 .rp-search .rp-search-btn { display: flex; align-items: center; justify-content: center; color: #1f1c16; }
 .rp-search .rp-search-btn svg { display: block; width: 16px; height: 16px; flex: none; }
+.rp-full .rp-full-btn { display: flex; align-items: center; justify-content: center; color: #1f1c16; }
+.rp-full .rp-full-btn svg { display: block; width: 18px; height: 18px; flex: none; }
+.leaflet-bar .rp-full-btn[aria-pressed="true"], .leaflet-bar .rp-full-btn[aria-pressed="true"]:hover { background: var(--amber); }
+.rp-full .rp-full-btn:focus-visible { outline: 2px solid var(--amber-dark); outline-offset: -3px; }
 .sr-panel { position: absolute; top: 0; left: calc(100% + 6px); pointer-events: auto; box-sizing: border-box;
   background: var(--olive-deep); border: 2px solid var(--amber-dark); box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: default; }
 .sr-panel[hidden] { display: none; }
@@ -1184,6 +1189,13 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 }
 .rp-drawing .leaflet-layers-pane, .rp-drawing .leaflet-layers-pane * { pointer-events: none !important; }
 
+/* la carte sur toute la fenêtre (le bouton sous la loupe, spFull('user')), au-delà de 1 100 px : la grille que cols_block.py pose à la saisie et à l'aperçu se réduit à la carte, sans filet à gauche ;
+   jusqu'à 1 100 px, ce sont les règles de body.rp-mapfull plus bas (le panneau, la poignée et la barre d'onglets se cachent) */
+@media (min-width: 1101px) {
+  body.rp-mapfull .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
+  body.rp-mapfull #panel, body.rp-mapfull .ui-vsplit { display: none; }
+  body.rp-mapfull .mapwrap { border-left: 0; }
+}
 /* la séparation carte / panneau : jusqu'à 1 100 px de large, dans toutes les orientations (la carte reste fixe, seul le panneau défile) */
 .rp-split { display: none; }
 @media (max-width: 1100px) {
@@ -1412,7 +1424,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
   .in { min-height: 44px; }                                         /* les champs du panneau, ceux des lignes de point comprises (la hauteur seule : leurs largeurs sont celles de la base) */
   .tb-btn, .tapmode .tb-btn { min-width: 44px; }                    /* la barre des modes (Point · Réf. · Lire · Dessin · Règle) */
   /* les commandes de la carte (dans .leaflet-container, que la règle commune n'atteint pas) : le zoom, le bouton de recherche (son champ et sa croix sont déjà à 44 px) et la barre des modes */
-  .leaflet-control-zoom a, .rp-search-btn, .tapmode .tb-btn { min-width: 44px; min-height: 44px; }
+  .leaflet-control-zoom a, .rp-search-btn, .rp-full-btn, .tapmode .tb-btn { min-width: 44px; min-height: 44px; }
   .pt-num, .pt-del { min-width: 0; }                                /* les lignes de références gardent leurs largeurs ; la ligne de point d'une seule rangée a sa règle plus bas (44 × 44) */
   .gs-lock { width: 24px; }                                         /* le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; quatre chiffres à côté */
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
@@ -2376,6 +2388,7 @@ const I18N = {
     'ui.close': 'Fermer',
     'ui.restore': 'Restaurer',
     'ui.restore.refused': 'Restauration impossible : les données ont changé depuis.',
+    'ui.split': 'Largeur des zones — glisser ; double-clic : largeur d’origine',
     'ui.foldall': 'Tout replier',
     'ui.unfoldall': 'Tout déplier',
     'ui.more': 'Autres commandes',
@@ -3021,6 +3034,8 @@ const I18N = {
     'dr.d.corr': 'Couloir {w} NM',
     'dr.step.dec': 'Moins',
     'dr.step.inc': 'Plus',
+    'map.full': 'Carte sur toute la fenêtre',
+    'map.fullOff': 'Revenir au panneau (Échap)',
     'sp.title': 'Glissez pour agrandir ou réduire la carte\u202f; touchez deux fois pour revenir à la taille d\'origine'
   },
   en: {
@@ -3029,6 +3044,7 @@ const I18N = {
     'ui.close': 'Close',
     'ui.restore': 'Restore',
     'ui.restore.refused': 'Cannot restore: the data has changed since.',
+    'ui.split': 'Pane widths — drag; double-click: original width',
     'ui.foldall': 'Fold all',
     'ui.unfoldall': 'Unfold all',
     'ui.more': 'More commands',
@@ -3674,6 +3690,8 @@ const I18N = {
     'dr.d.corr': 'Corridor {w} NM',
     'dr.step.dec': 'Less',
     'dr.step.inc': 'More',
+    'map.full': 'Map on the whole window',
+    'map.fullOff': 'Back to the panel (Esc)',
     'sp.title': 'Drag to resize the map; double-tap to restore its size'
   }
 };
@@ -6500,6 +6518,7 @@ function createMap() {
   createTapControl();
   createRulerBar();
   createSearchControl();
+  createFullControl();
   map.on('click', onMapClick);
   reliefBind();
   /* Le conteneur change de taille (fenêtre, rotation, iframe rendue visible par le shell) */
@@ -8976,16 +8995,29 @@ function spSync() {
   SP.in = SP.mq.matches; SP.iw = iw;
   const keep = into && map && mapCreated && spSized() ? { c: map.getCenter(), z: map.getZoom() } : null;
   const h = spGet(), kb = SP.mq.matches ? spKbKind() : '';
-  const full = SP.mq.matches && !!(SP.full.exp || SP.full.dr);     /* la carte en grand : le cadre d'export ou le dessin est ouvert (jusqu'à 1 100 px seulement) */
+  const full = (SP.mq.matches && !!(SP.full.exp || SP.full.dr)) || !!SP.full.user;     /* la carte en grand : le cadre d'export ou le dessin est ouvert (jusqu'à 1 100 px seulement), ou le bouton sous la loupe (toutes les largeurs) */
   document.body.classList.toggle('rp-mapfull', full);
   document.body.classList.toggle('rp-mapfull-exp', full && !!SP.full.exp);
   document.body.classList.toggle('rp-kbmap', kb === 'map');         /* champ de la carte : le panneau est à 0 (sa marge intérieure ne le laisserait pas à moins de 20 px) */
   if (kb === 'map') spApply(spPlace());
   else if (kb === 'panel') spApply(Math.max(SP_KB_MIN, Math.min(spBounds()[0], spPlace() - SP_KB_PANEL)));
-  else if (full) spApply(spPlace());                                 /* toute la hauteur : la poignée et la barre d'onglets sont cachées, rien n'est écrit (ni rp_split_v1 ni rp_split_land_v1) ; à la fermeture, la hauteur gardée revient */
+  else if (full && SP.mq.matches) spApply(spPlace());                /* toute la hauteur : la poignée et la barre d'onglets sont cachées, rien n'est écrit (ni rp_split_v1 ni rp_split_land_v1) ; à la fermeture, la hauteur gardée revient */
   else if (SP.mq.matches) spApply(spClamp(h != null ? h : SP_DEF_F * spPlace()));
   else spClear();
   if (keep && !pendingView && spSized() && map.getZoom() === keep.z && map.project(map.getCenter(), keep.z).distanceTo(map.project(keep.c, keep.z)) > 0.5) map.setView(keep.c, keep.z, { animate: false });       /* une vue demandée pendant l'absence (pendingView) gagne */
+}
+
+/* La poignée entre le panneau et la carte (cols_block.py), au-delà de 1 100 px : la carte change de largeur, elle garde son centre et son zoom. Pendant un glissé, les vues d'une même rafale partent de la vue
+   du début (elle est reprise après 300 ms sans changement) : l'arrondi de Leaflet ne dérive pas. Jusqu'à 1 100 px la poignée n'existe pas : rien à faire. */
+const RPC = { view: null, timer: 0 };
+function rpColsWidth() {
+  if (!map || !mapCreated || (SP.mq && SP.mq.matches)) return;
+  if (!RPC.view && spSized()) RPC.view = { c: map.getCenter(), z: map.getZoom() };
+  clearTimeout(RPC.timer);
+  RPC.timer = setTimeout(() => { RPC.view = null; }, 300);
+  const v = RPC.view;
+  spResize();
+  if (v && spSized() && !pendingView) map.setView(v.c, v.z, { animate: false });
 }
 
 /* Le champ du panneau qui a le focus pendant le clavier est amené dans la partie visible du panneau */
@@ -9000,6 +9032,8 @@ function spFull(why, on) {
   if (ok && !sized) { SP.away = true; if (!SP.hold) SP.hold = SP.view; }       /* carte cachée : la dernière vue vue est mise de côté avant spSync, dont le moveend (carte revenue à sa taille) la déplacerait */
   if (on) SP.full[why] = true; else delete SP.full[why];
   spSync();
+  rpFullSync();
+  if (sized && !SP.mq.matches) spResize();       /* au-delà de 1 100 px, spSync ne rend pas sa taille à la carte (la grille seule a changé) : Leaflet la relit ici, et le centre et le zoom d'avant reviennent plus bas */
   if (!ok) return;
   if (!sized || !spSized()) { SP.away = true; if (!SP.hold) SP.hold = SP.view; return; }       /* carte cachée par le shell : rien lu, rien en attente ; on note seulement le changement (onSize en tient compte au retour de la taille) */
   const s1 = map.getSize();
@@ -9514,6 +9548,7 @@ function renderAll() {
   drawRefs();
   syncTapControl();
   srSyncTexts();
+  rpFullSync();
   syncAirfields();
   syncControls();
 }
@@ -10096,6 +10131,45 @@ function createSearchControl() {
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && SR.open) { ev.preventDefault(); srClose(); } });
   map.on('resize', () => { if (SR.open) srPlace(); });
   srSyncTexts();
+}
+
+/* ============= LA CARTE SUR TOUTE LA FENÊTRE (le bouton sous la loupe) =============
+   Un contrôle Leaflet en haut à gauche, sous la loupe, du dessin de la loupe (une barre Leaflet, 34 px dehors tout ; 44 px au doigt, dans la règle des commandes de la carte).
+   Il pose ou retire SP.full.user (spFull) : la carte prend toute la fenêtre, sous la barre du haut, à toutes les largeurs (le CSS de body.rp-mapfull : jusqu'à 1 100 px la carte au-dessus du panneau passe en grand,
+   au-delà la grille de cols_block.py se réduit à la carte). Rien n'est écrit : ni rp_cols_v1, ni rp_split_v1, ni rp_split_land_v1 ; un rechargement revient au panneau. */
+const RP_FULL_ICON = {
+  on: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg>',
+  off: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 2v5H2M16 7h-5V2M11 16v-5h5M2 11h5v5"/></svg>'
+};
+function rpFullSync() {
+  const b = document.querySelector('.rp-full-btn');
+  if (!b) return;
+  const on = !!SP.full.user, lbl = t(on ? 'map.fullOff' : 'map.full');
+  if (b.getAttribute('aria-pressed') !== String(on) || !b.firstChild) b.innerHTML = RP_FULL_ICON[on ? 'off' : 'on'];
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = lbl;
+  b.setAttribute('aria-label', lbl);
+}
+function createFullControl() {
+  const Ctl = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd: function () {
+      const d = L.DomUtil.create('div', 'leaflet-bar leaflet-control rp-full');
+      d.innerHTML = '<a class="rp-full-btn" href="#" role="button" aria-pressed="false"></a>';
+      L.DomEvent.disableClickPropagation(d);
+      L.DomEvent.disableScrollPropagation(d);
+      d.querySelector('.rp-full-btn').addEventListener('click', ev => { ev.preventDefault(); spFull('user', !SP.full.user); });
+      return d;
+    }
+  });
+  new Ctl().addTo(map);
+  rpFullSync();
+  /* Échap rend le panneau, quand rien d'autre ne prend la touche : le dessin, l'export, la recherche, les menus et les fenêtres la gardent (elle ferme d'abord ce qui est ouvert) */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || ev.defaultPrevented || !SP.full.user || drOn() || EXP.on || SR.open || DSP.open || MN.cur || RT_MODALS.some(rtVisible) || uiModalsOpen().length) return;
+    ev.preventDefault();
+    spFull('user', false);
+  });
 }
 
 /* ============= FICHIERS ============= */
@@ -13744,6 +13818,7 @@ function init() {
   rpFoldInit();
   drInit();
   spInit();
+  colsInit({ app: $('app'), left: $('panel'), right: document.querySelector('.mapwrap'), key: 'rp_cols_v1', def: 440, onWidth: rpColsWidth });       /* la poignée entre le panneau et la carte (bloc commun cols_block.py) */
   rpTabsInit();
   renderAll();
   adoptNotice(gsAdoptRoutes({}));      /* les routes que des groupes de la fiche portent déjà, avant le cadrage */
@@ -13827,7 +13902,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     airfields_js = json.dumps(AF['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     towns_js = json.dumps(TW['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = JS.replace('__AIRFIELDS__', airfields_js).replace('__TOWNS__', towns_js)
-    js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block())
+    js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block())
     js = js.replace('@@TBM_JS@@\n', build_tbm_block())
     js = js.replace('@@RELIEF_PNG_BLOCK@@\n', build_relief_png_block()).replace('@@THREATS_BLOCK@@\n', threats_block.build_block())
     if '@@' in js:
@@ -13851,7 +13926,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     else:      # le profil s'ouvre seul : pas de garde du module seul
         html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + threats_block.CSS + CONTRAST_CSS)
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + threats_block.CSS + CONTRAST_CSS)
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
     html = html.replace('__LIB_LEAFLET_CSS__', A['lib_leaflet_css'])
     html = html.replace('__LIB_LEAFLET__', lib)
@@ -13885,6 +13960,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     # Contrôles de construction
     ui_verify(html)
     ui_verify_bar(html)
+    cols_verify(html)
     diss_verify(js, 'Route Planner')
     if len(re.findall(r'data-diss="(?:on|off)"', html)) != 2 or len(re.findall(r"'nav\.diss\.theatre': '", js)) != 2 or 'diss: DISP.diss' not in js or 'diss: false' not in js:
         raise SystemExit("[ERREUR] Route Planner : le réglage DISS-15 (boutons Masquer / Afficher, libellés FR et EN, rp_display_v1.diss) n'est pas complet")

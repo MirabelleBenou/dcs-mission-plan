@@ -939,6 +939,15 @@ def _head(P, x, y, w, parts, fold=True, chevron=True):
     return o
 
 
+def _vsplit(P, n, x, y, h):
+    """La poignée entre la saisie et l'aperçu (ou la carte), variante large : une bande de 12 unités sur toute la hauteur des deux zones, la marque au milieu (trois traits verticaux),
+    et sa bulle sous la bande (aucune zone libre au-dessus : la barre du haut touche les zones), l'amorce montant jusqu'au bas de la marque. y et h : le haut et la hauteur des zones."""
+    cx, my = x + 6, y + h / 2
+    return (f'<rect class="sv-box" x="{_n(x)}" y="{_n(y)}" width="12" height="{_n(h)}" stroke="currentColor" stroke-width="1"/>'
+            f'<path d="M{_n(cx - 3)},{_n(my - 14)} v28 M{_n(cx)},{_n(my - 14)} v28 M{_n(cx + 3)},{_n(my - 14)} v28" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".75"/>'
+            + P.bubble(n, cx, y + h + 14, cx, my + 17))
+
+
 def _rule(x0, x1, y):
     return f'<line x1="{_n(x0)}" y1="{_n(y)}" x2="{_n(x1)}" y2="{_n(y)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>'
 
@@ -1483,12 +1492,12 @@ def _dg_wide(P):
             y += 4 + 26 + 6
     y += 4
     editor_end = y
-    o[0] = P.svg_open('pl-wide', 720, editor_end + 22 + 10, 'L’écran du Datacard Generator, une carte ouverte', 'The Datacard Generator screen, with a card open', 'dgw')
+    o[0] = P.svg_open('pl-wide', 720, editor_end + 22 + 24, 'L’écran du Datacard Generator, une carte ouverte', 'The Datacard Generator screen, with a card open', 'dgw')
     o.append(sv_box(E0, CT, E1 - E0, editor_end - CT))
     o += pb
     o += body
     # l'aperçu : une page, ses blocs, son numéro
-    P0, P1 = 344, X1
+    P0, P1 = E1 + 12, X1          # la poignée entre l'éditeur et l'aperçu : 12 unités
     o.append(sv_box(P0, CT, P1 - P0, editor_end - CT))
     o.append(f'<rect x="{_n(P0 + 8)}" y="{_n(CT + 8)}" width="{_n(P1 - P0 - 16)}" height="{_n(editor_end - CT - 16)}" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>')
     o.append(P.text(P1 - 14, CT + 22, 8, D('1 / 2'), anchor='end', op=.8))
@@ -1512,6 +1521,7 @@ def _dg_wide(P):
     o.append(P.bubble(10, 80, pos['fields'] + 7.5, E0 + 8, pos['fields'] + 7.5))
     o.append(P.bubble(11, 80, pos['weather'] + 7.5, E0 + 8, pos['weather'] + 7.5))
     o.append(P.bubble(12, 640, CT + 22, P1, CT + 22))
+    o.append(_vsplit(P, 13, E1, CT, editor_end - CT))
     o.append('</g>')
     o.append('</svg>')
     return '\n          '.join(o)
@@ -1615,6 +1625,9 @@ def _dg_legend_rows():
         (12, [M('L’aperçu', 'The preview')],
          'la datacard page par page, avec « 1 / 2 » en haut à droite. Voir Quand la page déborde.',
          'the datacard page by page, with “1 / 2” at the top right. See When the page overflows.'),
+        (13, [M('La poignée', 'The handle')],
+         'entre l’éditeur et l’aperçu, sur grand écran : la glisser élargit l’un et réduit l’autre ; au clavier, Tab puis les flèches, Début et Fin ; un double-clic rend la largeur d’origine, qui est aussi la plus étroite.',
+         'between the editor and the preview, on a big screen: dragging it widens one and narrows the other; from the keyboard, Tab then the arrows, Home and End; a double-click restores the original width, which is also the narrowest.'),
     ]
 
 
@@ -1684,6 +1697,9 @@ def _rp_map(P, x0, y0, x1, y1, scale=1.0, narrow=False):
     o.append(P.btn(x0 + 6, y0 + 42, 16, 16))
     o.append(_rp_magnifier(x0 + 14, y0 + 50))
     anc['loupe'] = (x0 + 22, y0 + 50)
+    o.append(P.btn(x0 + 6, y0 + 64, 16, 16))                                   # le bouton « Carte sur toute la fenêtre », sous la loupe : les quatre coins vers l'extérieur
+    o.append(f'<g transform="translate({_n(x0 + 10)},{_n(y0 + 68)}) scale(.45)" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></g>')
+    anc['full'] = (x0 + 22, y0 + 72)
     # les cinq modes de toucher, en haut à droite
     widths = []
     for key, _w in _RP_MODES:              # la largeur suit le plus long des deux libellés, FR ou EN
@@ -1847,7 +1863,7 @@ def _rp_wide(P):
         o += _rp_section_closed(P, PX0, sy + k * 27, PX1 - PX0, n, key)
     PE = sy + 3 * 27 - 5
     # ── la carte ────────────────────────────────────────────────────────────────
-    MX0, MX1 = PX1 + 6, X1
+    MX0, MX1 = PX1 + 12, X1          # la poignée entre le panneau et la carte : 12 unités
     mp, anc = _rp_map(P, MX0, CT, MX1, PE)
     o += mp
     # ── les bulles du panneau et de la carte ────────────────────────────────────
@@ -1860,9 +1876,11 @@ def _rp_wide(P):
     o.append(P.bubble(12, 632, anc['modes'][1], anc['modes'][0], anc['modes'][1]))
     o.append(P.bubble(13, 632, anc['route'][1], anc['route'][0], anc['route'][1]))
     o.append(P.bubble(14, 632, anc['box'][1], anc['box'][0], anc['box'][1]))
+    o.append(_vsplit(P, 15, PX1, CT, PE - CT))
+    o.append(P.bubble(16, anc['full'][0] + 22, anc['full'][1], anc['full'][0], anc['full'][1]))
     o.append('</g>')
     o.append('</svg>')
-    o[0] = P.svg_open('pl-wide', 720, PE + 22 + 12, 'L’écran du Route Planner, une route ouverte', 'The Route Planner screen, with a route open', 'rpw')
+    o[0] = P.svg_open('pl-wide', 720, PE + 22 + 24, 'L’écran du Route Planner, une route ouverte', 'The Route Planner screen, with a route open', 'rpw')
     return '\n          '.join(o)
 
 
@@ -1954,6 +1972,7 @@ def _rp_tall(P):
     o.append(P.bubble(12, 330, anc['modes'][1], anc['modes'][0], anc['modes'][1]))
     o.append(P.bubble(14, 330, anc['box'][1], anc['box'][0], anc['box'][1]))
     o.append(P.bubble(13, 330, anc['route'][1], anc['route'][0], anc['route'][1]))
+    o.append(P.bubble(16, 30, anc['full'][1], X0, anc['full'][1]))
     o.append(P.bubble(6, 30, y1 + 8, a, y1 + 8))
     o.append(P.bubble(7, 30, y4 + 8, a, y4 + 8))
     o.append(P.bubble(10, 30, TT + 20, X0, TT + 20))
@@ -2007,6 +2026,12 @@ def _rp_legend_rows():
         (14, [L('rp', 'f.lbx')],
          'écrivent la navigation sur la carte, une par branche : cap, distance, vitesse et ETE.',
          'write the navigation on the map, one per leg: heading, distance, speed and ETE.'),
+        (15, [M('La poignée', 'The handle')],
+         'entre le panneau et la carte, sur grand écran : la glisser élargit l’un et réduit l’autre ; au clavier, Tab puis les flèches, Début et Fin ; un double-clic rend la largeur d’origine, qui est aussi la plus étroite.',
+         'between the panel and the map, on a big screen: dragging it widens one and narrows the other; from the keyboard, Tab then the arrows, Home and End; a double-click restores the original width, which is also the narrowest.'),
+        (16, [L('rp', 'map.full')],
+         'masque le panneau : la carte prend toute la fenêtre, sous la barre du haut, à toutes les tailles d’écran ; le même bouton ou Échap rend le panneau.',
+         'hides the panel: the map takes the whole window, under the top bar, at every screen size; the same button or Esc brings the panel back.'),
     ]
 
 
@@ -2124,7 +2149,7 @@ def _bg_wide(P):
     E1 = 336
     ed, EH, anc = _bg_editor(P, X0, CT, E1 - X0)
     o += ed
-    o += _bg_page(P, E1 + 8, CT, X1 - E1 - 8, EH)
+    o += _bg_page(P, E1 + 12, CT, X1 - E1 - 12, EH)          # la poignée entre l'éditeur et l'aperçu : 12 unités
     for n, k in ((1, 'open'), (2, 'save'), (3, 'export'), (4, 'display'), (5, 'clear')):
         cx = bx[k][0] + bx[k][1] / 2
         o.append(P.bubble(n, cx, 28, cx, 49))
@@ -2132,9 +2157,10 @@ def _bg_wide(P):
     o.append(P.bubble(7, 80, anc['sit'], X0, anc['sit']))
     o.append(P.bubble(8, 80, anc['others'], X0, anc['others']))
     o.append(P.bubble(9, 640, CT + 22, X1, CT + 22))
+    o.append(_vsplit(P, 10, E1, CT, EH))
     o.append('</g>')
     o.append('</svg>')
-    o[0] = P.svg_open('pl-wide', 720, CT + EH + 22 + 12, 'L’écran du Briefing Generator, en Standard', 'The Briefing Generator screen, in Standard', 'bgw')
+    o[0] = P.svg_open('pl-wide', 720, CT + EH + 22 + 24, 'L’écran du Briefing Generator, en Standard', 'The Briefing Generator screen, in Standard', 'bgw')
     return '\n          '.join(o)
 
 
@@ -2224,6 +2250,9 @@ def _bg_legend_rows():
         (9, [M('L’aperçu', 'The preview')],
          'la page de mission : situation, mission et groupes, fréquences, terrains et météo. Un bloc vide n’est pas imprimé, et une page qui déborde se poursuit sur la suivante.',
          'the mission page: situation, mission and groups, frequencies, airfields and weather. An empty block is not printed, and a page that overflows continues on the next one.'),
+        (10, [M('La poignée', 'The handle')],
+         'entre l’éditeur et l’aperçu, sur grand écran : la glisser élargit l’un et réduit l’autre ; au clavier, Tab puis les flèches, Début et Fin ; un double-clic rend la largeur d’origine, qui est aussi la plus étroite. L’aperçu se met à l’échelle quand la page n’y tient plus.',
+         'between the editor and the preview, on a big screen: dragging it widens one and narrows the other; from the keyboard, Tab then the arrows, Home and End; a double-click restores the original width, which is also the narrowest. The preview scales down when the page no longer fits.'),
     ]
 
 

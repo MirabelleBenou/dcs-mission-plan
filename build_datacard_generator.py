@@ -34,6 +34,7 @@ from import_block import build_block as build_import_block, build_css as build_i
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
+from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
@@ -1663,6 +1664,7 @@ const I18N = {
     'ui.close': 'Fermer',
     'ui.restore': 'Restaurer',
     'ui.restore.refused': 'Restauration impossible : les données ont changé depuis.',
+    'ui.split': 'Largeur des zones — glisser ; double-clic : largeur d’origine',
     'ui.foldall': 'Tout replier',
     'ui.unfoldall': 'Tout déplier',
     'ui.more': 'Autres commandes',
@@ -2220,6 +2222,7 @@ const I18N = {
     'ui.close': 'Close',
     'ui.restore': 'Restore',
     'ui.restore.refused': 'Cannot restore: the data has changed since.',
+    'ui.split': 'Pane widths — drag; double-click: original width',
     'ui.foldall': 'Fold all',
     'ui.unfoldall': 'Unfold all',
     'ui.more': 'More commands',
@@ -6364,6 +6367,13 @@ function renderPreview() {
 
 function dgRelayout() { if (DG_UI.needLayout && dgMeasurable()) renderPreview(); }
 
+/* La poignée entre l'éditeur et l'aperçu (cols_block.py) change la place de l'aperçu : comme un changement de largeur de la fenêtre, une saisie ouverte sur la page est validée et le survol effacé, puis l'échelle se refait */
+function dgColsWidth() {
+  if (DGE.ed) dgeClose(true);
+  dgeRendered();
+  applyPreviewScale();
+}
+
 function applyPreviewScale() {
   const wrap = document.getElementById('preview-wrap');
   const prev = document.getElementById('preview');
@@ -8887,6 +8897,7 @@ function init() {
   if (doc.theatre !== th0 || synced) persistState(); else persistStateIfChanged();       /* le document tel qu'il se lit maintenant (migration d'une carte d'avant le lot comprise) est gardé, une fois */       /* un théâtre pris (clé partagée, fiche ou route) est gardé */
   bindEvents();
   initToastPlace();
+  colsInit({ app: document.getElementById('app'), left: document.getElementById('editor'), right: document.getElementById('preview-wrap'), key: 'dg_cols_v1', def: 460, onWidth: dgColsWidth });       /* la poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py) : l'échelle de l'aperçu suit la place */
   setActiveTab(TAB_IDS[0]);
   renderAll();
   dcuMark(null); DCU.ready = true;
@@ -8913,7 +8924,7 @@ else init();
 def build():
     _wn, _pyl, _lim, _mas = dg_tables()
     js = JS.replace('@@DG_TAB_SECTIONS@@', json.dumps(dict(TAB_SECTIONS), separators=(',', ':'))).replace('@@WEAPON_NAMES@@', _wn).replace('@@AIRCRAFT_PYLONS@@', _pyl).replace('@@AIRCRAFT_LIMITS@@', _lim).replace('@@AIRCRAFT_MASSES@@', _mas)
-    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block()).replace('@@TBM_JS@@\n', build_tbm_block())
+    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block()).replace('@@TBM_JS@@\n', build_tbm_block())
     _facts = airfield_facts()
     facts_js = json.dumps(_facts, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = js.replace('__AIRFIELD_FACTS__', facts_js)
@@ -8925,7 +8936,7 @@ def build():
     js = js.replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@DISS_BLOCK@@\n', build_diss_block())
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + CONTRAST_CSS)
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + CONTRAST_CSS)
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])
@@ -8933,6 +8944,7 @@ def build():
 
     ui_verify(html)
     ui_verify_bar(html)
+    cols_verify(html)
     diss_verify(js, 'Datacard Generator')
     if not re.search(r"const NAV_MODES = \['course', 'diss', ", js) or len(re.findall(r"'nav\.mode\.diss': '", js)) != 2 or len(re.findall(r"'dc\.b\.nav\.diss\.mag0': '", js)) != 2 or not re.search(r"diss:   \[50, 164, 72, 80, 136, 120, 84, 90\]", js):
         raise SystemExit("[ERREUR] Datacard Generator : l'affichage « Cap / distance + DISS » (mode, libellés FR et EN, colonnes) n'est pas complet")

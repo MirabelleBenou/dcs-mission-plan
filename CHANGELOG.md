@@ -18,7 +18,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+44` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+45` for this one; a downloaded release shows none.
+
+**Resize the editor and the preview**
+- On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator and the Route Planner have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.
+- The briefing preview scales down when the page no longer fits.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -211,6 +215,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - A briefing file, or a briefing kept by the browser, can no longer change how the page works through special keys such as __proto__.
 
 ### Route Planner
+
+**The map on the whole window**
+- A button under the magnifier hides the panel and gives the map the whole window, at every screen size; the same button or Esc brings the panel back.
 
 **Changes made in another tool are always picked up**
 - Coming back to the Route Planner, it reads again the theatre, units, heading settings, routes and flight groups that another tool changed, even when the browser did not tell it at the time; a change the Datacard Generator made to a route other than the active one is no longer overwritten.

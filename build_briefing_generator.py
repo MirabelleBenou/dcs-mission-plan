@@ -14,6 +14,7 @@ from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
 from shell_only_block import build_block as build_shell_only_block
+from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 import magvar_block
 from brand_block import add_tab_icons as brand_tab_icons, INSIGNE_RR, LEGACY_WG_LOGO_DATAURL
@@ -3220,6 +3221,7 @@ const I18N = {
     'ui.close': 'Fermer',
     'ui.restore': 'Restaurer',
     'ui.restore.refused': 'Restauration impossible : les données ont changé depuis.',
+    'ui.split': 'Largeur des zones — glisser ; double-clic : largeur d’origine',
     'ui.foldall': 'Tout replier',
     'ui.unfoldall': 'Tout déplier',
     'ui.more': 'Autres commandes',
@@ -3646,6 +3648,7 @@ const I18N = {
     'ui.close': 'Close',
     'ui.restore': 'Restore',
     'ui.restore.refused': 'Cannot restore: the data has changed since.',
+    'ui.split': 'Pane widths — drag; double-click: original width',
     'ui.foldall': 'Fold all',
     'ui.unfoldall': 'Unfold all',
     'ui.more': 'More commands',
@@ -7546,17 +7549,14 @@ function renderPreview() {
   applyPreviewScale();
 }
 
-/* Auto-scale preview to fit on small screens */
+/* La page (794 px) se met à l'échelle de la place de l'aperçu, à toutes les largeurs : sous 1 100 px, l'aperçu a la largeur de l'écran ; au-delà, la poignée entre la saisie et l'aperçu (cols_block.py)
+   le rétrécit. À l'échelle 1 (la page tient), ni transform ni marge. Ce que l'aperçu fait ne touche jamais l'export : PNG, PDF et impression refont leur page (.page--for-png, @media print : transform: none). */
 function applyPreviewScale() {
   const wrap = document.getElementById('preview-wrap');
   const pages = document.querySelectorAll('.page');
-  if (!pages.length) return;
-  if (window.innerWidth > MOBILE_BREAKPOINT) {
-    pages.forEach(p => { p.style.transform = ''; p.style.marginBottom = ''; });
-    return;
-  }
-  // mobile: scale to fit width minus padding
-  const available = wrap.clientWidth - 16;
+  if (!pages.length || !(wrap.clientWidth > 0)) return;      // aperçu caché (onglet, outil masqué par le shell) : la place n'est pas lisible, l'échelle se refait à son retour
+  const cs = getComputedStyle(wrap);
+  const available = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const pageWidth = 794;
   if (available >= pageWidth) {
     pages.forEach(p => { p.style.transform = ''; p.style.marginBottom = ''; });
@@ -8803,6 +8803,7 @@ function init() {
   initToolbarScroll();
   bindWingStorageEvent();  // l'onglet Wing n'affiche que ; HQ écrit wing_config_v1 (évènement storage)
   mlSetup({ lang: () => CURRENT_LANG, takes: true, onLayout: bgHqSync });       // la ligne de la mission d'HQ (bloc commun) : le BG en prend la météo, la date et l'heure ; le bouton de l'assistant METAR suit sa présence (la hauteur du contenu suit --mp-top)
+  colsInit({ app: document.getElementById('app'), left: document.getElementById('editor'), right: document.getElementById('preview-wrap'), key: 'bg_cols_v1', def: 460, onWidth: applyPreviewScale });       // la poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py), avant le premier rendu : l'échelle de la page part de la bonne largeur
   setActiveTab('header');
   renderPreview();
   initOverflowObserver();  // détection débordement via MutationObserver
@@ -9364,7 +9365,7 @@ def build_hq_date_block():
     return '/* La date d\'une mission d\'HQ (magvar_block.py : magDecYear, magRouteDate, tels quels) */\n' + '\n'.join(out) + '\n'
 
 HTML = HTML.replace('<body data-theme="cw-nato" data-format="simple">\n', '<body data-theme="cw-nato" data-format="simple">\n' + SHELL_ONLY_TAG, 1)
-HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + CONTRAST_CSS)
+HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + build_cols_css() + CONTRAST_CSS)
 HTML = HTML.replace('@@BG_TABS@@', json.dumps({k: [[t, ss] for t, ss in v] for k, v in BG_TABS.items()}, separators=(',', ':')))
 # ── ALIAS DES APPAREILS DU PLAN RADIO ──────────────────────
 # Les alias tapés (les surnoms) priment ; s'y ajoutent, pour chacun des 60 types non WWII, le nom que la suite affiche (data/aircraft_names.json)
@@ -9514,7 +9515,7 @@ def build_aircraft_radio_alias():
 
 
 HTML = HTML.replace('@@AIRCRAFT_RADIO_ALIAS@@', build_aircraft_radio_alias(), 1)
-HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block()).replace('@@TBM_JS@@\n', build_tbm_block())
+HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block()).replace('@@TBM_JS@@\n', build_tbm_block())
 HTML = HTML.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
 HTML = HTML.replace('__LIB_JSZIP__', A['lib_jszip'])
 
@@ -9580,6 +9581,7 @@ if build_radio_block() not in HTML or 'ACFT_RADIO_MAP' in HTML:
 print("  [OK] postes radio : bloc de radio_block.py inséré tel quel, pas de copie à la main")
 ui_verify(HTML)
 ui_verify_bar(HTML)
+cols_verify(HTML)
 mission_line_verify(HTML, None, None, 1)
 # Le geste « Reprendre de la mission d'HQ » : la base des nuages en mètres, la clé du preset propre à la table, un chemin d'erreur, la mission sans météo
 for _pat, _lab in [
