@@ -38,10 +38,8 @@ HANDLE_EN = ('on a big screen: dragging it widens one and narrows the other; fro
 SCALE_FR, SCALE_EN = ' L’aperçu se met à l’échelle quand la page n’y tient plus.', ' The preview scales down when the page no longer fits.'
 FULL_FR = ('masque le panneau : la carte prend toute la fenêtre, sous la barre du haut, à toutes les tailles d’écran ; le même bouton ou Échap rend le panneau.')
 FULL_EN = ('hides the panel: the map takes the whole window, under the top bar, at every screen size; the same button or Esc brings the panel back.')
-FM_RP_FR = ('Sur grand écran, le panneau est à gauche et la carte à droite ; la poignée entre les deux règle leur largeur. Le bouton sous la loupe donne à la carte toute la fenêtre, à toutes les tailles d’écran. '
-            'Au téléphone ou à la tablette, la carte reste fixe')
-FM_RP_EN = ('On a big screen, the panel is on the left and the map on the right; the handle between them sets their widths. The button under the magnifier gives the map the whole window, at every screen size. '
-            'On a phone or tablet, the map stays fixed')
+FM_RP_FR = ('la carte se réduit le temps de la saisie. La poignée entre le panneau et la carte règle leur largeur sur grand écran ; le bouton sous la loupe donne à la carte toute la fenêtre, à toutes les tailles d’écran.')
+FM_RP_EN = ('the map shrinks for the time of the entry. On a big screen, the handle between the panel and the map sets their widths; the button under the magnifier gives the map the whole window, at every screen size.')
 CHANGELOG_SHA = 'ee898cb351f4ac0f2396dd32aa550ca1eb90ac1d303f08e2e6cdce31e8d79e51'
 
 
@@ -64,6 +62,7 @@ def test_the_texts_are_where_the_lot_says():
     assert pl.count("M('La poignée', 'The handle')") == 3
     fm = (ROOT / 'build_field_manual.py').read_text(encoding='utf-8')
     assert fm.count(FM_RP_FR) == 1 and fm.count(FM_RP_EN) == 1
+    assert 'Sur grand écran, le panneau est à gauche et la carte à droite. Au téléphone' in fm and 'handle between them sets' not in fm      # le début du paragraphe est celui d'avant le lot
     # le texte du bloc des colonnes : le même, à l'octet, dans les trois dist
     for f in ('dcs_briefing_generator.html', 'dcs_datacard_generator.html', 'dcs_route_planner.html'):
         d = (ROOT / 'dist' / f).read_text(encoding='utf-8')
@@ -400,6 +399,12 @@ def test_the_map_on_the_whole_window_at_1440(browser, lang):
     # le cadre d'export ouvert : Échap le ferme, pas la carte pleine
     fr.evaluate('expOpen()')
     attendre(fr, 'EXP.on === true', "le cadre d'export ouvert", lu='EXP.on')
+    # au-delà de 1 100 px l'export se place comme sans la carte pleine : pas de classe rp-mapfull-exp, le cadre au calcul de la base, la barre flottante centrée
+    ex = fr.evaluate("""() => { const m = document.getElementById('map'), f = document.getElementById('export-frame'), b = document.getElementById('export-bar'), W = m.clientWidth, H = m.clientHeight, mr = m.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const r = EXP.orient === 'portrait' ? 2 / 3 : 3 / 2, fw = Math.floor(Math.min(W * 0.92, H * 0.86 * r)), fh = Math.floor(fw / r);
+      return { cls: document.body.classList.contains('rp-mapfull-exp'), want: [Math.round((W - fw) / 2), Math.round((H - fh) / 2), fw, fh], got: [parseFloat(f.style.left), parseFloat(f.style.top), parseFloat(f.style.width), parseFloat(f.style.height)],
+        bot: b.style.getPropertyValue('--exp-bot'), pos: getComputedStyle(b).position, off: (br.left + br.width / 2) - (mr.left + mr.width / 2), W: W }; }""")
+    assert ex['cls'] is False and ex['want'] == ex['got'] and ex['bot'] == '' and ex['pos'] == 'absolute' and abs(ex['off']) <= 1 and ex['W'] == 1440, ex
     pg.keyboard.press('Escape')
     attendre(fr, 'EXP.on === false', "Échap ferme le cadre d'export", lu='EXP.on')
     assert fr.evaluate("() => SP.full.user === true && document.body.classList.contains('rp-mapfull')") is True

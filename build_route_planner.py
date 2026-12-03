@@ -8997,7 +8997,7 @@ function spSync() {
   const h = spGet(), kb = SP.mq.matches ? spKbKind() : '';
   const full = (SP.mq.matches && !!(SP.full.exp || SP.full.dr)) || !!SP.full.user;     /* la carte en grand : le cadre d'export ou le dessin est ouvert (jusqu'à 1 100 px seulement), ou le bouton sous la loupe (toutes les largeurs) */
   document.body.classList.toggle('rp-mapfull', full);
-  document.body.classList.toggle('rp-mapfull-exp', full && !!SP.full.exp);
+  document.body.classList.toggle('rp-mapfull-exp', full && SP.mq.matches && !!SP.full.exp);       /* jusqu'à 1 100 px seulement : au-delà, l'export ouvert pendant la carte pleine se place comme sans elle */
   document.body.classList.toggle('rp-kbmap', kb === 'map');         /* champ de la carte : le panneau est à 0 (sa marge intérieure ne le laisserait pas à moins de 20 px) */
   if (kb === 'map') spApply(spPlace());
   else if (kb === 'panel') spApply(Math.max(SP_KB_MIN, Math.min(spBounds()[0], spPlace() - SP_KB_PANEL)));
