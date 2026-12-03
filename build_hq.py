@@ -201,6 +201,10 @@ _example_wing_configs_js = json.dumps(
 _LIVERIES_DEFAULT_PATH = os.path.join(HERE, 'data', 'liveries_default.json')
 with open(_LIVERIES_DEFAULT_PATH, encoding='utf-8', newline='') as _f:
     _LIVERIES_DEFAULT_TXT = _f.read().rstrip('\n')
+# La table des appareils d'origine (data/dyn_spawn_types.json, tirée par tools/gen_dyn_spawn_types.py) : embarquée telle quelle dans la fenêtre Dynamic Spawn.
+with open(os.path.join(HERE, 'data', 'dyn_spawn_types.json'), encoding='utf-8', newline='') as _f:
+    _DYN_SPAWN_TYPES_TXT = _f.read().rstrip('\n')
+assert '</' not in _DYN_SPAWN_TYPES_TXT and isinstance(json.loads(_DYN_SPAWN_TYPES_TXT)['types'], list)
 assert '</script' not in _LIVERIES_DEFAULT_TXT.lower()
 assert isinstance(json.loads(_LIVERIES_DEFAULT_TXT), dict)
 
@@ -908,7 +912,8 @@ body {{
 .dsx-lib {{ word-break: break-word; }}
 .dsx-btn {{ min-height: 44px; padding: 4px 14px; font-size: 11px; }}
 .dsx-why {{ margin-top: 8px; }}
-.dsx-why > summary {{ cursor: pointer; font-size: 11px; color: var(--khaki-light); min-height: 44px; display: flex; align-items: center; }}
+.dsx-act {{ margin-top: 8px; }}
+.dsx-why > summary, .dsx-act > summary {{ cursor: pointer; font-size: 11px; color: var(--khaki-light); min-height: 44px; display: flex; align-items: center; }}
 .dsx-why p {{ margin: 4px 0; font-size: 11px; line-height: 1.5; color: var(--khaki-light); word-break: break-word; }}
 @media (max-width: 439px) {{
   .dsx-wh {{ align-items: flex-start; }}
@@ -1589,7 +1594,7 @@ const I18N = {{
     'fn.del.go': 'Supprimer',
     'fn.dyn.title': 'Dynamic Spawn',
     'fn.dyn.go': 'Appliquer à la mission',
-    'dyn.w.prereq': 'Seuls les aérodromes, FARP et navires dont le Dynamic Spawn est activé dans l’éditeur de mission, et dont la liste d’appareils contient le type du template, sont proposés pour un template. HQ n’active jamais le Dynamic Spawn et ne crée jamais un type d’appareil.',
+    'dyn.w.prereq': 'Sont proposés les aérodromes, FARP et navires dont le Dynamic Spawn est activé et dont la liste d’appareils contient le type du template. Pour un appareil d’origine du jeu, HQ peut aussi activer le Dynamic Spawn d’un aérodrome ou d’un FARP, ou ajouter le type à sa liste (« À activer ») ; l’éditeur de mission complète la liste (mods) au prochain enregistrement.',
     'dyn.w.s1': 'Template',
     'dyn.w.s1ok': 'Template ✓',
     'dyn.w.s2': 'Bases où il apparaît · {{0}} — {{1}} cochée(s) sur {{2}}',
@@ -1633,6 +1638,17 @@ const I18N = {{
     'dyn.w.rep.unlink': '✓ {{1}} ({{2}}) : lien vers {{0}} remis à zéro',
     'dyn.w.rep.hotOn': '✓ {{0}} : moteur tournant activé',
     'dyn.w.rep.hotOff': '✓ {{0}} : moteur tournant désactivé',
+    'dyn.w.act': 'À activer ({{0}})',
+    'dyn.w.actOn': 'Dynamic Spawn activé à l’application',
+    'dyn.w.actType': '{{0}} ajouté à sa liste à l’application',
+    'dyn.w.notable': '{{0}} n’est pas un appareil d’origine du jeu : HQ ne peut ni activer le Dynamic Spawn pour lui ni l’ajouter à une liste.',
+    'dyn.w.rep.act': '✓ {{0}} : Dynamic Spawn activé',
+    'dyn.w.rep.addType': '✓ {{0}} : {{1}} ajouté',
+    'dyn.w.rep.a.one': '{{0}} base activée',
+    'dyn.w.rep.a.many': '{{0}} bases activées',
+    'dyn.w.rep.t.one': '{{0}} type ajouté',
+    'dyn.w.rep.t.many': '{{0}} types ajoutés',
+    'dyn.w.e.aircrafts': 'entrepôt {{0}} : liste d’appareils de forme inattendue',
     'dyn.w.warn.multi': '{{0}} : ce template compte {{1}} appareils — à confirmer sur le PC.',
     'dyn.w.warn.side': '{{0}} lié à {{1}} : camps différents ({{2}} / {{3}}) — à confirmer sur le PC.',
     'dyn.w.fail': '✗ Dynamic Spawn : vérification échouée — {{0}}',
@@ -2077,7 +2093,7 @@ const I18N = {{
     'fn.del.go': 'Delete',
     'fn.dyn.title': 'Dynamic Spawn',
     'fn.dyn.go': 'Apply to the mission',
-    'dyn.w.prereq': 'Only airfields, FARPs and ships that have Dynamic Spawn enabled in the mission editor, and whose aircraft list contains the template’s type, are offered for a template. HQ never enables Dynamic Spawn and never creates an aircraft type.',
+    'dyn.w.prereq': 'Airfields, FARPs and ships whose Dynamic Spawn is enabled and whose aircraft list contains the template’s type are offered. For a stock aircraft, HQ can also enable Dynamic Spawn on an airfield or FARP, or add the type to its list (“To enable”); the mission editor completes the list (mods) the next time it saves the mission.',
     'dyn.w.s1': 'Template',
     'dyn.w.s1ok': 'Template ✓',
     'dyn.w.s2': 'Bases where it appears · {{0}} — {{1}} of {{2}} checked',
@@ -2121,6 +2137,17 @@ const I18N = {{
     'dyn.w.rep.unlink': '✓ {{1}} ({{2}}): link to {{0}} reset to zero',
     'dyn.w.rep.hotOn': '✓ {{0}}: hot start enabled',
     'dyn.w.rep.hotOff': '✓ {{0}}: hot start disabled',
+    'dyn.w.act': 'To enable ({{0}})',
+    'dyn.w.actOn': 'Dynamic Spawn enabled on Apply',
+    'dyn.w.actType': '{{0}} added to its list on Apply',
+    'dyn.w.notable': '{{0}} is not a stock aircraft of the game: HQ can neither enable Dynamic Spawn for it nor add it to a list.',
+    'dyn.w.rep.act': '✓ {{0}}: Dynamic Spawn enabled',
+    'dyn.w.rep.addType': '✓ {{0}}: {{1}} added',
+    'dyn.w.rep.a.one': '{{0}} base enabled',
+    'dyn.w.rep.a.many': '{{0}} bases enabled',
+    'dyn.w.rep.t.one': '{{0}} type added',
+    'dyn.w.rep.t.many': '{{0}} types added',
+    'dyn.w.e.aircrafts': 'warehouse {{0}}: aircraft list in an unexpected form',
     'dyn.w.warn.multi': '{{0}}: this template has {{1}} aircraft — to be confirmed on the PC.',
     'dyn.w.warn.side': '{{0}} linked to {{1}}: different coalitions ({{2}} / {{3}}) — to be confirmed on the PC.',
     'dyn.w.fail': '✗ Dynamic Spawn: verification failed — {{0}}',
@@ -6453,7 +6480,20 @@ function pkDeleteAsk(opener) {{
 //  Garde-fous : un template n'a qu'un appareil ; une base n'est offerte qu'à un template de son camp, sauf un aérodrome neutre qui passe alors au camp du template
 //  (deux camps sur le même aérodrome neutre bloquent la fenêtre) ; un lien existant hors règle reste visible, et ne se délie qu'en le décochant.
 // =============================================================
-const DSX = {{ ctx: null, st: null, flights: [], wh: null, off: {{}}, was: {{}}, bound: false }};
+const DSX = {{ ctx: null, st: null, flights: [], wh: null, off: {{}}, act: {{}}, actOpen: {{}}, was: {{}}, bound: false }};
+
+/* DYN_SPAWN_TYPES:BEGIN */
+const DYN_SPAWN_TYPES = @@DYN_SPAWN_TYPES@@;
+/* DYN_SPAWN_TYPES:END */
+// La table des appareils d'origine du jeu, indexée : « catégorie|type » -> wsType (4 entiers). HQ n'écrit que ces types (jamais un mod).
+let _dsxTbl = null;
+function dsxTable() {{
+  if (!_dsxTbl) {{ _dsxTbl = {{}}; for (const x of DYN_SPAWN_TYPES.types) _dsxTbl[x[0] + '|' + x[1]] = x[2]; }}
+  return _dsxTbl;
+}}
+function dsxInTable(tk) {{ return Object.prototype.hasOwnProperty.call(dsxTable(), tk); }}
+// Les bases d'un template : offertes d'aujourd'hui, puis « à activer »
+function dsxBases(DS, gid) {{ return (DS.off[gid] || []).concat(DS.act[gid] || []); }}
 
 function dsxEntry(tbl, key) {{
   if (!tbl || tbl.kind !== 'table') return null;
@@ -6481,6 +6521,49 @@ function dsxUnitNames(ast) {{
   return out;
 }}
 
+// unitId -> vrai pour les unités d'un groupe statique de catégorie « Heliports » : un FARP (le nom et la place d'un FARP sont ceux de son unité)
+function dsxHeliportIds(ast) {{
+  const out = {{}};
+  const coal = _astGetKey(delRoot(ast), 'coalition');
+  for (const ck of ['blue', 'red', 'neutrals']) {{
+    const side = coal ? _astGetKey(coal, ck) : null, cs = side ? _astGetKey(side, 'country') : null;
+    if (!cs || cs.kind !== 'table') continue;
+    for (const ce of cs.entries) {{
+      const cn = _astGetKey(ce.value, 'static'), gl = cn ? _astGetKey(cn, 'group') : null;
+      if (!gl || gl.kind !== 'table') continue;
+      for (const ge of gl.entries) {{
+        const us = _astGetKey(ge.value, 'units');
+        if (us && us.kind === 'table') for (const ue of us.entries) {{
+          const uid = dynNum(_astGetKey(ue.value, 'unitId'));
+          if (uid !== null && dynStr(_astGetKey(ue.value, 'category')) === 'Heliports') out[uid] = true;
+        }}
+      }}
+    }}
+  }}
+  return out;
+}}
+// La liste d'une base sans Dynamic Spawn, pour l'activer : 'empty' ({{}}), 'list' (chaque entrée à initialAmount > 0 est un type hors de la table, aucun lien non nul) ; '' sinon (jamais offerte)
+function dsxActForm(w) {{
+  if (w.dyn || !w.dsNode || w.dsNode.value !== false || w.anyLink || !w.acNode || !(w.kind === 'airport' || w.farp)) return '';
+  if (!w.acNode.entries.length) return 'empty';
+  for (const ce of w.acNode.entries) {{
+    if (!ce.key || ce.key.kind !== 'string' || (ce.key.value !== 'planes' && ce.key.value !== 'helicopters') || !ce.value || ce.value.kind !== 'table') return '';
+    for (const te of ce.value.entries) {{
+      if (!te.key || !te.value || te.value.kind !== 'table') return '';
+      const ie = dsxEntry(te.value, 'initialAmount');
+      if (!ie || !ie.value || ie.value.kind !== 'number') return '';
+      if (ie.value.value > 0 && dsxInTable(ce.key.value + '|' + te.key.value)) return '';
+    }}
+  }}
+  return 'list';
+}}
+// Ce que la fenêtre peut faire de cette base pour ce template : 'on' (activer), 'type' (ajouter le type à la liste d'une base active), '' (rien)
+function dsxActKind(f, w, tids) {{
+  if (!dsxInTable(f.tk) || !(w.kind === 'airport' || w.farp) || !dsxSideOk(f, w, tids)) return '';
+  if (!w.dyn) return w.actForm ? 'on' : '';
+  return (!(f.tk in w.types) && w.cats[f.cat]) ? 'type' : '';
+}}
+
 // Lit `warehouses` (lecture seule) : tous les entrepôts, avec leurs types d'appareils et les nœuds à écrire
 function dsxScan(ctx) {{
   const out = {{ state: 'ok', text: '', root: null, whs: [] }};
@@ -6492,7 +6575,7 @@ function dsxScan(ctx) {{
     if (back.length !== wf.length || back.some((b, i) => b !== wf[i])) throw new Error('warehouses');
     out.root = delWhParse(out.text);
   }} catch (e) {{ out.state = 'unreadable'; out.text = ''; out.root = null; return out; }}
-  const unitNames = dsxUnitNames(ctx.ast);
+  const unitNames = dsxUnitNames(ctx.ast), heli = dsxHeliportIds(ctx.ast);
   const afNames = DYN_AIRDROMES[String(ctx.theatre || '').trim()] || {{}};
   for (const sec of ['airports', 'warehouses']) {{
     const sn = _astGetKey(out.root, sec);
@@ -6507,11 +6590,14 @@ function dsxScan(ctx) {{
       const rec = {{ key: sec + '|' + id, sec: sec, id: id, kind: airport ? 'airport' : 'unit',
         name: airport ? (afNames[String(id)] || null) : (unitNames[id] || null),
         side: c === 'neutral' ? 'neutrals' : c, coalNode: (cnode && cnode.kind === 'string') ? cnode : null, dyn: !!ds && ds.value === true,
-        hot: !!hn && hn.value === true, hotNode: (hn && hn.kind === 'bool') ? hn : null, types: {{}}, anyLink: false }};
+        hot: !!hn && hn.value === true, hotNode: (hn && hn.kind === 'bool') ? hn : null, types: {{}}, anyLink: false,
+        tbl: w, dsNode: (ds && ds.kind === 'bool') ? ds : null, farp: !airport && !!heli[id], acEntry: dsxEntry(w, 'aircrafts'), acNode: null, cats: {{}}, actForm: '' }};
       const ac = _astGetKey(w, 'aircrafts');
+      if (ac && ac.kind === 'table') rec.acNode = ac;
       for (const cat of ['planes', 'helicopters']) {{
         const cn = ac ? _astGetKey(ac, cat) : null;
         if (!cn || cn.kind !== 'table') continue;
+        rec.cats[cat] = cn;
         for (const te of cn.entries) {{
           if (!te.key || te.value.kind !== 'table') continue;
           const ln = _astGetKey(te.value, 'linkDynTempl');
@@ -6521,6 +6607,7 @@ function dsxScan(ctx) {{
           rec.types[nd.tk] = nd;
         }}
       }}
+      rec.actForm = dsxActForm(rec);
       out.whs.push(rec);
     }}
   }}
@@ -6569,15 +6656,15 @@ function dsxInsertLink(text, nd, gid, wname) {{
 function dsxOwners(DS) {{
   const own = {{}}, tm = DS.flights.filter(f => DS.st.tmpl[f.gid]);
   if (DS.wh.state !== 'ok') return own;
-  for (const f of tm) for (const w of DS.off[f.gid]) if (w.hotNode && DS.st.link[f.gid][w.key] && !(w.key in own)) own[w.key] = f.gid;
-  for (const f of tm) for (const w of DS.off[f.gid]) if (w.hotNode && w.anyLink && !(w.key in own)) own[w.key] = f.gid;
+  for (const f of tm) for (const w of dsxBases(DS, f.gid)) if (w.hotNode && DS.st.link[f.gid][w.key] && !(w.key in own)) own[w.key] = f.gid;
+  for (const f of tm) for (const w of dsxBases(DS, f.gid)) if (w.hotNode && w.anyLink && !(w.key in own)) own[w.key] = f.gid;
   return own;
 }}
 // Deux templates de même type cochés sur un même entrepôt : {{ f, w, others[] }}
 function dsxClashes(DS) {{
   const claims = {{}};
   if (DS.wh.state !== 'ok') return [];
-  for (const f of DS.flights) if (DS.st.tmpl[f.gid]) for (const w of DS.off[f.gid]) if (DS.st.link[f.gid][w.key]) (claims[w.key + '|' + f.tk] = claims[w.key + '|' + f.tk] || []).push({{ f: f, w: w }});
+  for (const f of DS.flights) if (DS.st.tmpl[f.gid]) for (const w of dsxBases(DS, f.gid)) if (DS.st.link[f.gid][w.key]) (claims[w.key + '|' + f.tk] = claims[w.key + '|' + f.tk] || []).push({{ f: f, w: w }});
   const out = [];
   for (const k of Object.keys(claims)) if (claims[k].length > 1) out.push(claims[k]);
   return out;
@@ -6587,7 +6674,7 @@ function dsxClashes(DS) {{
 function dsxSideClashes(DS) {{
   const claims = {{}};
   if (DS.wh.state !== 'ok') return [];
-  for (const f of DS.flights) if (DS.st.tmpl[f.gid]) for (const w of DS.off[f.gid]) if (dsxNeutralAf(w) && DS.st.link[f.gid][w.key]) (claims[w.key] = claims[w.key] || []).push({{ f: f, w: w }});
+  for (const f of DS.flights) if (DS.st.tmpl[f.gid]) for (const w of dsxBases(DS, f.gid)) if (dsxNeutralAf(w) && DS.st.link[f.gid][w.key]) (claims[w.key] = claims[w.key] || []).push({{ f: f, w: w }});
   const out = [];
   for (const k of Object.keys(claims)) if (new Set(claims[k].map(x => x.f.side)).size > 1) out.push(claims[k]);
   return out;
@@ -6595,7 +6682,7 @@ function dsxSideClashes(DS) {{
 // Un aérodrome neutre : le seul genre de base qu'un template d'un autre camp puisse recevoir (il passe alors au camp du template)
 function dsxNeutralAf(w) {{ return w.kind === 'airport' && w.side === 'neutrals'; }}
 // Le lien d'un template à une base d'un autre camp que le sien, hors aérodrome neutre : un lien du fichier que HQ ne pose plus
-function dsxOffside(f, w) {{ return w.types[f.tk].gid === f.gid && w.side !== f.side && !dsxNeutralAf(w); }}
+function dsxOffside(f, w) {{ return !!w.types[f.tk] && w.types[f.tk].gid === f.gid && w.side !== f.side && !dsxNeutralAf(w); }}
 // La règle du camp : la base est du camp du template ; ou un aérodrome neutre, qui ne porte pas déjà un lien vers un template d'un autre camp que celui du groupe
 function dsxSideOk(f, w, tids) {{
   if (w.side === f.side) return true;
@@ -6607,10 +6694,65 @@ function dsxSideOk(f, w, tids) {{
   return true;
 }}
 
+// ----- le texte écrit pour une base à activer ou à compléter : au format de l'éditeur, une ligne par clé, tabulations -----
+// e = {{ type, ws[4], gid }} ; ind = indentation de la ligne de la clé du type ; le lien (linkDynTempl) suit initialAmount quand gid est posé
+function dsxEntryLines(e, ind) {{
+  const t1 = ind + '\\t', t2 = t1 + '\\t';
+  const L = [ind + '["' + e.type + '"] = ', ind + '{{', t1 + '["initialAmount"] = 100,'];
+  if (e.gid) L.push(t1 + '["linkDynTempl"] = ' + e.gid + ',');
+  L.push(t1 + '["wsType"] = ', t1 + '{{');
+  e.ws.forEach((v, i) => L.push(t2 + '[' + (i + 1) + '] = ' + v + ','));
+  L.push(t1 + '}}, -- end of ["wsType"]', t1 + '["unlimited"] = false,', ind + '}}, -- end of ["' + e.type + '"]');
+  return L;
+}}
+// La liste entière d'une base : full = tous les types de la table, dans l'ordre de la table ({{ cat, type, ws, gid }}) ; ind = indentation de la ligne ["aircrafts"]
+function dsxAcLines(full, ind) {{
+  const L = [ind + '["aircrafts"] = ', ind + '{{'];
+  let cat = '';
+  for (const e of full) {{
+    if (e.cat !== cat) {{
+      if (cat) L.push(ind + '\\t}}, -- end of ["' + cat + '"]');
+      cat = e.cat;
+      L.push(ind + '\\t["' + cat + '"] = ', ind + '\\t{{');
+    }}
+    for (const l of dsxEntryLines(e, ind + '\\t\\t')) L.push(l);
+  }}
+  if (cat) L.push(ind + '\\t}}, -- end of ["' + cat + '"]');
+  L.push(ind + '}}, -- end of ["aircrafts"]');
+  return L;
+}}
+function dsxEolAt(text, off) {{ const nl = text.indexOf('\\n', off); return (nl > 0 && text.charAt(nl - 1) === '\\r') ? '\\r\\n' : '\\n'; }}
+// Activation : le texte de ["aircrafts"] (de la clé à son « -- end of » ou à la virgule de {{}},) devient la table entière, réindentée comme la clé
+function dsxAcReplace(text, w, full) {{
+  const e = w.acEntry;
+  if (!e || !w.acNode || w.acNode.kind !== 'table') throw delErr('dyn.w.e.aircrafts', dynWhName(w));
+  const ks = e.keyPos.start.offset, ls = text.lastIndexOf('\\n', ks - 1) + 1, pre = text.slice(ls, ks);
+  let end = e.valuePos.end.offset;
+  const m1 = /^[ \\t]*[,;]/.exec(text.slice(end, end + 12));
+  if (m1) end += m1[0].length;
+  const m2 = /^[ \\t]*--[ \\t]*end of \\["aircrafts"\\]/.exec(text.slice(end, end + 60));
+  if (m2) end += m2[0].length;
+  const nl = text.indexOf('\\n', end), rest = text.slice(end, nl < 0 ? text.length : nl);
+  if (!/^[ \\t]*$/.test(pre) || nl < 0 || !/^[ \\t\\r]*$/.test(rest)) throw delErr('dyn.w.e.aircrafts', dynWhName(w));
+  const L = dsxAcLines(full, pre);
+  L[0] = L[0].slice(pre.length);
+  return {{ pos: delSpan(ks, end), newValueStr: L.join(dsxEolAt(text, end)) }};
+}}
+// Type ajouté : l'entrée s'insère juste avant la ligne « }}, -- end of ["<catégorie>"] » de la catégorie
+function dsxAcInsert(text, w, cat, ents) {{
+  const cn = w.cats[cat], close = cn ? cn.pos.end.offset - 1 : -1;
+  if (close < 1 || text.charAt(close) !== '}}') throw delErr('dyn.w.e.aircrafts', dynWhName(w));
+  const ls = text.lastIndexOf('\\n', close - 1) + 1, pre = text.slice(ls, close);
+  if (!/^[ \\t]*$/.test(pre) || text.indexOf('\\n', close) < 0) throw delErr('dyn.w.e.aircrafts', dynWhName(w));
+  const eol = dsxEolAt(text, close), L = [];
+  for (const e of ents) for (const l of dsxEntryLines(e, pre + '\\t')) L.push(l);
+  return {{ pos: delSpan(ls, ls), newValueStr: L.join(eol) + eol }};
+}}
+
 // Le plan d'écriture : patches de `mission` et de `warehouses`, compteurs, lignes du compte rendu, valeurs attendues à la relecture
 function dsxPlan(ctx, DS) {{
   const st = DS.st, tids = dynTemplateIds();
-  const plan = {{ mp: [], wp: [], N: 0, M: 0, K: 0, L: 0, H: 0, S: 0, marks: [], links: [], hots: [], sides: [], warns: [], clash: dsxClashes(DS), sideClash: dsxSideClashes(DS), badUnmark: false,
+  const plan = {{ mp: [], wp: [], N: 0, M: 0, K: 0, L: 0, H: 0, S: 0, A: 0, T: 0, marks: [], links: [], hots: [], sides: [], warns: [], acts: [], actMap: new Map(), clash: dsxClashes(DS), sideClash: dsxSideClashes(DS), badUnmark: false,
     expT: {{}}, expLink: {{}}, expHot: {{}}, expSide: {{}} }};
   const win = new Map(DS.flights.map(f => [f.gid, f]));
   // mission
@@ -6632,9 +6774,17 @@ function dsxPlan(ctx, DS) {{
   // warehouses
   if (DS.wh.state === 'ok') {{
     const claims = {{}};
-    for (const f of DS.flights) if (st.tmpl[f.gid]) for (const w of DS.off[f.gid]) if (st.link[f.gid][w.key]) claims[w.key + '|' + f.tk] = f;
+    for (const f of DS.flights) if (st.tmpl[f.gid]) for (const w of dsxBases(DS, f.gid)) if (st.link[f.gid][w.key]) claims[w.key + '|' + f.tk] = f;
     const text = DS.wh.text;
+    // les bases à activer ou à compléter que au moins un template coche : une activation par base, un lien par template (deux templates du même type : le conflit, déjà bloqué)
+    for (const f of DS.flights) if (st.tmpl[f.gid]) for (const w of (DS.act[f.gid] || [])) if (st.link[f.gid][w.key]) {{
+      let a = plan.actMap.get(w.key);
+      if (!a) {{ a = {{ w: w, kind: w.dyn ? 'type' : 'on', ents: {{}}, list: [], full: [] }}; plan.actMap.set(w.key, a); }}
+      if (!(f.tk in a.ents)) a.ents[f.tk] = {{ f: f, tk: f.tk, cat: f.cat, type: f.type, ws: dsxTable()[f.tk], gid: f.gid }};
+    }}
     for (const w of DS.wh.whs) {{
+      const act = plan.actMap.get(w.key);
+      if (act && act.kind === 'on') continue;      // la liste est remplacée entière : ses entrées d'avant ne portent aucun lien à défaire
       for (const tk of Object.keys(w.types)) {{
         const nd = w.types[tk], nk = w.key + '|' + tk, cur = nd.gid;
         let fin = cur, why = '';
@@ -6651,6 +6801,28 @@ function dsxPlan(ctx, DS) {{
         const ch = {{ w: w, type: nd.type, from: cur, to: fin, why: why }};
         plan.links.push(ch);
         if (fin === 0) plan.L++; else if (cur === 0) plan.M++; else plan.K++;
+      }}
+    }}
+    // les bases à activer (liste entière de la table, avec les liens) ou à compléter (les entrées du type), puis un lien posé par template
+    for (const a of plan.actMap.values()) {{
+      const w = a.w, tbl = DYN_SPAWN_TYPES.types;
+      a.list = tbl.filter(x => (x[0] + '|' + x[1]) in a.ents).map(x => a.ents[x[0] + '|' + x[1]]);
+      if (a.kind === 'on') {{
+        a.full = tbl.map(x => ({{ cat: x[0], type: x[1], ws: x[2], tk: x[0] + '|' + x[1], gid: (x[0] + '|' + x[1]) in a.ents ? a.ents[x[0] + '|' + x[1]].gid : 0 }}));
+        plan.wp.push({{ pos: w.dsNode.pos, newValueStr: 'true' }});
+        plan.wp.push(dsxAcReplace(text, w, a.full));
+        plan.A++;
+        plan.acts.push({{ k: 'act', w: w }});
+      }} else {{
+        for (const cat of ['helicopters', 'planes']) {{
+          const ce = a.list.filter(e => e.cat === cat);
+          if (ce.length) plan.wp.push(dsxAcInsert(text, w, cat, ce));
+        }}
+        for (const e of a.list) {{ plan.T++; plan.acts.push({{ k: 'type', w: w, f: e.f, type: e.type }}); }}
+      }}
+      for (const e of a.list) {{
+        plan.links.push({{ w: w, type: e.type, from: 0, to: e.gid, why: '' }});
+        plan.M++;
       }}
     }}
     // le camp : un aérodrome neutre vers lequel la fenêtre pose un lien (de 0 ou d'un autre groupe vers un template bleu ou rouge) passe au camp de ce template (jamais un FARP ni un navire) ;
@@ -6733,6 +6905,82 @@ function dsxEqWithout(a, b, special, path, key, check) {{
   return diffs;
 }}
 
+// Une entrée de type relue : initialAmount = 100, linkDynTempl (si gid), wsType = 4 entiers, unlimited = false, dans cet ordre ; '' ou l'écart
+function dsxCheckEntry(node, e) {{
+  if (!node || node.kind !== 'table') return e.type;
+  const want = ['initialAmount'].concat(e.gid ? ['linkDynTempl'] : [], ['wsType', 'unlimited']), E = node.entries;
+  if (E.length !== want.length) return e.type + ' (n)';
+  for (let i = 0; i < want.length; i++) if (!E[i].key || E[i].key.kind !== 'string' || E[i].key.value !== want[i]) return e.type + ' (clé)';
+  const val = k => E[want.indexOf(k)].value;
+  if (val('initialAmount').kind !== 'number' || val('initialAmount').value !== 100) return e.type + ' initialAmount';
+  if (e.gid && (val('linkDynTempl').kind !== 'number' || val('linkDynTempl').value !== e.gid)) return e.type + ' linkDynTempl';
+  const ws = val('wsType');
+  if (ws.kind !== 'table' || ws.entries.length !== 4) return e.type + ' wsType';
+  for (let i = 0; i < 4; i++) if (!ws.entries[i].key || ws.entries[i].key.kind !== 'int' || ws.entries[i].key.value !== i + 1 || ws.entries[i].value.kind !== 'number' || ws.entries[i].value.value !== e.ws[i]) return e.type + ' wsType';
+  if (val('unlimited').kind !== 'bool' || val('unlimited').value !== false) return e.type + ' unlimited';
+  return '';
+}}
+// La liste entière d'une base activée : les catégories et les types de la table, dans l'ordre, chacun avec son lien ; '' ou l'écart
+function dsxAcCheck(node, full) {{
+  if (!node || node.kind !== 'table') return 'aircrafts';
+  const cats = [];
+  for (const e of full) if (cats.indexOf(e.cat) < 0) cats.push(e.cat);
+  if (node.entries.length !== cats.length) return 'aircrafts (n)';
+  for (let i = 0; i < cats.length; i++) {{
+    const ce = node.entries[i], es = full.filter(e => e.cat === cats[i]);
+    if (!ce.key || ce.key.kind !== 'string' || ce.key.value !== cats[i] || !ce.value || ce.value.kind !== 'table' || ce.value.entries.length !== es.length) return cats[i] + ' (n)';
+    for (let j = 0; j < es.length; j++) {{
+      const te = ce.value.entries[j];
+      if (!te.key || te.key.kind !== 'string' || te.key.value !== es[j].type) return cats[i] + ' (clé)';
+      const bad = dsxCheckEntry(te.value, es[j]);
+      if (bad) return bad;
+    }}
+  }}
+  return '';
+}}
+// Les entrées d'une table sauf celles de `keys`, égales une à une ; les `keys` : une seule chacune, au même rang, et check(clé, entrée) -> écart ou ''
+function dsxEqExcept(a, b, special, path, keys, check) {{
+  const rest = t => t.entries.filter(e => !(e.key && keys.indexOf(e.key.value) >= 0)), fa = rest(a), fb = rest(b), diffs = [];
+  if (fa.length !== fb.length) return [path.join('/') + ' (n)'];
+  for (let i = 0; i < fa.length; i++) {{
+    const kx = fa[i].key ? fa[i].key.kind + ':' + fa[i].key.value : '', ky = fb[i].key ? fb[i].key.kind + ':' + fb[i].key.value : '';
+    if (kx !== ky) return [path.join('/') + ' (clé)'];
+    dsxEq(fa[i].value, fb[i].value, special, path.concat(kx), diffs);
+  }}
+  for (const k of keys) {{
+    const n = b.entries.filter(e => e.key && e.key.value === k), at = t => t.entries.findIndex(e => e.key && e.key.value === k);
+    const bad = n.length === 1 ? check(k, n[0]) : k;
+    if (bad) diffs.push(path.join('/') + ' ' + bad);
+    else if (at(a) !== at(b)) diffs.push(path.join('/') + ' ' + k + ' (rang)');
+  }}
+  return diffs;
+}}
+// Une liste active complétée : les entrées d'avant, égales et dans l'ordre, puis les entrées ajoutées de chaque catégorie ; les autres catégories égales
+function dsxAcAddCheck(old, nb, special, path, list) {{
+  if (!nb || nb.kind !== 'table' || nb.entries.length !== old.entries.length) return [path.join('/') + ' (n)'];
+  const diffs = [];
+  for (let i = 0; i < old.entries.length; i++) {{
+    const x = old.entries[i], y = nb.entries[i];
+    if (!x.key || !y.key || x.key.kind !== y.key.kind || x.key.value !== y.key.value) return [path.join('/') + ' (clé)'];
+    const add = list.filter(e => e.cat === x.key.value), sub = path.concat(x.key.kind + ':' + x.key.value);
+    if (!add.length) {{ dsxEq(x.value, y.value, special, sub, diffs); continue; }}
+    const n0 = x.value.entries.length;
+    if (!y.value || y.value.kind !== 'table' || y.value.entries.length !== n0 + add.length) {{ diffs.push(sub.join('/') + ' (n)'); continue; }}
+    for (let j = 0; j < n0; j++) {{
+      const p = x.value.entries[j], q = y.value.entries[j];
+      if (!p.key || !q.key || p.key.value !== q.key.value) {{ diffs.push(sub.join('/') + ' (clé)'); break; }}
+      dsxEq(p.value, q.value, special, sub.concat(p.key.kind + ':' + p.key.value), diffs);
+    }}
+    for (let j = 0; j < add.length; j++) {{
+      const q = y.value.entries[n0 + j];
+      if (!q.key || q.key.kind !== 'string' || q.key.value !== add[j].type) {{ diffs.push(sub.join('/') + ' (clé)'); continue; }}
+      const bad = dsxCheckEntry(q.value, add[j]);
+      if (bad) diffs.push(sub.join('/') + ' ' + bad);
+    }}
+  }}
+  return diffs;
+}}
+
 function dsxVerify(base, DS, plan, mAst, wText, wRootNew, work) {{
   const diffs = [];
   // mission : les marques attendues, puis tout le reste égal
@@ -6761,8 +7009,17 @@ function dsxVerify(base, DS, plan, mAst, wText, wRootNew, work) {{
   if (wRootNew) {{
     const sp2 = new Map();
     for (const w of DS.wh.whs) {{
+      const act = plan.actMap.get(w.key);
       if (w.hotNode && plan.expHot[w.key] !== w.hot) sp2.set(w.hotNode, (nb, path) => (nb && nb.kind === 'bool' && nb.value === plan.expHot[w.key]) ? [] : [path.join('/')]);
       if (w.coalNode && plan.expSide[w.key] !== w.side) sp2.set(w.coalNode, (nb, path) => (nb && nb.kind === 'string' && nb.value === plan.expSide[w.key].toUpperCase()) ? [] : [path.join('/')]);
+      if (act && act.kind === 'on') {{
+        sp2.set(w.tbl, (nb, path) => (!nb || nb.kind !== 'table') ? [path.join('/')] : dsxEqExcept(w.tbl, nb, sp2, path, ['dynamicSpawn', 'aircrafts'], (k, ent) => {{
+          if (k === 'dynamicSpawn') return (ent.value.kind === 'bool' && ent.value.value === true) ? '' : k;
+          return dsxAcCheck(ent.value, act.full);
+        }}));
+        continue;
+      }}
+      if (act && act.kind === 'type') sp2.set(w.acNode, (nb, path) => dsxAcAddCheck(w.acNode, nb, sp2, path, act.list));
       for (const tk of Object.keys(w.types)) {{
         const nd = w.types[tk], fin = plan.expLink[w.key + '|' + tk];
         if (fin === undefined || fin === nd.gid) continue;
@@ -6779,10 +7036,20 @@ function dsxVerify(base, DS, plan, mAst, wText, wRootNew, work) {{
     // les liens relus par le lecteur de HQ
     const after = {{}};
     for (const l of delWhLinks(wRootNew)) after[l.sec + '|' + l.id + '|' + l.cat + '|' + l.type] = l.gid;
-    for (const w of DS.wh.whs) for (const tk of Object.keys(w.types)) {{
-      const nd = w.types[tk], fin = plan.expLink[w.key + '|' + tk];
-      const exp = fin === undefined ? nd.gid : fin, k = w.key + '|' + tk;
-      if ((after[k] || 0) !== exp) throw delErr('dyn.w.e.links', dynWhName(w), gameAircraftName(nd.type));
+    for (const w of DS.wh.whs) {{
+      const act = plan.actMap.get(w.key);
+      if (act && act.kind === 'on') continue;
+      for (const tk of Object.keys(w.types)) {{
+        const nd = w.types[tk], fin = plan.expLink[w.key + '|' + tk];
+        const exp = fin === undefined ? nd.gid : fin, k = w.key + '|' + tk;
+        if ((after[k] || 0) !== exp) throw delErr('dyn.w.e.links', dynWhName(w), gameAircraftName(nd.type));
+      }}
+    }}
+    for (const a of plan.actMap.values()) {{
+      const exp = {{}};
+      for (const e of a.list) exp[a.w.key + '|' + e.tk] = e.gid;
+      if (a.kind === 'on') for (const k of Object.keys(after)) if (k.indexOf(a.w.key + '|') === 0 && after[k] && !(k in exp)) throw delErr('dyn.w.e.links', dynWhName(a.w), '');
+      for (const e of a.list) if ((after[a.w.key + '|' + e.tk] || 0) !== e.gid) throw delErr('dyn.w.e.links', dynWhName(a.w), gameAircraftName(e.type));
     }}
     // les camps relus : celui attendu pour chaque entrepôt (le nouveau pour un aérodrome neutre passé à un camp, l'ancien pour tous les autres)
     const sideAfter = {{}};
@@ -6858,19 +7125,20 @@ function dsxBody() {{
       continue;
     }}
     // 2 · bases
-    const offs = okWh ? DSX.off[f.gid] : [];
-    const picked = offs.filter(w => st.link[f.gid][w.key]);
+    const offs = okWh ? DSX.off[f.gid] : [], acts = okWh ? (DSX.act[f.gid] || []) : [];
+    const picked = offs.concat(acts).filter(w => st.link[f.gid][w.key]);
     let in2 = '';
     if (okWh) {{
       const all = DSX.wh.whs;
-      if (!offs.length) in2 += '<div class="ui-avert">' + h(t('dyn.w.none')) + '</div>';
-      const row = w => {{
-        const cur = w.types[f.tk].gid, on2 = !!st.link[f.gid][w.key];
+      if (!offs.length && !acts.length) in2 += '<div class="ui-avert">' + h(t('dyn.w.none')) + '</div>';
+      const row = (w, act) => {{
+        const cur = w.types[f.tk] ? w.types[f.tk].gid : 0, on2 = !!st.link[f.gid][w.key];
         const offside = dsxOffside(f, w);
-        let r = '<div class="dsx-wh" data-dsx-wh="' + h(w.key) + '"><label class="pk-chk"><input type="checkbox" data-dsx-link="' + h(f.gid + '#' + w.key) + '"' + (on2 ? ' checked' : '') + ((offside && !on2) ? ' disabled' : '') + '>' +
+        let r = '<div class="dsx-wh" data-dsx-wh="' + h(w.key) + '"><label class="pk-chk"><input type="checkbox" ' + (act ? 'data-dsx-act' : 'data-dsx-link') + '="' + h(f.gid + '#' + w.key) + '"' + (on2 ? ' checked' : '') + ((offside && !on2) ? ' disabled' : '') + '>' +
           h(dynWhName(w)) + ' <span class="snap-flight-tag">' + h(t('pk.flt.' + w.side, w.side)) + '</span></label>';
         if (cur && cur !== f.gid) r += '<span class="snap-meta dsx-lib" data-dsx-lib="1">' + h(tf('dyn.w.today', dsxTplName(cur))) + '</span>';
         if (dsxNeutralAf(w) && f.side !== 'neutrals' && cur !== f.gid) r += '<span class="snap-meta dsx-lib" data-dsx-neutral="1">' + h(tf('dyn.w.neutral', t('pk.flt.' + f.side, f.side))) + '</span>';
+        if (act) r += '<span class="snap-meta dsx-lib" data-dsx-act-note="1">' + h(w.dyn ? tf('dyn.w.actType', f.label) : t('dyn.w.actOn')) + '</span>';
         r += '</div>';
         if (offside) r += '<div class="ui-avert" data-dsx-offside="1">' + h(t('dyn.w.offside')) + '</div>';
         for (const grp of sideClash) if (grp.some(x => x.f === f && x.w === w)) r += '<div class="ui-avert" data-dsx-sideclash="1">' + h(tf('dyn.w.sideclash', dynWhName(w))) + '</div>';
@@ -6881,7 +7149,14 @@ function dsxBody() {{
       in2 += pk('dyn.w.pk1', offs.filter(w => w.types[f.tk].gid === f.gid));
       in2 += pk('dyn.w.pk2', offs.filter(w => w.types[f.tk].gid && w.types[f.tk].gid !== f.gid));
       in2 += pk('dyn.w.pk3', offs.filter(w => !w.types[f.tk].gid));
-      const off = all.filter(w => !w.dyn), offT = off.filter(w => f.tk in w.types), noType = all.filter(w => w.dyn && !(f.tk in w.types));
+      if (acts.length) {{
+        // « À activer » : les bases du camp du template, puis les neutres ; repliée à l'ouverture de la fenêtre, ouverte si une case y est cochée (ou si on l'a ouverte)
+        const ord = acts.filter(w => w.side === f.side).sort(dsxWhSort).concat(acts.filter(w => w.side !== f.side).sort(dsxWhSort));
+        const open = !!DSX.actOpen[f.gid] || acts.some(w => st.link[f.gid][w.key]);
+        in2 += '<details class="dsx-act" data-dsx-act-list="1" data-dsx-gid-act="' + h(gid) + '"' + (open ? ' open' : '') + '><summary>' + h(tf('dyn.w.act', String(acts.length))) + '</summary>' + ord.map(w => row(w, true)).join('') + '</details>';
+      }}
+      const actKeys = new Set(acts.map(w => w.key));
+      const off = all.filter(w => !w.dyn && !actKeys.has(w.key)), offT = off.filter(w => f.tk in w.types), noType = all.filter(w => w.dyn && !(f.tk in w.types) && !actKeys.has(w.key));
       in2 += '<details class="dsx-why"><summary>' + h(t('dyn.w.why')) + '</summary><p>' + h(t('dyn.w.prereq')) + '</p>';
       if (off.length) {{
         let who = offT.map(dynWhName).sort(dynCmp).join(', ');
@@ -6892,9 +7167,10 @@ function dsxBody() {{
       if (noType.length) in2 += '<p data-dsx-off="1">' + h(tf('dyn.w.notype', f.label, noType.map(dynWhName).sort(dynCmp).join(', '))) + '</p>';
       const bySide = DSX.sideOut[f.gid] || [];
       if (bySide.length) in2 += '<p data-dsx-side="1">' + h(tf('dyn.w.side', bySide.map(dynWhName).sort(dynCmp).join(', '))) + '</p>';
+      if (!dsxInTable(f.tk)) in2 += '<p data-dsx-notable="1">' + h(tf('dyn.w.notable', f.label)) + '</p>';
       in2 += '</details>';
     }}
-    html += step(2, okWh ? tf('dyn.w.s2', f.label, picked.length, offs.length) : tf('dyn.w.s2nocount', f.label), in2, false);
+    html += step(2, okWh ? tf('dyn.w.s2', f.label, picked.length, offs.length + acts.length) : tf('dyn.w.s2nocount', f.label), in2, false);
     // 3 · moteur tournant : une ligne par base cochée qui porte le réglage
     let in3 = '';
     const hotRows = picked.filter(w => w.hotNode);
@@ -6924,7 +7200,7 @@ function dsxResetHot(key) {{
 function dsxRefresh(focusSel) {{
   const el = FN.bodyEl, keep = el ? el.scrollTop : 0, a = document.activeElement;
   let sel = focusSel || null;
-  if (!sel && a && a.getAttribute) for (const at of ['data-dsx-link', 'data-dsx-hot']) if (a.hasAttribute(at)) {{
+  if (!sel && a && a.getAttribute) for (const at of ['data-dsx-link', 'data-dsx-act', 'data-dsx-hot']) if (a.hasAttribute(at)) {{
     const card = a.closest ? a.closest('[data-dsx-gid]') : null;
     sel = (card ? '[data-dsx-gid="' + card.getAttribute('data-dsx-gid') + '"] ' : '') + '[' + at + '="' + a.getAttribute(at).replace(/"/g, '\\\\"') + '"]';
   }}
@@ -6946,7 +7222,7 @@ function dsxAsk(opener) {{
   DSX.flights = HQ_SNAPSHOT.flights.filter(f => _PK_EXPORT_SEL.has(f.groupId)).map(f => dsxFlightInfo(f, dsxGroupUnits(ctx.ast)));
   const tids = dynTemplateIds();
   DSX.st = {{ tmpl: {{}}, link: {{}}, hot: {{}} }};
-  DSX.off = {{}}; DSX.was = {{}}; DSX.wasT = {{}}; DSX.sideOut = {{}};
+  DSX.off = {{}}; DSX.act = {{}}; DSX.actOpen = {{}}; DSX.was = {{}}; DSX.wasT = {{}}; DSX.sideOut = {{}};
   for (const w of DSX.wh.whs) DSX.st.hot[w.key] = w.hot;
   for (const f of DSX.flights) {{
     DSX.st.tmpl[f.gid] = !!tids[f.gid];
@@ -6956,6 +7232,7 @@ function dsxAsk(opener) {{
     // le camp : une base du camp du template, ou un aérodrome neutre ; un lien existant du fichier reste offert (« Déjà liées »), hors règle ou non
     const kept = w => w.types[f.tk].gid === f.gid;
     DSX.off[f.gid] = DSX.wh.whs.filter(w => w.dyn && f.tk in w.types && (dsxSideOk(f, w, tids) || kept(w))).sort((x, y) => rank(x) - rank(y) || dsxWhSort(x, y));
+    DSX.act[f.gid] = DSX.wh.whs.filter(w => dsxActKind(f, w, tids)).sort(dsxWhSort);
     DSX.sideOut[f.gid] = DSX.wh.whs.filter(w => w.dyn && f.tk in w.types && !dsxSideOk(f, w, tids) && !kept(w));
     for (const w of DSX.off[f.gid]) if (w.types[f.tk].gid === f.gid) DSX.st.link[f.gid][w.key] = true;
     // tous les liens qui visent ce vol, quel que soit le type : ce que « démarquer » remet à zéro
@@ -6970,17 +7247,23 @@ function dsxAsk(opener) {{
       const c = e.target;
       if (!c || !c.hasAttribute || FN.titleKey !== 'fn.dyn.title' || !FN.bodyEl || !FN.bodyEl.contains(c)) return;
       if (c.hasAttribute('data-dsx-hot')) DSX.st.hot[c.getAttribute('data-dsx-hot')] = c.checked;
-      else if (c.hasAttribute('data-dsx-link')) {{ const p = c.getAttribute('data-dsx-link').split('#'); DSX.st.link[Number(p[0])][p[1]] = c.checked; dsxResetHot(p[1]); }}
+      else if (c.hasAttribute('data-dsx-link') || c.hasAttribute('data-dsx-act')) {{ const p = c.getAttribute(c.hasAttribute('data-dsx-act') ? 'data-dsx-act' : 'data-dsx-link').split('#'); DSX.st.link[Number(p[0])][p[1]] = c.checked; dsxResetHot(p[1]); }}
       else return;
       dsxRefresh();
     }});
+    // « À activer » : l'état ouvert se garde d'un rendu à l'autre (le toggle ne remonte pas : écoute en capture)
+    document.getElementById('fn-modal').addEventListener('toggle', e => {{
+      const d = e.target;
+      if (!d || !d.hasAttribute || !d.hasAttribute('data-dsx-act-list') || FN.titleKey !== 'fn.dyn.title') return;
+      DSX.actOpen[Number(d.getAttribute('data-dsx-gid-act'))] = d.open;
+    }}, true);
     document.getElementById('fn-modal').addEventListener('click', e => {{
       const b = e.target && e.target.closest ? e.target.closest('[data-dsx-make],[data-dsx-drop]') : null;
       if (!b || FN.titleKey !== 'fn.dyn.title' || !FN.bodyEl || !FN.bodyEl.contains(b)) return;
       const make = b.hasAttribute('data-dsx-make'), gid = b.getAttribute(make ? 'data-dsx-make' : 'data-dsx-drop');
       if (make && !DSX.wasT[Number(gid)] && DSX.flights.some(x => x.gid === Number(gid) && x.units > 1)) return;
       DSX.st.tmpl[Number(gid)] = make;
-      if (!make && DSX.wh.state === 'ok') for (const w of DSX.off[Number(gid)]) if (DSX.st.link[Number(gid)][w.key]) dsxResetHot(w.key);
+      if (!make && DSX.wh.state === 'ok') for (const w of dsxBases(DSX, Number(gid))) if (DSX.st.link[Number(gid)][w.key]) dsxResetHot(w.key);
       dsxRefresh('[data-dsx-' + (make ? 'drop' : 'make') + '="' + gid + '"]');
     }});
   }}
@@ -7039,8 +7322,9 @@ async function dsxApply() {{
     renderSnapshot(HQ_SNAPSHOT);
     // Le compte rendu : les six compteurs, une ligne par changement, puis les signalements
     const nm = f => f.name, S = s => t('pk.flt.' + s, s);
-    const lines = [{{ cls: 'ok', text: () => [tn('dyn.w.rep.n', plan.N), tn('dyn.w.rep.m', plan.M), tn('dyn.w.rep.k', plan.K), tn('dyn.w.rep.l', plan.L), tn('dyn.w.rep.h', plan.H), tn('dyn.w.rep.s', plan.S)].join(' · ') }}];
+    const lines = [{{ cls: 'ok', text: () => [tn('dyn.w.rep.n', plan.N), tn('dyn.w.rep.a', plan.A), tn('dyn.w.rep.t', plan.T), tn('dyn.w.rep.m', plan.M), tn('dyn.w.rep.k', plan.K), tn('dyn.w.rep.l', plan.L), tn('dyn.w.rep.h', plan.H), tn('dyn.w.rep.s', plan.S)].join(' · ') }}];
     for (const m of plan.marks) lines.push({{ cls: 'a', text: () => tf(m.on ? 'dyn.w.rep.mark' : 'dyn.w.rep.unmark', nm(m.f), m.f.label) }});
+    for (const x of plan.acts) lines.push({{ cls: 'a', text: () => x.k === 'act' ? tf('dyn.w.rep.act', dynWhName(x.w)) : tf('dyn.w.rep.addType', dynWhName(x.w), gameAircraftName(x.type)) }});
     for (const l of plan.links) {{
       const wn = () => dynWhName(l.w);
       if (l.to === 0) lines.push({{ cls: 'a', text: () => tf('dyn.w.rep.unlink', dsxTplNameOf(l.from), wn(), gameAircraftName(l.type)) }});
@@ -7670,6 +7954,7 @@ HTML_FINAL = (HTML
     .replace('@@AIRCRAFT_TEMPLATES_BLOCK@@\n', _AIRCRAFT_TEMPLATES_BLOCK)
     .replace('@@WING_DEF_BLOCK@@\n', _WING_DEF_JS.replace('@@LIVERIES_DEFAULT_TXT@@', _LIVERIES_DEFAULT_TXT))
     .replace('@@DYN_AIRDROMES@@', _DYN_AIRDROMES_JS)
+    .replace('@@DYN_SPAWN_TYPES@@', _DYN_SPAWN_TYPES_TXT)
 )
 
 HTML_FINAL = brand_tab_icons(HTML_FINAL)
@@ -7738,6 +8023,9 @@ def must(cond, label):
         _DEF_BAD += 1
 _m = _re.search(r'/\* LIVERIES_DEFAULT:BEGIN \*/\nconst LIVERIES_DEFAULT = (.*);\n/\* LIVERIES_DEFAULT:END \*/', src, _re.S)
 must(bool(_m) and _m.group(1) == _LIVERIES_DEFAULT_TXT, 'table LIVERIES_DEFAULT \u00e9gale \u00e0 data/liveries_default.json (aux octets pr\u00e8s)')
+_m = _re.search(r'/\* DYN_SPAWN_TYPES:BEGIN \*/\nconst DYN_SPAWN_TYPES = (.*?);\n/\* DYN_SPAWN_TYPES:END \*/', src, _re.S)
+must(bool(_m) and _m.group(1) == _DYN_SPAWN_TYPES_TXT, 'table DYN_SPAWN_TYPES \u00e9gale \u00e0 data/dyn_spawn_types.json (aux octets pr\u00e8s)')
+must('@@DYN_SPAWN_TYPES@@' not in src, 'rep\u00e8re de la table des appareils d\u2019origine remplac\u00e9')
 must('@@WING_DEF_BLOCK@@' not in src and '@@LIVERIES_DEFAULT_TXT@@' not in src, 'rep\u00e8res du bloc des livr\u00e9es par d\u00e9faut remplac\u00e9s')
 must(src.find('id="wing-liv-fieldset"') < src.find('id="wing-def-fieldset"') < src.find('data-i18n="editor.wing.identity"'), 'fieldset \u00ab Livr\u00e9e par d\u00e9faut \u00bb juste apr\u00e8s \u00ab Livr\u00e9es custom \u00bb, avant \u00ab Identit\u00e9 du wing \u00bb')
 must('function sanitizeWingDefaultLiveries' in src and 'sanitizeWingDefaultLiveries(parsed);' in src, 'lecture de la configuration : un defaultLiveries mal form\u00e9 ne la fait pas perdre')
