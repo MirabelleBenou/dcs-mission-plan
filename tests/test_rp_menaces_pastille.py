@@ -1,5 +1,5 @@
 """Route Planner au téléphone (MP-V2.1.0+18) : la pastille des menaces disparaît au décochage, se pose en bas à droite, 6 px au-dessus des crédits de la carte, part repliée (« ± » montre « − » et « + ») ;
-la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert, la pastille se cache quand la carte est plus basse qu'elle (au doigt à 915 × 412, 844 × 390 et 740 × 360 : carte de 36 px) ; à la souris (carte de 54 px) elle reste entière, calée en haut de la carte sur le bout des crédits ; assez de place, elle est 6 px au-dessus des crédits, au doigt comme à la souris, et revient à la fermeture du profil.
+la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert (au doigt comme à la souris), la pastille ne passe jamais sur les boutons de mode : 6 px au-dessus des crédits si elle y tient, sinon juste sous les boutons de mode (sur le bout des crédits), sinon elle se cache (915 × 412, 844 × 390, 740 × 360 : carte de 36 ou 54 px) et revient à la fermeture du profil ; grand écran : rien ne change.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau : le banc de test_rp_menaces sert le relief. Les contrôles passent par le DOM, jamais par une capture."""
 import sys
 from pathlib import Path
@@ -555,7 +555,7 @@ OPEN_MEASURE = """() => { const q = s => document.querySelector(s), b = q('#rp-t
   const top = document.elementFromPoint(r.left + r.width / 2, r.top + 1);
   return { pill: b.classList.contains('thr-pill'), vis: getComputedStyle(b).visibility, low: b.classList.contains('thr-low'), maph: m.height, rect: [r.left, r.top, r.width, r.height], inside: r.top >= m.top - 0.5 && r.bottom <= m.bottom + 0.5, gap: a.top - r.bottom,
     over: ctl, overTb: !!tbr && hit(tbr, r), hitTop: at(r.left + r.width / 2, r.top + 1), hitCentre: at(r.left + r.width / 2, r.top + r.height / 2), seen: top ? (top.id || String(top.className)).slice(0, 24) : null, bh: bh,
-    zones: document.querySelectorAll('#map path.leaflet-interactive, #map canvas, #map .leaflet-tile-pane img').length, zoneLayer: !!(__RP.thr.zone) }; }"""
+    tap: (() => { const t = q('#tapmode'), x = t && t.getBoundingClientRect(); return x && x.width > 0 ? x.bottom : null; })(), zones: document.querySelectorAll('#map path.leaflet-interactive, #map canvas, #map .leaflet-tile-pane img').length, zoneLayer: !!(__RP.thr.zone) }; }"""
 THR_ITEMS = [sym(0, 'sa-6', name='S6')]
 
 
@@ -565,53 +565,58 @@ def unfold(fr, pg, on):
 
 
 @needs_pw
+@pytest.mark.parametrize('touch', [True, False])
 @pytest.mark.parametrize('w,h', [(915, 412), (844, 390), (740, 360)])
-def test_with_the_ground_profile_open_on_a_finger_the_pill_hides_when_the_map_is_lower_than_it_and_comes_back_with_the_profile_closed(browser, w, h):
-    pg, fr = start(browser, w, h, touch=True, items=THR_ITEMS)
+def test_with_the_ground_profile_open_the_pill_hides_on_a_low_map_and_comes_back_with_the_profile_closed(browser, w, h, touch):
+    pg, fr = start(browser, w, h, touch=touch, items=THR_ITEMS)
     settle(pg, 4)
     for fold_open in (False, True):
         unfold(fr, pg, fold_open)
         m = fr.evaluate(OPEN_MEASURE)
-        assert m['pill'] is True and m['maph'] < 44 and m['low'] is True and m['vis'] == 'hidden' and m['hitCentre'] is False and m['hitTop'] is False, (w, h, fold_open, m)
+        assert m['pill'] is True and m['low'] is True and m['vis'] == 'hidden' and m['hitCentre'] is False and m['hitTop'] is False, (w, h, touch, fold_open, m)
         assert fr.evaluate("document.querySelector('#rp-thr .thr-fold').getAttribute('aria-expanded')") == ('true' if fold_open else 'false')        # le repli est gardé
-        assert m['zoneLayer'] is True and fr.evaluate("__RP.thr.zone && !!document.querySelector('#map .leaflet-tile-pane img, #map canvas')"), (w, h, m)       # la zone reste dessinée
+        assert m['zoneLayer'] is True and fr.evaluate("!!document.querySelector('#map .leaflet-tile-pane img, #map canvas')"), (w, h, m)             # la zone reste dessinée
     unfold(fr, pg, False)
     tick(fr, pg, on=False)                       # le profil se ferme : la carte reprend sa hauteur, la pastille revient
     settle(pg, 5)
-    m = fr.evaluate(OPEN_MEASURE)
-    assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and m['maph'] >= 44 and abs(m['gap'] - 6) <= 1 and m['inside'] is True and m['over'] == [] and m['hitCentre'] is True, (w, h, m)
-    tick(fr, pg, on=True)                        # et se cache de nouveau à la réouverture
-    settle(pg, 5)
-    m = fr.evaluate(OPEN_MEASURE)
-    assert m['low'] is True and m['vis'] == 'hidden' and m['hitCentre'] is False, (w, h, m)
-    assert pg.errs == []
-    pg.context.close()
-
-
-@needs_pw
-@pytest.mark.parametrize('w,h', [(915, 412), (844, 390), (740, 360)])
-def test_with_the_ground_profile_open_with_a_mouse_the_pill_is_whole_at_the_top_of_the_54_px_map(browser, w, h):
-    pg, fr = start(browser, w, h, touch=False, items=THR_ITEMS)
-    settle(pg, 4)
     for fold_open in (False, True):
         unfold(fr, pg, fold_open)
         m = fr.evaluate(OPEN_MEASURE)
-        assert m['pill'] is True and m['maph'] == 54 and m['low'] is False and m['vis'] == 'visible' and m['rect'][3] == 44, (w, h, fold_open, m)
-        assert m['inside'] is True and m['hitTop'] is True and m['hitCentre'] is True and m['over'] == [] and m['overTb'] is False, (w, h, fold_open, m)
-        assert m['bh'] and all(abs(x[1] - 44) <= 0.5 for x in m['bh']), (w, h, fold_open, m)
-        assert [x[0] for x in m['bh']] == (['−', '+', '‹'] if fold_open else ['±']), (w, h, m)
+        assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and abs(m['gap'] - 6) <= 1 and m['inside'] is True and m['over'] == [] and m['overTb'] is False and m['hitCentre'] is True, (w, h, touch, fold_open, m)
+    unfold(fr, pg, False)
+    tick(fr, pg, on=True)                        # et se cache de nouveau à la réouverture
+    settle(pg, 5)
+    m = fr.evaluate(OPEN_MEASURE)
+    assert m['low'] is True and m['vis'] == 'hidden' and m['hitCentre'] is False, (w, h, touch, m)
     assert pg.errs == []
     pg.context.close()
 
 
 @needs_pw
 @pytest.mark.parametrize('touch', [True, False])
-def test_with_the_ground_profile_open_and_room_enough_the_pill_is_6px_above_the_credits(browser, touch):
+def test_with_the_ground_profile_open_at_780_the_pill_never_covers_the_mode_buttons(browser, touch):
     pg, fr = start(browser, 780, 582, touch=touch, items=THR_ITEMS)
     settle(pg, 4)
     for fold_open in (False, True):
         unfold(fr, pg, fold_open)
         m = fr.evaluate(OPEN_MEASURE)
-        assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and abs(m['gap'] - 6) <= 1 and m['inside'] is True and m['hitCentre'] is True, (touch, fold_open, m)
+        assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and m['rect'][3] == 44 and m['inside'] is True, (touch, fold_open, m)
+        assert m['over'] == [] and m['overTb'] is False and m['hitTop'] is True and m['hitCentre'] is True, (touch, fold_open, m)       # ni #tapmode, ni un autre contrôle (hors crédits), ni la barre
+        assert m['bh'] and all(abs(x[1] - 44) <= 0.5 for x in m['bh']), (touch, fold_open, m)
+        assert [x[0] for x in m['bh']] == (['−', '+', '‹'] if fold_open else ['±']), (touch, fold_open, m)
+        if abs(m['gap'] - 6) > 1:                                    # remontée : son haut est 6 px sous les boutons de mode
+            assert m['tap'] is not None and abs(m['rect'][1] - (m['tap'] + 6)) <= 0.5, (touch, fold_open, m)
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_with_the_ground_profile_open_on_a_large_screen_nothing_changes(browser):
+    pg, fr = start(browser, 1280, 800, touch=False, items=THR_ITEMS)
+    settle(pg, 4)
+    m = fr.evaluate(OPEN_MEASURE)
+    assert m['low'] is False and m['vis'] == 'visible' and m['inside'] is True and m['over'] == [], m
+    if m['pill']:
+        assert abs(m['gap'] - 6) <= 1, m
     assert pg.errs == []
     pg.context.close()

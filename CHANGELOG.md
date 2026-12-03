@@ -263,7 +263,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Threats: the height control on a phone**
 - On a phone, the Threats height control sits at the bottom right, above the map credits, and starts folded: ± shows − and +, ‹ folds it again. Unticking Threats hides it.
-- With the ground profile open on a short screen, the map can be too short for both the Threats height control and the credits: the control then sits in full at the top of the map, over the end of the credits. When the map is lower than the control itself, as on a phone held sideways, the control hides until the profile closes or the phone turns upright; the threat zones stay drawn.
+- The Threats height control never sits over the map's mode buttons (Point, Ref., Read, Draw, Ruler). When the map is too short to keep it above the credits, it moves up just below those buttons, over the end of the credits; when even that does not fit, as on a phone held sideways with the ground profile open, it hides until the map is tall enough again. The threat zones stay drawn.
 
 **The map keeps its centre when it grows**
 - On a phone, the map keeps the same centre when it takes the whole height to export or draw, and when it comes back.
