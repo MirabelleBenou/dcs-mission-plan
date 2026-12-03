@@ -135,26 +135,30 @@ def back(pg):
 LS_DUMP = "() => JSON.stringify(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"
 LS_PUT = "(d) => { JSON.parse(d).forEach(kv => localStorage.setItem(kv[0], kv[1])); }"
 # la perte : une clé de l'instantané pris avant le rechargement manque après (l'application n'en efface aucune au rechargement, sauf celles dont le test attend le retrait : `gone`)
+RELOAD_RETRIES = 5
 LS_LOST = "([d, gone]) => JSON.parse(d).some(kv => gone.indexOf(kv[0]) < 0 && localStorage.getItem(kv[0]) === null)"
 
 
 def reopen(pg, tid, gone=()):
-    """Recharge le shell ; il rouvre l'outil par l'adresse. Le contexte du banc est en mémoire : Chromium y perd parfois tout ou partie de localStorage à un rechargement (l'application n'efface rien) ;
-    un vrai navigateur garde le stockage : dès qu'une clé de l'instantané manque (hors `gone`, les clés que l'application doit retirer), l'instantané entier est remis et le shell rechargé, une fois ;
-    une deuxième perte de suite fait échouer le test. MP_ZR_LOSSLOG=<fichier> : une ligne y est ajoutée à chaque perte rattrapée."""
+    """Recharge le shell ; il rouvre l'outil par l'adresse. Le contexte du banc est en mémoire : Chromium (sans tête) y perd parfois tout ou partie de localStorage à un rechargement, environ une fois sur dix,
+    quelle que soit l'attente (l'application n'efface rien) ; un vrai navigateur garde le stockage. Dès qu'une clé de l'instantané manque (hors `gone`, les clés que l'application doit retirer), l'instantané entier
+    est remis et le shell rechargé, jusqu'à 5 fois ; la sixième perte de suite fait échouer le test. Chaque perte rattrapée est un avertissement ;
+    MP_ZR_LOSSLOG=<fichier> : une ligne « série <n> <outil> » y est ajoutée quand un rechargement a eu des pertes (n = les pertes de suite)."""
     snap = pg.evaluate(LS_DUMP)
-    for essai in range(2):
+    for essai in range(RELOAD_RETRIES + 1):
         pg.reload(wait_until='commit')
         pg.wait_for_function("(t) => { const f = document.getElementById('iframe-' + t); return !!f && !!f.contentDocument && !!f.contentDocument.querySelector('.ui-vsplit'); }", arg=tid, timeout=90000)
         if not pg.evaluate(LS_LOST, [snap, list(gone)]):
-            return ready(pg, tid)
-        assert essai == 0, 'bench: localStorage lost on two reloads in a row (a key of the snapshot is missing after the restore and a second reload)'
+            break
+        assert essai < RELOAD_RETRIES, 'bench: localStorage lost on %d reloads in a row (a key of the snapshot is still missing after %d restores)' % (RELOAD_RETRIES + 1, RELOAD_RETRIES)
         pg.evaluate(LS_PUT, snap)
-        warnings.warn('bench: localStorage lost across a reload, restored')
+        warnings.warn('bench: localStorage lost across a reload, restored (%d in a row)' % (essai + 1))
+    if essai:
         log = os.environ.get('MP_ZR_LOSSLOG')
         if log:
             with open(log, 'a') as f:
-                f.write('lost %s\n' % tid)
+                f.write('serie %d %s\n' % (essai, tid))
+    return ready(pg, tid)
 
 
 READ = """([l, r]) => { const q = s => document.querySelector(s), h = q('.ui-vsplit'), app = q('.app'), rc = e => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
