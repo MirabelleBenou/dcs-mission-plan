@@ -1,5 +1,5 @@
 """Route Planner au téléphone (MP-V2.1.0+18) : la pastille des menaces disparaît au décochage, se pose en bas à droite, 6 px au-dessus des crédits de la carte, part repliée (« ± » montre « − » et « + ») ;
-la carte en grand (cadre d'export, dessin) garde son centre et son zoom.
+la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert, la pastille se cache quand la carte est plus basse qu'elle (au doigt à 915 × 412, 844 × 390 et 740 × 360 : carte de 36 px) ; à la souris (carte de 54 px) elle reste entière, calée en haut de la carte sur le bout des crédits ; assez de place, elle est 6 px au-dessus des crédits, au doigt comme à la souris, et revient à la fermeture du profil.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau : le banc de test_rp_menaces sert le relief. Les contrôles passent par le DOM, jamais par une capture."""
 import sys
 from pathlib import Path
@@ -9,7 +9,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_rp_menaces import (browser, display, needs_pw, open_rp, open_rp_qui_ecoute, ready, setup, sym)  # noqa: E402,F401
-from banc_attente import (attendre, attendre_images, attendre_mise_en_page, attendre_rp, attendre_shell, attendre_theatre, attendre_vue_stable, cadre_export, poser_mode,  # noqa: E402
+from test_rp_profil import tick  # noqa: E402
+from test_rp_profil_plafond import start  # noqa: E402
+from banc_attente import (attendre_profil_repos, attendre, attendre_images, attendre_mise_en_page, attendre_rp, attendre_shell, attendre_theatre, attendre_vue_stable, cadre_export, poser_mode,  # noqa: E402
                           quitter_rp, revenir_rp, viser)
 
 BOX = """() => { const q = s => document.querySelector(s), b = q('#rp-thr'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), m = q('#map').getBoundingClientRect();
@@ -538,5 +540,78 @@ def test_export_moved_by_100px_then_another_tool_then_back_and_closed_the_last_s
     cadre_export(fr, False)
     v2 = fr.evaluate(VIEW)
     assert abs(v2['h'] - v0['h']) <= 1 and v2['z'] == v0['z'] and fr.evaluate(DRIFT, [vin, v2]) <= 1, (vin, v2)
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ---------- le Profil du sol ouvert : cachée si la carte est plus basse qu'elle, entière en haut de la carte sinon ----------
+OPEN_MEASURE = """() => { const q = s => document.querySelector(s), b = q('#rp-thr'), r = b.getBoundingClientRect(), m = q('#map').getBoundingClientRect(), a = q('.leaflet-control-attribution').getBoundingClientRect();
+  const hit = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
+  const ctl = Array.from(document.querySelectorAll('#map .leaflet-control, #map .rp-search-btn, #map #tapmode, #map .rl-bar, #map [role=status], #map [role=alert]')).filter(e => !e.contains(b) && !e.closest('.leaflet-control-attribution'))
+    .filter(e => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0).filter(e => hit(e.getBoundingClientRect(), r)).map(e => String(e.className).slice(0, 30));
+  const tb = q('.toolbar'), tbr = tb ? tb.getBoundingClientRect() : null;
+  const at = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && b.contains(e); };
+  const bh = Array.from(b.querySelectorAll('.thr-b, .thr-fold')).filter(e => getComputedStyle(e).display !== 'none').map(e => [e.textContent, e.getBoundingClientRect().height]);
+  const top = document.elementFromPoint(r.left + r.width / 2, r.top + 1);
+  return { pill: b.classList.contains('thr-pill'), vis: getComputedStyle(b).visibility, low: b.classList.contains('thr-low'), maph: m.height, rect: [r.left, r.top, r.width, r.height], inside: r.top >= m.top - 0.5 && r.bottom <= m.bottom + 0.5, gap: a.top - r.bottom,
+    over: ctl, overTb: !!tbr && hit(tbr, r), hitTop: at(r.left + r.width / 2, r.top + 1), hitCentre: at(r.left + r.width / 2, r.top + r.height / 2), seen: top ? (top.id || String(top.className)).slice(0, 24) : null, bh: bh,
+    zones: document.querySelectorAll('#map path.leaflet-interactive, #map canvas, #map .leaflet-tile-pane img').length, zoneLayer: !!(__RP.thr.zone) }; }"""
+THR_ITEMS = [sym(0, 'sa-6', name='S6')]
+
+
+def unfold(fr, pg, on):
+    fr.evaluate("(o) => { const f = document.querySelector('#rp-thr .thr-fold'); if ((f.getAttribute('aria-expanded') === 'true') !== o) f.click(); }", on)
+    settle(pg, 4)
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(915, 412), (844, 390), (740, 360)])
+def test_with_the_ground_profile_open_on_a_finger_the_pill_hides_when_the_map_is_lower_than_it_and_comes_back_with_the_profile_closed(browser, w, h):
+    pg, fr = start(browser, w, h, touch=True, items=THR_ITEMS)
+    settle(pg, 4)
+    for fold_open in (False, True):
+        unfold(fr, pg, fold_open)
+        m = fr.evaluate(OPEN_MEASURE)
+        assert m['pill'] is True and m['maph'] < 44 and m['low'] is True and m['vis'] == 'hidden' and m['hitCentre'] is False and m['hitTop'] is False, (w, h, fold_open, m)
+        assert fr.evaluate("document.querySelector('#rp-thr .thr-fold').getAttribute('aria-expanded')") == ('true' if fold_open else 'false')        # le repli est gardé
+        assert m['zoneLayer'] is True and fr.evaluate("__RP.thr.zone && !!document.querySelector('#map .leaflet-tile-pane img, #map canvas')"), (w, h, m)       # la zone reste dessinée
+    unfold(fr, pg, False)
+    tick(fr, pg, on=False)                       # le profil se ferme : la carte reprend sa hauteur, la pastille revient
+    settle(pg, 5)
+    m = fr.evaluate(OPEN_MEASURE)
+    assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and m['maph'] >= 44 and abs(m['gap'] - 6) <= 1 and m['inside'] is True and m['over'] == [] and m['hitCentre'] is True, (w, h, m)
+    tick(fr, pg, on=True)                        # et se cache de nouveau à la réouverture
+    settle(pg, 5)
+    m = fr.evaluate(OPEN_MEASURE)
+    assert m['low'] is True and m['vis'] == 'hidden' and m['hitCentre'] is False, (w, h, m)
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(915, 412), (844, 390), (740, 360)])
+def test_with_the_ground_profile_open_with_a_mouse_the_pill_is_whole_at_the_top_of_the_54_px_map(browser, w, h):
+    pg, fr = start(browser, w, h, touch=False, items=THR_ITEMS)
+    settle(pg, 4)
+    for fold_open in (False, True):
+        unfold(fr, pg, fold_open)
+        m = fr.evaluate(OPEN_MEASURE)
+        assert m['pill'] is True and m['maph'] == 54 and m['low'] is False and m['vis'] == 'visible' and m['rect'][3] == 44, (w, h, fold_open, m)
+        assert m['inside'] is True and m['hitTop'] is True and m['hitCentre'] is True and m['over'] == [] and m['overTb'] is False, (w, h, fold_open, m)
+        assert m['bh'] and all(abs(x[1] - 44) <= 0.5 for x in m['bh']), (w, h, fold_open, m)
+        assert [x[0] for x in m['bh']] == (['−', '+', '‹'] if fold_open else ['±']), (w, h, m)
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('touch', [True, False])
+def test_with_the_ground_profile_open_and_room_enough_the_pill_is_6px_above_the_credits(browser, touch):
+    pg, fr = start(browser, 780, 582, touch=touch, items=THR_ITEMS)
+    settle(pg, 4)
+    for fold_open in (False, True):
+        unfold(fr, pg, fold_open)
+        m = fr.evaluate(OPEN_MEASURE)
+        assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and abs(m['gap'] - 6) <= 1 and m['inside'] is True and m['hitCentre'] is True, (touch, fold_open, m)
     assert pg.errs == []
     pg.context.close()

@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+42` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+43` for this one; a downloaded release shows none.
 
 **Easier-to-read drop-down lists**
 - Their header, the chosen line and the line under the pointer have stronger contrast in every theme.
@@ -263,6 +263,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Threats: the height control on a phone**
 - On a phone, the Threats height control sits at the bottom right, above the map credits, and starts folded: ± shows − and +, ‹ folds it again. Unticking Threats hides it.
+- With the ground profile open on a short screen, the map can be too short for both the Threats height control and the credits: the control then sits in full at the top of the map, over the end of the credits. When the map is lower than the control itself, as on a phone held sideways, the control hides until the profile closes or the phone turns upright; the threat zones stay drawn.
 
 **The map keeps its centre when it grows**
 - On a phone, the map keeps the same centre when it takes the whole height to export or draw, and when it comes back.

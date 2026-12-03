@@ -125,6 +125,7 @@ CSS = r"""
 #rp-thr.thr-pill.thr-shut > .thr-fold { margin-left: 8px; }
 #rp-thr.thr-pill .thr-v { font-weight: 700; font-size: 13px; white-space: nowrap; }
 #rp-thr.thr-pill .thr-src { font-size: 11px; }
+#rp-thr.thr-low { visibility: hidden; }       /* la carte est plus basse que la pastille : elle se cache (la hauteur reste mesurable) et ne capte aucun doigt */
 #rp-thr[hidden] { display: none; }       /* après .thr-pill (même spécificité) : décoché, la pastille disparaît aussi */
 #rp-thr .thr-b { flex: none; box-sizing: border-box; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-left: 1px solid rgba(232,220,184,.35); border-radius: 0; background: transparent;
   color: #e8dcb8; font: 700 24px/1 var(--f-ui); cursor: pointer; touch-action: manipulation; }
@@ -744,19 +745,26 @@ function thrFoldApply() {
 }
 /* À chaque ouverture du RP (le shell le réaffiche) : repliée */
 function thrFoldReset() { THR.open = false; thrFoldApply(); }
-/* En pastille (calée à droite, right: 8px) : le bas de la pastille est 6 px au-dessus du haut de la mention de la carte, mesuré ; le cartouche large ne reçoit rien */
+/* En pastille (calée à droite, right: 8px), deux cas selon la hauteur intérieure de la carte H et celle de la pastille h (mesurée) :
+   H < h : la carte est plus basse que la pastille, elle se cache (classe thr-low, visibility: hidden, la hauteur reste mesurable ; le repli est gardé) et revient dès que la carte est assez haute ;
+   sinon : le bas de la pastille est 6 px au-dessus du haut de la mention de la carte, mesuré, borné à H − h (si la carte est trop basse pour la pastille et les crédits, la pastille est entière, calée en haut de la carte, sur le bout des crédits) ;
+   le cartouche large ne reçoit rien (ni classe, ni bas) */
 function thrBoxPlace() {
   const el = THR.box;
   if (!el) return;
   if (!el.classList.contains('thr-pill')) {
+    el.classList.remove('thr-low');
     if (el.style.bottom) { el.style.removeProperty('bottom'); if (!el.getAttribute('style')) el.removeAttribute('style'); }
     return;
   }
   const c = map.getContainer(), a = map.attributionControl && map.attributionControl.getContainer();
+  const H = c.clientHeight, h = el.offsetHeight;
+  el.classList.toggle('thr-low', h > 0 && H < h);
   const ar = a ? a.getBoundingClientRect() : null;
   if (!ar || !ar.width || !ar.height) { el.style.removeProperty('bottom'); if (!el.getAttribute('style')) el.removeAttribute('style'); return; }       /* pas de mention vue : le bas de la feuille de style */
   const cr = c.getBoundingClientRect();
-  el.style.bottom = Math.max(0, cr.top + c.clientTop + c.clientHeight - ar.top + 6) + 'px';
+  const B = cr.top + c.clientTop + c.clientHeight - ar.top + 6;
+  el.style.bottom = Math.max(0, h > 0 ? Math.min(B, H - h) : B) + 'px';
 }
 
 /* ---- la synchronisation : un seul point d'entrée, peu coûteux quand rien n'a changé ---- */
