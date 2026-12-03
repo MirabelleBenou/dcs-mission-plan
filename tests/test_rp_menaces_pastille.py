@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from test_rp_menaces import (browser, display, needs_pw, open_rp, open_rp_qui_ecoute, ready, setup, sym)  # noqa: E402,F401
 from test_rp_profil import tick  # noqa: E402
 from test_rp_profil_plafond import start  # noqa: E402
-from banc_attente import (attendre_profil_repos, attendre, attendre_images, attendre_mise_en_page, attendre_rp, attendre_shell, attendre_theatre, attendre_vue_stable, cadre_export, poser_mode,  # noqa: E402
+from banc_attente import (attendre, attendre_images, attendre_mise_en_page, attendre_rp, attendre_shell, attendre_theatre, attendre_vue_stable, cadre_export, poser_mode,  # noqa: E402
                           quitter_rp, revenir_rp, viser)
 
 BOX = """() => { const q = s => document.querySelector(s), b = q('#rp-thr'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), m = q('#map').getBoundingClientRect();
@@ -575,7 +575,7 @@ def test_with_the_ground_profile_open_the_pill_hides_on_a_low_map_and_comes_back
         m = fr.evaluate(OPEN_MEASURE)
         assert m['pill'] is True and m['low'] is True and m['vis'] == 'hidden' and m['hitCentre'] is False and m['hitTop'] is False, (w, h, touch, fold_open, m)
         assert fr.evaluate("document.querySelector('#rp-thr .thr-fold').getAttribute('aria-expanded')") == ('true' if fold_open else 'false')        # le repli est gardé
-        assert m['zoneLayer'] is True and fr.evaluate("!!document.querySelector('#map .leaflet-tile-pane img, #map canvas')"), (w, h, m)             # la zone reste dessinée
+        assert m['zoneLayer'] is True and fr.evaluate("!!document.querySelector('#map .leaflet-threats-pane canvas')"), (w, h, m)             # la zone reste dessinée : le dessin des menaces lui-même
     unfold(fr, pg, False)
     tick(fr, pg, on=False)                       # le profil se ferme : la carte reprend sa hauteur, la pastille revient
     settle(pg, 5)
@@ -604,8 +604,10 @@ def test_with_the_ground_profile_open_at_780_the_pill_never_covers_the_mode_butt
         assert m['over'] == [] and m['overTb'] is False and m['hitTop'] is True and m['hitCentre'] is True, (touch, fold_open, m)       # ni #tapmode, ni un autre contrôle (hors crédits), ni la barre
         assert m['bh'] and all(abs(x[1] - 44) <= 0.5 for x in m['bh']), (touch, fold_open, m)
         assert [x[0] for x in m['bh']] == (['−', '+', '‹'] if fold_open else ['±']), (touch, fold_open, m)
-        if abs(m['gap'] - 6) > 1:                                    # remontée : son haut est à 6 px au plus et 0 au moins sous les boutons de mode (aucun recouvrement)
-            assert m['tap'] is not None and -0.5 <= m['rect'][1] - m['tap'] <= 6.5, (touch, fold_open, m)
+        if touch:                                                     # au doigt : règle 2, haut entre 0 et 6 px sous les boutons de mode
+            assert m['tap'] is not None and -0.5 <= m['rect'][1] - m['tap'] <= 6.5 and abs(m['gap'] - 6) > 1, (touch, fold_open, m)
+        else:                                                         # à la souris : règle 1, 6 px au-dessus des crédits
+            assert abs(m['gap'] - 6) <= 1, (touch, fold_open, m)
     assert pg.errs == []
     pg.context.close()
 
@@ -618,5 +620,19 @@ def test_with_the_ground_profile_open_on_a_large_screen_nothing_changes(browser)
     assert m['low'] is False and m['vis'] == 'visible' and m['inside'] is True and m['over'] == [], m
     if m['pill']:
         assert abs(m['gap'] - 6) <= 1, m
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_a_hidden_pill_leaves_no_thr_low_on_the_wide_box_when_the_window_grows(browser):
+    pg, fr = start(browser, 915, 412, touch=True, items=THR_ITEMS)
+    settle(pg, 4)
+    m = fr.evaluate(OPEN_MEASURE)
+    assert m['pill'] is True and m['low'] is True and m['vis'] == 'hidden', m
+    pg.set_viewport_size({'width': 1280, 'height': 800})
+    settle(pg, 6)
+    m = fr.evaluate(OPEN_MEASURE)
+    assert m['pill'] is False and m['low'] is False and m['vis'] == 'visible', m
     assert pg.errs == []
     pg.context.close()

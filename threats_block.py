@@ -651,7 +651,7 @@ function thrBoxEl() {
   el.addEventListener('input', ev => { if (ev.target && ev.target.id === 'thr-range') thrSetRank(parseInt(ev.target.value, 10)); });
   el.addEventListener('click', ev => {
     const f = ev.target.closest ? ev.target.closest('.thr-fold') : null;
-    if (f) { THR.open = !THR.open; thrFoldApply(); return; }
+    if (f) { THR.open = !THR.open; thrFoldApply(); thrBoxPlace(); return; }
     const b = ev.target.closest ? ev.target.closest('.thr-b') : null;
     if (b && !b.disabled) thrSetRank(thrRank() + parseInt(b.dataset.d, 10));
   });
