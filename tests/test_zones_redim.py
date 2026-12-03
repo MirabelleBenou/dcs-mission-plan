@@ -134,22 +134,27 @@ def back(pg):
 
 LS_DUMP = "() => JSON.stringify(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"
 LS_PUT = "(d) => { JSON.parse(d).forEach(kv => localStorage.setItem(kv[0], kv[1])); }"
-LS_LOST = "(d) => { const had = JSON.parse(d).map(kv => kv[0]).filter(k => /^(briefing_state_v2|datacard_state_v1|fc_state_v1|recon_state_v1)$/.test(k)); return had.length > 0 && had.every(k => localStorage.getItem(k) === null); }"
+# la perte : une clé de l'instantané pris avant le rechargement manque après (l'application n'en efface aucune au rechargement, sauf celles dont le test attend le retrait : `gone`)
+LS_LOST = "([d, gone]) => JSON.parse(d).some(kv => gone.indexOf(kv[0]) < 0 && localStorage.getItem(kv[0]) === null)"
 
 
-def reopen(pg, tid):
-    """Recharge le shell ; il rouvre l'outil par l'adresse. Le contexte du banc est en mémoire : Chromium y perd parfois tout localStorage à un rechargement (l'application n'efface rien) ;
-    un vrai navigateur garde le stockage : on le remet comme il était et on recharge, au plus trois fois, avant de juger l'outil."""
+def reopen(pg, tid, gone=()):
+    """Recharge le shell ; il rouvre l'outil par l'adresse. Le contexte du banc est en mémoire : Chromium y perd parfois tout ou partie de localStorage à un rechargement (l'application n'efface rien) ;
+    un vrai navigateur garde le stockage : dès qu'une clé de l'instantané manque (hors `gone`, les clés que l'application doit retirer), l'instantané entier est remis et le shell rechargé, une fois ;
+    une deuxième perte de suite fait échouer le test. MP_ZR_LOSSLOG=<fichier> : une ligne y est ajoutée à chaque perte rattrapée."""
     snap = pg.evaluate(LS_DUMP)
-    for _ in range(3):
+    for essai in range(2):
         pg.reload(wait_until='commit')
         pg.wait_for_function("(t) => { const f = document.getElementById('iframe-' + t); return !!f && !!f.contentDocument && !!f.contentDocument.querySelector('.ui-vsplit'); }", arg=tid, timeout=90000)
-        if not pg.evaluate(LS_LOST, snap):
-            break
+        if not pg.evaluate(LS_LOST, [snap, list(gone)]):
+            return ready(pg, tid)
+        assert essai == 0, 'bench: localStorage lost on two reloads in a row (a key of the snapshot is missing after the restore and a second reload)'
         pg.evaluate(LS_PUT, snap)
         warnings.warn('bench: localStorage lost across a reload, restored')
-    assert not pg.evaluate(LS_LOST, snap), 'localStorage lost three reloads in a row'
-    return ready(pg, tid)
+        log = os.environ.get('MP_ZR_LOSSLOG')
+        if log:
+            with open(log, 'a') as f:
+                f.write('lost %s\n' % tid)
 
 
 READ = """([l, r]) => { const q = s => document.querySelector(s), h = q('.ui-vsplit'), app = q('.app'), rc = e => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
@@ -255,7 +260,7 @@ def gestures(pg, fr, tid, lang, W, rows):
     row('double-clic', s)
     # une clé invalide : retirée, def
     fr.evaluate("(k) => localStorage.setItem(k, 'abc')", t['key'])
-    fr = reopen(pg, tid)
+    fr = reopen(pg, tid, gone=(t['key'],))      # le retrait de la clé invalide est ce que l'application doit faire
     s = read(fr, tid)
     assert abs(s['left']['w'] - d) < 0.01 and s['keys'][key] is None
     row('clé « abc »', s)
