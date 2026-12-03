@@ -746,10 +746,10 @@ function thrFoldApply() {
 /* À chaque ouverture du RP (le shell le réaffiche) : repliée */
 function thrFoldReset() { THR.open = false; thrFoldApply(); }
 /* En pastille (calée à droite, right: 8px), en coordonnées de la carte : H la hauteur intérieure de la carte, h celle de la pastille (mesurée), B son bas d'aujourd'hui (6 px au-dessus du haut de la mention, mesuré ;
-   le bas de la feuille de style si aucune mention n'est vue), T le bas des boutons de mode (#tapmode) plus 6 px s'ils sont affichés et recoupent la pastille en largeur (repliée ou dépliée), sinon 0 ;
-   la pastille ne passe jamais sur les boutons de mode. Ordre de repli :
-   1. H − B − h ≥ T : le bas est B (6 px au-dessus des crédits) ;
-   2. sinon H − h ≥ T : le haut de la pastille est à T, juste sous les boutons de mode, sur le bout des crédits ;
+   le bas de la feuille de style si aucune mention n'est vue), T0 le bas des boutons de mode (#tapmode) s'ils sont affichés et recoupent la pastille en largeur (repliée ou dépliée), sinon 0 ;
+   la pastille ne passe jamais sur les boutons de mode ; le repli ne joue que sur un vrai recouvrement. Ordre de repli :
+   1. H − B − h ≥ T0 (aucun recouvrement, même à 0 px) : le bas est B (6 px au-dessus des crédits), inchangé ;
+   2. sinon H − h ≥ T0 : le haut de la pastille est 6 px sous les boutons de mode si la place le permet, sinon contre eux (bas de la carte), sur le bout des crédits ;
    3. sinon la pastille se cache (classe thr-low, visibility: hidden : sa hauteur reste mesurable, elle ne capte aucun doigt, le repli est gardé) et revient dès que la carte est assez haute ;
    le cartouche large ne reçoit rien (ni classe, ni bas) */
 function thrBoxPlace() {
@@ -771,13 +771,13 @@ function thrBoxPlace() {
   } else B = cr.top + c.clientTop + c.clientHeight - ar.top + 6;
   let T = 0;
   const tm = document.getElementById('tapmode'), tr = tm ? tm.getBoundingClientRect() : null, pr = el.getBoundingClientRect();
-  if (tr && tr.width > 0 && tr.height > 0 && pr.width > 0 && tr.left < pr.right && pr.left < tr.right) T = Math.max(0, tr.bottom - (cr.top + c.clientTop) + 6);
+  if (tr && tr.width > 0 && tr.height > 0 && pr.width > 0 && tr.left < pr.right && pr.left < tr.right) T = Math.max(0, tr.bottom - (cr.top + c.clientTop));
   if (!(h > 0)) { if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, B) + 'px'; el.classList.remove('thr-low'); return; }       /* hauteur non mesurable : la valeur d'aujourd'hui, sans borne */
   const low = H - h < T;
   el.classList.toggle('thr-low', low);
   if (low) return;
-  if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, H - B - h >= T ? B : H - T - h) + 'px';
-  else if (H - B - h < T) el.style.bottom = Math.max(0, H - T - h) + 'px';
+  if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, H - B - h >= T ? B : H - T - 6 - h) + 'px';
+  else if (H - B - h < T) el.style.bottom = Math.max(0, H - T - 6 - h) + 'px';
 }
 
 /* ---- la synchronisation : un seul point d'entrée, peu coûteux quand rien n'a changé ---- */

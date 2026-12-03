@@ -1,5 +1,5 @@
 """Route Planner au téléphone (MP-V2.1.0+18) : la pastille des menaces disparaît au décochage, se pose en bas à droite, 6 px au-dessus des crédits de la carte, part repliée (« ± » montre « − » et « + ») ;
-la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert (au doigt comme à la souris), la pastille ne passe jamais sur les boutons de mode : 6 px au-dessus des crédits si elle y tient, sinon juste sous les boutons de mode (sur le bout des crédits), sinon elle se cache (915 × 412, 844 × 390, 740 × 360 : carte de 36 ou 54 px) et revient à la fermeture du profil ; grand écran : rien ne change.
+la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert (au doigt comme à la souris), la pastille ne passe jamais sur les boutons de mode : 6 px au-dessus des crédits si elle n'en recouvre aucun, sinon 6 px sous les boutons de mode si la place le permet (sur le bout des crédits), sinon elle se cache (915 × 412, 844 × 390, 740 × 360 : carte de 36 ou 54 px) et revient à la fermeture du profil ; grand écran : rien ne change.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau : le banc de test_rp_menaces sert le relief. Les contrôles passent par le DOM, jamais par une capture."""
 import sys
 from pathlib import Path
@@ -604,8 +604,8 @@ def test_with_the_ground_profile_open_at_780_the_pill_never_covers_the_mode_butt
         assert m['over'] == [] and m['overTb'] is False and m['hitTop'] is True and m['hitCentre'] is True, (touch, fold_open, m)       # ni #tapmode, ni un autre contrôle (hors crédits), ni la barre
         assert m['bh'] and all(abs(x[1] - 44) <= 0.5 for x in m['bh']), (touch, fold_open, m)
         assert [x[0] for x in m['bh']] == (['−', '+', '‹'] if fold_open else ['±']), (touch, fold_open, m)
-        if abs(m['gap'] - 6) > 1:                                    # remontée : son haut est 6 px sous les boutons de mode
-            assert m['tap'] is not None and abs(m['rect'][1] - (m['tap'] + 6)) <= 0.5, (touch, fold_open, m)
+        if abs(m['gap'] - 6) > 1:                                    # remontée : son haut est à 6 px au plus et 0 au moins sous les boutons de mode (aucun recouvrement)
+            assert m['tap'] is not None and -0.5 <= m['rect'][1] - m['tap'] <= 6.5, (touch, fold_open, m)
     assert pg.errs == []
     pg.context.close()
 
