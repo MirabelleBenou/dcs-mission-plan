@@ -5,7 +5,6 @@ import json
 import os
 import re
 import sys
-import warnings
 from pathlib import Path
 
 import pytest
@@ -16,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 from banc_attente import (attendre, attendre_images, attendre_lecture_stable, attendre_mise_en_page, attendre_outil, attendre_rp, attendre_shell,  # noqa: E402
                           attendre_vue_stable, cadre_export, exemple, poser_mode, quitter_rp, revenir_rp, viser)
 from _navigateur import CHROMIUM
+import banc_stockage  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -136,32 +136,9 @@ def back(pg):
              lu="[document.getElementById('landing').style.display, activeModule]")
 
 
-LS_DUMP = "() => JSON.stringify(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"
-LS_PUT = "(d) => { JSON.parse(d).forEach(kv => localStorage.setItem(kv[0], kv[1])); }"
-# la perte : une clé de l'instantané pris avant le rechargement manque après (l'application n'en efface aucune au rechargement, sauf celles dont le test attend le retrait : `gone`)
-RELOAD_RETRIES = 5
-LS_LOST = "([d, gone]) => JSON.parse(d).some(kv => gone.indexOf(kv[0]) < 0 && localStorage.getItem(kv[0]) === null)"
-
-
 def reopen(pg, tid, gone=()):
-    """Recharge le shell ; il rouvre l'outil par l'adresse. Le contexte du banc est en mémoire : Chromium (sans tête) y perd parfois tout ou partie de localStorage à un rechargement, environ une fois sur dix,
-    quelle que soit l'attente (l'application n'efface rien) ; un vrai navigateur garde le stockage. Dès qu'une clé de l'instantané manque (hors `gone`, les clés que l'application doit retirer), l'instantané entier
-    est remis et le shell rechargé, jusqu'à 5 fois ; la sixième perte de suite fait échouer le test. Chaque perte rattrapée est un avertissement ;
-    MP_ZR_LOSSLOG=<fichier> : une ligne « série <n> <outil> » y est ajoutée quand un rechargement a eu des pertes (n = les pertes de suite)."""
-    snap = pg.evaluate(LS_DUMP)
-    for essai in range(RELOAD_RETRIES + 1):
-        pg.reload(wait_until='commit')
-        pg.wait_for_function("(t) => { const f = document.getElementById('iframe-' + t); return !!f && !!f.contentDocument && !!f.contentDocument.querySelector('.ui-vsplit'); }", arg=tid, timeout=90000)
-        if not pg.evaluate(LS_LOST, [snap, list(gone)]):
-            break
-        assert essai < RELOAD_RETRIES, 'bench: localStorage lost on %d reloads in a row (a key of the snapshot is still missing after %d restores)' % (RELOAD_RETRIES + 1, RELOAD_RETRIES)
-        pg.evaluate(LS_PUT, snap)
-        warnings.warn('bench: localStorage lost across a reload, restored (%d in a row)' % (essai + 1))
-    if essai:
-        log = os.environ.get('MP_ZR_LOSSLOG')
-        if log:
-            with open(log, 'a') as f:
-                f.write('serie %d %s\n' % (essai, tid))
+    """Recharge le shell ; il rouvre l'outil par l'adresse (la perte de localStorage au rechargement est rattrapée par banc_stockage.reopen, `gone` : les clés que l'application doit retirer)."""
+    banc_stockage.reopen(pg, lambda p: p.wait_for_function("(t) => { const f = document.getElementById('iframe-' + t); return !!f && !!f.contentDocument && !!f.contentDocument.querySelector('.ui-vsplit'); }", arg=tid, timeout=90000), gone=gone, outil=tid)
     return ready(pg, tid)
 
 

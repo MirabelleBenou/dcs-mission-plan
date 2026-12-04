@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_rp_menaces import (browser, display, needs_pw, open_rp, open_rp_qui_ecoute, ready, setup, sym)  # noqa: E402,F401
 from test_rp_profil import tick  # noqa: E402
+import banc_stockage  # noqa: E402
 from test_rp_profil_plafond import open_t, start  # noqa: E402
 from banc_attente import (attendre, attendre_images, attendre_mise_en_page, attendre_rp, attendre_shell, attendre_theatre, attendre_vue_stable, cadre_export, poser_mode,  # noqa: E402
                           quitter_rp, revenir_rp, viser)
@@ -313,8 +314,7 @@ def test_every_opening_of_the_route_planner_starts_folded(browser):
     # le rechargement : repliée
     fr.evaluate("document.querySelector('#rp-thr .thr-fold').click()")
     assert fr.evaluate(FOLD)['exp'] == 'true'
-    pg.reload(wait_until='commit')
-    attendre_shell(pg)
+    banc_stockage.reopen(pg, attendre_shell, outil='rp')                           # le théâtre de l'exemple, lu au stockage, est celui d'avant (la perte de stockage du banc est rattrapée)
     pg.evaluate("openModule('rp')")
     fr2 = attendre_rp(pg)
     assert fr2.evaluate("__RP.thr.open") is False                                   # en mémoire, à la création du cartouche : repliée

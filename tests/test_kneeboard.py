@@ -701,7 +701,8 @@ def test_the_kneeboard_box_and_the_groups_section(browser, w, h, lang):
     # « Voir le kneeboard ↓ » ouvre la boîte repliée
     fc.locator('#blk-kb > summary').click()
     attendre(fc, "!document.getElementById('blk-kb').open", 'la boîte repliée')
-    attendre(fc, "document.querySelector('#blk-kb > summary .ui-sum').textContent === arg", 'le résumé de la boîte repliée posé', lu="document.querySelector('#blk-kb > summary .ui-sum').textContent", arg=T['sum'])
+    # le résumé est posé par l'évènement toggle, après la bascule de <details> : avant lui, .ui-sum n'existe pas encore (null) ; la condition le tolère et attend le texte
+    attendre(fc, "(e => !!e && e.textContent === arg)(document.querySelector('#blk-kb > summary .ui-sum'))", 'le résumé de la boîte repliée posé', lu="(e => e ? e.textContent : null)(document.querySelector('#blk-kb > summary .ui-sum'))", arg=T['sum'])
     assert fc.evaluate("() => document.querySelector('#blk-kb > summary .ui-sum').textContent") == T['sum']
     if w < 1100:
         fc.locator('.fc-flight .fc-kbline .fc-see').click()
@@ -711,6 +712,7 @@ def test_the_kneeboard_box_and_the_groups_section(browser, w, h, lang):
     # Groupes se replie, son résumé, l'état gardé
     fc.locator('#blk-groups > summary').click()
     attendre(fc, "!document.getElementById('blk-groups').open", 'Groupes repliée')
+    attendre(fc, "(e => !!e && e.textContent === arg)(document.querySelector('#blk-groups > summary .ui-sum'))", 'le résumé de Groupes posé', lu="(e => e ? e.textContent : null)(document.querySelector('#blk-groups > summary .ui-sum'))", arg=T['groups'])       # posé par l'évènement toggle, comme celui de la boîte Kneeboard
     assert fc.evaluate("() => [document.querySelector('#blk-groups > summary .ui-sum').textContent, JSON.parse(localStorage.getItem('fc_folds_v1')).groups]") == [T['groups'], False]
     assert pg.errs == []
 

@@ -3,7 +3,6 @@ le partage carte / panneau, la ligne de point sur deux lignes sous 520 px, le to
 chromium, aucun réseau) ; les contrôles passent par le DOM, jamais par une capture."""
 import re
 import sys
-import warnings
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import (attendre, attendre_fenetre, attendre_images, attendre_lecture_stable, attendre_mise_en_page, attendre_outil, attendre_rp,  # noqa: E402
                           attendre_shell, attendre_toast_parti, exemple)
 from _navigateur import CHROMIUM
+import banc_stockage  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -323,26 +323,11 @@ def drag(pg, fr, dy):
     attendre_lecture_stable(fr, "() => [document.querySelector('.mapwrap').getBoundingClientRect().height, localStorage.getItem('rp_split_v1'), localStorage.getItem('rp_split_land_v1')]", 'la poignée lâchée (hauteur de la carte et clés du partage)')
 
 
-LS_DUMP = "() => JSON.stringify(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"
-LS_PUT = "(d) => { JSON.parse(d).forEach(kv => localStorage.setItem(kv[0], kv[1])); }"
-LS_LOST = "(d) => { const had = JSON.parse(d).map(kv => kv[0]).filter(k => /^(briefing_state_v2|datacard_state_v1|fc_state_v1|recon_state_v1)$/.test(k)); return had.length > 0 && had.every(k => localStorage.getItem(k) === null); }"
-
-
 def reopen(pg):
     """Recharge la page ; le shell rouvre l'outil par l'adresse. On attend que le Route Planner soit prêt et que sa carte ait cessé de bouger, sans durée fixe.
-    Le contexte du banc est en mémoire : de temps en temps Chromium y perd tout localStorage à un rechargement (aucun clear() ni removeItem() de l'application, vérifié en les enveloppant ; le stockage
-    repart vide, toutes les clés ensemble). Un vrai navigateur garde le stockage : on le remet comme il était et on recharge, au plus trois fois, avant de juger le comportement de l'outil."""
-    snap = pg.evaluate(LS_DUMP)
-    fr = None
-    for _ in range(3):
-        pg.reload(wait_until='commit')
-        pg.wait_for_function("() => { const f = document.getElementById('iframe-rp'); return !!f && !!f.contentWindow && !!f.contentWindow.__RP && f.contentDocument.getElementById('rp-split'); }", timeout=90000)
-        fr = pg.query_selector('#iframe-rp').content_frame()
-        if not pg.evaluate(LS_LOST, snap):
-            break
-        pg.evaluate(LS_PUT, snap)                                                  # le banc a perdu le stockage : on le remet et on recharge
-        warnings.warn('bench: localStorage lost across a reload, restored')
-    assert not pg.evaluate(LS_LOST, snap), 'localStorage lost three reloads in a row'
+    La perte de localStorage au rechargement (le contexte en mémoire du banc, ni l'application) est rattrapée par banc_stockage.reopen."""
+    banc_stockage.reopen(pg, lambda p: p.wait_for_function("() => { const f = document.getElementById('iframe-rp'); return !!f && !!f.contentWindow && !!f.contentWindow.__RP && f.contentDocument.getElementById('rp-split'); }", timeout=90000), outil='rp')
+    fr = pg.query_selector('#iframe-rp').content_frame()
     attendre_mise_en_page(fr, 60000)
     attendre_lecture_stable(fr, "() => document.querySelector('.mapwrap').getBoundingClientRect().height", 'la carte au repos (hauteur du cadre de la carte)')
     return fr
