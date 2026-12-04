@@ -9159,7 +9159,19 @@ function thrBoxFill(el, narrow, hasZone, top, st) {
     el.innerHTML = h;
   }
 }
-/* Le cartouche ou la pastille : la pastille quand la carte est étroite, ou quand le cartouche ne tient pas en hauteur dans la carte (sa hauteur mesurée, plus sa marge du bas et 10 px en haut) ;
+/* Le bas, en coordonnées de la carte (depuis le haut de son conteneur), du plus bas des contrôles visibles du haut à gauche (zoom, loupe, carte en grand) ; 0 s'il n'y en a aucun de visible ; mesuré à chaque appel */
+function thrCtlBottom(mp) {
+  const box = mp.querySelector('.leaflet-top.leaflet-left');
+  if (!box) return 0;
+  const top = mp.getBoundingClientRect().top + mp.clientTop;
+  let T = 0;
+  box.querySelectorAll('.leaflet-control').forEach(function (c) {
+    const r = c.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) T = Math.max(T, r.bottom - top);
+  });
+  return T;
+}
+/* Le cartouche ou la pastille : la pastille quand la carte est étroite, ou quand le cartouche ne tient pas en hauteur entre le bas des contrôles du haut à gauche (au moins 10 px) et sa marge du bas (sa hauteur mesurée, plus sa marge du bas) ;
    la mesure se refait à chaque changement de taille de la carte (évènement resize) ; la hauteur est celle du cartouche rempli, relue à chaque rendu en cartouche, gardée (THR.cardH) quand il n'est pas là */
 function thrBoxRender() {
   if (!mapCreated || !THR.circ) return;
@@ -9180,7 +9192,7 @@ function thrBoxRender() {
       THR.cardH = el.offsetHeight; THR.cardKey = ck;
     }
     if (!(THR.cardH > 0)) THR.cardKey = '';       /* pas mesurable (page cachée) : il tient, et la mesure se refera */
-    else narrow = THR.cardH + THR_BOX_BOTTOM + THR_BOX_TOP > H;
+    else narrow = THR.cardH + THR_BOX_BOTTOM + Math.max(THR_BOX_TOP, thrCtlBottom(mp) + 6) > H;
   }
   const sig = ck + '|' + (narrow ? 1 : 0);
   if (sig !== THR.boxSig) {

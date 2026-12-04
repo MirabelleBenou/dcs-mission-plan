@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_rp_menaces import (browser, display, needs_pw, open_rp, open_rp_qui_ecoute, ready, setup, sym)  # noqa: E402,F401
 from test_rp_profil import tick  # noqa: E402
-from test_rp_profil_plafond import start  # noqa: E402
+from test_rp_profil_plafond import open_t, start  # noqa: E402
 from banc_attente import (attendre, attendre_images, attendre_mise_en_page, attendre_rp, attendre_shell, attendre_theatre, attendre_vue_stable, cadre_export, poser_mode,  # noqa: E402
                           quitter_rp, revenir_rp, viser)
 
@@ -174,6 +174,32 @@ def test_the_wide_box_is_the_same_as_before_at_1280_and_1440(browser):
             fold: !!b.querySelector('.thr-fold'), btn: b.querySelectorAll('.thr-b').length, range: !!document.getElementById('thr-range') }; }""")
         assert r['cls'] == '' and r['style'] is None and r['left'] == 10 and r['bottom'] == 28 and r['w'] == 280 and r['cb'] == '28px' and r['fold'] is False and r['btn'] == 0 and r['range'] is True, r
         assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'       # le titre en ambre lisible (5 : 1 sur le fond du cartouche posé sur une carte blanche)
+        pg.context.close()
+
+
+CTL_OVER = """() => { const b = document.getElementById('rp-thr'), r = b.getBoundingClientRect(), hit = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
+  const cs = Array.from(document.querySelectorAll('.leaflet-top.leaflet-left .leaflet-control')).map(e => e.getBoundingClientRect()).filter(e => e.width > 0 && e.height > 0);
+  return { pill: b.classList.contains('thr-pill'), hidden: b.hidden, n: cs.length, over: cs.filter(e => hit(e, r)).length }; }"""
+
+
+@needs_pw
+def test_a_map_too_short_for_the_wide_box_below_the_top_left_controls_gets_the_pill_not_the_box_over_them(browser):
+    """780 × 582 au doigt, profil refermé, une menace active : le cartouche large passerait sur le zoom, la loupe et la carte en grand ; c'est la pastille, qui n'en recoupe aucun. 1 440 × 900 à la souris : le cartouche large."""
+    for lang in ('fr', 'en'):
+        pg, fr = open_t(browser, 780, 582, True, lang)
+        setup(fr, [sym(0, 'sa-8')])
+        settle(pg, 5)
+        r = fr.evaluate(CTL_OVER)
+        assert r['hidden'] is False and r['pill'] is True and r['n'] >= 3 and r['over'] == 0, (lang, r)
+        assert pg.errs == []
+        pg.context.close()
+    for lang in ('fr', 'en'):
+        pg, fr = open_t(browser, 1440, 900, False, lang)
+        setup(fr, [sym(0, 'sa-8')])
+        settle(pg, 5)
+        r = fr.evaluate(CTL_OVER)
+        assert r['hidden'] is False and r['pill'] is False and r['over'] == 0, (lang, r)
+        assert pg.errs == []
         pg.context.close()
 
 
