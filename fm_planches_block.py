@@ -2385,7 +2385,8 @@ def _rs_wide(P):
     CT = 82
     pn, PE, anc = _rs_panel(P, X0, CT, 190)
     o += pn
-    cv, canc = _rs_canvas(P, 308, CT, X1 - 308, PE - CT)
+    o.append(_vsplit(P, 14, 300, CT, PE - CT))
+    cv, canc = _rs_canvas(P, 312, CT, X1 - 312, PE - CT)
     o += cv
     for n, k in ((1, 'open'), (2, 'save'), (3, 'export')):
         cx = bx[k][0] + bx[k][1] / 2
@@ -2397,7 +2398,7 @@ def _rs_wide(P):
     o.append(P.bubble(13, 640, canc['bar'][1], canc['bar'][0], canc['bar'][1]))
     o.append('</g>')
     o.append('</svg>')
-    o[0] = P.svg_open('pl-wide', 720, PE + 22 + 12, 'L’écran de Recon Station, une photo annotée', 'The Recon Station screen, with an annotated photo', 'rsw')
+    o[0] = P.svg_open('pl-wide', 720, PE + 22 + 24, 'L’écran de Recon Station, une photo annotée', 'The Recon Station screen, with an annotated photo', 'rsw')
     return '\n          '.join(o)
 
 
@@ -2480,6 +2481,9 @@ def _rs_legend_rows():
         (13, [M('La barre du bas', 'The bottom bar')],
          ['annote la photo directement, au toucher : ' + ''] + sum([[L('rs', k, up=True), ', '] for k in _RS_TOOLS[:-1]], [])[:-1] + [' et ', L('rs', _RS_TOOLS[-1], up=True), '.'],
          ['annotates the photo directly, by touch: '] + sum([[L('rs', k, up=True), ', '] for k in _RS_TOOLS[:-1]], [])[:-1] + [' and ', L('rs', _RS_TOOLS[-1], up=True), '.']),
+        (14, [M('La poignée', 'The handle')],
+         'entre l’éditeur et la photo, sur grand écran : la glisser élargit l’un et réduit l’autre ; au clavier, Tab puis les flèches, Début et Fin ; un double-clic rend la largeur d’origine, qui est aussi la plus étroite. La photo et ses annotations suivent la place.',
+         'between the editor and the photo, on a big screen: dragging it widens one and narrows the other; from the keyboard, Tab then the arrows, Home and End; a double-click restores the original width, which is also the narrowest. The photo and its annotations follow the space.'),
     ]
 
 

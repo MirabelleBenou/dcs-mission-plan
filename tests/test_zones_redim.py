@@ -27,20 +27,22 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 
 TOOLS = {'bg': dict(left='#editor', right='#preview-wrap', key='bg_cols_v1', d=460), 'dg': dict(left='#editor', right='#preview-wrap', key='dg_cols_v1', d=460),
-         'rp': dict(left='#panel', right='.mapwrap', key='rp_cols_v1', d=440)}
+         'rp': dict(left='#panel', right='.mapwrap', key='rp_cols_v1', d=440), 'rs': dict(left='#editor-panel', right='#preview-panel', key='rs_cols_v1', d=420)}
 KEYS = [t['key'] for t in TOOLS.values()]
 SPLIT = {'fr': 'Largeur des zones — glisser ; double-clic : largeur d’origine', 'en': 'Pane widths — drag; double-click: original width'}
 FULL = {'fr': ('Carte sur toute la fenêtre', 'Revenir au panneau (Échap)'), 'en': ('Map on the whole window', 'Back to the panel (Esc)')}
 
 HANDLE_FR = ('sur grand écran : la glisser élargit l’un et réduit l’autre ; au clavier, Tab puis les flèches, Début et Fin ; un double-clic rend la largeur d’origine, qui est aussi la plus étroite.')
 HANDLE_EN = ('on a big screen: dragging it widens one and narrows the other; from the keyboard, Tab then the arrows, Home and End; a double-click restores the original width, which is also the narrowest.')
+RS_HANDLE_FR = 'entre l’éditeur et la photo, ' + HANDLE_FR + ' La photo et ses annotations suivent la place.'
+RS_HANDLE_EN = 'between the editor and the photo, ' + HANDLE_EN + ' The photo and its annotations follow the space.'
 SCALE_FR, SCALE_EN = ' L’aperçu se met à l’échelle quand la page n’y tient plus.', ' The preview scales down when the page no longer fits.'
 FULL_FR = ('masque le panneau : la carte prend toute la fenêtre, sous la barre du haut, à toutes les tailles d’écran ; le même bouton ou Échap rend le panneau.')
 FULL_EN = ('hides the panel: the map takes the whole window, under the top bar, at every screen size; the same button or Esc brings the panel back.')
 FM_RP_FR = ('la carte se réduit le temps de la saisie. La poignée entre le panneau et la carte règle leur largeur sur grand écran ; le bouton sous la loupe donne à la carte toute la fenêtre, à toutes les tailles d’écran.')
 FM_RP_EN = ('the map shrinks for the time of the entry. On a big screen, the handle between the panel and the map sets their widths; the button under the magnifier gives the map the whole window, at every screen size.')
 CHANGELOG_LINES = ['**Resize the editor and the preview**',
-                   '- On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator and the Route Planner have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.',
+                   '- On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator, the Route Planner and Recon Station have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.',
                    '- The briefing preview scales down when the page no longer fits.',
                    '**The map on the whole window**',
                    '- A button under the magnifier hides the panel and gives the map the whole window, at every screen size; the same button or Esc brings the panel back.']
@@ -57,7 +59,7 @@ def test_the_texts_are_where_the_lot_says():
     suite = re.search(r'^SUITE_VERSION = "([^"]+)"$', (ROOT / 'version_block.py').read_text(encoding='utf-8'), re.M).group(1)
     foot = '<span id="foot-version" data-dev-build>MP-V%s+%d</span>' % (suite, build) if build else '<span id="foot-version">v%s</span>' % suite
     assert (ROOT / 'dist' / 'dcs_mission_plan.html').read_text(encoding='utf-8').count(foot) == 1
-    for f, tools in (('build_briefing_generator.py', ('ui.split',)), ('build_datacard_generator.py', ('ui.split',)), ('build_route_planner.py', ('ui.split', 'map.full', 'map.fullOff'))):
+    for f, tools in (('build_briefing_generator.py', ('ui.split',)), ('build_datacard_generator.py', ('ui.split',)), ('build_route_planner.py', ('ui.split', 'map.full', 'map.fullOff')), ('build_recon_station.py', ('ui.split',))):
         src = (ROOT / f).read_text(encoding='utf-8')
         for k in tools:
             vals = {'ui.split': SPLIT, 'map.full': {'fr': FULL['fr'][0], 'en': FULL['en'][0]}, 'map.fullOff': {'fr': FULL['fr'][1], 'en': FULL['en'][1]}}[k]
@@ -68,13 +70,15 @@ def test_the_texts_are_where_the_lot_says():
                                   ('RP', 'entre le panneau et la carte, ', 'between the panel and the map, ', False)):
         assert pl.count("'" + a_fr + HANDLE_FR + (SCALE_FR if tail else '') + "',") == 1, who
         assert pl.count("'" + a_en + HANDLE_EN + (SCALE_EN if tail else '') + "'),") == 1, who
+    assert pl.count("(14, [M('La poignée', 'The handle')],\n         '" + RS_HANDLE_FR + "',\n         '" + RS_HANDLE_EN + "'),") == 1
+    assert pl.count("_vsplit(P, 14, 300, CT, PE - CT)") == 1 and pl.count("_rs_canvas(P, 312, CT, X1 - 312, PE - CT)") == 1
     assert pl.count("[L('rp', 'map.full')],\n         '" + FULL_FR + "',\n         '" + FULL_EN + "'),") == 1
-    assert pl.count("M('La poignée', 'The handle')") == 3
+    assert pl.count("M('La poignée', 'The handle')") == 4
     fm = (ROOT / 'build_field_manual.py').read_text(encoding='utf-8')
     assert fm.count(FM_RP_FR) == 1 and fm.count(FM_RP_EN) == 1
     assert 'Sur grand écran, le panneau est à gauche et la carte à droite. Au téléphone' in fm      # le début du paragraphe est celui d'avant le lot
     # le texte du bloc des colonnes : le même, à l'octet, dans les trois dist
-    for f in ('dcs_briefing_generator.html', 'dcs_datacard_generator.html', 'dcs_route_planner.html'):
+    for f in ('dcs_briefing_generator.html', 'dcs_datacard_generator.html', 'dcs_route_planner.html', 'dcs_recon_station.html'):
         d = (ROOT / 'dist' / f).read_text(encoding='utf-8')
         assert d.count(cols_block.build_css()) == 1 and d.count(cols_block.build_block()) == 1, f
 
@@ -101,7 +105,7 @@ def shell(br, w, h, touch=False, lang='fr', keys=None):
     attendre_shell(pg, 60000)
     for g in ('mc', 'fl'):
         exemple(pg, g)
-    pg.evaluate("(ks) => { ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1'].forEach(k => localStorage.removeItem(k)); Object.keys(ks).forEach(k => localStorage.setItem(k, ks[k])); }", keys or {})
+    pg.evaluate("(ks) => { ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1', 'rs_cols_v1'].forEach(k => localStorage.removeItem(k)); Object.keys(ks).forEach(k => localStorage.setItem(k, ks[k])); }", keys or {})
     pg.errs = errs
     return pg
 
@@ -165,7 +169,7 @@ READ = """([l, r]) => { const q = s => document.querySelector(s), h = q('.ui-vsp
   const cs = h ? getComputedStyle(h) : null;
   return { app: rc(app), left: rc(q(l)), right: rc(q(r)), handle: h && h.getClientRects().length ? rc(h) : null, display: cs && cs.display, grid: getComputedStyle(app).gridTemplateColumns,
     now: h && h.getAttribute('aria-valuenow'), min: h && h.getAttribute('aria-valuemin'), max: h && h.getAttribute('aria-valuemax'), label: h && h.getAttribute('aria-label'), title: h && h.title,
-    role: h && h.getAttribute('role'), orient: h && h.getAttribute('aria-orientation'), tab: h && h.tabIndex, keys: ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1'].map(k => localStorage.getItem(k)) }; }"""
+    role: h && h.getAttribute('role'), orient: h && h.getAttribute('aria-orientation'), tab: h && h.tabIndex, keys: ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1', 'rs_cols_v1'].map(k => localStorage.getItem(k)) }; }"""
 
 
 def read(fr, tid):
@@ -176,7 +180,7 @@ def read(fr, tid):
 def settled(fr, tid):
     """Deux lectures égales de la géométrie et des clés (la poignée lâchée, la touche passée) ; rend la dernière."""
     t = TOOLS[tid]
-    attendre_lecture_stable(fr, "() => { const q = s => document.querySelector(s); return [q('%s').getBoundingClientRect().width, q('%s').getBoundingClientRect().width, ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1'].map(k => localStorage.getItem(k))]; }" % (t['left'], t['right']),
+    attendre_lecture_stable(fr, "() => { const q = s => document.querySelector(s); return [q('%s').getBoundingClientRect().width, q('%s').getBoundingClientRect().width, ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1', 'rs_cols_v1'].map(k => localStorage.getItem(k))]; }" % (t['left'], t['right']),
                             'les largeurs et les clés au repos')
     return read(fr, tid)
 
@@ -218,17 +222,17 @@ def gestures(pg, fr, tid, lang, W, rows):
     assert s['role'] == 'separator' and s['orient'] == 'vertical' and s['tab'] == 0
     assert s['label'] == SPLIT[lang] and s['title'] == SPLIT[lang]
     assert abs(s['app']['w'] - W) < 0.01 and abs(s['left']['w'] - d) < 0.01 and abs(s['right']['w'] - (W - 12 - d)) < 0.01
-    assert (s['min'], s['max'], s['now']) == (str(d), str(hi), str(d)) and s['keys'] == [None, None, None]
+    assert (s['min'], s['max'], s['now']) == (str(d), str(hi), str(d)) and s['keys'] == [None] * len(KEYS)
     assert s['grid'].replace('px', '').split() == [str(d), '12', str(W - 12 - d)]
     row('départ', s)
     # glisser à +260 : la largeur suit en direct, la clé n'est écrite qu'au lâcher
     def pendant():
         attendre(fr, "Math.abs(document.querySelector(arg[0]).getBoundingClientRect().width - arg[1]) < 0.01", 'la saisie suit le pointeur en direct', lu="document.querySelector(arg[0]).getBoundingClientRect().width", arg=[t['left'], d + 260])
         m = read(fr, tid)
-        assert abs(m['right']['w'] - (W - 12 - d - 260)) < 0.01 and m['keys'] == [None, None, None] and m['now'] == str(d + 260)
+        assert abs(m['right']['w'] - (W - 12 - d - 260)) < 0.01 and m['keys'] == [None] * len(KEYS) and m['now'] == str(d + 260)
     drag(pg, tid, fr, handle_xy(pg, tid, fr)[0] + 260, pendant)
     s = settled(fr, tid)
-    assert abs(s['left']['w'] - (d + 260)) < 0.01 and abs(s['right']['w'] - (W - 12 - s['left']['w'])) < 0.01 and s['keys'][key] == str(d + 260) and [k for i, k in enumerate(s['keys']) if i != key] == [None, None]
+    assert abs(s['left']['w'] - (d + 260)) < 0.01 and abs(s['right']['w'] - (W - 12 - s['left']['w'])) < 0.01 and s['keys'][key] == str(d + 260) and [k for i, k in enumerate(s['keys']) if i != key] == [None] * (len(KEYS) - 1)
     row('glisser +260', s)
     # recharger le shell : la largeur revient
     fr = reopen(pg, tid)
@@ -283,7 +287,7 @@ def write_table(rows):
 def test_the_handle_in_each_tool_at_1440(browser, lang):
     pg = shell(browser, 1440, 900, lang=lang)
     rows = []
-    for tid in ('bg', 'dg', 'rp'):
+    for tid in ('bg', 'dg', 'rp', 'rs'):
         fr = open_tool(pg, tid)
         fr = gestures(pg, fr, tid, lang, 1440, rows)
         back(pg)
@@ -295,12 +299,12 @@ def test_the_handle_in_each_tool_at_1440(browser, lang):
 @pytest.mark.parametrize('key,shown', [('900', 708), ('700', 700)])
 def test_the_displayed_width_is_clamped_at_1200_and_the_key_is_left_alone(browser, key, shown):
     pg = shell(browser, 1200, 800, keys={k: key for k in KEYS})
-    for tid in ('bg', 'dg', 'rp'):
+    for tid in ('bg', 'dg', 'rp', 'rs'):
         fr = open_tool(pg, tid)
         s = settled(fr, tid)
         t = TOOLS[tid]
         assert abs(s['app']['w'] - 1200) < 0.01 and abs(s['left']['w'] - shown) < 0.01 and abs(s['right']['w'] - (1200 - 12 - shown)) < 0.01
-        assert s['now'] == str(shown) and s['max'] == '708' and s['min'] == str(t['d']) and s['keys'] == [key, key, key]       # affiché borné, la clé intacte
+        assert s['now'] == str(shown) and s['max'] == '708' and s['min'] == str(t['d']) and s['keys'] == [key] * len(KEYS)       # affiché borné, la clé intacte
         back(pg)
     assert pg.errs == []
 
@@ -309,15 +313,17 @@ def test_the_displayed_width_is_clamped_at_1200_and_the_key_is_left_alone(browse
 @pytest.mark.parametrize('w,h,touch', [(1100, 800, False), (390, 844, True)])
 def test_nothing_changes_at_1100_and_below(browser, w, h, touch):
     pg = shell(browser, w, h, touch=touch, keys={k: '700' for k in KEYS})
-    for tid in ('bg', 'dg', 'rp'):
+    for tid in ('bg', 'dg', 'rp', 'rs'):
         fr = open_tool(pg, tid)
         s = read(fr, tid)
         assert s['handle'] is None and s['display'] == 'none'                                   # la poignée est invisible
         assert s['grid'].replace('px', '').split() == [str(w)] or s['grid'].replace('px', '').split() == ['%g' % w], s['grid']        # une colonne : la disposition d'aujourd'hui
-        assert s['keys'] == ['700', '700', '700']
+        assert s['keys'] == ['700'] * len(KEYS)
         if tid == 'rp':
             sp = fr.evaluate("() => { const e = document.getElementById('rp-split'), c = getComputedStyle(e); return { d: c.display, h: e.getBoundingClientRect().height, tab: !!document.getElementById('tab-bar') && getComputedStyle(document.getElementById('tab-bar')).display !== 'none' }; }")
             assert sp['d'] == 'flex' and sp['tab'] and abs(sp['h'] - (44 if touch else 26)) < 0.01
+        elif tid == 'rs':
+            assert fr.evaluate("() => !!document.getElementById('app').dataset.activeTab && getComputedStyle(document.querySelector('.tab-bar')).display !== 'none'")        # les onglets d'aujourd'hui
         else:
             assert fr.evaluate("() => !!document.body.dataset.activeTab && getComputedStyle(document.getElementById('tab-bar')).display !== 'none'")        # les onglets d'aujourd'hui
         back(pg)
@@ -514,7 +520,7 @@ CANCELS = {
 @needs_pw
 def test_a_cancelled_drag_writes_nothing_and_gives_the_width_back_in_each_tool(browser):
     pg = shell(browser, 1440, 900)
-    for tid in ('bg', 'dg', 'rp'):
+    for tid in ('bg', 'dg', 'rp', 'rs'):
         fr = open_tool(pg, tid)
         t = TOOLS[tid]
         d, key = t['d'], KEYS.index(t['key'])
@@ -552,30 +558,30 @@ def test_a_cancelled_drag_writes_nothing_and_gives_the_width_back_in_each_tool(b
 def test_nothing_is_written_when_the_window_is_resized_or_the_tool_is_hidden_and_shown(browser):
     pg = shell(browser, 1440, 900, keys={k: '948' for k in KEYS})
     NOW = "() => document.querySelector('.ui-vsplit').getAttribute('aria-valuenow')"
-    KEYS_NOW = "() => ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1'].map(k => localStorage.getItem(k))"
-    for tid in ('bg', 'dg', 'rp'):
+    KEYS_NOW = "() => ['bg_cols_v1', 'dg_cols_v1', 'rp_cols_v1', 'rs_cols_v1'].map(k => localStorage.getItem(k))"
+    for tid in ('bg', 'dg', 'rp', 'rs'):
         fr = open_tool(pg, tid)
         attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '948'", 'la largeur voulue, 948', lu=NOW)
-        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        assert fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)
         # la fenêtre 1 440 → 1 200 → 1 440 : l'affichage est borné puis rendu, la clé n'est pas touchée
         pg.set_viewport_size({'width': 1200, 'height': 800})
         attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '708'", 'la largeur bornée à 1 200, 708', lu=NOW)
-        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        assert fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)
         pg.set_viewport_size({'width': 1440, 'height': 900})
         attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '948'", 'la largeur rendue à 1 440, 948', lu=NOW)
-        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        assert fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)
         # l'outil caché par le shell, la fenêtre changée pendant l'absence, puis l'outil montré
         back(pg)
-        assert fr.evaluate(NOW) == '948' and fr.evaluate(KEYS_NOW) == ['948'] * 3
+        assert fr.evaluate(NOW) == '948' and fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)
         pg.set_viewport_size({'width': 1200, 'height': 800})
         pg.wait_for_timeout(300)
-        assert fr.evaluate(NOW) == '948' and fr.evaluate(KEYS_NOW) == ['948'] * 3        # caché : rien ne change
+        assert fr.evaluate(NOW) == '948' and fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)        # caché : rien ne change
         fr = open_tool(pg, tid)
         attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '708'", 'la largeur bornée au retour, 708', lu=NOW)
-        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        assert fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)
         pg.set_viewport_size({'width': 1440, 'height': 900})
         attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '948'", 'la largeur rendue, 948', lu=NOW)
-        assert fr.evaluate(KEYS_NOW) == ['948'] * 3
+        assert fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)
         back(pg)
     assert pg.errs == []
 
@@ -595,4 +601,56 @@ def test_the_briefing_preview_rendered_while_the_tool_is_hidden_is_scaled_when_i
              'la page entière dans l’aperçu au retour', lu='(%s)()' % PAGE)
     p = fr.evaluate(PAGE)
     assert p['right'] <= p['wrapRight'] + 0.5, p
+    assert pg.errs == []
+
+
+# ---------- Recon Station : la photo et ses annotations suivent la place ----------
+
+RS_GEO = """() => { const a = STATE.annotations.find(x => x.id === RSD.sel), cv = document.getElementById('preview-canvas').getBoundingClientRect(), pn = document.getElementById('preview-panel').getBoundingClientRect(),
+  hs = RSD.hs.filter(h => h.el.classList.contains('corner')).map(h => { const b = h.el.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+  const xs = hs.map(p => p[0]), ys = hs.map(p => p[1]);
+  const want = [cv.x + a.x * cv.width, cv.y + a.y * cv.height, cv.x + (a.x + a.w) * cv.width, cv.y + (a.y + a.h) * cv.height];
+  const got = hs.length === 4 ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : null;
+  return { cv: [cv.x, cv.y, cv.width, cv.height], panel: [pn.x, pn.y, pn.width, pn.height], want: want, got: got, dev: got ? Math.max(...want.map((v, i) => Math.abs(v - got[i]))) : null, n: RSD.hs.length }; }"""
+RS_PNG = """async () => {
+  window.__png = null;
+  const o = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = b => { window.__png = b; return o(b); };
+  await exportPNG('banc');
+  for (let i = 0; i < 200 && !window.__png; i++) await new Promise(r => setTimeout(r, 100));
+  URL.createObjectURL = o;
+  if (!window.__png) return null;
+  const buf = await window.__png.arrayBuffer(), h = await crypto.subtle.digest('SHA-256', buf);
+  return { size: buf.byteLength, sha: Array.from(new Uint8Array(h)).map(x => x.toString(16).padStart(2, '0')).join('') };
+}"""
+
+
+@needs_pw
+def test_the_rs_photo_and_a_selected_annotation_follow_the_handle(browser):
+    pg = shell(browser, 1440, 900)
+    fr = open_tool(pg, 'rs')
+    attendre(fr, "SOURCE_READY === true && !document.getElementById('preview-canvas').hidden", 'une photo chargée', lu="[SOURCE_READY, document.getElementById('preview-canvas').hidden]")
+    fr.evaluate("() => { const a = STATE.annotations.find(x => x.type === 'rect'); rsdSelect(a.id); }")        # une annotation choisie : ses poignées sont sur elle
+    hi = 1440 - 12 - 480
+    seen, sizes, shas = {}, {}, {}
+    for name, act in (('420', None), ('+260', 'drag'), ('haute', 'End')):
+        if act == 'drag':
+            drag(pg, 'rs', fr, handle_xy(pg, 'rs', fr)[0] + 260)
+        elif act == 'End':
+            focus_handle(fr)
+            pg.keyboard.press('End')
+        want = {'420': 420, '+260': 680, 'haute': hi}[name]
+        attendre(fr, "(() => { const g = (%s)(); return Math.abs(document.getElementById('editor-panel').getBoundingClientRect().width - %d) < 0.01 && g.dev !== null && g.dev <= 1 && g.n === 10; })()" % (RS_GEO.strip(), want),
+                 'les poignées sur l’annotation à 1 px près (%s)' % name, lu="(%s)()" % RS_GEO.strip())
+        g = fr.evaluate(RS_GEO)
+        seen[name] = g
+        assert g['dev'] <= 1 and g['n'] == 10, (name, g)
+        assert abs(g['panel'][2] - (1440 - 12 - want)) < 0.01
+        # le canevas reste dans l'aperçu
+        assert g['cv'][0] >= g['panel'][0] - 0.01 and g['cv'][0] + g['cv'][2] <= g['panel'][0] + g['panel'][2] + 0.01 and g['cv'][1] + g['cv'][3] <= g['panel'][1] + g['panel'][3] + 0.01, (name, g)
+        shas[name] = fr.evaluate(RS_PNG)
+        assert shas[name] is not None, name
+    assert seen['+260']['cv'][2] != seen['420']['cv'][2] or seen['haute']['cv'][2] != seen['420']['cv'][2]      # le canevas a bien changé de place d'un cas à l'autre
+    assert shas['420'] == shas['+260'] == shas['haute'], shas                                                  # l'export ne dépend pas de la largeur de l'aperçu
+    assert fr.evaluate("() => RSD.sel !== null") is True
     assert pg.errs == []

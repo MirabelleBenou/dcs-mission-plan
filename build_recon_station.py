@@ -9,6 +9,7 @@ import re
 from version_block import SUITE_VERSION
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
+from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
@@ -2848,6 +2849,7 @@ const I18N = {{
     'ui.pages': 'Pages',
     'ui.fname': 'Nom du fichier',
     'ui.export': 'Exporter',
+    'ui.split': 'Largeur des zones — glisser ; double-clic : largeur d’origine',
     'toolbar.theme.tooltip': 'Thème graphique',
     'toolbar.lang.tooltip': 'Passer en anglais',
     'toolbar.subtitle': '░ RENSEIGNEMENT',
@@ -3004,6 +3006,7 @@ const I18N = {{
     'ui.pages': 'Pages',
     'ui.fname': 'File name',
     'ui.export': 'Export',
+    'ui.split': 'Pane widths — drag; double-click: original width',
     'toolbar.theme.tooltip': 'Graphic theme',
     'toolbar.lang.tooltip': 'Switch to French',
     'toolbar.subtitle': '░ INTELLIGENCE',
@@ -5142,6 +5145,8 @@ async function init() {{
 
   initEvents();
   rsdInit();
+  // La poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py), avant le premier rendu : la photo et ses annotations suivent la place
+  colsInit({{ app: document.getElementById('app'), left: document.getElementById('editor-panel'), right: document.getElementById('preview-panel'), key: 'rs_cols_v1', def: 420, onWidth: () => {{ rsdBand(); rsdPlace(); rsdPlaceSheet(); rsdToastPlace(); }} }});
   rsFoldInit();
 
   RS_RESTORED = hasState;
@@ -5164,9 +5169,10 @@ os.makedirs(os.path.join(HERE, 'dist'), exist_ok=True)
 OUTPUT_PATH = os.path.join(HERE, 'dist', 'dcs_recon_station.html')
 
 HTML = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
-HTML = HTML.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@TBM_JS@@\n', build_tbm_block())
+HTML = HTML.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css() + build_cols_css()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@TBM_JS@@\n', build_tbm_block())
 PAGE = brand_tab_icons(HTML)       # les icônes d'onglet de la famille (brand_block.py) : le build s'arrête si le titre attendu manque ; la page est une autre variable que HTML, que le Field Manual lit comme le gabarit
 ui_verify(PAGE)
+cols_verify(PAGE)
 ui_verify_bar(PAGE)
 
 with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
