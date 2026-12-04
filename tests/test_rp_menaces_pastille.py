@@ -148,13 +148,24 @@ def test_the_pill_follows_the_credits_when_the_phone_turns_and_the_wide_box_is_l
     g = gap(fr)
     assert b['pill'] is True and b['mapw'] >= 760 and abs(g['gap'] - 6) <= 1 and g['over'] == 0 and g['inside'] is True, (b, g)
     assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'       # le titre : l'ambre lisible, sur une carte claire aussi
-    # 780 × 582 : la carte est large et assez haute (223 px) : le cartouche large ne reçoit rien (ni classe, ni style en ligne, ni écart propre à la pastille)
+    # 780 × 582 (au doigt dans ce test : le contexte s'est ouvert à 360 px) : la carte est large (780 px) mais de 223 px : sous le zoom, la loupe et la carte en grand (bas à 218 px), le cartouche large ne tient pas (150,5 + 28 + 224 > 223) : c'est la pastille, sans recouvrement d'un contrôle du haut à gauche
     pg.set_viewport_size({'width': 780, 'height': 582})
     settle(pg, 5)
     b = fr.evaluate(BOX)
+    c = fr.evaluate(CTL_OVER)
+    assert b['pill'] is True and b['mapw'] >= 760 and c['n'] >= 3 and c['over'] == 0, (b, c)
+    assert fr.evaluate("document.getElementById('rp-thr').classList.contains('thr-low')") is False
+    # même largeur, 780 px, carte de plus de 403 px (fenêtre de 780 × 1 100 ; ce contexte, ouvert à 360 px, est au doigt : contrôles de 44 px, bas à 218 px, il faut 150,5 + 28 + 224 = 403 px ; à la souris 347 px suffisent) : le cartouche large est laissé tel quel (ni classe, ni style en ligne, ni écart propre à la pastille)
+    pg.set_viewport_size({'width': 780, 'height': 1100})
+    settle(pg, 5)
+    attendre(fr, "!document.getElementById('rp-thr').classList.contains('thr-pill')", 'le cartouche large sur une carte de plus de 346 px', lu="[document.getElementById('map').clientHeight, document.getElementById('rp-thr').className, THR.cardH, thrCtlBottom(document.getElementById('map'))]")
+    b = fr.evaluate(BOX)
+    assert fr.evaluate("document.getElementById('map').clientHeight") >= 403
     bottom_over = fr.evaluate("""() => { const b = document.getElementById('rp-thr').getBoundingClientRect(); return Array.from(document.querySelectorAll('.leaflet-bottom .leaflet-control')).map(e => e.getBoundingClientRect())
       .filter(r => r.width > 0 && r.height > 0 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom).length; }""")
     assert b['pill'] is False and b['style'] is None and b['bottom'] == 28 and b['mapw'] >= 760 and bottom_over == 0, (b, bottom_over)
+    assert fr.evaluate("document.getElementById('rp-thr').className") == ''
+    assert fr.evaluate(CTL_OVER)['over'] == 0
     assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'
     assert fr.evaluate("(() => { const b = document.getElementById('rp-thr').getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect(); return b.top >= m.top + 10 && b.bottom <= m.bottom - 28 + 0.5; })()")
     pg.set_viewport_size({'width': 360, 'height': 780})
@@ -193,6 +204,19 @@ def test_a_map_too_short_for_the_wide_box_below_the_top_left_controls_gets_the_p
         assert r['hidden'] is False and r['pill'] is True and r['n'] >= 3 and r['over'] == 0, (lang, r)
         assert pg.errs == []
         pg.context.close()
+    # 780 × 582 à la souris : la même règle ; sur la même largeur, une carte de 347 px ou plus (fenêtre de 780 × 900) garde le cartouche large
+    pg, fr = open_t(browser, 780, 582, False, 'fr')
+    setup(fr, [sym(0, 'sa-8')])
+    settle(pg, 5)
+    r = fr.evaluate(CTL_OVER)
+    assert r['pill'] is True and r['n'] >= 3 and r['over'] == 0, r
+    pg.set_viewport_size({'width': 780, 'height': 900})
+    settle(pg, 5)
+    attendre(fr, "!document.getElementById('rp-thr').classList.contains('thr-pill')", 'le cartouche large sur une carte de 347 px ou plus', lu="[document.getElementById('map').clientHeight, document.getElementById('rp-thr').className]")
+    r = fr.evaluate(CTL_OVER)
+    assert fr.evaluate("document.getElementById('map').clientHeight") >= 347 and r['pill'] is False and r['over'] == 0, r
+    assert pg.errs == []
+    pg.context.close()
     for lang in ('fr', 'en'):
         pg, fr = open_t(browser, 1440, 900, False, lang)
         setup(fr, [sym(0, 'sa-8')])
