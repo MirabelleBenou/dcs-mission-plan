@@ -60,7 +60,8 @@ def test_t1_noms_et_identifiants_des_60_types():
             assert g == attendu, (n, t, g, attendu)
         else:
             assert g is None or g in postes, (n, t, g)
-    cas = {'F-14BU': 'F-14B', 'F-14B(U)': 'F-14B', 'F-5E-3_FC': 'F-5E-3', 'MiG-15bis_FC': 'MiG-15bis', 'MiG-15bis (FC)': 'MiG-15bis', 'AJS-37': None, 'AJS37': None}
+    # types aux postes recopiés de Mission Tools 4f8e74e : F-14BU, F-14B(U), AJS-37 et AJS37 vont vers leur type
+    cas = {'F-14BU': 'F-14BU', 'F-14B(U)': 'F-14BU', 'F-5E-3_FC': 'F-5E-3', 'MiG-15bis_FC': 'MiG-15bis', 'MiG-15bis (FC)': 'MiG-15bis', 'AJS-37': 'AJS37', 'AJS37': 'AJS37'}
     got = resolve_many(list(cas))
     assert dict(zip(cas, got)) == cas
     # les trois conflits de D1, par le nom affiché
