@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+45` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+46` for this one; a downloaded release shows none.
 
 **Resize the editor and the preview**
 - On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator and the Route Planner have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.
@@ -325,6 +325,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The threat sheet and the Field Manual table give the floor.
 
 ### Datacard Generator
+
+**Edit the lists on the datacard, and the datacard on the whole window**
+- When the editor is beside the preview, a click on a text cell of a list — crew, navigation, reference points, radios, airfields, mission steps, threats, loadout — edits it in place, like the simple values; the outline shows the cell, and Tab moves to the next cell of the row. Calculated values, coordinates and choice lists still open the editor at their row.
+- A button at the top left of the preview gives the datacard the whole window, at every screen size, and larger on a big screen; the same button or Esc brings the editor back.
 
 **Changes made in another tool are always picked up**
 - Coming back to the Datacard Generator, it reads again the theatre, units, heading settings, routes and flight groups that another tool changed, even when the browser did not tell it at the time.

@@ -1501,6 +1501,9 @@ def _dg_wide(P):
     o.append(sv_box(P0, CT, P1 - P0, editor_end - CT))
     o.append(f'<rect x="{_n(P0 + 8)}" y="{_n(CT + 8)}" width="{_n(P1 - P0 - 16)}" height="{_n(editor_end - CT - 16)}" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>')
     o.append(P.text(P1 - 14, CT + 22, 8, D('1 / 2'), anchor='end', op=.8))
+    # le bouton « Datacard sur toute la fenêtre » : en haut à gauche de l'aperçu, hors de la page, les quatre coins vers l'extérieur (au dessin de celui du Route Planner sur sa planche)
+    o.append(f'<rect class="sv-box" x="{_n(P0 + 4)}" y="{_n(CT + 4)}" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1"/>')
+    o.append(f'<g transform="translate({_n(P0 + 7.4)},{_n(CT + 7.4)}) scale(.4)" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></g>')
     o.append(_bars(P0 + 16, CT + 22, 90, 1))
     o.append(_bars(P0 + 16, CT + 33, 130, 1))
     for (bx0, by0, bw, bh) in ((P0 + 16, CT + 50, 150, 80), (P0 + 172, CT + 50, 66, 80), (P0 + 16, CT + 140, 100, 70), (P0 + 122, CT + 140, 116, 70),
@@ -1522,6 +1525,7 @@ def _dg_wide(P):
     o.append(P.bubble(11, 80, pos['weather'] + 7.5, E0 + 8, pos['weather'] + 7.5))
     o.append(P.bubble(12, 640, CT + 22, P1, CT + 22))
     o.append(_vsplit(P, 13, E1, CT, editor_end - CT))
+    o.append(P.bubble(14, P0 + 11, 86, P0 + 11, CT + 4))
     o.append('</g>')
     o.append('</svg>')
     return '\n          '.join(o)
@@ -1628,6 +1632,9 @@ def _dg_legend_rows():
         (13, [M('La poignée', 'The handle')],
          'entre l’éditeur et l’aperçu, sur grand écran : la glisser élargit l’un et réduit l’autre ; au clavier, Tab puis les flèches, Début et Fin ; un double-clic rend la largeur d’origine, qui est aussi la plus étroite.',
          'between the editor and the preview, on a big screen: dragging it widens one and narrows the other; from the keyboard, Tab then the arrows, Home and End; a double-click restores the original width, which is also the narrowest.'),
+        (14, [L('dg', 'dg.full')],
+         'masque l’éditeur : la datacard prend toute la fenêtre, plus grande sur un grand écran ; le même bouton ou Échap rend l’éditeur.',
+         'hides the editor: the datacard takes the whole window, larger on a big screen; the same button or Esc brings the editor back.'),
     ]
 
 

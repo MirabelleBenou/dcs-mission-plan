@@ -808,7 +808,27 @@ body {
 .preview-wrap::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
 /* Saisie sur la datacard (lot mp-dg) : rien n'entre dans #preview ; le contour, le ✎, les champs, l'infobulle et le bouton du téléphone sont posés dans .preview-wrap, au-dessus de l'aperçu, puis retirés */
 .preview-wrap { position: relative; }
-@media (min-width: 1101px) { #preview .dc-block, #preview .dc-head, #preview .dc-top { cursor: pointer; } }
+/* La datacard sur toute la fenêtre (lot mp-dg-saisie-listes) : le bouton est un frère de .preview-wrap, hors de #preview (aucun export, aucune impression ne le porte) ; il se pose sur la zone de l'aperçu dans la grille (hors flux : il ne prend aucune cellule),
+   en haut à gauche à 12 px de ses bords, et ne défile pas avec la page. Dessin du bouton « Carte sur toute la fenêtre » du Route Planner (barre Leaflet : 34 px dehors tout, 44 au doigt) ; la bordure de focus est celle de la charte. */
+.dg-full-btn { position: absolute; grid-column: 1; grid-row: 1; left: 12px; top: 12px; z-index: 30; box-sizing: border-box; width: 34px; height: 34px; padding: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center; background: #fff; background-clip: padding-box; color: #1f1c16; border: 2px solid rgba(0,0,0,.2); border-radius: 4px;
+  box-shadow: 0 1px 5px rgba(0,0,0,.65); cursor: pointer; }
+.dg-full-btn:hover { background: #f4f4f4; background-clip: padding-box; }
+.dg-full-btn[aria-pressed="true"], .dg-full-btn[aria-pressed="true"]:hover { background: var(--amber); background-clip: padding-box; }
+.dg-full-btn svg { display: block; width: 18px; height: 18px; flex: none; }
+@media (pointer: coarse) { .dg-full-btn { width: 44px; height: 44px; } }
+@media (min-width: 1101px) {
+  #preview .dc-block, #preview .dc-head, #preview .dc-top { cursor: pointer; }
+  .dg-full-btn { grid-column: 3; }
+  body.dg-full .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
+  body.dg-full #editor, body.dg-full .ui-vsplit { display: none; }
+}
+@media (max-width: 1100px) {
+  body:not([data-active-tab="preview"]) .dg-full-btn { display: none; }
+  body.dg-full #tab-bar { display: none; }
+  body.dg-full .app { bottom: 0; }
+}
+@media print { .dg-full-btn { display: none !important; } }
 .dge-box { position: absolute; z-index: 5; border: 2px dashed #c0892a; pointer-events: none; box-sizing: border-box; }
 .dge-box.on { border-style: solid; }
 .dge-pen { position: absolute; top: 3px; right: 6px; color: #c0892a; font: 700 15px/1 var(--f-ui); }
@@ -1568,6 +1588,7 @@ __CSS__
     <div class="dc-warn" id="dc-warn" role="alert" hidden></div>
     <div id="preview"></div>
   </main>
+  <button type="button" class="dg-full-btn" id="dg-full-btn" aria-pressed="false"></button>
 </div>
 
 <!-- ===== ONGLETS (tablette) ===== -->
@@ -1882,6 +1903,9 @@ const I18N = {
     'dg.edit.tip': 'Entrée : valider · Échap : annuler',
     'dg.edit.tipm': 'Ctrl+Entrée : valider · Échap : annuler',
     'dg.edit.go': '✎ Modifier {boîte}',
+    'dg.edit.tipc': 'Entrée : valider · Tab : case suivante · Échap : annuler',
+    'dg.full': 'Datacard sur toute la fenêtre',
+    'dg.fullOff': 'Revenir à l’éditeur (Échap)',
     'sec.header': 'En-tête',
     'sec.meta': 'Méta',
     'sec.group': 'Groupe et équipage',
@@ -2440,6 +2464,9 @@ const I18N = {
     'dg.edit.tip': 'Enter: confirm · Esc: cancel',
     'dg.edit.tipm': 'Ctrl+Enter: confirm · Esc: cancel',
     'dg.edit.go': '✎ Edit {box}',
+    'dg.edit.tipc': 'Enter: confirm · Tab: next cell · Esc: cancel',
+    'dg.full': 'Datacard on the whole window',
+    'dg.fullOff': 'Back to the editor (Esc)',
     'sec.header': 'Header',
     'sec.meta': 'Meta',
     'sec.group': 'Group and crew',
@@ -6381,8 +6408,51 @@ function applyPreviewScale() {
   const cs = getComputedStyle(wrap);
   const avail = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   if (!(avail > 0)) return;
-  const s = Math.max(0.2, Math.min(1, avail / PAGE_W));
+  const s = Math.max(0.2, Math.min(DG_FULL ? DG_FULL_MAX : 1, avail / PAGE_W));       /* en plein écran la page grandit jusqu'à × 1,5 */
   prev.style.setProperty('--s', s.toFixed(4));
+}
+
+/* ============= LA DATACARD SUR TOUTE LA FENÊTRE (lot mp-dg-saisie-listes) =============
+   Le bouton (hors de #preview, frère de #preview-wrap) cache l'éditeur et la poignée (au-delà de 1 100 px) ou la barre d'onglets (jusqu'à 1 100 px) : body.dg-full, en CSS ; la barre du haut reste.
+   L'état est en mémoire (DG_FULL) : rien n'est écrit (ni dg_cols_v1, ni rien d'autre) ; un rechargement revient à l'éditeur ; un autre outil puis le retour gardent l'état (la page du DG reste en vie sous le shell).
+   Ce qui demande l'éditeur (une cible qui n'est pas une case simple, « ✎ Modifier … ») quitte d'abord le plein écran (dgFullSet(false)), puis ouvre la section. */
+const DG_FULL_MAX = 1.5;
+const DG_FULL_ICON = {
+  on: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg>',
+  off: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 2v5H2M16 7h-5V2M11 16v-5h5M2 11h5v5"/></svg>'
+};
+let DG_FULL = false;
+function dgFullSync() {
+  const b = document.getElementById('dg-full-btn');
+  if (!b) return;
+  const lbl = t(DG_FULL ? 'dg.fullOff' : 'dg.full');
+  if (b.getAttribute('aria-pressed') !== String(DG_FULL) || !b.firstChild) b.innerHTML = DG_FULL_ICON[DG_FULL ? 'off' : 'on'];
+  b.setAttribute('aria-pressed', DG_FULL ? 'true' : 'false');
+  b.title = lbl;
+  b.setAttribute('aria-label', lbl);
+}
+function dgFullSet(on) {
+  on = !!on;
+  if (on === DG_FULL) return;
+  dgeBeforeRedraw();       /* une saisie ouverte se valide d'abord */
+  dgeRendered();           /* la marque et le survol s'effacent */
+  const w = dgeWrap(), s0 = dgeScale(), top = w.scrollTop;
+  DG_FULL = on;
+  document.body.classList.toggle('dg-full', on);
+  dgFullSync();
+  applyPreviewScale();
+  const s1 = dgeScale();
+  if (s1 !== s0) w.scrollTop = top * s1 / s0;       /* l'aperçu garde la même partie de la page en vue */
+}
+function dgFullBind() {
+  document.getElementById('dg-full-btn').addEventListener('click', () => dgFullSet(!DG_FULL));
+  /* Échap rend l'éditeur quand rien d'autre ne prend la touche : une case ouverte (elle l'annule), un menu, une fenêtre ou une liste gardent la leur */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || ev.defaultPrevented || !DG_FULL || DGE.ed || MN.cur || uiModalsOpen().length) return;
+    ev.preventDefault();
+    dgFullSet(false);
+  });
+  dgFullSync();
 }
 
 /* ============= SAISIE SUR LA DATACARD (lot mp-dg) =============
@@ -6391,7 +6461,7 @@ function applyPreviewScale() {
    l'export PNG et l'impression refont leurs pages depuis l'état (cardPages) et n'en portent jamais.
    Côte à côte (DG_TABS ne correspond pas) : une case simple se modifie sur place, la valeur s'écrit dans le champ de l'éditeur (input puis change, comme au clavier) ; tout le reste ouvre sa section au rang cliqué.
    En onglets : toucher une boîte la marque et fait paraître « ✎ Modifier <boîte> », qui ouvre l'onglet, la section et le champ ; rien ne s'écrit sur place. */
-const DGE = { hov: null, hovEl: null, ed: null, mark: null, flash: null, pend: null, skip: 0, tap: null };
+const DGE = { hov: null, hovEl: null, hovT: null, hovA: null, ed: null, mark: null, flash: null, pend: null, skip: 0, tap: null };
 const DGE_AMBER = '#c0892a';
 function dgeWrap() { return document.getElementById('preview-wrap'); }
 /* Le rectangle d'un élément dans la zone défilante de l'aperçu (px de l'écran, défilement compris) */
@@ -6443,7 +6513,7 @@ function dgeWeatherKeys(c) {
 }
 /* Le lien d'un endroit cliqué : { sec, title, zone } et, pour une case simple, paths (les chemins de l'éditeur, dans l'ordre affiché), anchor (l'élément recouvert), align, minW, multi ;
    sinon sel : le champ de l'éditeur à focaliser (le rang d'une liste : sa ligne .li), ou rien (la section seule) */
-function dgeTarget(el, z) {
+function dgeTargetBase(el, z) {
   const c = curCard(), base = { zone: z, title: dgeTitle(z) };
   const simple = (sec, paths, anchor, align, minW, multi) => Object.assign(base, { sec: sec, paths: paths, anchor: anchor, align: align, minW: minW, multi: !!multi });
   const sect = (sec, sel) => Object.assign(base, { sec: sec, sel: sel || '' });
@@ -6532,6 +6602,128 @@ function dgeTarget(el, z) {
     if (ch) return sect('threats', li('threats', dgeNth(c.threats, hasText, dgeIdx(ch, '.dc-chip'))));
     if (inn('.dc-notes')) return simple('threats', ['notes'], inn('.dc-notes'), 'l', 300, true);
     return sect('threats');
+  }
+  return null;
+}
+/* ----- les cases texte des listes (lot mp-dg-saisie-listes) -----
+   Côte à côte, une case texte d'une liste (équipage, navigation, points de référence, terrains, postes radio propres, étapes, emport saisi, menaces) devient une cible simple d'UN chemin (cell: true) :
+   elle s'ouvre sur place si l'éditeur a son champ (dgeField : écrivable), sinon la cible d'aujourd'hui (la section au rang) reste telle quelle. Le calculé, les coordonnées, le rang, la lettre, le rôle,
+   les postes du groupe, l'emport du FC et les listes au thème n'ont pas de champ : ils ouvrent la section. Ajouter, retirer, déplacer une ligne : l'éditeur.
+   UNE table de correspondance (dgeColKeys : boîte, affichage → la clé de chaque colonne) et UNE lecture des lignes (dgeCellRows) servent le clic, le survol et Tab : aucun autre endroit ne refait ce calcul. */
+/* Les clés de chaque colonne d'une ligne de tableau ('' : pas une case texte : le rang, la coordonnée, le DISS-15, le rôle) */
+function dgeColKeys(c, b, tr) {
+  if (b === 'crew') return tr.children.length === 4 ? ['callsign', 'pilot', 'type', 'board'] : ['callsign', 'pilot', 'board'];
+  if (b === 'nav') {
+    const m = dgNavMode(c);
+    return m === 'course' ? ['', 'name', 'course', 'distance', 'altitude', 'tos', 'note']
+      : m === 'diss' ? ['', 'name', 'course', 'distance', '', '', 'altitude', 'tos', 'note']
+      : ['', 'name', '', 'altitude', 'tos', 'note'];
+  }
+  if (b === 'refs') return ['', 'name', '', 'altitude', 'note'];
+  if (b === 'fields') return ['', 'icao', 'name', 'runway', 'frequency'];
+  if (b === 'radio') return ['channel', 'label', 'frequency', 'modulation'];
+  return [];
+}
+/* La largeur minimale (px de page) du champ d'une case : 300 une étape ; 200 un nom, une note, un usage radio, une menace, une ligne d'emport, un nom de poste ; 110 les autres */
+function dgeCellMinW(key) { return key === 'step' ? 300 : (key === 'name' || key === 'note' || key === 'label' || key === 'item') ? 200 : 110; }
+/* Les lignes d'une boîte de l'aperçu : { rid (le chemin de la ligne dans l'état : « nav.3 »), el (la ligne), cells: [{ key, path, host, anchor, minW }] } ; seules y sont les cases texte (l'exclu n'y est pas).
+   Une rangée vide à compléter (dc-bl) n'est pas une ligne. Le rang est celui de l'état (le rendu saute les lignes vides : dgeNth les compte). */
+function dgeCellRows(c, z) {
+  const b = z.dataset.block, rows = [];
+  const q = sel => Array.prototype.filter.call(z.querySelectorAll(sel), x => !x.classList.contains('dc-bl'));
+  const one = (rid, key, el, host, anchor) => rows.push({ rid: rid, el: el, cells: [{ key: key, path: key === 'step' || key === 'item' ? rid : rid + '.' + key, host: host || el, anchor: anchor || el, minW: dgeCellMinW(key) }] });
+  const tdRow = (rid, tr, keys, skip) => {
+    const cells = [];
+    keys.forEach((k, n) => {
+      const td = tr.children[n];
+      if (k && td && !(skip && skip(k))) cells.push({ key: k, path: rid + '.' + k, host: td, anchor: td, minW: dgeCellMinW(k) });
+    });
+    rows.push({ rid: rid, el: tr, cells: cells });
+  };
+  if (b === 'mission') {
+    q('.dc-steps > li').forEach((li, k) => { const i = dgeNth(c.mission.execution, hasText, k); if (i >= 0) one('mission.execution.' + i, 'step', li, li, li.querySelector('.x') || li); });
+  } else if (b === 'crew') {
+    q('tbody > tr').forEach((tr, k) => { const i = dgeNth(c.crew, r => anyText(r, CREW_KEYS), k); if (i >= 0) tdRow('crew.' + i, tr, dgeColKeys(c, b, tr)); });
+  } else if (b === 'nav') {
+    let legs = null;       /* cap et distance d'une ligne de route liée : calculés */
+    const calc = i => { if (!legs) legs = navLegs(c); return !!(legs[i] && legs[i].calc); };
+    q('tbody > tr').forEach((tr, k) => {
+      const i = dgeNth(c.nav, r => anyText(r, NAV_KEYS), k);
+      if (i >= 0) tdRow('nav.' + i, tr, dgeColKeys(c, b, tr), key => (key === 'course' || key === 'distance') && calc(i));
+    });
+  } else if (b === 'refs') {
+    const rr = refRows(c);
+    q('tbody > tr').forEach((tr, k) => { const i = rr[k] ? c.refs.indexOf(rr[k]) : -1; if (i >= 0) tdRow('refs.' + i, tr, dgeColKeys(c, b, tr)); });
+  } else if (b === 'fields') {
+    q('tbody > tr').forEach((tr, k) => { const i = dgeNth(c.fields, f => anyText(f, ['icao', 'name', 'runway', 'frequency']), k); if (i >= 0) tdRow('fields.' + i, tr, dgeColKeys(c, b, tr)); });
+  } else if (b === 'radio' && !c.gsId) {       /* les postes propres d'une carte libre : ceux du groupe (carte liée ou figée) n'ont pas de champ */
+    const own = [];
+    c.radios.forEach((r, i) => {
+      const ch = [];
+      r.channels.forEach((x, j) => { if (anyText(x, ['channel', 'label', 'frequency', 'modulation'])) ch.push(j); });
+      if (hasText(r.name) || ch.length) own.push({ i: i, name: hasText(r.name), ch: ch });
+    });
+    const nf = dgRadioBoxes(c).reduce((n, x) => n + x.posts.length, 0);
+    const keys = dgeColKeys(c, b);
+    if (z.querySelector('.dc-rposte')) {       /* la page Radios : les postes du groupe d'abord (figés), puis les propres ; trois colonnes de canaux, lues colonne par colonne */
+      Array.prototype.forEach.call(z.querySelectorAll('.dc-rposte'), (rp, k) => {
+        const o = own[k - nf];
+        if (!o) return;
+        const nm = rp.querySelector(':scope > .dc-rname');
+        if (nm && o.name) one('radios.' + o.i, 'name', nm);
+        const per = Math.max(1, Math.ceil(o.ch.length / 3));
+        Array.prototype.forEach.call(rp.querySelectorAll('.dc-radio3'), (tab, col) => {
+          Array.prototype.forEach.call(tab.querySelectorAll('tbody > tr'), (tr, n) => { const j = o.ch[col * per + n]; if (j != null) tdRow('radios.' + o.i + '.channels.' + j, tr, keys); });
+        });
+      });
+    } else {       /* la dernière boîte Radio de la page 1 : une ligne de nom par poste qui en a un, puis ses canaux */
+      const boxes = z.ownerDocument.querySelectorAll('#preview .dc-page section.dc-block[data-block="radio"]');
+      if (boxes[boxes.length - 1] === z && dgRadioOwn(c).length) {
+        const trs = q('tbody > tr');
+        let n = 0;
+        own.forEach(o => {
+          if (o.name) { const tr = trs[n++]; if (tr && tr.firstElementChild) one('radios.' + o.i, 'name', tr, tr.firstElementChild); }
+          o.ch.forEach(j => { const tr = trs[n++]; if (tr) tdRow('radios.' + o.i + '.channels.' + j, tr, keys); });
+        });
+      }
+    }
+  } else if (b === 'fuel') {
+    if (!((c.gsId || dgFrozen(c)) && c.loadoutFc)) q('.dc-load > li').forEach((li, k) => { const i = dgeNth(c.loadout, hasText, k); if (i >= 0) one('loadout.' + i, 'item', li, li, li.querySelector('.lx') || li); });
+  } else if (b === 'threats') {
+    q('.dc-chips > .dc-chip').forEach((ch, k) => { const i = dgeNth(c.threats, hasText, k); if (i >= 0) one('threats.' + i, 'item', ch); });
+  }
+  return rows;
+}
+/* La case texte sous un élément de l'aperçu, si la règle 1 en fait une cible simple (son champ existe et s'écrit) : { box, rid, key, path, host, anchor, minW } ; sinon null */
+function dgeCellHit(el, z) {
+  const rows = dgeCellRows(curCard(), z);
+  for (const r of rows) for (const x of r.cells) {
+    if (!x.host.contains(el)) continue;
+    return dgeField(x.path) ? Object.assign({ box: z.dataset.block, rid: r.rid }, x) : null;
+  }
+  return null;
+}
+/* La cible d'un endroit cliqué : celle d'aujourd'hui (dgeTargetBase) ; côte à côte, une case texte d'une liste en fait une cible simple d'un chemin (les cibles simples d'aujourd'hui restent telles quelles) */
+function dgeTarget(el, z) {
+  const g = dgeTargetBase(el, z);
+  if (!g || g.paths || DG_TABS.matches) return g;
+  const k = dgeCellHit(el, z);
+  if (!k) return g;
+  return Object.assign(g, { paths: [k.path], anchor: k.anchor, align: k.anchor.classList.contains('r') ? 'r' : 'l', minW: k.minW, multi: false, cell: { box: k.box, rid: k.rid, key: k.key } });
+}
+/* Retrouver une case après le redessin : par (boîte, ligne de l'état, clé), jamais par sa position d'avant */
+function dgeCellFind(cell) {
+  const c = curCard(), zones = document.querySelectorAll('#preview section.dc-block[data-block="' + cell.box + '"]');
+  for (const z of zones) for (const r of dgeCellRows(c, z)) if (r.rid === cell.rid) for (const x of r.cells) if (x.key === cell.key) return { zone: z, cell: x };
+  return null;
+}
+/* La case voisine de la même ligne (dir : 1 ou -1), dans l'ordre des colonnes, celles qui ne sont pas des cibles simples sautées ; null : pas de case de ce côté */
+function dgeCellNeighbour(g, dir) {
+  const c = curCard(), cell = g.cell;
+  for (const r of dgeCellRows(c, g.zone)) {
+    if (r.rid !== cell.rid) continue;
+    const k = r.cells.findIndex(x => x.key === cell.key);
+    for (let n = k + dir; k >= 0 && n >= 0 && n < r.cells.length; n += dir) if (dgeField(r.cells[n].path)) return { box: cell.box, rid: r.rid, key: r.cells[n].key };
   }
   return null;
 }
@@ -6629,22 +6821,40 @@ function dgeHover(z) {
   if (DGE.hovEl === z) return;
   if (DGE.hov) { DGE.hov.remove(); DGE.hov = null; }
   DGE.hovEl = z;
+  DGE.hovT = null; DGE.hovA = null;
   if (z && !DGE.ed) DGE.hov = dgeBox(z, false);
+}
+/* Le contour d'une case de liste (lot mp-dg-saisie-listes) : le rectangle de la case, 2 px de marge horizontale et 1 px verticale, rayon 2 px, avec son ✎ ; les couleurs de nuit comme celles du contour de la boîte */
+function dgeCellBox(a, night) {
+  const r = dgeRect(a), b = document.createElement('div');
+  b.className = 'dge-box' + (night ? ' night' : '');
+  b.setAttribute('aria-hidden', 'true');
+  b.style.borderRadius = '2px';
+  dgePut(b, r.x - 2, r.y - 1, r.w + 4, r.h + 2);
+  const p = document.createElement('span'); p.className = 'dge-pen'; p.textContent = '✎'; b.appendChild(p);
+  dgeWrap().appendChild(b);
+  return b;
 }
 function onDgeMove(e) {
   if (DG_TABS.matches || (e.pointerType && e.pointerType !== 'mouse')) return;
   if (DGE.ed) return;
-  const z = dgeZone(e.target);
-  if (DGE.hovEl !== z && DGE.hov) { DGE.hov.remove(); DGE.hov = null; DGE.hovEl = null; }
-  if (z && DGE.hovEl !== z) { const pg = z.closest('.dc-page'); DGE.hovEl = z; DGE.hov = dgeBox(z, false, !!(pg && pg.dataset.mode === 'night')); }
+  if (DGE.hovT === e.target) return;       /* le calcul ne se refait que quand l'élément sous le pointeur change */
+  DGE.hovT = e.target;
+  const z = dgeZone(e.target), k = z ? dgeCellHit(e.target, z) : null, a = k ? k.anchor : null;
+  if (z && DGE.hovEl === z && DGE.hovA === a && DGE.hov) return;
+  if (DGE.hov) { DGE.hov.remove(); DGE.hov = null; }
+  DGE.hovEl = z; DGE.hovA = a;
+  if (!z) return;
+  const pg = z.closest('.dc-page'), night = !!(pg && pg.dataset.mode === 'night');
+  DGE.hov = a ? dgeCellBox(a, night) : dgeBox(z, false, night);
 }
 /* ----- la saisie sur place ----- */
 function dgeEdit(g) {
   const fields = g.paths.map(dgeField);
-  if (fields.some(f => !f)) { dgeOpen(g, true); return; }       /* un champ que l'éditeur ne permet pas d'écrire : la section et le champ focalisé, comme pour une liste */
+  if (fields.some(f => !f)) { dgFullSet(false); dgeOpen(g, true); return; }       /* un champ que l'éditeur ne permet pas d'écrire : la section et le champ focalisé, comme pour une liste (le plein écran se quitte d'abord) */
   dgeClose(true);
   if (DGE.hov) { DGE.hov.remove(); DGE.hov = null; }
-  DGE.hovEl = null;
+  DGE.hovEl = null; DGE.hovT = null; DGE.hovA = null;
   const w = dgeWrap(), cs = getComputedStyle(g.anchor), pg = g.zone.closest('.dc-page');
   const night = !!(pg && pg.dataset.mode === 'night');       /* la nuit : le champ, l'infobulle et le contour prennent les couleurs de nuit de l'aperçu */
   const box = document.createElement('div');
@@ -6665,7 +6875,7 @@ function dgeEdit(g) {
   const frame = dgeBox(g.zone, true, night), tip = document.createElement('div');
   tip.className = 'dge-tip' + (night ? ' night' : '');
   tip.setAttribute('aria-hidden', 'true');
-  tip.textContent = t(g.multi ? 'dg.edit.tipm' : 'dg.edit.tip');
+  tip.textContent = t(g.cell ? 'dg.edit.tipc' : g.multi ? 'dg.edit.tipm' : 'dg.edit.tip');
   w.appendChild(box);
   w.appendChild(tip);
   /* la carte de la saisie : l'objet, son groupe et son rang (pour la retrouver si le document est relu pendant la frappe) ; la largeur du cadre (seul un changement de largeur valide) */
@@ -6684,9 +6894,12 @@ function dgePlace(ed) {
   if (!g.anchor.isConnected || !g.zone.isConnected) return;
   const a = dgeRect(g.anchor), zr = dgeRect(g.zone);
   const fs = f.size * s, lh = (f.lh || f.size * 1.25) * s, ls = f.ls === 'normal' ? 'normal' : (parseFloat(f.ls) * s) + 'px';
-  const wd = Math.max(a.w, g.minW * s), ht = g.multi ? Math.max(a.h, lh * 3) : Math.max(a.h, lh);
+  let wd = Math.max(a.w, g.minW * s);
+  const ht = g.multi ? Math.max(a.h, lh * 3) : Math.max(a.h, lh);
+  if (g.cell) wd = Math.min(wd, zr.w);       /* une case de liste : jamais plus large que sa boîte */
   let x = g.align === 'r' ? a.x + a.w - wd : (g.align === 'c' ? a.x + (a.w - wd) / 2 : a.x);
-  x = Math.max(4, Math.min(x, w.scrollWidth - wd - 4));
+  x = g.cell ? Math.max(zr.x, Math.min(x, zr.x + zr.w - wd))       /* ... et calé dans sa boîte : la case alignée à droite garde son bord droit, à gauche son bord gauche, tant que la borne le permet */
+    : Math.max(4, Math.min(x, w.scrollWidth - wd - 4));
   dgePut(ed.box, x, a.y + (a.h - Math.max(a.h, ht)) / 2 * (g.multi ? 0 : 1), wd, ht);
   ed.inputs.forEach(el => { el.style.font = f.style + ' ' + f.weight + ' ' + fs + 'px/' + lh + 'px ' + f.family; el.style.letterSpacing = ls; });
   dgePut(ed.frame, zr.x - 3, zr.y - 3, zr.w + 6, zr.h + 6);
@@ -6740,7 +6953,14 @@ function dgeCommit() { dgeClose(true); }
 function onDgeKey(e) {
   if (!DGE.ed) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dgeClose(false); return; }
-  if (e.key === 'Enter' && (!DGE.ed.g.multi || e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); dgeClose(true); }
+  if (e.key === 'Enter' && (!DGE.ed.g.multi || e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); dgeClose(true); return; }
+  if (e.key === 'Tab' && DGE.ed.g.cell && !e.ctrlKey && !e.altKey && !e.metaKey) {       /* une case de liste : la saisie se valide, puis s'ouvre la case voisine de la même ligne (retrouvée après le redessin) ; pas de case de ce côté : la saisie se ferme */
+    e.preventDefault(); e.stopPropagation();
+    const g = DGE.ed.g, nx = dgeCellNeighbour(g, e.shiftKey ? -1 : 1);
+    dgeClose(true);
+    const f = nx ? dgeCellFind(nx) : null;
+    if (f) { const t2 = dgeTarget(f.cell.anchor, f.zone); if (t2 && t2.cell) dgeEdit(t2); }
+  }
 }
 function onDgeOut(e) {
   const ed = DGE.ed;
@@ -6770,6 +6990,7 @@ function dgeMark(g) {
 }
 function dgeGo(g) {
   dgeUnmark();
+  dgFullSet(false);       /* « ✎ Modifier … » quitte le plein écran d'abord */
   const tab = Object.keys(DG_TAB_SECTIONS).find(k => DG_TAB_SECTIONS[k].indexOf(g.sec) >= 0);
   if (tab) setActiveTab(tab);
   dgeOpen(g, true);
@@ -6791,7 +7012,7 @@ function dgeAct(el) {
   if (DG_TABS.matches) { if (g) dgeMark(g); else dgeUnmark(); return; }
   if (!g) return;
   if (g.paths) dgeEdit(g);
-  else dgeOpen(g, true);
+  else { dgFullSet(false); dgeOpen(g, true); }       /* ce qui demande l'éditeur quitte le plein écran d'abord */
 }
 /* Un seul clic suffit : pendant une saisie sur place, l'appui sur une autre case de l'aperçu fait sortir du champ (la saisie est validée, l'aperçu refait) ;
    au relâcher, la case sous le point est retrouvée dans l'aperçu refait, par la même règle que le clic, et le clic qui suit est ignoré */
@@ -6810,7 +7031,7 @@ function onDgeUp(e) {
 /* L'aperçu est refait : les éléments marqués ou survolés n'existent plus */
 function dgeRendered() {
   if (DGE.hov) { DGE.hov.remove(); DGE.hov = null; }
-  DGE.hovEl = null;
+  DGE.hovEl = null; DGE.hovT = null; DGE.hovA = null;
   dgeUnmark();
 }
 function dgeBind() {
@@ -6821,7 +7042,7 @@ function dgeBind() {
   w.addEventListener('pointerdown', onDgeDown, true);
   w.addEventListener('pointerup', onDgeUp);
   document.addEventListener('click', e => { if (DGE.mark && !w.contains(e.target)) dgeUnmark(); }, true);
-  DG_TABS.addEventListener('change', () => { dgeClose(true); dgeRendered(); });
+  DG_TABS.addEventListener('change', () => { dgeClose(true); dgeRendered(); if (DG_FULL && DG_TABS.matches && document.body.dataset.activeTab !== 'preview') setActiveTab('preview'); });       /* en onglets le plein écran n'a que l'aperçu : la barre d'onglets est cachée */
   /* seul un changement de largeur valide une saisie ouverte ; une hauteur qui change (le clavier d'un écran tactile) la replace */
   window.addEventListener('resize', () => { if (DGE.ed) { if (window.innerWidth !== DGE.ed.w) dgeClose(true); else dgePlace(DGE.ed); } dgeRendered(); });
 }
@@ -7705,6 +7926,7 @@ function setLang(lang) {
   dgFillTheatre();
   dgUnitsSync();
   updateFlagButton();
+  dgFullSync();
   renderAll();
   if (!document.getElementById('import-modal').hidden) biRefresh(true);
   if (impIsOpen()) impRender();       /* la fenêtre d'import commune ouverte se traduit, comme au Flight Configurator et au Route Planner */
@@ -8557,6 +8779,7 @@ function bindEvents() {
 
   window.addEventListener('beforeprint', () => { dgeCommit(); fillPrintRoot(); });       /* une saisie sur la datacard en cours se valide avant l'impression */
   dgeBind();
+  dgFullBind();       /* le bouton « Datacard sur toute la fenêtre » et Échap */
   window.addEventListener('afterprint', clearPrintRoot);
   let rz = null;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(applyPreviewScale, 60); dgRelayout(); });

@@ -177,15 +177,16 @@ def test_the_preview_html_carries_nothing_of_the_editing(browser):
     assert pg.errs == []
 
 
-def test_a_crew_line_opens_its_section_at_its_row(browser):
+def test_a_list_line_opens_its_section_at_its_row(browser):
+    """Une case de liste sans champ (le cap d'une ligne de navigation liée à la route, calculé) ouvre la section au rang cliqué ; les cases texte des listes se modifient sur place (test_dg_saisie_listes.py)"""
     pg, fr = open_dg(browser, 1280, 800)
     before = fr.evaluate(DOC)
-    fr.locator('#preview section[data-block="crew"] tbody tr').nth(1).click()
-    attendre(fr, "document.querySelector('#ed-sections > details[data-section=\"group\"]').open && !!document.activeElement.closest('#editor .li')",
-             'la section Groupe ouverte, le focus dans une ligne', lu='document.activeElement.tagName')
-    assert fr.evaluate("() => document.querySelectorAll('.dge-ed, .dge-tip').length") == 0          # une liste ne se modifie pas sur place
+    fr.locator('#preview section[data-block="nav"] tbody tr').nth(2).locator('td').nth(2).click()
+    attendre(fr, "document.querySelector('#ed-sections > details[data-section=\"nav\"]').open && !!document.activeElement.closest('#editor .li')",
+             'la section Navigation ouverte, le focus dans une ligne', lu='document.activeElement.tagName')
+    assert fr.evaluate("() => document.querySelectorAll('.dge-ed, .dge-tip').length") == 0          # le cap lié est calculé : pas de champ
     row = fr.evaluate("() => { const li = document.activeElement.closest('#editor .li'); return li ? [li.dataset.unit || null, li.dataset.list || null, li.dataset.i || null] : null; }")
-    assert row in (['1', None, None], [None, 'crew', '1'])                # carte liée : l'unité 2 ; carte libre : la ligne 2
+    assert row == [None, 'nav', '2']                # la ligne 3 de la route
     assert fr.evaluate(DOC) == before
     assert pg.errs == []
 
