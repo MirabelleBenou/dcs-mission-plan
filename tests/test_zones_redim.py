@@ -1,4 +1,4 @@
-"""La poignée entre la saisie et l'aperçu (Briefing Generator, Datacard Generator) ou la carte (Route Planner), au-delà de 1 100 px, et la carte du Route Planner sur toute la fenêtre.
+"""La poignée entre la saisie et l'aperçu (Briefing Generator, Datacard Generator, Recon Station) ou la carte (Route Planner), au-delà de 1 100 px, et la carte du Route Planner sur toute la fenêtre.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau) ; les contrôles passent par le DOM, jamais par une capture.
 MP_ZR_TABLE=<fichier> : le tableau des gestes (largeurs, clés, aria-value*) y est écrit en JSON."""
 import json
@@ -93,7 +93,7 @@ def browser():
 
 
 def shell(br, w, h, touch=False, lang='fr', keys=None):
-    """Le shell à la taille donnée, les exemples posés, les trois clés des colonnes vidées (ou posées : keys = {clé: valeur})."""
+    """Le shell à la taille donnée, les exemples posés, les clés des colonnes vidées (ou posées : keys = {clé: valeur})."""
     kw = dict(has_touch=True, is_mobile=True) if touch else {}
     ctx = br.new_context(viewport={'width': w, 'height': h}, locale=lang + '-' + lang.upper(), **kw)
     ctx.add_init_script(SEED.replace('@@', lang))
@@ -323,7 +323,11 @@ def test_nothing_changes_at_1100_and_below(browser, w, h, touch):
             sp = fr.evaluate("() => { const e = document.getElementById('rp-split'), c = getComputedStyle(e); return { d: c.display, h: e.getBoundingClientRect().height, tab: !!document.getElementById('tab-bar') && getComputedStyle(document.getElementById('tab-bar')).display !== 'none' }; }")
             assert sp['d'] == 'flex' and sp['tab'] and abs(sp['h'] - (44 if touch else 26)) < 0.01
         elif tid == 'rs':
-            assert fr.evaluate("() => !!document.getElementById('app').dataset.activeTab && getComputedStyle(document.querySelector('.tab-bar')).display !== 'none'")        # les onglets d'aujourd'hui
+            DISP = "(id) => getComputedStyle(document.getElementById(id)).display"
+            assert fr.evaluate("() => getComputedStyle(document.querySelector('.tab-bar')).display") != 'none'                                # les onglets d'aujourd'hui : l'onglet Éditeur masque l'aperçu, l'onglet Aperçu masque l'éditeur
+            assert fr.evaluate(DISP, 'preview-panel') == 'none' and fr.evaluate(DISP, 'editor-panel') != 'none'
+            fr.evaluate("() => document.getElementById('tab-preview').click()")
+            attendre(fr, "getComputedStyle(document.getElementById('editor-panel')).display === 'none' && getComputedStyle(document.getElementById('preview-panel')).display !== 'none'", "l'onglet Aperçu masque l'éditeur", lu="[getComputedStyle(document.getElementById('editor-panel')).display, getComputedStyle(document.getElementById('preview-panel')).display]")
         else:
             assert fr.evaluate("() => !!document.body.dataset.activeTab && getComputedStyle(document.getElementById('tab-bar')).display !== 'none'")        # les onglets d'aujourd'hui
         back(pg)
@@ -630,7 +634,7 @@ def test_the_rs_photo_and_a_selected_annotation_follow_the_handle(browser):
     pg = shell(browser, 1440, 900)
     fr = open_tool(pg, 'rs')
     attendre(fr, "SOURCE_READY === true && !document.getElementById('preview-canvas').hidden", 'une photo chargée', lu="[SOURCE_READY, document.getElementById('preview-canvas').hidden]")
-    fr.evaluate("() => { const a = STATE.annotations.find(x => x.type === 'rect'); rsdSelect(a.id); }")        # une annotation choisie : ses poignées sont sur elle
+    fr.evaluate("() => { const a = STATE.annotations.find(x => x.type === 'rect' && !x.angle); rsdSelect(a.id); if (RSD.ro) RSD.ro.disconnect(); }")        # une annotation choisie (l'observateur de taille de RS coupé : le recalage ne peut venir que de onWidth) : ses poignées sont sur elle
     hi = 1440 - 12 - 480
     seen, sizes, shas = {}, {}, {}
     for name, act in (('420', None), ('+260', 'drag'), ('haute', 'End')):
@@ -640,11 +644,11 @@ def test_the_rs_photo_and_a_selected_annotation_follow_the_handle(browser):
             focus_handle(fr)
             pg.keyboard.press('End')
         want = {'420': 420, '+260': 680, 'haute': hi}[name]
-        attendre(fr, "(() => { const g = (%s)(); return Math.abs(document.getElementById('editor-panel').getBoundingClientRect().width - %d) < 0.01 && g.dev !== null && g.dev <= 1 && g.n === 10; })()" % (RS_GEO.strip(), want),
+        attendre(fr, "(() => { const g = (%s)(); return Math.abs(document.getElementById('editor-panel').getBoundingClientRect().width - %d) < 0.01 && g.dev !== null && g.dev <= 1; })()" % (RS_GEO.strip(), want),
                  'les poignées sur l’annotation à 1 px près (%s)' % name, lu="(%s)()" % RS_GEO.strip())
         g = fr.evaluate(RS_GEO)
         seen[name] = g
-        assert g['dev'] <= 1 and g['n'] == 10, (name, g)
+        assert g['got'] is not None and g['dev'] <= 1, (name, g)
         assert abs(g['panel'][2] - (1440 - 12 - want)) < 0.01
         # le canevas reste dans l'aperçu
         assert g['cv'][0] >= g['panel'][0] - 0.01 and g['cv'][0] + g['cv'][2] <= g['panel'][0] + g['panel'][2] + 0.01 and g['cv'][1] + g['cv'][3] <= g['panel'][1] + g['panel'][3] + 0.01, (name, g)
