@@ -8451,60 +8451,63 @@ const _PK_EXPORT_SEL = new Set();   // groupId des vols cochés pour l'export
 /* ===== POSTES RADIO (COMME AU COCKPIT) ===== */
 // Noms des postes par type d'appareil : table du Comm Plan Editor de Mission Tools (clé = unit.type, sensible à la casse).
 const RADIO_POSTES = {
-  // ─── Soviétiques / Russes ─────────────────────────────────────────────
-  "Mi-24P":      { 1: "R-863 (VHF/UHF)",   2: "R-828 (VHF FM)",      3: "Jadro-1I (HF)" },
-  "Mi-8MT":      { 1: "R-863 (VHF/UHF)",   2: "R-828 (VHF FM)",      3: "Jadro-1A (HF)" },
-  "Ka-50_3":     { 1: "R-800L1 (VHF/UHF)", 2: "R-828 (VHF FM)" },
-  "MiG-29A":     { 1: "R-862 (VHF/UHF)" },
-  "MiG-29S":     { 1: "R-862 (VHF/UHF)" },
-  "MiG-29G":     { 1: "R-862 (VHF/UHF)" },
-  "MiG-29 Fulcrum": { 1: "R-862 (VHF/UHF)" },
-  "MiG-21Bis":   { 1: "R-832M (VHF/UHF)" },
-  "MiG-15bis":   { 1: "RSI-6K (HF)" },
-  "Su-25T":      { 1: "R-862 (VHF/UHF)" },
-  "Su-27":       { 1: "R-862 (VHF/UHF)" },
-  "Su-33":       { 1: "R-862 (VHF/UHF)" },
-  // ─── OTAN — chasseurs ─────────────────────────────────────────────────
-  "F-5E-3":      { 1: "AN/ARC-164 (UHF)" },
-  "F-4E-45MC":   { 1: "AN/ARC-164(V) (UHF COMM)",     2: "AN/ARC-164 (UHF AUX)" },
-  "F-14B":       { 1: "AN/ARC-159 (UHF - COMM 1)",    2: "AN/ARC-182 (V/UHF - COMM 2)" },
-  "F-14A-135-GR":{ 1: "AN/ARC-159 (UHF - COMM 1)",    2: "AN/ARC-182 (V/UHF - COMM 2)" },
+  "A-10C": { 1: "AN/ARC-186 (VHF AM)", 2: "AN/ARC-164 (UHF)", 3: "AN/ARC-186 (VHF FM)" },
+  "A-10C_2": { 1: "AN/ARC-210 (V/UHF)", 2: "AN/ARC-164 (UHF)", 3: "AN/ARC-186 (VHF FM)" },
+  "AH-64D_BLK_II": { 1: "AN/ARC-186 (VHF - COMM 1)", 2: "AN/ARC-164 (UHF - COMM 2)", 3: "AN/ARC-201D (FM1 - COMM 3)", 4: "AN/ARC-201D (FM2 - COMM 4)" },
+  "AJS37": { 1: "Radio frequencies (V/UHF)" },
+  "AV8BNA": { 1: "AN/ARC-210 (V/UHF - COMM 1)", 2: "AN/ARC-210 (V/UHF - COMM 2)", 3: "V/UHF (RCS)" },
+  "C-101CC": { 1: "V/TVU-740 (V/UHF)" },
+  "C-101EB": { 1: "AN/ARC-164 (UHF)" },
+  "C-130J-30": { 1: "UHF 1/2 (UHF)", 2: "VHF 1/2 (VHF)" },
+  "CH-47Fbl1": { 1: "AN/ARC-186 (VHF AM/FM)", 2: "AN/ARC-164 (UHF AM)", 3: "AN/ARC-201D (VHF FM1)" },
+  "Christen Eagle II": { 1: "KY 197A (V/UHF)" },
+  "F-100D": { 1: "AN/ARC-34 (UHF)" },
+  "F-14A-135-GR": { 1: "AN/ARC-159 (UHF - COMM 1)", 2: "AN/ARC-182 (V/UHF - COMM 2)" },
   "F-14A-135-GR-Early": { 1: "AN/ARC-159 (UHF - COMM 1)", 2: "AN/ARC-182 (V/UHF - COMM 2)" },
-  "F-15C":       { 1: "AN/ARC-164 (UHF)" },
-  "F-15ESE":     { 1: "AN/ARC-164 (UHF - COMM 1)",    2: "V/UHF (COMM 2)" },
-  "F-16C_50":    { 1: "AN/ARC-164 (UHF - COMM 1)",    2: "AN/ARC-222 (V/UHF - COMM 2)" },
-  "FA-18C_hornet":{ 1: "AN/ARC-210 (V/UHF - COMM 1)", 2: "AN/ARC-210 (V/UHF - COMM 2)" },
-  "JF-17":       { 1: "R&S M3AR (V/UHF - COMM 1)",    2: "R&S M3AR (V/UHF - COMM 2)" },
-  // ─── OTAN — Mirage F1 ─────────────────────────────────────────────────
-  "Mirage-F1CE": { 1: "TRAP 136 (V/UHF - Verte)",     2: "TRAP 137B (UHF - Rouge)" },
-  "Mirage-F1BE": { 1: "TRAP 136 (V/UHF - Verte)",     2: "TRAP 137B (UHF - Rouge)" },
-  "Mirage-F1CR": { 1: "TRAP 136 (V/UHF - Verte)",     2: "TRAP 137B (UHF - Rouge)" },
-  "Mirage-F1EE": { 1: "TRAP 136 (V/UHF - Verte)",     2: "TRAP 137B (UHF - Rouge)" },
-  "M-2000C":     { 1: "UHF",                            2: "V/UHF" },
-  // ─── Attaque / CAS ────────────────────────────────────────────────────
-  "A-10C":       { 1: "AN/ARC-186 (VHF AM)", 2: "AN/ARC-164 (UHF)",  3: "AN/ARC-186 (VHF FM)" },
-  "A-10C_2":     { 1: "AN/ARC-210 (V/UHF)",    2: "AN/ARC-164 (UHF)",  3: "AN/ARC-186 (VHF FM)" },
-  "AV8BNA":      { 1: "AN/ARC-210 (V/UHF - COMM 1)", 2: "AN/ARC-210 (V/UHF - COMM 2)", 3: "V/UHF (RCS)" },
-  // ─── Hélicoptères OTAN ────────────────────────────────────────────────
-  "AH-64D_BLK_II": {
-    1: "AN/ARC-186 (VHF - COMM 1)", 2: "AN/ARC-164 (UHF - COMM 2)",
-    3: "AN/ARC-201D (FM1 - COMM 3)", 4: "AN/ARC-201D (FM2 - COMM 4)",
-    5: "AN/ARC-220 (HF - COMM 5)"
-  },
-  "CH-47Fbl1": {
-    1: "AN/ARC-186 (VHF AM/FM)", 2: "AN/ARC-164 (UHF AM)",
-    3: "AN/ARC-201D (VHF FM1)", 4: "AN/ARC-201D (VHF FM2)", 5: "AN/ARC-220 (HF)"
-  },
-  "UH-1H":       { 1: "AN/ARC-134 (VHF AM)", 2: "AN/ARC-131 (VHF FM)", 3: "AN/ARC-51BX (UHF)" },
-  "OH58D":       { 1: "AN/ARC-164 (UHF)", 2: "AN/ARC-186 (VHF AM)", 3: "AN/ARC-201 (VHF FM1)", 4: "AN/ARC-201 (VHF FM2)" },
-  // ─── Hélicoptères français — Gazelles ─────────────────────────────────
-  "SA342L":      { 1: "Radio FM (VHF FM)" },
-  "SA342M":      { 1: "Radio FM (VHF FM)" },
-  "SA342Minigun":{ 1: "Radio FM (VHF FM)" },
-  "SA342Mistral":{ 1: "Radio FM (VHF FM)" },
-  // ─── Transport ────────────────────────────────────────────────────────
-  "C-130J-30":   { 1: "UHF 1/2 (UHF)", 2: "VHF 1/2 (VHF)" },
-  "Hercules":    { 1: "AN/ARC-164 (UHF)", 2: "AN/ARC-186 (VHF)" },
+  "F-14A-95-GR": { 1: "AN/ARC-159 (UHF - COMM 1)", 2: "AN/ARC-182 (V/UHF - COMM 2)" },
+  "F-14B": { 1: "AN/ARC-159 (UHF - COMM 1)", 2: "AN/ARC-182 (V/UHF - COMM 2)" },
+  "F-14BU": { 1: "AN/ARC-159 (UHF - COMM 1)", 2: "AN/ARC-182 (V/UHF - COMM 2)" },
+  "F-15C": { 1: "AN/ARC-164 (UHF)" },
+  "F-15ESE": { 1: "AN/ARC-164 (UHF - COMM 1)", 2: "V/UHF (COMM 2)" },
+  "F-16C_50": { 1: "AN/ARC-164 (UHF - COMM 1)", 2: "AN/ARC-222 (V/UHF - COMM 2)" },
+  "F-4E-45MC": { 1: "AN/ARC-164(V) (UHF COMM)", 2: "AN/ARC-164 (UHF AUX)" },
+  "F-5E-3": { 1: "AN/ARC-164 (UHF)" },
+  "F-86F Sabre": { 1: "AN/ARC-27 (UHF)" },
+  "F-86F_FC": { 1: "AN/ARC-27 (UHF)" },
+  "FA-18C_hornet": { 1: "AN/ARC-210 (V/UHF - COMM 1)", 2: "AN/ARC-210 (V/UHF - COMM 2)" },
+  "Hawk": { 1: "Radio 1 (UHF)" },
+  "Hercules": { 1: "AN/ARC-164 (UHF)", 2: "AN/ARC-186 (VHF)" },
+  "JF-17": { 1: "R&S M3AR (V/UHF - COMM 1)", 2: "R&S M3AR (V/UHF - COMM 2)" },
+  "Ka-50": { 1: "R-828 (VHF FM)", 2: "ARK-22 (ADF)" },
+  "Ka-50_3": { 1: "R-828 (VHF FM)", 2: "ARK-22 (ADF)" },
+  "L-39C": { 1: "R-832M (V/UHF)" },
+  "L-39ZA": { 1: "R-832M (V/UHF)" },
+  "M-2000C": { 1: "UHF", 2: "V/UHF" },
+  "MB-339A": { 1: "AN/ARC-150(V)-2 (UHF)", 2: "SRT-651/N (V/UHF)" },
+  "MB-339APAN": { 1: "AN/ARC-150(V)-2 (UHF)", 2: "SRT-651/N (V/UHF)" },
+  "Mi-24P": { 1: "R-863 (VHF/UHF)", 2: "R-828 (VHF FM)" },
+  "Mi-8MT": { 1: "R-863 (VHF/UHF)", 2: "R-828 (VHF FM)" },
+  "MiG-15bis": { 1: "RSI-6K (HF)" },
+  "MiG-19P": { 1: "RSIU-4V Radio (VHF)" },
+  "MiG-21Bis": { 1: "R-832 (VHF/UHF)" },
+  "MiG-29 Fulcrum": { 1: "R-862 (VHF/UHF)", 2: "ARK-19 (ADF)" },
+  "MiG-29A": { 1: "R-862 (VHF/UHF)" },
+  "MiG-29G": { 1: "R-862 (VHF/UHF)" },
+  "MiG-29S": { 1: "R-862 (VHF/UHF)" },
+  "Mirage-F1BE": { 1: "TRAP 136 (V/UHF - Verte)", 2: "TRAP 137B (UHF - Rouge)" },
+  "Mirage-F1CE": { 1: "TRAP 136 (V/UHF - Verte)", 2: "TRAP 137B (UHF - Rouge)" },
+  "Mirage-F1CR": { 1: "TRAP 136 (V/UHF - Verte)", 2: "TRAP 137B (UHF - Rouge)" },
+  "Mirage-F1EE": { 1: "TRAP 136 (V/UHF - Verte)", 2: "TRAP 137B (UHF - Rouge)" },
+  "OH58D": { 1: "AN/ARC-164 (UHF)", 2: "AN/ARC-186 (VHF AM)", 3: "AN/ARC-201 (VHF FM1)", 4: "AN/ARC-201 (VHF FM2)" },
+  "SA342L": { 1: "Radio FM (VHF FM)" },
+  "SA342M": { 1: "Radio FM (VHF FM)" },
+  "SA342Minigun": { 1: "Radio FM (VHF FM)" },
+  "SA342Mistral": { 1: "Radio FM (VHF FM)" },
+  "Su-25T": { 1: "R-862 (VHF/UHF)" },
+  "Su-27": { 1: "R-862 (VHF/UHF)" },
+  "Su-33": { 1: "R-862 (VHF/UHF)" },
+  "UH-1H": { 1: "AN/ARC-51 (UHF)" },
+  "Yak-52": { 1: "ARK-15M (ADF)" },
 };
 
 // Premier numéro de canal du cockpit, par type et par poste. Tout type ou poste absent : 1 (le numéro du .miz).
@@ -8527,44 +8530,68 @@ function radioCockpitChannel(type, radioIndex, mizChannel) {
 }
 /* ===== FIN DES POSTES RADIO ===== */
 /* ===== BANDES ET POSTES NON PRÉ-RÉGLÉS DES RADIOS ===== */
-// La bande de chaque poste, en MHz, [bas, haut] bornes comprises, sans contrôle de pas (clé = unit.type). Règle de Mission Tools : ce que DCS et le guide de l'appareil acceptent tous les deux quand on a les deux.
-//   Mi-24P : R-863 (poste 1) 100 à 149,975 et 220 à 399,9 · R-828 (poste 2) 20 à 59,9 · Jadro-1I (poste 3, HF) 2 à 17,999 · guide du Mi-24P, p. 423 (DCS ne donne pas de bande).
-//   Mi-8MT : R-863 100 à 149,975 et 220 à 399,975 · R-828 20 à 59,975 · Jadro-1A (HF) 2 à 17,999 · guide du Mi-8MTV2, p. 169 (pas de fichier DCS).
-//   F-4E-45MC : poste 1 COMM (225 à 399,95) et poste 2 AUX, réception seule (265 à 284,9) · manuel du F-4E, chapitre « UHF Radio ».
-//   Mirage-F1EE, F1CE, F1BE : TRAP 136 (118 à 143,975 et 225 à 399,975) et TRAP 137B (225 à 399,975) · manuel du Mirage F1 (3.13).
+// La bande de chaque poste, en MHz, [bas, haut] bornes comprises, sans contrôle de pas (clé = unit.type). Source : la table RADIO_BANDES du Comm Plan Editor de Mission Tools (dcs-mission-tools 4f8e74e), recopiée valeur pour valeur : les bornes du jeu telles quelles.
+//   Seule exception : le poste 3 des Mi-24P et Mi-8MT, le Jadro (HF), 2 à 17,999, que la table de Mission Tools ne porte pas (guide du Mi-24P, p. 423 ; guide du Mi-8MTV2, p. 169).
 const RADIO_BANDS = {
-  'Mi-24P': { 1: [[100, 149.975], [220, 399.9]], 2: [[20, 59.9]], 3: [[2, 17.999]] },
-  'Mi-8MT': { 1: [[100, 149.975], [220, 399.975]], 2: [[20, 59.975]], 3: [[2, 17.999]] },
-  'F-4E-45MC': { 1: [[225, 399.95]], 2: [[265, 284.9]] },
-  'Mirage-F1EE': { 1: [[118, 143.975], [225, 399.975]], 2: [[225, 399.975]] },
-  'Mirage-F1CE': { 1: [[118, 143.975], [225, 399.975]], 2: [[225, 399.975]] },
-  'Mirage-F1BE': { 1: [[118, 143.975], [225, 399.975]], 2: [[225, 399.975]] },
-  // Les autres types : la table RADIO_BANDES du Comm Plan Editor de Mission Tools (dcs-mission-tools 41fe3f4, lot mt-comm-plan-bandes), recopiée valeur pour valeur : bornes de l'éditeur de mission de DCS World (CoreMods, panelRadio).
   'A-10C': { 1: [[116, 151.975]], 2: [[225, 399.975]], 3: [[30, 87.995]] },
-  'A-10C_2': { 1: [[30, 87.975], [108, 173.975], [225, 399.975]], 2: [[225, 399.975]], 3: [[30, 87.995]] },
+  'A-10C_2': { 1: [[30, 87.975], [108, 135.995], [136, 155.995], [156, 173.975], [225, 399.975]], 2: [[225, 399.975]], 3: [[30, 87.995]] },
   'AH-64D_BLK_II': { 1: [[108, 151.975]], 2: [[225, 399.975]], 3: [[30, 87.975]], 4: [[30, 87.975]] },
+  'AJS37': { 1: [[103, 400]] },
   'AV8BNA': { 1: [[30, 400]], 2: [[30, 400]], 3: [[30, 400]] },
+  'C-101CC': { 1: [[118, 399.975]] },
+  'C-101EB': { 1: [[225, 399.975]] },
   'C-130J-30': { 1: [[225, 399.975]], 2: [[30, 200.975]] },
-  'M-2000C': { 1: [[225, 400]] },
-  'CH-47Fbl1': { 1: [[30, 87.975], [108, 151.975]], 2: [[225, 399.975]], 3: [[30, 87.975]] },
-  'F-14B': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 173.975], [225, 399.975]] },
+  'CH-47Fbl1': { 1: [[30, 87.975], [108, 115.975], [116, 151.975]], 2: [[225, 399.975]], 3: [[30, 87.975]] },
+  'Christen Eagle II': { 1: [[118, 140], [220, 390]] },
+  'F-100D': { 1: [[225, 399.9]] },
   'F-14A-135-GR': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 173.975], [225, 399.975]] },
   'F-14A-135-GR-Early': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 173.975], [225, 399.975]] },
-  'F-15ESE': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 173.975], [225, 399.975]] },
+  'F-14A-95-GR': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 173.975], [225, 399.975]] },
+  'F-14B': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 173.975], [225, 399.975]] },
+  'F-14BU': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 173.975], [225, 399.975]] },
+  'F-15ESE': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 117.975], [118, 173.975], [225, 399.975]] },
   'F-16C_50': { 1: [[225, 399.975]], 2: [[30, 87.975], [116, 155.975]] },
+  'F-4E-45MC': { 1: [[225, 399.95]], 2: [[265, 284.9]] },
   'F-5E-3': { 1: [[225, 399.999]] },
-  'FA-18C_hornet': { 1: [[30, 87.995], [118, 173.995], [225, 399.975]], 2: [[30, 87.995], [118, 173.995], [225, 399.975]] },
-  'MiG-29 Fulcrum': { 1: [[100, 149.975], [220, 399.975]] },
+  'F-86F Sabre': { 1: [[225, 399.9]] },
+  'F-86F_FC': { 1: [[225, 399.9]] },
+  'FA-18C_hornet': { 1: [[30, 87.995], [118, 135.995], [136, 155.995], [156, 173.995], [225, 399.975]], 2: [[30, 87.995], [118, 135.995], [136, 155.995], [156, 173.995], [225, 399.975]] },
+  'Hawk': { 1: [[225, 399.9]] },
+  'Ka-50': { 1: [[20, 59.9]], 2: [[0.15, 1.75]] },
+  'Ka-50_3': { 1: [[20, 59.9]], 2: [[0.15, 1.75]] },
+  'L-39C': { 1: [[118, 140], [220, 390]] },
+  'L-39ZA': { 1: [[118, 140], [220, 390]] },
+  'M-2000C': { 1: [[225, 400]], 2: [[118, 140], [225, 400]] },
+  'MB-339A': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 117.975], [118, 136.9917], [137, 155.975], [156, 173.975], [225, 399.975]] },
+  'MB-339APAN': { 1: [[225, 399.975]], 2: [[30, 87.975], [108, 117.975], [118, 136.9917], [137, 155.975], [156, 173.975], [225, 399.975]] },
+  'Mi-24P': { 1: [[100, 399.9]], 2: [[20, 59.9]], 3: [[2, 17.999]] },
+  'Mi-8MT': { 1: [[100, 399.9]], 2: [[20, 59.9]], 3: [[2, 17.999]] },
+  'MiG-19P': { 1: [[100, 150]] },
+  'MiG-21Bis': { 1: [[118, 140], [220, 390]] },
+  'MiG-29 Fulcrum': { 1: [[100, 149.975], [220, 399.975]], 2: [[0.15, 1.2995]] },
+  'Mirage-F1BE': { 1: [[118, 399.975]], 2: [[225, 399.975]] },
+  'Mirage-F1CE': { 1: [[118, 399.975]], 2: [[225, 399.975]] },
+  'Mirage-F1EE': { 1: [[118, 399.975]], 2: [[225, 399.975]] },
   'OH58D': { 1: [[225, 399.975]], 2: [[116, 151.975]], 3: [[30, 87.975]], 4: [[30, 87.975]] },
   'SA342L': { 1: [[30, 87.975]] },
   'SA342M': { 1: [[30, 87.975]] },
   'SA342Minigun': { 1: [[30, 87.975]] },
-  'SA342Mistral': { 1: [[30, 87.975]] }
+  'SA342Mistral': { 1: [[30, 87.975]] },
+  'UH-1H': { 1: [[225, 399.975]] },
+  'Yak-52': { 1: [[0.1, 1.795]] }
 };
 
 // Les postes que la mission ne pré-règle pas, par type : numéro de poste → nombre de fréquences. Leurs fréquences vivent dans la fiche comme les canaux d'un poste pré-réglé
 // (radios[poste][1 à n]) mais sans numéro de canal, et HQ ne les écrit jamais dans la mission.
 const RADIO_FREE = { 'Mi-24P': { 3: 5 }, 'Mi-8MT': { 3: 5 } };
+// Le nom des postes non pré-réglés, par type et numéro de poste : la table commune des postes (radio_block.py) ne les porte pas.
+const RADIO_FREE_NAMES = { 'Mi-24P': { 3: 'Jadro-1I (HF)' }, 'Mi-8MT': { 3: 'Jadro-1A (HF)' } };
+// Le nom d'un poste : celui de la table commune, sinon celui des postes non pré-réglés, sinon ''.
+function radioPostLabel(type, r) {
+  const n = radioPosteName(type, r);
+  if (n) return n;
+  return Object.prototype.hasOwnProperty.call(RADIO_FREE_NAMES, type) && Object.prototype.hasOwnProperty.call(RADIO_FREE_NAMES[type], r) ? RADIO_FREE_NAMES[type][r] : '';
+}
 
 // La bande d'un poste : [[bas, haut], …] ; [] si le type ou le poste n'est pas connu (bande non contrôlée : radioInBand l'accepte toute).
 function radioBand(type, r) {
@@ -8781,7 +8808,7 @@ const AIRCRAFT_TEMPLATES = {"AH-64D_BLK_II":{"heli":true,"task_default":"CAS","f
 /* AIRCRAFT_TEMPLATES:END */
 // Poste et canal comme au cockpit : un argument pkRadio (type, poste) ou pkChan (type, poste, canal du .miz) se lit à l'affichage
 // (nom du poste, à défaut « Poste n » ; numéro de canal du cockpit) ; le reste des messages garde le numéro du .miz
-function pkRadioLabel(type, n) { return radioPosteName(type, n) || tf('snap.radio.name', n); }
+function pkRadioLabel(type, n) { return radioPostLabel(type, n) || tf('snap.radio.name', n); }
 function pkArgText(a) {
   if (a && typeof a === 'object' && typeof a.pkKey === 'string') return t(a.pkKey);
   if (a && typeof a === 'object' && Array.isArray(a.pkRadio)) return pkRadioLabel(a.pkRadio[0], a.pkRadio[1]);

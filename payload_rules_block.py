@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Bloc « RÈGLES D'EMPORT » — les portes d'un appareil (le Kord du Mi-24P), les incompatibilités entre stations (règles écrites et règles du jeu), les exigences et le plafond de leurres et de paillettes.
 
-Recopié au caractère du Loadout Editor de Mission Tools (dépôt public `dcs-mission-tools`, `modules/dcs_loadout_editor.html`) : de « // Stations dont une seule peut porter une arme à la fois » jusqu'à la fin de `payloadRuleMissing`,
+Recopié au caractère du Loadout Editor de Mission Tools (dépôt public `dcs-mission-tools`, `modules/dcs_loadout_editor.html`), à deux écarts près (vérifiés contre `dcs-mission-tools` 4f8e74e), tous deux dans `payloadRuleConflicts` :
+  · la ligne « oneof » (la porte du Kord du Mi-24P, lue par le Flight Configurator) : le Loadout Editor traite la porte dans son geste `cmpChoose` ;
+  · `uiCopy(st)` à la place de `Object.assign({}, st)`.
+La portion va de de « // Stations dont une seule peut porter une arme à la fois » jusqu'à la fin de `payloadRuleMissing`,
 sans la copie en ligne de `PAYLOAD_GAME_RULES` (ici une table injectée par le build, comme les autres), puis `chargeLimit`. Un même emport doit donner le même résultat dans les deux outils : une règle partagée ne se réécrit pas.
 Seul le Flight Configurator reçoit ce bloc : le Datacard Generator n'en a pas besoin.
 

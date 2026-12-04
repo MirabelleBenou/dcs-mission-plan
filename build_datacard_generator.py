@@ -168,8 +168,8 @@ NO_PYLON_TYPES = ['TF-51D']
 def dg_tables():
     """Les tables que payload_block.py lit (WEAPON_NAMES, AIRCRAFT_PYLONS, AIRCRAFT_LIMITS) et celle des masses à vide (AIRCRAFT_MASSES, pour le poids au décollage), tirées de data/*.json, les mêmes fichiers que ceux du
     Flight Configurator, et réduites aux types du Flight Configurator (PAYLOAD_TYPES de payload_block.py), sauf les masses de toutes les armes du fichier des pylônes : rien n'est recopié à la main. Les index de
-    pylônes sont renumérotés sur les seuls CLSID gardés ; le nom d'une arme est celui du fichier. Le build s'arrête si un CLSID d'un type du
-    Flight Configurator n'a pas de nom."""
+    pylônes sont renumérotés sur les seuls CLSID gardés ; le nom d'une arme est celui du fichier. Un CLSID d'un type du
+    Flight Configurator sans nom est noté au build ([NOTE]) et s'affiche par son CLSID."""
     types = json.loads(re.search(r"const PAYLOAD_TYPES = (\[.*?\]);", build_payload_block()).group(1).replace("'", '"'))
     with open(os.path.join(HERE, 'data', 'aircraft_pylons.json'), encoding='utf-8') as f:
         pyl = json.load(f)
@@ -195,12 +195,13 @@ def dg_tables():
     clsids = [c for c, _ in sorted(idx.items(), key=lambda kv: kv[1])]
     nameless = [c for c in clsids if c not in names]
     if nameless:
-        raise SystemExit("[ERREUR] CLSID sans nom dans data/weapon_names.json : " + ", ".join(sorted(set(nameless))[:10]))
+        # Comme Mission Tools : une arme sans nom s'affiche par son CLSID ; le build le note et continue
+        print("  [NOTE] %d CLSID sans nom dans data/weapon_names.json, affichés par leur CLSID : %s" % (len(set(nameless)), ", ".join(sorted(set(nameless)))))
     # Les CLSID gardés d'abord (leurs index sont ceux des listes de pylônes), puis tous les autres du fichier : seule leur masse sert (payloadWeaponMass), pour qu'une arme pèse au Datacard Generator comme au Flight Configurator
     all_clsids = clsids + [c for c in pyl['clsids'] if c not in idx]
     pylons = {'clsids': all_clsids, 'weights': [pyl['weights'][orig[c]] for c in all_clsids], 'types': kept_types}
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
-    out = (dump({c: names[c] for c in sorted(clsids)}), dump(pylons), dump({ty: lim[ty] for ty in types}), dump({ty: masses[ty] for ty in types}))
+    out = (dump({c: names[c] for c in sorted(clsids) if c in names}), dump(pylons), dump({ty: lim[ty] for ty in types}), dump({ty: masses[ty] for ty in types}))
     assert all('</script' not in x.lower() for x in out)
     return out
 

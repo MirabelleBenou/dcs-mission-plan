@@ -3148,9 +3148,10 @@ function newPresetId() { return 'p' + newId().slice(1); }
 function presetsFor(type) {
   return (LIB.mine[type] || []).map(p => ({ key: 'm:' + p.id, label: presetName(p), preset: p, src: t('lo.src.mine') }));
 }
-// Le nom d'une arme tel qu'affiché : celui des tables, suivi de son côté quand payloadWeaponSide en donne un (« Kord 12.7mm HMG (gauche) »).
+// Le nom d'une arme tel qu'affiché : celui des tables (sans nom : le CLSID), suivi de son côté quand payloadWeaponSide en donne un (« Kord 12.7mm HMG (gauche) »).
 function weaponLabel(type, clsid) {
   const nm = payloadWeaponName(clsid);
+  if (nm === null) return String(clsid);      // une arme sans nom dans les tables : son CLSID, comme Mission Tools
   if (!nm) return nm;
   const side = payloadWeaponSide(type, clsid);
   return side ? nm + ' ' + t(side === 'L' ? 'w.left' : 'w.right') : nm;
