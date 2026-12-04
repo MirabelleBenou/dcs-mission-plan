@@ -315,9 +315,7 @@ def test_a_received_loadout_with_the_kord_on_both_doors_is_reported_under_both(b
     pg = shell(browser, 1280, 900, lang=lang)
     examples(pg)
     fr = open_tool(pg, 'fc')
-    ids = fr.evaluate("() => ({ l: AIRCRAFT_PYLONS.clsids.indexOf('KORD_12_7_MI24_L'), r: AIRCRAFT_PYLONS.clsids.indexOf('KORD_12_7_MI24_R') })")
-    assert ids['l'] >= 0 and ids['r'] >= 0      # les deux CLSID du Kord, cherchés par leur nom (la table les renumérote)
-    ids = {'l': 'KORD_12_7_MI24_L', 'r': 'KORD_12_7_MI24_R'}
+    ids = fr.evaluate("() => { const c = AIRCRAFT_PYLONS.clsids; return { l: c[c.indexOf('KORD_12_7_MI24_L')], r: c[c.indexOf('KORD_12_7_MI24_R')] }; }")      # les deux CLSID du Kord, cherchés par leur nom (la table les renumérote)
     assert ids == {'l': 'KORD_12_7_MI24_L', 'r': 'KORD_12_7_MI24_R'}
     # un fichier de travail : le Kord gauche en 7 et le droit en 8, rien d'autre ; le shell le rouvre
     pg.evaluate("""(c) => { const fs = JSON.parse(localStorage.getItem('flight_set_v1')); const u = fs.flights[0].units[0]; u.loadout.pylons = { '7': { CLSID: c.l }, '8': { CLSID: c.r } }; localStorage.setItem('flight_set_v1', JSON.stringify(fs)); }""", ids)

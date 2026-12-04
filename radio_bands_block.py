@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Bloc « BANDES ET POSTES NON PRÉ-RÉGLÉS DES RADIOS » — une seule source pour le Flight Configurator, le Datacard Generator, HQ et le Route Planner.
+"""Bloc « BANDES ET POSTES NON PRÉ-RÉGLÉS DES RADIOS » — une seule source pour le Flight Configurator, le Datacard Generator, HQ, le Route Planner et le Briefing Generator.
 
 Rend le texte JavaScript du bloc :
   RADIO_BANDS — la bande de chaque poste, par type et par numéro de poste, en MHz, [bas, haut] bornes comprises, sans contrôle de pas.
                 Règle de Mission Tools : les bornes du jeu telles quelles.
   RADIO_FREE  — les postes que la mission ne pré-règle pas, par type : numéro de poste → nombre de fréquences. Ces postes n'ont pas de numéro de canal.
-  et les fonctions radioBand, radioInBand et radioFreeCount.
-Les noms des postes sont ceux de radio_block.py ; les postes pré-réglés et leurs canaux (RADIO_CHANNELS) sont dans import_block.py.
+  RADIO_FREE_NAMES — le nom des postes non pré-réglés (le HF des Mi-24P et Mi-8MT), par type et numéro de poste : radio_block.py ne les porte pas.
+  et les fonctions radioBand, radioInBand, radioFreeCount et radioPostLabel (le nom d'un poste : radioPosteName de radio_block.py, sinon RADIO_FREE_NAMES).
+Les noms des postes pré-réglés sont ceux de radio_block.py, dont radioPostLabel dépend ; les postes pré-réglés et leurs canaux (RADIO_CHANNELS) sont dans import_block.py.
 Aucune dépendance au reste de la page (ni t(), ni DOM). Les builds insèrent ce texte tel quel : le bloc est identique à l'octet dans chaque dist/ qui l'emploie.
 
 Usage (par les builds) : from radio_bands_block import build_block ; texte = build_block()
