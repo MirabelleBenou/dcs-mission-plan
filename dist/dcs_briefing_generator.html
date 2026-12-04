@@ -5515,8 +5515,12 @@ function _normalizeAcft(name) {
   return (name || '').toLowerCase().trim().replace(/\//g, '').replace(/[\s\-_]+/g, ' ');
 }
 
+const RADIO_FAMILY_DEFAULT = { 'Ka-50': 'Ka-50_3', 'MiG-29': 'MiG-29S', 'Su-25': 'Su-25T' };
+
 function resolveAircraftRadioKey(name) {
   if (!name) return null;
+  // 0. Le nom de famille garde son appareil par défaut, même quand il est aussi un type
+  if (Object.prototype.hasOwnProperty.call(RADIO_FAMILY_DEFAULT, name) && Object.prototype.hasOwnProperty.call(RADIO_POSTES, RADIO_FAMILY_DEFAULT[name])) return RADIO_FAMILY_DEFAULT[name];
   // 1. Match exact
   if (Object.prototype.hasOwnProperty.call(RADIO_POSTES, name)) return name;
   const norm = _normalizeAcft(name);
