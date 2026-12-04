@@ -831,7 +831,7 @@ def test_box_desktop_layout_and_hidden_in_draw_ruler_and_export_modes(browser):
 
 @needs_pw
 def test_ticks_do_not_overlap_at_760_and_at_the_last_ranks_12_14_and_18(browser):
-    pg, fr = open_rp(browser, w=780, h=800)
+    pg, fr = open_rp(browser, w=780, h=1000)       # 780 px de large, comme avant (carte de 760 à 800 px) ; la fenêtre de 1 000 px donne une carte de 440 px : le cartouche large (150 px) tient sous les contrôles du haut à gauche (bas à 162 px) avec 347 px au moins, 94 px de marge (à 800 px de haut la carte n'a que 336 px : pastille)
     assert 760 <= fr.evaluate("document.getElementById('map').clientWidth") <= 800
     for items, top, ranks in (([sym(0, 'stinger')], 12, [0, 2, 4, 6, 9, 12]), ([sym(0, 'sa-6')], 14, [0, 2, 4, 6, 9, 14]), ([sym(0, 'sa-5')], 18, [0, 2, 4, 6, 9, 18])):
         setup(fr, items)
