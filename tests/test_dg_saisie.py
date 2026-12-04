@@ -177,28 +177,31 @@ def test_the_preview_html_carries_nothing_of_the_editing(browser):
     assert pg.errs == []
 
 
-def test_a_list_line_opens_its_section_at_its_row(browser):
-    """Une case de liste sans champ (le cap d'une ligne de navigation liée à la route, calculé) ouvre la section au rang cliqué ; les cases texte des listes se modifient sur place (test_dg_saisie_listes.py)"""
+def test_a_calculated_list_value_opens_nothing_and_the_title_opens_the_section(browser):
+    """Règle 4 : le cap d'une ligne de navigation liée à la route (calculé) n'ouvre ni champ ni section : une bulle dit où le changer ; le titre de la boîte ouvre la section dans l'éditeur"""
     pg, fr = open_dg(browser, 1280, 800)
     before = fr.evaluate(DOC)
     fr.locator('#preview section[data-block="nav"] tbody tr').nth(2).locator('td').nth(2).click()
-    attendre(fr, "document.querySelector('#ed-sections > details[data-section=\"nav\"]').open && !!document.activeElement.closest('#editor .li')",
-             'la section Navigation ouverte, le focus dans une ligne', lu='document.activeElement.tagName')
-    assert fr.evaluate("() => document.querySelectorAll('.dge-ed, .dge-tip').length") == 0          # le cap lié est calculé : pas de champ
-    row = fr.evaluate("() => { const li = document.activeElement.closest('#editor .li'); return li ? [li.dataset.unit || null, li.dataset.list || null, li.dataset.i || null] : null; }")
-    assert row == [None, 'nav', '2']                # la ligne 3 de la route
+    attendre(fr, '!!DGE.calc && !DGE.ed', 'la bulle de la valeur calculée')
+    assert fr.evaluate("() => document.querySelectorAll('.dge-ed').length") == 0
+    fr.evaluate("() => { document.querySelectorAll('#ed-sections > details').forEach(d => { d.open = false; }); }")
+    fr.locator('#preview section[data-block="nav"] .dc-bh').first.click()
+    attendre(fr, "document.querySelector('#ed-sections > details[data-section=\"nav\"]').open", 'la section Navigation ouverte par le titre')
+    assert fr.evaluate("() => document.querySelectorAll('.dge-ed, .dge-tip').length") == 0
     assert fr.evaluate(DOC) == before
     assert pg.errs == []
 
 
 def test_a_read_only_value_does_not_become_a_field(browser):
+    """Le carburant calculé d'après le FC n'est pas un champ : la bulle ; le titre du bloc ouvre la section Carburant"""
     pg, fr = open_dg(browser, 1280, 800)
     assert fr.evaluate("() => dgFuelView(curCard()) !== null")             # l'exemple : carburant et poids calculés d'après le FC
     before = fr.evaluate(DOC)
     fr.locator('#preview section[data-block="fuel"] .dc-fuel .fv').first.click()
-    attendre(fr, "document.querySelector('#ed-sections > details[data-section=\"fuel\"]').open && !!document.activeElement.closest('#ed-sections > details[data-section=\"fuel\"]')",
-             'la section Carburant ouverte, le focus dedans', lu='document.activeElement.tagName')
+    attendre(fr, '!!DGE.calc && !DGE.ed', 'la bulle de la valeur calculée')
     assert fr.evaluate("() => document.querySelectorAll('.dge-ed').length") == 0
+    fr.locator('#preview section[data-block="fuel"] .dc-bh').first.click()
+    attendre(fr, "document.querySelector('#ed-sections > details[data-section=\"fuel\"]').open", 'la section Carburant ouverte par le titre')
     assert fr.evaluate(DOC) == before
     assert pg.errs == []
 
