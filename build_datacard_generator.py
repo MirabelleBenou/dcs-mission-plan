@@ -6446,9 +6446,9 @@ function dgFullSet(on) {
 }
 function dgFullBind() {
   document.getElementById('dg-full-btn').addEventListener('click', () => dgFullSet(!DG_FULL));
-  /* Échap rend l'éditeur quand rien d'autre ne prend la touche : une case ouverte (elle l'annule), un menu, une fenêtre ou une liste gardent la leur */
+  /* Échap rend l'éditeur quand rien d'autre ne prend la touche : une case ouverte (elle l'annule), un menu, une liste au thème, une fenêtre gardent la leur */
   document.addEventListener('keydown', ev => {
-    if (ev.key !== 'Escape' || ev.defaultPrevented || !DG_FULL || DGE.ed || MN.cur || uiModalsOpen().length) return;
+    if (ev.key !== 'Escape' || ev.defaultPrevented || !DG_FULL || DGE.ed || MN.cur || TBM.cur || uiModalsOpen().length) return;
     ev.preventDefault();
     dgFullSet(false);
   });
@@ -6694,6 +6694,11 @@ function dgeCellRows(c, z) {
   }
   return rows;
 }
+/* La référence d'une case qui survit à une relecture de l'état : (boîte, ligne, clé) et, pour une ligne de route (navigation, références), son pid et sa liste : la validation retrouve la ligne par son pid */
+function dgeCellRef(k) {
+  const m = /^(nav|refs)\.(\d+)$/.exec(k.rid), l = m ? curCard()[m[1]][+m[2]] : null;
+  return { box: k.box, rid: k.rid, key: k.key, list: l && l.pid ? m[1] : '', pid: l && l.pid ? l.pid : '' };
+}
 /* La case texte sous un élément de l'aperçu, si la règle 1 en fait une cible simple (son champ existe et s'écrit) : { box, rid, key, path, host, anchor, minW } ; sinon null */
 function dgeCellHit(el, z) {
   const rows = dgeCellRows(curCard(), z);
@@ -6709,7 +6714,7 @@ function dgeTarget(el, z) {
   if (!g || g.paths || DG_TABS.matches) return g;
   const k = dgeCellHit(el, z);
   if (!k) return g;
-  return Object.assign(g, { paths: [k.path], anchor: k.anchor, align: k.anchor.classList.contains('r') ? 'r' : 'l', minW: k.minW, multi: false, cell: { box: k.box, rid: k.rid, key: k.key } });
+  return Object.assign(g, { paths: [k.path], anchor: k.anchor, align: k.anchor.classList.contains('r') ? 'r' : 'l', minW: k.minW, multi: false, cell: dgeCellRef(k) });
 }
 /* Retrouver une case après le redessin : par (boîte, ligne de l'état, clé), jamais par sa position d'avant */
 function dgeCellFind(cell) {
@@ -6849,7 +6854,8 @@ function onDgeMove(e) {
   DGE.hov = a ? dgeCellBox(a, night) : dgeBox(z, false, night);
 }
 /* ----- la saisie sur place ----- */
-function dgeEdit(g) {
+/* selectAll : la case est ouverte par Tab ou Maj+Tab : tout son texte est sélectionné (la frappe le remplace, comme le Tab natif de l'éditeur) ; ouverte par un clic, le curseur est au bout du texte */
+function dgeEdit(g, selectAll) {
   const fields = g.paths.map(dgeField);
   if (fields.some(f => !f)) { dgFullSet(false); dgeOpen(g, true); return; }       /* un champ que l'éditeur ne permet pas d'écrire : la section et le champ focalisé, comme pour une liste (le plein écran se quitte d'abord) */
   dgeClose(true);
@@ -6886,7 +6892,7 @@ function dgeEdit(g) {
   box.addEventListener('focusout', onDgeOut);
   dgeFollow(g.sec, fields[0], false);
   inputs[0].focus({ preventScroll: true });
-  try { inputs[0].setSelectionRange(inputs[0].value.length, inputs[0].value.length); } catch (e) { /* ignore */ }
+  try { if (selectAll) inputs[0].select(); else inputs[0].setSelectionRange(inputs[0].value.length, inputs[0].value.length); } catch (e) { /* ignore */ }
 }
 /* Poser (ou replacer, après un redimensionnement qui garde la largeur : le clavier d'un écran tactile) les champs, l'infobulle et le contour sur la valeur et sa boîte */
 function dgePlace(ed) {
@@ -6931,14 +6937,21 @@ function dgeClose(commit) {
   if (!commit) return;
   const k = dgeCardIdx(ed);
   if (k < 0) return;
+  let paths = ed.paths;
+  const cell = ed.g && ed.g.cell;
+  if (cell && cell.pid) {       /* une ligne de route : le rang d'aujourd'hui est celui de son pid (la route a pu être relue pendant la saisie, comme DG_UI.fk pour le champ de l'éditeur) ; le point disparu : la saisie est abandonnée */
+    const ni = doc.cards[k][cell.list].findIndex(l => l.pid === cell.pid);
+    if (ni < 0) return;
+    paths = [cell.list + '.' + ni + '.' + cell.key];
+  }
   const keep = curIdx;
   curIdx = k;       /* l'écriture va à la carte de la saisie, même si une autre est montrée (le redessin qui suit remet tout en place) */
   try {
-    ed.paths.forEach((p, n) => {
+    paths.forEach((p, n) => {
       const v = ed.inputs[n].value;
       const lk = dgLinkedPath(curCard(), p);       /* l'heure d'une ligne liée est celle du point, calculée : la valeur de la ligne ne compte pas, seule la valeur ouverte */
       if (lk ? (ed.orig[n] === v && !ed.dirty[n]) : getPath(curCard(), p) === v) return;       /* inchangée et pas éditée : rien n'est émis */
-      const f = ed.fields[n].isConnected ? ed.fields[n] : document.querySelector('#editor [data-path="' + p + '"]');
+      const f = p === ed.paths[n] && ed.fields[n].isConnected ? ed.fields[n] : document.querySelector('#editor [data-path="' + p + '"]');
       if (!f) return;
       f.value = v;
       f.dispatchEvent(new Event('input', { bubbles: true }));
@@ -6959,7 +6972,7 @@ function onDgeKey(e) {
     const g = DGE.ed.g, nx = dgeCellNeighbour(g, e.shiftKey ? -1 : 1);
     dgeClose(true);
     const f = nx ? dgeCellFind(nx) : null;
-    if (f) { const t2 = dgeTarget(f.cell.anchor, f.zone); if (t2 && t2.cell) dgeEdit(t2); }
+    if (f) { const t2 = dgeTarget(f.cell.anchor, f.zone); if (t2 && t2.cell) dgeEdit(t2, true); }
   }
 }
 function onDgeOut(e) {

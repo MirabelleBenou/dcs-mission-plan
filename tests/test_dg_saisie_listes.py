@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from banc_attente import attendre, attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
+from banc_attente import attendre, attendre_outil, attendre_shell, exemple  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
@@ -176,13 +176,17 @@ def try_cell(pg, fr, selector, path, value):
     return [path, 'champ ouvert', 'doc égal', 'Échap sans effet']
 
 
-def excluded(fr, selector, sec):
-    """Une case sans champ : aucun champ sur place, la section s'ouvre, le focus y est ; l'état ne bouge pas"""
+def excluded(fr, selector, sec, row=None):
+    """Une case sans champ : aucun champ sur place, la section s'ouvre, le focus y est, au rang cliqué quand la section a des lignes ; l'état ne bouge pas.
+    row : [data-unit, data-list, data-i] de la ligne où le focus doit tomber (None : la section seule, sans ligne)"""
     before = fr.evaluate(DOC)
     fr.locator(selector).first.click()
     attendre(fr, "document.querySelector('#ed-sections > details[data-section=\"' + arg + '\"]').open && !!document.activeElement.closest('#ed-sections > details[data-section=\"' + arg + '\"]')",
              'la section %s ouverte, le focus dedans' % sec, lu='document.activeElement.tagName', arg=sec)
     assert fr.evaluate(NOEDIT) == 0
+    if row is not None:
+        got = fr.evaluate("() => { const li = document.activeElement.closest('#editor .li'); return li ? [li.dataset.unit || null, li.dataset.list || null, li.dataset.i || null] : null; }")
+        assert got == row, 'la ligne ouverte : %r, attendue %r' % (got, row)
     assert fr.evaluate(DOC) == before
 
 
@@ -210,12 +214,12 @@ LINKED_CELLS = [
 # ce qui n'a pas de champ (la section au rang) : le rang, le cap et la distance liés, l'indicatif, le type et le n° de l'équipage lié, la lettre et la coordonnée d'une référence, le rôle,
 # le nom et la piste d'un terrain à liste, l'emport du FC, un poste radio du groupe
 LINKED_EXCLUDED = [
-    ('nav', td('nav', 2, 0), 'nav'), ('nav', td('nav', 2, 2), 'nav'), ('nav', td('nav', 2, 3), 'nav'),
-    ('crew', td('crew', 1, 0), 'group'), ('crew', td('crew', 1, 2), 'group'), ('crew', td('crew', 1, 3), 'group'),
-    ('refs', td('refs', 1, 0), 'refs'), ('refs', td('refs', 1, 2), 'refs'),
-    ('fields', td('fields', 0, 0), 'fields'), ('fields', td('fields', 0, 2), 'fields'), ('fields', td('fields', 0, 3), 'fields'),
-    ('fuel', BOX % 'fuel' + ' .dc-lo', 'fuel'),
-    ('radio', BOX % 'radio' + ' tbody tr >> nth=2 >> td >> nth=1', 'radio'),
+    ('nav', td('nav', 2, 0), 'nav', [None, 'nav', '2']), ('nav', td('nav', 2, 2), 'nav', [None, 'nav', '2']), ('nav', td('nav', 2, 3), 'nav', [None, 'nav', '2']),
+    ('crew', td('crew', 1, 0), 'group', ['1', None, None]), ('crew', td('crew', 1, 2), 'group', ['1', None, None]), ('crew', td('crew', 1, 3), 'group', ['1', None, None]),
+    ('refs', td('refs', 1, 0), 'refs', [None, 'refs', '1']), ('refs', td('refs', 1, 2), 'refs', [None, 'refs', '1']),
+    ('fields', td('fields', 0, 0), 'fields', [None, 'fields', '0']), ('fields', td('fields', 0, 2), 'fields', [None, 'fields', '0']), ('fields', td('fields', 0, 3), 'fields', [None, 'fields', '0']),
+    ('fuel', BOX % 'fuel' + ' .dc-lo', 'fuel', None),
+    ('radio', BOX % 'radio' + ' tbody tr >> nth=2 >> td >> nth=1', 'radio', None),
 ]
 
 
@@ -226,8 +230,8 @@ def test_linked_card_cells(browser, lang):
     assert not fr.evaluate("() => DG_TABS.matches") and fr.evaluate("() => !!curCard().gsId")
     rows = [try_cell(pg, fr, sel, path, v) for _b, sel, path, v in LINKED_CELLS]
     assert len(rows) == len(LINKED_CELLS)
-    for _b, sel, sec in LINKED_EXCLUDED:
-        excluded(fr, sel, sec)
+    for _b, sel, sec, row in LINKED_EXCLUDED:
+        excluded(fr, sel, sec, row)
     assert pg.errs == []
 
 
@@ -243,7 +247,7 @@ def test_linked_card_nav_displays(browser):
         for key, col in cells.items():
             try_cell(pg, fr, td('nav', 3, col), 'nav.3.' + key, ('7%d' % n if key == 'altitude' else 'x%s%d' % (key, n)))       # un texte neuf à chaque affichage
         for col in ex:
-            excluded(fr, td('nav', 3, col), 'nav')
+            excluded(fr, td('nav', 3, col), 'nav', [None, 'nav', '3'])
     assert pg.errs == []
 
 
@@ -290,20 +294,22 @@ def test_free_card_radios_page(browser):
 
 
 def tab_chain(pg, fr, selector, first, expect, back=False):
-    """Une chaîne de Tab (ou de Maj+Tab) : à chaque case, la valeur frappée est celle de la case validée, la case suivante est celle attendue ; la dernière : la saisie se ferme"""
+    """Une chaîne de Tab (ou de Maj+Tab) : la première case, ouverte au clic, a son curseur au bout du texte (Ctrl+A pour la retaper) ; les suivantes, ouvertes par Tab, arrivent avec tout leur texte sélectionné
+    (aucun Ctrl+A : la frappe remplace la valeur) ; la valeur frappée est celle de la case validée ; la dernière : la saisie se ferme"""
     open_cell(fr, selector, first)
     seq = [first] + expect
+    typed = lambda k, path: '9%d' % (k + 1) if re.search(r'(altitude|course|distance|board|channel)$', path) else 'v%d' % (k + 1)
     for k, path in enumerate(seq):
         attendre(fr, '!!DGE.ed && DGE.ed.paths[0] === arg && !!document.activeElement.closest(".dge-ed")', 'la case %s ouverte' % path, lu='DGE.ed && DGE.ed.paths', arg=path)
-        pg.keyboard.press('Control+A')
-        pg.keyboard.type('9%d' % (k + 1) if re.search(r'(altitude|course|distance|board|channel)$', path) else 'v%d' % (k + 1))
+        if k == 0:
+            pg.keyboard.press('Control+A')
+        else:
+            assert fr.evaluate("() => { const i = document.activeElement; return i.selectionStart === 0 && i.selectionEnd === i.value.length; }"), 'la case ouverte par Tab a tout son texte sélectionné'
+        pg.keyboard.type(typed(k, path))
         pg.keyboard.press('Shift+Tab' if back else 'Tab')
-        if k + 1 < len(seq):
-            continue
-        closed(fr, 'la saisie fermée : pas de case de ce côté')
+    closed(fr, 'la saisie fermée : pas de case de ce côté')
     for k, path in enumerate(seq):
-        want = '9%d' % (k + 1) if re.search(r'(altitude|course|distance|board|channel)$', path) else 'v%d' % (k + 1)
-        value_is(fr, path, want)
+        value_is(fr, path, typed(k, path))
 
 
 def test_tab_linked_nav_row(browser):
@@ -322,11 +328,64 @@ def test_tab_linked_nav_row(browser):
     assert old != 'SA-X' and pg.errs == []
 
 
+def test_tab_selects_the_whole_text_and_a_click_keeps_the_caret_at_the_end(browser):
+    """Tab ouvre la case suivante avec tout son texte sélectionné : l'altitude « 30 » suivie de la frappe « 77 » donne « 77 » ; un clic laisse le curseur au bout du texte"""
+    pg, fr = open_dg(browser, 1280, 800)
+    assert fr.evaluate("() => curCard().nav[2].altitude") == '30'
+    open_cell(fr, td('nav', 2, 1), 'nav.2.name')
+    assert fr.evaluate("() => { const i = document.activeElement; return i.selectionStart === i.value.length && i.selectionEnd === i.value.length; }")
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('PT')
+    pg.keyboard.press('Tab')
+    attendre(fr, '!!DGE.ed && DGE.ed.paths[0] === "nav.2.altitude" && document.activeElement.value === "30"', 'l’altitude « 30 » ouverte par Tab')
+    assert fr.evaluate("() => { const i = document.activeElement; return i.selectionStart === 0 && i.selectionEnd === 2; }")
+    pg.keyboard.type('77')
+    pg.keyboard.press('Enter')
+    closed(fr)
+    value_is(fr, 'nav.2.altitude', '77')
+    value_is(fr, 'nav.2.name', 'PT')
+    # Maj+Tab de même
+    open_cell(fr, td('nav', 2, 5), 'nav.2.tos')
+    pg.keyboard.press('Shift+Tab')
+    attendre(fr, '!!DGE.ed && DGE.ed.paths[0] === "nav.2.altitude"', 'l’altitude ouverte par Maj+Tab')
+    assert fr.evaluate("() => { const i = document.activeElement; return i.selectionStart === 0 && i.selectionEnd === i.value.length && i.value === '77'; }")
+    pg.keyboard.press('Escape')
+    closed(fr)
+    assert pg.errs == []
+
+
+def test_a_cell_keeps_its_route_point_when_the_state_is_read_again_during_the_typing(browser):
+    """Une relecture de l'état pendant la saisie (un point de plus avant le point ouvert) : le texte tapé arrive sur le point ouvert (par son pid), pas sur celui qui a pris son rang ; un point disparu : rien n'est écrit"""
+    pg, fr = open_dg(browser, 1280, 800)
+    pid = fr.evaluate("() => curCard().nav[2].pid")
+    other = fr.evaluate("() => [curCard().nav[2].name, curCard().nav[1].name]")
+    assert pid and other[0] != other[1]
+    open_cell(fr, td('nav', 2, 1), 'nav.2.name')
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('SAISI SUR LE BON POINT')
+    fr.evaluate("() => { const c = curCard(); c.nav.splice(1, 0, { name: 'NEW', coord: '', course: '', distance: '', altitude: '', tos: '', note: '' }); renderAll(true); }")
+    attendre(fr, CLOSED, 'la saisie validée par le redessin')
+    got = fr.evaluate("() => curCard().nav.map(x => [x.pid || '', x.name])")
+    assert got[3] == [pid, 'SAISI SUR LE BON POINT'], got       # le point ouvert a pris le rang 3 : le texte y est arrivé
+    assert got[2][1] == other[1] and got[1][1] == 'NEW', 'le point qui a pris le rang 2 est inchangé'
+    # le point disparaît pendant la saisie : abandon
+    n = fr.evaluate("(p) => curCard().nav.findIndex(x => x.pid === p)", pid)
+    open_cell(fr, td('nav', n, 1), 'nav.%d.name' % n)
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('PERDU')
+    before = fr.evaluate("(p) => JSON.stringify(curCard().nav.filter(x => x.pid !== p))", pid)
+    fr.evaluate("(p) => { const c = curCard(); c.nav = c.nav.filter(x => x.pid !== p); renderAll(true); }", pid)
+    attendre(fr, CLOSED, 'la saisie abandonnée par le redessin')
+    assert fr.evaluate("() => JSON.stringify(curCard().nav).indexOf('PERDU')") == -1
+    assert pg.errs == []
+
+
 def test_tab_free_card_rows(browser):
     """Tab sur une ligne d'équipage (indicatif, pilote, n°), sur une ligne de navigation sans lien (nom, cap, distance, altitude, TOS, note) et sur une ligne de canal (canal, usage, fréquence, modulation) ; Maj+Tab en sens inverse"""
     pg, fr = open_dg(browser, 1280, 800)
     free_card(fr)
     tab_chain(pg, fr, td('crew', 1, 0), 'crew.1.callsign', ['crew.1.pilot', 'crew.1.board'])
+    tab_chain(pg, fr, td('crew', 1, 2), 'crew.1.board', ['crew.1.pilot', 'crew.1.callsign'], back=True)
     tab_chain(pg, fr, td('nav', 1, 1), 'nav.1.name', ['nav.1.course', 'nav.1.distance', 'nav.1.altitude', 'nav.1.tos', 'nav.1.note'])
     tab_chain(pg, fr, BOX % 'radio' + ' tbody tr >> nth=1 >> td >> nth=0', 'radios.0.channels.0.channel',
               ['radios.0.channels.0.label', 'radios.0.channels.0.frequency', 'radios.0.channels.0.modulation'])
@@ -430,7 +489,7 @@ def state(fr):
       return { s: parseFloat(document.getElementById('preview').style.getPropertyValue('--s')), full: DG_FULL, cls: document.body.classList.contains('dg-full'), pressed: b.getAttribute('aria-pressed'), title: b.title, label: b.getAttribute('aria-label'),
                editor: cs('editor'), tabs: cs('tab-bar'), split: document.querySelector('.ui-vsplit') ? getComputedStyle(document.querySelector('.ui-vsplit')).display : null,
                bx: r.left - wr.left, by: r.top - wr.top, bw: r.width, bh: r.height, wrapW: wrap.clientWidth, avail: wrap.clientWidth - parseFloat(getComputedStyle(wrap).paddingLeft) - parseFloat(getComputedStyle(wrap).paddingRight),
-               cols: localStorage.getItem('dg_cols_v1'), keys: Object.keys(localStorage).sort().join(',') }; }""")
+               cols: localStorage.getItem('dg_cols_v1'), keys: JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])) }; }""")
 
 
 def go_full(fr, touch=False):
@@ -531,6 +590,23 @@ def test_escape_in_full_window_and_its_exceptions(browser):
     assert pg.errs == []
 
 
+def test_open_theme_list_keeps_its_escape_in_full_window(browser):
+    """Une liste au thème ouverte (le théâtre, dans la barre qui reste), même quand le focus n'y est plus : Échap ne rend pas l'éditeur"""
+    pg, fr = open_dg(browser, 1280, 800)
+    go_full(fr)
+    fr.locator('#theatre ~ .tbm-trigger, .tbm-trigger:has(+ #theatre)').first.click()
+    attendre(fr, '!!TBM.cur', 'la liste du théâtre ouverte')
+    fr.evaluate("() => document.getElementById('dg-full-btn').focus()")
+    assert fr.evaluate("() => document.activeElement.id") == 'dg-full-btn'
+    pg.keyboard.press('Escape')
+    assert fr.evaluate('() => DG_FULL')
+    fr.evaluate('() => tbmClose(false)')
+    attendre(fr, '!TBM.cur', 'la liste fermée')
+    pg.keyboard.press('Escape')
+    leave_full(fr)
+    assert pg.errs == []
+
+
 def test_modal_keeps_its_escape_in_full_window(browser):
     """Une fenêtre de la suite ouverte garde Échap : elle se ferme, le plein écran reste"""
     pg, fr = open_dg(browser, 1280, 800)
@@ -576,15 +652,18 @@ def test_full_window_button_label_follows_the_language(browser):
 
 
 def test_texts_and_button_icon_are_the_decided_ones():
-    """Règle 6 et 5 : les trois textes au caractère près ; l'icône est celle du Route Planner à l'octet ; le Field Manual : le paragraphe et la ligne de légende"""
+    """Règle 6 et 5 : les trois textes au caractère près (les valeurs du dictionnaire, pas leur mise en forme) ; l'icône est celle du Route Planner (le contenu de RP_FULL_ICON) ; le Field Manual : le paragraphe et la ligne de légende"""
     dg = (ROOT / 'build_datacard_generator.py').read_text(encoding='utf-8')
     rp = (ROOT / 'build_route_planner.py').read_text(encoding='utf-8')
-    for lang_marker, tipc, full, off in (('fr', 'Entrée : valider · Tab : case suivante · Échap : annuler', 'Datacard sur toute la fenêtre', 'Revenir à l’éditeur (Échap)'),
-                                         ('en', 'Enter: confirm · Tab: next cell · Esc: cancel', 'Datacard on the whole window', 'Back to the editor (Esc)')):
-        for key, txt in (('dg.edit.tipc', tipc), ('dg.full', full), ('dg.fullOff', off)):
-            assert ("    '%s': '%s',\n" % (key, txt)) in dg, (lang_marker, key)
-    icon = re.search(r"const RP_FULL_ICON = \{\n  on: '(.*?)',\n  off: '(.*?)'\n\};", rp, flags=re.S)
-    mine = re.search(r"const DG_FULL_ICON = \{\n  on: '(.*?)',\n  off: '(.*?)'\n\};", dg, flags=re.S)
+
+    def entries(key):
+        return re.findall(r"^\s*'" + re.escape(key) + r"'\s*:\s*'((?:[^'\\]|\\.)*)'", dg, flags=re.M)       # une entrée du dictionnaire (début de ligne) : le français d'abord, l'anglais ensuite
+    for key, fr, en in (('dg.edit.tipc', 'Entrée : valider · Tab : case suivante · Échap : annuler', 'Enter: confirm · Tab: next cell · Esc: cancel'),
+                        ('dg.full', 'Datacard sur toute la fenêtre', 'Datacard on the whole window'),
+                        ('dg.fullOff', 'Revenir à l’éditeur (Échap)', 'Back to the editor (Esc)')):
+        assert entries(key) == [fr, en], key
+    pat = r"const %s_FULL_ICON\s*=\s*\{\s*on:\s*'(.*?)'\s*,\s*off:\s*'(.*?)'\s*\}"
+    icon, mine = re.search(pat % 'RP', rp, flags=re.S), re.search(pat % 'DG', dg, flags=re.S)
     assert icon and mine and icon.groups() == mine.groups()
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8').replace('\u202f', ' ').replace('\u00a0', ' ')       # la typographie française du manuel : espaces fines et insécables
     for frag in ('et les cases texte des listes — équipage, navigation, points de référence, radios, terrains, étapes, menaces, emport. Entrée valide, Échap annule, Tab passe à la case suivante de la ligne, et l’éditeur suit.',

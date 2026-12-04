@@ -1501,7 +1501,7 @@ def _dg_wide(P):
     o.append(sv_box(P0, CT, P1 - P0, editor_end - CT))
     o.append(f'<rect x="{_n(P0 + 8)}" y="{_n(CT + 8)}" width="{_n(P1 - P0 - 16)}" height="{_n(editor_end - CT - 16)}" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>')
     o.append(P.text(P1 - 14, CT + 22, 8, D('1 / 2'), anchor='end', op=.8))
-    # le bouton « Datacard sur toute la fenêtre » : en haut à gauche de l'aperçu, hors de la page, les quatre coins vers l'extérieur (au dessin de celui du Route Planner sur sa planche)
+    # le bouton « Datacard sur toute la fenêtre » : en haut à gauche de l’aperçu, sur le coin de la page, les quatre coins vers l'extérieur (au dessin de celui du Route Planner sur sa planche)
     o.append(f'<rect class="sv-box" x="{_n(P0 + 4)}" y="{_n(CT + 4)}" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1"/>')
     o.append(f'<g transform="translate({_n(P0 + 7.4)},{_n(CT + 7.4)}) scale(.4)" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></g>')
     o.append(_bars(P0 + 16, CT + 22, 90, 1))
