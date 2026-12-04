@@ -6492,7 +6492,7 @@ function dgFullBind() {
    l'export PNG et l'impression refont leurs pages depuis l'état (cardPages) et n'en portent jamais.
    Côte à côte (DG_TABS ne correspond pas) : un clic n'importe où dans une boîte ouvre sur place la valeur la plus proche (dgeValues, dgeNearest), la valeur s'écrit dans le champ de l'éditeur (input puis change, comme au clavier) ; le titre ouvre la section ; une valeur calculée ne s'ouvre pas.
    En onglets : toucher une boîte la marque et fait paraître « ✎ Modifier <boîte> », qui ouvre l'onglet, la section et le champ ; rien ne s'écrit sur place. */
-const DGE = { hov: null, hovEl: null, hovT: null, hovA: null, ed: null, mark: null, flash: null, pend: null, skip: 0, tap: null, mp: null, raf: 0, calc: null };
+const DGE = { hov: null, hovEl: null, hovA: null, ed: null, mark: null, flash: null, pend: null, skip: 0, tap: null, mp: null, raf: 0, calc: null };
 const DGE_AMBER = '#c0892a';
 function dgeWrap() { return document.getElementById('preview-wrap'); }
 /* Le rectangle d'un élément dans la zone défilante de l'aperçu (px de l'écran, défilement compris) */
@@ -6926,7 +6926,6 @@ function dgeFieldAny(path) {
   return el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'checkbox' && !el.readOnly && !el.disabled ? el : null;
 }
 /* Une case texte seulement */
-function dgeField(path) { const f = dgeFieldAny(path); return f && f.tagName !== 'SELECT' ? f : null; }
 /* Ce qui reçoit le focus pour un champ : une liste au thème a son bouton (tbm-trigger) devant la liste cachée */
 function dgeFocusable(el) {
   if (!el) return null;
@@ -6985,7 +6984,7 @@ function dgeHover(z) {
   if (DGE.hovEl === z) return;
   if (DGE.hov) { DGE.hov.remove(); DGE.hov = null; }
   DGE.hovEl = z;
-  DGE.hovT = null; DGE.hovA = null; DGE.mp = null;
+  DGE.hovA = null; DGE.mp = null;
   if (DGE.raf) { cancelAnimationFrame(DGE.raf); DGE.raf = 0; }
   if (z && !DGE.ed) DGE.hov = dgeBox(z, false);
 }
@@ -7038,7 +7037,7 @@ function onDgeMove(e) {
   DGE.mp = { x: e.clientX, y: e.clientY };
   if (!DGE.raf) DGE.raf = requestAnimationFrame(dgeHoverAt);
 }
-/* ----- une valeur calculée : rien ne s'ouvre (H1) ----- */
+/* ----- une valeur calculée : rien ne s'ouvre ----- */
 function dgeUncalc() {
   const k = DGE.calc;
   if (!k) return;
@@ -7050,7 +7049,7 @@ function dgeCalc(g) {
   dgeClose(true);
   dgeUncalc();
   if (DGE.hov) { DGE.hov.remove(); DGE.hov = null; }
-  DGE.hovEl = null; DGE.hovT = null; DGE.hovA = null;
+  DGE.hovEl = null; DGE.hovA = null;
   const pg = g.zone.closest('.dc-page'), night = !!(pg && pg.dataset.mode === 'night'), w = dgeWrap(), r = dgeRect(g.anchor);
   const frame = dgeCellBox(g.anchor, night, true), tip = document.createElement('div');
   frame.classList.add('on');
@@ -7070,7 +7069,7 @@ function dgeEdit(g, selectAll) {
   dgeClose(true);
   dgeUncalc();
   if (DGE.hov) { DGE.hov.remove(); DGE.hov = null; }
-  DGE.hovEl = null; DGE.hovT = null; DGE.hovA = null;
+  DGE.hovEl = null; DGE.hovA = null;
   const w = dgeWrap(), cs = getComputedStyle(g.anchor), pg = g.zone.closest('.dc-page');
   const night = !!(pg && pg.dataset.mode === 'night');       /* la nuit : le champ, l'infobulle et le contour prennent les couleurs de nuit de l'aperçu */
   const box = document.createElement('div');
@@ -7083,6 +7082,7 @@ function dgeEdit(g, selectAll) {
     Array.prototype.forEach.call(src.children, ch => s.appendChild(ch.cloneNode(true)));
     s.value = src.value;
     ['data-search', 'data-search-empty'].forEach(a => { if (src.hasAttribute(a)) s.setAttribute(a, src.getAttribute(a)); });
+    s.setAttribute('data-repick', '');       /* re-choisir l'option déjà choisie ferme aussi la saisie (sans rien écrire) */
     s.setAttribute('aria-label', lab0 ? lab0.textContent.trim() : (src.getAttribute('aria-label') || g.paths[0]));
     box.appendChild(s);
     inputs = [s];
@@ -7261,7 +7261,7 @@ function onDgeListKey(e) {
 function onDgeListDown(e) {
   const ed = DGE.ed;
   if (!ed || !ed.m) return;
-  if (e.target && e.target.closest && e.target.closest('.tbm-panel')) return;
+  if (e.target && e.target.closest && (e.target.closest('.tbm-panel') || ed.box.contains(e.target))) return;       /* hors du panneau et du champ */
   dgeClose(true);
 }
 /* ----- au téléphone et en fenêtre étroite (onglets) : la marque et le bouton ----- */
@@ -7331,7 +7331,7 @@ function onDgeUp(e) {
 /* L'aperçu est refait : les éléments marqués ou survolés n'existent plus */
 function dgeRendered() {
   if (DGE.hov) { DGE.hov.remove(); DGE.hov = null; }
-  DGE.hovEl = null; DGE.hovT = null; DGE.hovA = null;
+  DGE.hovEl = null; DGE.hovA = null;
   dgeUnmark();
   dgeUncalc();
 }

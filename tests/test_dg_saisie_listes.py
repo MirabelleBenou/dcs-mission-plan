@@ -251,7 +251,7 @@ def other_option(fr, ed_sel):
 
 
 def try_value(pg, fr, preview, ed_sel, new=None, lst=False, tip=None, confirm=False, back=True):
-    """Une ligne du tableau de la règle 1 : un clic ouvre la valeur (champ ou liste) qui montre celle de la case de l'éditeur, l'infobulle est la décidée, Échap ne change rien ; la frappe ou le choix puis Entrée
+    """Une valeur du tableau : un clic ouvre la valeur (champ ou liste) qui montre celle de la case de l'éditeur, l'infobulle est la décidée, Échap ne change rien ; la frappe ou le choix puis Entrée
     donnent le même état (doc et groupe de la fiche) que la même saisie dans la case de l'éditeur."""
     before = fr.evaluate(STATE)
     old = fr.evaluate("(s) => document.querySelector('#editor ' + s).value", ed_sel)
@@ -359,7 +359,7 @@ def test_linked_crew_type_list(browser, lang):
 
 @pytest.mark.parametrize('lang', ['fr', 'en'])
 def test_linked_card_values(browser, lang):
-    """C2, carte liée : chaque valeur du tableau de la règle 1 et de l'addendum : champ ou liste ouvert, même état que l'éditeur, Échap sans effet"""
+    """Carte liée : chaque valeur du tableau (le nom et la piste d'un terrain à liste et AGL / MSL compris) : champ ou liste ouvert, même état que l'éditeur, Échap sans effet"""
     pg, fr = open_dg(browser, 1280, 800, lang=lang)
     assert not fr.evaluate('() => DG_TABS.matches') and fr.evaluate('() => !!curCard().gsId')
     tipl, tipg, tipgc = (fr.evaluate("(k) => t(k)", k) for k in ('dg.edit.tipl', 'dg.edit.tipg', 'dg.edit.tipgc'))
@@ -392,7 +392,7 @@ def test_linked_card_nav_displays(browser):
 
 
 def test_unreadable_coordinate_turns_the_field_red(browser):
-    """Règle 7 : un texte illisible met le champ en rouge (⚠, infobulle « Format non reconnu ») ; un texte lisible le retire ; Entrée écrit le texte tel quel"""
+    """un texte illisible met le champ en rouge (⚠, infobulle « Format non reconnu ») ; un texte lisible le retire ; Entrée écrit le texte tel quel"""
     pg, fr = open_dg(browser, 1280, 800)
     fr.evaluate("() => { const s = document.querySelector('#editor select[data-path=\"navDisplay.mode\"]'); s.value = 'mgrs'; s.dispatchEvent(new Event('change', { bubbles: true })); }")
     attendre(fr, "dgNavMode(curCard()) === 'mgrs' && !!document.querySelector('#preview section[data-block=\"nav\"] tbody tr')", "l'affichage mgrs")
@@ -423,7 +423,7 @@ LINKED_CALC = [
 
 @pytest.mark.parametrize('lang', ['fr', 'en'])
 def test_calculated_values_open_nothing(browser, lang):
-    """C4, règle 4 : une valeur calculée n'ouvre ni champ ni section ; la bulle dit où la changer, contour pointillé ; elle part au clic suivant, à Échap, au redessin ; le plein écran reste"""
+    """une valeur calculée n'ouvre ni champ ni section ; la bulle dit où la changer, contour pointillé ; elle part au clic suivant, à Échap, au redessin ; le plein écran reste"""
     pg, fr = open_dg(browser, 1280, 800, lang=lang)
     want = 'Valeur calculée — elle se change dans l’éditeur, par le titre de la boîte' if lang == 'fr' else 'Calculated value — change it in the editor, from the box title'
     for why, sel in LINKED_CALC:
@@ -447,7 +447,7 @@ def test_calculated_values_open_nothing(browser, lang):
 
 
 def test_a_box_title_opens_its_section(browser):
-    """Règle 2 : le titre d'une boîte ouvre sa section dans l'éditeur, sans champ sur place, sans bulle, sans changer l'état ; en plein écran il rend d'abord l'éditeur"""
+    """le titre d'une boîte ouvre sa section dans l'éditeur, sans champ sur place, sans bulle, sans changer l'état ; en plein écran il rend d'abord l'éditeur"""
     pg, fr = open_dg(browser, 1280, 800)
     n = fr.evaluate("() => document.querySelectorAll('#preview .dc-bh').length")
     assert n >= 8
@@ -474,7 +474,7 @@ def click_at(pg, x, y):
 
 
 def test_clicks_outside_the_text_open_the_nearest_value(browser):
-    """C3, règle 1 : sous les étapes de la Mission, dans le blanc à droite d'un n° de bord, au bord haut d'une ligne de Navigation : la valeur ouverte est celle que donne dx + 3 × dy"""
+    """sous les étapes de la Mission, dans le blanc à droite d'un n° de bord, dans la colonne du rang d'une ligne de Navigation, 2 px sous son bord haut : la valeur ouverte est celle que donne dx + 3 × dy"""
     pg, fr = open_dg(browser, 1280, 800)
     fr.locator(BOX % 'mission').scroll_into_view_if_needed()
     r = fr.evaluate("""() => { const b = document.querySelector('#preview section[data-block="mission"]').getBoundingClientRect(), s = document.querySelectorAll('#preview section[data-block="mission"] .dc-steps > li'), l = s[s.length - 1].getBoundingClientRect(); return [b.left + b.width * 0.9, Math.min(b.bottom - 3, l.bottom + 8), s.length]; }""")
@@ -491,9 +491,10 @@ def test_clicks_outside_the_text_open_the_nearest_value(browser):
     pg.keyboard.press('Escape')
     closed(fr)
     fr.locator(BOX % 'nav').scroll_into_view_if_needed()
-    r = fr.evaluate("""() => { const t = document.querySelector('#preview section[data-block="nav"] tbody').children, c = t[3].children[1].getBoundingClientRect(); return [c.left + c.width / 2, t[3].getBoundingClientRect().top + 1]; }""")
+    r = fr.evaluate("""() => { const t = document.querySelector('#preview section[data-block="nav"] tbody').children, c = t[3].children[0].getBoundingClientRect(); return [c.left + c.width / 2, t[3].getBoundingClientRect().top + 2]; }""")
+    assert fr.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.closest('td') === document.querySelector('#preview section[data-block=\"nav\"] tbody').children[3].children[0]; }", r), 'le point est dans la colonne du rang, qui n’est pas une valeur'
     click_at(pg, r[0], r[1])
-    attendre(fr, '!!DGE.ed', 'une valeur ouverte au bord haut de la ligne')
+    attendre(fr, '!!DGE.ed', 'une valeur ouverte depuis la colonne du rang')
     assert fr.evaluate('() => DGE.ed.paths[0]') == 'nav.3.name', fr.evaluate('() => DGE.ed.paths')
     pg.keyboard.press('Escape')
     closed(fr)
@@ -501,7 +502,7 @@ def test_clicks_outside_the_text_open_the_nearest_value(browser):
 
 
 def test_every_box_background_opens_a_value_or_a_calculated_one(browser):
-    """C3 : un clic dans le coin bas-droit de chaque boîte (bandeau, en-tête, blocs) ouvre une valeur sur place ou la bulle d'une valeur calculée, jamais l'éditeur"""
+    """un clic dans le coin bas-droit de chaque boîte (bandeau, en-tête, blocs) ouvre une valeur sur place ou la bulle d'une valeur calculée, jamais l'éditeur"""
     pg, fr = open_dg(browser, 1280, 800)
     n = fr.evaluate("() => document.querySelectorAll('#preview .dc-block, #preview .dc-head, #preview .dc-top').length")
     assert n >= 10
@@ -538,12 +539,23 @@ FREE_CELLS = [
 ]
 
 
-def test_free_card_cells(browser):
-    """C2, carte libre : équipage avec indicatif, cap et distance saisis, postes radio propres (nom et canaux), emport saisi"""
-    pg, fr = open_dg(browser, 1280, 800)
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+def test_free_card_cells(browser, lang):
+    """Carte libre, fr et en : équipage avec indicatif, cap et distance saisis, postes radio propres (nom et canaux), emport saisi ; l'indicatif d'en-tête ; le type d'équipage en liste ; « Autre… » du type vers l'éditeur"""
+    pg, fr = open_dg(browser, 1280, 800, lang=lang)
     free_card(fr)
     for sel, path, v in FREE_CELLS:
         try_cell(pg, fr, sel, path, v)
+    try_value(pg, fr, '#preview .dc-cs >> nth=0', '[data-path="flight.callsign"]', 'ZULU 9', False)
+    set_editor(fr, '[data-dg-type="0"]', other_option(fr, '[data-dg-type="0"]'), True)
+    confirm_change(fr)
+    attendre(fr, "!!document.querySelector('#preview section[data-block=\"crew\"] tbody tr td:nth-child(3)').textContent.trim()", 'le type posé, montré sur la carte')
+    tipl = fr.evaluate("() => t('dg.edit.tipl')")
+    try_value(pg, fr, td('crew', 0, 2), '[data-dg-type="0"]', None, True, tipl, True, back=False)
+    open_value(fr, td('crew', 0, 2), True)
+    fr.locator(PANEL + ' .tbm-opt').last.click()
+    attendre(fr, '!DGE.ed && document.querySelectorAll(".tbm-panel, .dge-ed").length === 0 && !!document.activeElement.closest("#editor") && document.activeElement.matches("[data-dg-other=\\"0\\"]")', '« Autre… » du type : la saisie fermée, le focus sur le champ libre',
+             lu='[!!DGE.ed, document.activeElement.outerHTML.slice(0, 80)]')
     assert pg.errs == []
 
 
@@ -709,7 +721,7 @@ def test_field_stays_in_its_box(browser):
 
 
 def test_hover_outlines_the_cell(browser):
-    """C4, règle 3 : sur une case simple, le contour entoure la case (2 px de marge horizontale, 1 px verticale, rayon 2 px) ; sur un titre le titre ; sur une valeur calculée sa valeur ; le contour suit la valeur sous le pointeur"""
+    """sur une case simple, le contour entoure la case (2 px de marge horizontale, 1 px verticale, rayon 2 px) ; sur un titre le titre ; sur une valeur calculée sa valeur ; le contour suit la valeur sous le pointeur"""
     pg, fr = open_dg(browser, 1280, 800)
     cell = fr.locator(td('nav', 2, 1))
     cell.hover()
@@ -729,7 +741,7 @@ def test_hover_outlines_the_cell(browser):
 
 
 def test_hover_follows_the_same_table_nested_anchor_and_once_per_frame(browser):
-    """Règle 3 : le survol suit la table du clic : AGL ou MSL (ancre emboîtée) a son contour, l'altitude à côté le sien ; le calcul se fait au plus une fois par image, et seulement si le point a bougé"""
+    """Le survol suit la table du clic : AGL ou MSL (ancre emboîtée) a son contour, l'altitude à côté le sien ; le calcul se fait au plus une fois par image, et seulement si le point a bougé"""
     pg, fr = open_dg(browser, 1280, 800)
     fr.locator(td('nav', 2, 4) + ' >> .alr').hover()
     attendre(fr, 'document.querySelectorAll(".dge-box").length === 1 && !!DGE.hovA && DGE.hovA.classList.contains("alr")', 'le contour de AGL ou MSL')
@@ -748,12 +760,13 @@ def test_hover_follows_the_same_table_nested_anchor_and_once_per_frame(browser):
 
 
 def test_a_list_opens_in_the_colours_of_the_in_place_entry_and_other_goes_to_the_free_field(browser):
-    """Règle 5 : la liste est celle de la suite, aux couleurs de la saisie sur place (fond, texte, filet) ; « Autre… » ferme la liste et ouvre l'éditeur sur le champ libre du terrain (nom, piste)"""
+    """La liste est celle de la suite, aux couleurs de la saisie sur place (fond, texte, filet) ; « Autre… » ferme la liste et ouvre l'éditeur sur le champ libre du terrain (nom, piste)"""
     pg, fr = open_dg(browser, 1280, 800)
     for sel, row in ((td('fields', 0, 2), 0), (td('fields', 2, 3), 2)):
         open_value(fr, sel, True)
-        m = fr.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.tbm-panel.dge-list')); return [cs.backgroundColor, cs.color, cs.borderTopColor, cs.borderTopWidth]; }""")
-        assert m == ['rgb(251, 241, 210)', 'rgb(20, 19, 15)', 'rgb(192, 137, 42)', '3px'], m
+        m = fr.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.tbm-panel.dge-list')), a = document.querySelector('.tbm-panel.dge-list .tbm-opt.active'), ac = a && getComputedStyle(a);
+          return [cs.backgroundColor, cs.color, cs.borderTopColor, !!a && ac.backgroundColor, !!a && ac.color]; }""")
+        assert m == ['rgb(251, 241, 210)', 'rgb(20, 19, 15)', 'rgb(192, 137, 42)', 'rgb(192, 137, 42)', 'rgb(20, 19, 15)'], m       # fond, texte, filet ambre, option active
         fr.locator(PANEL + ' .tbm-opt').last.click()
         attendre(fr, '!DGE.ed && document.querySelectorAll(".tbm-panel, .dge-ed").length === 0 && document.activeElement.classList.contains("af-free") && !!document.activeElement.closest("#editor")', 'la liste fermée, l’éditeur sur le champ libre',
                  lu='[!!DGE.ed, document.activeElement.className]')
@@ -762,8 +775,49 @@ def test_a_list_opens_in_the_colours_of_the_in_place_entry_and_other_goes_to_the
     assert pg.errs == []
 
 
+def test_linked_card_radios_page(browser):
+    """La page Radios d'une carte liée : tous les canaux des postes du groupe cochés et leurs rangées montrées ; l'usage et la fréquence d'un canal de la deuxième colonne s'ouvrent sur place, même état que l'éditeur"""
+    pg, fr = open_dg(browser, 1280, 800)
+    ok = fr.evaluate("""() => { const c = curCard(), f = dgFlightOf(c), keys = [];
+      dgRadioModel(f).forEach(m => m.posts.forEach(po => { DG_UI.free[m.type + '|' + po.r] = true; po.rows.forEach(r => keys.push(dgRsKey(m.type, po.r, r.c))); }));
+      const ok = dgPut(c.gsId, nf => { const o = gsIsObj(nf.radioPrint) ? nf.radioPrint : gsPrintNorm(c.radioSel); keys.forEach(k => { const cur = gsIsObj(o[k]) ? o[k] : { on: false, label: '', mod: '' }; cur.on = true; if (!cur.label) cur.label = 'U' + k.split('|').slice(1).join('.'); o[k] = cur; }); nf.radioPrint = o; });
+      touch(); renderAll(true); renderEditor(true); return ok; }""")
+    assert ok
+    attendre(fr, "!!document.querySelector('#preview .dc-rposte') && dgMeasurable() && !DG_UI.needLayout && !!document.querySelector('#editor [data-rs=\"Mi-24P|1|9\"][data-rk=\"label\"]')", 'la page Radios et les cases de ses canaux', delai=30000)
+    row = '#preview .dc-rposte >> nth=0 >> .dc-radio3 >> nth=1 >> tbody tr >> nth=1 >> td >> nth=%d'
+    tipgc = fr.evaluate("() => t('dg.edit.tipgc')")
+    try_value(pg, fr, row % 1, '[data-rs="Mi-24P|1|9"][data-rk="label"]', 'VOIE X', False, tipgc)
+    try_value(pg, fr, row % 2, '[data-gs="f.Mi-24P|1|9"]', '141.250', False, tipgc, back=False)       # une fréquence vidée n'est plus une clé absente
+    assert pg.errs == []
+
+
+def test_choosing_the_chosen_option_closes_and_a_click_on_the_field_keeps_the_list(browser):
+    """Re-choisir l'option déjà choisie (Entrée sur l'option active, ou un clic sur elle) ferme la saisie sans rien écrire ni émettre de change dans l'éditeur ; un appui sur le champ lui-même ne ferme pas la saisie"""
+    pg, fr = open_dg(browser, 1280, 800)
+    fr.evaluate("() => { window.__chg = 0; document.querySelectorAll('#editor select').forEach(e => e.addEventListener('change', () => { window.__chg++; })); }")
+    before = fr.evaluate(STATE)
+    for sel in ('#preview .dc-top > span >> nth=0', td('fields', 0, 2)):
+        open_value(fr, sel, True)           # Entrée sur l'option active à l'ouverture : la valeur courante
+        pg.keyboard.press('Enter')
+        closed(fr, 'la saisie fermée par Entrée sur l’option courante')
+        assert fr.evaluate('() => document.querySelectorAll(".tbm-panel").length') == 0
+        open_value(fr, sel, True)           # un clic sur l'option courante
+        cur = fr.evaluate("() => DGE.ed.inputs[0].options[DGE.ed.inputs[0].selectedIndex].textContent.trim()")
+        fr.locator(PANEL + ' .tbm-opt').filter(has=fr.locator('.tbm-txt', has_text=cur)).first.click()
+        closed(fr, 'la saisie fermée par un clic sur l’option courante')
+    assert fr.evaluate('() => window.__chg') == 0, 'aucun change dans l’éditeur'
+    assert fr.evaluate(STATE) == before
+    open_value(fr, '#preview .dc-pill >> nth=0', True)
+    fr.locator('.dge-ed .tbm-trigger').click(force=True)
+    pg.wait_for_timeout(100)
+    attendre(fr, '!!DGE.ed', 'la saisie reste ouverte après un appui sur le champ', lu='[!!DGE.ed, document.querySelectorAll(".dge-ed").length]')
+    pg.keyboard.press('Escape')
+    closed(fr)
+    assert fr.evaluate(STATE) == before and pg.errs == []
+
+
 def test_an_outside_click_validates_a_list_and_tab_skips_lists(browser):
-    """Règle 5 : un clic hors de la liste la valide sans changement ; Tab et Maj+Tab sautent la liste du type de la ligne liée (indicatif, pilote, [type], n° de bord)"""
+    """Un clic hors de la liste la valide sans changement ; Tab et Maj+Tab sautent la liste du type de la ligne liée (indicatif, pilote, [type], n° de bord)"""
     pg, fr = open_dg(browser, 1280, 800)
     before = fr.evaluate(STATE)
     open_value(fr, td('crew', 1, 2), True)

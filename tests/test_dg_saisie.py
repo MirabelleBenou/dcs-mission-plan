@@ -177,8 +177,8 @@ def test_the_preview_html_carries_nothing_of_the_editing(browser):
     assert pg.errs == []
 
 
-def test_a_calculated_list_value_opens_nothing_and_the_title_opens_the_section(browser):
-    """Règle 4 : le cap d'une ligne de navigation liée à la route (calculé) n'ouvre ni champ ni section : une bulle dit où le changer ; le titre de la boîte ouvre la section dans l'éditeur"""
+def test_a_list_line_opens_its_section_at_its_row(browser):
+    """Le cap d'une ligne de navigation liée à la route (calculé) n'ouvre ni champ ni section : une bulle dit où le changer ; le titre de la boîte ouvre la section dans l'éditeur"""
     pg, fr = open_dg(browser, 1280, 800)
     before = fr.evaluate(DOC)
     fr.locator('#preview section[data-block="nav"] tbody tr').nth(2).locator('td').nth(2).click()
