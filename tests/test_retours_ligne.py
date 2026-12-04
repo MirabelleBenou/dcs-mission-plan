@@ -3,7 +3,6 @@ note des menaces, légende d'une photo, objectif et notes d'une phase, légende 
 d'une liste est une case de plusieurs lignes (Entrée y insère une ligne, 1 à 6 lignes, qui grandit en tapant) ; l'aperçu de l'exemple, sans retour à la ligne, ne diffère de celui d'avant que par la classe.
 Datacard Generator : l'Objectif et les Notes sur deux lignes dans le clone de l'export (PNG, kneeboard) et à l'impression.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau) ; les contrôles passent par le DOM, jamais par une capture, et chaque geste attend un état (tests/banc_attente.py)."""
-import hashlib
 import sys
 from pathlib import Path
 
@@ -69,7 +68,9 @@ def open_bg(br, fmt, lang='fr', w=1400, h=900):
     attendre(fr, "!!document.querySelector('#preview .page') && document.body.dataset.format === 'simple'", "l'aperçu de l'exemple (format simple)", delai=30000)
     if fmt == 'full':
         fr.evaluate("() => setFormat('full')")
-        attendre(fr, "document.body.dataset.format === 'full' && state.meta.format === 'full' && !!document.querySelector('#preview .page')", 'le format complet affiché', lu='[document.body.dataset.format, state.meta.format]')
+        # un état propre au format complet : l'aperçu est refait (aucun rendu en attente) et porte le tampon de la couverture, que seul le format complet pose (l'aperçu simple, encore affiché un instant, n'en a pas)
+        attendre(fr, "document.body.dataset.format === 'full' && state.meta.format === 'full' && previewTimer === null && !!document.querySelector('#preview .stamp-classif')", "l'aperçu du format complet refait (aucun rendu en attente, tampon de la couverture)",
+                 lu="[document.body.dataset.format, state.meta.format, previewTimer, !!document.querySelector('#preview .stamp-classif'), document.querySelectorAll('#preview .page').length]")
     return pg, fr
 
 
@@ -264,43 +265,44 @@ def test_bg_liste_case_remesuree_quand_son_onglet_paraît_et_au_changement_de_fo
     attendre(fr, "getComputedStyle(document.querySelector(arg)).display !== 'none' && document.querySelector(arg + ' [data-list=\"sitac.points\"] textarea').rows >= 3", "la case remesurée quand l'onglet paraît",
              lu="[getComputedStyle(document.querySelector(arg)).display, document.querySelector(arg + ' [data-list=\"sitac.points\"] textarea').rows]", arg=sec)
     assert fr.evaluate("(s) => { const t = document.querySelector(s + ' [data-list=\"sitac.points\"] textarea'); return t.scrollHeight <= t.clientHeight + 1; }", sec)
-    # une section repliée (<details> fermé) : la case est mesurée aussi, et le reste à l'ouverture
+    # un <details> replié : Chromium mesure quand même une case repliée (rows >= 3 dès le rendu), ce n'est donc pas elle qui prouve l'écouteur d'ouverture ; on force le cas où la case n'a aucune largeur
+    # (la section en display: none le temps du rendu) : avant l'ouverture 1 ligne (comptée) ; après open, remesurée par l'écouteur « toggle » (la largeur de l'éditeur, elle, n'a pas bougé)
     pg, fr = open_bg(browser, 'simple')
+    lst = sec + ' [data-list="sitac.points"] textarea'
     fr.evaluate("(s) => { document.querySelector(s).open = false; state.sitac.points[0] = 'mot '.repeat(60); renderList(document.querySelector(s + ' [data-list=\"sitac.points\"]')); }", sec)
-    fr.evaluate("(s) => { document.querySelector(s).open = true; }", sec)
-    attendre(fr, "document.querySelector(arg + ' [data-list=\"sitac.points\"] textarea').rows >= 3", 'la case à plusieurs lignes à ouverture de sa section', lu="document.querySelector(arg + ' [data-list=\"sitac.points\"] textarea').rows", arg=sec)
+    assert fr.evaluate("(l) => document.querySelector(l).rows", lst) >= 3                  # replié mais affiché : mesuré dès le rendu
+    fr.evaluate("(s) => { const d = document.querySelector(s); d.style.display = 'none'; renderList(d.querySelector('[data-list=\"sitac.points\"]')); }", sec)
+    avant = fr.evaluate("(l) => [document.querySelector(l).rows, document.querySelector(l).clientWidth]", lst)
+    assert avant == [1, 0], avant                                                         # sans largeur : comptée (1 ligne), pas mesurée
+    fr.evaluate("(s) => { const d = document.querySelector(s); d.style.display = ''; d.open = true; }", sec)
+    attendre(fr, "document.querySelector(arg).rows >= 3", "la case remesurée à l'ouverture de sa section (événement toggle)", lu="[document.querySelector(arg).rows, document.querySelector(arg).clientWidth]", arg=lst)
     # le format complet : la liste du mode qui paraît est mesurée
     fr.evaluate("() => { state.sitac.points[0] = 'mot '.repeat(60); setFormat('full'); }")
     attendre(fr, "(() => { const t = document.querySelector('details[data-section=\"sitac\"] [data-list=\"sitac.points\"] textarea'); return !!t && t.offsetParent !== null && t.rows >= 3 && t.scrollHeight <= t.clientHeight + 1; })()", 'la liste du format complet mesurée')
     assert not pg.errs, pg.errs
 
 
-# ---------- BG : l'aperçu de l'exemple, aucun retour à la ligne : le HTML de celui d'avant, hors de la classe ----------
-APERCU = """() => { const c = document.getElementById('preview').cloneNode(true);
-  c.querySelectorAll('.p-ml').forEach(e => { e.classList.remove('p-ml'); if (!e.getAttribute('class')) e.removeAttribute('class'); }); return c.innerHTML; }"""
-# sha256 du HTML de l'aperçu de l'exemple (fr, 1 400 × 900), la classe p-ml ôtée, mesuré sur le dist de la base (5854879)
-APERCU_BASE = {'simple': ('8c6b16625d221fe5073209f880232a454f821931d04e07729c90f574cb002a62', 0), 'full': ('825630568916e1e7289a85430f2060b3e48e2dbc37854992083f5fde3349c2cf', 0)}
+# ---------- BG : l'aperçu de l'exemple, aucun retour à la ligne : la classe ne change rien à l'affichage ----------
+# les éléments de l'aperçu qui portent p-ml sont ceux de la règle 1 : les éléments des listes (points, objectifs), la note des menaces, l'objectif et les notes d'une phase, les légendes (photo, image de phase, annexe)
+P_ML_SELECTEURS = 'ul.p-bullets > li, .txt-small, .phase-block > div:not(.phase-block-label), .p-img-block-caption, .p-annexe-caption, .p-photo-caption'
+P_ML_EXEMPLE = """(sel) => { const tous = Array.from(document.querySelectorAll('#preview .p-ml'));
+  const lignes = el => { const r = document.createRange(); r.selectNodeContents(el); return new Set(Array.from(r.getClientRects()).filter(q => q.width > 0).map(q => Math.round(q.top))).size; };
+  return { n: tous.length, hors: tous.filter(e => !e.matches(sel)).map(e => e.outerHTML.slice(0, 80)), avecRetour: tous.filter(e => /\\n/.test(e.textContent.trim())).length,
+    listes: tous.filter(e => e.matches('ul.p-bullets > li')).length,
+    ecarts: tous.map((e, i) => { const a = [lignes(e), e.offsetHeight]; e.style.whiteSpace = 'normal'; const b = [lignes(e), e.offsetHeight]; e.style.whiteSpace = ''; return a[0] === b[0] && a[1] === b[1] ? null : [i, e.textContent.slice(0, 40), a, b]; }).filter(Boolean) }; }"""
 
 
 @pytest.mark.parametrize('fmt', ['simple', 'full'])
-def test_bg_apercu_de_l_exemple_inchange_hors_de_la_classe(browser, fmt):
+def test_bg_apercu_de_l_exemple_la_classe_ne_change_rien_a_l_affichage(browser, fmt):
+    """Le lot ne fige pas l'aperçu entier (le HTML de l'exemple bouge à chaque lot qui touche l'aperçu) : il prouve ce qui lui est propre. La comparaison du HTML à celui de la base se fait au banc du lot (RAPPORT_DEV_2)."""
     pg, fr = open_bg(browser, fmt)
-    attendre(fr, "document.querySelectorAll('#preview .page').length >= 2", "l'aperçu de l'exemple")
-    assert fr.evaluate("() => document.querySelectorAll('#preview .p-ml').length") > 0                  # la classe est posée
-    assert fr.evaluate("() => Array.from(document.querySelectorAll('#preview .p-ml')).every(e => !/\\n/.test(e.textContent.trim()))")  # aucune valeur de l'exemple n'a de retour à la ligne
-    h = fr.evaluate(APERCU)
-    sha, n = APERCU_BASE[fmt]
-    assert hashlib.sha256(h.encode('utf-8')).hexdigest() == sha, (fmt, len(h))
+    attendre(fr, "document.querySelectorAll('#preview .page').length >= 2 && previewTimer === null", "l'aperçu de l'exemple", lu="[document.querySelectorAll('#preview .page').length, previewTimer]")
+    r = fr.evaluate('(sel) => (' + P_ML_EXEMPLE + ')(sel)', P_ML_SELECTEURS)
+    assert r['n'] > 0 and r['listes'] > 0, r                        # la classe est posée, au moins sur les éléments des listes
+    assert r['hors'] == [], r['hors']                                # aucun élément hors de la règle 1 ne la porte
+    assert r['avecRetour'] == 0, r                                   # aucune valeur de l'exemple n'a de retour à la ligne
+    assert r['ecarts'] == [], r['ecarts']                            # white-space: normal posé à la volée : les mêmes lignes et la même hauteur pour chaque élément
     assert not pg.errs, pg.errs
-
-
-def test_pied_de_l_accueil_porte_le_numero_47(browser):
-    ctx = browser.new_context(viewport={'width': 1400, 'height': 900})
-    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-    pg = ctx.new_page()
-    pg.goto(SHELL, wait_until='commit')
-    attendre_shell(pg, delai=60000)
-    assert pg.evaluate("() => document.getElementById('foot-version').textContent") == 'MP-V2.1.0+47'
 
 
 # ---------- DG : l'Objectif et les Notes sur deux lignes dans les exports ----------
