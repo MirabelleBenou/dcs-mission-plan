@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+46` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+47` for this one; a downloaded release shows none.
 
 **Resize the editor and the preview**
 - On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator and the Route Planner have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.
@@ -187,6 +187,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - For an aircraft that carries no chaff, such as the Mi-8MT, the greyed chaff field now reads “not carried” instead of the flare limit.
 
 ### Briefing Generator
+
+**Line breaks show on the briefing**
+- A line break typed in a situation point, an objective, the threats note, a phase objective or notes, or a picture caption now shows in the preview, the exports and the print, as typed.
+- Each situation point and objective is a box of several lines in the editor, which grows with its text.
 
 **Aircraft names recognised in the radio plan**
 - Every aircraft name the suite shows (F/A-18C, Mirage 2000C, AJS-37, Ka-50 III…) and every DCS type name is now recognised when typed in the radio plan; an aircraft with no known radio sets still shows none, and “Mirage” alone, which could be an F1 or a 2000C, is no longer taken for an F1.

@@ -637,6 +637,8 @@ body {
 .ed-list-item { display: flex; gap: 8px; }
 .ed-list-item input,
 .ed-list-item textarea { flex: 1; }
+/* Chaque élément de liste est une case de plusieurs lignes : autant de lignes que son texte (1 à 6, puis défilement, renderList/fitListBox) */
+.ed-list-item textarea { min-height: 44px; resize: none; overflow-y: auto; }
 
 .ed-btn-icon {
   background: var(--rust);
@@ -1130,6 +1132,9 @@ body {
   color: var(--ink);
 }
 .p-body p { margin-bottom: 10px; text-align: justify; }
+
+/* Une valeur saisie dans une case de plusieurs lignes, ou un élément de liste : le retour à la ligne tapé se voit (aperçu, exports, impression) ; une valeur d'une ligne s'affiche comme avant */
+.p-ml { white-space: pre-line; }
 
 /* BULLETS */
 .p-bullets { list-style: none; padding-left: 4px; }
@@ -5246,25 +5251,40 @@ function renderChannels(container, ai, ri) {
   });
 }
 
+/* Cases des listes : chaque élément est une case de plusieurs lignes (Entrée y insère une ligne), d'autant de lignes que son texte (1 à 6, puis défilement).
+   Mesurée au rendu quand la case est visible (scrollHeight : les lignes coupées par la largeur comptent) ; sinon comptée par les retours à la ligne, puis remesurée à l'ouverture de sa section et quand la largeur de l'éditeur change. */
+const LIST_FIT = { on: false, w: 0 };
+function fitListBox(ta) {
+  let n = Math.min(6, (ta.value.match(/\n/g) || []).length + 1);
+  ta.rows = 1;
+  if (ta.clientWidth > 0) {
+    const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    n = Math.max(1, Math.min(6, Math.round((ta.scrollHeight - pad) / lh)));
+  }
+  ta.rows = n;
+}
+function fitListBoxes(root) { root.querySelectorAll('.ed-list-item textarea').forEach(fitListBox); }
+
 function renderList(container) {
   const path = container.dataset.list;
   const items = getByPath(state, path) || [];
   container.innerHTML = '';
+  if (!LIST_FIT.on) {
+    LIST_FIT.on = true;
+    document.addEventListener('toggle', e => { if (e.target && e.target.tagName === 'DETAILS') fitListBoxes(e.target); }, true);
+    const ed = document.getElementById('editor');
+    if (ed && window.ResizeObserver) new ResizeObserver(() => { if (ed.clientWidth !== LIST_FIT.w) { LIST_FIT.w = ed.clientWidth; fitListBoxes(ed); } }).observe(ed);
+  }
   items.forEach((val, i) => {
     const row = document.createElement('div');
     row.className = 'ed-list-item';
-    const isLong = (val || '').length > 60;
-    if (isLong) {
-      row.innerHTML = `<textarea rows="2"></textarea><button type="button" class="ed-btn-icon" aria-label="Supprimer">×</button>`;
-      row.querySelector('textarea').value = val;
-    } else {
-      row.innerHTML = `<input type="text"><button type="button" class="ed-btn-icon" aria-label="Supprimer">×</button>`;
-      row.querySelector('input').value = val;
-    }
-    const inp = row.querySelector('input,textarea');
+    row.innerHTML = `<textarea rows="1"></textarea><button type="button" class="ed-btn-icon" aria-label="Supprimer">×</button>`;
+    const inp = row.querySelector('textarea');
+    inp.value = val;
     inp.addEventListener('input', () => {
       const arr = getByPath(state, path);
       arr[i] = inp.value;
+      fitListBox(inp);
       schedulePreview();
     });
     row.querySelector('button').addEventListener('click', () => {
@@ -5274,6 +5294,7 @@ function renderList(container) {
       schedulePreview();
     });
     container.appendChild(row);
+    fitListBox(inp);
   });
 }
 
@@ -6842,7 +6863,7 @@ function simplePhotoBlock(p, n) {
   const frame = p.img
     ? imgFrame(label, p.img)
     : `<div class="p-imgframe empty" data-label="${escapeAttr(label)}" data-empty-label="${escapeAttr(t('simple.noPhoto'))}"></div>`;
-  return `<div class="p-photo">${frame}${p.caption ? `<div class="p-photo-caption">${escapeHtml(p.caption)}</div>` : ''}</div>`;
+  return `<div class="p-photo">${frame}${p.caption ? `<div class="p-photo-caption p-ml">${escapeHtml(p.caption)}</div>` : ''}</div>`;
 }
 
 function buildSimplePages() {
@@ -6862,13 +6883,13 @@ function buildSimplePages() {
 
   if (points.length) {
     blocks.push(`<div class="p-subsection">${t('simple.situation')}</div>
-      <ul class="p-bullets">${points.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`);
+      <ul class="p-bullets">${points.map(p => `<li class="p-ml">${escapeHtml(p)}</li>`).join('')}</ul>`);
   }
 
   if (objectives.length || rows.length) {
     let b = `<div class="p-subsection">${t('simple.mission')}</div>`;
     if (objectives.length) {
-      b += `<ul class="p-bullets">${objectives.map(o => `<li>${escapeHtml(o)}</li>`).join('')}</ul>`;
+      b += `<ul class="p-bullets">${objectives.map(o => `<li class="p-ml">${escapeHtml(o)}</li>`).join('')}</ul>`;
     }
     if (rows.length) {
       b += `<table class="p-flights">
@@ -6939,7 +6960,7 @@ function buildSimplePages() {
     if (hasThreats) {
       tb.push({ tag: 'threats', html: `<div class="p-subsection">${t('simple.threats')}</div>` +
         (threatCells.length ? `<div class="menace-grid">${threatCells.join('')}</div>` : '') +
-        (threatNote ? `<div class="txt-small" style="margin-top:6px;font-style:italic;">▲ ${escapeHtml(threatNote)}</div>` : '') });
+        (threatNote ? `<div class="txt-small p-ml" style="margin-top:6px;font-style:italic;">▲ ${escapeHtml(threatNote)}</div>` : '') });
     }
     if (tgList.length) {
       tb.push({ tag: 'targets', html: `<div class="p-subsection">${t('preview.targets')}</div>${targetsTableHtml(tgList)}` });
@@ -6982,7 +7003,7 @@ function buildPages() {
       ${imgFrame(t('preview.sitacImgCaption'), state.sitac.mapImage)}
       <div class="p-subsection">${t('preview.sitrepPoints')}</div>
       <ul class="p-bullets">
-        ${(state.sitac.points || []).filter(p=>p).map(p => `<li>${escapeHtml(p)}</li>`).join('') || '<li class="empty-placeholder">' + t('preview.noPoints') + '</li>'}
+        ${(state.sitac.points || []).filter(p=>p).map(p => `<li class="p-ml">${escapeHtml(p)}</li>`).join('') || '<li class="empty-placeholder">' + t('preview.noPoints') + '</li>'}
       </ul>
       <div class="p-subsection">${t('preview.metar')}</div>
       <div class="metar-line">${escapeHtml(state.sitac.metar || t('preview.metarMissing'))}</div>
@@ -7008,7 +7029,7 @@ function buildPages() {
     `
       <div class="p-subsection">${t('preview.objectives')}</div>
       <ul class="p-bullets">
-        ${(state.mission.objectives || []).filter(o=>o).map(o => `<li>${escapeHtml(o)}</li>`).join('')}
+        ${(state.mission.objectives || []).filter(o=>o).map(o => `<li class="p-ml">${escapeHtml(o)}</li>`).join('')}
       </ul>
 `,
     ovTargets.length ? `
@@ -7061,7 +7082,7 @@ function buildPages() {
       <div class="menace-grid">
         ${THREAT_CATS.map(([k, key]) => threatCellHtml(key, state.mission.threats[k] || '—')).join('\n        ')}
       </div>
-      ${state.mission.threats.note ? `<div class="txt-small" style="margin-top:6px;font-style:italic;">▲ ${escapeHtml(state.mission.threats.note)}</div>` : ''}
+      ${state.mission.threats.note ? `<div class="txt-small p-ml" style="margin-top:6px;font-style:italic;">▲ ${escapeHtml(state.mission.threats.note)}</div>` : ''}
     `
   ];
   paginateBlocks(cont => `
@@ -7185,7 +7206,7 @@ function buildPages() {
 
         <div class="phase-block">
           <div class="phase-block-label">${t('preview.objective')}</div>
-          <div>${escapeHtml(ph.objective || '—')}</div>
+          <div class="p-ml">${escapeHtml(ph.objective || '—')}</div>
         </div>
 
         <div class="phase-block">
@@ -7212,7 +7233,7 @@ function buildPages() {
         ${ph.notes ? `
           <div class="phase-block">
             <div class="phase-block-label">${t('preview.tacticalNotes')}</div>
-            <div>${escapeHtml(ph.notes)}</div>
+            <div class="p-ml">${escapeHtml(ph.notes)}</div>
           </div>` : ''}
       `
     });
@@ -7239,13 +7260,13 @@ function buildPages() {
             <div class="p-img-block">
               ${img1.title ? `<div class="p-img-block-title">${escapeHtml(img1.title)}</div>` : ''}
               <img src="${img1.data}" alt="${escapeAttr(img1.title || 'Image')}">
-              ${img1.caption ? `<div class="p-img-block-caption">${escapeHtml(img1.caption)}</div>` : ''}
+              ${img1.caption ? `<div class="p-img-block-caption p-ml">${escapeHtml(img1.caption)}</div>` : ''}
             </div>
             ${hasTwo ? `
               <div class="p-img-block">
                 ${img2.title ? `<div class="p-img-block-title">${escapeHtml(img2.title)}</div>` : ''}
                 <img src="${img2.data}" alt="${escapeAttr(img2.title || 'Image')}">
-                ${img2.caption ? `<div class="p-img-block-caption">${escapeHtml(img2.caption)}</div>` : ''}
+                ${img2.caption ? `<div class="p-img-block-caption p-ml">${escapeHtml(img2.caption)}</div>` : ''}
               </div>
             ` : ''}
           </div>
@@ -7405,7 +7426,7 @@ function buildPages() {
         body: `
           <div class="p-section">ANNEXE ░ ${escapeHtml(annexe.title || ('DOCUMENT ' + (idx + 1)))}</div>
           ${imgFrame('ANNEXE', annexe.img)}
-          ${annexe.caption ? `<div class="p-annexe-caption">${escapeHtml(annexe.caption)}</div>` : ''}
+          ${annexe.caption ? `<div class="p-annexe-caption p-ml">${escapeHtml(annexe.caption)}</div>` : ''}
         `
       });
     }
@@ -7869,6 +7890,7 @@ function setActiveTab(tab) {
     applyPreviewScale();
   } else {
     document.getElementById('editor').scrollTop = 0;
+    fitListBoxes(document.getElementById('editor'));       // les cases des listes de la section qui paraît se remesurent
   }
 }
 
