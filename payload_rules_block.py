@@ -242,10 +242,8 @@ function payloadGameIndex(type) {
 // les conflits sont les stations en paire interdite avec n, et celles dont la paire n'était pas interdite dans l'emport reçu et le devient, c rendant l'emport asymétrique.
 // Une règle du jeu entre deux stations d'un même groupe de PAYLOAD_ONE_OF (les portes du Mi-24P) n'est pas rendue : le groupe la dit lui-même, par la règle « oneof » (deux portes occupées).
 // Fonction pure : ni DOM, ni t(), ni stockage.
-// Une station vide : '' ou « <CLEAN> » (le pylône propre, comme EMPTY = ('', '<CLEAN>') de tools/gen_loadout_rules.py de Mission Tools) : aucune règle ne la voit comme une charge.
-const payloadRuleEmpty = v => v === '' || v === '<CLEAN>';
 function payloadRuleConflicts(type, st, n, c) {
-  if (typeof c !== 'string' || payloadRuleEmpty(c) || typeof type !== 'string') return [];
+  if (typeof c !== 'string' || c === '' || typeof type !== 'string') return [];
   const written = payloadHas(PAYLOAD_RULES, type), game = payloadHas(PAYLOAD_GAME_RULES, type);
   if (!written && !game) return [];
   n = String(n);
@@ -257,14 +255,14 @@ function payloadRuleConflicts(type, st, n, c) {
       const f = r.fam[c];
       Object.keys(st).forEach(m => {
         const o = st[m];
-        if (m === n || typeof o !== 'string' || payloadRuleEmpty(o) || !payloadHas(r.fam, o)) return;
+        if (m === n || typeof o !== 'string' || o === '' || !payloadHas(r.fam, o)) return;
         const g = r.fam[o];
         if (g === f || r.ok.some(p => (p[0] === f && p[1] === g) || (p[0] === g && p[1] === f))) return;
         put(m, r.id);
       });
     } else if (r.k === 'rack') {
       if (!payloadHas(r.st, n)) return;
-      const cur = (S, m) => (payloadHas(S, m) && typeof S[m] === 'string' && !payloadRuleEmpty(S[m])) ? S[m] : '';
+      const cur = (S, m) => (payloadHas(S, m) && typeof S[m] === 'string') ? S[m] : '';
       const stOf = {};
       Object.keys(r.st).forEach(m => { stOf[r.st[m]] = m; });
       const key = (S, m) => { const o = cur(S, m); return payloadHas(r.fam, o) ? r.fam[o] : o; };
@@ -308,24 +306,24 @@ function payloadRuleConflicts(type, st, n, c) {
     }
   });
   // La porte unique (PAYLOAD_ONE_OF : le Kord du Mi-24P) : `c` en `n` et un contenu dans une autre station du groupe, c'est la règle « oneof » ; le geste (cmpChoose) vide l'autre porte et n'en tient pas compte.
-  payloadOneOfOthers(type, n).forEach(m => { if (payloadHas(st, m) && typeof st[m] === 'string' && !payloadRuleEmpty(st[m])) put(m, 'oneof'); });
+  payloadOneOfOthers(type, n).forEach(m => { if (payloadHas(st, m) && typeof st[m] === 'string' && st[m] !== '') put(m, 'oneof'); });
   if (game) {
     const gi = payloadGameIndex(type), ci = payloadClsidIdx(c);
     const have = new Set(out.map(x => x.st));
-    const cur = m => (payloadHas(st, m) && typeof st[m] === 'string' && !payloadRuleEmpty(st[m])) ? st[m] : '';
+    const cur = m => (payloadHas(st, m) && typeof st[m] === 'string') ? st[m] : '';
     const door = payloadOneOfOthers(type, n);
     const hit = m => { if (!have.has(m) && door.indexOf(m) < 0) { have.add(m); out.push({ st: m, rule: 'game' }); } };
     // c en sa : conflit avec sb si elle porte une charge que la règle exclut
     if (payloadHas(gi.xa, n)) gi.xa[n].forEach(e => {
       if (ci === undefined || !e.ia.has(ci)) return;
       const o = cur(e.sb);
-      if (!payloadRuleEmpty(o) && (e.ib === null || e.ib.has(payloadClsidIdx(o)))) hit(e.sb);
+      if (o !== '' && (e.ib === null || e.ib.has(payloadClsidIdx(o)))) hit(e.sb);
     });
     // c en sb : conflit avec sa si elle porte une charge qui exclut c
     if (payloadHas(gi.xb, n)) gi.xb[n].forEach(e => {
       if (e.ib !== null && (ci === undefined || !e.ib.has(ci))) return;
       const o = cur(e.sa);
-      if (!payloadRuleEmpty(o) && e.ia.has(payloadClsidIdx(o))) hit(e.sa);
+      if (o !== '' && e.ia.has(payloadClsidIdx(o))) hit(e.sa);
     });
   }
   return out.sort((a, b) => (Number(a.st) - Number(b.st)) || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0));
@@ -337,7 +335,7 @@ function payloadRuleMissing(type, st, n) {
   if (typeof type !== 'string' || !payloadHas(PAYLOAD_GAME_RULES, type)) return [];
   n = String(n);
   const c = (payloadHas(st, n) && typeof st[n] === 'string') ? st[n] : '';
-  const ci = payloadRuleEmpty(c) ? undefined : payloadClsidIdx(c);
+  const ci = c === '' ? undefined : payloadClsidIdx(c);
   if (ci === undefined) return [];
   const gi = payloadGameIndex(type);
   if (!payloadHas(gi.r, n)) return [];
@@ -345,7 +343,7 @@ function payloadRuleMissing(type, st, n) {
   gi.r[n].forEach(e => {
     if (!e.ia.has(ci)) return;
     const o = (payloadHas(st, e.sb) && typeof st[e.sb] === 'string') ? st[e.sb] : '';
-    if (!payloadRuleEmpty(o) && e.ib.has(payloadClsidIdx(o))) return;
+    if (o !== '' && e.ib.has(payloadClsidIdx(o))) return;
     const need = e.need.map(i => AIRCRAFT_PYLONS.clsids[i]);
     const key = e.sb + '|' + need.join('|');
     if (seen.has(key)) return;
