@@ -90,6 +90,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The Mission Plan file is about three times lighter (about 6 MB instead of 17) and opens about twice as fast; each tool is unpacked when you open it.
 - It needs Safari or iOS 16.4, Chrome or Edge 80, Firefox 113, or later; an older browser shows a message instead of opening a tool.
 
+**Radios and loadouts as in the game**
+- Radio names and frequency ranges now come from the game's mission editor, as in Mission Tools: the UH-1H shows its single UHF radio, the Ka-50 its R-828 and ARK-22, and seventeen more aircraft types are known. The Mi-24P and Mi-8MT keep their HF radio.
+- Loadouts follow the game too: more weapons and their names, and an empty “NO PYLON” choice where the game offers one; the F-4E's clean pylons are now called “NO PYLON”.
+- The MB-339 PAN front view shows its outer stations 2 and 9.
+
 ### Home screen
 
 **The top bar fits on a phone**

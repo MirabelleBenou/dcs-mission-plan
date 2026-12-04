@@ -10,6 +10,7 @@ import os
 import re
 
 from aircraft_types_block import build_block as build_aircraft_types_block
+from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
@@ -4778,6 +4779,7 @@ const RADIO_RADIOS_MAX = 3;
 const RADIO_CHANNELS_MAX = 12;
 
 @@RADIO_BLOCK@@
+@@RADIO_BANDS_BLOCK@@
 /* Alias libellé BG (libre) → clé DCS de RADIO_POSTES (radio_block.py, la table du Comm Plan Editor, la même que celle du Flight Configurator et du Datacard Generator).
    La table est écrite au build (build_briefing_generator.py : les alias tapés, puis le nom affiché et l'identifiant de chacun des 60 types non WWII).
    Normalisation : toLowerCase().trim(), « / » supprimé, espaces/tirets/« _ » condensés en espace simple.
@@ -4813,6 +4815,10 @@ function getRadioCatalogue() {
   for (const slots of Object.values(RADIO_POSTES)) {
     for (const name of Object.values(slots)) set.add(name);
   }
+  // Les postes que la mission ne pré-règle pas (le HF des Mi-24P et Mi-8MT) : leurs noms, hors de la table commune
+  for (const slots of Object.values(RADIO_FREE_NAMES)) {
+    for (const name of Object.values(slots)) set.add(name);
+  }
   return Array.from(set).sort();
 }
 
@@ -4820,7 +4826,12 @@ function getRadioCatalogue() {
 function getRadiosForAircraft(name) {
   const key = resolveAircraftRadioKey(name);
   if (!key) return null;
-  return Object.values(RADIO_POSTES[key]);
+  const list = Object.values(RADIO_POSTES[key]);
+  // Après les postes de la table, les postes non pré-réglés du type, dans l'ordre des numéros
+  if (Object.prototype.hasOwnProperty.call(RADIO_FREE_NAMES, key)) {
+    Object.keys(RADIO_FREE_NAMES[key]).sort((a, b) => Number(a) - Number(b)).forEach(n => list.push(RADIO_FREE_NAMES[key][n]));
+  }
+  return list;
 }
 
 function genId(prefix) {
@@ -9537,7 +9548,7 @@ def build_aircraft_radio_alias():
 
 
 HTML = HTML.replace('@@AIRCRAFT_RADIO_ALIAS@@', build_aircraft_radio_alias(), 1)
-HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block()).replace('@@TBM_JS@@\n', build_tbm_block())
+HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block()).replace('@@TBM_JS@@\n', build_tbm_block())
 HTML = HTML.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
 HTML = HTML.replace('__LIB_JSZIP__', A['lib_jszip'])
 

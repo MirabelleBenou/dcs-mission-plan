@@ -39,10 +39,6 @@ const PAYLOAD_SHAPE = {
   'Mirage-F1EE': {}
 };
 
-// Ajouts à la table de pylônes, d'après la mesure des .miz d'exemple : le F-4E porte « <CLEAN> » (dessous d'aile propre) sur ces pylônes,
-// valeur que pydcs ne connaît pas. Masse 0.
-const PAYLOAD_EXTRA = { 'F-4E-45MC': { clsid: '<CLEAN>', name: '<CLEAN> (clean pylon)', pylons: [2, 3, 4, 10, 11, 12] } };
-
 const payloadHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 function payloadShape(type) { return payloadHas(PAYLOAD_SHAPE, type) ? PAYLOAD_SHAPE[type] : {}; }
 const payloadIdx = new Map(AIRCRAFT_PYLONS.clsids.map((c, i) => [c, i]));
@@ -50,11 +46,9 @@ const payloadIdx = new Map(AIRCRAFT_PYLONS.clsids.map((c, i) => [c, i]));
 // Pylônes d'un type : [{ n, allowed: [CLSID…] }] dans l'ordre numérique ; null si la table ne connaît pas le type.
 function payloadPylons(type) {
   if (PAYLOAD_TYPES.indexOf(type) < 0 || !payloadHas(AIRCRAFT_PYLONS.types, type)) return null;
-  const tp = AIRCRAFT_PYLONS.types[type], ex = PAYLOAD_EXTRA[type];
+  const tp = AIRCRAFT_PYLONS.types[type];
   return Object.keys(tp).sort((a, b) => Number(a) - Number(b)).map(n => {
-    const allowed = tp[n].map(i => AIRCRAFT_PYLONS.clsids[i]);
-    if (ex && ex.pylons.indexOf(Number(n)) >= 0) allowed.unshift(ex.clsid);
-    return { n: n, allowed: allowed };
+    return { n: n, allowed: tp[n].map(i => AIRCRAFT_PYLONS.clsids[i]) };
   });
 }
 
@@ -62,13 +56,11 @@ function payloadPylons(type) {
 function payloadWeaponName(clsid) {
   if (clsid === '' || clsid === undefined || clsid === null) return '';
   if (payloadHas(WEAPON_NAMES, clsid)) return WEAPON_NAMES[clsid];
-  for (const ty of Object.keys(PAYLOAD_EXTRA)) if (PAYLOAD_EXTRA[ty].clsid === clsid) return PAYLOAD_EXTRA[ty].name;
   return null;
 }
 
 // Masse d'une arme en kg ; null si les tables ne la donnent pas (« <CLEAN> » : 0).
 function payloadWeaponMass(clsid) {
-  for (const ty of Object.keys(PAYLOAD_EXTRA)) if (PAYLOAD_EXTRA[ty].clsid === clsid) return 0;
   const i = payloadIdx.get(clsid);
   const w = i === undefined ? null : AIRCRAFT_PYLONS.weights[i];
   return (w === null || w === undefined) ? null : w;
@@ -91,7 +83,7 @@ function payloadMirrorClsid(clsid, allowedOnTwin) {
 }
 
 // Côté d'une arme, pour l'afficher dans son nom : 'L', 'R' ou ''. Un côté n'est rendu que si le nom de l'arme (payloadWeaponName) est porté par
-// plusieurs CLSID du même appareil (stations permises de `type`, plus l'ajout PAYLOAD_EXTRA) ET que ce CLSID porte un côté : « Left » / « Right »,
+// plusieurs CLSID du même appareil (stations permises de `type`) ET que ce CLSID porte un côté : « Left » / « Right »,
 // « LEFT » / « RIGHT » n'importe où, ou « _L » / « _R » en fin de CLSID (avant une accolade fermante éventuelle). Sinon ''.
 // Fonction pure : elle ne lit que les tables ; le texte « gauche » / « droite » est à la charge de l'appelant. Le nom des tables ne change pas.
 const payloadSideCache = {};

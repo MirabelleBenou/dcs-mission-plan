@@ -5083,7 +5083,7 @@ function dgRadioModel(f) {
         const vals = idx.map(i => dgFreq(us[i], r, c)), first = vals[0] || '';
         rows.push({ c: c, cock: free ? '' : radioCockpitChannel(ty, r, c), freq: first, varies: vals.some(v => v !== first), vals: vals });
       }
-      return { r: r, name: radioPosteName(ty, r) || 'R' + r, rows: rows };
+      return { r: r, name: radioPostLabel(ty, r) || 'R' + r, rows: rows };
     });
     return { type: ty, units: idx, posts: posts };
   });

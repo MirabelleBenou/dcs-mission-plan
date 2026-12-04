@@ -4728,7 +4728,7 @@ const _PK_EXPORT_SEL = new Set();   // groupId des vols cochés pour l'export
 @@AIRCRAFT_TEMPLATES_BLOCK@@
 // Poste et canal comme au cockpit : un argument pkRadio (type, poste) ou pkChan (type, poste, canal du .miz) se lit à l'affichage
 // (nom du poste, à défaut « Poste n » ; numéro de canal du cockpit) ; le reste des messages garde le numéro du .miz
-function pkRadioLabel(type, n) {{ return radioPosteName(type, n) || tf('snap.radio.name', n); }}
+function pkRadioLabel(type, n) {{ return radioPostLabel(type, n) || tf('snap.radio.name', n); }}
 function pkArgText(a) {{
   if (a && typeof a === 'object' && typeof a.pkKey === 'string') return t(a.pkKey);
   if (a && typeof a === 'object' && Array.isArray(a.pkRadio)) return pkRadioLabel(a.pkRadio[0], a.pkRadio[1]);

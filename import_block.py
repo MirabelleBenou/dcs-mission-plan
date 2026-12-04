@@ -407,7 +407,7 @@ function impNormCount(v) {
 }
 /* Le nom d'un poste du type, sans ce qui suit « ( » : « R-863 (VHF/UHF) » → « R-863 » */
 function impPosteShort(type, idx) {
-  const n = typeof radioPosteName === 'function' ? radioPosteName(type, idx) : '';
+  const n = typeof radioPostLabel === 'function' ? radioPostLabel(type, idx) : '';
   return n.split('(')[0];
 }
 /* Le plan radio du briefing pour un type : { posts: { poste: { canal du .miz: fréquence } }, ignored } ; canal du .miz = canal du briefing − premier canal du cockpit + 1 */
