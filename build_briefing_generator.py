@@ -7854,24 +7854,34 @@ function bgeResolve(path) {
   if (par == null || typeof par !== 'object') return null;
   const v = par[key];
   if (v != null && typeof v !== 'string') return null;
-  return { ph: m ? root : null, rel: rel, arr: Array.isArray(par) ? par : null, orig: v == null ? '' : v };
+  const sm = m ? /^execution\.(\d+)\./.exec(rel) : null;       /* une étape de mission : retenue par son objet (son rang change si une étape est retirée ou déplacée) */
+  return { ph: m ? root : null, rel: rel, arr: Array.isArray(par) ? par : null, orig: v == null ? '' : v, step: sm && Array.isArray(root.execution) ? root.execution[+sm[1]] || null : null };
 }
-/* La cible d'aujourd'hui, au moment de valider : null si l'état a été remplacé (fichier ouvert, exemple, Effacer), si la mission a disparu, ou si la valeur d'origine a changé ailleurs */
+/* La cible d'aujourd'hui, au moment de valider : null si l'état a été remplacé (fichier ouvert, exemple, Effacer), si la mission ou l'étape a disparu, si le tableau n'est plus le même, ou si la valeur d'origine a changé ailleurs ; rel : le chemin dans la mission, à son rang d'aujourd'hui */
 function bgeCurrent(ed) {
   if (ed.st !== state) return null;
-  let base = state, idx = -1;
-  if (ed.ph) { idx = state.phases.indexOf(ed.ph); if (idx < 0) return null; base = ed.ph; }
-  const seg = ed.rel.split('.'), key = seg.pop(), par = seg.length ? getByPath(base, seg.join('.')) : base;
+  let base = state, idx = -1, rel = ed.rel;
+  if (ed.ph) {
+    idx = state.phases.indexOf(ed.ph);
+    if (idx < 0) return null;
+    base = ed.ph;
+    if (ed.step) {
+      const j = Array.isArray(ed.ph.execution) ? ed.ph.execution.indexOf(ed.step) : -1;
+      if (j < 0) return null;
+      rel = rel.replace(/^execution\.\d+\./, 'execution.' + j + '.');
+    }
+  }
+  const seg = rel.split('.'), key = seg.pop(), par = seg.length ? getByPath(base, seg.join('.')) : base;
   if (par == null || typeof par !== 'object') return null;
-  if (ed.arr && !ed.ph && par !== ed.arr) return null;
+  if (ed.arr && par !== ed.arr) return null;
   const v = par[key];
   if ((v == null ? '' : v) !== ed.orig) return null;
-  return { par: par, key: key, idx: idx };
+  return { par: par, key: key, idx: idx, rel: rel };
 }
 /* Les valeurs t voisines de la même case composée (le sous-titre : opération, mission) : Tab passe de l'une à l'autre */
 function bgeCell(a) {
   const p = a.parentElement;
-  if (!p || a.dataset.bgk !== 't') return [];
+  if (!p || a.dataset.bgk !== 't' || a.tagName === 'LI') return [];       /* un point, une étape, une sous-tâche : chacun sa ligne */
   const sib = Array.prototype.filter.call(p.children, x => x.dataset && x.dataset.bgk === 't' && x.dataset.bgp);
   return sib.length > 1 ? sib : [];
 }
@@ -7972,10 +7982,13 @@ function bgeUnhover() {
 
 /* ----- la saisie sur place ----- */
 function bgeEdit(a, selectAll) {
-  const path = a.dataset.bgp, res = path ? bgeResolve(path) : null;
+  const path = a.dataset.bgp;
+  const pm = /^phases\.(\d+)\./.exec(path || '');
+  if (pm && state.phases[+pm[1]] && currentPhaseIdx !== +pm[1]) { currentPhaseIdx = +pm[1]; renderPhaseEditor(); }       /* une case d'une mission : l'éditeur passe à cette mission (avant de retenir l'étape : l'éditeur recrée les étapes à chaque dessin) */
+  const res = path ? bgeResolve(path) : null;
   if (!res) { bgeGo(a); return; }       /* une valeur qui ne s'écrit pas : l'éditeur */
   bgeUnhover();
-  const multi = a.dataset.bgk === 'm', cs = getComputedStyle(a), s = bgeScaleOf(a), zone = bgeBlock(a), cell = bgeCell(a), ref = bgeRef(a);
+  const multi = a.dataset.bgk === 'm' || /[\r\n]/.test(res.orig), cs = getComputedStyle(a), s = bgeScaleOf(a), zone = bgeBlock(a), cell = bgeCell(a), ref = bgeRef(a);
   const box = document.createElement('div');
   box.className = 'bge-ed';
   const input = document.createElement(multi ? 'textarea' : 'input');
@@ -7988,15 +8001,13 @@ function bgeEdit(a, selectAll) {
   box.appendChild(input);
   const frame = bgeBoxAt(bgeRect(zone), true, 3), tipKey = multi ? 'bg.edit.tipm' : cell.length ? 'bg.edit.tipc' : 'bg.edit.tip', tip = bgeTipAt(t(tipKey), bgeRect(zone));
   bgeWrap().appendChild(box);
-  BGE.ed = { a: a, path: path, kind: a.dataset.bgk, sec: sec, st: state, ph: res.ph, rel: res.rel, arr: res.arr, orig: res.orig, input: input, box: box, frame: frame, tip: tip, zone: zone, multi: multi, cell: cell, ref: ref, w: window.innerWidth,
+  BGE.ed = { a: a, path: path, kind: a.dataset.bgk, sec: sec, st: state, ph: res.ph, rel: res.rel, arr: res.arr, step: res.step, orig: res.orig, dirty: false, input: input, box: box, frame: frame, tip: tip, zone: zone, multi: multi, cell: cell, ref: ref, w: window.innerWidth,
              align: cs.textAlign, font: { style: cs.fontStyle, weight: cs.fontWeight, size: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight), ls: cs.letterSpacing, family: cs.fontFamily } };
   const ed = BGE.ed;
   bgePlace(ed);
   box.addEventListener('keydown', onBgeKey);
   box.addEventListener('focusout', onBgeOut);
-  input.addEventListener('input', () => { if (BGE.ed === ed) bgePlace(ed); });       /* le champ grandit avec le texte, par-dessus la page : la page ne se refait qu'à la validation */
-  const m = /^phases\.(\d+)\./.exec(path);
-  if (m && state.phases[+m[1]] && currentPhaseIdx !== +m[1]) { currentPhaseIdx = +m[1]; renderPhaseEditor(); }       /* une case d'une mission : l'éditeur passe à cette mission */
+  input.addEventListener('input', () => { if (BGE.ed === ed) { ed.dirty = true; bgePlace(ed); } });       /* le champ grandit avec le texte, par-dessus la page : la page ne se refait qu'à la validation */
   bgeFollow(sec, bgeField(path, sec), false);
   input.focus({ preventScroll: true });
   try { if (selectAll) input.select(); else input.setSelectionRange(input.value.length, input.value.length); } catch (e) { /* ignore */ }
@@ -8030,8 +8041,9 @@ function bgePlace(ed) {
   bgePut(ed.tip, 0, bottom + 6);
   ed.tip.style.left = Math.max(4, zr.x + zr.w - ed.tip.offsetWidth) + 'px';
 }
-/* Fermer la saisie : le calque est retiré ; commit : la valeur part dans state (la cible d'aujourd'hui : bgeCurrent) puis l'éditeur se redessine, l'éditeur suit et l'aperçu se refait ; une valeur identique à l'origine n'écrit rien ; une cible disparue : rien n'est écrit */
-function bgeClose(commit) {
+/* Fermer la saisie : le calque est retiré ; commit : la valeur part dans state (la cible d'aujourd'hui : bgeCurrent), les champs de l'éditeur qui la montrent la reçoivent sur place (aucun champ n'est recréé : celui qui a le focus le garde),
+   l'éditeur suit et l'aperçu se refait ; une valeur qu'on n'a pas touchée, ou identique à l'origine, n'écrit rien ; une cible disparue : rien n'est écrit ; quiet : le focus passe à un champ de l'éditeur, qui ne bouge pas */
+function bgeClose(commit, quiet) {
   const ed = BGE.ed;
   if (!ed) return;
   BGE.ed = null;
@@ -8039,16 +8051,61 @@ function bgeClose(commit) {
   bgeRemove([ed.box, ed.frame, ed.tip]);
   if (!commit) return;
   const v = ed.input.value;
-  if (v === ed.orig) return;
+  if (!ed.dirty || v === ed.orig || v === ed.orig.replace(/\r\n?/g, '\n')) return;
   const cur = bgeCurrent(ed);
   if (!cur) return;
   cur.par[cur.key] = v;
-  if (ed.ph) currentPhaseIdx = cur.idx;
-  const path = ed.ph ? 'phases.' + cur.idx + '.' + ed.rel : ed.path;
-  renderEditorBindings();
-  bgeFollow(ed.sec, bgeField(path, ed.sec), false);
+  const before = currentPhaseIdx;
+  if (ed.ph && !quiet) currentPhaseIdx = cur.idx;
+  const path = ed.ph ? 'phases.' + cur.idx + '.' + cur.rel : ed.path;
+  if (currentPhaseIdx !== before) bgeKeepFocus(renderPhaseEditor);       /* la mission a changé de rang pendant la saisie : l'éditeur montre la bonne */
+  bgeSync(path, v);
+  if (!quiet) bgeFollow(ed.sec, bgeField(path, ed.sec), false);
   BGE.after = { path: path, ord: ed.ref.ord, page: ed.ref.page };
   schedulePreview();
+}
+/* Les champs de l'éditeur qui montrent cette valeur (le brief complet et le rapide ont chacun les leurs) */
+function bgeFieldsAll(path) {
+  const out = [];
+  let m, x;
+  if ((m = /^phases\.(\d+)\.(.+)$/.exec(path))) {
+    if (+m[1] !== currentPhaseIdx) return out;
+    const r = m[2], d = document.getElementById('phase-editor');
+    if (!d) return out;
+    let el = null;
+    if (/^(title|objective|flightPlan|notes|subgroup)$/.test(r)) el = d.querySelector('#pf-' + r);
+    else if (r === 'guestSquadron.subgroup') el = d.querySelector('#pf-guest-sub');
+    else if ((x = /^execution\.(\d+)\.text$/.exec(r))) { const wr = d.querySelectorAll('#phase-exec-list > div')[+x[1]]; el = wr && wr.querySelector('.ed-list-item input'); }
+    else if ((x = /^execution\.(\d+)\.subtasks\.(\d+)$/.exec(r))) { const wr = d.querySelectorAll('#phase-exec-list > div')[+x[1]], rows = wr && wr.querySelectorAll('.ed-subtask-row input'); el = rows && rows[+x[2]]; }
+    if (el) out.push(el);
+  } else if ((m = /^(.+)\.(\d+)$/.exec(path)) && document.querySelector('[data-list="' + m[1] + '"]')) {
+    document.querySelectorAll('[data-list="' + m[1] + '"]').forEach(c => { const row = c.children[+m[2]], ta = row && row.querySelector('textarea'); if (ta) out.push(ta); });
+  } else document.querySelectorAll('[data-bind="' + path + '"]').forEach(e => out.push(e));
+  return out;
+}
+/* Ce que l'éditeur fait quand on tape dans son champ, sans recréer aucun champ : la valeur, la hauteur d'une ligne de liste, les résumés des sections repliées, le sous-groupe de l'effectif */
+function bgeSync(path, v) {
+  bgeFieldsAll(path).forEach(el => {
+    if (el.value !== v) el.value = v;
+    if (el.tagName === 'TEXTAREA' && el.closest('.ed-list-item')) fitListBox(el);
+  });
+  if (path === 'meta.date') bgDateWarn();
+  if (/\.subgroup$/.test(path)) bgeKeepFocus(renderRoster);
+  bgFoldRefresh();
+}
+/* Un redessin de l'éditeur ne prend pas le focus : si le champ actif est recréé, le champ équivalent (même section, même balise, même rang) le reçoit, avec son curseur */
+function bgeKeepFocus(fn) {
+  const a = document.activeElement, edr = document.getElementById('editor');
+  if (!a || a === document.body || !edr || !edr.contains(a)) { fn(); return; }
+  const sec = a.closest('details.ed-section'), idx = sec ? Array.prototype.indexOf.call(sec.querySelectorAll(a.tagName), a) : -1;
+  let s0 = null, s1 = null;
+  try { s0 = a.selectionStart; s1 = a.selectionEnd; } catch (e) { /* ignore */ }
+  const id = a.id;
+  fn();
+  if (a.isConnected) return;
+  let n = id ? document.getElementById(id) : null;
+  if (!n && sec && idx >= 0) n = sec.querySelectorAll(a.tagName)[idx] || null;
+  if (n) { try { n.focus({ preventScroll: true }); if (s0 != null) n.setSelectionRange(s0, s1); } catch (e) { /* ignore */ } }
 }
 /* L'aperçu en attente (schedulePreview) se refait tout de suite : une case ouverte juste après une validation se retrouve dans la page refaite */
 function bgeFlush(dropFollow) {
@@ -8077,7 +8134,8 @@ function onBgeKey(e) {
 function onBgeOut(e) {
   const ed = BGE.ed;
   if (!ed || (e.relatedTarget && ed.box.contains(e.relatedTarget))) return;
-  bgeClose(true);       /* quitter le champ valide */
+  const edr = document.getElementById('editor');
+  bgeClose(true, !!(e.relatedTarget && edr && edr.contains(e.relatedTarget)));       /* quitter le champ valide ; vers un champ de l'éditeur, rien ne bouge sous le pointeur */
 }
 
 /* ----- au téléphone et en fenêtre étroite (onglets) : la marque et le bouton ----- */
@@ -8187,6 +8245,8 @@ function bgeBind() {
   w.addEventListener('pointerup', onBgeUp);
   document.addEventListener('click', e => { if (BGE.mark && !w.contains(e.target)) bgeUnmark(); }, true);
   BGE_TABS.addEventListener('change', () => { bgeClose(true); bgeRendered(); });
+  window.addEventListener('pagehide', () => { window.MP_FLUSH(); });       /* la page se ferme : la saisie ouverte est validée et écrite */
+  window.addEventListener('beforeprint', () => { bgeCommit(); bgeFlush(false); });       /* l'impression du navigateur : la saisie ouverte est dans la page imprimée */
   /* seul un changement de largeur valide une saisie ouverte ; une hauteur qui change (le clavier d'un écran tactile) la replace */
   window.addEventListener('resize', () => { if (BGE.ed) { if (window.innerWidth !== BGE.ed.w) bgeClose(true); else bgePlace(BGE.ed); } bgeRendered(); });
 }
@@ -8268,7 +8328,7 @@ function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[BG] ouverture du travail indisponible', e); } }
 function workHand(text, name) { try { parent.MP_WORK_OPEN_TEXT(text, name); } catch (e) { console.warn('[BG] ouverture du travail indisponible', e); } }
 /* Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, le briefing dont l'écriture suit le prochain dessin de l'aperçu) */
-window.MP_FLUSH = function () { if (previewTimer) { cancelAnimationFrame(previewTimer); previewTimer = null; persistState(); } };
+window.MP_FLUSH = function () { const open = !!BGE.ed; bgeCommit(); if (previewTimer) { cancelAnimationFrame(previewTimer); previewTimer = null; persistState(); if (open) schedulePreview(); } };       /* une saisie sur place ouverte est validée d'abord */
 
 function loadJsonFile(file) {
   const reader = new FileReader();

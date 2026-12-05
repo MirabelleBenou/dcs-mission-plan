@@ -156,7 +156,9 @@ def test_every_short_and_long_text_is_typed_in_place_and_reaches_the_state_and_t
         assert info['tag'] == ('TEXTAREA' if kind == 'm' else 'INPUT') and info['kind'] == kind, (path, info)
         assert info['inWrap'] and info['inPreview'] == 0, (path, info)                          # le champ est posé hors des .page
         assert abs(info['fs'] - info['want']) < 0.6 and info['fam'], (path, info)               # police et taille de la case × l'échelle de la page
-        assert info['tip'] == {'t': 'Entrée : valider · Échap : annuler', 'm': 'Ctrl+Entrée : valider · Échap : annuler'}[kind] or 'Tab : case suivante' in info['tip'], (path, info)
+        composed = path in ('meta.operation', 'meta.mission')                                   # la seule case composée du lot : le sous-titre ; un point, une étape, une sous-tâche : chacun sa ligne
+        want_tip = 'Entrée : valider · Tab : case suivante · Échap : annuler' if composed else {'t': 'Entrée : valider · Échap : annuler', 'm': 'Ctrl+Entrée : valider · Échap : annuler'}[kind]
+        assert info['tip'] == want_tip, (path, info)
         assert info['value'] == fr.evaluate(GET, path), (path, info)                           # le champ montre la valeur de l'état, jamais le texte de la page
         value = 'Saisie %d é' % k
         pg.keyboard.press('Control+A')
@@ -611,13 +613,23 @@ def test_on_a_phone_nothing_is_written_in_place_and_edit_opens_the_tab_the_secti
     assert btn['text'] == '✎ Modifier ' + ('SITAC' if fmt == 'full' else fr.evaluate("(s) => bgeSecName(s)", sec)) and btn['h'] >= 44 and btn['below'] and btn['framed'] == 1, btn
     assert fr.evaluate(STATE) == before
     fr.locator('.bge-go').tap()
-    attendre(fr, "document.body.dataset.activeTab === '%s' && document.activeElement === document.querySelector('#editor [data-list=\"sitac.points\"]').children[1].querySelector('textarea') || document.activeElement === document.querySelectorAll('#editor [data-list=\"sitac.points\"]')[1].children[1].querySelector('textarea')" % sec,
-             "l'onglet, la section et le champ focalisé", lu='[document.body.dataset.activeTab, document.activeElement.outerHTML.slice(0, 80)]')
+    tab = fr.evaluate("(a) => BG_TABS[a[0]].filter(x => x[1].indexOf(a[1]) >= 0)[0][0]", [fmt, sec])
+    attendre(fr, "document.body.dataset.activeTab === arg[0] && Array.from(document.querySelectorAll('#editor [data-list=\"sitac.points\"]')).some(c => { const f = c.children[1] && c.children[1].querySelector('textarea'); return f === document.activeElement && f.getClientRects().length > 0; })",
+             "l'onglet de la section, la section ouverte et le champ de la ligne visible et focalisé", lu='[document.body.dataset.activeTab, document.activeElement.outerHTML.slice(0, 80)]', arg=[tab])
     assert fr.evaluate("(s) => document.querySelector('#editor > details.ed-section[data-section=\"' + s + '\"]').open", sec)
     assert fr.evaluate(OVERLAY) == 0
     assert fr.evaluate(STATE) == before
-    # un second toucher ailleurs retire la marque
-    pg.keyboard.press('Escape')
+    # règle 10 : un second toucher, ailleurs que sur une case, retire la marque et le bouton
+    fr.evaluate("() => setActiveTab('preview')")
+    attendre(fr, "document.body.dataset.activeTab === 'preview' && document.getElementById('preview-wrap').clientWidth > 0", "l'aperçu revenu")
+    fr.locator(case_sel('sitac.points.1', 'm')).first.tap()
+    attendre(fr, "!!document.querySelector('.bge-go') && document.querySelectorAll('.bge-box.on').length === 1", 'la marque et le bouton')
+    foot = fr.locator('#preview .p-footer').first
+    foot.scroll_into_view_if_needed()
+    box = foot.bounding_box()
+    pg.touchscreen.tap(box['x'] + 3, box['y'] + 1)
+    attendre(fr, "!document.querySelector('.bge-go') && document.querySelectorAll('.bge-box.on').length === 0", 'la marque et le bouton retirés')
+    assert fr.evaluate(STATE) == before
     assert pg.errs == []
 
 
@@ -639,11 +651,11 @@ def test_the_five_keys_and_the_field_manual_paragraph_are_the_words_of_the_brief
     head = {'fr': 'Saisir sur les pages', 'en': 'Typing on the pages'}[lang]
     para = {
         'fr': 'Un clic sur un texte de l’aperçu — la ligne du document, un titre, le récit, un point de la SITAC, un objectif, une étape de mission, une menace — l’ouvre sur place, aussi en plein écran. '
-              'Entrée valide un texte court, Ctrl+Entrée un texte long, Échap annule, Tab passe à la valeur suivante d’une même ligne, et l’éditeur suit. Les images, les tableaux, les dates et les valeurs calculées '
+              'Entrée valide un texte court, Ctrl+Entrée un texte long, Échap annule, Tab passe à la valeur suivante d’une même ligne, et l’éditeur suit. Les images, les tableaux, la date et l’heure du document et les valeurs calculées '
               's’ouvrent dans l’éditeur, sur leur section ; on ajoute, retire ou déplace une ligne par le titre de son bloc. Le titre de l’opération, rempli, remplace le code dans le bandeau de la couverture. '
               'Au téléphone, on touche un bloc, puis <strong>Modifier</strong>.',
         'en': 'A click on a text of the preview — the document line, a title, the narrative, a SITAC point, an objective, a mission step, a threat — opens it right there, also on the whole window. '
-              'Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves to the next value of the same line, and the editor follows. Images, tables, dates and computed values open in the editor, '
+              'Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves to the next value of the same line, and the editor follows. Images, tables, the document’s date and time and computed values open in the editor, '
               'at their section; a line is added, removed or moved through the title of its block. The operation title, when filled in, replaces the code in the cover banner. '
               'On a phone, touch a block, then <strong>Edit</strong>.'}[lang]
     para = para.replace(' ;', '\u202f;') if lang == 'fr' else para                                    # le constructeur du manuel met une fine insécable avant « ; » (comme partout dans son texte français)
@@ -700,4 +712,172 @@ def test_a_value_the_quick_brief_does_not_print_has_no_case(browser):
     pg, fr = open_bg(browser, 1280, 800, 'simple')
     set_state(fr, "() => { state.mission.threats.tanks = ''; state.mission.threats.sam = ''; }")
     assert fr.locator(case_sel('mission.threats.tanks')).count() == 0 and fr.locator(case_sel('mission.threats.sam')).count() == 0
+    assert pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------------
+# addendum 2 : la validation ne détruit pas le champ de l'éditeur actif ; MP_FLUSH, pagehide, beforeprint ; Tab d'une même ligne ; retour à la ligne ; l'étape par son objet
+
+
+def open_section(fr, sec):
+    fr.evaluate("(s) => { const d = document.querySelector('#editor > details.ed-section[data-section=\"' + s + '\"]'); if (d) d.open = true; }", sec)
+    attendre(fr, "document.querySelector('#editor > details.ed-section[data-section=\"' + arg + '\"]').open", 'la section %s ouverte' % sec, arg=sec)
+
+
+@pytest.mark.parametrize('first,target', [
+    ('sitac.points.1', '#pf-title'),                                                 # un point de la SITAC, puis le titre d'une mission de l'éditeur
+    ('mission.objectives.2', '#phase-exec-list .ed-list-item input'),                 # un objectif, puis une étape de mission de l'éditeur
+    ('mission.threats.sam', '[data-list="sitac.points"] textarea'),                    # une menace, puis une ligne de liste de l'éditeur
+])
+def test_a_click_in_the_editor_right_after_an_in_place_entry_keeps_the_field_and_the_typing(browser, first, target):
+    pg, fr = open_bg(browser, 1280, 800, 'full')
+    open_section(fr, 'phases')
+    open_section(fr, 'sitac')
+    kind = 'm' if first.startswith(('sitac.points', 'mission.objectives')) else 't'
+    open_case(fr, case_sel(first, kind))
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('XX')
+    fld = fr.locator(target + ':visible').first
+    fld.scroll_into_view_if_needed()
+    fld.evaluate("(e) => { window.__fld = e; }")
+    fld.click()                                                                                 # un vrai clic : la saisie sur place se valide au focusout
+    attendre(fr, "!BGE.ed && document.activeElement === window.__fld", 'la saisie validée et le focus dans le champ cliqué', lu='[!!BGE.ed, document.activeElement.tagName + "#" + document.activeElement.id]')
+    assert fr.evaluate("() => document.activeElement === window.__fld && window.__fld.isConnected")        # le champ n'a pas été recréé
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('ZZ')
+    value_is(fr, first, 'XX')                                                                   # la valeur sur place est écrite, et l'éditeur la montre
+    pf = fr.evaluate("() => ({ title: state.phases[currentPhaseIdx].title, step0: (state.phases[currentPhaseIdx].execution[0] || {}).text, p0: state.sitac.points[0], focus: document.activeElement === window.__fld })")
+    if target == '#pf-title':
+        assert pf['title'] == 'ZZ'
+    elif target.startswith('#phase-exec-list'):
+        assert pf['step0'] == 'ZZ'
+    else:
+        assert pf['p0'] == 'ZZ'
+    assert pf['focus'] and fr.evaluate("() => document.activeElement === window.__fld")         # et la frappe est allée dans le champ cliqué
+    assert pg.errs == []
+
+
+def test_the_value_goes_into_the_editor_field_without_recreating_it_and_the_roster_follows_a_subgroup(browser):
+    pg, fr = open_bg(browser, 1280, 800, 'full')
+    open_section(fr, 'sitac')
+    fr.evaluate("""() => { window.__marks = Array.from(document.querySelectorAll('#editor [data-bind], #editor [data-list] textarea, #editor #phase-editor input, #editor #phase-editor textarea')); window.__n = window.__marks.length; }""")
+    open_case(fr, case_sel('sitac.points.1', 'm'))
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('Sans recréer')
+    pg.keyboard.press('Control+Enter')
+    settle(fr)
+    value_is(fr, 'sitac.points.1', 'Sans recréer')
+    assert fr.evaluate("() => window.__marks.every(e => e.isConnected)")                         # aucun champ de l'éditeur n'est recréé par la validation
+    assert fr.evaluate("() => document.querySelector('#editor > details.ed-section[data-section=\"sitac\"] .bge-flash') !== null")        # l'éditeur suit : le champ est entouré
+    # le sous-groupe d'une mission : l'effectif de l'éditeur le suit, et le champ du sous-groupe n'est pas recréé
+    open_section(fr, 'phases')
+    fr.evaluate("() => { window.__rr = 0; const o = renderRoster; renderRoster = function () { window.__rr++; return o.apply(this, arguments); }; }")        # l'éditeur redessine l'effectif quand le sous-groupe change
+    open_case(fr, case_sel('phases.2.subgroup', 't'))
+    fr.evaluate("() => { window.__sg = document.getElementById('pf-subgroup'); }")
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('ZULU')
+    pg.keyboard.press('Enter')
+    settle(fr)
+    value_is(fr, 'phases.2.subgroup', 'ZULU')
+    assert fr.evaluate("() => document.getElementById('pf-subgroup') === window.__sg")
+    assert fr.evaluate("() => window.__rr") == 1
+    assert pg.errs == []
+
+
+@pytest.mark.parametrize('evt', ['flush', 'pagehide', 'beforeprint'])
+def test_an_open_typing_is_validated_by_the_flush_the_page_hide_and_the_print(browser, evt):
+    pg, fr = open_bg(browser, 1280, 800, 'full')
+    open_case(fr, case_sel('meta.docRef', 't'))
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('REF-' + evt.upper())
+    assert fr.evaluate("() => JSON.parse(localStorage.getItem('briefing_state_v2')).meta.docRef") != 'REF-' + evt.upper()
+    fr.evaluate({'flush': "() => window.MP_FLUSH()", 'pagehide': "() => window.dispatchEvent(new Event('pagehide'))", 'beforeprint': "() => window.dispatchEvent(new Event('beforeprint'))"}[evt])
+    assert fr.evaluate("() => !BGE.ed")
+    assert fr.evaluate("() => state.meta.docRef") == 'REF-' + evt.upper()
+    if evt == 'beforeprint':                                                                    # la page imprimée porte la nouvelle valeur
+        assert 'REF-BEFOREPRINT' in fr.evaluate("() => document.getElementById('preview').textContent")
+    else:
+        assert fr.evaluate("() => JSON.parse(localStorage.getItem('briefing_state_v2')).meta.docRef") == 'REF-' + evt.upper()
+    assert fr.evaluate(OVERLAY) == 0
+    assert pg.errs == []
+
+
+@pytest.mark.parametrize('fmt', FMTS)
+def test_tab_stays_on_its_own_line_a_subtask_a_step_and_a_point_are_each_a_line(browser, fmt):
+    pg, fr = open_bg(browser, 1280, 800, fmt)
+    if fmt == 'full':
+        set_state(fr, "() => { state.phases[2].execution = [{ text: 's0', subtasks: ['a0', 'a1', 'a2'] }, { text: 's1', subtasks: [] }]; }")
+        cases = [('phases.2.execution.0.subtasks.0', 't'), ('phases.2.execution.1.text', 't'), ('sitac.points.1', 'm')]
+    else:
+        cases = [('sitac.points.1', 'm'), ('mission.objectives.1', 'm')]
+    for path, kind in cases:
+        open_case(fr, case_sel(path, kind))
+        info = fr.evaluate("() => ({ cell: BGE.ed.cell.length, tip: BGE.ed.tip.textContent })")
+        assert info['cell'] == 0 and 'Tab' not in info['tip'], (path, info)
+        if kind == 't':
+            pg.keyboard.press('Tab')
+            settle(fr)                                                                          # Tab quitte le champ, ne passe pas à la ligne suivante
+            assert fr.evaluate("() => !BGE.ed")
+        else:
+            pg.keyboard.press('Escape')
+            settle(fr)
+    # la case composée existe toujours : le sous-titre
+    open_case(fr, '#preview .p-sub [data-bgp="meta.operation"]')
+    assert fr.evaluate("() => BGE.ed.cell.length") == 2
+    pg.keyboard.press('Escape')
+    settle(fr)
+    assert pg.errs == []
+
+
+@pytest.mark.parametrize('orig', ['WP1\nWP2', 'WP1\r\nWP2'])
+def test_a_value_with_a_line_break_opens_as_a_long_text_and_leaving_it_untouched_writes_nothing(browser, orig):
+    pg, fr = open_bg(browser, 1280, 800, 'full')
+    set_state(fr, "(v) => { state.phases[2].flightPlan = v; }", orig)
+    open_case(fr, case_sel('phases.2.flightPlan', 't'))
+    info = fr.evaluate("() => ({ tag: BGE.ed.input.tagName, tip: BGE.ed.tip.textContent, multi: BGE.ed.multi })")
+    assert info == {'tag': 'TEXTAREA', 'tip': 'Ctrl+Entrée : valider · Échap : annuler', 'multi': True}, info
+    before = fr.evaluate(STATE)
+    pg.mouse.click(5, 300)                                                                      # quitter sans rien taper
+    settle(fr)
+    assert fr.evaluate(STATE) == before
+    assert fr.evaluate("() => state.phases[2].flightPlan") == orig
+    # une valeur courte ouverte puis quittée sans frappe n'écrit rien non plus, même d'un clic ailleurs
+    open_case(fr, case_sel('meta.operation', 't'))
+    pg.mouse.click(5, 300)
+    settle(fr)
+    assert fr.evaluate(STATE) == before
+    assert pg.errs == []
+
+
+def test_a_step_is_found_by_its_object_and_a_removed_step_or_array_receives_nothing(browser):
+    pg, fr = open_bg(browser, 1280, 800, 'full')
+    base = "() => { state.phases[2].execution = [{ text: 'A', subtasks: ['x'] }, { text: 'B', subtasks: ['x'] }, { text: 'C', subtasks: ['y'] }]; }"
+    # l'étape B est visée ; l'étape A est retirée pendant la saisie : B change de rang, la saisie va à B
+    set_state(fr, base)
+    open_case(fr, case_sel('phases.2.execution.1.subtasks.0', 't'))
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('vers B')
+    fr.evaluate("() => { state.phases[2].execution.splice(0, 1); }")
+    pg.keyboard.press('Enter')
+    settle(fr)
+    assert fr.evaluate("() => state.phases[2].execution.map(s => [s.text, s.subtasks])") == [['B', ['vers B']], ['C', ['y']]]
+    # l'étape visée est retirée : une autre étape de même rang portant la même valeur ne reçoit rien
+    set_state(fr, base)
+    open_case(fr, case_sel('phases.2.execution.1.subtasks.0', 't'))
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('perdu')
+    fr.evaluate("() => { state.phases[2].execution.splice(1, 1); state.phases[2].execution.splice(1, 0, { text: 'D', subtasks: ['x'] }); }")
+    pg.keyboard.press('Enter')
+    settle(fr)
+    assert fr.evaluate("() => state.phases[2].execution.map(s => [s.text, s.subtasks])") == [['A', ['x']], ['D', ['x']], ['C', ['y']]]
+    assert 'perdu' not in fr.evaluate(STATE)
+    # le tableau des sous-tâches a été remplacé : rien n'est écrit
+    set_state(fr, base)
+    open_case(fr, case_sel('phases.2.execution.2.subtasks.0', 't'))
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('perdu aussi')
+    fr.evaluate("() => { state.phases[2].execution[2].subtasks = ['y']; }")
+    pg.keyboard.press('Enter')
+    settle(fr)
+    assert 'perdu aussi' not in fr.evaluate(STATE)
     assert pg.errs == []
