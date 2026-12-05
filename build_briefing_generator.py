@@ -6718,7 +6718,7 @@ function bgMk(path, kind, sec) {
   if (kind === 'ed' && !z) return '';
   return (path ? ' data-bgp="' + path + '"' : '') + ' data-bgk="' + kind + '"' + (z ? ' data-bgz="' + z + '"' : '');
 }
-function bgSpan(path, kind, inner) { return '<span' + bgMk(path, kind) + '>' + inner + '</span>'; }
+function bgSpan(path, kind, inner) { return inner === '' ? '' : '<span' + bgMk(path, kind) + '>' + inner + '</span>'; }       /* une valeur que la page n'imprime pas n'a pas de case */
 /* Les exports ne portent jamais les repères : dans le clone d'une page, les <span> que bgSpan a ajoutés (sans classe ni style) sont dissous, leur texte rejoint celui d'à côté, et les attributs data-bg* sont retirés ;
    le clone est alors, à l'octet, celui qu'on rendait avant les repères (html2canvas dessine chaque nœud de texte à part : un texte coupé par un <span> ne donnerait pas les mêmes octets) */
 function bgStripMarks(root) {

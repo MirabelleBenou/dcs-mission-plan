@@ -668,3 +668,36 @@ def test_the_exports_carry_no_mark_and_the_page_png_is_the_same_whatever_is_type
       return { n: pages.length, same: clones.every((h, i) => h === plain[i]), marks: clones.filter(h => /data-bg/.test(h)).length }; }""")
     assert r['n'] >= 5 and r['same'] and r['marks'] == 0, r
     assert pg.errs == []
+
+
+def test_a_value_printed_as_a_dash_opens_in_place_and_writes_the_state(browser):
+    """Une valeur vide que la page imprime « — » (ou un texte de remplacement) a sa case : le champ s'ouvre vide, et la saisie écrit dans l'état"""
+    pg, fr = open_bg(browser, 1280, 800, 'full')
+    paths = [('mission.threats.tanks', 't'), ('mission.threats.sam', 't'), ('sitac.metar', 't'), ('sitac.date', 't'), ('phases.1.objective', 'm'), ('phases.1.flightPlan', 't'), ('phases.1.title', 't')]
+    set_state(fr, "() => { state.mission.threats.tanks = ''; state.mission.threats.sam = ''; state.sitac.metar = ''; state.sitac.date = ''; const p = state.phases[1]; p.objective = ''; p.flightPlan = ''; p.title = ''; }")
+    for k, (path, kind) in enumerate(paths):
+        sel = case_sel(path, kind)
+        assert fr.locator(sel).count() >= 1, path
+        assert fr.evaluate("(s) => Array.from(document.querySelectorAll(s)).every(e => /—/.test(e.textContent))", sel), path     # la page imprime bien un tiret ou son texte de remplacement, jamais une case vide
+        open_case(fr, sel)
+        assert fr.evaluate("() => BGE.ed.input.value") == '', path                                 # le champ s'ouvre vide, jamais sur le tiret
+        value = 'Rempli %d' % k
+        pg.keyboard.type(value)
+        pg.keyboard.press('Control+Enter' if kind == 'm' else 'Enter')
+        settle(fr)
+        value_is(fr, path, value)
+    # une valeur vide laissée vide n'écrit rien
+    set_state(fr, "() => { state.mission.threats.apc = ''; }")
+    before = fr.evaluate(STATE)
+    open_case(fr, case_sel('mission.threats.apc', 't'))
+    pg.keyboard.press('Enter')
+    settle(fr)
+    assert fr.evaluate(STATE) == before
+    assert pg.errs == []
+
+
+def test_a_value_the_quick_brief_does_not_print_has_no_case(browser):
+    pg, fr = open_bg(browser, 1280, 800, 'simple')
+    set_state(fr, "() => { state.mission.threats.tanks = ''; state.mission.threats.sam = ''; }")
+    assert fr.locator(case_sel('mission.threats.tanks')).count() == 0 and fr.locator(case_sel('mission.threats.sam')).count() == 0
+    assert pg.errs == []
