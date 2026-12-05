@@ -1232,6 +1232,21 @@ body {
   color: var(--ink-faded);
   text-transform: uppercase;
 }
+/* Le libellé d'un encadré en vrai nœud (le titre d'une photo du brief rapide, une valeur à saisir sur place) : le même dessin que ::before, que data-bgl éteint ; les exports le retirent (bgStripMarks) */
+.p-imgframe[data-bgl]::before { content: none; }
+.p-imglab {
+  box-sizing: content-box;   /* comme un ::before : la boîte (largeur automatique = texte + rembourrage) est la même */
+  position: absolute;
+  top: -10px; left: 10px;
+  background: var(--paper);
+  padding: 0 6px;
+  font-family: var(--f-condensed);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--ink-faded);
+  text-transform: uppercase;
+}
 .p-imgframe img {
   display: block;
   max-width: 100%;
@@ -4812,6 +4827,8 @@ function renderPilots(container, gi) {
       <button type="button" class="ed-btn-icon" data-pilot-rm="${pi}">×</button>
     `;
     container.appendChild(row);
+    row.querySelector('.rp-name').dataset.bgf = 'roster.groups.' + gi + '.pilots.' + pi + '.name';       /* le chemin de la valeur : la saisie sur place retrouve ce champ */
+    row.querySelector('.rp-callsign').dataset.bgf = 'roster.groups.' + gi + '.pilots.' + pi + '.callsign';
 
     row.querySelector('.rp-name').addEventListener('input', e => {
       state.roster.groups[gi].pilots[pi].name = e.target.value; schedulePreview();
@@ -4951,6 +4968,7 @@ function renderRadioItems() {
     row.querySelector('[data-ri-label]').value = it.label || '';
     row.querySelector('[data-ri-freq]').value = it.frequency || '';
     row.querySelector('[data-ri-mod]').value = it.modulation || 'AM';
+    [['[data-ri-label]', 'label'], ['[data-ri-freq]', 'frequency'], ['[data-ri-mod]', 'modulation']].forEach(([q, k]) => { row.querySelector(q).dataset.bgf = 'radioPlan.items.' + i + '.' + k; });       /* le chemin de la valeur : la saisie sur place retrouve ce champ */
 
     row.querySelector('[data-ri-overview]').addEventListener('change', e => {
       items[i].showOnOverview = e.target.checked;
@@ -5198,7 +5216,9 @@ function renderAircraftRadios(container, ai) {
       <button type="button" class="ed-btn-add ed-btn-add-sm" data-channel-add>${t('editor.radio.addChannel')}</button>
     `;
     const head = block.querySelector('.ed-radio-block-head');
-    head.insertBefore(radioNameField(ap, r), head.firstChild);
+    const nameBox = radioNameField(ap, r);
+    nameBox.dataset.bgf = 'radioPlan.aircraftPlans.' + ai + '.radios.' + ri + '.name';       /* le champ du poste se redessine (liste ou texte) : son conteneur porte le chemin */
+    head.insertBefore(nameBox, head.firstChild);
     block.querySelector('[data-r-rm]').addEventListener('click', () => {
       ap.radios.splice(ri, 1);
       renderRadioAircrafts();
@@ -5259,6 +5279,8 @@ function renderChannels(container, ai, ri) {
     chNumInput.placeholder = t('editor.radio.chLabel');
     chNumInput.min = '0';
     chNumInput.value = ch.channel ?? '';
+    const cat = 'radioPlan.aircraftPlans.' + ai + '.radios.' + ri + '.channels.' + ci + '.';       /* le chemin de chaque valeur : la saisie sur place retrouve ce champ */
+    chNumInput.dataset.bgf = cat + 'channel';
     chNumInput.addEventListener('input', e => {
       const v = e.target.value;
       ch.channel = v === '' ? '' : parseInt(v, 10);
@@ -5272,6 +5294,7 @@ function renderChannels(container, ai, ri) {
       labelInput.type = 'text';
       labelInput.placeholder = t('editor.radio.chanLabel');
       labelInput.value = ch.label || '';
+      labelInput.dataset.bgf = cat + 'label';
       labelInput.addEventListener('input', e => { ch.label = e.target.value; schedulePreview(); });
       row.appendChild(labelInput);
 
@@ -5280,6 +5303,7 @@ function renderChannels(container, ai, ri) {
       freqInput.type = 'text';
       freqInput.placeholder = t('editor.radio.chanFreq');
       freqInput.value = ch.frequency || '';
+      freqInput.dataset.bgf = cat + 'frequency';
       freqInput.addEventListener('input', e => { ch.frequency = e.target.value; schedulePreview(); });
       row.appendChild(freqInput);
 
@@ -5288,6 +5312,7 @@ function renderChannels(container, ai, ri) {
       modSel.setAttribute('data-ch-mod', '');
       modSel.innerHTML = '<option value="AM">AM</option><option value="FM">FM</option>';
       modSel.value = ch.modulation || 'AM';
+      modSel.dataset.bgf = cat + 'modulation';
       modSel.addEventListener('change', e => { ch.modulation = e.target.value; schedulePreview(); });
       row.appendChild(modSel);
     } else {
@@ -5299,6 +5324,7 @@ function renderChannels(container, ai, ri) {
       itemSel.setAttribute('data-ch-item', '');
       itemSel.innerHTML = opts;
       itemSel.value = ch.itemId || '';
+      itemSel.dataset.bgf = cat + 'itemId';
       itemSel.addEventListener('change', e => { ch.itemId = e.target.value; schedulePreview(); });
       row.appendChild(itemSel);
     }
@@ -5596,6 +5622,7 @@ function renderPhaseImages(listEl, phaseIdx) {
 
     // Title — direct state access
     const titleInp = card.querySelector('.img-title-inp');
+    titleInp.dataset.bgf = 'phases.' + phaseIdx + '.images.' + k + '.title';       /* le chemin de la valeur : la saisie sur place retrouve ce champ */
     titleInp.addEventListener('input', () => {
       state.phases[phaseIdx].images[k].title = titleInp.value;
       schedulePreview();
@@ -5603,6 +5630,7 @@ function renderPhaseImages(listEl, phaseIdx) {
 
     // Caption — direct state access
     const captionInp = card.querySelector('.img-caption-inp');
+    captionInp.dataset.bgf = 'phases.' + phaseIdx + '.images.' + k + '.caption';
     captionInp.addEventListener('input', () => {
       state.phases[phaseIdx].images[k].caption = captionInp.value;
       schedulePreview();
@@ -5669,8 +5697,12 @@ function normalizePhaseImages(ph) {
   if (ph.mapImage && ph.images.length === 0) {
     ph.images = [{ title: t('phase.defaultMapTitle'), data: ph.mapImage, caption: '' }];
   }
-  // Ensure each entry has all fields
-  ph.images = ph.images.map(img => ({
+  // Ensure each entry has all fields — un objet déjà normal (exactement title, data, caption, trois chaînes, dans cet ordre) reste le même, et le tableau aussi quand tous le sont : la saisie sur place retient la ligne par son objet
+  const isNormal = img => {
+    const ks = img && typeof img === 'object' ? Object.keys(img) : [];
+    return ks.length === 3 && ks[0] === 'title' && ks[1] === 'data' && ks[2] === 'caption' && typeof img.title === 'string' && typeof img.data === 'string' && typeof img.caption === 'string';
+  };
+  if (!ph.images.every(isNormal)) ph.images = ph.images.map(img => isNormal(img) ? img : ({
     title: img.title || '',
     data: img.data || img.mapImage || '',
     caption: img.caption || ''
@@ -5753,6 +5785,7 @@ function renderCharts() {
 
   // Bindings — calque sur renderPhaseImages
   listEl.querySelectorAll('.chart-name-inp').forEach((inp, k) => {
+    inp.dataset.bgf = 'charts.' + k + '.name';       /* le chemin de la valeur : la saisie sur place retrouve ce champ */
     inp.addEventListener('input', () => {
       state.charts[k].name = inp.value;
       schedulePreview();
@@ -5843,6 +5876,7 @@ function renderAnnexes() {
 
   // Bindings — calque strict sur renderCharts avec ajout du caption
   listEl.querySelectorAll('.annexe-title-inp').forEach((inp, k) => {
+    inp.dataset.bgf = 'annexes.' + k + '.title';       /* le chemin de la valeur : la saisie sur place retrouve ce champ */
     inp.addEventListener('input', () => {
       state.annexes[k].title = inp.value;
       schedulePreview();
@@ -5850,6 +5884,7 @@ function renderAnnexes() {
   });
 
   listEl.querySelectorAll('.annexe-caption-inp').forEach((ta, k) => {
+    ta.dataset.bgf = 'annexes.' + k + '.caption';
     ta.addEventListener('input', () => {
       state.annexes[k].caption = ta.value;
       schedulePreview();
@@ -6321,6 +6356,8 @@ function bgTakeFromHq() {
 function migrateAirfieldStrings() {
   if (!state.mission) return;
   if (!Array.isArray(state.mission.farp)) return;
+  /* les objets déjà normaux restent les mêmes, et le tableau aussi quand il n'y a rien à migrer (la saisie sur place retient la ligne par son objet) */
+  if (state.mission.farp.every(f => typeof f === 'object' && f !== null)) return;
   state.mission.farp = state.mission.farp.map(f => {
     if (typeof f === 'object' && f !== null) return f; // déjà objet
     // Migration string → objet
@@ -6373,6 +6410,7 @@ function renderAirfieldsInto(list) {
     const rwyInp  = row.querySelector('.af-rwy');
     const atcChk  = row.querySelector('.af-atc');
     const rmBtn   = row.querySelector('.af-rm');
+    [[icaoInp, 'icao'], [farpChk, 'isFarp'], [nameInp, 'name'], [rwyInp, 'rwy'], [atcChk, 'atc']].forEach(([el, k]) => { el.dataset.bgf = 'mission.farp.' + i + '.' + k; });       /* le chemin de chaque valeur : la saisie sur place retrouve ce champ */
 
     farpChk.addEventListener('change', e => {
       items[i].isFarp = e.target.checked;
@@ -6400,15 +6438,16 @@ function renderAirfieldPreviewItems() {
   const items = (state.mission.farp || []).filter(f => typeof f === 'object' && f !== null);
   if (!items.length) return '';
   return items.map(af => {
+    const at = 'mission.farp.' + state.mission.farp.indexOf(af);       /* le rang réel du terrain ; chaque valeur a son repère, les préfixes (« RWY », le cap d'une FARP) et les séparateurs restent hors repère, la ligne garde le sien pour ce que rien d'autre ne porte (la nature FARP) */
     const parts = [];
-    if (!af.isFarp && af.icao) parts.push(escapeHtml(af.icao));
-    parts.push(escapeHtml(af.name || '—'));
+    if (!af.isFarp && af.icao) parts.push(bgSpan(at + '.icao', 't', escapeHtml(af.icao)));
+    parts.push(bgSpan(at + '.name', 't', escapeHtml(af.name || '—')));
     if (af.rwy) {
       const label = af.isFarp ? t('preview.capLabel') : 'RWY';
-      parts.push(label + ' ' + escapeHtml(af.rwy));
+      parts.push(label + ' ' + bgSpan(at + '.rwy', 't', escapeHtml(af.rwy)));
     }
-    parts.push(af.atc ? t('preview.atc') : t('preview.autoinfo'));
-    return '<li' + bgMk('mission.farp.' + state.mission.farp.indexOf(af), 'ed') + '>' + parts.join(' — ') + '</li>';
+    parts.push(bgSpan(at + '.atc', 'ed', af.atc ? t('preview.atc') : t('preview.autoinfo')));
+    return '<li' + bgMk(at, 'ed') + '>' + parts.join(' — ') + '</li>';
   }).join('');
 }
 
@@ -6722,9 +6761,10 @@ function bgSpan(path, kind, inner) { return inner === '' ? '' : '<span' + bgMk(p
 /* Les exports ne portent jamais les repères : dans le clone d'une page, les <span> que bgSpan a ajoutés (sans classe ni style) sont dissous, leur texte rejoint celui d'à côté, et les attributs data-bg* sont retirés ;
    le clone est alors, à l'octet, celui qu'on rendait avant les repères (html2canvas dessine chaque nœud de texte à part : un texte coupé par un <span> ne donnerait pas les mêmes octets) */
 function bgStripMarks(root) {
+  root.querySelectorAll('.p-imglab').forEach(n => n.remove());       /* le libellé en vrai nœud : l'encadré redevient celui d'avant (data-label et son ::before) */
   root.querySelectorAll('span[data-bgk]:not([class]):not([style])').forEach(sp => sp.replaceWith.apply(sp, Array.prototype.slice.call(sp.childNodes)));
   root.normalize();
-  root.querySelectorAll('[data-bgk], [data-bgp], [data-bgz]').forEach(e => { e.removeAttribute('data-bgk'); e.removeAttribute('data-bgp'); e.removeAttribute('data-bgz'); });
+  root.querySelectorAll('[data-bgk], [data-bgp], [data-bgz], [data-bgl]').forEach(e => { e.removeAttribute('data-bgk'); e.removeAttribute('data-bgp'); e.removeAttribute('data-bgz'); e.removeAttribute('data-bgl'); });
 }
 /* Les lignes qui comptent d'une liste de chaînes, avec leur index réel (un trou sauté au rendu ne décale pas les suivantes) */
 function bgLive(arr) { return (arr || []).map((v, i) => ({ v: v, i: i })).filter(x => x.v); }
@@ -6775,10 +6815,11 @@ function pageFooter(pageNum, totalPages) {
   `;
 }
 
-function imgFrame(label, url, extraClass, mk) {
+function imgFrame(label, url, extraClass, mk, lab) {
   mk = mk || '';
-  if (url) return `<div class="p-imgframe${extraClass ? ' ' + extraClass : ''}" data-label="${escapeAttr(label)}"${mk}><img src="${url}" alt="${escapeAttr(label)}"></div>`;
-  return `<div class="p-imgframe empty" data-label="${escapeAttr(label)}" data-empty-label="${escapeAttr(t('preview.noMapProvided'))}"${mk}></div>`;
+  lab = lab || '';       /* le libellé en vrai nœud, quand sa valeur porte un repère (simplePhotoBlock) */
+  if (url) return `<div class="p-imgframe${extraClass ? ' ' + extraClass : ''}" data-label="${escapeAttr(label)}"${mk}>${lab}<img src="${url}" alt="${escapeAttr(label)}"></div>`;
+  return `<div class="p-imgframe empty" data-label="${escapeAttr(label)}" data-empty-label="${escapeAttr(t('preview.noMapProvided'))}"${mk}>${lab}</div>`;
 }
 
 function pageMeta() {
@@ -6809,12 +6850,12 @@ function renderRadioSummary() {
     return '<div class="empty-placeholder">' + t('preview.noRadioItems') + '</div>';
   }
   return `<table class="radio-summary">
-    ${items.map(it => `
-      <tr${bgMk('radioPlan.items.' + state.radioPlan.items.indexOf(it), 'ed')}>
-        <th>${escapeHtml(it.label || '—')}</th>
-        <td><span class="radio-freq">${escapeHtml(it.frequency || '—')}</span><span class="radio-mod">${escapeHtml(it.modulation || '')}</span></td>
+    ${items.map(it => { const at = 'radioPlan.items.' + state.radioPlan.items.indexOf(it); return `
+      <tr>
+        <th${bgMk(at + '.label', 't')}>${escapeHtml(it.label || '—')}</th>
+        <td><span class="radio-freq"${bgMk(at + '.frequency', 't')}>${escapeHtml(it.frequency || '—')}</span><span class="radio-mod"${it.modulation ? bgMk(at + '.modulation', 'ed') : ''}>${escapeHtml(it.modulation || '')}</span></td>
       </tr>
-    `).join('')}
+    `; }).join('')}
   </table>`;
 }
 
@@ -6831,36 +6872,39 @@ function renderRadioTable(ap) {
       ch.channel !== '' && ch.channel !== null && ch.channel !== undefined &&
       (ch.mode === 'custom' ? (ch.frequency || ch.label) : ch.itemId)
     );
+    const rat = 'radioPlan.aircraftPlans.' + state.radioPlan.aircraftPlans.indexOf(ap) + '.radios.' + (ap.radios || []).indexOf(r);       /* rangs réels : le poste, puis chaque canal et chaque item du plan */
     if (channels.length === 0) {
-      return `<div class="radio-block"${bgMk('radioPlan.aircraftPlans.' + state.radioPlan.aircraftPlans.indexOf(ap) + '.radios.' + (ap.radios || []).indexOf(r), 'ed')}>
-        <div class="radio-block-name">${escapeHtml(r.name || '—')}</div>
+      return `<div class="radio-block"${bgMk(rat, 'ed')}>
+        <div class="radio-block-name"${bgMk(rat + '.name', 'ed')}>${escapeHtml(r.name || '—')}</div>
         <div class="empty-placeholder" style="margin:4px 0;">Aucun canal</div>
       </div>`;
     }
-    return `<div class="radio-block"${bgMk('radioPlan.aircraftPlans.' + state.radioPlan.aircraftPlans.indexOf(ap) + '.radios.' + (ap.radios || []).indexOf(r), 'ed')}>
-      <div class="radio-block-name">${escapeHtml(r.name || '—')}</div>
+    return `<div class="radio-block"${bgMk(rat, 'ed')}>
+      <div class="radio-block-name"${bgMk(rat + '.name', 'ed')}>${escapeHtml(r.name || '—')}</div>
       <table class="radio-channel-table">
         ${channels.map(ch => {
-          if (ch.mode === 'custom') {
+          const cat = rat + '.channels.' + (r.channels || []).indexOf(ch);
+          if (ch.mode === 'custom') {       /* un canal libre : son numéro, sa fréquence et son libellé se saisissent sur place, la modulation est un choix */
             return `<tr>
-              <td class="ch-num">CH ${escapeHtml(String(ch.channel ?? ''))}</td>
-              <td class="ch-freq">${escapeHtml(ch.frequency || '—')}</td>
-              <td class="ch-mod">${escapeHtml(ch.modulation || '')}</td>
-              <td class="ch-custom-label">${escapeHtml(ch.label || '')}</td>
+              <td class="ch-num">CH ${bgSpan(cat + '.channel', 't', escapeHtml(String(ch.channel ?? '')))}</td>
+              <td class="ch-freq"${bgMk(cat + '.frequency', 't')}>${escapeHtml(ch.frequency || '—')}</td>
+              <td class="ch-mod"${ch.modulation ? bgMk(cat + '.modulation', 'ed') : ''}>${escapeHtml(ch.modulation || '')}</td>
+              <td class="ch-custom-label"${ch.label ? bgMk(cat + '.label', 't') : ''}>${escapeHtml(ch.label || '')}</td>
             </tr>`;
           }
           const it = itemsById.get(String(ch.itemId));
-          if (it) {
+          if (it) {       /* un canal relié au plan radio : tout s'ouvre dans l'éditeur (les valeurs de l'item sont celles du plan radio) */
+            const iat = 'radioPlan.items.' + state.radioPlan.items.indexOf(it);
             return `<tr>
-              <td class="ch-num">CH ${escapeHtml(String(ch.channel ?? ''))}</td>
-              <td class="ch-freq">${escapeHtml(it.frequency || '—')}</td>
-              <td class="ch-mod">${escapeHtml(it.modulation || '')}</td>
-              <td class="ch-label">${escapeHtml(it.label || '')}</td>
+              <td class="ch-num">CH ${bgSpan(cat + '.channel', 'ed', escapeHtml(String(ch.channel ?? '')))}</td>
+              <td class="ch-freq"${bgMk(iat + '.frequency', 'ed')}>${escapeHtml(it.frequency || '—')}</td>
+              <td class="ch-mod"${it.modulation ? bgMk(iat + '.modulation', 'ed') : ''}>${escapeHtml(it.modulation || '')}</td>
+              <td class="ch-label"${it.label ? bgMk(iat + '.label', 'ed') : ''}>${escapeHtml(it.label || '')}</td>
             </tr>`;
           }
           return `<tr>
-            <td class="ch-num">CH ${escapeHtml(String(ch.channel ?? ''))}</td>
-            <td class="ch-freq" colspan="3" style="font-style:italic; color:var(--khaki);">— non assigné —</td>
+            <td class="ch-num">CH ${bgSpan(cat + '.channel', 'ed', escapeHtml(String(ch.channel ?? '')))}</td>
+            <td class="ch-freq" colspan="3" style="font-style:italic; color:var(--khaki);"${bgMk(cat + '.itemId', 'ed')}>— non assigné —</td>
           </tr>`;
         }).join('')}
       </table>
@@ -6956,6 +7000,7 @@ function nonEmptyTargets() {
 
 function targetsTableHtml(list) {
   const cell = v => escapeHtml(String(v == null ? '' : v).trim() ? v : '—');
+  const tk = (tg, f) => bgMk('mission.targets.' + state.mission.targets.indexOf(tg) + '.' + f, 't');       /* une valeur = un repère, au rang réel de la cible */
   return `<table class="p-targets">
         <thead><tr>
           <th class="c-num">${t('preview.targetNum')}</th>
@@ -6963,21 +7008,26 @@ function targetsTableHtml(list) {
           <th class="c-pos">${t('preview.targetPosition')}</th>
           <th>${t('preview.targetRemark')}</th>
         </tr></thead>
-        <tbody>${list.map(tg => `<tr${bgMk('mission.targets.' + state.mission.targets.indexOf(tg), 'ed')}>
-          <td class="tg-num">${cell(tg.num)}</td>
-          <td class="tg-nature">${cell(tg.nature)}</td>
-          <td class="tg-pos">${cell(tg.position)}</td>
-          <td class="tg-remark">${cell(tg.remark)}</td>
+        <tbody>${list.map(tg => `<tr>
+          <td class="tg-num"${tk(tg, 'num')}>${cell(tg.num)}</td>
+          <td class="tg-nature"${tk(tg, 'nature')}>${cell(tg.nature)}</td>
+          <td class="tg-pos"${tk(tg, 'position')}>${cell(tg.position)}</td>
+          <td class="tg-remark"${tk(tg, 'remark')}>${cell(tg.remark)}</td>
         </tr>`).join('')}</tbody>
       </table>`;
 }
 
 function simplePhotoBlock(p, n, mk) {
   const label = t('simple.photoLabel') + ' ' + n + (p.title ? ' — ' + p.title : '');
+  const at = 'photos.' + (state.photos || []).indexOf(p);
+  /* Le titre est une valeur de la page : son repère demande un vrai nœud, et le libellé de l'encadré (« PHOTO n — titre », dessiné par ::before depuis data-label) devient ce nœud, au même endroit et au même dessin (.p-imglab) ;
+     data-bgl éteint le ::before. Sans repère, ou sans titre, rien ne change : data-label et son ::before d'aujourd'hui. Les exports passent par bgStripMarks, qui ôte le nœud et rend le cadre tel qu'il était. */
+  const titleMk = p.title ? bgMk(at + '.title', 't') : '';
+  const lab = titleMk ? `<span class="p-imglab">${escapeHtml(t('simple.photoLabel') + ' ' + n + ' — ')}<span${titleMk}>${escapeHtml(p.title)}</span></span>` : '';
   const frame = p.img
-    ? imgFrame(label, p.img)
-    : `<div class="p-imgframe empty" data-label="${escapeAttr(label)}" data-empty-label="${escapeAttr(t('simple.noPhoto'))}"></div>`;
-  return `<div class="p-photo"${mk || ''}>${frame}${p.caption ? `<div class="p-photo-caption p-ml">${escapeHtml(p.caption)}</div>` : ''}</div>`;
+    ? imgFrame(label, p.img, '', titleMk ? ' data-bgl="1"' : '', lab)
+    : `<div class="p-imgframe empty" data-label="${escapeAttr(label)}" data-empty-label="${escapeAttr(t('simple.noPhoto'))}"${titleMk ? ' data-bgl="1"' : ''}>${lab}</div>`;
+  return `<div class="p-photo"${mk || ''}>${frame}${p.caption ? `<div class="p-photo-caption p-ml"${bgMk(at + '.caption', 'm')}>${escapeHtml(p.caption)}</div>` : ''}</div>`;
 }
 
 function buildSimplePages() {
@@ -7014,11 +7064,11 @@ function buildSimplePages() {
           <th>${t('simple.task')}</th>
           <th class="c-dep">${t('simple.departure')}</th>
         </tr></thead>
-        <tbody>${rows.map((r, k) => `<tr${bgMk('phases.' + k, 'ed')}>
-          <td class="fl-vol">${dash(r[0])}</td>
-          <td class="fl-ac">${dash(r[1])}</td>
-          <td class="fl-task">${dash(r[2])}</td>
-          <td class="fl-dep">${dash(r[3])}</td>
+        <tbody>${rows.map((r, k) => `<tr>
+          <td class="fl-vol"${bgMk('phases.' + k, 'ed')}>${dash(r[0])}</td>
+          <td class="fl-ac"${bgMk('phases.' + k, 'ed')}>${dash(r[1])}</td>
+          <td class="fl-task"${bgMk('phases.' + k + '.title', 't')}>${dash(r[2])}</td>
+          <td class="fl-dep"${bgMk('phases.' + k + '.departure', 't')}>${dash(r[3])}</td>
         </tr>`).join('')}</tbody>
       </table>`;
     }
@@ -7034,13 +7084,20 @@ function buildSimplePages() {
       return [radio, /^\d+$/.test(ch) ? 'CH ' + ch : ch].filter(Boolean).join(' \u00B7 ');
     };
     const hasCr = radioItems.some(it => crText(it));
-    const crCell = it => hasCr ? `<td class="radio-cr">${escapeHtml(crText(it))}</td>` : '';
+    /* le poste et le canal, chacun son repère ; « CH » et « · » restent hors repère (le même texte que crText) */
+    const crHtml = it => {
+      const at = 'radioPlan.items.' + radioIdx(it);
+      const radio = String(it.radio == null ? '' : it.radio).trim();
+      const ch = String(it.channel == null ? '' : it.channel).trim();
+      return [bgSpan(at + '.radio', 't', escapeHtml(radio)), (/^\d+$/.test(ch) ? 'CH ' : '') + bgSpan(at + '.channel', 't', escapeHtml(ch))].filter(Boolean).join(' \u00B7 ');
+    };
+    const crCell = it => hasCr ? `<td class="radio-cr">${crHtml(it)}</td>` : '';
     const freqHtml = radioItems.length
       ? `<div class="p-subsection"${bgMk('', 'ed', 's-coord')}>${t('simple.freq')}</div>
          <table class="radio-summary">${radioItems.map(it => `
-           <tr${bgMk('radioPlan.items.' + radioIdx(it), 'ed')}>
-             <th>${escapeHtml(it.label || '—')}</th>${crCell(it)}
-             <td><span class="radio-freq">${escapeHtml(it.frequency || '—')}</span><span class="radio-mod">${escapeHtml(it.modulation || '')}</span></td>
+           <tr>
+             <th${bgMk('radioPlan.items.' + radioIdx(it) + '.label', 't')}>${escapeHtml(it.label || '—')}</th>${crCell(it)}
+             <td><span class="radio-freq"${bgMk('radioPlan.items.' + radioIdx(it) + '.frequency', 't')}>${escapeHtml(it.frequency || '—')}</span><span class="radio-mod"${it.modulation ? bgMk('radioPlan.items.' + radioIdx(it) + '.modulation', 'ed') : ''}>${escapeHtml(it.modulation || '')}</span></td>
            </tr>`).join('')}
          </table>`
       : '';
@@ -7230,7 +7287,7 @@ function buildPages() {
 
       // Render one mega-table for a pair (or single group on left, empty right)
       // ALWAYS 4 columns to keep consistent layout regardless of group count
-      const pm = (g, p, f) => bgMk('roster.groups.' + state.roster.groups.indexOf(g) + '.pilots.' + g.pilots.indexOf(p) + '.' + f, 'ed');       // le pilote : son rang réel dans son groupe
+      const pm = (g, p, f) => bgMk('roster.groups.' + state.roster.groups.indexOf(g) + '.pilots.' + g.pilots.indexOf(p) + '.' + f, 't');       // le pilote : son rang réel dans son groupe ; la tête de groupe (calculée) reste ed
       const renderPair = (left, right) => {
         const lp = left.pilots.filter(p => p.name || p.callsign);
         const rp = right ? right.pilots.filter(p => p.name || p.callsign) : [];
@@ -7371,6 +7428,7 @@ function buildPages() {
     const phRightLogo = (info && info.logo) ? info.logo : wingConfig.wing.logo;
     const phRightAlt = (info && info.logo) ? info.id : wingConfig.wing.shortName;
     const phaseLabel = `MISSION ${i + 1}`;
+    const imk = (im, f, kind) => bgMk('phases.' + i + '.images.' + ph.images.indexOf(im) + '.' + f, kind);       /* le titre et la légende d'une image : au rang réel de l'image dans sa mission */
 
     for (let j = 0; j < phImgs.length; j += 2) {
       const img1 = phImgs[j];
@@ -7383,15 +7441,15 @@ function buildPages() {
           <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>${escapeHtml(phaseLabel)} ░ ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))} ░ DOCUMENTS</div>
           <div class="p-img-page-grid ${hasTwo ? 'stacked-two' : 'stacked-one'}">
             <div class="p-img-block"${bgMk('phases.' + i + '.images.' + ph.images.indexOf(img1), 'ed')}>
-              ${img1.title ? `<div class="p-img-block-title">${escapeHtml(img1.title)}</div>` : ''}
+              ${img1.title ? `<div class="p-img-block-title"${imk(img1, 'title', 't')}>${escapeHtml(img1.title)}</div>` : ''}
               <img src="${img1.data}" alt="${escapeAttr(img1.title || 'Image')}">
-              ${img1.caption ? `<div class="p-img-block-caption p-ml">${escapeHtml(img1.caption)}</div>` : ''}
+              ${img1.caption ? `<div class="p-img-block-caption p-ml"${imk(img1, 'caption', 'm')}>${escapeHtml(img1.caption)}</div>` : ''}
             </div>
             ${hasTwo ? `
               <div class="p-img-block"${bgMk('phases.' + i + '.images.' + ph.images.indexOf(img2), 'ed')}>
-                ${img2.title ? `<div class="p-img-block-title">${escapeHtml(img2.title)}</div>` : ''}
+                ${img2.title ? `<div class="p-img-block-title"${imk(img2, 'title', 't')}>${escapeHtml(img2.title)}</div>` : ''}
                 <img src="${img2.data}" alt="${escapeAttr(img2.title || 'Image')}">
-                ${img2.caption ? `<div class="p-img-block-caption p-ml">${escapeHtml(img2.caption)}</div>` : ''}
+                ${img2.caption ? `<div class="p-img-block-caption p-ml"${imk(img2, 'caption', 'm')}>${escapeHtml(img2.caption)}</div>` : ''}
               </div>
             ` : ''}
           </div>
@@ -7537,7 +7595,7 @@ function buildPages() {
       pages.push({
         body: `
           <div class="p-section"${bgMk('charts.' + idx, 'ed', 'charts')}>${t('preview.chartPage')} ${idx + 1}</div>
-          <div class="p-subsection"${bgMk('charts.' + idx + '.name', 'ed')}>${escapeHtml(chart.name || t('preview.airportFallback'))}</div>
+          <div class="p-subsection"${bgMk('charts.' + idx + '.name', 't')}>${escapeHtml(chart.name || t('preview.airportFallback'))}</div>
           ${imgFrame('CHART OPS', chart.img, '', bgMk('charts.' + idx + '.img', 'ed'))}
         `
       });
@@ -7549,9 +7607,9 @@ function buildPages() {
     if (annexe.img || annexe.title || annexe.caption) {
       pages.push({
         body: `
-          <div class="p-section"${bgMk('annexes.' + idx + '.title', 'ed')}>ANNEXE ░ ${escapeHtml(annexe.title || ('DOCUMENT ' + (idx + 1)))}</div>
+          <div class="p-section"${bgMk('annexes.' + idx + '.title', 'ed')}>ANNEXE ░ ${bgSpan('annexes.' + idx + '.title', 't', escapeHtml(annexe.title || ('DOCUMENT ' + (idx + 1))))}</div>
           ${imgFrame('ANNEXE', annexe.img, '', bgMk('annexes.' + idx + '.img', 'ed'))}
-          ${annexe.caption ? `<div class="p-annexe-caption p-ml"${bgMk('annexes.' + idx + '.caption', 'ed')}>${escapeHtml(annexe.caption)}</div>` : ''}
+          ${annexe.caption ? `<div class="p-annexe-caption p-ml"${bgMk('annexes.' + idx + '.caption', 'm')}>${escapeHtml(annexe.caption)}</div>` : ''}
         `
       });
     }
@@ -7785,7 +7843,7 @@ function bgFullBind() {
 const BGE = { hov: null, hovEl: null, mp: null, raf: 0, ed: null, mark: null, flash: null, flashBox: null, pend: null, skip: 0, tap: null, after: null };
 const BGE_TABS = window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)');
 /* Le bloc qu'entoure la saisie (le cadre ambre) ou que marque le téléphone : le plus proche de ces contenants */
-const BGE_BLOCK = '.phase-block, .p-body, ul.p-bullets, .menace-cell, .phase-title, .p-section, .metar-line, .squadron-cell, .squadron-chip, .p-imgframe, .roster-mega, .p-targets, .radio-summary, .p-flights, .p-photo, .p-img-block, .radio-block, .doc-meta, .p-sub, .p-footer, .p-classif, .txt-small, .p-annexe-caption, .stamp-classif, .stamp-receipt';
+const BGE_BLOCK = '.phase-block, .p-body, ul.p-bullets, .menace-cell, .phase-title, .p-section, .metar-line, .squadron-cell, .squadron-chip, .p-imgframe, .roster-mega, .p-targets, .radio-summary, .p-flights, .p-photo, .p-img-block, .radio-block, .doc-meta, .p-sub, .p-footer, .p-classif, .txt-small, .p-annexe-caption, .stamp-classif, .stamp-receipt, .p-subsection[data-bgp]';       /* .p-subsection[data-bgp] : le nom d'une chart (les autres titres de bloc n'ont pas de chemin) */
 function bgeWrap() { return document.getElementById('preview-wrap'); }
 /* Le rectangle d'un élément dans la zone défilante de l'aperçu (px de l'écran, défilement compris) */
 function bgeRect(el) {
@@ -7846,42 +7904,62 @@ function bgeTipAt(text, r) {
 function bgeRemove(list) { (list || []).forEach(x => { if (x && x.parentNode) x.parentNode.removeChild(x); }); }
 
 /* ----- la cible : où la valeur s'écrit, et comment la retrouver ----- */
-/* Le chemin d'une case dans state : « phases.2.execution.1.text » se lit dans la mission (l'objet, pas son rang) ; une liste de chaînes dit son tableau, son index et sa valeur d'origine ; null : une valeur qui ne s'écrit pas (pas une chaîne) */
+/* Le chemin d'une case dans state, retenu par les objets qu'il traverse : la mission, l'étape, la ligne d'un tableau (cible, terrain, item, pilote, radio, canal, image, chart, annexe, photo), dont le rang change si une ligne est retirée ou déplacée ;
+   une liste de chaînes dit son tableau, son index et sa valeur d'origine ; null : une valeur qui ne s'écrit pas (ni chaîne ni, pour le numéro d'un canal libre, nombre). num : le numéro d'un canal libre, un nombre dans l'état */
+const BGE_NUM = /^radioPlan\.aircraftPlans\.\d+\.radios\.\d+\.channels\.\d+\.channel$/;
 function bgeResolve(path) {
-  const m = /^phases\.(\d+)\.(.+)$/.exec(path || ''), root = m ? state.phases[+m[1]] : state, rel = m ? m[2] : path;
-  if (!rel || !root || typeof root !== 'object') return null;
-  const seg = rel.split('.'), key = seg.pop(), par = seg.length ? getByPath(root, seg.join('.')) : root;
-  if (par == null || typeof par !== 'object') return null;
-  const v = par[key];
-  if (v != null && typeof v !== 'string') return null;
-  const sm = m ? /^execution\.(\d+)\./.exec(rel) : null;       /* une étape de mission : retenue par son objet (son rang change si une étape est retirée ou déplacée) */
-  return { ph: m ? root : null, rel: rel, arr: Array.isArray(par) ? par : null, orig: v == null ? '' : v, step: sm && Array.isArray(root.execution) ? root.execution[+sm[1]] || null : null };
+  if (!path) return null;
+  const seg = String(path).split('.'), key = seg.pop(), hops = [];
+  let cur = state, ph = null;
+  for (let i = 0; i < seg.length; i++) {
+    const nx = cur[seg[i]];
+    if (nx == null || typeof nx !== 'object') return null;
+    hops.push({ key: seg[i], obj: nx });
+    if (cur === state.phases) ph = nx;       /* une case d'une mission */
+    cur = nx;
+  }
+  const v = cur[key], num = BGE_NUM.test(path);
+  if (v != null && typeof v !== 'string' && !(num && typeof v === 'number')) return null;
+  return { ph: ph, hops: hops, key: key, arr: Array.isArray(cur) ? cur : null, orig: v == null ? '' : String(v), num: num };
 }
-/* La cible d'aujourd'hui, au moment de valider : null si l'état a été remplacé (fichier ouvert, exemple, Effacer), si la mission ou l'étape a disparu, si le tableau n'est plus le même, ou si la valeur d'origine a changé ailleurs ; rel : le chemin dans la mission, à son rang d'aujourd'hui */
+/* La cible d'aujourd'hui, au moment de valider : null si l'état a été remplacé (fichier ouvert, exemple, Effacer), si la mission, l'étape ou la ligne a disparu (chaque objet retenu est cherché dans son tableau d'aujourd'hui : un rang changé suit l'objet),
+   si le tableau des chaînes n'est plus le même, ou si la valeur d'origine a changé ailleurs ; path : le chemin à ses rangs d'aujourd'hui ; idx : le rang de la mission */
 function bgeCurrent(ed) {
   if (ed.st !== state) return null;
-  let base = state, idx = -1, rel = ed.rel;
-  if (ed.ph) {
-    idx = state.phases.indexOf(ed.ph);
-    if (idx < 0) return null;
-    base = ed.ph;
-    if (ed.step) {
-      const j = Array.isArray(ed.ph.execution) ? ed.ph.execution.indexOf(ed.step) : -1;
+  let cur = state, idx = -1;
+  const seg = [];
+  for (let i = 0; i < ed.hops.length; i++) {
+    const h = ed.hops[i];
+    if (Array.isArray(cur)) {
+      const j = cur.indexOf(h.obj);
       if (j < 0) return null;
-      rel = rel.replace(/^execution\.\d+\./, 'execution.' + j + '.');
+      if (cur === state.phases) idx = j;
+      seg.push(String(j));
+      cur = h.obj;
+    } else {
+      const c = cur[h.key];
+      if (c == null || typeof c !== 'object') return null;
+      seg.push(h.key);
+      cur = c;
     }
   }
-  const seg = rel.split('.'), key = seg.pop(), par = seg.length ? getByPath(base, seg.join('.')) : base;
-  if (par == null || typeof par !== 'object') return null;
-  if (ed.arr && par !== ed.arr) return null;
-  const v = par[key];
-  if ((v == null ? '' : v) !== ed.orig) return null;
-  return { par: par, key: key, idx: idx, rel: rel };
+  if (ed.arr && cur !== ed.arr) return null;
+  const v = cur[ed.key];
+  if ((v == null ? '' : String(v)) !== ed.orig) return null;
+  return { par: cur, key: ed.key, idx: idx, path: seg.concat(ed.key).join('.') };
 }
 /* Les valeurs t voisines de la même case composée (le sous-titre : opération, mission) : Tab passe de l'une à l'autre */
+/* Une ligne de tableau : ses valeurs sur place sont une case composée (cible, terrain, item du plan radio, pilote, canal libre, vol du brief rapide) : même chemin sauf le dernier segment, dans l'ordre de la page ; jamais d'une ligne à l'autre,
+   ni d'un groupe de l'équipage à l'autre (les deux groupes d'un même <tr> ont des chemins différents), ni d'un texte court à un texte long */
+const BGE_ROW = /^((?:mission\.targets|mission\.farp|radioPlan\.items|radioPlan\.aircraftPlans\.\d+\.radios\.\d+\.channels|roster\.groups\.\d+\.pilots)\.\d+|phases\.\d+)\.([A-Za-z]+)$/;
 function bgeCell(a) {
   const p = a.parentElement;
   if (!p || a.dataset.bgk !== 't' || a.tagName === 'LI') return [];       /* un point, une étape, une sous-tâche : chacun sa ligne */
+  const rm = BGE_ROW.exec(a.dataset.bgp || ''), flight = !!a.closest('.p-flights');
+  if (rm && (flight || rm[1].indexOf('phases.') !== 0)) {       /* phases.k : seulement la ligne du tableau des vols (ailleurs, ce sont les cases d'une mission, chacune sa ligne) */
+    const pre = rm[1] + '.', row = Array.prototype.filter.call(document.querySelectorAll('#preview [data-bgk="t"][data-bgp^="' + pre + '"]'), x => /^[A-Za-z]+$/.test(x.dataset.bgp.slice(pre.length)) && (!flight === !x.closest('.p-flights')));
+    return row.length > 1 ? row : [];
+  }
   const sib = Array.prototype.filter.call(p.children, x => x.dataset && x.dataset.bgk === 't' && x.dataset.bgp);
   return sib.length > 1 ? sib : [];
 }
@@ -7905,7 +7983,8 @@ function bgeFocusable(el) {
 function bgeField(path, sec) {
   const d = document.querySelector('#editor > details.ed-section[data-section="' + sec + '"]');
   if (!d || !path) return null;
-  let m, x, el = null;
+  let m, x, el = d.querySelector('[data-bgf="' + path + '"]');       /* une valeur de tableau : son champ porte son chemin (data-bgf) */
+  if (el) return bgeFocusable(el);
   if ((m = /^phases\.(\d+)\.(.+)$/.exec(path))) {
     if (+m[1] !== currentPhaseIdx) return null;
     const r = m[2];
@@ -7996,12 +8075,12 @@ function bgeEdit(a, selectAll) {
   input.value = res.orig;
   input.setAttribute('autocomplete', 'off');
   input.setAttribute('spellcheck', 'false');
-  const sec = a.dataset.bgz, lab = (bgeField(path, sec) || {}).closest && bgeField(path, sec).closest('.ed-field') && bgeField(path, sec).closest('.ed-field').querySelector('label');
-  input.setAttribute('aria-label', lab ? lab.textContent.trim() : path);
+  const sec = a.dataset.bgz, fld = bgeField(path, sec), lab = fld && fld.closest && fld.closest('.ed-field') && fld.closest('.ed-field').querySelector('label');
+  input.setAttribute('aria-label', lab ? lab.textContent.trim() : (fld && (fld.getAttribute('aria-label') || fld.getAttribute('placeholder'))) || path);
   box.appendChild(input);
   const frame = bgeBoxAt(bgeRect(zone), true, 3), tipKey = multi ? 'bg.edit.tipm' : cell.length ? 'bg.edit.tipc' : 'bg.edit.tip', tip = bgeTipAt(t(tipKey), bgeRect(zone));
   bgeWrap().appendChild(box);
-  BGE.ed = { a: a, path: path, kind: a.dataset.bgk, sec: sec, st: state, ph: res.ph, rel: res.rel, arr: res.arr, step: res.step, orig: res.orig, dirty: false, input: input, box: box, frame: frame, tip: tip, zone: zone, multi: multi, cell: cell, ref: ref, w: window.innerWidth,
+  BGE.ed = { a: a, path: path, kind: a.dataset.bgk, sec: sec, st: state, ph: res.ph, hops: res.hops, key: res.key, arr: res.arr, num: res.num, orig: res.orig, dirty: false, input: input, box: box, frame: frame, tip: tip, zone: zone, multi: multi, cell: cell, ref: ref, w: window.innerWidth,
              align: cs.textAlign, font: { style: cs.fontStyle, weight: cs.fontWeight, size: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight), ls: cs.letterSpacing, family: cs.fontFamily } };
   const ed = BGE.ed;
   bgePlace(ed);
@@ -8050,22 +8129,32 @@ function bgeClose(commit, quiet, target) {
   ed.box.removeEventListener('focusout', onBgeOut);
   bgeRemove([ed.box, ed.frame, ed.tip]);
   if (!commit) return;
-  const v = ed.input.value;
+  let v = ed.input.value;
   if (!ed.dirty || v === ed.orig || v === ed.orig.replace(/\r\n?/g, '\n')) return;
+  if (ed.num) {       /* le numéro d'un canal libre : un entier, écrit en nombre comme le champ de l'éditeur (parseInt) ; tout autre texte n'écrit rien, comme Échap */
+    const n = /^\s*\d+\s*$/.test(v) ? parseInt(v, 10) : NaN;
+    if (!Number.isInteger(n) || String(n) === ed.orig) return;
+    v = n;
+  }
   const cur = bgeCurrent(ed);
   if (!cur) return;
   cur.par[cur.key] = v;
   const before = currentPhaseIdx;
   if (ed.ph && !quiet) currentPhaseIdx = cur.idx;
-  const path = ed.ph ? 'phases.' + cur.idx + '.' + cur.rel : ed.path;
+  const path = cur.path;       /* la ligne visée est suivie par son objet : son chemin est celui d'aujourd'hui */
   if (currentPhaseIdx !== before) bgeKeepFocus(renderPhaseEditor, target);       /* la mission a changé de rang pendant la saisie : l'éditeur montre la bonne */
   bgeSync(path, v, target);
   if (!quiet) bgeFollow(ed.sec, bgeField(path, ed.sec), false);
   BGE.after = { path: path, ord: ed.ref.ord, page: ed.ref.page };
   schedulePreview();
 }
-/* Les champs de l'éditeur qui montrent cette valeur (le brief complet et le rapide ont chacun les leurs) */
+/* Les champs de l'éditeur qui montrent cette valeur (le brief complet et le rapide ont chacun les leurs) ; une valeur de tableau : ses champs portent son chemin (data-bgf), aux deux formats */
 function bgeFieldsAll(path) {
+  const out = bgeFieldsOf(path);
+  document.querySelectorAll('[data-bgf="' + path + '"]').forEach(e => { if (out.indexOf(e) < 0) out.push(e); });
+  return out;
+}
+function bgeFieldsOf(path) {
   const out = [];
   let m, x;
   if ((m = /^phases\.(\d+)\.(.+)$/.exec(path))) {
@@ -8085,12 +8174,14 @@ function bgeFieldsAll(path) {
 }
 /* Ce que l'éditeur fait quand on tape dans son champ, sans recréer aucun champ : la valeur, la hauteur d'une ligne de liste, les résumés des sections repliées, le sous-groupe de l'effectif */
 function bgeSync(path, v, target) {
+  const sv = String(v);       /* le numéro d'un canal libre est un nombre dans l'état, un texte dans son champ */
   bgeFieldsAll(path).forEach(el => {
-    if (el.value !== v) el.value = v;
+    if (el.value !== sv) el.value = sv;
     if (el.tagName === 'TEXTAREA' && el.closest('.ed-list-item')) fitListBox(el);
   });
   if (path === 'meta.date') bgDateWarn();
   if (/\.subgroup$/.test(path)) bgeKeepFocus(renderRoster, target);
+  if (/^radioPlan\.items\.\d+\.(label|frequency)$/.test(path)) bgeKeepFocus(renderRadioAircrafts, target);       /* le libellé ou la fréquence d'un item : les canaux reliés des annexes et leurs listes (renderRadioAircrafts) le montrent aussi */
   bgFoldRefresh();
 }
 /* Un redessin de l'éditeur ne prend pas le focus : si le champ actif est recréé, le champ équivalent (même section, même balise, même rang) le reçoit, avec son curseur */
@@ -8944,6 +9035,8 @@ function renderSimpleFlights() {
       const el = card.querySelector(sel);
       if (el) el.addEventListener('input', () => { fn(el.value); schedulePreview(); });
     };
+    card.querySelector('.fl-title').dataset.bgf = 'phases.' + i + '.title';       /* le chemin de la valeur : la saisie sur place retrouve ce champ */
+    card.querySelector('.fl-departure').dataset.bgf = 'phases.' + i + '.departure';
     bindText('.fl-title', v => { state.phases[i].title = v; });
     bindText('.fl-subgroup', v => { state.phases[i].subgroup = v; });
     bindText('.fl-departure', v => { state.phases[i].departure = v; });
@@ -9027,6 +9120,7 @@ function renderSimpleRadioItems() {
     row.querySelector('[data-ri-mod]').value = it.modulation || 'AM';
     row.querySelector('[data-ri-radio]').value = it.radio || '';
     row.querySelector('[data-ri-ch]').value = it.channel || '';
+    [['[data-ri-label]', 'label'], ['[data-ri-freq]', 'frequency'], ['[data-ri-mod]', 'modulation'], ['[data-ri-radio]', 'radio'], ['[data-ri-ch]', 'channel']].forEach(([q, k]) => { row.querySelector(q).dataset.bgf = 'radioPlan.items.' + i + '.' + k; });
     row.querySelector('[data-ri-radio]').addEventListener('input', e => { items[i].radio = e.target.value; schedulePreview(); });
     row.querySelector('[data-ri-ch]').addEventListener('input', e => { items[i].channel = e.target.value; schedulePreview(); });
     row.querySelector('[data-ri-label]').addEventListener('input', e => { items[i].label = e.target.value; schedulePreview(); });
@@ -9094,6 +9188,8 @@ function renderPhotosEditor() {
     `;
     listEl.appendChild(card);
 
+    card.querySelector('.ph-title').dataset.bgf = 'photos.' + k + '.title';       /* le chemin de la valeur : la saisie sur place retrouve ce champ */
+    card.querySelector('.ph-caption').dataset.bgf = 'photos.' + k + '.caption';
     card.querySelector('.ph-title').addEventListener('input', e => { state.photos[k].title = e.target.value; schedulePreview(); });
     card.querySelector('.ph-caption').addEventListener('input', e => { state.photos[k].caption = e.target.value; schedulePreview(); });
 
@@ -9177,6 +9273,7 @@ function renderTargets() {
       TARGET_FIELDS.forEach(([k]) => {
         const inp = row.querySelector(`[data-tg="${k}"]`);
         inp.value = tg[k] || '';
+        inp.dataset.bgf = 'mission.targets.' + i + '.' + k;       /* le chemin de la valeur : la saisie sur place retrouve ce champ */
         inp.addEventListener('input', () => { targets[i][k] = inp.value; schedulePreview(); });
       });
       row.querySelector('[data-tg-rm]').addEventListener('click', () => {

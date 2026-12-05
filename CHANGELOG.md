@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+54` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+55` for this one; a downloaded release shows none.
 
 **Resize the editor and the preview**
 - On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator, the Route Planner and Recon Station have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.
@@ -227,7 +227,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - A button at the top left of the preview gives the briefing pages the whole window, at every screen size, and larger on a big screen; the same button or Esc brings the editor back. The export and the print are unchanged.
 
 **Type in the briefing pages**
-- A click on a text of the preview — the document line, a title, the narrative, a point of the situation, an objective, a step of a mission, a threat — opens it for typing right there, as in the Datacard Generator, also on the whole window; Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, and the editor follows. Images, tables and computed values open the editor at their section. On a phone, touch a block, then **Edit**. The export and the print are unchanged.
+- A click on a text of the preview — the document line, a title, the narrative, a point of the situation, an objective, a step of a mission, a threat, a line of a table (target, airfield, frequency, pilot, channel, flight), the title or caption of an image — opens it for typing right there, as in the Datacard Generator, also on the whole window; Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves along the line, and the editor follows. Images, choices, a channel linked to the radio plan and computed values open the editor at their section. On a phone, touch a block, then **Edit**. The export and the print are unchanged.
 - The operation title entered in the editor is now printed in the cover banner; left empty, the banner still shows the operation code.
 
 ### Route Planner

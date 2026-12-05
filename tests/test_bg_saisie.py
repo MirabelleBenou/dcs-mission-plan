@@ -468,7 +468,7 @@ def test_the_cover_banner_prints_the_title_in_capitals_alone_and_keeps_the_opera
 def unmarked_equal(fr):
     """Le HTML de l'aperçu, sans les attributs data-bg* (et sans les <span> que les repères ajoutent), est celui d'un rendu sans aucun repère"""
     return fr.evaluate("""() => {
-      const strip = h => { h = h.replace(/<span( data-bg[a-z]+="[^"]*")+>(.*?)<\\/span>/gs, '$2'); return h.replace(/ data-bg[a-z]+="[^"]*"/g, ''); };
+      const strip = h => { h = h.replace(/<span( data-bg[a-z]+="[^"]*")+>(.*?)<\\/span>/gs, '$2').replace(/<span class="p-imglab">[^<]*<\\/span>/g, ''); return h.replace(/ data-bg[a-z]+="[^"]*"/g, ''); };       /* le libellé en vrai nœud d'un cadre dont le titre se saisit sur place est ôté comme le fait bgStripMarks */
       const marked = strip(document.getElementById('preview').innerHTML);
       const mk = bgMk, sp = bgSpan;
       let plain;
@@ -650,12 +650,12 @@ def test_the_five_keys_and_the_field_manual_paragraph_are_the_words_of_the_brief
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     head = {'fr': 'Saisir sur les pages', 'en': 'Typing on the pages'}[lang]
     para = {
-        'fr': 'Un clic sur un texte de l’aperçu — la ligne du document, un titre, le récit, un point de la SITAC, un objectif, une étape de mission, une menace — l’ouvre sur place, aussi en plein écran. '
-              'Entrée valide un texte court, Ctrl+Entrée un texte long, Échap annule, Tab passe à la valeur suivante d’une même ligne, et l’éditeur suit. Les images, les tableaux, la date et l’heure du document et les valeurs calculées '
+        'fr': 'Un clic sur un texte de l’aperçu — la ligne du document, un titre, le récit, un point de la SITAC, un objectif, une étape de mission, une menace, une ligne d’un tableau (cible, terrain, fréquence, pilote, canal, vol), le titre ou la légende d’une image — l’ouvre sur place, aussi en plein écran. '
+              'Entrée valide un texte court, Ctrl+Entrée un texte long, Échap annule, Tab passe à la valeur suivante d’une même ligne, et l’éditeur suit. Les images, les choix (modulation, ATC, poste radio), un canal relié au plan radio, la date et l’heure du document et les valeurs calculées '
               's’ouvrent dans l’éditeur, sur leur section ; on ajoute, retire ou déplace une ligne par le titre de son bloc. Le titre de l’opération, rempli, remplace le code dans le bandeau de la couverture. '
               'Au téléphone, on touche un bloc, puis <strong>Modifier</strong>.',
-        'en': 'A click on a text of the preview — the document line, a title, the narrative, a SITAC point, an objective, a mission step, a threat — opens it right there, also on the whole window. '
-              'Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves to the next value of the same line, and the editor follows. Images, tables, the document’s date and time and computed values open in the editor, '
+        'en': 'A click on a text of the preview — the document line, a title, the narrative, a SITAC point, an objective, a mission step, a threat, a table line (target, airfield, frequency, pilot, channel, flight), the title or caption of an image — opens it right there, also on the whole window. '
+              'Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves to the next value of the same line, and the editor follows. Images, choices (modulation, ATC, radio set), a channel linked to the radio plan, the document’s date and time and computed values open in the editor, '
               'at their section; a line is added, removed or moved through the title of its block. The operation title, when filled in, replaces the code in the cover banner. '
               'On a phone, touch a block, then <strong>Edit</strong>.'}[lang]
     para = para.replace(' ;', '\u202f;') if lang == 'fr' else para                                    # le constructeur du manuel met une fine insécable avant « ; » (comme partout dans son texte français)
