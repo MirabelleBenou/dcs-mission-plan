@@ -1000,6 +1000,27 @@ body {
 }
 /* la zone défilante prend le focus au clavier (le navigateur la rend focalisable) : le même contour que le reste */
 .preview-wrap:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+/* Le briefing sur toute la fenêtre (lot mp-bg-plein-ecran) : le bouton est un frère de .preview-wrap, hors de #preview (aucun export, aucune impression, aucun kneeboard ne le porte) ; il se pose sur la zone de l'aperçu dans la grille (hors flux : il ne prend aucune cellule),
+   en haut à gauche à 12 px de ses bords, et ne défile pas avec les pages. Même dessin que celui du Datacard Generator (barre Leaflet : 34 px dehors tout, 44 au doigt) ; la bordure de focus est celle de la charte. */
+.bg-full-btn { position: absolute; grid-column: 1; grid-row: 1; left: 12px; top: 12px; z-index: 30; box-sizing: border-box; width: 34px; height: 34px; padding: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center; background: #fff; background-clip: padding-box; color: #1f1c16; border: 2px solid rgba(0,0,0,.2); border-radius: 4px;
+  box-shadow: 0 1px 5px rgba(0,0,0,.65); cursor: pointer; }
+.bg-full-btn:hover { background: #f4f4f4; background-clip: padding-box; }
+.bg-full-btn[aria-pressed="true"], .bg-full-btn[aria-pressed="true"]:hover { background: var(--amber); background-clip: padding-box; }
+.bg-full-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.bg-full-btn svg { display: block; width: 18px; height: 18px; flex: none; }
+@media (pointer: coarse) { .bg-full-btn { width: 44px; height: 44px; } }
+@media (min-width: 1101px) {
+  .bg-full-btn { grid-column: 3; }
+  body.bg-full .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
+  body.bg-full #editor, body.bg-full .ui-vsplit { display: none; }
+}
+@media (max-width: 1100px) {
+  body:not([data-active-tab="preview"]) .bg-full-btn { display: none; }
+  body.bg-full #tab-bar { display: none; }
+  body.bg-full .app { bottom: 0; }
+}
+@media print { .bg-full-btn { display: none !important; } }
 .preview-wrap::-webkit-scrollbar { width: 12px; }
 .preview-wrap::-webkit-scrollbar-track { background: var(--olive-deep); }
 .preview-wrap::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
@@ -3156,6 +3177,7 @@ __CSS__
   <main class="preview-wrap" id="preview-wrap">
     <div id="preview"></div>
   </main>
+  <button type="button" class="bg-full-btn" id="bg-full-btn" aria-pressed="false"></button>
 
 </div>
 
@@ -3228,6 +3250,8 @@ const I18N = {
     'ui.restore': 'Restaurer',
     'ui.restore.refused': 'Restauration impossible : les données ont changé depuis.',
     'ui.split': 'Largeur des zones — glisser ; double-clic : largeur d’origine',
+    'ui.full': 'Briefing sur toute la fenêtre',
+    'ui.fullOff': 'Revenir à l’éditeur (Échap)',
     'ui.foldall': 'Tout replier',
     'ui.unfoldall': 'Tout déplier',
     'ui.more': 'Autres commandes',
@@ -3655,6 +3679,8 @@ const I18N = {
     'ui.restore': 'Restore',
     'ui.restore.refused': 'Cannot restore: the data has changed since.',
     'ui.split': 'Pane widths — drag; double-click: original width',
+    'ui.full': 'Briefing on the whole window',
+    'ui.fullOff': 'Back to the editor (Esc)',
     'ui.foldall': 'Fold all',
     'ui.unfoldall': 'Unfold all',
     'ui.more': 'More commands',
@@ -4174,6 +4200,7 @@ function setLang(lang) {
   rerenderAllDynamic();     // rejoue les sections construites en JS
   updateFlagButton();
   updateDocTitle();
+  bgFullSync();
   mlRefresh();              // la ligne de la mission d'HQ suit la langue
   schedulePreview();
 }
@@ -7594,8 +7621,20 @@ function applyPreviewScale() {
   const cs = getComputedStyle(wrap);
   const available = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const pageWidth = 794;
+  /* en plein écran la page grandit jusqu'à × 1,5 : s = max(0,2 ; min(1,5 ; place / 794)) ; hors plein écran, jamais au-dessus de 1 */
+  const grow = BG_FULL && available > pageWidth;
+  BG_SCALE = grow ? Math.max(0.2, Math.min(BG_FULL_MAX, available / pageWidth)) : Math.min(1, available / pageWidth);
+  if (grow) {
+    const s = BG_SCALE;
+    pages.forEach(p => {
+      p.style.transform = `scale(${s})`;
+      p.style.transformOrigin = 'top center';      // la page grandit des deux côtés de son axe
+      p.style.marginBottom = `${30 + p.offsetHeight * (s - 1)}px`;      // la page suivante ne passe pas dessous
+    });
+    return;
+  }
   if (available >= pageWidth) {
-    pages.forEach(p => { p.style.transform = ''; p.style.marginBottom = ''; });
+    pages.forEach(p => { p.style.transform = ''; p.style.marginBottom = ''; if (/center/.test(p.style.transformOrigin)) { p.style.removeProperty('transform-origin'); if (!p.getAttribute('style')) p.removeAttribute('style'); } });
     return;
   }
   const scale = available / pageWidth;
@@ -7606,6 +7645,47 @@ function applyPreviewScale() {
     const naturalH = p.offsetHeight;
     p.style.marginBottom = `${30 - (naturalH * (1 - scale))}px`;
   });
+}
+
+/* ============= LE BRIEFING SUR TOUTE LA FENÊTRE (lot mp-bg-plein-ecran) =============
+   Le bouton (hors de #preview, frère de #preview-wrap) cache l'éditeur et la poignée (au-delà de 1 100 px) ou la barre d'onglets (jusqu'à 1 100 px) : body.bg-full, en CSS ; la barre du haut reste.
+   L'état est en mémoire (BG_FULL) : rien n'est écrit (ni bg_cols_v1, ni rien d'autre) ; un rechargement revient à l'éditeur ; un autre outil puis le retour gardent l'état (la page du BG reste en vie sous le shell). */
+const BG_FULL_MAX = 1.5;
+const BG_FULL_ICON = {
+  on: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg>',
+  off: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 2v5H2M16 7h-5V2M11 16v-5h5M2 11h5v5"/></svg>'
+};
+let BG_FULL = false, BG_SCALE = 1;
+function bgFullSync() {
+  const b = document.getElementById('bg-full-btn');
+  if (!b) return;
+  const lbl = t(BG_FULL ? 'ui.fullOff' : 'ui.full');
+  if (b.getAttribute('aria-pressed') !== String(BG_FULL) || !b.firstChild) b.innerHTML = BG_FULL_ICON[BG_FULL ? 'off' : 'on'];
+  b.setAttribute('aria-pressed', BG_FULL ? 'true' : 'false');
+  b.title = lbl;
+  b.setAttribute('aria-label', lbl);
+}
+function bgFullSet(on) {
+  on = !!on;
+  if (on === BG_FULL) return;
+  const w = document.getElementById('preview-wrap'), s0 = BG_SCALE, top = w.scrollTop;
+  BG_FULL = on;
+  document.body.classList.toggle('bg-full', on);
+  bgFullSync();
+  applyPreviewScale();
+  if (BG_SCALE !== s0 && s0 > 0) w.scrollTop = top * BG_SCALE / s0;       // l'aperçu garde la même partie de la page en vue
+}
+function bgFullBind() {
+  document.getElementById('bg-full-btn').addEventListener('click', () => bgFullSet(!BG_FULL));
+  /* Échap rend l'éditeur quand rien d'autre ne prend la touche : un menu, une liste au thème, une fenêtre gardent la leur */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || ev.defaultPrevented || !BG_FULL || MN.cur || TBM.cur || uiModalsOpen().length) return;
+    ev.preventDefault();
+    bgFullSet(false);
+  });
+  /* en onglets le plein écran n'a que l'aperçu : la barre d'onglets est cachée */
+  window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)').addEventListener('change', e => { if (BG_FULL && e.matches && document.body.dataset.activeTab !== 'preview') setActiveTab('preview'); });
+  bgFullSync();
 }
 
 /* ============= UTILITY ============= */
@@ -8841,6 +8921,7 @@ function init() {
   bindWingStorageEvent();  // l'onglet Wing n'affiche que ; HQ écrit wing_config_v1 (évènement storage)
   mlSetup({ lang: () => CURRENT_LANG, takes: true, onLayout: bgHqSync });       // la ligne de la mission d'HQ (bloc commun) : le BG en prend la météo, la date et l'heure ; le bouton de l'assistant METAR suit sa présence (la hauteur du contenu suit --mp-top)
   colsInit({ app: document.getElementById('app'), left: document.getElementById('editor'), right: document.getElementById('preview-wrap'), key: 'bg_cols_v1', def: 460, onWidth: applyPreviewScale });       // la poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py), avant le premier rendu : l'échelle de la page part de la bonne largeur
+  bgFullBind();
   setActiveTab('header');
   renderPreview();
   initOverflowObserver();  // détection débordement via MutationObserver

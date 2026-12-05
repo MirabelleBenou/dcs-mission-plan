@@ -2157,6 +2157,10 @@ def _bg_wide(P):
     ed, EH, anc = _bg_editor(P, X0, CT, E1 - X0)
     o += ed
     o += _bg_page(P, E1 + 12, CT, X1 - E1 - 12, EH)          # la poignée entre l'éditeur et l'aperçu : 12 unités
+    # le bouton « Briefing sur toute la fenêtre » : en haut à gauche de l'aperçu, sur le coin de la page, les quatre coins vers l'extérieur (au dessin de celui du Datacard Generator sur sa planche)
+    PX = E1 + 12
+    o.append(f'<rect class="sv-box" x="{_n(PX + 4)}" y="{_n(CT + 4)}" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1"/>')
+    o.append(f'<g transform="translate({_n(PX + 7.4)},{_n(CT + 7.4)}) scale(.4)" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></g>')
     for n, k in ((1, 'open'), (2, 'save'), (3, 'export'), (4, 'display'), (5, 'clear')):
         cx = bx[k][0] + bx[k][1] / 2
         o.append(P.bubble(n, cx, 28, cx, 49))
@@ -2165,6 +2169,7 @@ def _bg_wide(P):
     o.append(P.bubble(8, 80, anc['others'], X0, anc['others']))
     o.append(P.bubble(9, 640, CT + 22, X1, CT + 22))
     o.append(_vsplit(P, 10, E1, CT, EH))
+    o.append(P.bubble(11, 664, CT + 11, PX + 18, CT + 11))
     o.append('</g>')
     o.append('</svg>')
     o[0] = P.svg_open('pl-wide', 720, CT + EH + 22 + 24, 'L’écran du Briefing Generator, en Standard', 'The Briefing Generator screen, in Standard', 'bgw')
@@ -2260,6 +2265,9 @@ def _bg_legend_rows():
         (10, [M('La poignée', 'The handle')],
          'entre l’éditeur et l’aperçu, sur grand écran : la glisser élargit l’un et réduit l’autre ; au clavier, Tab puis les flèches, Début et Fin ; un double-clic rend la largeur d’origine, qui est aussi la plus étroite. L’aperçu se met à l’échelle quand la page n’y tient plus.',
          'between the editor and the preview, on a big screen: dragging it widens one and narrows the other; from the keyboard, Tab then the arrows, Home and End; a double-click restores the original width, which is also the narrowest. The preview scales down when the page no longer fits.'),
+        (11, [L('bg', 'ui.full')],
+         'masque l’éditeur : les pages du briefing prennent toute la fenêtre, plus grandes sur un grand écran ; le même bouton ou Échap rend l’éditeur.',
+         'hides the editor: the briefing pages take the whole window, larger on a big screen; the same button or Esc brings the editor back.'),
     ]
 
 
