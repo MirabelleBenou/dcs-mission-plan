@@ -310,22 +310,30 @@ function thrReadGround(th, meta, z, px0, py0, side) {
 
 /* ---- le calcul d'une grille : la hauteur de visibilité hv (Float32, mètres au-dessus du sol), à plat ----
    Cette fonction est le code du Worker : elle ne lit rien de la page (elle s'écrit dans un Blob telle quelle).
-   m = { g (le sol, side × side), side, K (le demi-côté), mpp (mètres par pixel), R (portée, m), zs (altitude du capteur, m) } ; rend hv (Infinity hors du disque et là où rien ne voit). */
+   m = { g (le sol, side × side), side, K (le demi-côté), mpp (mètres par pixel), R (portée, m), zs (altitude du capteur, m),
+         ox, oy (le décalage du tireur au centre de son pixel central, en pixels, de -0,5 à +0,5, est et sud positifs ; absents : 0) } ;
+   rend hv (Infinity hors du disque et là où rien ne voit).
+   La règle : les rayons partent de la position exacte du tireur (K + 0,5 + ox, K + 0,5 + oy) vers le centre de chaque pixel du bord, pas de 0,5 pixel ;
+   la pente maximale se tire du sol bilinéaire au point du rayon (centres de pixel) ; la hauteur d'un pixel se rapporte au sol de ce pixel ;
+   minimum par pixel ; le disque et le remplissage par les voisins restent centrés sur K + 0,5. */
 function thrCalc(m) {
   const g = m.g, side = m.side, K = m.K, mpp = m.mpp, R = m.R, zs = m.zs;
   const hv = new Float32Array(side * side);
   hv.fill(Infinity);
-  const c = K + 0.5, rpx = R / mpp, step = 0.5;
+  const c = K + 0.5, sx = c + (m.ox || 0), sy = c + (m.oy || 0), rpx = R / mpp, step = 0.5;
   const ray = function (ex, ey) {
-    const dx = ex + 0.5 - c, dy = ey + 0.5 - c, len = Math.sqrt(dx * dx + dy * dy);
+    const dx = ex + 0.5 - sx, dy = ey + 0.5 - sy, len = Math.sqrt(dx * dx + dy * dy);
     if (!(len > 0)) return;
     const ux = dx / len, uy = dy / len, maxT = Math.min(len, rpx) + 1e-9;
     let pmax = -Infinity;
     for (let k = 1; ; k++) {
       const tt = k * step;
       if (tt > maxT) break;
-      const idx = Math.floor(c + uy * tt) * side + Math.floor(c + ux * tt), gg = g[idx], d = tt * mpp;
-      let h = zs + pmax * d - gg;
+      const X = sx + ux * tt, Y = sy + uy * tt, idx = Math.floor(Y) * side + Math.floor(X), d = tt * mpp;
+      const bx = X - 0.5, by = Y - 0.5, x0 = Math.max(0, Math.min(side - 2, Math.floor(bx))), y0 = Math.max(0, Math.min(side - 2, Math.floor(by))), fx = bx - x0, fy = by - y0;
+      const gg = g[y0 * side + x0] * (1 - fx) * (1 - fy) + g[y0 * side + x0 + 1] * fx * (1 - fy) + g[(y0 + 1) * side + x0] * (1 - fx) * fy + g[(y0 + 1) * side + x0 + 1] * fx * fy;
+      if (idx < 0 || idx >= side * side) break;
+      let h = zs + pmax * d - g[idx];
       if (!(h > 0)) h = 0;
       if (h < hv[idx]) hv[idx] = h;
       const sl = (gg - zs) / d;
@@ -389,14 +397,14 @@ function thrLevel(meta, lat, R) {
 /* La grille d'une menace a = { sys, it: { lat, lon }, R } ; opt.noWorker : le calcul sur la page */
 function thrBuildGrid(a, th, meta, opt, job) {
   const lat = a.it.lat, lon = a.it.lon, R = a.R, z = thrLevel(meta, lat, R), n = 256 * Math.pow(2, z);
-  const cx = Math.floor((lon + 180) / 360 * n), cy = Math.floor(thrMercV(lat) * n);
+  const X = (lon + 180) / 360 * n, Y = thrMercV(lat) * n, cx = Math.floor(X), cy = Math.floor(Y), ox = X - cx - 0.5, oy = Y - cy - 0.5;
   const mpp = thrMpp(lat, z), K = Math.ceil(R / mpp), side = 2 * K + 1, px0 = cx - K, py0 = cy - K;
   const t0 = performance.now();
   return thrReadGround(th, meta, z, px0, py0, side).then(rd => {
     const gs = rd.g[K * side + K], zs = gs + THREATS.sensor_height_m[a.sys.sensor];
-    const msg = { g: rd.g, side: side, K: K, mpp: mpp, R: R, zs: zs };
+    const msg = { g: rd.g, side: side, K: K, mpp: mpp, R: R, zs: zs, ox: ox, oy: oy };
     return thrRunCalc(msg, !!(opt && opt.noWorker), job).then(r => {
-      return { sys: a.sys, lat: lat, lon: lon, z: z, side: side, K: K, px0: px0, py0: py0, mpp: mpp, R: R, gs: gs, zs: zs, g: rd.g, hv: r.hv,
+      return { sys: a.sys, lat: lat, lon: lon, z: z, side: side, K: K, px0: px0, py0: py0, mpp: mpp, R: R, gs: gs, zs: zs, ox: ox, oy: oy, g: rd.g, hv: r.hv,
         ceil: a.sys.ceiling_m, floor: a.sys.floor_m, tiles: rd.tiles, worker: r.worker, calcMs: r.ms, ms: performance.now() - t0 };
     });
   });

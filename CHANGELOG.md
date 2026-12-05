@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+51` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+52` for this one; a downloaded release shows none.
 
 **Resize the editor and the preview**
 - On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator, the Route Planner and Recon Station have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.
@@ -333,6 +333,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Threats from the game itself**
 - The firing and detection ranges, the ceilings and a new floor of each air defence system now come from what DCS World declares; below a system's floor, the tint no longer shows it.
 - The threat sheet and the Field Manual table give the floor.
+
+**Threats: a smoother bottom to the zone**
+- Behind a nearby rise, the bottom of a threat's zone no longer climbs and drops in a saw-tooth, on the map and on the ground profile: the line of sight now starts from the launcher's exact position and follows the ground smoothly between elevation points. Checked against DCS on three sites, the layer stays on the cautious side.
 
 ### Datacard Generator
 

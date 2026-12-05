@@ -1210,15 +1210,24 @@ def test_geometry_oblique_ray_behind_the_crest_at_45_degrees(browser):
     pg.context.close()
 
 
-def ref_hv(g, side, K, mpp, R, zs):
-    """La règle du cadrage, écrite à part : rayons du centre à chaque pixel du bord, pas de 0,5 pixel, pente maximale des échantillons précédents, minimum par pixel, voisins pour les pixels sans rayon."""
+def ref_hv(g, side, K, mpp, R, zs, ox=0.0, oy=0.0):
+    """La règle du cadrage, écrite à part : rayons de la position exacte du tireur (centre du pixel central décalé de ox, oy pixels) au centre de chaque pixel du bord, pas de 0,5 pixel, pente maximale des échantillons précédents lue sur le sol bilinéaire, hauteur rapportée au sol du pixel touché, minimum par pixel, voisins pour les pixels sans rayon ; le disque reste centré sur le pixel central."""
     INF = float('inf')
     hv = [INF] * (side * side)
     c = K + 0.5
+    sx, sy = c + ox, c + oy
     rpx = R / mpp
 
+    def ground(x, y):
+        bx, by = x - 0.5, y - 0.5
+        x0 = max(0, min(side - 2, math.floor(bx)))
+        y0 = max(0, min(side - 2, math.floor(by)))
+        fx, fy = bx - x0, by - y0
+        return (g[y0 * side + x0] * (1 - fx) * (1 - fy) + g[y0 * side + x0 + 1] * fx * (1 - fy)
+                + g[(y0 + 1) * side + x0] * (1 - fx) * fy + g[(y0 + 1) * side + x0 + 1] * fx * fy)
+
     def ray(ex, ey):
-        dx, dy = ex + 0.5 - c, ey + 0.5 - c
+        dx, dy = ex + 0.5 - sx, ey + 0.5 - sy
         ln = math.sqrt(dx * dx + dy * dy)
         if not ln > 0:
             return
@@ -1230,9 +1239,12 @@ def ref_hv(g, side, K, mpp, R, zs):
             tt = k * 0.5
             if tt > mx:
                 break
-            idx = math.floor(c + uy * tt) * side + math.floor(c + ux * tt)
-            gg, d = g[idx], tt * mpp
-            h = zs + pmax * d - gg
+            x, y = sx + ux * tt, sy + uy * tt
+            idx = math.floor(y) * side + math.floor(x)
+            if idx < 0 or idx >= side * side:
+                break
+            gg, d = ground(x, y), tt * mpp
+            h = zs + pmax * d - g[idx]
             if not h > 0:
                 h = 0
             if h < hv[idx]:
@@ -1274,6 +1286,7 @@ def ref_hv(g, side, K, mpp, R, zs):
 
 @needs_pw
 def test_calculation_keeps_the_minimum_per_pixel_has_no_hole_in_the_disk_and_matches_the_rule(browser):
+    """Rayons de la position exacte du tireur, sol bilinéaire pour la pente, hauteur au sol du pixel, minimum par pixel, disque sans trou : thrCalc égale la règle écrite à part, avec ox = oy = 0 et avec un décalage."""
     import random
     rnd = random.Random(7)
     pg, fr = open_rp(browser)
@@ -1286,16 +1299,17 @@ def test_calculation_keeps_the_minimum_per_pixel_has_no_hole_in_the_disk_and_mat
             for i in range(side):
                 if (i - cx) ** 2 + (j - cy) ** 2 <= r * r:
                     g[j * side + i] = max(g[j * side + i], float(h))
-    got = fr.evaluate("(m) => { m.g = Float32Array.from(m.g); return Array.from(__RP.thrCalc(m)); }", {'g': g, 'side': side, 'K': K, 'mpp': mpp, 'R': R, 'zs': zs})
-    want = ref_hv(g, side, K, mpp, R, zs)
     inf = float('inf')
-    assert len(got) == len(want) == side * side
-    for q, (a, b) in enumerate(zip(got, want)):
-        assert (a == inf) == (b == inf) and (a == inf or abs(a - b) < 1e-3), (q, a, b)
-    c, rpx = K + 0.5, R / mpp
-    inside = [q for q in range(side * side) if (q % side + 0.5 - c) ** 2 + (q // side + 0.5 - c) ** 2 <= rpx * rpx]
-    assert inside and all(got[q] != inf for q in inside)                      # aucun pixel du disque sans valeur
-    assert all(got[q] == inf for q in range(side * side) if q not in set(inside))
+    for ox, oy in ((0.0, 0.0), (0.31, -0.22)):                                 # tireur au centre de son pixel, puis décalé
+        got = fr.evaluate("(m) => { m.g = Float32Array.from(m.g); return Array.from(__RP.thrCalc(m)); }", {'g': g, 'side': side, 'K': K, 'mpp': mpp, 'R': R, 'zs': zs, 'ox': ox, 'oy': oy})
+        want = ref_hv(g, side, K, mpp, R, zs, ox, oy)
+        assert len(got) == len(want) == side * side
+        for q, (a, b) in enumerate(zip(got, want)):
+            assert (a == inf) == (b == inf) and (a == inf or abs(a - b) < 1e-3), (ox, oy, q, a, b)
+        c, rpx = K + 0.5, R / mpp
+        inside = [q for q in range(side * side) if (q % side + 0.5 - c) ** 2 + (q // side + 0.5 - c) ** 2 <= rpx * rpx]
+        assert inside and all(got[q] != inf for q in inside)                  # aucun pixel du disque sans valeur
+        assert all(got[q] == inf for q in range(side * side) if q not in set(inside))
     # un pixel touché par deux rayons garde le plus petit : un mur d'un pixel au centre-est ne cache pas ce qu'un autre rayon voit
     flat = [0.0] * (side * side)
     flat[K * side + K + 5] = 60.0
