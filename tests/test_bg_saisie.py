@@ -881,3 +881,31 @@ def test_a_step_is_found_by_its_object_and_a_removed_step_or_array_receives_noth
     settle(fr)
     assert 'perdu aussi' not in fr.evaluate(STATE)
     assert pg.errs == []
+
+
+@pytest.mark.parametrize('field', ['.rp-name', '.rp-callsign'])
+def test_a_click_in_the_roster_right_after_a_subgroup_typed_in_place_keeps_the_field_and_the_typing(browser, field):
+    """Le sous-groupe d'une mission redessine l'effectif de l'éditeur : le champ qu'on clique juste après (le focus n'est encore que la cible du focusout) est recréé, le champ équivalent reçoit le focus et la frappe"""
+    pg, fr = open_bg(browser, 1280, 800, 'full')
+    set_state(fr, """() => { const p = state.phases[0]; p.squadron = '__guest__'; p.guestSquadron = { name: 'WOLF', subgroup: '', aircraft: 'Mi-24P' }; p.aircraft = 'Mi-24P'; p.subgroup = 'SG1';
+        state.roster = { groups: [{ missionKey: getMissionGroups()[0].key, pilots: [{ name: 'P1', callsign: 'c1' }, { name: 'P2', callsign: 'c2' }] }] }; }""")
+    assert fr.evaluate("() => state.roster.groups.length") == 1
+    open_section(fr, 'phases')
+    open_section(fr, 'roster')
+    attendre(fr, "document.querySelectorAll('#roster-groups-list .roster-pilot-row').length === 2", "l'effectif de l'éditeur : deux pilotes")
+    open_case(fr, case_sel('phases.0.subgroup', 't'))
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('SG2')
+    fld = fr.locator('#roster-groups-list .roster-pilot-row ' + field).nth(1)
+    fld.scroll_into_view_if_needed()
+    fld.evaluate("(e) => { window.__old = e; }")
+    fld.click()
+    attendre(fr, "!BGE.ed && document.activeElement.matches('#roster-groups-list .roster-pilot-row:nth-child(2) ' + arg)", 'la saisie validée et le focus dans le champ équivalent de l’effectif', arg=field,
+             lu='[!!BGE.ed, document.activeElement.tagName + "." + document.activeElement.className]')
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('QQ')
+    key = 'name' if field == '.rp-name' else 'callsign'
+    attendre(fr, "state.roster.groups[0].pilots[1][arg] === 'QQ' && state.phases[0].subgroup === 'SG2' && document.activeElement.value === 'QQ'", 'la frappe dans le pilote, le sous-groupe écrit', arg=key,
+             lu='[JSON.stringify(state.roster.groups[0].pilots), state.phases[0].subgroup, document.activeElement.tagName]')
+    assert fr.evaluate("() => document.getElementById('pf-subgroup').value") == 'SG2'
+    assert pg.errs == []

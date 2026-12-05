@@ -8768,7 +8768,7 @@ function bgePlace(ed) {
 }
 /* Fermer la saisie : le calque est retiré ; commit : la valeur part dans state (la cible d'aujourd'hui : bgeCurrent), les champs de l'éditeur qui la montrent la reçoivent sur place (aucun champ n'est recréé : celui qui a le focus le garde),
    l'éditeur suit et l'aperçu se refait ; une valeur qu'on n'a pas touchée, ou identique à l'origine, n'écrit rien ; une cible disparue : rien n'est écrit ; quiet : le focus passe à un champ de l'éditeur, qui ne bouge pas */
-function bgeClose(commit, quiet) {
+function bgeClose(commit, quiet, target) {
   const ed = BGE.ed;
   if (!ed) return;
   BGE.ed = null;
@@ -8783,8 +8783,8 @@ function bgeClose(commit, quiet) {
   const before = currentPhaseIdx;
   if (ed.ph && !quiet) currentPhaseIdx = cur.idx;
   const path = ed.ph ? 'phases.' + cur.idx + '.' + cur.rel : ed.path;
-  if (currentPhaseIdx !== before) bgeKeepFocus(renderPhaseEditor);       /* la mission a changé de rang pendant la saisie : l'éditeur montre la bonne */
-  bgeSync(path, v);
+  if (currentPhaseIdx !== before) bgeKeepFocus(renderPhaseEditor, target);       /* la mission a changé de rang pendant la saisie : l'éditeur montre la bonne */
+  bgeSync(path, v, target);
   if (!quiet) bgeFollow(ed.sec, bgeField(path, ed.sec), false);
   BGE.after = { path: path, ord: ed.ref.ord, page: ed.ref.page };
   schedulePreview();
@@ -8809,18 +8809,20 @@ function bgeFieldsAll(path) {
   return out;
 }
 /* Ce que l'éditeur fait quand on tape dans son champ, sans recréer aucun champ : la valeur, la hauteur d'une ligne de liste, les résumés des sections repliées, le sous-groupe de l'effectif */
-function bgeSync(path, v) {
+function bgeSync(path, v, target) {
   bgeFieldsAll(path).forEach(el => {
     if (el.value !== v) el.value = v;
     if (el.tagName === 'TEXTAREA' && el.closest('.ed-list-item')) fitListBox(el);
   });
   if (path === 'meta.date') bgDateWarn();
-  if (/\.subgroup$/.test(path)) bgeKeepFocus(renderRoster);
+  if (/\.subgroup$/.test(path)) bgeKeepFocus(renderRoster, target);
   bgFoldRefresh();
 }
 /* Un redessin de l'éditeur ne prend pas le focus : si le champ actif est recréé, le champ équivalent (même section, même balise, même rang) le reçoit, avec son curseur */
-function bgeKeepFocus(fn) {
-  const a = document.activeElement, edr = document.getElementById('editor');
+function bgeKeepFocus(fn, target) {
+  const edr = document.getElementById('editor');
+  let a = document.activeElement;
+  if ((!a || a === document.body || !edr || !edr.contains(a)) && target && edr && edr.contains(target)) a = target;       /* le focus part d'un focusout : le champ cliqué n'est encore que la cible du focus */
   if (!a || a === document.body || !edr || !edr.contains(a)) { fn(); return; }
   const sec = a.closest('details.ed-section'), idx = sec ? Array.prototype.indexOf.call(sec.querySelectorAll(a.tagName), a) : -1;
   let s0 = null, s1 = null;
@@ -8860,7 +8862,8 @@ function onBgeOut(e) {
   const ed = BGE.ed;
   if (!ed || (e.relatedTarget && ed.box.contains(e.relatedTarget))) return;
   const edr = document.getElementById('editor');
-  bgeClose(true, !!(e.relatedTarget && edr && edr.contains(e.relatedTarget)));       /* quitter le champ valide ; vers un champ de l'éditeur, rien ne bouge sous le pointeur */
+  const to = e.relatedTarget && edr && edr.contains(e.relatedTarget) ? e.relatedTarget : null;
+  bgeClose(true, !!to, to);       /* quitter le champ valide ; vers un champ de l'éditeur, rien ne bouge sous le pointeur */
 }
 
 /* ----- au téléphone et en fenêtre étroite (onglets) : la marque et le bouton ----- */
