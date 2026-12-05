@@ -617,3 +617,48 @@ def test_on_a_phone_a_table_value_writes_nothing_in_place_and_edit_opens_the_tab
         assert fr.evaluate("(s) => document.querySelector('#editor > details.ed-section[data-section=\"' + s + '\"]').open", sec)
         assert fr.evaluate(OVERLAY) == 0 and fr.evaluate(STATE) == before
     assert pg.errs == []
+
+
+@pytest.mark.parametrize('view,w,h,full', VIEWS, ids=VIEW_IDS)
+@pytest.mark.parametrize('fmt', FMTS)
+def test_after_a_typing_that_moves_a_table_block_to_the_next_page_the_view_follows_the_value(browser, fmt, view, w, h, full):
+    pg, fr = open_bg(browser, w, h, fmt, full)
+    fixture(fr)
+    path = 'mission.targets.0.remark' if fmt == 'full' else 'mission.farp.2.name'               # un tableau de la page qu'on remplit : celui des cibles (complet), celui des terrains (rapide)
+    page_of = "(p) => Array.from(document.querySelectorAll('#preview .page')).indexOf(document.querySelector('#preview [data-bgp=\"' + p + '\"]').closest('.page'))"
+    fill = "() => { state.mission.objectives.push('Objectif de remplissage'); }" if fmt == 'full' else "() => { state.sitac.points.push('Point de remplissage'); }"
+    attendre(fr, '!previewTimer')
+    p0 = fr.evaluate(page_of, path)
+    for _ in range(80):                                   # on remplit la page jusqu'à ce que le tableau passe à la suivante, puis on retire une ligne : la page est pleine à une ligne près
+        fr.evaluate(fill)
+        fr.evaluate("() => renderPreview()")
+        attendre(fr, '!previewTimer')
+        if fr.evaluate(page_of, path) != p0:
+            break
+    else:
+        raise AssertionError('la page ne déborde jamais')
+    fr.evaluate("(fmt) => { if (fmt === 'full') state.mission.objectives.pop(); else state.sitac.points.pop(); }", fmt)
+    fr.evaluate("() => { renderEditorBindings(); renderPreview(); }")
+    attendre(fr, '!previewTimer')
+    assert fr.evaluate(page_of, path) == p0
+    # une saisie qui ne change rien à la page : rien ne bouge, rien n'est entouré
+    open_case(fr, case_sel(path))
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('autre')
+    pg.keyboard.press('Enter')
+    settle(fr)
+    assert fr.evaluate(page_of, path) == p0
+    assert fr.evaluate("() => document.querySelectorAll('.bge-box.follow').length") == 0
+    # un texte long : la ligne grandit, le tableau passe à la page suivante, la vue suit la valeur, entourée 1,6 s
+    open_case(fr, case_sel(path))
+    fr.locator('.bge-ed textarea, .bge-ed input').fill(' '.join(['Remarque très longue'] * 40))
+    pg.keyboard.press('Enter')
+    settle(fr)
+    assert fr.evaluate(page_of, path) == p0 + 1, 'le tableau est passé à la page suivante'
+    attendre(fr, "document.querySelectorAll('.bge-box.follow').length === 1", 'la case entourée')
+    vis = fr.evaluate("""(p) => { const w = document.getElementById('preview-wrap'), r = document.querySelector('#preview [data-bgp="' + p + '"]').getBoundingClientRect(), wr = w.getBoundingClientRect();
+      return { top: r.top >= wr.top - 1, bottom: r.top < wr.bottom }; }""", path)
+    assert vis['top'] and vis['bottom'], vis
+    attendre(fr, "document.querySelectorAll('.bge-box.follow').length === 0", "l'entourage retiré après 1,6 s", delai=5000)
+    assert fr.evaluate(GET, path).startswith('Remarque très longue')
+    assert pg.errs == []
