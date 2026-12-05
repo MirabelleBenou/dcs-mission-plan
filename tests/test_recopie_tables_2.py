@@ -352,17 +352,11 @@ DG_JS = """() => { const rows = sel => [...document.querySelectorAll(sel + ' tbo
   return { screen: rows('.lo-tab'), print: rows('.dc-lot') }; }"""
 
 
-def pick_two(ty):
-    """Deux stations de `ty` portant l'une l'autre arme ; et, parmi les stations de la table, des stations de même arme (même CLSID sur deux stations de noms voisins)."""
-    sts = SOURCE['types'][ty]
-    keys = sorted(sts, key=int)
-    return keys, sts
-
-
 @needs_pw
 @pytest.mark.parametrize('ty', ['Mi-24P', 'F-4E-45MC', 'A-10C'])
 def test_the_datacard_generator_names_the_stations_on_screen_and_in_print_in_the_order_of_the_numbers(browser, ty):
-    keys, sts = pick_two(ty)
+    sts = SOURCE['types'][ty]
+    keys = sorted(sts, key=int)
     # la même arme sur toutes les stations qui la permettent, sinon la première : de quoi regrouper à l'impression
     common = {}
     for n in keys:
