@@ -654,6 +654,7 @@ I18N_FR = {
     'cmp.emptyNote': 'Emport vide créé : HQ posera ces réglages sans arme',
     'cmp.none': '— vide —',
     'cmp.offTable': '(hors table)',
+    'cmp.offMenu': '(hors menu de DCS)',
     'cmp.sym': 'Symétrique',
     'cmp.mass': 'Masse des emports :',
     'cmp.takeoff': ' · Au décollage : {y} (max {max} {u})',
@@ -681,10 +682,10 @@ I18N_FR = {
     'rule.mi24-s8': 'seules les S-8 resteraient utilisables',
     'rule.mi24-s13': 'seules les S-13 resteraient utilisables',
     'rule.mi24-r60': 'seules les R-60 resteraient utilisables',
-    'rule.mi24-atgm': 'seuls les missiles des stations 2 et 5 resteraient utilisables',
+    'rule.mi24-atgm': 'seuls les missiles des stations 1 et 4 resteraient utilisables',
     'rule.mi24-r60-asym': 'emport asymétrique : seules les R-60 resteraient utilisables (Symétrique pose les deux côtés)',
-    'rule.mi24-atgm-asym': 'emport asymétrique : seuls les missiles des stations 2 et 5 resteraient utilisables (Symétrique pose les deux côtés)',
-    'rule.mi24-bombs': 'les bombes des stations 3 et 4 ne se largueraient pas',
+    'rule.mi24-atgm-asym': 'emport asymétrique : seuls les missiles des stations 1 et 4 resteraient utilisables (Symétrique pose les deux côtés)',
+    'rule.mi24-bombs': 'les bombes des stations 2 et 3 ne se largueraient pas',
 
     'lo.pylon': 'Station {0}',
 
@@ -1131,6 +1132,7 @@ I18N_EN = {
     'cmp.emptyNote': 'Empty loadout created: HQ will set these values with no weapon',
     'cmp.none': '— empty —',
     'cmp.offTable': '(not in table)',
+    'cmp.offMenu': '(not offered by DCS)',
     'cmp.sym': 'Symmetric',
     'cmp.mass': 'Loadout mass:',
     'cmp.takeoff': ' · Take-off: {y} (max {max} {u})',
@@ -1158,10 +1160,10 @@ I18N_EN = {
     'rule.mi24-s8': 'only the S-8 rockets would remain usable',
     'rule.mi24-s13': 'only the S-13 rockets would remain usable',
     'rule.mi24-r60': 'only the R-60 missiles would remain usable',
-    'rule.mi24-atgm': 'only the missiles on stations 2 and 5 would remain usable',
+    'rule.mi24-atgm': 'only the missiles on stations 1 and 4 would remain usable',
     'rule.mi24-r60-asym': 'asymmetric loadout: only the R-60 missiles would remain usable (Symmetric fits both sides)',
-    'rule.mi24-atgm-asym': 'asymmetric loadout: only the missiles on stations 2 and 5 would remain usable (Symmetric fits both sides)',
-    'rule.mi24-bombs': 'the bombs on stations 3 and 4 would not release',
+    'rule.mi24-atgm-asym': 'asymmetric loadout: only the missiles on stations 1 and 4 would remain usable (Symmetric fits both sides)',
+    'rule.mi24-bombs': 'the bombs on stations 2 and 3 would not release',
 
     'lo.pylon': 'Station {0}',
 
@@ -1921,7 +1923,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 #cmp-leads circle { fill: #1b2228; stroke: var(--fc); stroke-width: 2; }
 .cmp-strip { position: relative; height: 58px; background: var(--cmp-strip); border-top: 1px solid var(--khaki); border-radius: 0 0 4px 4px; }
 .cmp-st { position: absolute; top: 6px; transform: translateX(-50%); width: calc(100% / var(--n) - 6px); min-width: 0; text-align: center; padding: 3px 2px; background: var(--cmp-frame); border: 1px solid var(--khaki); border-radius: 3px; cursor: pointer; z-index: 3; }
-.cmp-st .n { display: block; font-family: var(--f-typewriter); font-size: 11px; color: var(--khaki-light); }
+.cmp-st .n { display: block; font-family: var(--f-typewriter); font-size: 11px; color: var(--khaki-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmp-st .w { display: block; font-family: var(--f-typewriter); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--paper-light); }
 .cmp-st.has { border-color: var(--khaki-light); }
 .cmp-st.sel, .cmp-st.sel.has { border-color: var(--fc); box-shadow: 0 0 0 2px var(--fc-dim); }
@@ -1935,9 +1937,9 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .cmp-wrap-flat .cmp-st .n { font-size: 12px; line-height: 20px; }
 .cmp-wrap-flat .cmp-st.has .n { color: var(--paper-light); }
 .cmp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 20px; }
-.cmp-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 74px; align-items: center; gap: 2px 8px; padding: 3px 6px; border-radius: 4px; }
+.cmp-row { display: grid; grid-template-columns: max(26px, calc(var(--sn, 2) * 8px + 2px)) minmax(0, 1fr) 74px; align-items: center; gap: 2px 8px; padding: 3px 6px; border-radius: 4px; }
 .cmp-row.sel { background: var(--fc-dim); }
-.cmp-row > .sn { grid-column: 1; grid-row: 1; font-family: var(--f-typewriter); font-size: 13px; color: var(--khaki-light); }
+.cmp-row > .sn { grid-column: 1; grid-row: 1; font-family: var(--f-typewriter); font-size: 13px; color: var(--khaki-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmp-row.sel > .sn { color: var(--fc); }
 .cmp-row > .fc-sel { grid-column: 2; grid-row: 1; min-width: 0; width: 100%; }
 .cmp-row > .cmp-kg { grid-column: 3; grid-row: 1; text-align: right; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -2057,7 +2059,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
   .fc-unit { padding: 6px 8px 8px; }
   .fc-chans { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
   .cmp-list { grid-template-columns: minmax(0, 1fr); }
-  .cmp-row { grid-template-columns: 24px minmax(0, 1fr) 70px; gap: 2px 6px; padding: 3px 0; }
+  .cmp-row { grid-template-columns: max(24px, calc(var(--sn, 2) * 8px + 2px)) minmax(0, 1fr) 70px; gap: 2px 6px; padding: 3px 0; }
   .miz-btn-row .miz-btn { flex: 1 1 100%; justify-content: center; }
   .cmp-acts > .ed-field { flex-basis: 100%; }
 }
@@ -4662,7 +4664,8 @@ function selectUnit(fi, ui) {
 // ---------- 4. Emport (la vue de face de Mission Tools) et mes presets ----------
 // Le composeur reprend celui du Loadout Editor : un panneau dans la page, sur l'unité choisie. Large : une case par station (numéro et arme)
 // sous le dessin ; étroit (colonne de moins de 900 px) : la même rangée, de numéros seuls. Un trait pointillé relie chaque case à son point d'attache.
-const CMP = { type: '', view: null, pairs: {}, pyl: [], small: false, ro: null };
+// pyl : les stations de la table du type (les règles et la masse au décollage ne lisent que celles-là) ; extra : { station: true } pour un emport posé sur une station que la table ne connaît plus ; rows : pyl et extra, dans l'ordre des numéros (les lignes du composeur)
+const CMP = { type: '', view: null, pairs: {}, pyl: [], extra: {}, rows: [], small: false, ro: null };
 
 // Deux stations sont jumelles quand leurs points d'attache sont symétriques par rapport au milieu du dessin (à 2 % près).
 function cmpPairs(view) {
@@ -4692,7 +4695,7 @@ function cmpShort(clsid) {
 function cmpNum(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, CURRENT_LANG === 'fr' ? ' ' : ','); }
 // Une station dont l'arme en place n'a pas de miroir sur la jumelle (calculé de l'état : choix, preset ou import) ; la ligne ne paraît que case cochée.
 function cmpNoMirror(lo, n, clsid) {
-  if (clsid === '' || !CMP.view || !has(CMP.pairs, n)) return false;
+  if (clsid === '' || !CMP.view || !has(CMP.pairs, n) || has(CMP.extra, n)) return false;
   const twin = CMP.pyl.filter(x => x.n === CMP.pairs[n])[0];
   return !!twin && payloadMirrorClsid(clsid, twin.allowed) === '';
 }
@@ -4708,12 +4711,12 @@ function cmpStations(lo) {
 // Le type a des règles, écrites (PAYLOAD_RULES) ou du jeu (PAYLOAD_GAME_RULES)
 const cmpRuled = () => has(PAYLOAD_RULES, CMP.type) || has(PAYLOAD_GAME_RULES, CMP.type);
 // Les stations en conflit, jointes par « , »
-const cmpStationsOf = cl => cl.map(x => x.st).filter((m, i, a) => a.indexOf(m) === i).join(', ');
+const cmpStationsOf = cl => cl.map(x => stationLabel(CMP.type, x.st)).filter((m, i, a) => a.indexOf(m) === i).join(', ');
 // Le libellé d'une option avant que sa raison d'être grisée n'y soit ajoutée
 const cmpOptBase = new WeakMap();
 // La station jumelle de `n` quand « Symétrique » est coché (et que le type a une vue), sinon null.
 function cmpTwin(n) {
-  return (UI.cmp.sym && CMP.view && has(CMP.pairs, n)) ? (CMP.pyl.filter(x => x.n === CMP.pairs[n])[0] || null) : null;
+  return (UI.cmp.sym && CMP.view && has(CMP.pairs, n) && !has(CMP.extra, n)) ? (CMP.pyl.filter(x => x.n === CMP.pairs[n])[0] || null) : null;
 }
 // Les conflits d'un choix, sans la porte unique (« oneof ») : le choix d'une porte vide l'autre (cmpChoose), il ne se refuse ni ne se grise jamais pour elle ; seul un emport reçu la porte (cmpRuleText, cmpBlocked).
 const cmpConflicts = (st, n, c) => payloadRuleConflicts(CMP.type, st, n, c).filter(x => x.rule !== 'oneof');
@@ -4746,7 +4749,7 @@ function cmpChoiceClash(st, n, c) {
 function cmpNeedText(m) {
   const ws = m.need.map(c => weaponLabel(CMP.type, c));
   const list = ws.length <= 3 ? ws.join(t('cmp.or')) : ws.slice(0, 2).join(t('cmp.or')) + t('cmp.or') + t('cmp.others').replace('{0}', ws.length - 2);
-  return t('cmp.need').replace(/\{(\d)\}/g, (x, k) => k === '0' ? m.st : list);
+  return t('cmp.need').replace(/\{(\d)\}/g, (x, k) => k === '0' ? stationLabel(CMP.type, m.st) : list);
 }
 // Les règles de la station `n` : son contenu seul, avec les autres stations — une phrase par règle en conflit, puis une par exigence
 function cmpRuleText(st, n) {
@@ -5559,10 +5562,24 @@ function cmpLineHtml(lo) {
   const src = loSrc(lo);
   return (src ? `<span class="snap-flight-tag">${esc(src)}</span>` : '') + (lo.modified ? `<span class="snap-flight-tag">${esc(t('cmp.mod'))}</span>` : '');
 }
+// Les lignes du composeur : les stations de la table, plus une ligne par emport que `lo` porte sur une station que la table ne connaît plus (le .miz le garde ; la liste n'y propose rien, hors « vide »)
+function cmpSetRows(lo) {
+  const inTable = {};
+  CMP.pyl.forEach(p => { inTable[p.n] = true; });
+  CMP.extra = {};
+  if (CMP.pyl.length && lo && lo.pylons) Object.keys(lo.pylons).forEach(k => { if (!has(inTable, k) && /^\d+$/.test(k) && cmpClsid(lo, k) !== '') CMP.extra[k] = true; });
+  CMP.rows = CMP.pyl.concat(Object.keys(CMP.extra).map(k => ({ n: k, allowed: [], extra: true }))).sort((a, b) => Number(a.n) - Number(b.n));
+}
+// La colonne du nom de station s'élargit au nom le plus long, au-delà de trois caractères (--sn, lu par .cmp-row)
+function cmpListStyle() {
+  const len = Math.max.apply(null, [0].concat(CMP.rows.map(p => stationLabel(CMP.type, p.n).length)));
+  return len > 3 ? ` style="--sn:${len}"` : '';
+}
 function cmpHtml(su) {
   const f = su.f, lo = su.u.loadout, ty = su.u.type;
   CMP.type = ty;
   CMP.pyl = payloadPylons(ty) || [];
+  cmpSetRows(lo);
   CMP.view = has(AIRCRAFT_VIEWS, ty) ? AIRCRAFT_VIEWS[ty] : null;
   CMP.pairs = CMP.view ? cmpPairs(CMP.view) : {};
   const armed = cmpArmed(lo);
@@ -5571,7 +5588,7 @@ function cmpHtml(su) {
 </div>
     <div class="fc-lo-line" id="cmp-lo-line">${cmpLineHtml(lo)}</div>
     ${CMP.pyl.length === 0 ? `<p class="ui-note cmp-nopylon">${esc(t('cmp.nopylon'))}</p>` : (CMP.view ? cmpDrawingHtml() : `<p class="ui-note">${esc(t('cmp.noview'))}</p>`)}
-    <div class="cmp-list" id="cmp-list">${CMP.pyl.map(p => cmpRowHtml(p, lo)).join('')}</div>
+    <div class="cmp-list" id="cmp-list"${cmpListStyle()}>${CMP.rows.map(p => cmpRowHtml(p, lo)).join('')}</div>
     <div class="cmp-foot">${CMP.view ? `<label class="pk-chk"><input type="checkbox" id="cmp-sym"${UI.cmp.sym ? ' checked' : ''}> ${esc(t('cmp.sym'))}</label>` : ''}<span class="cmp-tot" id="cmp-total"></span></div>
     <div class="cmp-tot cmp-detail" id="cmp-detail"></div>
     ${cmpSettingsHtml(f, su.ui, lo)}
@@ -5614,20 +5631,20 @@ function cmpDrawingHtml() {
   const view = CMP.view, W = view.viewBox[0], H = view.viewBox[1], small = CMP.small;
   const ids = Object.keys(view.stations).sort((a, b) => view.stations[a].x - view.stations[b].x);
   const credit = `<div class="cmp-credit">${esc(t('cmp.credit'))}</div>`;
-  const cells = ids.map((k, i) => `<div class="cmp-st" data-st="${esc(k)}"${small ? '' : ' role="button" tabindex="0"'} style="left:${((i + 0.5) / ids.length * 100).toFixed(3)}%"><span class="n">${esc(k)}</span><span class="w"></span></div>`).join('');
+  const cells = ids.map((k, i) => `<div class="cmp-st" data-st="${esc(k)}"${small ? '' : ' role="button" tabindex="0"'} style="left:${((i + 0.5) / ids.length * 100).toFixed(3)}%"><span class="n">${esc(stationLabel(CMP.type, k))}</span><span class="w"></span></div>`).join('');
   return `<div id="cmp-wrap" class="${small ? 'cmp-wrap-flat' : 'cmp-wrap-strip'}"><div class="cmp-view"><div class="cmp-svgbox" style="--r:${W / H}">${view.svg}</div>${credit}</div>
     <svg id="cmp-leads" aria-hidden="true"></svg><div class="cmp-strip" style="--n:${ids.length}">${cells}</div></div>`;
 }
 // Une ligne : numéro de la station, liste d'armes (pleine largeur), masse (colonne fixe, à droite) ; dessous, la station jumelle en clair et les réglages.
 function cmpRowHtml(p, lo) {
-  const current = cmpClsid(lo, p.n), pair = has(CMP.pairs, p.n) ? CMP.pairs[p.n] : null;
+  const current = cmpClsid(lo, p.n), pair = (has(CMP.pairs, p.n) && !p.extra) ? CMP.pairs[p.n] : null, sl = stationLabel(CMP.type, p.n);
   let opts = '';
-  if (current !== '' && p.allowed.indexOf(current) < 0) opts += `<option value="${esc(current)}">${esc((weaponLabel(CMP.type, current) || current) + ' ' + t('cmp.offTable'))}</option>`;
+  if (current !== '' && p.allowed.indexOf(current) < 0) opts += `<option value="${esc(current)}">${esc((weaponLabel(CMP.type, current) || current) + ' ' + t(payloadOffMenu(current) ? 'cmp.offMenu' : 'cmp.offTable'))}</option>`;
   opts += `<option value="">${esc(t('cmp.none'))}</option>`;
   opts += p.allowed.map(c => `<option value="${esc(c)}">${esc(weaponLabel(CMP.type, c) || c)}</option>`).join('');
-  return `<div class="cmp-row" data-st="${esc(p.n)}"><span class="sn">${esc(p.n)}</span>
-    <select class="fc-sel cmp-sel" data-st="${esc(p.n)}" aria-label="${esc(tf('lo.pylon', p.n))}">${opts}</select>
-    <span class="cmp-kg"></span><div class="cmp-sub">${pair !== null ? `<span class="cmp-mirror">${esc(tf('cmp.mirror', pair))}</span><span class="cmp-nomirror" hidden>${esc(tf('cmp.noMirror', pair))}</span>` : ''}</div><span class="cmp-oneof" hidden></span></div>`;
+  return `<div class="cmp-row" data-st="${esc(p.n)}"><span class="sn">${esc(sl)}</span>
+    <select class="fc-sel cmp-sel" data-st="${esc(p.n)}" aria-label="${esc(tf('lo.pylon', sl))}">${opts}</select>
+    <span class="cmp-kg"></span><div class="cmp-sub">${pair !== null ? `<span class="cmp-mirror">${esc(tf('cmp.mirror', stationLabel(CMP.type, pair)))}</span><span class="cmp-nomirror" hidden>${esc(tf('cmp.noMirror', stationLabel(CMP.type, pair)))}</span>` : ''}</div><span class="cmp-oneof" hidden></span></div>`;
 }
 // Carburant, leurres, paillettes, canon : toujours montrés dès qu'une unité est choisie — aux valeurs de son emport, sinon aux défauts de la table.
 // Sous le champ en kg, la barre du carburant (0 à 100 %) et sa valeur.
@@ -5670,16 +5687,17 @@ function cmpUpdate() {
   const su = selUnit(), blk = document.getElementById('blk-cmp');
   if (!su || !blk || su.u.type === '') return;
   const lo = su.u.loadout, C = UI.cmp, ruled = cmpRuled(), st = cmpStations(lo);
-  CMP.pyl.forEach(({ n }) => {
-    const clsid = st[n], row = blk.querySelector(`.cmp-row[data-st="${n}"]`);
+  if (lo && CMP.pyl.length && Object.keys(lo.pylons).some(k => /^\d+$/.test(k) && cmpClsid(lo, k) !== '' && !CMP.rows.some(p => p.n === k))) { renderRight(); return; }       // un emport reçu sur une station que la table ne connaît pas : sa ligne paraît
+  CMP.rows.forEach(({ n, extra }) => {
+    const clsid = extra ? cmpClsid(lo, n) : st[n], row = blk.querySelector(`.cmp-row[data-st="${n}"]`);
     if (!row) return;
     const sel = row.querySelector('select');
     if (sel.value !== clsid) sel.value = clsid;
-    if (ruled) cmpUpdateRules(row, sel, st, n);
+    if (ruled && !extra) cmpUpdateRules(row, sel, st, n);
     const oo = row.querySelector('.cmp-oneof');       // la porte unique : « retiré de la station 8 », jusqu'au choix suivant
     if (oo) {
       const on = !!C.oneOf && C.oneOf.lo === lo && C.oneOf.n === n;
-      oo.textContent = on ? tf('cmp.oneOf', C.oneOf.removed.join(', ')) : '';
+      oo.textContent = on ? tf('cmp.oneOf', C.oneOf.removed.map(m => stationLabel(CMP.type, m)).filter((m, i, a) => a.indexOf(m) === i).join(', ')) : '';
       oo.hidden = !on;
     }
     const mass = clsid === '' ? 0 : payloadWeaponMass(clsid);

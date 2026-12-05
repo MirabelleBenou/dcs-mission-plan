@@ -199,7 +199,9 @@ def dg_tables():
         print("  [NOTE] %d CLSID sans nom dans data/weapon_names.json, affichés par leur CLSID : %s" % (len(set(nameless)), ", ".join(sorted(set(nameless)))))
     # Les CLSID gardés d'abord (leurs index sont ceux des listes de pylônes), puis tous les autres du fichier : seule leur masse sert (payloadWeaponMass), pour qu'une arme pèse au Datacard Generator comme au Flight Configurator
     all_clsids = clsids + [c for c in pyl['clsids'] if c not in idx]
-    pylons = {'clsids': all_clsids, 'weights': [pyl['weights'][orig[c]] for c in all_clsids], 'types': kept_types}
+    # Les noms de station (stationLabel) des types gardés ; `offMenu` ne sert pas ici (les listes de pylônes l'ont déjà écarté)
+    labels = {ty: pyl['labels'][ty] for ty in kept_types if ty in pyl.get('labels', {})}
+    pylons = {'clsids': all_clsids, 'weights': [pyl['weights'][orig[c]] for c in all_clsids], 'labels': labels, 'types': kept_types}
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
     out = (dump({c: names[c] for c in sorted(clsids) if c in names}), dump(pylons), dump({ty: lim[ty] for ty in types}), dump({ty: masses[ty] for ty in types}))
     assert all('</script' not in x.lower() for x in out)
@@ -5155,7 +5157,7 @@ function dgPylonLabel(type, n, clsid) {
 }
 function dgLoadRows(type, lo) {
   const py = gsIsObj(lo.pylons) ? lo.pylons : {};
-  return Object.keys(py).filter(k => /^\d+$/.test(k) && gsIsObj(py[k]) && typeof py[k].CLSID === 'string' && py[k].CLSID !== '').sort((a, b) => Number(a) - Number(b)).map(k => ({ n: k, name: dgPylonLabel(type, k, py[k].CLSID), clsid: py[k].CLSID }));
+  return Object.keys(py).filter(k => /^\d+$/.test(k) && gsIsObj(py[k]) && typeof py[k].CLSID === 'string' && py[k].CLSID !== '').sort((a, b) => Number(a) - Number(b)).map(k => ({ n: k, lab: stationLabel(type, k), name: dgPylonLabel(type, k, py[k].CLSID), clsid: py[k].CLSID }));
 }
 /* { groups: [{ names, rows, type, lo }], none: [noms], raw: [noms] } : les unités au même emport (même type, mêmes points chargés) partagent un tableau */
 function dgLoadGroups(f) {
@@ -5267,7 +5269,7 @@ function dgLoadView(c) {
   const z = !c.gsId && gsIsObj(c.frz) ? c.frz : null;
   if (!z) return { groups: [], none: [], raw: [] };
   return {
-    groups: (Array.isArray(z.loads) ? z.loads : []).map(x => ({ names: x.names, rows: x.rows.map(r => ({ n: r[0], name: dgPylonLabel(x.type, r[0], r[1]) })), type: x.type })),
+    groups: (Array.isArray(z.loads) ? z.loads : []).map(x => ({ names: x.names, rows: x.rows.map(r => ({ n: r[0], lab: stationLabel(x.type, r[0]), name: dgPylonLabel(x.type, r[0], r[1]) })), type: x.type })),
     none: [], raw: Array.isArray(z.raw) ? z.raw : []
   };
 }
@@ -5275,18 +5277,19 @@ function dgLoadView(c) {
 function dgFrozen(c) { return !c.gsId && gsIsObj(c.frz) && ((Array.isArray(c.frz.radios) && c.frz.radios.length) || (Array.isArray(c.frz.loads) && c.frz.loads.length) || (Array.isArray(c.frz.fuel) && c.frz.fuel.length) || (Array.isArray(c.frz.raw) && c.frz.raw.length)); }
 /* le tableau de l'éditeur : une ligne par station (seule l'impression regroupe, dgLoadPrintTable) */
 function dgLoadTable(rows, cls) {
-  return '<table class="' + cls + '"><colgroup><col style="width:40px"><col></colgroup><thead><tr><th>' + esc(t('lo.h.n')) + '</th><th>' + esc(t('lo.h.load')) + '</th></tr></thead><tbody>' +
-    rows.map(r => '<tr><td class="n">' + esc(r.n) + '</td><td class="w">' + esc(r.name) + '</td></tr>').join('') + '</tbody></table>';
+  const sn = Math.max.apply(null, [0].concat(rows.map(r => r.lab.length)));       /* la colonne s'élargit au nom de station le plus long (un nom d'éditeur : « Left Inner », « Colour ») */
+  return '<table class="' + cls + '"><colgroup><col style="width:' + Math.max(40, sn * 8 + 14) + 'px"><col></colgroup><thead><tr><th>' + esc(t('lo.h.n')) + '</th><th>' + esc(t('lo.h.load')) + '</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td class="n">' + esc(r.lab) + '</td><td class="w">' + esc(r.name) + '</td></tr>').join('') + '</tbody></table>';
 }
 /* L'impression regroupe les stations d'un même groupe qui portent le même libellé en une ligne (le libellé reste celui du jeu) : la colonne N° dit les stations dans
-   l'ordre croissant, séparées par « / », sans plage ; la ligne prend la place de sa plus petite station */
+   l'ordre croissant des numéros, par leur nom dans l'éditeur de DCS (stationLabel, sinon le numéro), séparées par « / », sans plage, un nom qui se répète une seule fois ; la ligne prend la place de sa plus petite station */
 function dgStationText(ns) {
-  return ns.slice().sort((x, y) => Number(x) - Number(y)).join('/');
+  return ns.slice().sort((x, y) => Number(x.n) - Number(y.n)).map(x => x.lab).filter((l, i, a) => a.indexOf(l) === i).join('/');
 }
 function dgLoadPrintRows(rows) {
   const by = new Map();
-  rows.forEach(r => { const k = String(r.name); if (!by.has(k)) by.set(k, { name: r.name, ns: [] }); by.get(k).ns.push(String(r.n)); });
-  return Array.from(by.values()).map(x => ({ n: dgStationText(x.ns), name: x.name, min: Math.min.apply(null, x.ns.map(Number)) })).sort((a, b) => a.min - b.min);
+  rows.forEach(r => { const k = String(r.name); if (!by.has(k)) by.set(k, { name: r.name, ns: [] }); by.get(k).ns.push({ n: String(r.n), lab: r.lab }); });
+  return Array.from(by.values()).map(x => ({ n: dgStationText(x.ns), name: x.name, min: Math.min.apply(null, x.ns.map(x => Number(x.n))) })).sort((a, b) => a.min - b.min);
 }
 function dgLoadPrintTable(rows) {
   return '<table class="dc-tab dc-lot"><thead><tr><th>' + esc(t('lo.h.n')) + '</th><th>' + esc(t('lo.h.load')) + '</th></tr></thead><tbody>' +

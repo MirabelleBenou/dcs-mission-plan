@@ -22,7 +22,8 @@ BLOCK_END = '/* ===== FIN DE L\'EMPORT ===== */'
 
 _JS = r"""
 // Les trois tables de Mission Tools (data/*.json, d'après pydcs 1.0.0, LGPL-3.0) doivent exister avant ce bloc, sous ces noms :
-//   WEAPON_NAMES { CLSID: nom } · AIRCRAFT_PYLONS { clsids: [...], weights: [...], types: { type: { pylône: [indices dans clsids] } } }
+//   WEAPON_NAMES { CLSID: nom } · AIRCRAFT_PYLONS { clsids: [...], weights: [...], offMenu?: [indices dans clsids], labels?: { type: { pylône: nom } }, types: { type: { pylône: [indices dans clsids] } } }
+//   (table recopiée de dcs-mission-tools c1f2617 : `offMenu` = les emports que DCS cite sur un pylône mais que l'éditeur de mission ne propose pas, de masse 0 ; `labels` = le nom que l'éditeur de DCS donne à une station, sinon son numéro)
 //   AIRCRAFT_LIMITS { type: { fuel_max, flare, chaff, charge_total, flare_charge_size, chaff_charge_size } }
 // Le bloc ne les contient pas : ce sont les mêmes constantes que celles du Loadout Editor, qui peut donc le reprendre tel quel.
 
@@ -42,6 +43,18 @@ const PAYLOAD_SHAPE = {
 const payloadHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 function payloadShape(type) { return payloadHas(PAYLOAD_SHAPE, type) ? PAYLOAD_SHAPE[type] : {}; }
 const payloadIdx = new Map(AIRCRAFT_PYLONS.clsids.map((c, i) => [c, i]));
+
+// Le nom de la station comme l'éditeur de DCS la titre (AIRCRAFT_PYLONS.labels), sinon son numéro ; les données (clés, écriture du .miz) restent au numéro.
+function stationLabel(type, n) {
+  const l = AIRCRAFT_PYLONS.labels;
+  return (l && payloadHas(l, type) && payloadHas(l[type], String(n))) ? l[type][String(n)] : String(n);
+}
+// Vrai si l'emport est de ceux que DCS cite sur un pylône mais que l'éditeur de mission ne propose pas (AIRCRAFT_PYLONS.offMenu).
+const payloadOffMenuIdx = new Set(AIRCRAFT_PYLONS.offMenu || []);
+function payloadOffMenu(clsid) {
+  const i = payloadIdx.get(clsid);
+  return i !== undefined && payloadOffMenuIdx.has(i);
+}
 
 // Pylônes d'un type : [{ n, allowed: [CLSID…] }] dans l'ordre numérique ; null si la table ne connaît pas le type.
 function payloadPylons(type) {

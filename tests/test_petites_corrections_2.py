@@ -297,7 +297,7 @@ def test_payload_rule_conflicts_gives_the_same_values_and_reports_only_the_two_d
     examples(pg)
     fr = open_tool(pg, 'fc')
     r = fr.evaluate(GOLDEN_JS)
-    assert (r['types'], r['calls'], r['entries'], r['hash']) == (55, 9643, 1202, 'fd0b0557')      # tables de Mission Tools 4f8e74e
+    assert (r['types'], r['calls'], r['entries'], r['hash']) == (55, 9643, 1222, '676dadac')      # tables de Mission Tools c1f2617
     assert r['raw'] == [[], [], [{'st': '8', 'rule': 'oneof'}], [{'st': '7', 'rule': 'oneof'}], []] and r['other']
     assert pg.errs == []
 
@@ -324,7 +324,7 @@ def test_a_received_loadout_with_the_kord_on_both_doors_is_reported_under_both(b
     fr = pg.query_selector('#iframe-fc').content_frame()
     fr.wait_for_function("() => { try { return !!selUnit() && !!selUnit().u && document.querySelectorAll('#blk-cmp .cmp-row').length > 0; } catch (e) { return false; } }", timeout=30000)       # l'outil rouvert a fini de choisir son unité
     got = fr.evaluate(KORD_DOM)
-    assert got['rows']['7']['rule'] == rule.format(8, phrase) and got['rows']['8']['rule'] == rule.format(7, phrase), got['rows']
+    assert got['rows']['7']['rule'] == rule.format('R MG', phrase) and got['rows']['8']['rule'] == rule.format('L MG', phrase), got['rows']
     assert got['rows']['7']['sel'] == 'KORD_12_7_MI24_L' and got['rows']['8']['sel'] == 'KORD_12_7_MI24_R'        # rien n'est vidé
     assert all(got['rows'][n]['rule'] is None for n in got['rows'] if n not in ('7', '8'))
     assert got['blocked'] is True and got['keepDisabled'] is True and got['keepTitle'] == title      # comme tout autre conflit reçu : « Garder dans mes presets » est désactivé
@@ -352,7 +352,7 @@ def test_the_gesture_on_the_two_doors_is_unchanged(browser):
     assert a['rows']['7']['sel'] == 'KORD_12_7_MI24_L' and a['rows']['8']['sel'] == '' and not a['blocked']
     pick(8)
     b = fr.evaluate(KORD_DOM)
-    assert b['rows']['7']['sel'] == '' and b['rows']['8']['sel'] == 'KORD_12_7_MI24_R' and b['rows']['8']['oo'] == 'Une seule porte : retiré de la station 7'
+    assert b['rows']['7']['sel'] == '' and b['rows']['8']['sel'] == 'KORD_12_7_MI24_R' and b['rows']['8']['oo'] == 'Une seule porte : retiré de la station L MG'
     assert b['rows']['7']['rule'] is None and b['rows']['8']['rule'] is None and not b['blocked'] and b['keepDisabled'] is False
     assert pg.errs == []
 
