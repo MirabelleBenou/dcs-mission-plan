@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 from banc_attente import (attendre, attendre_images, attendre_lecture_stable, attendre_mise_en_page, attendre_outil, attendre_rp, attendre_shell,  # noqa: E402
                           attendre_vue_stable, cadre_export, exemple, poser_mode, quitter_rp, revenir_rp, viser)
 from _navigateur import CHROMIUM
+from _changelog import section_courante  # noqa: E402
 import banc_stockage  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
@@ -51,7 +52,7 @@ CHANGELOG_LINES = ['**Resize the editor and the preview**',
 def test_the_texts_are_where_the_lot_says():
     import cols_block
     # les entrées du lot sont dans « Unreleased » du CHANGELOG (pas l'empreinte du fichier : le lot suivant l'écrit aussi)
-    unreleased = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8').split('\n## Unreleased', 1)[1].split('\n## ', 1)[0].split('\n')
+    unreleased = section_courante((ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')).split('\n')
     for line in CHANGELOG_LINES:
         assert unreleased.count(line) == 1, line
     # le pied de l'accueil du shell construit porte le numéro de version_block.py

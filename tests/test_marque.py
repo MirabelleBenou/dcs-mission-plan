@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BRAND = ROOT / 'brand'
 DIST = ROOT / 'dist'
 from _navigateur import CHROMIUM
+from _changelog import section_courante  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -125,7 +126,7 @@ def test_readme_licences_changelog():
     lic = (ROOT / 'fonts' / 'LICENSES.md').read_text(encoding='utf-8')
     assert lic.endswith(CREDIT + ' The insignia files are in [`../brand/`](../brand/).\n')
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    unreleased = log.split('\n## Unreleased\n', 1)[1].split('\n## ', 1)[0]
+    unreleased = section_courante(log)
     entries = {
         '### All tools': ["**The Squadron Ready Room family insignia**\n- Every page of the suite carries the family's icon in the browser tab and when pinned to a phone's home screen.\n- The default wing logo, in HQ and the Briefing Generator, is now the Squadron Ready Room insignia; a wing still on the former “WG” logo shows the new one and still counts as not set up.",
                          "**Fixed: “⋯” on very narrow screens**\n- Below 345 px wide, after the toolbar was scrolled, “⋯” could end up off the screen; it now stays in view.",

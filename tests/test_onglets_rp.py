@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import (attendre, attendre_fenetre, attendre_images, attendre_lecture_stable, attendre_mise_en_page, attendre_outil, attendre_rp,  # noqa: E402
                           attendre_shell, attendre_toast_parti, exemple)
 from _navigateur import CHROMIUM
+from _changelog import section_courante  # noqa: E402
 import banc_stockage  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
@@ -52,7 +53,7 @@ LOG_PAREN = '(between 520 and 760 px wide, the Route Planner’s waypoint rows s
 
 def test_the_texts_are_where_the_lot_says():
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    u = log.split('\n## Unreleased\n', 1)[1].split('\n## ', 1)[0]
+    u = section_courante(log)
     rp = u.split('\n### Route Planner\n', 1)[1].split('\n### ', 1)[0]
     assert u.count(LOG_TABS) == 1 and LOG_TABS.rstrip('\n') in rp
     assert u.count(LOG_PAREN) == 1 and '(the Route Planner’s waypoint rows still use smaller text)' not in log

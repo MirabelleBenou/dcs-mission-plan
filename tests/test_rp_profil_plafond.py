@@ -10,6 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
+from _changelog import section_courante  # noqa: E402
 from test_rp_menaces import (Bench, SHELL, browser, display, needs_pw, sym)  # noqa: E402,F401
 from test_rp_profil import east_route, pt, rects, route, tick, wait_prof  # noqa: E402,F401
 from banc_attente import (attendre, attendre_fenetre, attendre_profil_repos, attendre_repos, attendre_rp, attendre_shell, attendre_theatre,  # noqa: E402
@@ -714,5 +715,5 @@ def test_the_field_manual_the_texts_and_the_changelog_say_it():
     assert rpd.count("    'prof.top': 'Haut du graphique',") == 1 and rpd.count("    'prof.top': 'Top of the graph',") == 1
     log = (ROOT / 'CHANGELOG.md').read_bytes()
     text = log.decode('utf-8')
-    entree = text.split('Unreleased', 1)[1].split('\n**Ground profile under the route**\n', 1)[1].split('\n\n', 1)[0]            # le bloc de l'entrée, de son titre à la ligne vide
+    entree = section_courante(text).split('\n**Ground profile under the route**\n', 1)[1].split('\n\n', 1)[0]            # le bloc de l'entrée, de son titre à la ligne vide
     assert '- A slider on the right of the graph sets its top, up to 20,000 ft' in [l[:len('- A slider on the right of the graph sets its top, up to 20,000 ft')] for l in entree.split('\n')]

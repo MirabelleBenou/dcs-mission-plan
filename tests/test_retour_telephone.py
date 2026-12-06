@@ -14,6 +14,7 @@ import miz_fixture  # noqa: E402
 from banc_attente import attendre, attendre_navigation_stable, attendre_outil, attendre_python, attendre_shell, exemple  # noqa: E402
 
 from _navigateur import CHROMIUM
+from _changelog import section_courante  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -35,7 +36,7 @@ TEXT_FM_EN = ("On a phone, the back gesture closes one level at a time: first th
 
 def test_texts_are_where_the_lot_says():
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    unreleased = log.split('\n## Unreleased\n', 1)[1].split('\n## ', 1)[0]
+    unreleased = section_courante(log)
     all_tools = unreleased.split('\n### All tools\n', 1)[1].split('\n### ', 1)[0].splitlines()
     assert all_tools.index(TEXT_ALL_1) + 1 == all_tools.index(TEXT_ALL_2)
     hq = unreleased.split('\n### HQ\n', 1)[1].split('\n### ', 1)[0]
