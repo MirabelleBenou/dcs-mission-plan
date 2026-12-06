@@ -9,7 +9,7 @@
 
 ![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)
 ![Platform](https://img.shields.io/badge/platform-Web-green)
-![Offline](https://img.shields.io/badge/offline-except%20online%20maps-yellowgreen)
+![Offline](https://img.shields.io/badge/offline-except%20maps%2C%20relief%20and%20charts-yellowgreen)
 ![Tablet & mobile](https://img.shields.io/badge/tablet%20%26%20mobile-ready-orange)
 ![Tools](https://img.shields.io/badge/tools-7%20live-brown)
 
@@ -34,7 +34,7 @@ Mission Plan is designed to be used **where you actually fly** — on a tablet n
 - **Touch-first UI** — large tap targets, drag-and-drop, no tiny desktop-only controls
 - **Responsive layout** — split view on tablet/desktop, tabbed view on phone
 - **Rotation-safe** — keeps working when you flip the tablet between landscape and portrait
-- **No install** — open a link or a single file in the mobile browser; works offline once loaded (except the Route Planner's online map backgrounds and airfield chart sheets); needs Safari or iOS 16.4, Chrome or Edge 80, Firefox 113, or later
+- **No install** — open a link or a single file in the mobile browser; works offline once loaded (except what is loaded from the network, see [Quick Start](#-quick-start)); needs Safari or iOS 16.4, Chrome or Edge 80, Firefox 113, or later
 - **Export on the go** — generate PDF/PNG straight from the device
 
 ## 🧰 The suite
@@ -107,7 +107,7 @@ The Field Manual is the suite's **built-in documentation**, opened from the boar
 
 ## ✨ Features
 
-- **Online or offline** — use the hosted version, or one HTML file with no install and no server; everything works offline except the Route Planner's online map backgrounds and airfield chart sheets
+- **Online or offline** — use the hosted version, or one HTML file with no install and no server; everything works offline except the Route Planner's map backgrounds, relief (and with it the ground profile and the threats' terrain masking) and airfield chart sheets, and the Flight Configurator's airfield maps and its DCS Airfield Charts kneeboard pages
 - **One landing page** — embeds the live tools; open it, use it, share it
 - **Tablet & mobile first** — see above 📱
 - **4 graphical themes** — Cold War NATO (default), Cold War Soviet, Modern NATO, Modern Eastern Bloc — chosen on the board, carried across the tools
@@ -161,9 +161,9 @@ The Field Manual is the suite's **built-in documentation**, opened from the boar
 **Option B — offline file**
 1. Download the latest `dcs_mission_plan.html` from the [Releases](../../releases) page
 2. Open it in any modern browser (Chrome recommended) — on PC or tablet
-3. It keeps working offline (except the Route Planner's online map backgrounds and airfield chart sheets); bookmark or "Add to Home Screen" on mobile
+3. It keeps working offline (except what is loaded from the network, below); bookmark or "Add to Home Screen" on mobile
 
-No account needed. Once the page or the file is loaded, everything works offline, except what the Route Planner loads online: its map backgrounds and its airfield chart sheets.
+No account needed. Once the page or the file is loaded, everything works offline, except what is loaded from the network: the Route Planner's map backgrounds, relief (and with it the ground profile and the threats' terrain masking) and airfield chart sheets, and the Flight Configurator's airfield maps and its DCS Airfield Charts kneeboard pages. Without the network, the threats show their ranges only.
 
 The **Example ▾** menu is only on the landing page, in its top bar, with two lines (Mission Commander, Flight Leader); the tools have no such menu. There is one example, the fictional STEPPE WIND operation over Cyprus, and it loads by group: the Mission Commander line fills the Briefing Generator and the Recon Station, the Flight Leader line fills the Route Planner, the Datacard Generator and the Flight Configurator; **Restore** brings back the previous work — the quickest way to see what the suite does. HQ has its own **Example** button in its top bar, which loads a demonstration wing (Task Force Kestrel); the Field Manual has no example.
 
@@ -257,16 +257,19 @@ The workflow checks all of it, creates the release with its files, publishes it 
 
 ## 🗺️ Roadmap
 
-### ⏳ Work in Progress
-- ⏳ **HQ** — in-game `.miz` validation (out of beta)
-- ⏳ **Route Planner** — clock times from a TOT, kneeboard export
-- ⏳ **The suite** — more aircraft types (the Flight Configurator handles four today), and phone ergonomics
-- ⏳ More themes
+### ⏳ Next
+- ⏳ **HQ** — a new flight takes its country's default livery and the heading of its parking spot, as in the DCS mission editor
+- ⏳ **Recon Station → Briefing Generator** — send the analysis photo to the briefing in one step, as the Route Planner sends its map
+- ⏳ **Cold War Germany** — follow DCS 2.9.32 (new airfields, taxiways and stands, beacons, F10 map, towns), once DCS Airfield Charts has redone its data
+- ⏳ **iPhone and iPad** — check the on-screen keyboard handling on a real device
 
-### 📋 Planned (Briefing Generator)
-- Auto-save indicator, briefing templates (CAS / CAP / SEAD), URL-based sharing
-- Full-screen presentation mode, recurring-charts library
-- Briefing versioning + diff, auto checklist validation
+### 📋 Ideas (Briefing Generator)
+- Save indicator, briefing templates, per-page PNG export for more pages, sharing by URL
+- Full-screen presentation mode, recurring-charts library, plausible generated METARs
+- Briefing versions and their differences, automatic checklist check, direct export into the `.miz`
+
+### 💭 To be reconsidered
+- Clock times of the route points in the flight package
 
 ## 🤝 Contributing
 
@@ -290,7 +293,7 @@ For code contributions: fork, branch, study the build scripts to understand the 
 - Built for the DCS World virtual aviation community
 - DCS map tiles by the **[DCS Olympus](https://github.com/Pax1601/DCSOlympus)** team — [Discord](https://discord.gg/kNAQkhUHnQ)
 - Syria DCS map and satellite tiles captured from DCS World's F10 map, © Eagle Dynamics, shared for non-commercial use.
-- The threats' ranges and altitudes are taken from **DCS World** (Eagle Dynamics)
+- The threats' ranges, ceilings and floors are read from **DCS World** (Eagle Dynamics), their grouping into systems from **[pydcs](https://github.com/pydcs/dcs)**, and the Flak 38 ceiling from Goldwolf's **DCS Threats Guide**; `data/threats.json` also keeps, for comparison, the figures of **[107th] Whiskey 188**'s **DCS SAM Threat Guide** and of Goldwolf's **DCS Threats Guide**, credited to their authors
 - Caucasus navigation chart by **Flappie** — [his website](http://dcsmaps.com/caucasus/openlayers) and the [GeoTIFF on DCS User Files](https://digitalcombatsimulator.com/en/files/3305623/), many thanks to him!
 - Map engine [Leaflet](https://leafletjs.com) (BSD-2-Clause); topographic tiles © OpenStreetMap contributors, SRTM, style © OpenTopoMap (CC-BY-SA); satellite imagery © Esri, Maxar, Earthstar Geographics; paper base map drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause), [PMTiles](https://github.com/protomaps/PMTiles) (BSD-3-Clause) and [maplibre-gl-leaflet](https://github.com/maplibre/maplibre-gl-leaflet) (ISC), map data © OpenStreetMap contributors (ODbL), relief Copernicus WorldDEM © DLR e.V., © Airbus DS; terrain relief © DCS World, Eagle Dynamics SA, read in the game (non-commercial use)
 - NATO military symbols drawn with **[milsymbol](https://github.com/spatialillusions/milsymbol)** by Måns Beckman (MIT)

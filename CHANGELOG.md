@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+56` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.1.0+57` for this one; a downloaded release shows none.
 
 **Resize the editor and the preview**
 - On a screen wider than 1,100 px, the Briefing Generator, the Datacard Generator, the Route Planner and Recon Station have a handle between the editor and the preview (or the map): drag it, or use the arrow keys; a double-click restores the original width. Each tool keeps its own width.
@@ -40,6 +40,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Easier to touch with a finger**
 - On a touch screen, every button, list and field is at least 44 px tall and wide; with a mouse nothing changes.
+- On a touch screen, the tool's name and its ▾ at the start of the toolbar are at least 44 px wide too.
 - On a phone, fields use 16 px text, so the page no longer zooms in when you type (between 520 and 760 px wide, the Route Planner’s waypoint rows still use smaller text).
 
 **Greyed-out commands say why**
@@ -109,6 +110,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Fixed: keyboard focus after choosing a theme**
 - After choosing a theme from “⋯” with the keyboard, or closing the list with Escape, the focus goes back to “⋯”.
 
+**Credits for the threats' figures**
+- The credits name where the threats' figures come from: DCS World and pydcs, and Goldwolf's DCS Threats Guide for the Flak 38 ceiling; they were compared with [107th] Whiskey 188's DCS SAM Threat Guide and Goldwolf's DCS Threats Guide.
+
 ### HQ
 
 **Dynamic Spawn enabled by HQ**
@@ -149,6 +153,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - When a package creates a flight, a waypoint that pointed to a unit of the package’s mission is reported as removed, no longer as to be checked.
 
 ### Flight Configurator
+
+**Fixed: the fuel maximum**
+- In kilograms, the note and the refusal show the maximum fuel rounded to the kilogram, and typing that rounded maximum is accepted (the exact maximum is written).
 
 **Preview a kneeboard page**
 - Touch a page in the Kneeboard box to see it as it will go in the package; Previous and Next go through the group’s pages.
@@ -422,7 +429,17 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Threats**
 - The Route Planner page explains the threats layer and lists the game’s air defence systems with their ranges and ceilings.
 
+**What needs the network**
+- The *Open Mission Plan* page says exactly what is loaded from the network: the Route Planner's map backgrounds, relief (and with it the ground profile and the threats' terrain masking) and airfield chart sheets, and the Flight Configurator's airfield maps and kneeboard chart pages.
+
+**Easier to touch, and in English**
+- On a touch screen, the entries of the contents are at least 44 px tall.
+- In English, the *Where to start* plate of the index is announced in English.
+
 ### For maintainers
+
+**Unused screenshots removed**
+- `docs/screenshots/` keeps only the README's images; the README's home screen and Briefing Generator screenshots show the current insignia.
 
 **A read-only "Mission Map" build of the Route Planner**
 - `python3 build_route_planner.py --profile mission-map --out <file>` builds a separate page from the same source: routes can be read and drawn on but not edited (no Save, Export, Clear, Theme, Point and Ref. modes, no Route, Ref. and Nav. sections, no phone tab bar), it opens on its own, and it offers a small programming interface, `window.RPMM`, to the page that embeds it. It keeps its own saved state, apart from the suite's. `--add-css`, `--add-js` and `--title` add that page's own blocks. The hosted suite and its files are unchanged.

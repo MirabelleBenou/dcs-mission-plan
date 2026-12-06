@@ -3059,9 +3059,10 @@ function loCheck(type, lo, k, raw, badInput) {
       const kg = Math.round(r.v * PAYLOAD_KG_PER_LB * 10) / 10;
       return { text: String(fmax === null ? kg : Math.min(kg, fmax)) };
     }
-    const kg = r.v;
-    if (fmax !== null && kg > fmax) return { err: tfu('lo.refused.fuel', fmtMHz(r.v), fmtMHz(fmax)) };
-    return { text: String(kg) };
+    // en kg, comme en lb : la limite est celle qu'affichent la note et l'attribut max (le maximum arrondi au kilogramme) ; une saisie qui ne la dépasse pas est permise et s'écrit sans passer le maximum exact
+    const kg = r.v, kgMax = fmax === null ? null : Math.round(fmax);
+    if (kgMax !== null && kg > kgMax) return { err: tfu('lo.refused.fuel', cmpNum(r.v), cmpNum(kgMax)) };
+    return { text: String(fmax === null ? kg : Math.min(kg, fmax)) };
   }
   if (k === 'flare' || k === 'chaff') {
     const other = k === 'flare' ? 'chaff' : 'flare', o = lo ? loNumber(lo[other]) : undefined, ov = o === undefined ? d[other] : o;
@@ -5665,9 +5666,9 @@ function cmpSettingsHtml(f, ui, lo) {
     return `<div class="fc-bar"><input type="range" class="fc-range" min="0" max="100" step="1" value="${p0}" style="--p:${p0}%" data-k="${k}-bar" ${at} aria-label="${esc(t(k === 'fuel' ? 'lo.fuelbar' : 'lo.gun'))}" aria-valuetext="${esc(tf('lo.pct', p0))}"><span class="fc-pct" id="${k}-pct">${esc(tf('lo.pct', p0))}</span></div>`;
   };
   const cl = chargeLimit(loLim(type));
-  const note = k => k === 'fuel' ? tf('lo.max', fmtMHz(UMASS === 'lb' ? Math.round(payloadMassIn(d.fuel, 'lb')) : d.fuel)) : (k === 'gun' ? tf('lo.max', d.gun) : (cl ? chargeRule(cl) : tf('lo.max', d[k])));
+  const note = k => k === 'fuel' ? tf('lo.max', UMASS === 'lb' ? fmtMHz(Math.round(payloadMassIn(d.fuel, 'lb'))) : cmpNum(d.fuel)) : (k === 'gun' ? tf('lo.max', d.gun) : (cl ? chargeRule(cl) : tf('lo.max', d[k])));
   const field = (k, step, disabled) => fieldHtml(k === 'gun' ? tfu('lo.gunfull', massTxt(AIRCRAFT_MASSES[type].ammo)) : `${loName(k)} · ${disabled ? t('lo.notcarried') : note(k)}`,
-    numberInputHtml(`${at} data-k="${k}"${disabled ? ' disabled' : ''}`, loShow(k, val(k)), 0, k === 'fuel' ? loShow(k, String(loFieldMax(type, k))) : loFieldMax(type, k), step) + (BAR_KEYS.indexOf(k) >= 0 ? bar(k) : ''));
+    numberInputHtml(`${at} data-k="${k}"${disabled ? ' disabled' : ''}`, loShow(k, val(k)), 0, k === 'fuel' ? (UMASS === 'lb' ? loShow(k, String(loFieldMax(type, k))) : String(Math.round(loFieldMax(type, k)))) : loFieldMax(type, k), step) + (BAR_KEYS.indexOf(k) >= 0 ? bar(k) : ''));
   // Une limite inconnue (null dans la table) : le champ n'apparaît pas et une note le dit ; l'emport y écrit 0 (payloadDefaults)
   const unk = ['flare', 'chaff'].filter(k => !payloadKnown(type, k));
   const none = unk.length === 2 ? t('lo.none.cm') : (unk.length === 1 ? tf('lo.none.one', loName(unk[0])) : '');

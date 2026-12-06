@@ -1141,6 +1141,7 @@ select[data-tbm-src] {{ display: none !important; }}
     <div class="mp-signature"><img src="{PICTO}" alt="" width="18" height="18">Squadron Ready Room family</div>
     <p>Based on Mission Plan by MirabelleBenou and the 4th VEAW virtual wing — <a href="https://github.com/MirabelleBenou/dcs-mission-plan" target="_blank" rel="noopener">github.com/MirabelleBenou/dcs-mission-plan</a> · <a href="https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0-or-later</a></p>
     <p><span data-i18n="credits.data">Données des appareils et des terrains : </span><a href="https://github.com/pydcs/dcs" target="_blank" rel="noopener">pydcs</a><span data-i18n="credits.rest"> (LGPL-3.0-or-later) · vues de face : Goldwolf, DCS Reference Guide, avec son autorisation</span></p>
+    <p data-i18n="credits.threats">Menaces : lues dans DCS World et pydcs ; plafond du Flak 38 : Goldwolf, DCS Threats Guide ; comparées au DCS SAM Threat Guide de [107th] Whiskey 188 et au DCS Threats Guide de Goldwolf</p>
     <p><span data-i18n="credits.fonts">Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : </span><a href="https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/fonts/LICENSES.md" target="_blank" rel="noopener">fonts/LICENSES.md</a></p>
   </div>
 
@@ -1218,6 +1219,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'crest.wingAlt': 'Emblème de l\u2019escadre',
       'credits.data': 'Données des appareils et des terrains : ',
       'credits.rest': ' (LGPL-3.0-or-later) · vues de face : Goldwolf, DCS Reference Guide, avec son autorisation',
+      'credits.threats': 'Menaces : lues dans DCS World et pydcs ; plafond du Flak 38 : Goldwolf, DCS Threats Guide ; comparées au DCS SAM Threat Guide de [107th] Whiskey 188 et au DCS Threats Guide de Goldwolf',
       'credits.fonts': 'Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : ',
       cta: '▶ Ouvrir le dossier',
       soon: 'À venir',
@@ -1272,6 +1274,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'crest.wingAlt': 'Wing emblem',
       'credits.data': 'Aircraft and airfield data: ',
       'credits.rest': ' (LGPL-3.0-or-later) · front views: Goldwolf, DCS Reference Guide, used with permission',
+      'credits.threats': "Threats: read from DCS World and pydcs; Flak 38 ceiling: Goldwolf, DCS Threats Guide; compared with [107th] Whiskey 188's DCS SAM Threat Guide and Goldwolf's DCS Threats Guide",
       'credits.fonts': 'Fonts: Oswald, Stardos Stencil, Caveat, Roboto Mono (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences: ',
       cta: '▶ Open the file',
       soon: 'Coming soon',

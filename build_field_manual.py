@@ -939,7 +939,7 @@ PAGES_SRC['start'] = [
     ('raw', S0_HTML, ''),
     ('p', ['Mission Plan prépare une mission à deux rôles. Le **Mission Commander** la prépare pour toute l’escadre : HQ (le Wing, puis le .miz de chaque mission), le Briefing Generator (le briefing) et Recon Station (les photos). Chaque **Flight Leader** prépare le vol de son groupe : le Route Planner (la route), le Datacard Generator (la datacard du kneeboard) et le Flight Configurator (radios, emport, livrée, paquet de vol). Chaque chapitre détaille ce que son outil prend et donne dans son panneau Reçoit · Donne.'], ['Mission Plan prepares a mission in two roles. The **Mission Commander** prepares it for the whole wing: HQ (the Wing, then the .miz of each mission), the Briefing Generator (the briefing) and Recon Station (the photos). Each **Flight Leader** prepares their group’s flight: the Route Planner (the route), the Datacard Generator (the kneeboard datacard) and the Flight Configurator (radios, loadout, livery, flight package). Each chapter details what its tool takes and gives in its Receives · Gives panel.']),
     ('h', "Ouvrir Mission Plan", "Opening Mission Plan"),
-    ('p', ['Ouvrez **dcs_mission_plan.html**, ou sa version en ligne : c’est l’accueil, et les six outils s’ouvrent depuis leur carte. Un outil ouvert seul n’affiche qu’une ligne qui renvoie vers Mission Plan : les échanges passent par l’accueil. Tout marche sans réseau, sauf les fonds de carte et les fiches d’aérodrome du Route Planner.', 'Il faut un navigateur assez récent : Safari ou iOS 16.4, Chrome ou Edge 80, Firefox 113, ou plus récent. Un navigateur plus ancien affiche un message au lieu d’ouvrir un outil.'], ['Open **dcs_mission_plan.html**, or its online version: it is the home page, and the six tools open from their card. A tool opened on its own shows only a line pointing to Mission Plan: the exchanges go through the home page. Everything works offline, except the Route Planner’s base maps and airfield sheets.', 'It needs a recent enough browser: Safari or iOS 16.4, Chrome or Edge 80, Firefox 113, or later. An older browser shows a message instead of opening a tool.']),
+    ('p', ['Ouvrez **dcs_mission_plan.html**, ou sa version en ligne : c’est l’accueil, et les six outils s’ouvrent depuis leur carte. Un outil ouvert seul n’affiche qu’une ligne qui renvoie vers Mission Plan : les échanges passent par l’accueil. Tout marche sans réseau, sauf ce qui vient du réseau : les fonds de carte, le relief (et avec lui le profil du sol et le masque du terrain des menaces) et les fiches d’aérodrome du Route Planner, les plans d’aérodrome et les pages de DCS Airfield Charts du kneeboard du Flight Configurator. Sans réseau, les menaces ne montrent que leurs portées.', 'Il faut un navigateur assez récent : Safari ou iOS 16.4, Chrome ou Edge 80, Firefox 113, ou plus récent. Un navigateur plus ancien affiche un message au lieu d’ouvrir un outil.'], ['Open **dcs_mission_plan.html**, or its online version: it is the home page, and the six tools open from their card. A tool opened on its own shows only a line pointing to Mission Plan: the exchanges go through the home page. Everything works offline, except what is loaded from the network: the Route Planner’s base maps, relief (and with it the ground profile and the threats’ terrain masking) and airfield sheets, and the Flight Configurator’s airfield maps and its DCS Airfield Charts kneeboard pages. Without the network, the threats show their ranges only.', 'It needs a recent enough browser: Safari or iOS 16.4, Chrome or Edge 80, Firefox 113, or later. An older browser shows a message instead of opening a tool.']),
     ('h', "Le retour au Mission Commander", "The return to the Mission Commander"),
     ('p', ['Les trois outils du Flight Leader partagent leurs groupes en direct : leur ordre n’est pas imposé, mais pour une datacard complète le Flight Configurator (emport, carburant, poids) passe avant l’export du Datacard Generator. Le seul retour qui se **fusionne** est le paquet de vol du Flight Configurator : rouvrir le fichier de travail d’un Flight Leader remplace tout le travail, et plusieurs Flight Leaders ne se rassemblent que par leurs paquets.'], ['The three Flight Leader tools share their groups live: their order is not imposed, but for a complete datacard the Flight Configurator (loadout, fuel, weight) comes before the Datacard Generator export. The only return that **merges** is the Flight Configurator’s flight package: reopening a Flight Leader’s work file replaces all the work, and several Flight Leaders come together only through their packages.']),
     ('h', "Les gestes, et ce qu’ils gardent", "The gestures, and what they keep"),
@@ -1478,6 +1478,7 @@ body.fmnav-open .fmnav-panel {{ transform: none; }}
   border-top: 1px solid rgba(168,154,114,.14); overflow-wrap: anywhere;
 }}
 .fmnav-sec > .lang-block {{ min-width: 0; }}
+@media (pointer: coarse) {{ .fmnav-ch, .fmnav-sec {{ min-height: 44px; }} }}
 /* Les mêmes tons que les listes de la suite (ui_block.py, .tbm-head, .tbm-opt) : contraste de 4,5 au moins, haut et bas du dégradé, quatre thèmes */
 .fmnav-ch:hover, .fmnav-sec:hover, .fmnav-ch:focus-visible, .fmnav-sec:focus-visible {{ background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }}
 a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
@@ -2095,7 +2096,7 @@ kbd {{
 
         <!-- 0 · Par où commencer -->
         <div class="fm-plaque active fm-plaque-wide" data-module="start" tabindex="0" role="button"
-             aria-label="0 — Par où commencer"
+             data-i18n-aria-label="index.start.aria" aria-label="0 — Par où commencer"
              onclick="navigate('start')"
              onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();navigate('start')}}">
           <div class="fm-plaque-monogram">0</div>
@@ -2213,6 +2214,7 @@ var I18N = {{
     'brand.name':       'Field Manual',
     'brand.sub':        '░ MANUEL OPÉRATIONNEL',
     'index.start.name': 'Par où commencer',
+    'index.start.aria': '0 — Par où commencer',
     'index.start.desc': "Suite, rôles, gestes",
     'start.hero.title': 'Par où commencer',
     'index.hq.desc': "Wing, .miz, paquets de vol",
@@ -2255,6 +2257,7 @@ var I18N = {{
     'brand.name':       'Field Manual',
     'brand.sub':        '░ OPERATIONAL MANUAL',
     'index.start.name': 'Where to start',
+    'index.start.aria': '0 — Where to start',
     'index.start.desc': 'Suite, roles, gestures',
     'start.hero.title': 'Where to start',
     'index.hq.desc':    'Wing, .miz, flight packages',
