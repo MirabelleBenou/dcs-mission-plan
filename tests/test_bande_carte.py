@@ -284,7 +284,7 @@ def test_a_whole_leg_and_a_leg_in_two_pieces_to_scale_track_up_with_grid_north_a
     fr = open_rp(pg)
     before = fr.evaluate(STATE)
     rows = menu_and_window(fr)
-    assert rows == [['bg', 'Image pour le briefing…', 'PNG', None], ['band', 'Bandes de carte…', 'kneeboard · .zip', None], ['rt', 'Route Tool…', '.lua', None]]
+    assert rows == [['bg', 'Image pour le briefing…', 'JPEG', None], ['band', 'Bandes de carte…', 'kneeboard · .zip', None], ['rt', 'Route Tool…', '.lua', None]]
     assert fr.evaluate("() => document.getElementById('btn-export-menu').title") == 'Exporter l’image pour le briefing, les bandes de carte ou le fichier du Route Tool'
     only(fr, [2, 3])
     assert fr.evaluate("() => document.getElementById('bnd-total').textContent") == '3 planches · 1 414 × 2 000 px · JPEG'

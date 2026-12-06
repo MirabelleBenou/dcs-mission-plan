@@ -1104,7 +1104,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 .toolbar .tb-brand.tb-switch { margin-right: -7px; }       /* en titre, le chevron vit dans l'écart qui sépare la marque de l'élément suivant : largeur nette zéro */
 .toolbar.tb-st6 .tb-brand.tb-switch { margin-right: 0; }       /* au sigle, le chevron coûte 4 px (l'espacement des lettres du sigle lui est rendu, ci-dessous) */
 .toolbar .tb-brand.tb-switch .tb-brand-short { margin-right: -3px; }       /* l'espacement des lettres qui suit le dernier signe du sigle (3 px) est rendu au chevron : le sigle ne bouge pas */
-@media (pointer:coarse) {       /* au doigt, la marque a 44 px de large : la règle des 44 px (plus bas, en :where) ne l'atteint pas, la largeur nulle ci-dessus l'emporterait ; écrit sans espace (« pointer:coarse ») : le bloc des 44 px reste le premier du fichier pour qui le cherche */
+@media (pointer: coarse) {       /* au doigt, la marque a 44 px de large : la règle des 44 px (plus bas, en :where) ne l'atteint pas, la largeur nulle ci-dessus l'emporterait */
   .toolbar .tb-brand.tb-switch { min-width: 44px; }
 }
 .toolbar .tb-brand.tb-switch:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }

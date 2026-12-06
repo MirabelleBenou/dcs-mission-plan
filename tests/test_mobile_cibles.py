@@ -57,7 +57,7 @@ def test_the_changelog_says_what_the_lot_says_where_it_says_it():
 
 def test_the_common_stylesheet_has_the_finger_rules_under_coarse_pointers_only():
     src = (ROOT / 'ui_block.py').read_text(encoding='utf-8')
-    i = src.index('@media (pointer: coarse) {')
+    i = src.index('@media (pointer: coarse) {\n  :where(')
     block44 = src[i:src.index('}\n}', i)]
     assert 'min-width: 44px; min-height: 44px' in block44 and ':where(' in block44
     j = src.index('@media (pointer: coarse) and (max-width: 759px) {')

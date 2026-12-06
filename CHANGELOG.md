@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+4` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+5` for this one; a downloaded release shows none.
 
 ### Flight Configurator
 
@@ -35,6 +35,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 **The photo goes to the briefing without a file**
 - Export becomes Export ▾. *To the briefing* sends the annotated photo to the Briefing Generator, which opens and asks where to place it: a photo page in the Standard format, the documents of mission 1 in the Advanced format, or a new annex page when the briefing has no mission yet.
 - The photo sent is a JPEG of at most 2,000 px on its longer side, titled with the target; *PNG image…* is the full-resolution export as before.
+
+### Route Planner
+
+**The briefing image says JPEG**
+- In Export ▾, *Image for the briefing…* now shows JPEG beside it, the format the map is sent in; it said PNG.
 
 ## MP-V2.2.0 — 2026-12-06
 57 updates since v2.1.0: the suite now works on a phone, the Route Planner gains relief, threats read from the game, a ground profile and real times, the datacard and the briefing are edited on the page itself, and the Flight Configurator knows every flyable aircraft of the game and builds kneeboards.
