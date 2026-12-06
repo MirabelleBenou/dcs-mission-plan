@@ -163,7 +163,8 @@ READ_JS = """() => { const i = document.querySelector('#blk-cmp input[data-k=fue
   return { label: i.closest('.ed-field').querySelector('label').textContent, max: i.getAttribute('max'), value: i.value }; }"""
 TRY_JS = """(v) => { const s = selUnit(); s.u.loadout = null; renderRight(); window.__t = [];
   const i = document.querySelector('#blk-cmp input[data-k=fuel]'); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true }));
-  return { value: document.querySelector('#blk-cmp input[data-k=fuel]').value, toast: window.__t.length ? window.__t[window.__t.length - 1] : null }; }"""
+  const lo = selUnit().u.loadout;
+  return { value: document.querySelector('#blk-cmp input[data-k=fuel]').value, stored: lo ? lo.fuel : String(payloadDefaults(selUnit().u.type).fuel), toast: window.__t.length ? window.__t[window.__t.length - 1] : null }; }"""
 
 
 @needs_pw
@@ -185,7 +186,8 @@ def test_fuel_in_kg_shows_the_rounded_bound_and_allows_exactly_that(browser, lan
         assert s['max'] == str(bound), (t, s)                                  # l'attribut max du champ
         ok = fr.evaluate(TRY_JS, str(bound))
         assert ok['toast'] is None, (t, ok)                                    # saisir la borne affichée est permis
-        assert ok['value'] == str(min(bound, fm)), (t, ok)                     # et s'écrit sans passer le maximum exact
+        assert ok['value'] == str(bound), (t, ok)                              # le champ montre la borne arrondie
+        assert ok['stored'] == str(min(bound, fm)), (t, ok)                    # et l'emport s'écrit sans passer le maximum exact
         if fm != int(fm):
             below = int(fm * 1000) / 1000                                      # une saisie sous le maximum exact reste permise, même au-dessus de la borne affichée
             lo = fr.evaluate(TRY_JS, repr(below))

@@ -18187,9 +18187,11 @@ function loChargeOver(type, flare, chaff) {
 }
 // Le nom d'un champ d'emport ; le carburant porte l'unité de masse choisie. Sa valeur s'affiche dans cette unité (loShow) ; l'emport la garde en kg.
 function loName(k) { return k === 'fuel' ? tu('lo.fuel') : t('lo.' + k); }
-function loShow(k, kgText) {
-  if (k !== 'fuel' || UMASS !== 'lb') return kgText;
+// En kg, le plein (le carburant égal au maximum de la table pour ce type) s'affiche arrondi au kilo, comme la note et l'attribut max du champ ; toute autre valeur s'affiche telle quelle. Affichage seulement : l'emport garde le maximum exact.
+function loShow(k, kgText, type) {
+  if (k !== 'fuel') return kgText;
   const n = loNumber(kgText);
+  if (UMASS !== 'lb') return type !== undefined && n !== undefined && n === loLimit(type, 'fuel') ? String(Math.round(n)) : kgText;
   return n === undefined ? kgText : String(Math.round(payloadMassIn(n, 'lb')));
 }
 // Lit la saisie d'un champ : { v: nombre } ou { bad: true } (illisible, négative ; non entière pour les leurres, les paillettes et le canon). Le carburant garde trois décimales.
@@ -20830,7 +20832,7 @@ function cmpSettingsHtml(f, ui, lo) {
   const cl = chargeLimit(loLim(type));
   const note = k => k === 'fuel' ? tf('lo.max', UMASS === 'lb' ? fmtMHz(Math.round(payloadMassIn(d.fuel, 'lb'))) : cmpNum(d.fuel)) : (k === 'gun' ? tf('lo.max', d.gun) : (cl ? chargeRule(cl) : tf('lo.max', d[k])));
   const field = (k, step, disabled) => fieldHtml(k === 'gun' ? tfu('lo.gunfull', massTxt(AIRCRAFT_MASSES[type].ammo)) : `${loName(k)} · ${disabled ? t('lo.notcarried') : note(k)}`,
-    numberInputHtml(`${at} data-k="${k}"${disabled ? ' disabled' : ''}`, loShow(k, val(k)), 0, k === 'fuel' ? (UMASS === 'lb' ? loShow(k, String(loFieldMax(type, k))) : String(Math.round(loFieldMax(type, k)))) : loFieldMax(type, k), step) + (BAR_KEYS.indexOf(k) >= 0 ? bar(k) : ''));
+    numberInputHtml(`${at} data-k="${k}"${disabled ? ' disabled' : ''}`, loShow(k, val(k), type), 0, k === 'fuel' ? (UMASS === 'lb' ? loShow(k, String(loFieldMax(type, k))) : String(Math.round(loFieldMax(type, k)))) : loFieldMax(type, k), step) + (BAR_KEYS.indexOf(k) >= 0 ? bar(k) : ''));
   // Une limite inconnue (null dans la table) : le champ n'apparaît pas et une note le dit ; l'emport y écrit 0 (payloadDefaults)
   const unk = ['flare', 'chaff'].filter(k => !payloadKnown(type, k));
   const none = unk.length === 2 ? t('lo.none.cm') : (unk.length === 1 ? tf('lo.none.one', loName(unk[0])) : '');
@@ -21551,7 +21553,7 @@ function onBar(k, el) {
   UI.loPrev = null;       // la barre ne sort jamais de la règle : elle n'a pas de valeur d'avant à rendre
   loSetting(k, v);
   const num = document.querySelector(`#blk-cmp input[data-k="${k}"]`);
-  if (num) num.value = loShow(k, v);
+  if (num) num.value = loShow(k, v, su.u.type);
   paintBar(k, pct, false);
   cmpUpdateTotal();
 }
@@ -21565,13 +21567,13 @@ function commitLoadoutField(k, el) {
   if (q.err) {
     if (!prev.lo && su.u.loadout) su.u.loadout = null;                      // l'unité n'avait pas d'emport : celui que la frappe a créé s'en va avec elle
     else if (su.u.loadout) { su.u.loadout[k] = prev.v; loTouch(su.u.loadout); }
-    el.value = loShow(k, prev.v);
+    el.value = loShow(k, prev.v, su.u.type);
     if (!emptied) showToast(q.err, { type: 'err' });
     if (BAR_KEYS.indexOf(k) >= 0) paintBar(k, barPct(su.u.type, k, prev.v), true);
     cmpUpdate();
   } else {
     loSetting(k, q.text);
-    el.value = loShow(k, q.text);
+    el.value = loShow(k, q.text, su.u.type);
     if (BAR_KEYS.indexOf(k) >= 0) paintBar(k, barPct(su.u.type, k, q.text), true);
     cmpUpdateTotal();
   }
