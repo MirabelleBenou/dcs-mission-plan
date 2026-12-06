@@ -3014,6 +3014,7 @@ __CSS__
       <div class="ed-content">
         <div class="ed-img-list" id="s-photos-list"></div>
         <button type="button" class="ed-btn-add" id="s-photo-add" data-i18n="editor.simple.addPhoto">+ Ajouter une photo</button>
+        <div class="ui-note" data-i18n="editor.simple.photoHelp">ou de la Recon Station : Exporter ▾ › Vers le briefing</div>
       </div>
     </details>
 
@@ -3637,6 +3638,7 @@ const I18N = {
     'toolbar.subtitle':           '░ BRIEFING DE MISSION',
     // ── Carte du Route Planner (v2.5.0) ──
     'rpmap.title':        'Placer la carte du Route Planner',
+    'rpmap.titleRs':      'Placer la photo de la Recon Station',
     'rpmap.simpleMap':    'Carte — page carte · menaces · cibles',
     'rpmap.simplePhoto':  'Photo — pages de photos',
     'rpmap.fullSitac':    'Carte de SITAC',
@@ -3647,6 +3649,7 @@ const I18N = {
     'rpmap.cancel':       'Annuler',
     'rpmap.place':        'Placer',
     'toast.rpmapPlaced':  'Carte placée.',
+    'toast.rsPhotoPlaced': 'Photo placée.',
     'toast.storageFull':  '⚠ Mémoire du navigateur pleine : le briefing n\'est plus enregistré.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Heure (Z)',
@@ -3666,6 +3669,7 @@ const I18N = {
     'editor.simple.down':         'Descendre',
     'editor.simple.map':          'Carte (image)',
     'editor.simple.mapHelp':      'ou du Route Planner : Exporter ▾ › Image pour le briefing…',
+    'editor.simple.photoHelp':    'ou de la Recon Station : Exporter ▾ › Vers le briefing',
     'editor.targets.label':       'Cibles',
     'editor.targets.add':         '+ Ajouter une cible',
     'editor.targets.num':         'N°',
@@ -4071,6 +4075,7 @@ const I18N = {
     'toolbar.subtitle':           '░ MISSION BRIEFING',
     // ── Route Planner map (v2.5.0) ──
     'rpmap.title':        'Place the Route Planner map',
+    'rpmap.titleRs':      'Place the Recon Station photo',
     'rpmap.simpleMap':    'Map — map · threats · targets page',
     'rpmap.simplePhoto':  'Photo — photo pages',
     'rpmap.fullSitac':    'SITAC map',
@@ -4081,6 +4086,7 @@ const I18N = {
     'rpmap.cancel':       'Cancel',
     'rpmap.place':        'Place',
     'toast.rpmapPlaced':  'Map placed.',
+    'toast.rsPhotoPlaced': 'Photo placed.',
     'toast.storageFull':  '⚠ Browser storage full: the briefing is no longer being saved.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Time (Z)',
@@ -4100,6 +4106,7 @@ const I18N = {
     'editor.simple.down':         'Move down',
     'editor.simple.map':          'Map (image)',
     'editor.simple.mapHelp':      'or from the Route Planner: Export ▾ › Image for the briefing…',
+    'editor.simple.photoHelp':    'or from the Recon Station: Export ▾ › To the briefing',
     'editor.targets.label':       'Targets',
     'editor.targets.add':         '+ Add target',
     'editor.targets.num':         'No.',
@@ -9932,7 +9939,7 @@ function receiveRpMap(payload) {
   if (!payload || typeof payload !== 'object') return;
   const url = payload.dataUrl;
   if (typeof url !== 'string' || url.indexOf(RPMAP_PREFIX) !== 0 || url.length >= RPMAP_MAX_LEN) return;
-  rpMapPayload = { dataUrl: url, name: payload.name == null ? '' : String(payload.name) };
+  rpMapPayload = { dataUrl: url, name: payload.name == null ? '' : String(payload.name), from: payload.from === 'rs' ? 'rs' : 'rp' };
   openRpMapModal();
 }
 
@@ -10005,7 +10012,18 @@ function openRpMapModal() {
   rpMapOpener = document.activeElement;
   document.getElementById('rpmap-img').src = rpMapPayload.dataUrl;
   document.querySelectorAll('input[name="rpmap-dest"]').forEach(i => { i.checked = false; });
+  /* le titre suit l'origine ; data-i18n suit la même clé, pour qu'un changement de langue fenêtre ouverte le garde */
+  const ttl = document.getElementById('rpmap-title');
+  const ttlKey = rpMapPayload.from === 'rs' ? 'rpmap.titleRs' : 'rpmap.title';
+  ttl.setAttribute('data-i18n', ttlKey);
+  ttl.textContent = t(ttlKey);
   renderRpMapChoices();
+  if (rpMapPayload.from === 'rs') {
+    /* une photo : la page de photos (simplifié), la mission 1 (complet), sinon une annexe */
+    const def = state.meta.format === 'simple' ? 'photo' : (state.phases.length ? 'phase:0' : 'annex');
+    const inp = document.querySelector('input[name="rpmap-dest"][value="' + def + '"]');
+    if (inp) { inp.checked = true; syncRpMapChoice(); }
+  }
   document.getElementById('rpmap-modal').hidden = false;
   document.getElementById('rpmap-place').focus();
 }
@@ -10025,6 +10043,7 @@ function placeRpMap() {
   if (!p || !sel) { closeRpMapModal(); return; }
   const dest = sel.value;
   const img = p.dataUrl;
+  const fromRs = p.from === 'rs';
   if (dest === 'sitac') state.sitac.mapImage = img;
   else if (dest === 'cover') state.cover.mapImage = img;
   else if (dest === 'photo') state.photos.push({ title: p.name, img: img, caption: '' });
@@ -10039,7 +10058,7 @@ function placeRpMap() {
   try { renderAnnexes(); }       catch(e) { console.warn('rpmap annexes failed:', e); }
   try { renderPhotosEditor(); }  catch(e) { console.warn('rpmap photos failed:', e); }
   schedulePreview();
-  showToast(t('toast.rpmapPlaced'));
+  showToast(t(fromRs ? 'toast.rsPhotoPlaced' : 'toast.rpmapPlaced'));
 }
 
 document.addEventListener('DOMContentLoaded', function bindRpMapModal() {

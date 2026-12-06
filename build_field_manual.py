@@ -1025,8 +1025,8 @@ PAGES_SRC['bg'] = [
      ["The METAR assistant has two routes: a guided form, or **Take from HQ mission**, which reads the weather, date and time of the mission open in HQ (greyed out while HQ has no mission), then **Insert into METAR**. The METAR field stays editable."]),
     ('h', "La carte et la photo", "The map and the photo"),
     ('p',
-     ["La carte du Route Planner arrive par **Placer la carte du Route Planner**, après l’**Exporter ▾ › Image pour le briefing…** du Route Planner, dans la même session de l’accueil. La photo de Recon Station n’arrive pas toute seule : exportez le PNG dans Recon Station, puis ajoutez l’image dans la section **Photos**."],
-     ["The Route Planner map arrives through **Place the Route Planner map**, after the Route Planner’s **Export ▾ › Image for the briefing…**, in the same home-page session. The Recon Station photo does not arrive by itself: export the PNG in Recon Station, then add the image in the **Photos** section."]),
+     ["La carte du Route Planner arrive par **Placer la carte du Route Planner**, après l’**Exporter ▾ › Image pour le briefing…** du Route Planner, dans la même session de l’accueil. La photo de Recon Station arrive de même par **Placer la photo de la Recon Station**, après son **Exporter ▾ › Vers le briefing**."],
+     ["The Route Planner map arrives through **Place the Route Planner map**, after the Route Planner’s **Export ▾ › Image for the briefing…**, in the same home-page session. The Recon Station photo arrives the same way through **Place the Recon Station photo**, after its **Export ▾ › To the briefing**."]),
 ]
 
 # ── Recon Station ────────────────────────────────────────────────────────────────
@@ -1102,12 +1102,12 @@ RS_ANATOMY_HTML = '''      <div class="fm-schema">
       </div>'''
 PAGES_SRC['rs'] = [
     ('h', "À quoi ça sert", "What it's for"),
-    ('p', ['Recon Station transforme une capture d’écran DCS, ou n’importe quelle image, en **photo d’analyse de reconnaissance** : on donne à l’image l’allure d’un capteur, puis on pose par-dessus des annotations. L’export est un PNG sans perte, à la résolution de la source.'], ['Recon Station turns a DCS screenshot, or any image, into a **reconnaissance analysis photo**: you give the image the look of a sensor, then lay annotations over it. The export is a lossless PNG, at the source’s resolution.']),
+    ('p', ['Recon Station transforme une capture d’écran DCS, ou n’importe quelle image, en **photo d’analyse de reconnaissance** : on donne à l’image l’allure d’un capteur, puis on pose par-dessus des annotations. **Exporter ▾ › Image PNG…** écrit un PNG sans perte, à la résolution de la source.'], ['Recon Station turns a DCS screenshot, or any image, into a **reconnaissance analysis photo**: you give the image the look of a sensor, then lay annotations over it. **Export ▾ › PNG image…** writes a lossless PNG, at the source’s resolution.']),
     ('raw', PANEL_HTML['rs'], ''),
     ('raw', RS_ANATOMY_HTML, ''),
     ('h', "Les gestes", "The gestures"),
     ('raw', RS_PLATE_HTML, ''),
-    ('p', ['Pour mettre la photo au briefing, voir le [[bg|Briefing Generator]].'], ['To put the photo in the briefing, see the [[bg|Briefing Generator]].']),
+    ('p', ['**Exporter ▾ › Vers le briefing** envoie la photo au [[bg|Briefing Generator]], qui demande où la placer.'], ['**Export ▾ › To the briefing** sends the photo to the [[bg|Briefing Generator]], which asks where to place it.']),
 ]
 
 # ── Route Planner ────────────────────────────────────────────────────────────────

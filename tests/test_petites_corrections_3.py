@@ -25,9 +25,9 @@ def read(name):
 
 # ----- le texte, sans navigateur -----
 
-def test_the_four_export_buttons_carry_the_one_marker_and_every_guard_reads_it():
+def test_the_three_export_buttons_carry_the_one_marker_and_every_guard_reads_it():
     marked = {'build_datacard_generator.py': 'id="btn-print" data-tb-direct', 'build_briefing_generator.py': 'id="btn-print" data-tb-direct',
-              'build_recon_station.py': 'id="btn-export" data-tb-direct', 'build_flight_configurator.py': "' tb-file', None, ' data-tb-direct'"}
+              'build_flight_configurator.py': "' tb-file', None, ' data-tb-direct'"}
     for f, frag in marked.items():
         assert read(f).count(frag) == 1, f
     ui = read('ui_block.py')
@@ -308,7 +308,7 @@ def test_the_more_menu_opened_with_a_finger_has_no_active_row_and_the_list_row_o
 
 # ----- règle 4 : Exporter d'un geste -----
 
-EXPORT = {'dg': '#btn-print', 'bg': '#btn-print', 'fc': '#btn-export', 'rs': '#btn-export'}
+EXPORT = {'dg': '#btn-print', 'bg': '#btn-print', 'fc': '#btn-export'}
 MENUS = {'dg': ['#btn-display', '#btn-json-import', '#pk-pick', '#pk-more'], 'bg': ['#btn-display', '#btn-load'], 'fc': ['#btn-display', '#btn-open'], 'rs': ['#btn-open']}
 OPEN_JS = "() => document.querySelectorAll('.tbm-panel').length"
 MODAL_JS = "() => [...document.querySelectorAll('.ui-modal')].filter(m => getComputedStyle(m).display !== 'none' && !m.hidden).map(m => m.id)"
@@ -354,7 +354,7 @@ def kinds(pg, fr, tool, touch):
 
 @needs_pw
 @pytest.mark.parametrize('touch,w', [(True, 345), (False, 1440)])
-@pytest.mark.parametrize('tool', ['dg', 'bg', 'fc', 'rs'])
+@pytest.mark.parametrize('tool', ['dg', 'bg', 'fc'])
 def test_one_tap_on_export_closes_what_is_open_and_opens_the_window(browser, tool, touch, w):
     pg = shell(browser, w, 900, touch=touch)
     examples(pg)
@@ -365,7 +365,7 @@ def test_one_tap_on_export_closes_what_is_open_and_opens_the_window(browser, too
     ex = EXPORT[tool]
     assert fr.evaluate("(s) => document.querySelector(s).hasAttribute('data-tb-direct') && !document.querySelector(s).disabled", ex)
     ks = kinds(pg, fr, tool, touch)
-    assert len(ks) >= (2 if tool == 'rs' else 3), ks
+    assert len(ks) >= 3, ks
     if touch and tool in ('dg', 'fc'):
         assert 'more > list' in [k[0] for k in ks], (tool, ks)           # à 345 px, « ⋯ » de DG et de FC porte une ligne ▸
     for name, sel, row in ks:

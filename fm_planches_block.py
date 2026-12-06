@@ -2385,7 +2385,7 @@ def _rs_wide(P):
     o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('rs', 'toolbar.subtitle'), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 96))
     bx, x = {}, X0 + 104
-    for key, w, parts in (('open', 56, [L('rs', 'toolbar.open', add='▾')]), ('save', 68, [L('rs', 'toolbar.save')]), ('export', 54, [L('rs', 'toolbar.export')]),
+    for key, w, parts in (('open', 56, [L('rs', 'toolbar.open', add='▾')]), ('save', 68, [L('rs', 'toolbar.save')]), ('export', 62, [L('rs', 'toolbar.export', add='▾')]),
                           ('clear', 48, [L('rs', 'toolbar.reset')])):
         o.append(P.btn(x, 49, w, 18, parts))
         bx[key] = (x, w)
@@ -2456,9 +2456,9 @@ def _rs_legend_rows():
         (2, [L('rs', 'toolbar.save')],
          'Ctrl+S range la composition dans le fichier de travail, sans l’image source : après un rechargement de la page, importez de nouveau l’image.',
          'Ctrl+S stores the composition in the work file, without the source image: after a page reload, import the image again.'),
-        (3, [L('rs', 'toolbar.export')],
-         'propose un nom (la cible et l’heure), que vous pouvez changer, et écrit un PNG sans perte à la résolution de la source ; l’aperçu à l’écran est réduit.',
-         'proposes a name (the target and the time), which you can change, and writes a lossless PNG at the source’s resolution; the on-screen preview is reduced.'),
+        (3, [L('rs', 'toolbar.export', add='▾')],
+         ['propose ', L('rs', 'export.bg'), ', qui envoie la photo au Briefing Generator (JPEG, 2 000 px au plus), et ', L('rs', 'export.png'), ', qui propose un nom (la cible et l’heure) et écrit un PNG sans perte à la résolution de la source ; l’aperçu à l’écran est réduit.'],
+         ['offers ', L('rs', 'export.bg'), ', which sends the photo to the Briefing Generator (JPEG, 2,000 px at most), and ', L('rs', 'export.png'), ', which proposes a name (the target and the time) and writes a lossless PNG at the source’s resolution; the on-screen preview is reduced.']),
         (4, [L('rs', 'editor.image.title')],
          'l’image est d’abord convertie en niveaux de gris.',
          'the image is first converted to greyscale.'),

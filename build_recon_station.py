@@ -19,7 +19,7 @@ CONTRAST_CSS = r"""
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
 :where(body[data-theme="cw-nato"]) .tb-brand-short { color: #d47db1; }
-:where(body[data-theme="cw-nato"]) #btn-open { color: #c49037; }
+:where(body[data-theme="cw-nato"]) #btn-open, :where(body[data-theme="cw-nato"]) #btn-export { color: #c49037; }
 :where(body[data-theme="cw-nato"]) .tb-classif { color: #d4847b; }
 :where(body[data-theme="cw-nato"]) .ed-section > summary { color: #dcbe8a; }
 :where(body[data-theme="cw-nato"]) .drop-zone.has-image { color: #7f936f; }
@@ -1450,10 +1450,10 @@ RSD_I18N_EN = r'''    // Touch annotations (lot mp-rs-v1.1.0)
 # ---------- HTML ----------
 RS_MENU_CSS = r"""
 /* ---------- le menu « Ouvrir » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; même composant qu'au Datacard Generator ---------- */
-#btn-open { position: relative; color: var(--amber); border-color: var(--amber-dark); padding-right: 12px; }
-#btn-open:hover, #btn-open:focus-visible, #btn-open.dsp-open { border-color: var(--amber); }
-#btn-open .dsp-chev { width: 10px; height: 6px; }
-#btn-open.dsp-open .dsp-chev { transform: rotate(180deg); }
+#btn-open, #btn-export { position: relative; color: var(--amber); border-color: var(--amber-dark); padding-right: 12px; }
+#btn-open:hover, #btn-open:focus-visible, #btn-open.dsp-open, #btn-export:hover:not(:disabled), #btn-export:focus-visible, #btn-export.dsp-open { border-color: var(--amber); }
+#btn-open .dsp-chev, #btn-export .dsp-chev { width: 10px; height: 6px; }
+#btn-open.dsp-open .dsp-chev, #btn-export.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-panel { max-height: min(80vh, 600px); min-width: 260px; padding-bottom: 6px; }
 .mn-hint { margin-left: auto; padding-left: 14px; flex: 0 1 auto; min-width: 0; text-align: right; }
 .tbm-panel.mn-panel { max-width: min(560px, calc(100vw - 16px)); }
@@ -1475,7 +1475,7 @@ function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[
 
 // ── Le menu « Ouvrir » : un travail de Mission Plan, ou une image ──
 // Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel, dsp-opt) et que le menu « Ouvrir » du Datacard Generator.
-const MENU_TRIG = '.tbm-trigger, #btn-open';
+const MENU_TRIG = '.tbm-trigger, #btn-open, #btn-export';
 const MN = { cur: null, bound: false };
 
 function mnClose(refocus) {
@@ -1583,6 +1583,17 @@ function rsOpenMenu(btn) {
   });
 }
 
+/* « Exporter ▾ » : la photo vers le briefing (JPEG), ou l'image PNG (la fenêtre du nom, comme avant) */
+function rsExportMenu(btn) {
+  mnOpen(btn, 'ex-panel', t('toolbar.export'), {
+    items: [
+      { k: 'bg', label: t('export.bg'), hint: t('export.bg.hint') },
+      { k: 'png', label: t('export.png'), hint: t('export.png.hint') }
+    ],
+    choose: (k, b) => { if (k === 'bg') rsSendBriefing(); else fnAsk(b); }
+  });
+}
+
 function mnBind() {
   if (MN.bound) return;
   MN.bound = true;
@@ -1599,6 +1610,9 @@ function mnBind() {
   const opn = document.getElementById('btn-open');
   opn.addEventListener('click', () => { if (MN.cur && MN.cur.btn === opn) mnClose(false); else rsOpenMenu(opn); });
   opn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); rsOpenMenu(opn); } });
+  const exp = document.getElementById('btn-export');
+  exp.addEventListener('click', () => { if (MN.cur && MN.cur.btn === exp) mnClose(false); else rsExportMenu(exp); });
+  exp.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); rsExportMenu(exp); } });
   document.getElementById('btn-save').addEventListener('click', workSave);
   /* Ctrl+S (Cmd+S) : le geste du bouton « Sauvegarder », sauf fenêtre ou menu ouvert */
   document.addEventListener('keydown', e => {
@@ -2549,9 +2563,10 @@ body {{
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg>
     <span class="tb-btn-label" data-i18n="toolbar.save">Sauvegarder</span>
   </button>
-  <button type="button" class="tb-btn tb-file" id="btn-export" data-tb-direct disabled data-i18n-title="toolbar.export.tooltip" title="Exporter l'image (PNG pleine résolution)" data-i18n-aria-label="toolbar.export.tooltip" aria-label="Exporter l'image (PNG pleine résolution)">
+  <button type="button" class="tb-btn tb-file" id="btn-export" aria-haspopup="menu" aria-expanded="false" disabled data-i18n-title="toolbar.export.tooltip" title="Exporter la photo vers le briefing ou en image PNG" data-i18n-aria-label="toolbar.export.tooltip" aria-label="Exporter la photo vers le briefing ou en image PNG">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
     <span class="tb-btn-label" data-i18n="toolbar.export">Exporter</span>
+    <svg class="dsp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>
   </button>
   <div class="tb-sep tb-files-end" aria-hidden="true"></div>
   <button type="button" class="tb-btn danger" id="btn-reset" data-i18n-title="toolbar.reset.tooltip" title="Effacer…" data-i18n-aria-label="toolbar.reset.tooltip" aria-label="Effacer…">
@@ -2862,7 +2877,13 @@ const I18N = {{
     'work.image.hint': 'PNG · JPG · WEBP',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
     'toolbar.export': 'Exporter',
-    'toolbar.export.tooltip': "Exporter l'image (PNG pleine résolution)",
+    'toolbar.export.tooltip': 'Exporter la photo vers le briefing ou en image PNG',
+    'export.bg': 'Vers le briefing',
+    'export.bg.hint': 'JPEG',
+    'export.png': 'Image PNG…',
+    'export.png.hint': 'PNG',
+    'export.untitled': 'Reconnaissance',
+    'toast.bg.tooBig': '⚠ Photo trop lourde pour le briefing : exportez-la en PNG.',
     'toolbar.reset': 'Effacer',
     'toolbar.reset.tooltip': 'Effacer…',
     'clear.title': 'Effacer le Recon Station ?',
@@ -3019,7 +3040,13 @@ const I18N = {{
     'work.image.hint': 'PNG · JPG · WEBP',
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
     'toolbar.export': 'Export',
-    'toolbar.export.tooltip': 'Export the image (full-resolution PNG)',
+    'toolbar.export.tooltip': 'Export the photo to the briefing or as a PNG image',
+    'export.bg': 'To the briefing',
+    'export.bg.hint': 'JPEG',
+    'export.png': 'PNG image…',
+    'export.png.hint': 'PNG',
+    'export.untitled': 'Reconnaissance',
+    'toast.bg.tooBig': '⚠ Photo too large for the briefing: export it as a PNG.',
     'toolbar.reset': 'Clear',
     'toolbar.reset.tooltip': 'Clear…',
     'clear.title': 'Clear the Recon Station?',
@@ -4797,6 +4824,29 @@ function fnBind() {{
   }}, true);
 }}
 
+// ── Export vers le briefing : un JPEG de 2 000 px au plus, envoyé par le shell ──
+async function rsSendBriefing() {{
+  if (!SOURCE_READY || !SOURCE_IMG) {{
+    showToast(t('toast.no-image'), {{ type: 'err' }});
+    return;
+  }}
+  await ensureFonts();
+  const W0 = SOURCE_IMG.naturalWidth, H0 = SOURCE_IMG.naturalHeight;
+  const k = Math.min(1, 2000 / Math.max(W0, H0));
+  const W = Math.round(W0 * k), H = Math.round(H0 * k);
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  collectState();
+  composeRecon(cv.getContext('2d'), W, H, STATE, await getLogoImage());
+  const dataUrl = cv.toDataURL('image/jpeg', 0.85);
+  if (dataUrl.length >= 4000000) {{
+    showToast(t('toast.bg.tooBig'), {{ type: 'err' }});
+    return;
+  }}
+  const name = (STATE.fields.target || '').trim() || t('export.untitled');
+  window.parent.MP_SEND_MAP({{ dataUrl: dataUrl, name: name, from: 'rs', width: W, height: H }});
+}}
+
 // ── Export PNG ─────────────────────────────────────────────────
 async function exportPNG(name) {{
   if (!SOURCE_READY || !SOURCE_IMG) {{
@@ -5032,7 +5082,6 @@ function initEvents() {{
     }});
   }});
 
-  document.getElementById('btn-export').addEventListener('click', e => fnAsk(e.currentTarget));
   fnBind();
 
   // Tabs (mobile)

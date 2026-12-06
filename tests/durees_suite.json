@@ -55,6 +55,7 @@
   "test_rp_profil_plafond.py": 172,
   "test_rp_tuiles_syria.py": 99,
   "test_rp_vue_retour.py": 549,
+  "test_rs_photo_vers_bg.py": 55,
   "test_selecteur_outils.py": 128,
   "test_shell_compresse.py": 57,
   "test_storage_sourd.py": 54,
