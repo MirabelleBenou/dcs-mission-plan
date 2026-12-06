@@ -77,9 +77,6 @@ _BAR_CSS = r"""/* la barre qui manque de place se réduit dans un seul ordre, pa
 .toolbar .tb-brand.tb-switch { margin-right: -7px; }       /* en titre, le chevron vit dans l'écart qui sépare la marque de l'élément suivant : largeur nette zéro */
 .toolbar.tb-st6 .tb-brand.tb-switch { margin-right: 0; }       /* au sigle, le chevron coûte 4 px (l'espacement des lettres du sigle lui est rendu, ci-dessous) */
 .toolbar .tb-brand.tb-switch .tb-brand-short { margin-right: -3px; }       /* l'espacement des lettres qui suit le dernier signe du sigle (3 px) est rendu au chevron : le sigle ne bouge pas */
-@media (pointer: coarse) {       /* au doigt : la règle des 44 px est en :where, la largeur nulle ci-dessus l'emporterait */
-  .toolbar .tb-brand.tb-switch { min-width: 44px; }
-}
 .toolbar .tb-brand.tb-switch:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .tbm-panel.tb-sw-panel { right: auto; }
 .tb-sw-panel .tbm-opt { gap: 12px; padding: 0 16px 0 14px; outline: none; }
@@ -673,6 +670,8 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 @media (pointer: coarse) {
   :where(:is(button, [role="button"], [role="tab"], .tbm-trigger, summary, select, textarea,
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not(.leaflet-marker-icon):not(.leaflet-container *)) { min-width: 44px; min-height: 44px; }
+  /* la marque de la barre : sa règle (largeur nulle, plus haut) a une spécificité que le :where ci-dessus n'atteint pas */
+  .toolbar .tb-brand.tb-switch { min-width: 44px; }
 }
 /* au téléphone (sous 760 px, le seuil de la suite), le texte des champs est à 16 px : un iPhone zoomerait sur la page à la saisie sinon ; les listes des barres (.toolbar, le rail de l'accueil) ne sont pas des champs.
    :is() prend la spécificité de son argument le plus fort (celui des :not de input) pour toute la liste : la taille de la suite l'emporte sur les 11 à 13 px des modules, textarea comprise */

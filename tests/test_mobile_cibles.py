@@ -21,6 +21,7 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 
 TEXT_TOUCH = ("**Easier to touch with a finger**\n"
               "- On a touch screen, every button, list and field is at least 44 px tall and wide; with a mouse nothing changes.\n"
+              "- On a touch screen, the tool's name and its ▾ at the start of the toolbar are at least 44 px wide too.\n"
               "- On a phone, fields use 16 px text, so the page no longer zooms in when you type (between 520 and 760 px wide, the Route Planner’s waypoint rows still use smaller text).\n")
 TEXT_WHY = ("**Greyed-out commands say why**\n"
             "- In the “⋯” menu, a command that cannot be used shows the reason under it, such as HQ’s Example when the Wing configuration is provided by another tool.\n")
