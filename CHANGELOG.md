@@ -18,12 +18,17 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+2` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+3` for this one; a downloaded release shows none.
 
 ### Flight Configurator
 
 **Full fuel shows the rounded maximum**
 - After a full tank, the fuel field in kg shows the same whole number as its note and its limit (10246 for the F-15E); the mission still gets the exact maximum.
+
+### HQ
+
+**A created flight faces its first leg**
+- A flight that HQ creates on parking spots now faces the first leg of its route, as the DCS mission editor sets it; a flight without a second point keeps heading 0.
 
 ## MP-V2.2.0 — 2026-12-06
 57 updates since v2.1.0: the suite now works on a phone, the Route Planner gains relief, threats read from the game, a ground profile and real times, the datacard and the briefing are edited on the page itself, and the Flight Configurator knows every flyable aircraft of the game and builds kneeboards.

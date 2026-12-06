@@ -9487,7 +9487,7 @@ function pkBuildGroup(work, fl) {
   });
   const p1 = pts[1], p2 = pts[2] || null;
   if (!p1) throw Object.assign(new Error('point 1'), { pkErrors: [{ key: 'pk.e.created', args: [] }] });
-  const heading = !onStand && p2 && isFinite(p2.x) && isFinite(p2.y) ? Math.atan2(p2.y - p1.y, p2.x - p1.x) : 0;      // sur la place, le cap est celui que DCS donne à la place (0 écrit, comme pydcs)
+  const heading = p2 && isFinite(p2.x) && isFinite(p2.y) ? Math.atan2(p2.y - p1.y, p2.x - p1.x) : 0;      // comme l'éditeur de DCS (fixUnitsPos) : le cap de toutes les unités est celui du segment point 1 → point 2, sur la place comme ailleurs ; 0 sans point 2
   const fx = Math.cos(heading), fy = Math.sin(heading), rx = -Math.sin(heading), ry = Math.cos(heading);      // l'avant et la droite (x vers le nord, y vers l'est)
 
   // Les indicatifs : ceux du paquet, sinon dans la forme du pays choisi (nombre ou table)
@@ -9506,9 +9506,9 @@ function pkBuildGroup(work, fl) {
     else { const lv = pkWingLivery(u.type); if (lv !== '') unit.livery_id = lv; }
     unit.onboard_num = (typeof u.onboardNum === 'string' && u.onboardNum !== '') ? u.onboardNum : String(unitId).padStart(3, '0').slice(-3);
     unit.callsign = csList[i];
-    if (onStand) {      // pydcs (flight_group_from_airport) : la place de l'unité, au sol, à l'arrêt
+    if (onStand) {      // la place de l'unité, au sol, à l'arrêt, le cap du groupe
       const st = fl.sp[i].chosen;
-      unit.x = st.x; unit.y = st.y; unit.heading = 0; unit.psi = 0;
+      unit.x = st.x; unit.y = st.y; unit.heading = heading; unit.psi = -heading;
       unit.alt = 0; unit.alt_type = 'BARO'; unit.speed = 0;
       unit.parking = st.n; unit.parking_id = st.id;
     } else {

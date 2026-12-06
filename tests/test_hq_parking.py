@@ -2,6 +2,7 @@
 places demandées par les unités d'après), et l'écriture du groupe (TakeOffParking / TakeOffParkingHot, parking des unités) comme pydcs.
 Les fonctions sont lues dans dist/dcs_hq.html et jouées par node, avec de faux accessoires (aucun .miz, aucune page) ; données fabriquées."""
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -293,7 +294,7 @@ BUILD = """
 """
 
 
-def test_build_group_on_the_stand_follows_pydcs():
+def test_build_group_on_the_stand_faces_the_first_leg():
     out = run(BUILD + """
       const g = pkBuildGroup(work, fl()).group, r = {};
       r.n = Object.keys(g.route.points).length; r.p1 = pt(g, 1); r.p2 = pt(g, 2);
@@ -303,10 +304,22 @@ def test_build_group_on_the_stand_follows_pydcs():
     assert out['n'] == 2                       # le point AKROTIRI du paquet, à 4 m de la base, est remplacé
     assert out['p1'] == {'type': 'TakeOffParking', 'action': 'From Parking Area', 'airdromeId': 44, 'x': -35850.55, 'y': -269570.47, 'alt': 0, 'alt_type': 'BARO', 'speed': 0, 'ETA_locked': True, 'name': ''}
     assert out['p2']['name'] == 'WP1' and out['p2']['airdromeId'] is None and out['p2']['ETA_locked'] is False
-    assert out['units'] == [
-        {'parking': 33, 'parking_id': 'H4', 'x': -35850.55, 'y': -269570.47, 'alt': 0, 'alt_type': 'BARO', 'speed': 0, 'heading': 0, 'psi': 0},
-        {'parking': 35, 'parking_id': 'H2', 'x': -35829.12, 'y': -269466.06, 'alt': 0, 'alt_type': 'BARO', 'speed': 0, 'heading': 0, 'psi': 0}]
+    hd = math.atan2(out['p2']['y'] - out['p1']['y'], out['p2']['x'] - out['p1']['x'])      # le cap de l'éditeur de DCS : point 1 -> point 2, le même pour tout le groupe
+    assert len(out['units']) == 2
+    for u, (n, sid, x, y) in zip(out['units'], [(33, 'H4', -35850.55, -269570.47), (35, 'H2', -35829.12, -269466.06)]):
+        assert (u['parking'], u['parking_id'], u['x'], u['y'], u['alt'], u['alt_type'], u['speed']) == (n, sid, x, y, 0, 'BARO', 0)
+        assert abs(u['heading'] - hd) < 1e-12 and abs(u['psi'] + hd) < 1e-12
     assert out['gxy'] == [-35850.55, -269570.47]       # le groupe est au point 1
+
+
+def test_build_group_on_the_stand_without_a_second_point_keeps_heading_0():
+    out = run(BUILD + """
+      const o = fl(); delete o.route[2];
+      const g = pkBuildGroup(work, o).group;
+      console.log(JSON.stringify({ n: Object.keys(g.route.points).length, units: Object.values(g.units).map(un) }));
+    """)
+    assert out['n'] == 1
+    assert [(u['heading'], u['psi']) for u in out['units']] == [(0, 0), (0, 0)]
 
 
 def test_build_group_hot_start_and_a_first_point_far_from_the_base_is_kept_as_point_2():
