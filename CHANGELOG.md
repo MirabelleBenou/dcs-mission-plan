@@ -13,6 +13,13 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
+## Unreleased
+
+### All tools
+
+**Build number on the hosted version**
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+1` for this one; a downloaded release shows none.
+
 ## MP-V2.2.0 — 2026-12-06
 57 updates since v2.1.0: the suite now works on a phone, the Route Planner gains relief, threats read from the game, a ground profile and real times, the datacard and the briefing are edited on the page itself, and the Flight Configurator knows every flyable aircraft of the game and builds kneeboards.
 

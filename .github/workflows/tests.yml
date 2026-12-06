@@ -11,9 +11,13 @@ permissions:
 
 jobs:
   suite:
-    name: Full test suite
+    name: Full test suite (part ${{ matrix.part }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     defaults:
       run:
         shell: bash
@@ -58,13 +62,28 @@ jobs:
           echo "Chromium: $MP_CHROMIUM"
           test -x "$MP_CHROMIUM"
           export MP_SANS_SAUT=1
+          export MP_PART="${{ matrix.part }}/3"
           python -m pytest -n 4 --dist loadfile -p no:cacheprovider --durations=10 --junitxml=junit.xml tests/ 2>&1 | tee suite.log
+
+      - name: Seconds per file
+        if: always()
+        run: |
+          python - <<'PY'
+          import collections
+          import xml.etree.ElementTree as ET
+          secondes = collections.Counter()
+          for cas in ET.parse('junit.xml').getroot().iter('testcase'):
+              secondes[cas.get('classname').split('.')[1] + '.py'] += float(cas.get('time'))
+          for nom in sorted(secondes):
+              print('%7.1f s  %s' % (secondes[nom], nom))
+          print('%7.1f s  total of part ${{ matrix.part }}/3' % sum(secondes.values()))
+          PY
 
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: suite
+          name: suite-${{ matrix.part }}
           path: |
             junit.xml
             suite.log
