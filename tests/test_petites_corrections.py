@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_hq_addprop as hqp  # noqa: E402
 
 from _navigateur import CHROMIUM
-from _changelog import section_courante  # noqa: E402
+from _changelog import section_contenant  # noqa: E402
 import banc_stockage  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
@@ -103,7 +103,7 @@ CHANGELOG = {
 
 def test_changelog_entries_are_in_their_sections():
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    unreleased = section_courante(log)
+    unreleased = section_contenant(log, '**The Wing button keeps its place**')
     for head, entries in CHANGELOG.items():
         sec = unreleased.split('\n' + head + '\n', 1)[1].split('\n### ', 1)[0].rstrip('\n')
         for e in entries:

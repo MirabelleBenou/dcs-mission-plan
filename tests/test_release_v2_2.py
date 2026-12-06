@@ -189,7 +189,7 @@ def test_fuel_in_kg_shows_the_rounded_bound_and_allows_exactly_that(browser, lan
         assert ok['value'] == str(bound), (t, ok)                              # le champ montre la borne arrondie
         assert ok['stored'] == str(min(bound, fm)), (t, ok)                    # et l'emport s'écrit sans passer le maximum exact
         if fm != int(fm):
-            below = int(fm * 1000) / 1000                                      # une saisie sous le maximum exact reste permise, même au-dessus de la borne affichée
+            below = round(fm - 0.001, 3)                                      # une saisie sous le maximum exact reste permise, même au-dessus de la borne affichée
             lo = fr.evaluate(TRY_JS, repr(below))
             assert lo['toast'] is None and lo['value'] == repr(below).rstrip('0').rstrip('.'), (t, lo)
         allowed = max(bound, fm)

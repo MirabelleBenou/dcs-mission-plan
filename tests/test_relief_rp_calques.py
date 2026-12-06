@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_relief_rp import (CHANGELOG_LINE, DOC, PT, ROOT, SHELL, Bench, browser, menu, needs_pw, open_rp, theatre, tick_relief, tick_relief_pose, tile_ll)  # noqa: E402,F401
-from _changelog import section_courante  # noqa: E402
+from _changelog import section_contenant  # noqa: E402
 
 LINE = ('- With it on, the ground elevation is shown next to the mouse pointer (on a phone, tap the map in Read mode), in the altitude unit you chose; '
         'in Read mode, tapping or clicking an imported layer shows the elevation instead of the layer\'s details — untick Relief to read them.')
@@ -84,7 +84,7 @@ def point_dx(fr):
 
 def test_texts():
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    unreleased = section_courante(log)
+    unreleased = section_contenant(log, '**Relief**')
     rp = unreleased.split('\n### Route Planner\n', 1)[1].split('\n### ', 1)[0]
     lines = rp.strip().splitlines()
     assert lines.index(CHANGELOG_LINE) + 1 == lines.index(LINE) and rp.count(LINE) == 1 and unreleased.count(LINE) == 1

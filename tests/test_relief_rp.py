@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
-from _changelog import section_courante  # noqa: E402
+from _changelog import section_contenant  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -153,7 +153,7 @@ def theatre(fr, pg, tid):
 
 def test_texts_are_where_the_lot_says():
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    unreleased = section_courante(log)
+    unreleased = section_contenant(log, '**Relief**')
     rp = unreleased.split('\n### Route Planner\n', 1)[1].split('\n### ', 1)[0]
     assert rp.count(CHANGELOG_LINE) == 1 and unreleased.count(CHANGELOG_LINE) == 1
     assert rp.strip().splitlines()[rp.strip().splitlines().index(CHANGELOG_LINE) - 1] == '**Relief**'

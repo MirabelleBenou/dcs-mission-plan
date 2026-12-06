@@ -6,7 +6,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
-from _changelog import section_courante  # noqa: E402
+from _changelog import section_contenant  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -28,7 +28,7 @@ BG_FM_EN = 'On a phone or tablet, the editor switches to seven tabs at the botto
 
 def test_the_texts_are_where_the_lot_says():
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    u = section_courante(log)
+    u = section_contenant(log, '**Seven tabs at the bottom on a phone**')
     assert u.count('**Seven tabs at the bottom on a phone**') == 1 and u.count('**Switching tools: finishing touches**') == 1
     fm = (ROOT / 'fm_planches_block.py').read_text(encoding='utf-8')
     for t in (DG_FM_FR, DG_FM_EN, BG_FM_FR, BG_FM_EN):

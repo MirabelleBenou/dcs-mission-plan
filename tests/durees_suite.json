@@ -13,6 +13,7 @@
   "test_dg_pistes_vent.py": 32,
   "test_dg_saisie.py": 60,
   "test_dg_saisie_listes.py": 525,
+  "test_fc_carburant_plein.py": 38,
   "test_fc_equipment.py": 42,
   "test_fc_parking.py": 3,
   "test_gen_dyn_spawn_types.py": 3,

@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
-from _changelog import section_courante  # noqa: E402
+from _changelog import section_contenant  # noqa: E402
 from banc_attente import attendre, attendre_barre_stable, attendre_element_stable, attendre_images, attendre_navigation_stable, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
@@ -49,7 +49,7 @@ FM_BACK_FR = "Au téléphone, le geste retour ferme un niveau à la fois"
 
 def test_texts_are_where_the_lot_says():
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    unreleased = section_courante(log)
+    unreleased = section_contenant(log, '**Switch tools from the toolbar**')
     all_tools = unreleased.split('\n### All tools\n', 1)[1].split('\n### ', 1)[0].rstrip('\n')
     for e in (CHANGELOG_ENTRY, ENTRY_TABS, ENTRY_TOUCHES, ENTRY_KEYBOARD, ENTRY_INSIGNIA, ENTRY_NARROW, ENTRY_MENUS, *ENTRY_LOT3.strip('\n').split('\n\n'), HEADINGS_ENTRY):
         assert all_tools.count(e) == 1, e[:60]       # chaque entrée est là, sous la rubrique

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from _navigateur import CHROMIUM
-from _changelog import section_courante  # noqa: E402
+from _changelog import section_contenant  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -38,7 +38,7 @@ TEXT_RP_TABS = ("**Tabs at the bottom on a phone**\n"
 
 def _unreleased():
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    return section_courante(log)
+    return section_contenant(log, '**Easier to touch with a finger**')
 
 
 def _section(text, title):

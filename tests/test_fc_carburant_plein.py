@@ -43,7 +43,7 @@ def test_full_fuel_in_kg_shows_the_rounded_maximum_and_keeps_the_exact_one(brows
             assert s['max'] == str(bound) and s['label'].endswith('max ' + shown), (t, step, s)
             assert s['stored'] == exact, (t, step, s)                  # l'emport : le maximum exact
         if fm != int(fm):
-            below = int(fm * 1000) / 1000                              # sous le maximum exact : montré tel quel
+            below = round(fm - 0.001, 3)                              # sous le maximum exact : montré tel quel
             r = fr.evaluate(TYPED_JS, repr(below))
             assert r['value'] == repr(below).rstrip('0').rstrip('.') and r['stored'] == r['value'], (t, r)
     assert pg.errs == []
