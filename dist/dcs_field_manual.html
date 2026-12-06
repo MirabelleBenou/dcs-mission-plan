@@ -381,6 +381,9 @@ select[data-tbm-src] { display: none !important; }
 .toolbar .tb-brand.tb-switch { margin-right: -7px; }       /* en titre, le chevron vit dans l'écart qui sépare la marque de l'élément suivant : largeur nette zéro */
 .toolbar.tb-st6 .tb-brand.tb-switch { margin-right: 0; }       /* au sigle, le chevron coûte 4 px (l'espacement des lettres du sigle lui est rendu, ci-dessous) */
 .toolbar .tb-brand.tb-switch .tb-brand-short { margin-right: -3px; }       /* l'espacement des lettres qui suit le dernier signe du sigle (3 px) est rendu au chevron : le sigle ne bouge pas */
+@media (pointer:coarse) {       /* au doigt, la marque a 44 px de large : la règle des 44 px (plus bas, en :where) ne l'atteint pas, la largeur nulle ci-dessus l'emporterait ; écrit sans espace (« pointer:coarse ») : le bloc des 44 px reste le premier du fichier pour qui le cherche */
+  .toolbar .tb-brand.tb-switch { min-width: 44px; }
+}
 .toolbar .tb-brand.tb-switch:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .tbm-panel.tb-sw-panel { right: auto; }
 .tb-sw-panel .tbm-opt { gap: 12px; padding: 0 16px 0 14px; outline: none; }
@@ -1261,10 +1264,10 @@ body.zm-open #fm-root { overflow: hidden; }
       <!-- Intro -->
       <div class="fm-intro">
         <div class="lang-block" data-lang="fr">
-          <p>La suite DCS Mission Plan tient dans un seul fichier, dcs_mission_plan.html, ou sa version en ligne : on l’ouvre dans le navigateur, et tout marche sans réseau, sauf les fonds de carte et les fiches d’aérodrome du Route Planner.</p>
+          <p>La suite DCS Mission Plan tient dans un seul fichier, dcs_mission_plan.html, ou sa version en ligne : on l’ouvre dans le navigateur, et tout marche sans réseau, sauf ce qui vient du réseau : les fonds de carte, le relief et les fiches d’aérodrome du Route Planner, les plans d’aérodrome et les pages de DCS Airfield Charts du kneeboard du Flight Configurator.</p>
         </div>
         <div class="lang-block" data-lang="en">
-          <p>The DCS Mission Plan suite fits in a single file, dcs_mission_plan.html, or its online version: you open it in the browser, and everything works offline, except the Route Planner’s base maps and airfield sheets.</p>
+          <p>The DCS Mission Plan suite fits in a single file, dcs_mission_plan.html, or its online version: you open it in the browser, and everything works offline, except what is loaded from the network: the Route Planner’s base maps, relief and airfield sheets, and the Flight Configurator’s airfield maps and its DCS Airfield Charts kneeboard pages.</p>
         </div>
       </div>
 

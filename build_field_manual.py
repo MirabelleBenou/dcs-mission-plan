@@ -2084,10 +2084,10 @@ kbd {{
       <!-- Intro -->
       <div class="fm-intro">
         <div class="lang-block" data-lang="fr">
-          <p>La suite DCS Mission Plan tient dans un seul fichier, dcs_mission_plan.html, ou sa version en ligne : on l’ouvre dans le navigateur, et tout marche sans réseau, sauf les fonds de carte et les fiches d’aérodrome du Route Planner.</p>
+          <p>La suite DCS Mission Plan tient dans un seul fichier, dcs_mission_plan.html, ou sa version en ligne : on l’ouvre dans le navigateur, et tout marche sans réseau, sauf ce qui vient du réseau : les fonds de carte, le relief et les fiches d’aérodrome du Route Planner, les plans d’aérodrome et les pages de DCS Airfield Charts du kneeboard du Flight Configurator.</p>
         </div>
         <div class="lang-block" data-lang="en">
-          <p>The DCS Mission Plan suite fits in a single file, dcs_mission_plan.html, or its online version: you open it in the browser, and everything works offline, except the Route Planner’s base maps and airfield sheets.</p>
+          <p>The DCS Mission Plan suite fits in a single file, dcs_mission_plan.html, or its online version: you open it in the browser, and everything works offline, except what is loaded from the network: the Route Planner’s base maps, relief and airfield sheets, and the Flight Configurator’s airfield maps and its DCS Airfield Charts kneeboard pages.</p>
         </div>
       </div>
 

@@ -937,6 +937,11 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 
 /* ---------- le menu « Affichage » (lot rp-v1.12.1) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
 #btn-display, #btn-open, #btn-export-menu { position: relative; color: var(--amber); border-color: var(--amber-dark); padding-right: 12px; }
+/* au doigt, à l'étape 8 (tout ce qui peut partir est parti) : la marque de la barre a 44 px, les boutons à chevron lui rendent leur espacement (2 px à gauche, 3 px à droite) ; aucune cible sous 44 px */
+@media (pointer: coarse) {
+  .toolbar.tb-st8 .tb-btn { padding-left: 8px; }
+  .toolbar.tb-st8 #btn-display, .toolbar.tb-st8 #btn-open, .toolbar.tb-st8 #btn-export-menu { padding-right: 9px; }
+}
 #btn-display:hover, #btn-display:focus-visible, #btn-display.dsp-open, #btn-open:hover, #btn-open:focus-visible, #btn-open.dsp-open, #btn-export-menu:hover, #btn-export-menu:focus-visible, #btn-export-menu.dsp-open { border-color: var(--amber); }
 #btn-display .dsp-chev, #btn-open .dsp-chev, #btn-export-menu .dsp-chev { width: 10px; height: 6px; }
 #btn-display.dsp-open .dsp-chev, #btn-open.dsp-open .dsp-chev, #btn-export-menu.dsp-open .dsp-chev { transform: rotate(180deg); }

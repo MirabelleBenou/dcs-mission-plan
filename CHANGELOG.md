@@ -430,7 +430,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The Route Planner page explains the threats layer and lists the game’s air defence systems with their ranges and ceilings.
 
 **What needs the network**
-- The *Open Mission Plan* page says exactly what is loaded from the network: the Route Planner's map backgrounds, relief (and with it the ground profile and the threats' terrain masking) and airfield chart sheets, and the Flight Configurator's airfield maps and kneeboard chart pages.
+- The index's introduction and the *Open Mission Plan* page say exactly what is loaded from the network: the Route Planner's map backgrounds, relief (and with it the ground profile and the threats' terrain masking) and airfield chart sheets, and the Flight Configurator's airfield maps and kneeboard chart pages.
 
 **Easier to touch, and in English**
 - On a touch screen, the entries of the contents are at least 44 px tall.

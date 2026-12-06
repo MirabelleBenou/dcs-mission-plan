@@ -3060,8 +3060,9 @@ function loCheck(type, lo, k, raw, badInput) {
       return { text: String(fmax === null ? kg : Math.min(kg, fmax)) };
     }
     // en kg, comme en lb : la limite est celle qu'affichent la note et l'attribut max (le maximum arrondi au kilogramme) ; une saisie qui ne la dépasse pas est permise et s'écrit sans passer le maximum exact
-    const kg = r.v, kgMax = fmax === null ? null : Math.round(fmax);
-    if (kgMax !== null && kg > kgMax) return { err: tfu('lo.refused.fuel', cmpNum(r.v), cmpNum(kgMax)) };
+    // la borne permise : le plus grand du maximum arrondi (celui qu'affichent la note et l'attribut max) et du maximum exact ; le refus écrit la saisie avec ses décimales (trois au plus), la borne arrondie
+    const kg = r.v, kgMax = fmax === null ? null : Math.max(Math.round(fmax), fmax);
+    if (kgMax !== null && kg > kgMax) return { err: tfu('lo.refused.fuel', massDec(r.v), cmpNum(fmax)) };
     return { text: String(fmax === null ? kg : Math.min(kg, fmax)) };
   }
   if (k === 'flare' || k === 'chaff') {
@@ -3315,6 +3316,11 @@ function massTxt(kg) {
   const v = payloadMassIn(kg, UMASS), r = UMASS === 'lb' ? Math.round(v) : Math.round(v * 10) / 10, neg = r < 0, a = Math.abs(r);
   const ip = Math.floor(a), fp = Math.round((a - ip) * 10);
   return (neg ? '-' : '') + cmpNum(ip) + (fp > 0 ? (CURRENT_LANG === 'fr' ? ',' : '.') + fp : '');
+}
+// Une masse saisie, avec ses décimales (trois au plus, sans zéro de fin) : l'espace des milliers et la virgule suivent la langue.
+function massDec(v) {
+  const x = Number(v).toFixed(3).replace(/\.?0+$/, ''), i = x.indexOf('.');
+  return cmpNum(i < 0 ? x : x.slice(0, i)) + (i < 0 ? '' : (CURRENT_LANG === 'fr' ? ',' : '.') + x.slice(i + 1));
 }
 // Un texte à « {u} » : l'unité de masse choisie
 function tu(key) { return t(key).replace(/\{u\}/g, massU()); }

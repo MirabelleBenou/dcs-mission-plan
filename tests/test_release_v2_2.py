@@ -180,17 +180,23 @@ def test_fuel_in_kg_shows_the_rounded_bound_and_allows_exactly_that(browser, lan
         pg.wait_for_timeout(120)
         bound = fr.evaluate("(fm) => Math.round(fm)", fm)
         shown = fr.evaluate("(n) => cmpNum(n)", bound)
-        shown1 = fr.evaluate("(n) => cmpNum(n)", bound + 1)
         s = fr.evaluate(READ_JS)
         assert s['label'].endswith('max ' + shown), (t, s)                   # la note : la borne arrondie, au format de cmpNum
         assert s['max'] == str(bound), (t, s)                                  # l'attribut max du champ
         ok = fr.evaluate(TRY_JS, str(bound))
-        assert ok['toast'] is None, (t, ok)                                    # saisir la borne est permis
+        assert ok['toast'] is None, (t, ok)                                    # saisir la borne affichée est permis
         assert ok['value'] == str(min(bound, fm)), (t, ok)                     # et s'écrit sans passer le maximum exact
-        over = fr.evaluate(TRY_JS, str(bound + 1))
-        assert over['toast'] and (shown1 + ' kg') in over['toast'] and over['toast'].endswith(shown + ' kg'), (t, over)     # borne + 1 : refusé, la saisie et la borne au format de cmpNum
-        assert not re.search(r'\d[.,]\d', over['toast'].replace(shown1, '').replace(shown, '')), (t, over)            # le refus n'a pas plus de décimales que cmpNum
-        assert over['value'] != str(bound + 1), (t, over)
+        if fm != int(fm):
+            below = int(fm * 1000) / 1000                                      # une saisie sous le maximum exact reste permise, même au-dessus de la borne affichée
+            lo = fr.evaluate(TRY_JS, repr(below))
+            assert lo['toast'] is None and lo['value'] == repr(below).rstrip('0').rstrip('.'), (t, lo)
+        allowed = max(bound, fm)
+        over = fr.evaluate(TRY_JS, str(int(allowed) + 1))
+        assert over['toast'] and (cmp1 := fr.evaluate("(n) => cmpNum(n)", int(allowed) + 1)) and (cmp1 + ' kg') in over['toast'] and over['toast'].endswith(shown + ' kg'), (t, over)
+        assert over['value'] != str(int(allowed) + 1), (t, over)
+        half = fr.evaluate(TRY_JS, str(bound + 0.5))                           # la saisie, avec ses décimales (celles de la langue), contre la borne : jamais deux nombres égaux
+        dec = ',' if lang == 'fr' else '.'
+        assert half['toast'] and (shown + dec + '5 kg') in half['toast'] and half['toast'].endswith(shown + ' kg'), (t, half)
     assert pg.errs == []
     pg.context.close()
 
@@ -210,3 +216,14 @@ def test_fuel_in_lb_is_unchanged(browser):
         over = fr.evaluate(TRY_JS, str(lb + 1))
         assert over['toast'] and over['toast'].endswith(fr.evaluate("(n) => cmpNum(n)", lb) + ' lb'), (t, over)
     pg.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('w', [345, 360, 412])
+def test_the_toolbar_of_every_tool_fits_at_the_finger_with_the_44_px_mark(browser, w):
+    for tool in TOOLS:
+        pg = shell(browser, w, 800, touch=True)
+        fr = open_tool(pg, tool)
+        got = fr.evaluate("() => { const b = document.querySelector('.toolbar'); return { over: b.classList.contains('tb-over'), sw: [b.scrollWidth, b.clientWidth] }; }")
+        assert not got['over'] and got['sw'][0] <= got['sw'][1], (tool, w, got)
+        pg.context.close()

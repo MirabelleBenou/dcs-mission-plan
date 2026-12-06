@@ -968,6 +968,9 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 .toolbar .tb-brand.tb-switch { margin-right: -7px; }       /* en titre, le chevron vit dans l'écart qui sépare la marque de l'élément suivant : largeur nette zéro */
 .toolbar.tb-st6 .tb-brand.tb-switch { margin-right: 0; }       /* au sigle, le chevron coûte 4 px (l'espacement des lettres du sigle lui est rendu, ci-dessous) */
 .toolbar .tb-brand.tb-switch .tb-brand-short { margin-right: -3px; }       /* l'espacement des lettres qui suit le dernier signe du sigle (3 px) est rendu au chevron : le sigle ne bouge pas */
+@media (pointer:coarse) {       /* au doigt, la marque a 44 px de large : la règle des 44 px (plus bas, en :where) ne l'atteint pas, la largeur nulle ci-dessus l'emporterait ; écrit sans espace (« pointer:coarse ») : le bloc des 44 px reste le premier du fichier pour qui le cherche */
+  .toolbar .tb-brand.tb-switch { min-width: 44px; }
+}
 .toolbar .tb-brand.tb-switch:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .tbm-panel.tb-sw-panel { right: auto; }
 .tb-sw-panel .tbm-opt { gap: 12px; padding: 0 16px 0 14px; outline: none; }
@@ -992,8 +995,8 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 @media (pointer: coarse) {
   :where(:is(button, [role="button"], [role="tab"], .tbm-trigger, summary, select, textarea,
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not(.leaflet-marker-icon):not(.leaflet-container *)) { min-width: 44px; min-height: 44px; }
-  /* la marque de la barre : sa règle (largeur nulle, plus haut) a une spécificité que le :where ci-dessus n'atteint pas */
-  .toolbar .tb-brand.tb-switch { min-width: 44px; }
+  /* « Ouvrir » du Briefing Generator rend 3 px de son espacement à la marque de la barre, qui a 44 px (+ 4,5 px) : la barre garde les mêmes étapes de réduction (l'id l'emporte sur la feuille de l'outil, 10 px à gauche) */
+  .toolbar #btn-load { padding-left: 7px; }
 }
 /* au téléphone (sous 760 px, le seuil de la suite), le texte des champs est à 16 px : un iPhone zoomerait sur la page à la saisie sinon ; les listes des barres (.toolbar, le rail de l'accueil) ne sont pas des champs.
    :is() prend la spécificité de son argument le plus fort (celui des :not de input) pour toute la liste : la taille de la suite l'emporte sur les 11 à 13 px des modules, textarea comprise */
@@ -18213,8 +18216,9 @@ function loCheck(type, lo, k, raw, badInput) {
       return { text: String(fmax === null ? kg : Math.min(kg, fmax)) };
     }
     // en kg, comme en lb : la limite est celle qu'affichent la note et l'attribut max (le maximum arrondi au kilogramme) ; une saisie qui ne la dépasse pas est permise et s'écrit sans passer le maximum exact
-    const kg = r.v, kgMax = fmax === null ? null : Math.round(fmax);
-    if (kgMax !== null && kg > kgMax) return { err: tfu('lo.refused.fuel', cmpNum(r.v), cmpNum(kgMax)) };
+    // la borne permise : le plus grand du maximum arrondi (celui qu'affichent la note et l'attribut max) et du maximum exact ; le refus écrit la saisie avec ses décimales (trois au plus), la borne arrondie
+    const kg = r.v, kgMax = fmax === null ? null : Math.max(Math.round(fmax), fmax);
+    if (kgMax !== null && kg > kgMax) return { err: tfu('lo.refused.fuel', massDec(r.v), cmpNum(fmax)) };
     return { text: String(fmax === null ? kg : Math.min(kg, fmax)) };
   }
   if (k === 'flare' || k === 'chaff') {
@@ -18468,6 +18472,11 @@ function massTxt(kg) {
   const v = payloadMassIn(kg, UMASS), r = UMASS === 'lb' ? Math.round(v) : Math.round(v * 10) / 10, neg = r < 0, a = Math.abs(r);
   const ip = Math.floor(a), fp = Math.round((a - ip) * 10);
   return (neg ? '-' : '') + cmpNum(ip) + (fp > 0 ? (CURRENT_LANG === 'fr' ? ',' : '.') + fp : '');
+}
+// Une masse saisie, avec ses décimales (trois au plus, sans zéro de fin) : l'espace des milliers et la virgule suivent la langue.
+function massDec(v) {
+  const x = Number(v).toFixed(3).replace(/\.?0+$/, ''), i = x.indexOf('.');
+  return cmpNum(i < 0 ? x : x.slice(0, i)) + (i < 0 ? '' : (CURRENT_LANG === 'fr' ? ',' : '.') + x.slice(i + 1));
 }
 // Un texte à « {u} » : l'unité de masse choisie
 function tu(key) { return t(key).replace(/\{u\}/g, massU()); }
