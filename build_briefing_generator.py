@@ -3701,6 +3701,7 @@ const I18N = {
     'tpl.ren': 'Renommer',
     'tpl.del': 'Supprimer',
     'tpl.empty': 'Aucun gabarit. Préparez un briefing type, puis « Enregistrer ».',
+    'tpl.bad': 'Les gabarits de ce navigateur ne se lisent pas : ils ne sont ni affichés ni remplacés.',
     'tpl.travel': 'Les gabarits partent avec « Sauvegarder ». « Ouvrir » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.',
     'tpl.close': 'Fermer',
     'tpl.defaultName': 'Gabarit',
@@ -3723,6 +3724,7 @@ const I18N = {
     'toast.tplUsed': 'Nouveau briefing depuis « {0} ».',
     'toast.tplDeleted': 'Gabarit supprimé.',
     'toast.tplFull': 'Gabarit non enregistré : le stockage du navigateur est plein.',
+    'toast.tplBad': 'Gabarit non enregistré : les gabarits de ce navigateur ne se lisent pas.',
     'toast.storageFull':  '⚠ Mémoire du navigateur pleine : le briefing n\'est plus enregistré.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Heure (Z)',
@@ -4175,6 +4177,7 @@ const I18N = {
     'tpl.ren': 'Rename',
     'tpl.del': 'Delete',
     'tpl.empty': 'No template yet. Prepare a standard briefing, then “Save”.',
+    'tpl.bad': 'This browser’s templates cannot be read: they are neither shown nor replaced.',
     'tpl.travel': 'Templates go with “Save”. “Open” adds a file’s templates without removing yours; “Clear” and “Example” leave them alone.',
     'tpl.close': 'Close',
     'tpl.defaultName': 'Template',
@@ -4197,6 +4200,7 @@ const I18N = {
     'toast.tplUsed': 'New briefing from “{0}”.',
     'toast.tplDeleted': 'Template deleted.',
     'toast.tplFull': 'Template not saved: the browser storage is full.',
+    'toast.tplBad': 'Template not saved: this browser’s templates cannot be read.',
     'toast.storageFull':  '⚠ Browser storage full: the briefing is no longer being saved.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Time (Z)',
@@ -8659,6 +8663,15 @@ function bgTemplateFrom(s) {
   return g;
 }
 
+/* La clé absente est une liste vide ; la clé présente qui ne se lit pas (JSON, ou pas { v: 1, items: [...] }) est « illisible » : tplBad() est vrai, tplList() rend [], et rien ne la remplace (tplStore, tplSave). */
+function tplBad() {
+  let raw = null;
+  try { raw = localStorage.getItem(TPL_KEY); } catch (e) { return false; }
+  if (raw === null) return false;
+  let o = null;
+  try { o = JSON.parse(raw); } catch (e) { return true; }
+  return !o || typeof o !== 'object' || o.v !== 1 || !Array.isArray(o.items);
+}
 function tplList() {
   let o = null;
   try { o = JSON.parse(localStorage.getItem(TPL_KEY)); } catch (e) { return []; }
@@ -8666,8 +8679,9 @@ function tplList() {
   return o.items.filter(g => g && typeof g === 'object' && typeof g.id === 'string' && g.id !== '' && typeof g.name === 'string' && typeof g.at === 'number' && g.data && typeof g.data === 'object' && !Array.isArray(g.data))
     .map(g => ({ id: g.id, name: g.name, at: g.at, data: g.data }));
 }
-/* Écrit la liste (la clé est retirée quand elle est vide) ; faux, avec le toast d'erreur, si le stockage refuse : la clé reste alors telle qu'elle était */
+/* Écrit la liste (la clé est retirée quand elle est vide) ; faux, avec le toast d'erreur, si le stockage refuse ou si la clé ne se lit pas : la clé reste alors telle qu'elle était */
 function tplStore(list) {
+  if (tplBad()) { showToast(t('toast.tplBad'), { type: 'err' }); return false; }
   try {
     if (list.length) localStorage.setItem(TPL_KEY, JSON.stringify({ v: 1, items: list }));
     else localStorage.removeItem(TPL_KEY);
@@ -8705,7 +8719,7 @@ function tplRender() {
   if (!list.length) {
     const li = document.createElement('li');
     li.className = 'ui-note';
-    li.textContent = t('tpl.empty');
+    li.textContent = t(tplBad() ? 'tpl.bad' : 'tpl.empty');
     ul.appendChild(li);
     return;
   }
@@ -8762,6 +8776,7 @@ function tplRefresh() {
 /* Enregistrer : un nom déjà présent (sans casse, espaces de bord retirés) se remplace après confirmation (même id, nouveaux at et data, la ligne remonte) ; sinon un gabarit neuf en tête */
 async function tplSave() {
   window.MP_FLUSH();       // une saisie sur place ouverte est validée d'abord
+  if (tplBad()) { showToast(t('toast.tplBad'), { type: 'err' }); return; }
   const name = document.getElementById('tpl-name').value.trim() || t('tpl.defaultName');
   let list = tplList();
   const dup = list.find(g => tplNameKey(g.name) === tplNameKey(name));
@@ -8807,7 +8822,8 @@ async function tplDelete(id) {
   showToast(t('toast.tplDeleted'), { type: 'ok' });
 }
 
-/* Renommer : le nom devient un champ en place, sélectionné. Entrée ou perte du focus valide (vide ou inchangé : rien), Échap annule ; un nom pris par un autre gabarit est refusé (le champ reste ouvert, aria-invalid). `at` ne change pas. */
+/* Renommer : le nom devient un champ en place, sélectionné. Entrée ou perte du focus valide (vide ou inchangé : rien), Échap annule ; un nom pris par un autre gabarit est refusé (le champ reste ouvert, aria-invalid). `at` ne change pas.
+   La fin du renommage remet l'élément du nom en place (texte neuf s'il est validé) sans redessiner la liste : le clic qui a ôté le focus au champ (Utiliser, ✎, 🗑 d'une ligne) fait son geste au premier clic. */
 const tplRename = {
   inp: null,
   kill: null,
@@ -8829,6 +8845,7 @@ const tplRename = {
     this.inp = inp;
     let done = false;
     this.kill = () => { done = true; };
+    const back = text => { nm.textContent = text; if (inp.isConnected) inp.replaceWith(nm); };
     const finish = (commit) => {
       if (done) return;
       const v = inp.value.trim();
@@ -8838,13 +8855,14 @@ const tplRename = {
         done = true;
         this.inp = null;
         const cur = list.find(x => x.id === id);
-        if (cur) { cur.name = v; tplStore(list); }
-        tplRender();
+        let shown = g.name;
+        if (cur) { cur.name = v; if (tplStore(list)) shown = v; }
+        back(shown);
         return true;
       }
       done = true;
       this.inp = null;
-      tplRender();
+      back(g.name);
       return true;
     };
     inp.addEventListener('input', () => inp.removeAttribute('aria-invalid'));

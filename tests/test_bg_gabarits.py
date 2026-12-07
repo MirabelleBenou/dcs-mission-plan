@@ -554,13 +554,13 @@ def test_c4_une_exception_laisse_l_etat(browser):
 
 
 def test_c6_hors_de_la_portee_des_groupes(browser):
-    """Règle 10 : la clé est la dernière de SUITE_KEYS, de la bibliothèque, d'aucun groupe ni de GS_CONTENT_KEYS ; un Exemple ne la retire pas ; la table des outils la dit au BG."""
+    """Règle 10 : la clé est une bibliothèque (SUITE_LIBS, les dernières de SUITE_KEYS), d'aucun groupe ni de GS_CONTENT_KEYS ; un Exemple ne la retire pas ; la table des outils la dit au BG."""
     pg = shell(browser, 1280, 800)
     lu = pg.evaluate("""() => ({ keys: SUITE_KEYS, libs: SUITE_LIBS, tool: SUITE_KEY_TOOL.bg_templates_v1, groups: [SUITE_GROUPS.mc.keys, SUITE_GROUPS.fl.keys], settings: SUITE_SETTINGS,
         gs: typeof GS_CONTENT_KEYS !== 'undefined' ? GS_CONTENT_KEYS : null })""")
-    assert lu['keys'][-1] == KEY and lu['libs'] == [KEY] and lu['tool'] == 'bg' and all(KEY not in g for g in lu['groups']) and KEY not in lu['settings'] and (lu['gs'] is None or KEY not in lu['gs'])
+    assert KEY in lu['libs'] and lu['libs'] == ['bg_templates_v1', 'fc_presets_v1'] and lu['tool'] == 'bg' and all(KEY not in g for g in lu['groups']) and KEY not in lu['settings'] and (lu['gs'] is None or KEY not in lu['gs'])
     if lu['gs']:
-        assert lu['keys'][:-1] == lu['gs'] + ['briefing_state_v2', 'recon_state_v1']
+        assert lu['keys'] == lu['gs'] + ['briefing_state_v2', 'recon_state_v1'] + lu['libs']
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -721,6 +721,6 @@ def test_c9_field_manual_et_legende():
                  'keeps the frame of the current briefing under a name', 'format, classification, airfields, radio plan, threats and missions (title, aircraft, subgroup, execution, notes).',
                  'neither <strong>Clear</strong> nor an example touches them.'):
         assert frag in fm, frag
-    for frag in ('vos presets d’emport, vos gabarits de briefing (ceux du fichier s’y ajoutent), le Wing', 'briefing, gabarits, composition de RS',
-                 'your loadout presets, your briefing templates (the file’s are added to them), the Wing', 'briefing, templates, RS composition'):
+    for frag in ('vos presets d’emport et vos gabarits de briefing (ceux du fichier s’y ajoutent), le Wing', 'briefing, gabarits, composition de RS',
+                 'your loadout presets and your briefing templates (the file’s are added to them), the Wing', 'briefing, templates, RS composition'):
         assert frag in fm or frag in mp, frag

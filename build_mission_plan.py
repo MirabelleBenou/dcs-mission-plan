@@ -1216,6 +1216,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'work.opened': 'Travail ouvert : {{0}}',
       'work.bad': 'illisible, repris à vide : {{0}}',
       'work.bad.settings': 'réglages',
+      'work.libs': 'Presets et gabarits ajoutés, travail gardé : {{0}}',
+      'work.kb.fail.one': '1 image du kneeboard non écrite',
+      'work.kb.fail': '{{0}} images du kneeboard non écrites',
       'work.err.json': "⚠ Fichier illisible : ce n'est pas du JSON.",
       'work.err.format': "⚠ Ce fichier n'est pas un travail de Mission Plan.",
       'work.err.empty': "⚠ Ce travail est vide : rien n'a changé.",
@@ -1274,6 +1277,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'work.opened': 'Work opened: {{0}}',
       'work.bad': 'unreadable, started empty: {{0}}',
       'work.bad.settings': 'settings',
+      'work.libs': 'Presets and templates added, work kept: {{0}}',
+      'work.kb.fail.one': '1 kneeboard image not written',
+      'work.kb.fail': '{{0}} kneeboard images not written',
       'work.err.json': '⚠ Unreadable file: this is not JSON.',
       'work.err.format': '⚠ This file is not a Mission Plan work file.',
       'work.err.empty': '⚠ This work file is empty: nothing has changed.',
@@ -2296,10 +2302,15 @@ def main():
         raise SystemExit("[ERREUR] SUITE_GROUPS : l'union des deux groupes, de SUITE_SETTINGS et de SUITE_LIBS n'est pas exactement SUITE_KEYS, sans recouvrement — build arrêté")
     check_suite_examples(suite_examples, {g: groups[g]['keys'] for g in groups})
     print('  [OK] groupes de l\'exemple : clés disjointes, union avec SUITE_SETTINGS et SUITE_LIBS = SUITE_KEYS, sans recouvrement ; fichiers d\'exemple : format, Syria, mêmes clés FR et EN, chaque clé dans un groupe, valeurs JSON')
-    # Les presets d'emport (fc_presets_v1) sont une bibliothèque personnelle, pas une clé de contenu : ni dans SUITE_KEYS, ni dans GS_CONTENT_KEYS, ni dans un groupe, ni dans un fichier d'exemple
+    # Les presets d'emport (fc_presets_v1) sont une bibliothèque personnelle (SUITE_LIBS) : dans le fichier de travail et fusionnés à l'ouverture, mais ni dans GS_CONTENT_KEYS, ni dans un groupe, ni dans un fichier d'exemple ;
+    # et chaque clé de SUITE_LIBS a sa fusion dans la table SUITE_LIB_MERGE
     ex_keys = {k for lang in suite_examples for k in suite_examples[lang]['keys']}
-    if 'fc_presets_v1' in suite_keys or 'fc_presets_v1' in gs_keys or 'fc_presets_v1' in groups['mc']['keys'] + groups['fl']['keys'] or 'fc_presets_v1' in ex_keys:
-        raise SystemExit("[ERREUR] fc_presets_v1 est dans SUITE_KEYS, GS_CONTENT_KEYS, un groupe de l'exemple ou un fichier d'exemple : c'est une bibliothèque personnelle — build arrêté")
+    if 'fc_presets_v1' not in suite_libs or 'fc_presets_v1' in gs_keys or 'fc_presets_v1' in groups['mc']['keys'] + groups['fl']['keys'] or 'fc_presets_v1' in ex_keys:
+        raise SystemExit("[ERREUR] fc_presets_v1 n'est pas dans SUITE_LIBS, ou est dans GS_CONTENT_KEYS, un groupe de l'exemple ou un fichier d'exemple : c'est une bibliothèque personnelle — build arrêté")
+    lm = re.search(r"const SUITE_LIB_MERGE = \{([^}]*)\};", shell_text)
+    lib_merge = re.findall(r"(\w+): (\w+)", lm.group(1)) if lm else []
+    if not lm or [k for k, f in lib_merge] != suite_libs or any(shell_text.count('function ' + f + '(') != 1 for k, f in lib_merge):
+        raise SystemExit("[ERREUR] SUITE_LIB_MERGE n'a pas exactement une fusion (une fonction du shell) par clé de SUITE_LIBS, dans son ordre — build arrêté")
     # Le briefing sous son nom neutre : la clé neuve est dans SUITE_KEYS, l'ancien nom ne figure qu'une fois dans le shell (la constante des deux reprises) et le shell migre avant d'ouvrir un outil
     old_name = re.search(r"const SUITE_OLD_BRIEFING_KEY = '([^']+)'", shell_text)
     if 'briefing_state_v2' not in suite_keys or not old_name or old_name.group(1) in suite_keys or shell_text.count(old_name.group(1)) != 1:
@@ -2310,7 +2321,7 @@ def main():
     # La règle de fusion des presets est une seule fonction (suite_file_block.build_presets_merge) : une fois dans le shell, telle quelle ; le Flight Configurator la reprend et le dit à son build
     if shell_text.count(build_presets_merge()) != 1:
         raise SystemExit("[ERREUR] la fusion des presets ne figure pas une fois, telle quelle, dans le shell — build arrêté")
-    print("  [OK] fc_presets_v1 hors de SUITE_KEYS, GS_CONTENT_KEYS, des groupes et des exemples ; briefing sous briefing_state_v2, ancien nom dans sa seule constante, migré en tête de init()")
+    print("  [OK] fc_presets_v1 dans SUITE_LIBS, hors de GS_CONTENT_KEYS, des groupes et des exemples ; une fusion par clé de SUITE_LIBS (SUITE_LIB_MERGE) ; briefing sous briefing_state_v2, ancien nom dans sa seule constante, migré en tête de init()")
     # Les textes de l'exemple : ceux de la table, dans l'accueil (I18N : menu, infobulle, libellé) et dans le toast
     for g in ('mc', 'fl'):
         for lang in ('fr', 'en'):

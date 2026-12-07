@@ -18,11 +18,16 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+7` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+8` for this one; a downloaded release shows none.
 
 **A dot when the work is not saved**
 - An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
 - The home screen says it in full, on a stamp: *Unsaved since 14:32*, *Saved at 14:32* or *Never saved*. A loaded Example is not saved.
+
+**The work file carries your loadout presets and kneeboard pages**
+- *Save* now also writes your loadout presets and the images of the kneeboard pages taken from Charts and from files. *Open* adds the file's presets to yours (a name already taken for the same aircraft keeps yours) and puts its kneeboard images back into this browser: the work moves to another browser or address without losing anything.
+- Each kneeboard page weighs about half a megabyte in the file. Older work files open as before.
+- A file that carries only presets or templates adds them and keeps the work.
 
 ### Briefing Generator
 

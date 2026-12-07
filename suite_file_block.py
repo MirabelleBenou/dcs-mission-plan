@@ -14,16 +14,19 @@ Quatre textes :
 
 Le format (un JSON) :
   { "format": "dcs-mission-plan-work-v1", "createdAt": "<ISO 8601>", "version": "<APP_VERSION du shell>", "theatre": "<théâtre de mp_theatre_v1, ou null>",
-    "keys": { "<clé>": "<la valeur au stockage, chaîne telle quelle>" } }
+    "keys": { "<clé>": "<la valeur au stockage, chaîne telle quelle>" },
+    "kneeboard": { "<id>": { "title": "<titre>", "jpeg": "<base64 des octets du Blob gardé>" } } }
 Une clé absente du stockage n'est pas écrite ; les valeurs sont les chaînes du stockage, à l'octet. Le fichier est indenté de deux espaces.
+Le champ « kneeboard », facultatif et après « keys », porte les images des pages gardées dans le navigateur (IndexedDB mp_kneeboard_v1) que citent les lignes de flight_set_v1 (src ac, pdf ou img) ; sans image à écrire, il est absent.
 SUITE_KEYS = les clés de contenu des outils du Flight Leader (GS_CONTENT_KEYS de group_store_block.py, dans son ordre) + celle du briefing + celle de Recon Station (sans l'image source) + SUITE_LIBS.
-SUITE_LIBS = les bibliothèques personnelles qui voyagent dans le fichier de travail et ne sont jamais retirées (bg_templates_v1, les gabarits du Briefing Generator) : dans aucun groupe, hors de GS_CONTENT_KEYS.
+SUITE_LIBS = les bibliothèques personnelles qui voyagent dans le fichier de travail et ne sont jamais retirées (bg_templates_v1, les gabarits du Briefing Generator, puis fc_presets_v1, les presets d'emport du Flight Configurator) : dans aucun groupe, hors de GS_CONTENT_KEYS.
 L'exemple : un seul, chargé par groupe d'outils (SUITE_GROUPS : « mc », le Mission Commander, et « fl », le Flight Leader). Le build du shell embarque les deux fichiers d'exemple (samples/example_work_fr.json et _en.json,
 au format ci-dessus) dans SUITE_EXAMPLES ({ fr, en }) ; MP_WORK_EXAMPLE(g) remplace les clés du groupe par celles de l'exemple de la langue du shell et rouvre les seuls outils du groupe.
-Hors du fichier : les préférences d'écran (langue, thème, replis, affichage, partages d'écran, calques de carte), la mission d'HQ (mission_snapshot_v1), la configuration Wing (wing_config_v1)
-et les presets d'emport du Flight Configurator (fc_presets_v1, une bibliothèque personnelle : Ouvrir, Exemple, Tout effacer et Restaurer n'y touchent jamais).
+Hors du fichier : les préférences d'écran (langue, thème, replis, affichage, partages d'écran, calques de carte), la mission d'HQ (mission_snapshot_v1) et la configuration Wing (wing_config_v1).
 Ouvrir : une clé de la suite que le fichier ne porte pas est retirée, sauf mp_units_v1 et mp_nav_v1 (les réglages) et celles de SUITE_LIBS (les bibliothèques), qui restent telles quelles ; une clé dont la valeur n'est pas un JSON lisible est écrite, et le toast le dit.
-Une clé de SUITE_LIBS que le fichier porte est AJOUTÉE à la vôtre, jamais écrasée (suiteLibMerge, une seule fonction) ; ni Exemple, ni Tout effacer, ni Effacer n'y touchent ; Restaurer défait l'ouverture, gabarits ajoutés compris.
+Une clé de SUITE_LIBS que le fichier porte est AJOUTÉE à la vôtre, jamais écrasée (une fusion par bibliothèque, SUITE_LIB_MERGE : suiteLibMerge pour les gabarits, suitePresetsMerge pour les presets) ; ni Exemple, ni Tout effacer, ni Effacer n'y touchent ;
+Restaurer défait l'ouverture, bibliothèques ajoutées comprises. Un fichier qui ne porte que des bibliothèques les ajoute et garde le travail (toast work.libs).
+Ouvrir remet aussi dans le navigateur les images du champ « kneeboard » que le fichier cite et que le magasin n'a pas déjà ; un échec d'écriture n'arrête pas l'ouverture (le toast le dit). Aucun geste n'efface une image.
 Le briefing vit sous briefing_state_v2 ; le shell migre l'ancien nom au démarrage, par déplacement (suiteMigrateBriefing), et lit un fichier d'avant sous le nom neuf (suiteFileKeys).
 Les presets qu'un état d'avant garde dans fc_state_v1.mine migrent au démarrage vers fc_presets_v1 (suiteMigratePresets) ; tant qu'ils y sont, Ouvrir et l'exemple les reportent (suiteCarryMine) ; Sauvegarder n'écrit jamais mine.
 
@@ -86,22 +89,22 @@ function presetsMerge(dst, src, types, newId) {
 
 _JS = r"""
 const SUITE_FORMAT = 'dcs-mission-plan-work-v1';
-/* Les clés de contenu : celles que le fichier de travail porte, que « Ouvrir » remplace et que « Restaurer » rend. fc_presets_v1 (« Mes presets » d'emport du Flight Configurator) n'est PAS une clé de contenu : c'est une bibliothèque personnelle, comme wing_config_v1 ;
-   elle reste hors de cette liste, de GS_CONTENT_KEYS (group_store_block.py) et des groupes ci-dessous : ni Ouvrir, ni Exemple, ni Tout effacer, ni Restaurer n'y touchent. */
-const SUITE_KEYS = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2', 'recon_state_v1', 'bg_templates_v1'];
+/* Les clés que le fichier de travail porte, que « Ouvrir » remplace et que « Restaurer » rend. fc_presets_v1 (« Mes presets » d'emport du Flight Configurator) n'est PAS une clé de contenu : c'est une bibliothèque personnelle (SUITE_LIBS), comme bg_templates_v1 ;
+   elle part dans le fichier et s'y ajoute à la vôtre à l'ouverture, mais reste hors de GS_CONTENT_KEYS (group_store_block.py) et des groupes ci-dessous : ni Exemple, ni Tout effacer, ni Effacer n'y touchent. */
+const SUITE_KEYS = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2', 'recon_state_v1', 'bg_templates_v1', 'fc_presets_v1'];
 /* Les réglages (unités, cap) : un fichier qui les porte les écrit ; un fichier qui ne les porte pas les laisse tels qu'ils sont au stockage (ils ne sont ni retirés, ni photographiés pour « Restaurer »). */
 const SUITE_SETTINGS = ['mp_units_v1', 'mp_nav_v1'];
-/* Les bibliothèques personnelles qui voyagent dans le fichier et ne sont jamais retirées : une clé que le fichier ne porte pas reste telle quelle ; celle qu'il porte est fusionnée à la vôtre (suiteLibMerge). Aucun groupe de l'exemple ne les porte, GS_CONTENT_KEYS non plus. */
-const SUITE_LIBS = ['bg_templates_v1'];
+/* Les bibliothèques personnelles qui voyagent dans le fichier et ne sont jamais retirées : une clé que le fichier ne porte pas reste telle quelle ; celle qu'il porte est fusionnée à la vôtre (SUITE_LIB_MERGE). Aucun groupe de l'exemple ne les porte, GS_CONTENT_KEYS non plus. */
+const SUITE_LIBS = ['bg_templates_v1', 'fc_presets_v1'];
 /* L'ancien nom de la clé du briefing : il ne sert qu'à deux reprises, le démarrage du shell (suiteMigrateBriefing) et la lecture d'un fichier de travail d'avant (suiteFileKeys). Rien ne l'écrit plus. */
 const SUITE_PRESET_TYPES = @@PRESET_TYPES@@;       /* les types du Flight Configurator (PAYLOAD_TYPES) */
 const SUITE_OLD_BRIEFING_KEY = 'khr26_briefing_state_v2', SUITE_BRIEFING_KEY = 'briefing_state_v2';
 /* Qui montre une clé illisible, pour le toast d'ouverture : l'outil, ou 'settings' pour les réglages communs (unités, cap) ; le théâtre commun est dit au Route Planner ; l'ordre des outils est celui de l'accueil.
    flight_set_v1_illisible n'y est pas : c'est, par construction, la copie d'une fiche qui ne se lit pas. */
-const SUITE_KEY_TOOL = { fc_state_v1: 'fc', flight_set_v1: 'fc', route_set_v1: 'rp', route_state_v1: 'rp', route_layers_v1: 'rp', datacard_state_v1: 'dg', mp_theatre_v1: 'rp', mp_units_v1: 'settings', mp_nav_v1: 'settings', briefing_state_v2: 'bg', recon_state_v1: 'rs', bg_templates_v1: 'bg' };
+const SUITE_KEY_TOOL = { fc_state_v1: 'fc', flight_set_v1: 'fc', route_set_v1: 'rp', route_state_v1: 'rp', route_layers_v1: 'rp', datacard_state_v1: 'dg', mp_theatre_v1: 'rp', mp_units_v1: 'settings', mp_nav_v1: 'settings', briefing_state_v2: 'bg', recon_state_v1: 'rs', bg_templates_v1: 'bg', fc_presets_v1: 'fc' };
 const SUITE_TOOL_ORDER = ['bg', 'rs', 'rp', 'dg', 'fc'];
 const SUITE_TOOL_NAME = { bg: 'Briefing Generator', rs: 'Recon Station', rp: 'Route Planner', dg: 'Datacard Generator', fc: 'Flight Configurator' };
-/* Les deux groupes de l'exemple : leurs outils et leurs clés. mp_units_v1 et mp_nav_v1 (des réglages) ne sont d'aucun groupe : un exemple ne les écrit ni ne les retire ; fc_presets_v1 non plus (voir SUITE_KEYS). Le build vérifie que les deux listes de clés sont disjointes et que leur union avec SUITE_SETTINGS et SUITE_LIBS est SUITE_KEYS, sans recouvrement. */
+/* Les deux groupes de l'exemple : leurs outils et leurs clés. mp_units_v1 et mp_nav_v1 (des réglages) ne sont d'aucun groupe : un exemple ne les écrit ni ne les retire ; les clés de SUITE_LIBS non plus. Le build vérifie que les deux listes de clés sont disjointes et que leur union avec SUITE_SETTINGS et SUITE_LIBS est SUITE_KEYS, sans recouvrement. */
 const SUITE_GROUPS = {
   mc: { tools: ['bg', 'rs'], keys: ['briefing_state_v2', 'recon_state_v1'] },
   fl: { tools: ['rp', 'dg', 'fc'], keys: ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1'] }
@@ -130,6 +133,10 @@ function suiteMigrateBriefing() {
 /* Les presets d'emport vivent dans fc_presets_v1 (une bibliothèque personnelle). Au démarrage du shell, avant qu'un outil s'ouvre : les presets qu'un état d'avant porte encore (fc_state_v1.mine) s'ajoutent à fc_presets_v1 par presetsMerge ;
    la clé est écrite puis relue ; seulement si la relecture est juste, fc_state_v1 est réécrite sans mine. Une écriture refusée ne change rien (retenté au démarrage suivant). Une fc_presets_v1 illisible n'est pas touchée.
    Un emport d'avant les identifiants (clé « m:<rang> ») se retrouve par le rang dans mine, que le Flight Configurator seul sait lire : tant qu'il y en a un, mine reste dans fc_state_v1 (la migration n'écrit que la bibliothèque). */
+/* Un identifiant de preset (préfixe p) */
+function suitePresetId() {
+  return 'p' + (function () { try { const a = new Uint32Array(3); crypto.getRandomValues(a); return Array.prototype.map.call(a, x => x.toString(36)).join(''); } catch (e) { return Date.now().toString(36) + Math.random().toString(36).slice(2); } })();
+}
 function suiteMigratePresets() {
   try {
     const raw = localStorage.getItem('fc_state_v1');
@@ -140,7 +147,7 @@ function suiteMigratePresets() {
     const rawP = localStorage.getItem('fc_presets_v1');
     let lib = null;
     if (rawP !== null) { try { lib = JSON.parse(rawP); } catch (e) { return; } if (!lib || typeof lib !== 'object' || Array.isArray(lib)) return; }
-    const id = () => 'p' + (function () { try { const a = new Uint32Array(3); crypto.getRandomValues(a); return Array.prototype.map.call(a, x => x.toString(36)).join(''); } catch (e) { return Date.now().toString(36) + Math.random().toString(36).slice(2); } })();
+    const id = suitePresetId;
     const dst = {};
     presetsMerge(dst, lib ? lib.mine : null, SUITE_PRESET_TYPES, id);
     const base = JSON.stringify({ v: 1, mine: dst });
@@ -190,6 +197,117 @@ function suiteKbCited() {
   }
   try { const st = JSON.parse(suiteGet('fc_state_v1') || 'null'); if (st && typeof st === 'object' && st.v === 1 && st.state && typeof st.state === 'object') take(st.state.flights); } catch (e) { /* un état illisible ne cite rien */ }
   return ids;
+}
+/* Les images que le fichier de travail emporte : les id des lignes de flight_set_v1 (texte donné) dont la src est une image gardée (KB_KEPT du Flight Configurator), dans l'ordre des groupes puis des lignes, sans doublon ;
+   [] si le texte manque ou ne se lit pas (même lecture que suiteKbCited). */
+const SUITE_KB_KEPT = ['ac', 'pdf', 'img'];
+function suiteKbFileIds(flightSetText) {
+  const out = [], seen = new Set();
+  if (typeof flightSetText !== 'string') return out;
+  let o = null;
+  try { o = JSON.parse(flightSetText); } catch (e) { return out; }
+  if (!o || typeof o !== 'object' || Array.isArray(o) || o.format !== 'dcs-flight-set-v1' || !Array.isArray(o.flights)) return out;
+  o.flights.forEach(f => {
+    if (f && typeof f === 'object' && Array.isArray(f.kneeboard)) f.kneeboard.forEach(l => {
+      if (l && typeof l === 'object' && typeof l.id === 'string' && l.id !== '' && SUITE_KB_KEPT.indexOf(l.src) >= 0 && !seen.has(l.id)) { seen.add(l.id); out.push(l.id); }
+    });
+  });
+  return out;
+}
+/* Sauvegarder : lit au magasin les images de `ids` (celles dont jpeg est un Blob de taille non nulle) ; { id: { title, blob } }. La base n'est jamais créée en lisant ; une erreur ou une base absente donnent une table vide, sans message. */
+function suiteKbRead(ids) {
+  return new Promise(res => {
+    if (!ids.length || typeof indexedDB === 'undefined') { res({}); return; }
+    let rq;
+    try { rq = indexedDB.open(SUITE_KB_DB, 1); } catch (e) { res({}); return; }
+    rq.onupgradeneeded = e => { if (e.oldVersion === 0) { try { rq.transaction.abort(); } catch (err) { /* déjà close */ } } };
+    rq.onerror = e => { if (e && e.preventDefault) e.preventDefault(); res({}); };
+    rq.onblocked = () => res({});
+    rq.onsuccess = () => {
+      const db = rq.result, got = {};
+      try {
+        if (!db.objectStoreNames.contains(SUITE_KB_STORE)) { db.close(); res({}); return; }
+        const tx = db.transaction(SUITE_KB_STORE, 'readonly'), st = tx.objectStore(SUITE_KB_STORE);
+        ids.forEach(id => {
+          const g = st.get(id);
+          g.onsuccess = () => { const v = g.result; if (v && typeof v === 'object' && v.jpeg instanceof Blob && v.jpeg.size > 0) got[id] = { title: typeof v.title === 'string' ? v.title : '', blob: v.jpeg }; };
+        });
+        tx.oncomplete = () => { db.close(); res(got); };
+        tx.onerror = tx.onabort = () => { db.close(); res({}); };
+      } catch (e) { try { db.close(); } catch (err) { /* déjà close */ } res({}); }
+    };
+  });
+}
+/* Le base64 standard (avec remplissage, sans retour à la ligne) des octets exacts d'un Blob */
+async function suiteBlobB64(blob) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let s = '';
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+/* La table du champ « kneeboard » du fichier, dans l'ordre de `ids` : { id: { title, jpeg } } ; vide s'il n'y a rien à écrire */
+async function suiteKbTable(ids) {
+  const got = await suiteKbRead(ids), out = {};
+  for (let i = 0; i < ids.length; i++) {
+    const g = got[ids[i]];
+    if (!g) continue;
+    try { out[ids[i]] = { title: g.title, jpeg: await suiteBlobB64(g.blob) }; } catch (e) { /* une image illisible n'est pas écrite */ }
+  }
+  return out;
+}
+/* Ouvrir : les images que le champ « kneeboard » d'un fichier porte sous une forme valide (objet ; jpeg une chaîne base64 non vide qui se décode ; title une chaîne, sinon '') pour les id que cite le flight_set_v1 du fichier (suiteKbFileIds) ;
+   les autres entrées sont laissées. Rend [ { id, bytes, title } ] dans l'ordre des lignes. */
+function suiteKbIncoming(kb, flightSetText) {
+  const out = [];
+  if (!kb || typeof kb !== 'object' || Array.isArray(kb)) return out;
+  suiteKbFileIds(flightSetText).forEach(id => {
+    if (!Object.prototype.hasOwnProperty.call(kb, id)) return;
+    const e = kb[id];
+    if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.jpeg !== 'string' || e.jpeg === '') return;
+    let bin = '';
+    try { bin = atob(e.jpeg); } catch (err) { return; }
+    if (bin.length === 0) return;
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    out.push({ id: id, bytes: bytes, title: typeof e.title === 'string' ? e.title : '' });
+  });
+  return out;
+}
+/* Ouvrir : écrit ces images au magasin, dans une seule transaction (base et magasin créés s'ils manquent, comme kbDb du Flight Configurator) ; un id déjà au magasin garde l'image qui y est.
+   Rend le nombre d'images qui n'ont pas été écrites (0 si tout est écrit ou déjà là) : une base refusée, une transaction en erreur ou abandonnée, un stockage plein n'en écrivent aucune. */
+function suiteKbWrite(items) {
+  return new Promise(res => {
+    const all = items.length;
+    let done = false, todo = all;
+    const fin = n => { if (!done) { done = true; res(n); } };
+    if (typeof indexedDB === 'undefined') { fin(all); return; }
+    let rq;
+    try { rq = indexedDB.open(SUITE_KB_DB, 1); } catch (e) { fin(all); return; }
+    rq.onupgradeneeded = () => {
+      try { const db = rq.result; if (!db.objectStoreNames.contains(SUITE_KB_STORE)) db.createObjectStore(SUITE_KB_STORE, { keyPath: 'id' }); }
+      catch (e) { try { rq.transaction.abort(); } catch (err) { /* déjà close */ } }
+    };
+    rq.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fin(all); };
+    rq.onblocked = () => fin(all);
+    rq.onsuccess = () => {
+      const db = rq.result;
+      db.onversionchange = () => { try { db.close(); } catch (e) { /* déjà close */ } };
+      if (done) { db.close(); return; }
+      try {
+        if (!db.objectStoreNames.contains(SUITE_KB_STORE)) { db.close(); fin(all); return; }
+        const tx = db.transaction(SUITE_KB_STORE, 'readwrite'), st = tx.objectStore(SUITE_KB_STORE), keys = st.getAllKeys();
+        keys.onsuccess = () => {
+          try {
+            const have = new Set(keys.result || []), fresh = items.filter(x => !have.has(x.id));
+            todo = fresh.length;
+            fresh.forEach(x => { st.put({ id: x.id, jpeg: new Blob([x.bytes], { type: 'image/jpeg' }), title: x.title }); });
+          } catch (e) { try { tx.abort(); } catch (err) { /* déjà close */ } }
+        };
+        tx.oncomplete = () => { db.close(); fin(0); };
+        tx.onerror = tx.onabort = () => { try { db.close(); } catch (e) { /* déjà close */ } fin(todo); };
+      } catch (e) { try { db.close(); } catch (err) { /* déjà close */ } fin(all); }
+    };
+  });
 }
 function suiteKbClean() {
   const ids = suiteKbCited();
@@ -271,6 +389,26 @@ function suiteLibMerge(mine, theirs) {
   const order = list.map((g, i) => [g, i]).sort((a, b) => (b[0].at - a[0].at) || (a[1] - b[1])).map(x => x[0]);
   return JSON.stringify({ v: 1, items: order });
 }
+/* Les presets d'emport : la clé fc_presets_v1 est { v: 1, mine: { <type>: [ { id, name, pylons } ] } }. suitePresetsMerge(mine, theirs) : la fusion de la vôtre et de celle d'un fichier (presetsMerge, la seule règle : un nom déjà pris pour le même type garde le vôtre) ;
+   rend la chaîne à écrire, ou null (aucune des deux clés : rien à écrire). Celle du fichier illisible (JSON, ou pas un objet) ou la vôtre illisible : la vôtre est rendue telle quelle (une bibliothèque illisible n'est jamais écrasée) ;
+   si rien ne s'ajoute, la vôtre est rendue telle quelle aussi (chaîne d'origine ou null : rien ne bouge). */
+function suitePresetsMerge(mine, theirs) {
+  const isO = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const read = s => { try { const o = JSON.parse(s); return isO(o) ? o : null; } catch (e) { return null; } };
+  const keep = typeof mine === 'string' ? mine : null;
+  const add = typeof theirs === 'string' ? read(theirs) : null;
+  if (add === null) return keep;
+  let mineLib = null;
+  if (keep !== null) { mineLib = read(keep); if (mineLib === null) return keep; }
+  const dst = {};
+  presetsMerge(dst, mineLib ? mineLib.mine : null, SUITE_PRESET_TYPES, suitePresetId);
+  const base = JSON.stringify({ v: 1, mine: dst });
+  presetsMerge(dst, add.mine, SUITE_PRESET_TYPES, suitePresetId);
+  const text = JSON.stringify({ v: 1, mine: dst });
+  return text === base ? keep : text;
+}
+/* Une fusion par bibliothèque de SUITE_LIBS (le build compare cette table à SUITE_LIBS) */
+const SUITE_LIB_MERGE = { bg_templates_v1: suiteLibMerge, fc_presets_v1: suitePresetsMerge };
 function suiteRead(keys) { const o = {}; (keys || SUITE_KEYS).forEach(k => { o[k] = suiteGet(k); }); return o; }
 /* Écrit la table clé → texte ou null, pour les clés de la portée (toutes les clés par défaut) : les clés absentes sont retirées d'abord (de la place se libère), puis les autres sont écrites.
    Une clé hors de la portée n'est ni écrite ni retirée. Faux si une écriture a échoué (stockage plein). */
@@ -297,7 +435,7 @@ function suiteDefaultName() {
   const d = new Date(), p = n => String(n).padStart(2, '0');
   return 'mission_plan_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
-/* Les clés du fichier, d'une table clé → texte ou null (suiteRead) : les clés non nulles de SUITE_KEYS ; les presets d'emport sont personnels : fc_state_v1 part sans mine (le seul texte qui ne part pas à l'octet). Le texte du fichier et la signature de l'indicateur de sauvegarde la prennent. */
+/* Les clés du fichier, d'une table clé → texte ou null (suiteRead) : les clés non nulles de SUITE_KEYS ; fc_state_v1 part sans mine (les presets partent dans fc_presets_v1 ; c'est le seul texte qui ne part pas à l'octet). Le texte du fichier et la signature de l'indicateur de sauvegarde la prennent. */
 function suiteKeysOf(now) {
   const keys = {};
   SUITE_KEYS.forEach(k => { if (now[k] !== null && now[k] !== undefined) keys[k] = now[k]; });
@@ -307,12 +445,15 @@ function suiteKeysOf(now) {
   return keys;
 }
 function suiteWorkKeys() { return suiteKeysOf(suiteRead()); }
-/* Le texte du fichier : les clés sont lues à ce moment (ou données par l'appelant, qui en tient la signature), chaînes du stockage à l'octet */
-function suiteWorkText(keys) {
+/* Le texte du fichier : les clés sont lues à ce moment (ou données par l'appelant, qui en tient la signature), chaînes du stockage à l'octet ; kb, facultatif, la table { id: { title, jpeg } } des images (suiteKbTable) :
+   le champ « kneeboard » vient après « keys », et n'existe pas sans image. */
+function suiteWorkText(keys, kb) {
   keys = keys || suiteWorkKeys();
   let th = null;
   try { const o = JSON.parse(keys.mp_theatre_v1); if (o && typeof o.theatre === 'string' && o.theatre !== '') th = o.theatre; } catch (e) { th = null; }
-  return JSON.stringify({ format: SUITE_FORMAT, createdAt: new Date().toISOString(), version: APP_VERSION, theatre: th, keys: keys }, null, 2);
+  const doc = { format: SUITE_FORMAT, createdAt: new Date().toISOString(), version: APP_VERSION, theatre: th, keys: keys };
+  if (kb && typeof kb === 'object' && Object.keys(kb).length > 0) doc.kneeboard = kb;
+  return JSON.stringify(doc, null, 2);
 }
 
 /* ---- la fenêtre du nom (une .ui-modal) ---- */
@@ -336,19 +477,27 @@ function suiteModalClose() {
     else { const l = document.getElementById('landing'); if (l && activeModule === null) l.focus({ preventScroll: true }); }
   } catch (e) { /* le focus est facultatif */ }
 }
-/* Le fichier est lu après le calme : chaque outil vivant écrit sa saisie en attente (MP_FLUSH), le shell attend que les clés ne bougent plus (suiteSettled, 3 s au plus), puis lit. Le bouton reste désactivé pendant l'attente ; fermer la fenêtre l'annule. */
+/* Le fichier est lu après le calme : chaque outil vivant écrit sa saisie en attente (MP_FLUSH), le shell attend que les clés ne bougent plus (suiteSettled, 3 s au plus), puis lit les clés et, sous le même SUITE.busy, les images du kneeboard
+   que cite flight_set_v1 (suiteKbTable). Le bouton reste désactivé pendant l'attente ; fermer la fenêtre l'annule (pendant le calme ou pendant la lecture des images : rien n'est écrit). */
 async function suiteSaveGo() {
   const name = suiteCleanName(SUITE.name);
   if (name === '' || SUITE.busy) return;
   SUITE.busy = true;
   suiteSaveSync();
   suiteFlush();
-  await suiteSettled();
-  SUITE.busy = false;
+  let keys = null, kb = {};
+  try {
+    await suiteSettled();
+    const m0 = suiteModal();
+    if (m0 && !m0.hidden) {
+      keys = suiteWorkKeys();
+      try { kb = await suiteKbTable(suiteKbFileIds(keys.flight_set_v1)); } catch (e) { kb = {}; }
+    }
+  } finally { SUITE.busy = false; }
   const m = suiteModal();
-  if (!m || m.hidden) return;
+  if (!keys || !m || m.hidden) return;
   suiteSaveSync();
-  const keys = suiteWorkKeys(), text = suiteWorkText(keys);
+  const text = suiteWorkText(keys, kb);
   suiteRefTake(keys, Date.now());       /* la référence de l'indicateur de sauvegarde : le travail que ce fichier porte */
   suiteModalClose();
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -487,24 +636,47 @@ function suiteOnLoad(id) {
   r.ref = null;
   suiteTake(r);
 }
-window.MP_WORK_OPEN_TEXT = function (text, name) {
+/* Un fichier qui ne porte que des bibliothèques (aucune clé de SUITE_KEYS hors de SUITE_LIBS) ajoute et garde le travail : la portée est celle des seules bibliothèques que la fusion change, les outils retirés et rouverts sont ceux de ces clés (SUITE_KEY_TOOL),
+   le champ « kneeboard » est ignoré, l'indicateur de sauvegarde ne prend pas ce fichier pour le travail (file = false). Rien à ajouter : le même toast, sans « Restaurer », et rien n'est retiré ni rouvert. */
+function suiteOpenLibs(fk, name) {
+  const keys = SUITE_LIBS.filter(k => typeof fk[k] === 'string' && SUITE_LIB_MERGE[k](suiteGet(k), fk[k]) !== suiteGet(k)), next = {};
+  const bad = suiteBadNames(fk), msg = t('work.libs').replace('{0}', String(name || '')) + (bad ? ' — ' + t('work.bad').replace('{0}', bad) : '');
+  if (!keys.length) { showToast(msg); return true; }
+  keys.forEach(k => { next[k] = SUITE_LIB_MERGE[k](suiteGet(k), fk[k]); });
+  return !!suiteDo(next, keys, SUITE_DROP.filter(id => keys.some(k => SUITE_KEY_TOOL[k] === id)), msg, false);
+}
+/* L'ouverture du travail entier : `failed` est le nombre d'images du fichier que suiteKbWrite n'a pas pu écrire (le toast le dit) */
+function suiteOpenWork(fk, name, failed) {
+  /* Les réglages que le fichier ne porte pas restent au stockage : ils sortent de la portée (ni écrits, ni retirés) ; les autres clés absentes sont retirées */
+  /* Une bibliothèque (SUITE_LIBS) que le fichier ne porte pas sort de la portée comme un réglage ; celle qu'il porte est écrite fusionnée à la vôtre (SUITE_LIB_MERGE), et sort de la portée si rien ne change au stockage */
+  const keys = SUITE_KEYS.filter(k => {
+    if (SUITE_LIBS.indexOf(k) >= 0) return typeof fk[k] === 'string' && SUITE_LIB_MERGE[k](suiteGet(k), fk[k]) !== suiteGet(k);
+    return typeof fk[k] === 'string' || SUITE_SETTINGS.indexOf(k) < 0;
+  }), next = {};
+  keys.forEach(k => { next[k] = SUITE_LIBS.indexOf(k) >= 0 ? SUITE_LIB_MERGE[k](suiteGet(k), fk[k]) : (typeof fk[k] === 'string' ? fk[k] : null); });
+  const carried = suiteCarryMine(next.fc_state_v1);
+  if (typeof carried === 'string') next.fc_state_v1 = carried;
+  const bad = suiteBadNames(fk);
+  const kbFail = failed > 0 ? ' — ' + (failed === 1 ? t('work.kb.fail.one') : t('work.kb.fail').replace('{0}', String(failed))) : '';
+  return !!suiteDo(next, keys, SUITE_DROP, t('work.opened').replace('{0}', String(name || '')) + (bad ? ' — ' + t('work.bad').replace('{0}', bad) : '') + kbFail, true);
+}
+/* async : sans image utile dans le fichier, aucune attente, tout se fait dans le tour de l'appel ; avec des images (ouverture du travail entier seulement), le ménage du démarrage (SUITE.kbClean) finit d'abord, puis les images s'écrivent,
+   puis le travail s'ouvre. Rend une promesse de vrai (ouvert) ou de faux (refusé). */
+window.MP_WORK_OPEN_TEXT = async function (text, name) {
   let o;
   try { o = JSON.parse(text); } catch (e) { console.warn('[M·P] fichier de travail : JSON illisible', e); showToast(t('work.err.json'), { type: 'err' }); return false; }
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   if (!isObj(o) || o.format !== SUITE_FORMAT || !isObj(o.keys) || Object.keys(o.keys).some(k => typeof o.keys[k] !== 'string')) { showToast(t('work.err.format'), { type: 'err' }); return false; }
   const fk = suiteFileKeys(o.keys);
   if (!SUITE_KEYS.some(k => typeof fk[k] === 'string')) { showToast(t('work.err.empty'), { type: 'err' }); return false; }
-  /* Les réglages que le fichier ne porte pas restent au stockage : ils sortent de la portée (ni écrits, ni retirés) ; les autres clés absentes sont retirées */
-  /* Une bibliothèque (SUITE_LIBS) que le fichier ne porte pas sort de la portée comme un réglage ; celle qu'il porte est écrite fusionnée à la vôtre, et sort de la portée si rien ne change au stockage */
-  const keys = SUITE_KEYS.filter(k => {
-    if (SUITE_LIBS.indexOf(k) >= 0) return typeof fk[k] === 'string' && suiteLibMerge(suiteGet(k), fk[k]) !== suiteGet(k);
-    return typeof fk[k] === 'string' || SUITE_SETTINGS.indexOf(k) < 0;
-  }), next = {};
-  keys.forEach(k => { next[k] = SUITE_LIBS.indexOf(k) >= 0 ? suiteLibMerge(suiteGet(k), fk[k]) : (typeof fk[k] === 'string' ? fk[k] : null); });
-  const carried = suiteCarryMine(next.fc_state_v1);
-  if (typeof carried === 'string') next.fc_state_v1 = carried;
-  const bad = suiteBadNames(fk);
-  return !!suiteDo(next, keys, SUITE_DROP, t('work.opened').replace('{0}', String(name || '')) + (bad ? ' — ' + t('work.bad').replace('{0}', bad) : ''), true);
+  if (!SUITE_KEYS.some(k => SUITE_LIBS.indexOf(k) < 0 && typeof fk[k] === 'string')) return suiteOpenLibs(fk, name);
+  const imgs = suiteKbIncoming(o.kneeboard, fk.flight_set_v1);
+  let failed = 0;
+  if (imgs.length) {
+    if (SUITE.kbClean) { try { await SUITE.kbClean; } catch (e) { /* le ménage n'a rien à dire */ } }
+    failed = await suiteKbWrite(imgs);
+  }
+  return suiteOpenWork(fk, name, failed);
 };
 /* L'exemple d'un groupe : les clés du groupe prennent la valeur de l'exemple de la langue du shell (ou sont retirées si l'exemple ne les porte pas), les outils du groupe seuls sont rouverts ;
    les autres outils gardent leur iframe et leurs clés. */

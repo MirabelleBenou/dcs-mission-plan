@@ -2546,9 +2546,9 @@ function writeState() {
   try { lsSet(KEY_STATE, JSON.stringify(ok ? fcStateDoc() : fcV1Doc())); } catch (e) { /* l'écran marche sans */ }
 }
 
-// ----- Mes presets : une bibliothèque personnelle, hors du fichier de travail -----
-// fc_presets_v1 = { v: 1, mine: { <type>: [ { id, name, pylons } ] } }, écrite par ce module seul, à chaque changement de la bibliothèque (enregistrer, charger des .lua, supprimer un preset). Elle n'est ni dans le fichier de travail,
-// ni dans la portée de « Ouvrir », de l'exemple, de « Tout effacer » ou de « Restaurer » (le shell ne la connaît pas). PR.text : le texte que la clé porte, tel que ce module l'a lu ou écrit (rien ne s'écrit s'il n'a pas changé).
+// ----- Mes presets : une bibliothèque personnelle, qui voyage dans le fichier de travail -----
+// fc_presets_v1 = { v: 1, mine: { <type>: [ { id, name, pylons } ] } }, écrite par ce module seul, à chaque changement de la bibliothèque (enregistrer, charger des .lua, supprimer un preset). Le fichier de travail la porte
+// (le shell : SUITE_LIBS) et « Ouvrir » y ajoute celle du fichier sans rien remplacer (suitePresetsMerge) ; l'exemple, « Tout effacer » et « Effacer » n'y touchent pas, et « Restaurer » défait l'ajout de l'ouverture. PR.text : le texte que la clé porte, tel que ce module l'a lu ou écrit (rien ne s'écrit s'il n'a pas changé).
 const PR = { text: null, failed: null, loud: false };
 function presetsText() { return JSON.stringify({ v: 1, mine: LIB.mine }); }
 // Rend vrai si fc_presets_v1 porte la bibliothèque courante (écrite, puis relue juste). Un refus du stockage ne perd rien : le preset reste en mémoire, fc_state_v1 garde alors mine (fcStateDoc, fcV1Doc), l'écriture est retentée
