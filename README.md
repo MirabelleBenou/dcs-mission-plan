@@ -69,7 +69,7 @@ The Flight Configurator is the **Flight Lead's** tool: it prepares one or more f
 - **Livery** — free text, with suggestions from the liveries already seen for that aircraft type
 - **Departure** — the base (listed by distance from the route's first waypoint), the start (on the stand, cold or engines running; or in the air or on the ground at the first waypoint) and a stand for each aircraft, from a list of the stands that fit it or on the airfield map drawn by DCS Airfield Charts; a stand taken by another aircraft of the flight is not offered
 - **Import** — the mission loaded in HQ, a briefing or a flight package (`.json` or `.zip`), with four boxes per flight: Route, Radios, Loadout, Livery; the route is carried as is, never drawn
-- **Open / Save** — **Save** writes all the Mission Plan work, your flights included (your loadout presets stay in your browser), into the suite's work file, and **Open ▾ › Open a work file…** brings it back (an old Flight Configurator file still opens); **Export** writes the package (parts left empty stay untouched in HQ)
+- **Open / Save** — **Save** writes all the Mission Plan work, your flights, loadout presets and kneeboard page images included, into the suite's work file, and **Open ▾ › Open a work file…** brings it back (its presets are added to yours; an old Flight Configurator file still opens); **Export** writes the package (parts left empty stay untouched in HQ)
 - **Reusable loadout engine** — `payload_block.py` reads preset files and builds a `.miz` `payload`, with no DOM and no network; other modules can take it as is
 - **4 themes, FR/EN**, touch-first, works offline
 
