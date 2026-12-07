@@ -128,7 +128,7 @@ def test_cycle_et_ouverture(browser):
     texte = save_work(pg)
     assert REF_KEY not in json.loads(texte)['keys']
     lu = stamp_state(pg, 's')
-    assert lu['l1'] == 'Sauvegardé' and re.fullmatch(r'à \d\d h \d\d', lu['l2']) and lu['dh'] is True
+    assert lu['l1'] == 'Sauvegardé' and re.fullmatch(r'à \d{1,2} h \d\d', lu['l2']) and lu['dh'] is True
     assert lu['tip'].startswith('Sauvegardé ' + lu['l2'] + ' — ')
     assert fr.evaluate(DOT_OUTIL)['w'] == 0
     ref = json.loads(pg.evaluate("(k) => localStorage.getItem(k)", REF_KEY))
@@ -136,7 +136,7 @@ def test_cycle_et_ouverture(browser):
     # une saisie au DG : « Non sauvegardé / depuis HH h MM », le point au shell et au DG
     editor_type(fr, 'meta.operation', 'ZZ')
     lu = stamp_state(pg, 'u')
-    assert lu['l1'] == 'Non sauvegardé' and re.fullmatch(r'depuis \d\d h \d\d', lu['l2']) and lu['dh'] is False
+    assert lu['l1'] == 'Non sauvegardé' and re.fullmatch(r'depuis \d{1,2} h \d\d', lu['l2']) and lu['dh'] is False
     d = fr.evaluate(DOT_OUTIL)
     assert d['w'] > 0 and d['h'] > 0 and d['tip'].startswith('Non sauvegardé ' + lu['l2'] + ' — ') and d['aria'] == d['tip']
     depuis = lu['l2']
@@ -221,7 +221,7 @@ def test_tampon_ne_couvre_rien(browser):
     """C6 : à chaque largeur, le tampon (état « u ») ne recouvre ni #bigstamp, ni les onglets du mur, ni l'écusson, ni les punaises, ni le trombone, ni les .mp-tab."""
     seed = {REF_KEY: json.dumps({'sig': '00000000:0', 'at': 1, 'dirtyAt': None})}
     table, couvre = {}, []
-    for w in (1280, 1100, 1000, 999, 820, 761, 760, 390, 360):
+    for w in (1280, 1100, 1099, 1000, 999, 820, 761, 760, 390, 360):
         touch = w < 700
         pg = shell(browser, w, 900, seed=seed, touch=touch)
         exemple(pg, 'fl')
@@ -269,6 +269,6 @@ def test_anglais_et_jour_d_avant(browser):
     # la langue recompose
     pg.evaluate("() => { setLang('fr'); }")
     lu = pg.evaluate(LIRE)
-    assert lu['l1'] == 'Non sauvegardé' and lu['l2'] == 'depuis le %d %s, %02d h %02d' % (j, MOIS['fr'][mo], hh, mm), lu
+    assert lu['l1'] == 'Non sauvegardé' and lu['l2'] == 'depuis le %d %s, %d h %02d' % (j, MOIS['fr'][mo], hh, mm), lu
     assert lu['tip'].startswith('Non sauvegardé depuis le ') and lu['aria'] == lu['tip']
     assert pg.errs == []

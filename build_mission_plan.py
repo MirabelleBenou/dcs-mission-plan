@@ -932,8 +932,9 @@ select[data-tbm-src] {{ display: none !important; }}
 .mp-savestamp[hidden]{{display:none;}}
 .mp-savestamp small{{font-family:var(--f-ui); font-size:11px; letter-spacing:.08em; text-transform:none; opacity:.9;}}
 .mp-savestamp[data-st="s"]{{color:#b9ad8c; opacity:.6;}}
-@media(max-width:999px){{ .mp-savestamp{{top:72px; right:30px;}} }}
-@media(max-width:760px){{ .mp-savestamp{{top:116px; right:16px; font-size:11px; padding:5px 10px;}} }}
+@media(max-width:1099px){{ .mp-savestamp{{top:72px; right:30px;}} }}
+@media(min-width:1000px) and (max-width:1099px){{ .mp-savestamp{{right:149px;}} }}
+@media(max-width:760px){{ .mp-savestamp{{top:116px; right:16px; font-size:11px; padding:5px 10px;}} #dir-wall.mp-sv-on .wall-head{{padding-bottom:31px;}} }}
 .soviet-star{{position:absolute; top:18px; left:30px; width:58px; height:58px; z-index:5; opacity:0; transition:opacity .4s;}}
 [data-theme="cw-soviet"] .soviet-star{{opacity:.55;}}
 

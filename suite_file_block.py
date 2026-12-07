@@ -539,7 +539,7 @@ function suiteSaveState() {
 /* L'heure d'un instant : celle du jour (14 h 32 / 14:32), ou, un autre jour, avec la date (6 déc., 14 h 32 / Dec 6, 14:32) */
 function suiteSaveTime(ms) {
   const d = new Date(ms), now = new Date(), en = CURRENT_LANG === 'en', p = n => (n < 10 ? '0' : '') + n;
-  const hm = en ? p(d.getHours()) + ':' + p(d.getMinutes()) : p(d.getHours()) + ' h ' + p(d.getMinutes());
+  const hm = en ? p(d.getHours()) + ':' + p(d.getMinutes()) : d.getHours() + ' h ' + p(d.getMinutes());
   if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return { date: false, text: hm };
   const mon = t('sv.months').split(' ')[d.getMonth()];
   return { date: true, text: en ? mon + ' ' + d.getDate() + ', ' + hm : d.getDate() + ' ' + mon + ', ' + hm };
@@ -565,6 +565,8 @@ function suiteSavePaint() {
   }
   if (sp) {
     sp.hidden = st === 'vide';
+    const wall = document.getElementById('dir-wall');
+    if (wall) wall.classList.toggle('mp-sv-on', st !== 'vide');
     sp.dataset.st = st;
     if (st !== 'vide') {
       const l = suiteSaveLines(st);
