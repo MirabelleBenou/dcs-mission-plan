@@ -7,6 +7,7 @@ import base64
 import json
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -76,7 +77,7 @@ def close_contexts():
 # ---------------------------------------------------------------------------------------------------- la Ready Room simulée
 class FauxRR:
     """Les routes du contrat, selon le test ; self.log note chaque requête /api. Une réponse est (statut, corps) ; le corps est un objet JSON ou un texte ; 'abort' coupe la requête ;
-    hold_events retient les requêtes /api/events (self.held) : le test les libère à la main."""
+    hold_events retient les requêtes /api/events (self.held) et hold_me la requête /api/me (self.held_me) : le test les libère à la main."""
 
     def __init__(self):
         self.log = []
@@ -88,6 +89,8 @@ class FauxRR:
         self.depot = (200, '')
         self.hold_events = False
         self.held = []
+        self.hold_me = False
+        self.held_me = []
 
     def api(self, method=None, path=None):
         return [x for x in self.log if (method is None or x['method'] == method) and (path is None or x['path'] == path)]
@@ -114,7 +117,10 @@ class FauxRR:
         buf = req.post_data_buffer
         self.log.append({'method': req.method, 'path': u.path, 'qs': u.query, 'query': parse_qs(u.query, keep_blank_values=True), 'body': buf, 'ctype': req.headers.get('content-type')})
         if u.path == '/api/me':
-            self.answer(route, self.me)
+            if self.hold_me:
+                self.held_me.append(route)
+            else:
+                self.answer(route, self.me)
         elif u.path == '/api/events':
             if self.hold_events:
                 self.held.append(route)
@@ -319,6 +325,67 @@ def test_c2_le_chemin_de_la_ready_room(browser):
         assert pg.evaluate('() => SUITE.rr') is attendu, chemin
         assert [x['path'] for x in rr.log] == (['/api/me'] if attendu else []), chemin
         pg.context.close()
+
+
+def section_cachee(pg):
+    return pg.evaluate("() => document.getElementById('mp-share').hidden")
+
+
+def attendre_me_retenue(pg, rr):
+    fin = time.monotonic() + 15
+    while not rr.held_me:
+        assert time.monotonic() < fin, 'état attendu : /api/me retenue ; lu : rien'
+        pg.evaluate('() => new Promise(r => setTimeout(r, 50))')
+
+
+def test_c2_la_section_attend_la_detection(browser):
+    """La fenêtre ouverte avant la réponse de /api/me : section cachée, aucune /api/events ; /api/me en 200 : « Recherche… » puis la liste, une seule requête /api/events."""
+    rr = rr_missions()
+    rr.hold_me = True
+    rr.hold_events = True
+    pg = page(contexte(browser, rr=rr), RR + APP)
+    attendre_me_retenue(pg, rr)
+    ouvrir_fenetre(pg)
+    pg.evaluate("() => new Promise(r => setTimeout(r, 300))")
+    assert section_cachee(pg) and rr.api('GET', '/api/events') == []
+    rr.answer(rr.held_me[0], (200, {'id': 1}))
+    attendre_python_len(pg, rr, 1)
+    sec = pg.evaluate(LIRE_SECTION)
+    assert not section_cachee(pg) and sec['msg'] == 'Recherche de vos missions…'
+    rr.hold_events = False
+    rr.answer(rr.held[0], rr.events)
+    fenetre_prete(pg)
+    assert len(pg.evaluate(LIRE_LIGNES)) == 3 and len(rr.api('GET', '/api/events')) == 1 and pg.errs == []
+
+
+def test_c2_la_fenetre_fermee_avant_la_detection(browser):
+    """Fermée avant la réponse de /api/me : rien ne se peint, aucune /api/events ; rouverte : un seul chargement."""
+    rr = rr_missions()
+    rr.hold_me = True
+    pg = page(contexte(browser, rr=rr), RR + APP)
+    attendre_me_retenue(pg, rr)
+    ouvrir_fenetre(pg)
+    pg.evaluate("() => document.getElementById('mp-work-close').click()")
+    rr.answer(rr.held_me[0], (200, {'id': 1}))
+    rr_fini(pg)
+    pg.evaluate("() => new Promise(r => setTimeout(r, 400))")
+    assert section_cachee(pg) and rr.api('GET', '/api/events') == []
+    ouvrir_fenetre(pg)
+    fenetre_prete(pg)
+    assert not section_cachee(pg) and len(pg.evaluate(LIRE_LIGNES)) == 3 and len(rr.api('GET', '/api/events')) == 1 and pg.errs == []
+
+
+def test_c2_la_detection_refusee(browser):
+    """/api/me en 401 : la section reste cachée, aucune /api/events."""
+    rr = rr_missions()
+    rr.hold_me = True
+    pg = page(contexte(browser, rr=rr), RR + APP)
+    attendre_me_retenue(pg, rr)
+    ouvrir_fenetre(pg)
+    rr.answer(rr.held_me[0], (401, {}))
+    rr_fini(pg)
+    pg.evaluate("() => new Promise(r => setTimeout(r, 400))")
+    assert section_cachee(pg) and pg.evaluate('() => SUITE.rr') is False and rr.api('GET', '/api/events') == [] and pg.errs == []
 
 
 # ---------------------------------------------------------------------------------------------------- C3 : la liste

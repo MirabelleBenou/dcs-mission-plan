@@ -398,7 +398,7 @@ def test_c6_des_bibliotheques_seules_gardent_le_travail(browser):
     assert pg.evaluate("() => iframes.dg.getAttribute('data-marque')") == 'dg' and pg.evaluate("() => iframes.fc.getAttribute('data-marque')") is None
     # une clé illisible : le toast le dit
     assert open_text(pg, work_doc({PRESETS: '{pas du json'}), 'mal.json') is True
-    assert toast(pg).startswith('Presets et gabarits ajoutés, travail gardé : mal.json — illisible, repris à vide : Flight Configurator')
+    assert toast(pg).startswith('Presets et gabarits ajoutés, travail gardé : mal.json — illisible, ignoré : presets du Flight Configurator')
     assert ls(pg, PRESETS) == mes
     # un fichier sans aucune clé de SUITE_KEYS
     assert open_text(pg, work_doc({'autre_cle': '1'})) is False
@@ -407,6 +407,50 @@ def test_c6_des_bibliotheques_seules_gardent_le_travail(browser):
     assert open_text(pg, work_doc({'mp_units_v1': '{"v":1}', PRESETS: leur_lib}), 'plein.json') is True
     assert toast(pg).startswith('Travail ouvert : plein.json') and ls(pg, 'flight_set_v1') is None
     assert pg.errs == []
+
+
+def test_c9_les_bibliotheques_illisibles_sont_dites_ignorees(browser):
+    """Une bibliothèque DU FICHIER que la fusion ignore (JSON illisible ou forme fausse) : « illisible, ignoré : » (gabarits puis presets), jamais « repris à vide » ; la mienne reste ; lisible : aucune clause."""
+    pg = shell(browser, seed={TPLS: tpl_json(1)})
+    t0 = types(pg)[0]
+    mes = lib({t0: [('m1', 'Mien', {'1': {'CLSID': '{M}'}})]})
+    pg.evaluate('(v) => localStorage.setItem("fc_presets_v1", v)', mes)
+    mes_tpl = ls(pg, TPLS)
+    debut = 'Presets et gabarits ajoutés, travail gardé : '
+    # les presets du fichier illisibles
+    assert open_text(pg, work_doc({PRESETS: '{pas du json'}), 'mal.json') is True
+    assert toast(pg).startswith(debut + 'mal.json — illisible, ignoré : presets du Flight Configurator') and 'repris à vide' not in toast(pg)
+    assert ls(pg, PRESETS) == mes and ls(pg, TPLS) == mes_tpl
+    # une forme fausse : pas un objet simple
+    for faux in ('[1,2]', '"x"'):
+        assert open_text(pg, work_doc({PRESETS: faux}), 'mal.json') is True
+        assert toast(pg).startswith(debut + 'mal.json — illisible, ignoré : presets du Flight Configurator'), faux
+    # les gabarits du fichier de la mauvaise forme
+    assert open_text(pg, work_doc({TPLS: '[1,2]'}), 'mal.json') is True
+    assert toast(pg).startswith(debut + 'mal.json — illisible, ignoré : gabarits du Briefing Generator') and 'Flight Configurator' not in toast(pg)
+    assert ls(pg, PRESETS) == mes and ls(pg, TPLS) == mes_tpl
+    # les deux : gabarits puis presets
+    assert open_text(pg, work_doc({PRESETS: '{pas du json', TPLS: '[1,2]'}), 'mal.json') is True
+    assert toast(pg).startswith(debut + 'mal.json — illisible, ignoré : gabarits du Briefing Generator · presets du Flight Configurator')
+    assert ls(pg, PRESETS) == mes and ls(pg, TPLS) == mes_tpl
+    # le travail entier : la clause des clés du travail d'abord, puis celle des bibliothèques
+    assert open_text(pg, work_doc({'route_set_v1': '{pas du json', PRESETS: '{pas du json'}), 'x.json') is True
+    assert toast(pg).startswith('Travail ouvert : x.json — illisible, repris à vide : Route Planner — illisible, ignoré : presets du Flight Configurator')
+    assert 'Flight Configurator' not in toast(pg).split('repris à vide : ')[1].split(' — ')[0]
+    assert ls(pg, PRESETS) == mes
+    # tout se lit : aucune clause « ignoré »
+    assert open_text(pg, work_doc({PRESETS: lib({t0: [('x1', 'Leur', {'1': {'CLSID': '{L}'}})]}), TPLS: tpl_json(2, at0=1699963300000)}), 'bon.json') is True
+    assert 'ignoré' not in toast(pg) and 'illisible' not in toast(pg)
+    assert open_text(pg, work_doc({'route_set_v1': '{}', PRESETS: lib({})}), 'bon2.json') is True
+    assert 'ignoré' not in toast(pg) and 'illisible' not in toast(pg)
+    assert pg.errs == []
+    # en anglais
+    pe = shell(browser, lang='en', seed={TPLS: tpl_json(1)})
+    assert open_text(pe, work_doc({PRESETS: '{pas du json'}), 'bad.json') is True
+    assert toast(pe).startswith('Presets and templates added, work kept: bad.json — unreadable, ignored: Flight Configurator presets')
+    assert open_text(pe, work_doc({TPLS: '[1,2]', PRESETS: '[1]'}), 'bad.json') is True
+    assert toast(pe).startswith('Presets and templates added, work kept: bad.json — unreadable, ignored: Briefing Generator templates · Flight Configurator presets')
+    assert pe.errs == []
 
 
 def test_c7_le_briefing_generator(browser):
