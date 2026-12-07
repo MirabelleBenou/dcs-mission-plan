@@ -254,16 +254,21 @@ function suiteDefaultName() {
   const d = new Date(), p = n => String(n).padStart(2, '0');
   return 'mission_plan_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
-/* Le texte du fichier : les clés sont lues à ce moment, chaînes du stockage à l'octet */
-function suiteWorkText() {
-  const now = suiteRead(), keys = {};
-  SUITE_KEYS.forEach(k => { if (now[k] !== null) keys[k] = now[k]; });
-  /* les presets d'emport sont personnels : fc_state_v1 part sans mine (le seul texte qui ne part pas à l'octet) */
+/* Les clés du fichier, d'une table clé → texte ou null (suiteRead) : les clés non nulles de SUITE_KEYS ; les presets d'emport sont personnels : fc_state_v1 part sans mine (le seul texte qui ne part pas à l'octet). Le texte du fichier et la signature de l'indicateur de sauvegarde la prennent. */
+function suiteKeysOf(now) {
+  const keys = {};
+  SUITE_KEYS.forEach(k => { if (now[k] !== null && now[k] !== undefined) keys[k] = now[k]; });
   if (typeof keys.fc_state_v1 === 'string') {
     try { const o = JSON.parse(keys.fc_state_v1); if (o && typeof o === 'object' && !Array.isArray(o) && 'mine' in o) { delete o.mine; keys.fc_state_v1 = JSON.stringify(o); } } catch (e) { /* illisible : tel quel */ }
   }
+  return keys;
+}
+function suiteWorkKeys() { return suiteKeysOf(suiteRead()); }
+/* Le texte du fichier : les clés sont lues à ce moment (ou données par l'appelant, qui en tient la signature), chaînes du stockage à l'octet */
+function suiteWorkText(keys) {
+  keys = keys || suiteWorkKeys();
   let th = null;
-  try { const o = JSON.parse(now.mp_theatre_v1); if (o && typeof o.theatre === 'string' && o.theatre !== '') th = o.theatre; } catch (e) { th = null; }
+  try { const o = JSON.parse(keys.mp_theatre_v1); if (o && typeof o.theatre === 'string' && o.theatre !== '') th = o.theatre; } catch (e) { th = null; }
   return JSON.stringify({ format: SUITE_FORMAT, createdAt: new Date().toISOString(), version: APP_VERSION, theatre: th, keys: keys }, null, 2);
 }
 
@@ -300,7 +305,8 @@ async function suiteSaveGo() {
   const m = suiteModal();
   if (!m || m.hidden) return;
   suiteSaveSync();
-  const text = suiteWorkText();
+  const keys = suiteWorkKeys(), text = suiteWorkText(keys);
+  suiteRefTake(keys, Date.now());       /* la référence de l'indicateur de sauvegarde : le travail que ce fichier porte */
   suiteModalClose();
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const a = document.createElement('a');
@@ -398,11 +404,11 @@ function suiteLive() {
 /* Le remplacement du travail, de l'exemple d'un groupe ou d'un fichier, sans question : { keys, tools } sa portée, next la table des clés de cette portée.
    Une seule restauration en attente : tant que le toast « Restaurer » d'un premier remplacement est à l'écran, la photographie reste celle d'avant le premier (comme replaceWithRestore) ;
    la portée de « Restaurer » devient l'union des deux (toutes les clés et les cinq outils si l'un est un fichier). Rend la restauration, ou null si l'écriture a échoué. */
-function suiteDo(next, keys, tools, toast) {
+function suiteDo(next, keys, tools, toast, file) {
   const keep = suiteLive();
   const res = suiteReplace(next, tools, keys);
   if (!res.ok) { showToast(t('work.err.full'), { type: 'err' }); return null; }
-  const r = { snap: res.snap, keys: keys.slice(), tools: tools.slice(), ref: null, pending: null, n: 0, mem: res.mem };
+  const r = { snap: res.snap, keys: keys.slice(), tools: tools.slice(), ref: null, pending: null, n: 0, mem: res.mem, file: !!file, at: Date.now() };       /* file : l'ouverture d'un fichier de travail (la référence de l'indicateur de sauvegarde suit sa prise) */
   if (keep) {
     SUITE_KEYS.forEach(k => { if (keep.keys.indexOf(k) >= 0 && r.keys.indexOf(k) < 0) r.keys.push(k); });
     tools = SUITE_DROP.filter(id => keep.tools.indexOf(id) >= 0 || r.tools.indexOf(id) >= 0);
@@ -420,11 +426,12 @@ function suiteDo(next, keys, tools, toast) {
 /* La référence de « Restaurer » : prise après le calme, compté à partir de l'appel ; une prise plus récente remplace la précédente (r.n). r.pending est vrai tant qu'une prise est en cours. */
 function suiteTake(r) {
   const n = ++r.n;
-  r.pending = suiteSettled().then(() => { if (r.n === n) { r.ref = suiteRead(); r.pending = null; } });
+  r.pending = suiteSettled().then(() => { if (r.n === n) { r.ref = suiteRead(); r.pending = null; if (r.file && SUITE.restore === r) suiteRefTake(suiteKeysOf(r.ref), r.at); } });
 }
 /* Au « load » de l'iframe d'un des outils de la restauration en attente (rouverte par l'ouverture ou ouverte ensuite) : ses écritures de démarrage différées partent tout de suite (MP_FLUSH), puis la référence est reprise,
    calme compté depuis ce load. Un outil d'un autre groupe ne touche aucune clé de la portée : il ne reprend rien. */
 function suiteOnLoad(id) {
+  suiteSavePushTool(id);
   const gm = SUITE.give[id];
   if (gm) {
     delete SUITE.give[id];
@@ -450,7 +457,7 @@ window.MP_WORK_OPEN_TEXT = function (text, name) {
   const carried = suiteCarryMine(next.fc_state_v1);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
   const bad = suiteBadNames(fk);
-  return !!suiteDo(next, keys, SUITE_DROP, t('work.opened').replace('{0}', String(name || '')) + (bad ? ' — ' + t('work.bad').replace('{0}', bad) : ''));
+  return !!suiteDo(next, keys, SUITE_DROP, t('work.opened').replace('{0}', String(name || '')) + (bad ? ' — ' + t('work.bad').replace('{0}', bad) : ''), true);
 };
 /* L'exemple d'un groupe : les clés du groupe prennent la valeur de l'exemple de la langue du shell (ou sont retirées si l'exemple ne les porte pas), les outils du groupe seuls sont rouverts ;
    les autres outils gardent leur iframe et leurs clés. */
@@ -461,7 +468,9 @@ window.MP_WORK_EXAMPLE = function (g) {
   const ex = SUITE_EXAMPLES[CURRENT_LANG === 'en' ? 'en' : 'fr'], next = {};
   grp.keys.forEach(k => { next[k] = typeof ex.keys[k] === 'string' ? ex.keys[k] : null; });
   if (grp.keys.indexOf('fc_state_v1') >= 0) { const carried = suiteCarryMine(next.fc_state_v1); if (typeof carried === 'string') next.fc_state_v1 = carried; }
-  return !!suiteDo(next, grp.keys, grp.tools, t('work.example.' + g));
+  const r = !!suiteDo(next, grp.keys, grp.tools, t('work.example.' + g));
+  suiteSaveSoon();
+  return r;
 };
 window.MP_WORK_OPEN = function () {
   const inp = document.createElement('input');
@@ -485,6 +494,119 @@ async function suiteRestore(r) {
   if (r.keys.some(k => now[k] !== r.ref[k])) { SUITE.restore = null; showToast(t('ui.restore.refused'), { type: 'err' }); return; }
   SUITE.restore = null;
   if (!suiteReplace(r.snap, r.tools, r.keys, r.mem).ok) showToast(t('work.err.full'), { type: 'err' });
+  suiteSaveSoon();
+}
+
+/* ---- l'indicateur de sauvegarde : le travail est-il celui du dernier fichier sauvegardé ou ouvert ? ----
+   La référence (mp_work_saved_v1, hors du fichier de travail) porte la signature des clés du fichier à ce moment (suiteSig) ; l'état compare la signature courante à elle : vide, s (sauvegardé), u (non sauvegardé), n (jamais sauvegardé).
+   Il se pose sur l'accueil (le point de « Sauvegarder », le tampon) et se pousse aux outils qui sauvegardent le travail (MP_SAVE_STATE). */
+const SUITE_REF_KEY = 'mp_work_saved_v1', SUITE_SAVE_TOOLS = ['bg', 'rs', 'rp', 'dg', 'fc'];
+SUITE.sv = { st: 'vide', mem: null, last: null, tm: 0 };
+/* FNV-1a 32 bits (hexadécimal sur 8 caractères) de JSON.stringify(keys), puis « : » et la longueur de cette chaîne */
+function suiteSig(keys) {
+  const s = JSON.stringify(keys);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('00000000' + (h >>> 0).toString(16)).slice(-8) + ':' + s.length;
+}
+function suiteRefRead() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(SUITE_REF_KEY)); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object' || typeof o.sig !== 'string') o = SUITE.sv.mem;
+  if (!o || typeof o !== 'object' || typeof o.sig !== 'string') return null;
+  return { sig: o.sig, at: typeof o.at === 'number' ? o.at : null, dirtyAt: typeof o.dirtyAt === 'number' ? o.dirtyAt : null };
+}
+/* Écrite en try/catch : si le stockage est plein, la référence reste en mémoire et l'indicateur garde son état, sans message */
+function suiteRefWrite(o) {
+  try { localStorage.setItem(SUITE_REF_KEY, JSON.stringify(o)); SUITE.sv.mem = null; } catch (e) { SUITE.sv.mem = o; }
+}
+/* La prise de la référence : les clés du fichier (suiteKeysOf), l'heure ; l'état est recalculé aussitôt */
+function suiteRefTake(keys, at) {
+  suiteRefWrite({ sig: suiteSig(keys), at: at, dirtyAt: null });
+  suiteSaveRecalc();
+}
+function suiteSaveState() {
+  if (!SUITE_KEYS.some(k => SUITE_SETTINGS.indexOf(k) < 0 && suiteGet(k) !== null)) return 'vide';
+  const ref = suiteRefRead();
+  if (!ref) return 'n';
+  if (suiteSig(suiteWorkKeys()) === ref.sig) {
+    if (ref.dirtyAt !== null) { ref.dirtyAt = null; suiteRefWrite(ref); }
+    return 's';
+  }
+  if (ref.dirtyAt === null) { ref.dirtyAt = Date.now(); suiteRefWrite(ref); }
+  return 'u';
+}
+/* L'heure d'un instant : celle du jour (14 h 32 / 14:32), ou, un autre jour, avec la date (6 déc., 14 h 32 / Dec 6, 14:32) */
+function suiteSaveTime(ms) {
+  const d = new Date(ms), now = new Date(), en = CURRENT_LANG === 'en', p = n => (n < 10 ? '0' : '') + n;
+  const hm = en ? p(d.getHours()) + ':' + p(d.getMinutes()) : p(d.getHours()) + ' h ' + p(d.getMinutes());
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return { date: false, text: hm };
+  const mon = t('sv.months').split(' ')[d.getMonth()];
+  return { date: true, text: en ? mon + ' ' + d.getDate() + ', ' + hm : d.getDate() + ' ' + mon + ', ' + hm };
+}
+/* Les deux lignes du tampon (la seconde est vide pour « jamais sauvegardé ») */
+function suiteSaveLines(st) {
+  if (st === 'n') return [t('sv.n'), ''];
+  const ref = suiteRefRead() || {};
+  if (st === 'u') { const tm = suiteSaveTime(ref.dirtyAt === null || ref.dirtyAt === undefined ? Date.now() : ref.dirtyAt); return [t('sv.u'), t(tm.date ? 'sv.u2d' : 'sv.u2').replace('{0}', tm.text)]; }
+  const tm = suiteSaveTime(ref.at === null || ref.at === undefined ? Date.now() : ref.at);
+  return [t('sv.s'), t(tm.date ? 'sv.s2d' : 'sv.s2').replace('{0}', tm.text)];
+}
+function suiteSavePhrase(st) { return st === 'vide' ? '' : suiteSaveLines(st).filter(x => x !== '').join(' '); }
+/* L'accueil : le point et l'infobulle de « Sauvegarder », le tampon */
+function suiteSavePaint() {
+  const st = SUITE.sv.st, b = document.getElementById('btn-work-save'), sp = document.getElementById('mp-savestamp');
+  if (b) {
+    const base = t('work.save.tip'), phrase = suiteSavePhrase(st), tip = phrase ? phrase + ' — ' + base : base;
+    const dot = b.querySelector('.mp-dirty-dot');
+    if (dot) dot.hidden = !(st === 'u' || st === 'n');
+    if (b.title !== tip) b.title = tip;
+    if (b.getAttribute('aria-label') !== tip) b.setAttribute('aria-label', tip);
+  }
+  if (sp) {
+    sp.hidden = st === 'vide';
+    sp.dataset.st = st;
+    if (st !== 'vide') {
+      const l = suiteSaveLines(st);
+      sp.textContent = '';
+      const a = document.createElement('span');
+      a.textContent = l[0];
+      sp.appendChild(a);
+      if (l[1] !== '') { const c = document.createElement('small'); c.textContent = l[1]; sp.appendChild(c); }
+    }
+  }
+}
+/* Les outils qui sauvegardent le travail (pas HQ, dont « Sauvegarder » écrit le .miz ; pas le Field Manual) */
+function suiteSavePushTool(id) {
+  if (SUITE_SAVE_TOOLS.indexOf(id) < 0) return;
+  try {
+    const w = iframes[id] && iframes[id].contentWindow;
+    if (w && typeof w.MP_SAVE_STATE === 'function') w.MP_SAVE_STATE(SUITE.sv.st, suiteSavePhrase(SUITE.sv.st));
+  } catch (e) { /* l'outil n'est pas (encore) lisible */ }
+}
+function suiteSaveRefresh() {
+  suiteSavePaint();
+  SUITE_SAVE_TOOLS.forEach(suiteSavePushTool);
+}
+function suiteSaveRecalc() {
+  const sv = SUITE.sv;
+  clearTimeout(sv.tm);
+  sv.last = SUITE_KEYS.map(suiteGet);
+  sv.st = suiteSaveState();
+  suiteSaveRefresh();
+}
+function suiteSaveSoon() {
+  clearTimeout(SUITE.sv.tm);
+  SUITE.sv.tm = setTimeout(suiteSaveRecalc, 300);
+}
+/* Au démarrage du shell : une fois ; puis à chaque évènement « storage » d'une clé du fichier (différé de 300 ms) et, toutes les 2 s, si l'une des chaînes des clés a changé (les écritures du shell lui-même ne font pas d'évènement) */
+function suiteSaveInit() {
+  suiteSaveRecalc();
+  window.addEventListener('storage', e => { if (e.key === null || SUITE_KEYS.indexOf(e.key) >= 0) suiteSaveSoon(); });
+  setInterval(() => {
+    const cur = SUITE_KEYS.map(suiteGet), last = SUITE.sv.last || [];
+    if (cur.some((v, i) => v !== last[i])) suiteSaveRecalc();
+  }, 2000);
 }
 """
 

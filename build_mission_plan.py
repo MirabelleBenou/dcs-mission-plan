@@ -924,6 +924,16 @@ select[data-tbm-src] {{ display: none !important; }}
 [data-theme="modern-nato"] .classif,[data-theme="modern-nato"] .bigstamp{{color:#8e9aa6; border-color:#5f6b76;}}
 [data-theme="modern-east"] .classif,[data-theme="modern-east"] .bigstamp{{color:#a4756c; border-color:#79554e;}}
 [data-theme="modern-nato"] .bigstamp,[data-theme="modern-east"] .bigstamp{{opacity:.5;}}
+/* L'indicateur de sauvegarde : le point de « Sauvegarder » (.mp-dirty-dot, la feuille commune de ui_block.py) et le tampon de l'accueil */
+#btn-work-save{{position:relative;}}
+.mp-savestamp{{position:absolute; top:104px; right:330px; z-index:5; transform:rotate(-2.2deg); display:flex; flex-direction:column; align-items:center; gap:2px;
+  font-family:var(--f-disp); text-transform:uppercase; letter-spacing:.14em; font-size:13px; line-height:1.15; padding:7px 14px;
+  border:3px double currentColor; border-radius:var(--rad); background:rgba(0,0,0,.14); color:var(--mp-sig-orange); opacity:.9;}}
+.mp-savestamp[hidden]{{display:none;}}
+.mp-savestamp small{{font-family:var(--f-ui); font-size:11px; letter-spacing:.08em; text-transform:none; opacity:.9;}}
+.mp-savestamp[data-st="s"]{{color:#b9ad8c; opacity:.6;}}
+@media(max-width:999px){{ .mp-savestamp{{top:72px; right:30px;}} }}
+@media(max-width:760px){{ .mp-savestamp{{top:116px; right:16px; font-size:11px; padding:5px 10px;}} }}
 .soviet-star{{position:absolute; top:18px; left:30px; width:58px; height:58px; z-index:5; opacity:0; transition:opacity .4s;}}
 [data-theme="cw-soviet"] .soviet-star{{opacity:.55;}}
 
@@ -997,7 +1007,7 @@ select[data-tbm-src] {{ display: none !important; }}
     <div class="spacer"></div>
     <div class="ctrl">
       <button type="button" class="mp-railbtn tb-file" id="btn-work-open" data-i18n-title="work.open.tip" data-i18n-aria="work.open.tip" title="Ouvrir un travail de Mission Plan (JSON)" aria-label="Ouvrir un travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-i18n="work.open.btn">Ouvrir…</span></button>
-      <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span></button>
+      <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span><i class="mp-dirty-dot" aria-hidden="true" hidden></i></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-example" aria-haspopup="menu" aria-expanded="false" data-i18n-title="ex.tip" data-i18n-aria="ex.tip" title="Charger l’exemple STEPPE WIND" aria-label="Charger l’exemple STEPPE WIND"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span data-i18n="ex.btn">Exemple</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
       <span class="mp-sep tb-files-end" aria-hidden="true"></span>
       <button type="button" class="mp-railbtn tb-btn" id="btn-fm" data-i18n-title="fm.tip" data-i18n-aria="fm.tip" title="Le manuel de la suite" aria-label="Le manuel de la suite"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6"/></svg><span class="tb-btn-label" data-i18n="fm.btn">Field Manual</span></button>
@@ -1025,6 +1035,7 @@ select[data-tbm-src] {{ display: none !important; }}
     </div>
 
     <div class="bigstamp" id="bigstamp">Declassified</div>
+    <div class="mp-savestamp" id="mp-savestamp" role="status" hidden></div>
 
     <div class="wall-head">
       <div class="tab reveal d2">
@@ -1198,6 +1209,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'fm.tip': 'Le manuel de la suite',
       'work.name.title': 'Sauvegarder le travail',
       'work.name.label': 'Nom du fichier',
+      'sv.u': 'Non sauvegardé', 'sv.u2': 'depuis {{0}}', 'sv.u2d': 'depuis le {{0}}',
+      'sv.s': 'Sauvegardé', 'sv.s2': 'à {{0}}', 'sv.s2d': 'le {{0}}', 'sv.n': 'Jamais sauvegardé',
+      'sv.months': 'janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.',
       'work.opened': 'Travail ouvert : {{0}}',
       'work.bad': 'illisible, repris à vide : {{0}}',
       'work.bad.settings': 'réglages',
@@ -1253,6 +1267,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'fm.tip': "The suite's manual",
       'work.name.title': 'Save the work',
       'work.name.label': 'File name',
+      'sv.u': 'Unsaved', 'sv.u2': 'since {{0}}', 'sv.u2d': 'since {{0}}',
+      'sv.s': 'Saved', 'sv.s2': 'at {{0}}', 'sv.s2d': 'on {{0}}', 'sv.n': 'Never saved',
+      'sv.months': 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec',
       'work.opened': 'Work opened: {{0}}',
       'work.bad': 'unreadable, started empty: {{0}}',
       'work.bad.settings': 'settings',
@@ -1359,6 +1376,7 @@ select[data-tbm-src] {{ display: none !important; }}
     var loadEl = document.getElementById('module-loading');
     if (loadEl) {{ if (loadEl.hasAttribute('data-err')) renderLoadError(); else loadEl.textContent = t('loading') + '…'; }}
     mpCrestRefresh();
+    if (typeof suiteSaveRefresh === 'function') suiteSaveRefresh();       /* l'indicateur de sauvegarde suit la langue : ses textes, l'infobulle de « Sauvegarder » */
   }}
 
   /* ── L'écusson de l'accueil ─────────────────────────────────────
@@ -2161,6 +2179,7 @@ function tbmScrolled(e) {{
     applyI18n();
     updateFlagBtn();
     suiteBind();                                         /* la fenêtre du nom du fichier de travail */
+    suiteSaveInit();                                     /* l'indicateur de sauvegarde (le point, le tampon, les outils) */
     initToolbarMenus([['theme-sel', function() {{ return t('theme.sel'); }}]]);   /* la liste du thème au thème de la landing */
 
     /* Clics cartes : les six cartes des deux cadres (le Field Manual n'a pas de carte : sa touche est dans la barre) */

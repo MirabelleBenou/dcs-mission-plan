@@ -941,6 +941,10 @@ select[data-tbm-src] { display: none !important; }
 /* ===== INTERFACE COMMUNE : feuille ===== */
 :root { --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; }
 
+/* ---- le point de l'indicateur de sauvegarde (le bouton qui sauvegarde le travail ; l'accueil le pose aussi sur le sien) ---- */
+.mp-has-dot { position: relative; }
+.mp-dirty-dot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--mp-sig-orange); border: 2px solid #14110b; pointer-events: none; }
+
 /* ---- la fenêtre de suite ---- */
 .ui-modal[hidden] { display: none !important; }
 .ui-modal { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
@@ -2431,6 +2435,32 @@ try { if (window.self !== window.top) document.documentElement.classList.add('mp
 function uiKeyOk(k) { return k !== '__proto__' && k !== 'constructor' && k !== 'prototype'; }
 /* Copie propre d'un objet lu (fichier, stockage, .miz, message) : clé par clé, sans les clés qui changent un prototype ; Object.assign(uiCopy(x), extras) remplace Object.assign({}, x, extras) */
 function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (uiKeyOk(k)) r[k] = o[k]; }); return r; }
+
+/* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; le point se pose sur le bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), visible pour u et n, et la phrase précède son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois) ---- */
+window.MP_SAVE_STATE = function (st, phrase) {
+  const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
+  if (!b) return;
+  b.classList.add('mp-has-dot');
+  let dot = b.querySelector('.mp-dirty-dot');
+  if (!dot) { dot = document.createElement('i'); dot.className = 'mp-dirty-dot'; dot.setAttribute('aria-hidden', 'true'); b.appendChild(dot); }
+  dot.hidden = !(st === 'u' || st === 'n');
+  b.mpSave = phrase && st !== 'vide' ? phrase : '';
+  const apply = () => {
+    const pre = b.mpSave ? b.mpSave + ' — ' : '';
+    ['title', 'aria-label'].forEach(a => {
+      const cur = b.getAttribute(a) || '';
+      const base = b.mpPre && cur.indexOf(b.mpPre) === 0 ? cur.slice(b.mpPre.length) : cur;       /* le texte d'origine ; l'outil a peut-être retraduit depuis */
+      if (a === 'title') b.setAttribute('data-mp-t0', base);
+      if (cur !== pre + base) b.setAttribute(a, pre + base);
+    });
+    b.mpPre = pre;
+  };
+  apply();
+  if (!b.mpObs && window.MutationObserver) {       /* l'outil retraduit ses infobulles (changement de langue) : la phrase les précède de nouveau */
+    b.mpObs = new MutationObserver(apply);
+    b.mpObs.observe(b, { attributes: true, attributeFilter: ['title', 'aria-label'] });
+  }
+};
 
 /* ---- la liste de thème suit le thème appliqué (le shell pousse data-theme sur le body du module) ---- */
 (function uiThemeFollow() {

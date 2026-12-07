@@ -18,7 +18,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+5` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+6` for this one; a downloaded release shows none.
+
+**A dot when the work is not saved**
+- An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
+- The home screen says it in full, on a stamp: *Unsaved since 14:32*, *Saved at 14:32* or *Never saved*. A loaded Example is not saved.
 
 ### Flight Configurator
 
