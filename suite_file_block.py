@@ -235,7 +235,7 @@ function suiteBadNames(keys) {
 /* Les gabarits du Briefing Generator : la clé bg_templates_v1 est { v: 1, items: [ { id, name, at, data } ] }, le plus récent (at) d'abord ; sans gabarit, la clé n'existe pas.
    suiteLibMerge(mine, theirs) : la fusion de la vôtre et de celle d'un fichier, UNE seule fonction ; rend la chaîne à écrire, ou null (aucun gabarit : la clé est retirée).
    Vide ou illisible (JSON, ou forme ci-dessus) : la vôtre est une liste vide ; celle du fichier illisible : la vôtre est rendue telle quelle. Pour chaque gabarit du fichier, dans son ordre : même id qu'un des vôtres,
-   le plus récent prend sa place (à égalité, le vôtre) ; sinon, un nom déjà pris (sans casse, espaces de bord retirés) prend « (2) », « (3) »… le premier libre, et s'ajoute après les vôtres. Tri par at décroissant, à égalité l'ordre d'arrivée. */
+   le plus récent prend sa place (à égalité, le vôtre) ; sinon il s'ajoute après les vôtres. Son nom est d'abord nettoyé (espaces de bord retirés, vide : « Gabarit »), puis, s'il est déjà pris par un AUTRE gabarit (sans casse), prend « (2) », « (3) »… le premier libre : aucun nom deux fois. Tri par at décroissant, à égalité l'ordre d'arrivée. */
 function suiteLibList(raw) {
   if (typeof raw !== 'string') return null;
   let o = null;
@@ -253,16 +253,19 @@ function suiteLibMerge(mine, theirs) {
   const list = suiteLibList(mine) || [], add = suiteLibList(theirs);
   if (add === null) return typeof mine === 'string' ? mine : null;
   const nm = n => String(n).trim().toLowerCase();
+  /* le nom d'un gabarit du fichier : nettoyé comme au BG (espaces de bord retirés, vide → Gabarit), puis libre : le premier « (2) », « (3) »… parmi les noms des AUTRES gabarits ; après la fusion, aucun nom n'apparaît deux fois */
+  const free = (raw, id) => {
+    const base = String(raw).trim() === '' ? 'Gabarit' : String(raw).trim();
+    const taken = s => list.some(x => x.id !== id && nm(x.name) === nm(s));
+    if (!taken(base)) return base;
+    let n = 2;
+    while (taken(base + ' (' + n + ')')) n++;
+    return base + ' (' + n + ')';
+  };
   add.forEach(g => {
     const i = list.findIndex(x => x.id === g.id);
-    if (i >= 0) { if (g.at > list[i].at) list[i] = g; return; }
-    let name = g.name;
-    if (list.some(x => nm(x.name) === nm(name))) {
-      let n = 2;
-      while (list.some(x => nm(x.name) === nm(g.name + ' (' + n + ')'))) n++;
-      name = g.name + ' (' + n + ')';
-    }
-    list.push({ id: g.id, name: name, at: g.at, data: g.data });
+    if (i >= 0) { if (g.at > list[i].at) list[i] = { id: g.id, name: free(g.name, g.id), at: g.at, data: g.data }; return; }
+    list.push({ id: g.id, name: free(g.name, g.id), at: g.at, data: g.data });
   });
   if (!list.length) return null;
   const order = list.map((g, i) => [g, i]).sort((a, b) => (b[0].at - a[0].at) || (a[1] - b[1])).map(x => x[0]);

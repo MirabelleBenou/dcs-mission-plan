@@ -258,7 +258,7 @@ def test_c4_utiliser(browser, fmt):
     avant = fr.evaluate("() => JSON.stringify(state)")
     fr.click('#tpl-list [data-a="use"]')
     lu = confirm(fr, False)
-    assert lu == {'title': 'Nouveau briefing depuis « Trame » ?', 'text': 'Le briefing en cours est remplacé. Sauvegardez le travail d’abord pour le garder.', 'verb': 'Utiliser', 'danger': False}
+    assert lu == {'title': 'Nouveau briefing depuis « Trame » ?', 'text': 'Le briefing en cours est remplacé. Sauvegardez le travail d’abord pour le garder.', 'verb': 'Utiliser', 'danger': False}
     assert fr.evaluate("() => JSON.stringify(state)") == avant and fr.evaluate("() => !document.getElementById('tpl-modal').hidden")
     fr.click('#tpl-list [data-a="use"]')
     confirm(fr, True)
@@ -304,7 +304,7 @@ def test_c5_la_liste(browser):
     raw0 = stored(fr)[0]
     fr.evaluate("() => { state.meta.classification = 'secret'; }")
     lu = save_as(fr, '  aLPHA ', replace=False)
-    assert lu == {'title': 'Remplacer le gabarit « Alpha » ?', 'text': 'Sa trame devient celle du briefing en cours.', 'verb': 'Remplacer', 'danger': False}
+    assert lu == {'title': 'Remplacer le gabarit « Alpha » ?', 'text': 'Sa trame devient celle du briefing en cours.', 'verb': 'Remplacer', 'danger': False}
     assert stored(fr)[0] == raw0
     after(fr, stored(fr)[1]['items'][0]['at'])
     save_as(fr, '  aLPHA ', replace=True)
@@ -353,7 +353,7 @@ def test_c5_la_liste(browser):
     # supprimer : Annuler ne retire rien, le verbe retire la ligne ; la dernière retire la clé
     fr.click('#tpl-list [data-id="%s"] [data-a="del"]' % alpha['id'])
     lu = confirm(fr, False)
-    assert lu == {'title': 'Supprimer le gabarit « Delta » ?', 'text': 'Il disparaît de ce navigateur ; un fichier de travail sauvegardé le garde.', 'verb': 'Supprimer', 'danger': True}
+    assert lu == {'title': 'Supprimer le gabarit « Delta » ?', 'text': 'Il disparaît de ce navigateur ; un fichier de travail sauvegardé le garde.', 'verb': 'Supprimer', 'danger': True}
     assert names(fr) == ['Delta', 'Beta']
     fr.click('#tpl-list [data-id="%s"] [data-a="del"]' % alpha['id'])
     confirm(fr, True)
@@ -385,7 +385,7 @@ def test_c5_le_nom_est_du_texte(browser):
     assert names(fr) == [nom] and [r['name'] for r in rows(fr)] == [nom] and toast(fr) == 'Gabarit « %s » enregistré.' % nom
     assert fr.evaluate("() => document.querySelectorAll('#tpl-list b').length") == 0
     fr.click('#tpl-list [data-a="use"]')
-    assert confirm(fr, False)['title'] == 'Nouveau briefing depuis « %s » ?' % nom
+    assert confirm(fr, False)['title'] == 'Nouveau briefing depuis « %s » ?' % nom
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -499,7 +499,7 @@ def test_c6_la_fusion(browser):
     assert [(g['name'], g['at']) for g in r['items']] == [('A', 7)]
     # un autre id, un nom pris (sans casse, espaces de bord retirés) : le premier suffixe libre, après les miens
     assert ns(m(L(('a', 'B', 5), ('c', 'B (2)', 4)), L(('b', 'b', 9)))) == [('b', 'b (3)'), ('a', 'B'), ('c', 'B (2)')]
-    assert ns(m(L(('a', 'B', 5)), L(('b', '  B', 9), ('c', 'b', 8)))) == [('b', '  B (2)'), ('c', 'b (3)'), ('a', 'B')]
+    assert ns(m(L(('a', 'B', 5)), L(('b', '  B', 9), ('c', 'b', 8)))) == [('b', 'B (2)'), ('c', 'b (3)'), ('a', 'B')]
     # le tri : at décroissant, à égalité l'ordre d'arrivée (les miens d'abord, puis ceux du fichier dans son ordre)
     assert ns(m(L(('a', 'A', 3), ('b', 'B', 1)), L(('c', 'C', 3), ('d', 'D', 2), ('e', 'E', 1)))) == [('a', 'A'), ('c', 'C'), ('d', 'D'), ('b', 'B'), ('e', 'E')]
     # idempotence : le même fichier deux fois
@@ -507,6 +507,50 @@ def test_c6_la_fusion(browser):
     assert m(once, L(('b', 'B', 1))) == once
     # la forme des gabarits : un élément mal formé est laissé
     assert ns(m(None, json.dumps({'v': 1, 'items': [{'id': 'a', 'name': 'A', 'at': 1, 'data': {}}, {'id': 'b'}, 5, None]}))) == [('a', 'A')]
+
+
+def test_c6_aucun_nom_deux_fois(browser):
+    """Règle 12 complétée : le nom du fichier est nettoyé (vide : Gabarit) ; un gabarit du fichier qui en remplace un des miens avec un nom pris par un AUTRE prend un suffixe ; aucun nom deux fois (sans casse)."""
+    pg = shell(browser, 1280, 800)
+
+    def L(*items):
+        return json.dumps({'v': 1, 'items': [{'id': i, 'name': n, 'at': at, 'data': {'k': n}} for (i, n, at) in items]}, separators=(',', ':'), ensure_ascii=False)
+
+    def m(a, b):
+        return [(g['id'], g['name']) for g in json.loads(pg.evaluate("([a, b]) => suiteLibMerge(a, b)", [a, b]))['items']]
+    # a remplacé par une version plus récente dont le nom est celui de b : suffixe
+    assert m(L(('a', 'A', 1), ('b', 'B', 2)), L(('a', ' b ', 5))) == [('a', 'b (2)'), ('b', 'B')]
+    # un nom vide devient Gabarit, le suivant (2)
+    assert m(None, L(('a', '   ', 3), ('b', '', 2))) == [('a', 'Gabarit'), ('b', 'Gabarit (2)')]
+    # une version plus récente qui garde son propre nom : pas de suffixe
+    assert m(L(('a', 'A', 1)), L(('a', 'a', 5))) == [('a', 'a')]
+    res = m(L(('a', 'A', 1), ('b', 'B', 2), ('c', 'C', 3)), L(('a', 'c', 9), ('b', 'C', 8), ('d', 'a', 7), ('e', 'A (2)', 6)))
+    noms = [n.strip().lower() for _, n in res]
+    assert len(noms) == len(set(noms)), res
+
+
+def test_c8_pluriel_et_zero(browser):
+    """Règle 6 : en anglais seul 1 est singulier (0 missions, 0 frequencies) ; en français 0 et 1 sont singuliers."""
+    pg, fr = bg_example(browser, lang='en')
+    r = fr.evaluate("() => [0, 1, 2].map(n => tplSummary({ at: 0, data: { meta: { format: 'full' }, phases: new Array(n), radioPlan: { items: new Array(n) } } }))")
+    assert [x.split(' · ')[1:3] for x in r] == [['0 missions', '0 frequencies'], ['1 mission', '1 frequency'], ['2 missions', '2 frequencies']]
+    fr.evaluate("() => setLang('fr')")
+    r = fr.evaluate("() => [0, 1, 2].map(n => tplSummary({ at: 0, data: { meta: { format: 'full' }, phases: new Array(n), radioPlan: { items: new Array(n) } } }))")
+    assert [x.split(' · ')[1:3] for x in r] == [['0 mission', '0 fréquence'], ['1 mission', '1 fréquence'], ['2 missions', '2 fréquences']]
+
+
+def test_c4_une_exception_laisse_l_etat(browser):
+    """Règle 3 : « Utiliser » qui échoue laisse `state` intact et montre le toast d'échec."""
+    pg, fr = bg_example(browser)
+    menu(fr, 'tpl-save')
+    save_as(fr, 'Trame')
+    avant = fr.evaluate("() => JSON.stringify(state)")
+    fr.evaluate("() => { window.__sfp = stateFromParsed; stateFromParsed = () => { throw new Error('boum'); }; }")
+    fr.click('#tpl-list [data-a="use"]')
+    confirm(fr, True)
+    attendre(fr, "document.querySelector('.toast.show') && document.querySelector('.toast.show').textContent.indexOf('échoué') >= 0", 'le toast d\'échec')
+    assert fr.evaluate("() => JSON.stringify(state)") == avant and fr.evaluate("() => !document.getElementById('tpl-modal').hidden")
+    fr.evaluate("() => { stateFromParsed = window.__sfp; }")
 
 
 def test_c6_hors_de_la_portee_des_groupes(browser):

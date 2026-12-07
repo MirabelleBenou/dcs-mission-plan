@@ -3712,12 +3712,12 @@ const I18N = {
     'tpl.freq.one': '{n} fréquence',
     'tpl.freq.many': '{n} fréquences',
     'tpl.months': 'janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.',
-    'tpl.replace.title': 'Remplacer le gabarit « {0} » ?',
+    'tpl.replace.title': 'Remplacer le gabarit « {0} » ?',
     'tpl.replace.text': 'Sa trame devient celle du briefing en cours.',
     'tpl.replace.verb': 'Remplacer',
-    'tpl.use.title': 'Nouveau briefing depuis « {0} » ?',
+    'tpl.use.title': 'Nouveau briefing depuis « {0} » ?',
     'tpl.use.text': 'Le briefing en cours est remplacé. Sauvegardez le travail d’abord pour le garder.',
-    'tpl.delete.title': 'Supprimer le gabarit « {0} » ?',
+    'tpl.delete.title': 'Supprimer le gabarit « {0} » ?',
     'tpl.delete.text': 'Il disparaît de ce navigateur ; un fichier de travail sauvegardé le garde.',
     'toast.tplSaved': 'Gabarit « {0} » enregistré.',
     'toast.tplUsed': 'Nouveau briefing depuis « {0} ».',
@@ -4444,7 +4444,7 @@ let activeTab = 'header';
 const BG_TABS = @@BG_TABS@@;
 
 /* ============= STATE / PERSISTENCE ============= */
-/* Un briefing lu (stockage, gabarit) devient un état : fusionné aux défauts, puis passé par les normalisations de la lecture ; rend l'état, ne touche pas à `state`. loadState et les gabarits (tplApply) l'appellent. */
+/* Un briefing lu (stockage, gabarit) devient un état : fusionné aux défauts, puis passé par les normalisations de la lecture ; rend l'état, ne touche pas à `state`. loadState et les gabarits (tplUse) l'appellent. */
 function stateFromParsed(parsed) {
   const s = mergeDeep(structuredClone(DEFAULTS), parsed);
   // Migration classification : legacy texte → clé canonique (v2.2.0)
@@ -8694,7 +8694,7 @@ function tplDate(at) {
 }
 function tplSummary(g) {
   const n = (g.data.phases || []).length, f = ((g.data.radioPlan && g.data.radioPlan.items) || []).length;
-  const cnt = (k, v) => t(k + (v > 1 ? '.many' : '.one')).replace('{n}', v);
+  const cnt = (k, v) => t(k + ((CURRENT_LANG === 'en' ? v === 1 : v <= 1) ? '.one' : '.many')).replace('{n}', v);
   return [t(g.data.meta && g.data.meta.format === 'simple' ? 'tpl.fmt.simple' : 'tpl.fmt.full'), cnt('tpl.mission', n), cnt('tpl.freq', f), tplDate(g.at)].join(' · ');
 }
 
@@ -8780,13 +8780,20 @@ async function tplUse(id) {
   const g = tplList().find(x => x.id === id);
   if (!g) return;
   if (!(await askConfirm({ title: t('tpl.use.title').replace('{0}', () => g.name), text: t('tpl.use.text'), verb: t('tpl.use') }))) return;
-  bgeBeforeRedraw();
-  state = stateFromParsed(g.data);
-  currentPhaseIdx = 0;
-  renderEditorBindings();
-  schedulePreview();
-  persistState();
-  bgDispSync();
+  try {
+    bgeBeforeRedraw();
+    const next = stateFromParsed(g.data);
+    state = next;
+    currentPhaseIdx = 0;
+    renderEditorBindings();
+    schedulePreview();
+    persistState();
+    bgDispSync();
+  } catch (e) {
+    console.warn('[BG] gabarit : ', e);
+    showToast(t('msg.failed'), { type: 'err' });
+    return;
+  }
   tplClose();
   showToast(t('toast.tplUsed').replace('{0}', () => g.name), { type: 'ok' });
 }
@@ -8808,8 +8815,8 @@ const tplRename = {
   start(li) {
     const id = li.getAttribute('data-id'), g = tplList().find(x => x.id === id);
     if (!g) return;
-    if (this.inp) { this.stop(); tplRender(); li = document.querySelector('#tpl-list [data-id="' + id + '"]'); }       /* un champ resté ouvert (nom refusé) est abandonné */
-    else if (!li.isConnected) li = document.querySelector('#tpl-list [data-id="' + id + '"]');
+    if (this.inp) { this.stop(); tplRender(); li = document.querySelector('#tpl-list [data-id="' + CSS.escape(id) + '"]'); }       /* un champ resté ouvert (nom refusé) est abandonné */
+    else if (!li.isConnected) li = document.querySelector('#tpl-list [data-id="' + CSS.escape(id) + '"]');
     if (!li) return;
     const nm = li.querySelector('.tpl-name'), inp = document.createElement('input');
     inp.className = 'ui-in';
@@ -8842,8 +8849,8 @@ const tplRename = {
     };
     inp.addEventListener('input', () => inp.removeAttribute('aria-invalid'));
     inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (finish(true) !== false) { const b = document.querySelector('#tpl-list [data-id="' + id + '"] [data-a="ren"]'); if (b) b.focus({ preventScroll: true }); } }
-      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); const b = document.querySelector('#tpl-list [data-id="' + id + '"] [data-a="ren"]'); if (b) b.focus({ preventScroll: true }); }
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (finish(true) !== false) { const b = document.querySelector('#tpl-list [data-id="' + CSS.escape(id) + '"] [data-a="ren"]'); if (b) b.focus({ preventScroll: true }); } }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); const b = document.querySelector('#tpl-list [data-id="' + CSS.escape(id) + '"] [data-a="ren"]'); if (b) b.focus({ preventScroll: true }); }
     });
     inp.addEventListener('blur', () => { if (!done && inp.isConnected) finish(true); });
     inp.focus({ preventScroll: true });
