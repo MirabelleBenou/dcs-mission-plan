@@ -339,16 +339,28 @@ function suiteFileKeys(keys) {
   return k;
 }
 /* Ce que le toast d'ouverture dit d'un fichier : les clés dont la valeur n'est pas un JSON lisible (elles sont écrites telles quelles, l'outil repart à vide) — les noms des outils sans doublon, dans l'ordre de l'accueil,
-   puis « réglages » pour une clé de réglage commune ; '' si tout se lit. */
+   puis « réglages » pour une clé de réglage commune ; '' si tout se lit. Les bibliothèques (SUITE_LIBS) n'y sont pas : leur fusion les ignore, suiteBadLibs le dit. */
 function suiteBadNames(keys) {
   const who = {};
   SUITE_KEYS.forEach(k => {
-    if (typeof keys[k] !== 'string' || !SUITE_KEY_TOOL[k]) return;
+    if (typeof keys[k] !== 'string' || !SUITE_KEY_TOOL[k] || SUITE_LIBS.indexOf(k) >= 0) return;
     try { JSON.parse(keys[k]); } catch (e) { who[SUITE_KEY_TOOL[k]] = true; }
   });
   const names = SUITE_TOOL_ORDER.filter(id => who[id]).map(id => SUITE_TOOL_NAME[id]);
   if (who.settings) names.push(t('work.bad.settings'));
   return names.join(' · ');
+}
+/* Ce que le toast d'ouverture dit des bibliothèques DU FICHIER que leur fusion ignore parce qu'elles ne se lisent pas : gabarits (suiteLibList === null) puis presets (suitePresetsRead === null), joints par « · » ;
+   '' si tout se lit ou si le fichier n'en porte pas. La vôtre illisible n'y est pas. */
+function suiteBadLibs(keys) {
+  const names = [];
+  if (typeof keys.bg_templates_v1 === 'string' && suiteLibList(keys.bg_templates_v1) === null) names.push(t('work.bad.tpl'));
+  if (typeof keys.fc_presets_v1 === 'string' && suitePresetsRead(keys.fc_presets_v1) === null) names.push(t('work.bad.presets'));
+  return names.join(' · ');
+}
+/* Le texte du toast : le message, puis les clauses « illisible, repris à vide » (bad) et « illisible, ignoré » (libs) quand elles existent */
+function suiteOpenMsg(msg, bad, libs) {
+  return msg + (bad ? ' — ' + t('work.bad').replace('{0}', bad) : '') + (libs ? ' — ' + t('work.bad.lib').replace('{0}', libs) : '');
 }
 /* Les gabarits du Briefing Generator : la clé bg_templates_v1 est { v: 1, items: [ { id, name, at, data } ] }, le plus récent (at) d'abord ; sans gabarit, la clé n'existe pas.
    suiteLibMerge(mine, theirs) : la fusion de la vôtre et de celle d'un fichier, UNE seule fonction ; rend la chaîne à écrire, ou null (aucun gabarit : la clé est retirée).
@@ -392,9 +404,9 @@ function suiteLibMerge(mine, theirs) {
 /* Les presets d'emport : la clé fc_presets_v1 est { v: 1, mine: { <type>: [ { id, name, pylons } ] } }. suitePresetsMerge(mine, theirs) : la fusion de la vôtre et de celle d'un fichier (presetsMerge, la seule règle : un nom déjà pris pour le même type garde le vôtre) ;
    rend la chaîne à écrire, ou null (aucune des deux clés : rien à écrire). Celle du fichier illisible (JSON, ou pas un objet) ou la vôtre illisible : la vôtre est rendue telle quelle (une bibliothèque illisible n'est jamais écrasée) ;
    si rien ne s'ajoute, la vôtre est rendue telle quelle aussi (chaîne d'origine ou null : rien ne bouge). */
+function suitePresetsRead(s) { try { const o = JSON.parse(s); return !!o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; } }
 function suitePresetsMerge(mine, theirs) {
-  const isO = o => !!o && typeof o === 'object' && !Array.isArray(o);
-  const read = s => { try { const o = JSON.parse(s); return isO(o) ? o : null; } catch (e) { return null; } };
+  const read = suitePresetsRead;
   const keep = typeof mine === 'string' ? mine : null;
   const add = typeof theirs === 'string' ? read(theirs) : null;
   if (add === null) return keep;
@@ -663,15 +675,22 @@ function suiteShareRows() {
     ul.appendChild(li);
   });
 }
-/* À chaque ouverture de la fenêtre : hors Ready Room la section reste cachée ; sinon elle cherche les missions à venir où je suis présent, et pour chacune si mon travail y est déjà */
+/* À chaque ouverture de la fenêtre : la section reste cachée tant que la détection (SUITE.rrReady) n'a pas répondu, et hors Ready Room ; sinon elle cherche les missions à venir où je suis présent, et pour chacune si mon travail y est déjà */
 function suiteShareOpen() {
   const s = document.getElementById('mp-share');
   SUITE.shareTok++;
   SUITE.shareOcc = [];
   if (!s) return;
-  if (!SUITE.rr) { s.hidden = true; return; }
-  suiteSharePaint('load');
-  suiteShareLoad(SUITE.shareTok);
+  s.hidden = true;
+  const tok = SUITE.shareTok;
+  /* la section attend la détection : cachée tant qu'elle n'est pas résolue ; une fenêtre fermée ou rouverte entre-temps (jeton changé) ne peint rien, un seul chargement par ouverture */
+  const go = () => {
+    if (tok !== SUITE.shareTok) return;
+    if (!SUITE.rr) { s.hidden = true; return; }
+    suiteSharePaint('load');
+    suiteShareLoad(tok);
+  };
+  SUITE.rrReady.then(go, go);
 }
 async function suiteShareLoad(tok) {
   const now = Date.now(), day = ms => new Date(ms).toISOString().slice(0, 10), lo = now - 12 * 3600000, hi = now + 7 * 86400000;
@@ -830,7 +849,7 @@ function suiteOnLoad(id) {
    le champ « kneeboard » est ignoré, l'indicateur de sauvegarde ne prend pas ce fichier pour le travail (file = false). Rien à ajouter : le même toast, sans « Restaurer », et rien n'est retiré ni rouvert. */
 function suiteOpenLibs(fk, name) {
   const keys = SUITE_LIBS.filter(k => typeof fk[k] === 'string' && SUITE_LIB_MERGE[k](suiteGet(k), fk[k]) !== suiteGet(k)), next = {};
-  const bad = suiteBadNames(fk), msg = t('work.libs').replace('{0}', String(name || '')) + (bad ? ' — ' + t('work.bad').replace('{0}', bad) : '');
+  const msg = suiteOpenMsg(t('work.libs').replace('{0}', String(name || '')), suiteBadNames(fk), suiteBadLibs(fk));
   if (!keys.length) { showToast(msg); return true; }
   keys.forEach(k => { next[k] = SUITE_LIB_MERGE[k](suiteGet(k), fk[k]); });
   return !!suiteDo(next, keys, SUITE_DROP.filter(id => keys.some(k => SUITE_KEY_TOOL[k] === id)), msg, false);
@@ -846,9 +865,8 @@ function suiteOpenWork(fk, name, failed) {
   keys.forEach(k => { next[k] = SUITE_LIBS.indexOf(k) >= 0 ? SUITE_LIB_MERGE[k](suiteGet(k), fk[k]) : (typeof fk[k] === 'string' ? fk[k] : null); });
   const carried = suiteCarryMine(next.fc_state_v1);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
-  const bad = suiteBadNames(fk);
   const kbFail = failed > 0 ? ' — ' + (failed === 1 ? t('work.kb.fail.one') : t('work.kb.fail').replace('{0}', String(failed))) : '';
-  return !!suiteDo(next, keys, SUITE_DROP, t('work.opened').replace('{0}', String(name || '')) + (bad ? ' — ' + t('work.bad').replace('{0}', bad) : '') + kbFail, true);
+  return !!suiteDo(next, keys, SUITE_DROP, suiteOpenMsg(t('work.opened').replace('{0}', String(name || '')), suiteBadNames(fk), suiteBadLibs(fk)) + kbFail, true);
 }
 /* async : sans image utile dans le fichier, aucune attente, tout se fait dans le tour de l'appel ; avec des images (ouverture du travail entier seulement), le ménage du démarrage (SUITE.kbClean) finit d'abord, puis les images s'écrivent,
    puis le travail s'ouvre. Rend une promesse de vrai (ouvert) ou de faux (refusé). */
