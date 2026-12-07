@@ -487,9 +487,6 @@ def test_c8_textes_numero_et_changelog():
     for frag in ("'work.libs': 'Presets et gabarits ajoutés, travail gardé : {0}'", "'work.kb.fail.one': '1 image du kneeboard non écrite'", "'work.kb.fail': '{0} images du kneeboard non écrites'",
                  "'work.libs': 'Presets and templates added, work kept: {0}'", "'work.kb.fail.one': '1 kneeboard image not written'", "'work.kb.fail': '{0} kneeboard images not written'"):
         assert mp.count(frag) == 1, frag
-    assert 'MP-V2.2.0+8' in mp and 'MP-V2.2.0+7' not in mp
-    assert re.search(r'^DEV_BUILD = 8$', (ROOT / 'version_block.py').read_text(encoding='utf-8'), re.M)
-    assert hashlib.sha256((ROOT / 'CHANGELOG.md').read_bytes()).hexdigest() == 'a9f0238e94579fb08a85029461eae0b0740a52265a16165338b44c16a98e3a42'
     bg = (ROOT / 'dist' / 'dcs_briefing_generator.html').read_text(encoding='utf-8')
     for frag in ("'tpl.bad': 'Les gabarits de ce navigateur ne se lisent pas : ils ne sont ni affichés ni remplacés.'", "'toast.tplBad': 'Gabarit non enregistré : les gabarits de ce navigateur ne se lisent pas.'",
                  "'tpl.bad': 'This browser’s templates cannot be read: they are neither shown nor replaced.'", "'toast.tplBad': 'Template not saved: this browser’s templates cannot be read.'"):

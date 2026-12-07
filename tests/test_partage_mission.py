@@ -159,7 +159,10 @@ def page(ctx, url):
 
 
 def rr_shell(br, rr, path=APP, query='', **kw):
-    return page(contexte(br, rr=rr, **kw), RR + path + query)
+    """Le shell servi par la Ready Room simulée, une fois sa détection finie (une fenêtre ouverte avant la réponse de /api/me est celle d'une page hors Ready Room)."""
+    pg = page(contexte(br, rr=rr, **kw), RR + path + query)
+    rr_fini(pg)
+    return pg
 
 
 def rr_fini(pg):
@@ -231,8 +234,12 @@ def un_travail(pg):
     return ids[0]
 
 
-def taille(b):
-    return ('%.1f' % (b / 1048576)).replace('.', ',') + ' Mo'
+def taille(b, lang='fr'):
+    """La taille d'un partage : sous 1 Mio des Ko entiers (1 au moins), au-delà des Mo à une décimale."""
+    if b < 1048576:
+        return '%d %s' % (max(1, int(b / 1024 + 0.5)), 'Ko' if lang == 'fr' else 'KB')
+    s = '%.1f' % (b / 1048576)
+    return s.replace('.', ',') + ' Mo' if lang == 'fr' else s + ' MB'
 
 
 def sans_date(texte):
@@ -399,11 +406,11 @@ def test_c3_une_fenetre_fermee_pendant_le_chargement(browser):
     pg = rr_shell(browser, rr)
     rr.hold_events = True
     ouvrir_fenetre(pg)
-    attendre_python_len(rr, 1)
+    attendre_python_len(pg, rr, 1)
     assert pg.evaluate(LIRE_SECTION)['msg'] == 'Recherche de vos missions…' and pg.evaluate(LIRE_SECTION)['bouton'] is None
     pg.evaluate("() => document.getElementById('mp-work-close').click()")
     ouvrir_fenetre(pg)
-    attendre_python_len(rr, 2)
+    attendre_python_len(pg, rr, 2)
     rr.answer(rr.held[0], rr.events)            # la réponse de la première fenêtre arrive : rien ne s'affiche
     pg.evaluate("() => new Promise(r => setTimeout(r, 400))")
     sec = pg.evaluate(LIRE_SECTION)
@@ -414,12 +421,13 @@ def test_c3_une_fenetre_fermee_pendant_le_chargement(browser):
     assert [x['title'] for x in pg.evaluate(LIRE_LIGNES)] == ['Entraînement CAS'] and pg.errs == []
 
 
-def attendre_python_len(rr, n, delai=15000):
+def attendre_python_len(pg, rr, n, delai=15000):
+    """n requêtes /api/events retenues ; chaque tour passe par la page : les routes ne répondent que lorsque le test appelle Playwright."""
     import time
     fin = time.monotonic() + delai / 1000.0
     while len(rr.held) < n:
         assert time.monotonic() < fin, 'état attendu : %d requêtes /api/events retenues ; lu : %d' % (n, len(rr.held))
-        time.sleep(0.05)
+        pg.evaluate('() => new Promise(r => setTimeout(r, 25))')
 
 
 # ---------------------------------------------------------------------------------------------------- C4 : partager
@@ -468,7 +476,24 @@ def test_c4_en_anglais(browser):
     msg = nouveau_toast(pg, n0)
     p = rr.posts()[0]
     assert p['path'] == '/api/events/e-sable/occurrences/2026-12-09/depots'
-    assert msg == 'Shared with the mission: Op. Tempête de sable (%s)' % taille(len(p['body'])).replace(',', '.').replace(' Mo', ' MB')
+    assert msg == 'Shared with the mission: Op. Tempête de sable (%s)' % taille(len(p['body']), 'en')
+
+
+def test_c4_la_taille_d_un_partage(browser):
+    """La taille (share.done et share.err.size, une seule fonction) : sous 1 Mio des Ko entiers arrondis, 1 au moins ; à partir de 1 Mio des Mo à une décimale ; fr et en. Le texte coupé dit « network » en anglais."""
+    rr = rr_missions()
+    pg = rr_shell(browser, rr, lang='en')
+    cas = [0, 1, 512, 513, 1024, 49152, 1048575, 1048576, 1887437, 10485760, 11000000]
+    assert pg.evaluate('(l) => l.map(suiteShareSize)', cas) == [taille(b, 'en') for b in cas] == ['1 KB', '1 KB', '1 KB', '1 KB', '1 KB', '48 KB', '1024 KB', '1.0 MB', '1.8 MB', '10.0 MB', '10.5 MB']
+    pg.evaluate("() => { CURRENT_LANG = 'fr'; }")
+    assert pg.evaluate('(l) => l.map(suiteShareSize)', cas) == [taille(b) for b in cas] and taille(1887437) == '1,8 Mo' and taille(49152) == '48 Ko'
+    pg.evaluate("() => { CURRENT_LANG = 'en'; }")
+    rr.post = 'abort'
+    ouvrir_fenetre(pg)
+    fenetre_prete(pg)
+    n0 = n_toast(pg)
+    pg.click('#mp-share-go')
+    assert nouveau_toast(pg, n0) == '⚠ The Ready Room does not answer (network).' and pg.errs == []
 
 
 def test_c5_les_refus(browser):
@@ -687,13 +712,13 @@ TEXTES = {
            'share.note': 'Visible des pilotes inscrits à la mission (présent ou peut-être) ; effacé 30 jours après la mission.', 'share.go': 'Partager', 'share.days': 'dim. lun. mar. mer. jeu. ven. sam.',
            'share.done': 'Partagé avec la mission : {0} ({1})', 'share.err.list': '⚠ Vos missions ne se lisent pas : réessayez plus tard.', 'share.err.size': '⚠ Travail trop lourd pour un partage : {0} (10 Mo au plus).',
            'share.err.auth': '⚠ Session de la Ready Room expirée : reconnectez-vous.', 'share.err.denied': "⚠ Partage refusé : vous n'êtes pas inscrit présent à cette mission.", 'share.err.gone': '⚠ Mission introuvable ou annulée.',
-           'share.err.net': '⚠ La Ready Room ne répond pas ({0}).', 'share.name': 'travail partagé', 'share.open.denied': '⚠ Ce travail partagé est réservé aux pilotes inscrits à sa mission.',
+           'share.err.net': '⚠ La Ready Room ne répond pas ({0}).', 'share.net': 'réseau', 'share.name': 'travail partagé', 'share.open.denied': '⚠ Ce travail partagé est réservé aux pilotes inscrits à sa mission.',
            'share.open.gone': "⚠ Ce travail partagé n'existe plus (effacé 30 jours après la mission, ou retiré).", 'share.open.rr': "⚠ Un travail partagé s'ouvre depuis la Ready Room."},
     'en': {'share.h': 'Share with the mission', 'share.load': 'Looking for your missions…', 'share.none': 'No upcoming mission where you are present (from −12 h to 7 days).', 'share.mine': 'your work is already there: it will be replaced',
            'share.note': 'Seen by the pilots signed up for the mission (present or maybe); deleted 30 days after the mission.', 'share.go': 'Share', 'share.days': 'Sun Mon Tue Wed Thu Fri Sat',
            'share.done': 'Shared with the mission: {0} ({1})', 'share.err.list': '⚠ Your missions cannot be read: try again later.', 'share.err.size': '⚠ Work too heavy to share: {0} (10 MB at most).',
            'share.err.auth': '⚠ Ready Room session expired: sign in again.', 'share.err.denied': '⚠ Sharing refused: you are not signed up as present for this mission.', 'share.err.gone': '⚠ Mission not found or cancelled.',
-           'share.err.net': '⚠ The Ready Room does not answer ({0}).', 'share.name': 'shared work', 'share.open.denied': '⚠ This shared work is for the pilots signed up for its mission.',
+           'share.err.net': '⚠ The Ready Room does not answer ({0}).', 'share.net': 'network', 'share.name': 'shared work', 'share.open.denied': '⚠ This shared work is for the pilots signed up for its mission.',
            'share.open.gone': '⚠ This shared work no longer exists (deleted 30 days after the mission, or removed).', 'share.open.rr': '⚠ A shared work opens from the Ready Room.'}}
 FM_FR = ('Ouverte depuis une <strong>Ready Room</strong>, la fenêtre <strong>Sauvegarder</strong> propose aussi <strong>Partager avec la mission</strong> : choisissez une de vos missions à venir où vous êtes présent, et le fichier de travail y part, '
          'images du kneeboard comprises. Les pilotes inscrits l’ouvrent depuis la fiche de la mission par <strong>Ouvrir dans Mission Plan</strong>, comme un <strong>Ouvrir</strong>. Un second partage sur la même mission remplace le vôtre ; '

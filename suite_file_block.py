@@ -582,9 +582,14 @@ function suiteSharePop() {
   } catch (e) { /* l'adresse reste : le partage ne s'ouvre qu'une fois par chargement */ }
   return id;
 }
-/* La taille d'un partage : Mio (1 024 × 1 024 octets), une décimale ; virgule en français */
-function suiteShareSize(b) { const s = (b / 1048576).toFixed(1); return CURRENT_LANG === 'en' ? s + ' MB' : s.replace('.', ',') + ' Mo'; }
-function suiteShareNet(status) { return t('share.err.net').replace('{0}', status === null || status === undefined ? (CURRENT_LANG === 'en' ? 'network' : 'réseau') : String(status)); }
+/* La taille d'un partage (share.done et share.err.size) : sous 1 Mio (1 024 × 1 024 octets), des Ko entiers arrondis, 1 au moins (48 Ko / 48 KB) ; à partir de 1 Mio, des Mo à une décimale (1,8 Mo / 1.8 MB) */
+function suiteShareSize(b) {
+  const en = CURRENT_LANG === 'en';
+  if (b < 1048576) return Math.max(1, Math.round(b / 1024)) + (en ? ' KB' : ' Ko');
+  const s = (b / 1048576).toFixed(1);
+  return en ? s + ' MB' : s.replace('.', ',') + ' Mo';
+}
+function suiteShareNet(status) { return t('share.err.net').replace('{0}', status === null || status === undefined ? t('share.net') : String(status)); }
 /* Ouvrir un partage (le lien de la fiche de la mission) : le même chemin que « Ouvrir… » (MP_WORK_OPEN_TEXT), après la détection et le ménage du démarrage ; l'accueil reste affiché, aucun outil n'est ouvert */
 async function suiteShareOpenLink(id) {
   try { await SUITE.rrReady; } catch (e) { /* la détection ne rejette pas */ }
