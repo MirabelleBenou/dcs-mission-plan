@@ -113,7 +113,7 @@ const SUITE_GROUPS = {
 const SUITE_DROP = ['bg', 'dg', 'rp', 'fc', 'rs'];
 /* Le calme du stockage, mesuré comme gsSettled (group_store_block.py) : aucune écriture des clés pendant SUITE_CALM_MS, constaté à deux relectures de suite (toutes les SUITE_CALM_STEP_MS), au plus SUITE_CALM_MAX_MS */
 const SUITE_CALM_MS = 400, SUITE_CALM_MAX_MS = 3000, SUITE_CALM_STEP_MS = 50;
-const SUITE = { restore: null, toastN: 0, name: '', at: 0, from: null, busy: false, give: {}, kbClean: null };
+const SUITE = { restore: null, toastN: 0, name: '', at: 0, from: null, busy: false, give: {}, kbClean: null, rr: false, rrReady: Promise.resolve(), shareTok: 0, shareOcc: [], shareSel: -1 };
 
 function suiteGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 /* Au démarrage du shell, avant qu'un outil s'ouvre : le briefing vit sous son nom neutre. Il se DÉPLACE, sans copie (un briefing lourd ne tient pas deux fois au stockage) : la valeur est lue, l'ancienne clé retirée, la neuve écrite et relue ;
@@ -464,11 +464,12 @@ function suiteFrom() {
   }
   return { win: null, el: document.activeElement };
 }
-function suiteSaveSync() { document.getElementById('mp-work-go').disabled = SUITE.busy || suiteCleanName(SUITE.name) === ''; }
+function suiteSaveSync() { document.getElementById('mp-work-go').disabled = SUITE.busy || suiteCleanName(SUITE.name) === ''; suiteShareSync(); }
 function suiteModalClose() {
   const m = suiteModal();
   if (!m || m.hidden) return;
   m.hidden = true;
+  SUITE.shareTok++;       /* un chargement ou un partage en cours de cette fenêtre n'a plus rien à y montrer ni à y fermer */
   const f = SUITE.from;
   SUITE.from = null;
   try {
@@ -477,11 +478,10 @@ function suiteModalClose() {
     else { const l = document.getElementById('landing'); if (l && activeModule === null) l.focus({ preventScroll: true }); }
   } catch (e) { /* le focus est facultatif */ }
 }
-/* Le fichier est lu après le calme : chaque outil vivant écrit sa saisie en attente (MP_FLUSH), le shell attend que les clés ne bougent plus (suiteSettled, 3 s au plus), puis lit les clés et, sous le même SUITE.busy, les images du kneeboard
-   que cite flight_set_v1 (suiteKbTable). Le bouton reste désactivé pendant l'attente ; fermer la fenêtre l'annule (pendant le calme ou pendant la lecture des images : rien n'est écrit). */
-async function suiteSaveGo() {
-  const name = suiteCleanName(SUITE.name);
-  if (name === '' || SUITE.busy) return;
+/* Le rassemblement commun à « Sauvegarder » et à « Partager avec la mission » : le fichier est lu après le calme : chaque outil vivant écrit sa saisie en attente (MP_FLUSH), le shell attend que les clés ne bougent plus (suiteSettled, 3 s au plus),
+   puis lit les clés et, sous le même SUITE.busy, les images du kneeboard que cite flight_set_v1 (suiteKbTable). Le bouton reste désactivé pendant l'attente ; fermer la fenêtre l'annule (pendant le calme ou pendant la lecture des images : rien n'est écrit).
+   Rend { keys, kb }, ou null si la fenêtre s'est fermée. */
+async function suiteGather() {
   SUITE.busy = true;
   suiteSaveSync();
   suiteFlush();
@@ -495,9 +495,16 @@ async function suiteSaveGo() {
     }
   } finally { SUITE.busy = false; }
   const m = suiteModal();
-  if (!keys || !m || m.hidden) return;
+  if (!keys || !m || m.hidden) return null;
   suiteSaveSync();
-  const text = suiteWorkText(keys, kb);
+  return { keys: keys, kb: kb };
+}
+async function suiteSaveGo() {
+  const name = suiteCleanName(SUITE.name);
+  if (name === '' || SUITE.busy) return;
+  const g = await suiteGather();
+  if (!g) return;
+  const keys = g.keys, text = suiteWorkText(keys, g.kb);
   suiteRefTake(keys, Date.now());       /* la référence de l'indicateur de sauvegarde : le travail que ce fichier porte */
   suiteModalClose();
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -523,12 +530,14 @@ window.MP_WORK_SAVE = function () {
   m.hidden = false;
   f.focus({ preventScroll: true });
   f.select();
+  suiteShareOpen();
 };
 function suiteBind() {
   ['mp-work-close', 'mp-work-cancel'].forEach(id => document.getElementById(id).addEventListener('click', suiteModalClose));
   /* le fond ignore les clics des 400 ms qui suivent l'ouverture : le 2e clic d'un double-clic sur « Sauvegarder » ne ferme pas la fenêtre */
   document.getElementById('mp-work-backdrop').addEventListener('click', () => { if (performance.now() - SUITE.at > 400) suiteModalClose(); });
   document.getElementById('mp-work-go').addEventListener('click', suiteSaveGo);
+  document.getElementById('mp-share-go').addEventListener('click', suiteShareGo);
   const f = document.getElementById('mp-work-name');
   f.addEventListener('input', e => { SUITE.name = e.target.value; suiteSaveSync(); });
   f.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) suiteSaveGo(); } });
@@ -545,6 +554,182 @@ function suiteBind() {
       else if (!e.shiftKey && (a === last || !m.contains(a))) { e.preventDefault(); first.focus(); }
     }
   }, true);
+}
+
+/* ---- la Ready Room : partager le travail avec une mission, ouvrir un partage par son lien ----
+   Le mode Ready Room (SUITE.rr) : Mission Plan servi sous /outils/mission-plan d'une Ready Room (même origine, cookie de session) ; /api/me répond 200. Ailleurs (file:, un autre chemin), aucune requête, jamais.
+   SUITE.rrReady : la promesse de la détection (résolue tout de suite hors Ready Room). Les seuls appels : /api/me, /api/events, /api/events/<id>/occurrences/<date>/depots, /api/depots/<id>. */
+const SHARE_MAX = 10 * 1024 * 1024, SHARE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function suiteRrDetect() {
+  SUITE.rr = false;
+  const p = location.pathname;
+  if ((location.protocol !== 'http:' && location.protocol !== 'https:') || (p !== '/outils/mission-plan' && p.indexOf('/outils/mission-plan/') !== 0)) { SUITE.rrReady = Promise.resolve(); return; }
+  SUITE.rrReady = fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }).then(r => { SUITE.rr = r.status === 200; }, () => { /* une erreur réseau : pas de Ready Room, sans toast */ });
+}
+/* Le paramètre « partage » de l'adresse : lu puis retiré tout de suite (les autres paramètres et le « # gardés), avant que l'historique du shell prenne l'adresse pour base (navInit) : un rechargement ne rouvre pas le partage. Rend sa valeur, ou null s'il n'y est pas. */
+function suiteSharePop() {
+  let id = null;
+  try { id = new URLSearchParams(location.search).get('partage'); } catch (e) { return null; }
+  if (id === null) return null;
+  try {
+    const keep = location.search.replace(/^\?/, '').split('&').filter(x => {
+      if (x === '') return false;
+      let k = x.split('=')[0];
+      try { k = decodeURIComponent(k.replace(/\+/g, ' ')); } catch (e) { /* la clé telle quelle */ }
+      return k !== 'partage';
+    });
+    history.replaceState(history.state, '', location.pathname + (keep.length ? '?' + keep.join('&') : '') + location.hash);
+  } catch (e) { /* l'adresse reste : le partage ne s'ouvre qu'une fois par chargement */ }
+  return id;
+}
+/* La taille d'un partage : Mio (1 024 × 1 024 octets), une décimale ; virgule en français */
+function suiteShareSize(b) { const s = (b / 1048576).toFixed(1); return CURRENT_LANG === 'en' ? s + ' MB' : s.replace('.', ',') + ' Mo'; }
+function suiteShareNet(status) { return t('share.err.net').replace('{0}', status === null || status === undefined ? (CURRENT_LANG === 'en' ? 'network' : 'réseau') : String(status)); }
+/* Ouvrir un partage (le lien de la fiche de la mission) : le même chemin que « Ouvrir… » (MP_WORK_OPEN_TEXT), après la détection et le ménage du démarrage ; l'accueil reste affiché, aucun outil n'est ouvert */
+async function suiteShareOpenLink(id) {
+  try { await SUITE.rrReady; } catch (e) { /* la détection ne rejette pas */ }
+  const err = key => showToast(t(key), { type: 'err' });
+  if (!SHARE_UUID.test(id)) { err('share.open.gone'); return; }
+  if (!SUITE.rr) { err('share.open.rr'); return; }
+  let r, text;
+  try {
+    r = await fetch('/api/depots/' + id, { credentials: 'same-origin' });
+    if (r.status === 200) text = await r.text();
+  } catch (e) { showToast(suiteShareNet(null), { type: 'err' }); return; }
+  if (r.status === 401) { err('share.err.auth'); return; }
+  if (r.status === 403) { err('share.open.denied'); return; }
+  if (r.status === 404) { err('share.open.gone'); return; }
+  if (r.status !== 200) { showToast(suiteShareNet(r.status), { type: 'err' }); return; }
+  if (SUITE.kbClean) { try { await SUITE.kbClean; } catch (e) { /* le ménage n'a rien à dire */ } }
+  await window.MP_WORK_OPEN_TEXT(text, t('share.name'));
+}
+function suiteRrInit() {
+  suiteRrDetect();
+  const id = suiteSharePop();
+  if (id !== null) suiteShareOpenLink(id);
+}
+
+/* « Partager avec la mission » dans la fenêtre du nom : SUITE.shareOcc, les missions proposées [{ id, date, title, mine }] ; SUITE.shareSel, l'index choisi (−1 : aucun) ; SUITE.shareTok, le jeton de la fenêtre
+   (change à chaque ouverture et à chaque fermeture : ce qui revient d'une autre fenêtre est ignoré) */
+function suiteShareSync() {
+  const rows = document.querySelectorAll('#mp-share-list .mp-share-row');
+  let sel = -1;
+  rows.forEach((li, i) => { const c = li.querySelector('input').checked; li.setAttribute('aria-checked', c ? 'true' : 'false'); if (c) sel = i; });
+  SUITE.shareSel = sel;
+  const go = document.getElementById('mp-share-go');
+  if (go) go.disabled = SUITE.busy || sel < 0 || suiteCleanName(SUITE.name) === '';
+}
+/* « mar. 9 déc. · 20 h 30 » / « Tue 9 Dec · 20:30 » : la date et l'heure locales ; l'heure comme suiteSaveTime */
+function suiteShareWhen(ms) {
+  const d = new Date(ms), en = CURRENT_LANG === 'en', p = n => (n < 10 ? '0' : '') + n;
+  const hm = en ? p(d.getHours()) + ':' + p(d.getMinutes()) : d.getHours() + ' h ' + p(d.getMinutes());
+  return t('share.days').split(' ')[d.getDay()] + ' ' + d.getDate() + ' ' + t('sv.months').split(' ')[d.getMonth()] + ' · ' + hm;
+}
+/* L'état de la section : load, none, err (un message seul) ou rows (la liste, la note, le bouton) */
+function suiteSharePaint(kind) {
+  const s = document.getElementById('mp-share'), msg = document.getElementById('mp-share-msg'), ul = document.getElementById('mp-share-list'), note = document.getElementById('mp-share-note'), act = document.getElementById('mp-share-act');
+  s.hidden = false;
+  if (kind === 'rows') {
+    msg.hidden = true; ul.hidden = false; note.hidden = false; act.hidden = false;
+  } else {
+    msg.textContent = t(kind === 'load' ? 'share.load' : kind === 'none' ? 'share.none' : 'share.err.list');
+    msg.hidden = false; ul.hidden = true; ul.textContent = ''; note.hidden = true; act.hidden = true;
+  }
+  suiteShareSync();
+}
+function suiteShareRows() {
+  const ul = document.getElementById('mp-share-list');
+  ul.textContent = '';
+  SUITE.shareOcc.forEach((o, i) => {
+    const li = document.createElement('li'), rd = document.createElement('input'), when = document.createElement('span'), what = document.createElement('span'), ti = document.createElement('span');
+    li.className = 'mp-share-row';
+    li.setAttribute('role', 'radio');
+    rd.type = 'radio'; rd.name = 'mp-share-occ'; rd.value = String(i); rd.checked = i === 0;
+    when.className = 'mp-share-when'; when.textContent = suiteShareWhen(o.at);
+    what.className = 'mp-share-what';
+    ti.textContent = o.title;
+    what.appendChild(ti);
+    if (o.map !== '') { const sm = document.createElement('small'); sm.textContent = '· ' + o.map; what.appendChild(document.createTextNode(' ')); what.appendChild(sm); }
+    rd.setAttribute('aria-label', when.textContent + ' — ' + what.textContent);
+    li.appendChild(rd); li.appendChild(when); li.appendChild(what);
+    if (o.mine) { const mi = document.createElement('span'); mi.className = 'mp-share-mine'; mi.textContent = t('share.mine'); li.appendChild(mi); }
+    li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; suiteShareSync(); try { rd.focus({ preventScroll: true }); } catch (err) { /* le focus est facultatif */ } });
+    rd.addEventListener('change', suiteShareSync);
+    ul.appendChild(li);
+  });
+}
+/* À chaque ouverture de la fenêtre : hors Ready Room la section reste cachée ; sinon elle cherche les missions à venir où je suis présent, et pour chacune si mon travail y est déjà */
+function suiteShareOpen() {
+  const s = document.getElementById('mp-share');
+  SUITE.shareTok++;
+  SUITE.shareOcc = [];
+  if (!s) return;
+  if (!SUITE.rr) { s.hidden = true; return; }
+  suiteSharePaint('load');
+  suiteShareLoad(SUITE.shareTok);
+}
+async function suiteShareLoad(tok) {
+  const now = Date.now(), day = ms => new Date(ms).toISOString().slice(0, 10), lo = now - 12 * 3600000, hi = now + 7 * 86400000;
+  let list;
+  try {
+    const r = await fetch('/api/events?from=' + day(now - 86400000) + '&to=' + day(now + 8 * 86400000), { credentials: 'same-origin' });
+    if (r.status !== 200) throw new Error('statut ' + r.status);
+    list = await r.json();
+    if (!Array.isArray(list)) throw new Error('pas un tableau');
+  } catch (e) { if (tok === SUITE.shareTok) suiteSharePaint('err'); return; }
+  if (tok !== SUITE.shareTok) return;
+  const occ = [];
+  list.forEach(o => {
+    if (!o || typeof o !== 'object' || o.my_state !== 'present' || (typeof o.event_id !== 'string' && typeof o.event_id !== 'number') || typeof o.occ_date !== 'string' || o.occ_date === '') return;
+    const at = Date.parse(o.start_at_utc);
+    if (!isFinite(at) || at < lo || at > hi) return;
+    occ.push({ id: String(o.event_id), date: o.occ_date, at: at, title: typeof o.title === 'string' ? o.title : '', map: typeof o.map_name === 'string' ? o.map_name.trim() : '', mine: false, n: occ.length });
+  });
+  occ.sort((a, b) => (a.at - b.at) || (a.n - b.n));
+  /* mes dépôts : une liste qui échoue (403, réseau, JSON illisible) n'ajoute rien, sans message */
+  await Promise.all(occ.map(async o => {
+    try {
+      const r = await fetch('/api/events/' + encodeURIComponent(o.id) + '/occurrences/' + encodeURIComponent(o.date) + '/depots', { credentials: 'same-origin' });
+      if (r.status !== 200) return;
+      const j = await r.json();
+      o.mine = !!j && Array.isArray(j.depots) && j.depots.some(d => !!d && d.kind === 'travail' && d.mien === true);
+    } catch (e) { /* aucune mention */ }
+  }));
+  if (tok !== SUITE.shareTok) return;
+  SUITE.shareOcc = occ;
+  if (!occ.length) { suiteSharePaint('none'); return; }
+  suiteShareRows();
+  suiteSharePaint('rows');
+}
+/* « Partager » : le même rassemblement que « Sauvegarder » (suiteGather), puis un POST du texte du fichier ; rien n'est téléchargé et l'indicateur de sauvegarde ne bouge pas (un partage n'est pas un fichier gardé par le pilote) */
+async function suiteShareGo() {
+  const o = SUITE.shareOcc[SUITE.shareSel], name = suiteCleanName(SUITE.name);
+  if (!o || name === '' || SUITE.busy) return;
+  const tok = SUITE.shareTok;
+  const g = await suiteGather();
+  if (!g || tok !== SUITE.shareTok) return;
+  const text = suiteWorkText(g.keys, g.kb), bytes = new Blob([text]).size, err = (key, v) => showToast(t(key).replace('{0}', v === undefined ? '' : v), { type: 'err' });
+  if (bytes > SHARE_MAX) { err('share.err.size', suiteShareSize(bytes)); return; }
+  SUITE.busy = true;
+  suiteSaveSync();
+  let r = null;
+  try {
+    r = await fetch('/api/events/' + encodeURIComponent(o.id) + '/occurrences/' + encodeURIComponent(o.date) + '/depots?kind=travail&nom=' + encodeURIComponent(name),
+                    { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: text });
+  } catch (e) { r = null; }
+  SUITE.busy = false;
+  suiteSaveSync();
+  if (r === null) { showToast(suiteShareNet(null), { type: 'err' }); return; }
+  if (r.status === 200 || r.status === 201) {
+    if (tok === SUITE.shareTok) suiteModalClose();
+    showToast(t('share.done').replace('{0}', o.title).replace('{1}', suiteShareSize(bytes)));
+    return;
+  }
+  if (r.status === 401) err('share.err.auth');
+  else if (r.status === 403) err('share.err.denied');
+  else if (r.status === 404) err('share.err.gone');
+  else if (r.status === 413) err('share.err.size', suiteShareSize(bytes));
+  else showToast(suiteShareNet(r.status), { type: 'err' });
 }
 
 /* ---- le calme du stockage ---- */
@@ -841,8 +1026,34 @@ _HTML = r"""<div class="ui-modal" id="mp-work-modal" hidden role="dialog" aria-l
       <button type="button" class="ui-btn" id="mp-work-cancel" data-i18n="ui.cancel">Annuler</button>
       <button type="button" class="ui-btn primary" id="mp-work-go" data-i18n="work.save.btn">Sauvegarder</button>
     </div>
+    <section id="mp-share" class="mp-share" hidden aria-labelledby="mp-share-h">
+      <h3 class="mp-share-h" id="mp-share-h" data-i18n="share.h">Partager avec la mission</h3>
+      <p class="mp-share-none" id="mp-share-msg" role="status" hidden></p>
+      <ul class="mp-share-list" id="mp-share-list" role="radiogroup" aria-labelledby="mp-share-h" hidden></ul>
+      <p class="mp-share-note" id="mp-share-note" data-i18n="share.note" hidden>Visible des pilotes inscrits à la mission (présent ou peut-être) ; effacé 30 jours après la mission.</p>
+      <div class="ui-actions" id="mp-share-act" hidden><button type="button" class="ui-btn" id="mp-share-go" data-i18n="share.go" disabled>Partager</button></div>
+    </section>
   </div>
 </div>
+"""
+
+
+# La section « Partager avec la mission » de la fenêtre du nom (visible dans une Ready Room seulement) : les classes et les valeurs de la maquette ; couleurs, police et rayon par les variables du thème du shell.
+_SHARE_CSS = r"""
+.mp-share[hidden], .mp-share [hidden] { display: none !important; }
+.mp-share { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(185,173,140,.28); }
+.mp-share-h { font-family: var(--f-disp); text-transform: uppercase; letter-spacing: .12em; font-size: 13px; margin: 0 0 8px; opacity: .92; }
+.mp-share-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.mp-share-row { display: grid; grid-template-columns: 18px 1fr; gap: 4px 10px; align-items: start; padding: 8px 10px; border: 1px solid rgba(185,173,140,.25); border-radius: var(--rad); cursor: pointer; }
+.mp-share-row[aria-checked="true"] { border-color: var(--mp-sig-orange); background: rgba(0,0,0,.18); }
+.mp-share-row input { margin: 2px 0 0; accent-color: var(--mp-sig-orange); }
+.mp-share-when { font-size: 12px; opacity: .8; }
+.mp-share-what { grid-column: 2; font-weight: 600; overflow-wrap: anywhere; }
+.mp-share-what small { font-weight: 400; opacity: .75; }
+.mp-share-mine { grid-column: 2; font-size: 12px; color: var(--mp-sig-orange); }
+.mp-share-note { font-size: 12px; opacity: .75; margin: 0 0 10px; }
+.mp-share-none { font-size: 13px; opacity: .8; margin: 4px 0 0; }
+.mp-share .ui-actions { margin-top: 0; }
 """
 
 
@@ -868,6 +1079,7 @@ def build_css():
         out.append('[data-theme="%s"] #mp-work-modal, [data-theme="%s"] #toast {' % (th, th))
         out.append('  ' + ' '.join('%s: %s;' % (k, v) for k, v in vs.items()))
         out.append('}')
+    out.append(_SHARE_CSS.strip('\n'))
     out.append(CSS_END)
     return '\n'.join(out) + '\n'
 
