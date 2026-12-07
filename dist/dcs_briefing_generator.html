@@ -2966,6 +2966,21 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 .rpmap-choice input { accent-color: var(--amber); flex: none; width: 20px; height: 20px; margin: 0; }
 .rpmap-replace[hidden] { display: none; }
 
+/* ===== FENÊTRE : GABARITS ===== */
+#tpl-modal .ui-panel { width: min(560px, 100%); }
+.tpl-sec { margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--line, rgba(255,255,255,.12)); }
+.tpl-sec:last-of-type { border-bottom: 0; }
+.tpl-sec .ui-note { margin-top: 6px; }
+.tpl-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tpl-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; padding: 8px 10px; border: 1px solid var(--amber-dark, #6b5420); }
+.tpl-txt { flex: 1 1 0; min-width: 0; }
+.tpl-row .ui-btn { flex: none; }
+.tpl-name { font-family: var(--f-ui); font-weight: 600; overflow-wrap: anywhere; }
+.tpl-ic { min-width: 34px; padding-left: 8px; padding-right: 8px; }
+.tpl-txt .ui-in { width: 100%; }
+.tpl-txt .ui-in[aria-invalid="true"] { border-color: var(--mp-warn); border-left-color: var(--mp-warn); }
+@media (max-width: 480px) { .tpl-row { flex-wrap: wrap; } .tpl-txt { flex-basis: 100%; } .tpl-row .ui-btn.primary { flex: 1 1 auto; } }
+
 /* ===========================================================
    WARNING débordement — aperçu UNIQUEMENT
    Bandeau rouge transparent en bas des pages tronquées.
@@ -3309,6 +3324,27 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   </div>
 </div>
 
+<!-- ===== FENÊTRE : GABARITS ===== -->
+<div class="ui-modal" id="tpl-modal" hidden role="dialog" aria-labelledby="tpl-title" aria-modal="true">
+  <div class="ui-backdrop" id="tpl-backdrop"></div>
+  <div class="ui-panel" role="document">
+    <button type="button" class="ui-close" id="tpl-close" data-i18n-aria-label="tpl.close" aria-label="Fermer">×</button>
+    <h2 class="ui-title" id="tpl-title" data-i18n="tpl.title">Gabarits</h2>
+    <div class="tpl-sec">
+      <label class="ui-lbl" for="tpl-name" data-i18n="tpl.saveLbl">Enregistrer ce briefing comme gabarit</label>
+      <div class="ui-row"><input class="ui-in" id="tpl-name" style="flex:1 1 auto" autocomplete="off" spellcheck="false" data-i18n-aria-label="tpl.name" aria-label="Nom">
+        <button type="button" class="ui-btn primary" id="tpl-save" data-i18n="tpl.save">Enregistrer</button></div>
+      <p class="ui-note" data-i18n="tpl.keeps">Garde : format, classification, terrains, plan radio, menaces, missions (titre, appareil, sous-groupe, déroulé, notes).</p>
+      <p class="ui-note" data-i18n="tpl.drops">Vide : opération, n°, date, heure, référence, couverture, SITAC, METAR, objectifs, cibles, équipages, images.</p>
+    </div>
+    <div class="tpl-sec">
+      <div class="ui-lbl" data-i18n="tpl.mine">Mes gabarits</div>
+      <ul class="tpl-list" id="tpl-list"></ul>
+      <p class="ui-note" style="margin-top:10px" data-i18n="tpl.travel">Les gabarits partent avec « Sauvegarder ». « Ouvrir » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.</p>
+    </div>
+  </div>
+</div>
+
 <!-- ===== APP ===== -->
 <div class="app" id="app">
 
@@ -3598,7 +3634,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div class="ui-note" data-wing-label style="text-align:center; padding:12px 4px;">
       ◆ MY WING ◆<br>
       <span data-i18n="editor.autoSave">Sauvegarde locale automatique</span><br>
-      <span data-i18n="editor.exportTip">Sauvegardez le briefing pour conserver vos templates</span>
+      <span data-i18n="editor.exportTip">Sauvegardez le travail pour garder le briefing et vos gabarits</span>
     </div>
   </aside>
 
@@ -3891,7 +3927,7 @@ const I18N = {
     'editor.imgZone.tap':     '▲ TOUCHER POUR IMPORTER UNE CARTE ▲',
     'editor.imgZone.tapLogo': '▲ TOUCHER POUR IMPORTER UN LOGO ▲',
     'editor.autoSave':        'Sauvegarde locale automatique',
-    'editor.exportTip':       'Sauvegardez le briefing pour conserver vos templates',
+    'editor.exportTip':       'Sauvegardez le travail pour garder le briefing et vos gabarits',
     // ── Strings résiduelles externalisées (Étape C) ──
     'select.noSquadron':           '— Aucun escadron —',
     'select.noAircraft':           '— Aucun —',
@@ -4047,6 +4083,43 @@ const I18N = {
     'rpmap.place':        'Placer',
     'toast.rpmapPlaced':  'Carte placée.',
     'toast.rsPhotoPlaced': 'Photo placée.',
+    // ── Gabarits ──
+    'tpl.head': 'Gabarits',
+    'tpl.newFrom': 'Nouveau depuis un gabarit…',
+    'tpl.saveAs': 'Enregistrer comme gabarit…',
+    'tpl.title': 'Gabarits',
+    'tpl.saveLbl': 'Enregistrer ce briefing comme gabarit',
+    'tpl.name': 'Nom',
+    'tpl.save': 'Enregistrer',
+    'tpl.keeps': 'Garde : format, classification, terrains, plan radio, menaces, missions (titre, appareil, sous-groupe, déroulé, notes).',
+    'tpl.drops': 'Vide : opération, n°, date, heure, référence, couverture, SITAC, METAR, objectifs, cibles, équipages, images.',
+    'tpl.mine': 'Mes gabarits',
+    'tpl.use': 'Utiliser',
+    'tpl.ren': 'Renommer',
+    'tpl.del': 'Supprimer',
+    'tpl.empty': 'Aucun gabarit. Préparez un briefing type, puis « Enregistrer ».',
+    'tpl.travel': 'Les gabarits partent avec « Sauvegarder ». « Ouvrir » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.',
+    'tpl.close': 'Fermer',
+    'tpl.defaultName': 'Gabarit',
+    'tpl.typeSuffix': 'type',
+    'tpl.fmt.simple': 'Standard',
+    'tpl.fmt.full': 'Avancé',
+    'tpl.mission.one': '{n} mission',
+    'tpl.mission.many': '{n} missions',
+    'tpl.freq.one': '{n} fréquence',
+    'tpl.freq.many': '{n} fréquences',
+    'tpl.months': 'janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.',
+    'tpl.replace.title': 'Remplacer le gabarit « {0} » ?',
+    'tpl.replace.text': 'Sa trame devient celle du briefing en cours.',
+    'tpl.replace.verb': 'Remplacer',
+    'tpl.use.title': 'Nouveau briefing depuis « {0} » ?',
+    'tpl.use.text': 'Le briefing en cours est remplacé. Sauvegardez le travail d’abord pour le garder.',
+    'tpl.delete.title': 'Supprimer le gabarit « {0} » ?',
+    'tpl.delete.text': 'Il disparaît de ce navigateur ; un fichier de travail sauvegardé le garde.',
+    'toast.tplSaved': 'Gabarit « {0} » enregistré.',
+    'toast.tplUsed': 'Nouveau briefing depuis « {0} ».',
+    'toast.tplDeleted': 'Gabarit supprimé.',
+    'toast.tplFull': 'Gabarit non enregistré : le stockage du navigateur est plein.',
     'toast.storageFull':  '⚠ Mémoire du navigateur pleine : le briefing n\'est plus enregistré.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Heure (Z)',
@@ -4328,7 +4401,7 @@ const I18N = {
     'editor.imgZone.tap':     '▲ TAP TO IMPORT A MAP ▲',
     'editor.imgZone.tapLogo': '▲ TAP TO IMPORT A LOGO ▲',
     'editor.autoSave':        'Automatic local save',
-    'editor.exportTip':       'Save the briefing to keep your templates',
+    'editor.exportTip':       'Save the work to keep the briefing and your templates',
     // ── Residual strings externalized (Step C) ──
     'select.noSquadron':           '— No squadron —',
     'select.noAircraft':           '— None —',
@@ -4484,6 +4557,43 @@ const I18N = {
     'rpmap.place':        'Place',
     'toast.rpmapPlaced':  'Map placed.',
     'toast.rsPhotoPlaced': 'Photo placed.',
+    // ── Templates ──
+    'tpl.head': 'Templates',
+    'tpl.newFrom': 'New from a template…',
+    'tpl.saveAs': 'Save as template…',
+    'tpl.title': 'Templates',
+    'tpl.saveLbl': 'Save this briefing as a template',
+    'tpl.name': 'Name',
+    'tpl.save': 'Save',
+    'tpl.keeps': 'Keeps: format, classification, airfields, radio plan, threats, missions (title, aircraft, subgroup, execution, notes).',
+    'tpl.drops': 'Empties: operation, no., date, time, reference, cover, SITAC, METAR, objectives, targets, crews, images.',
+    'tpl.mine': 'My templates',
+    'tpl.use': 'Use',
+    'tpl.ren': 'Rename',
+    'tpl.del': 'Delete',
+    'tpl.empty': 'No template yet. Prepare a standard briefing, then “Save”.',
+    'tpl.travel': 'Templates go with “Save”. “Open” adds a file’s templates without removing yours; “Clear” and “Example” leave them alone.',
+    'tpl.close': 'Close',
+    'tpl.defaultName': 'Template',
+    'tpl.typeSuffix': 'standard',
+    'tpl.fmt.simple': 'Standard',
+    'tpl.fmt.full': 'Advanced',
+    'tpl.mission.one': '{n} mission',
+    'tpl.mission.many': '{n} missions',
+    'tpl.freq.one': '{n} frequency',
+    'tpl.freq.many': '{n} frequencies',
+    'tpl.months': 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec',
+    'tpl.replace.title': 'Replace the template “{0}”?',
+    'tpl.replace.text': 'Its frame becomes that of the current briefing.',
+    'tpl.replace.verb': 'Replace',
+    'tpl.use.title': 'New briefing from “{0}”?',
+    'tpl.use.text': 'The current briefing is replaced. Save the work first to keep it.',
+    'tpl.delete.title': 'Delete the template “{0}”?',
+    'tpl.delete.text': 'It is removed from this browser; a saved work file keeps it.',
+    'toast.tplSaved': 'Template “{0}” saved.',
+    'toast.tplUsed': 'New briefing from “{0}”.',
+    'toast.tplDeleted': 'Template deleted.',
+    'toast.tplFull': 'Template not saved: the browser storage is full.',
     'toast.storageFull':  '⚠ Browser storage full: the briefing is no longer being saved.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Time (Z)',
@@ -4648,6 +4758,9 @@ function setLang(lang) {
   updateDocTitle();
   bgFullSync();
   mlRefresh();              // la ligne de la mission d'HQ suit la langue
+  tplRefresh();             // la fenêtre des gabarits ouverte se recompose
+  const op = MN.cur;
+  if (op && op.btn.id === 'btn-load') bgOpenMenu(op.btn);       // le menu « Ouvrir » ouvert se recompose
   schedulePreview();
 }
 
@@ -4728,29 +4841,34 @@ let activeTab = 'header';
 const BG_TABS = {"simple":[["header",["header"]],["s-situation",["s-situation"]],["s-mission",["s-mission"]],["s-coord",["s-coord"]],["s-photos",["s-photos"]],["meta",["meta"]]],"full":[["header",["header","cover"]],["sitac",["sitac"]],["mission",["mission","phases","roster"]],["radio",["radio"]],["annexes",["charts","annexes"]],["meta",["wing","meta"]]]};
 
 /* ============= STATE / PERSISTENCE ============= */
+/* Un briefing lu (stockage, gabarit) devient un état : fusionné aux défauts, puis passé par les normalisations de la lecture ; rend l'état, ne touche pas à `state`. loadState et les gabarits (tplApply) l'appellent. */
+function stateFromParsed(parsed) {
+  const s = mergeDeep(structuredClone(DEFAULTS), parsed);
+  // Migration classification : legacy texte → clé canonique (v2.2.0)
+  if (s.meta && s.meta.classification) {
+    const migrated = Object.prototype.hasOwnProperty.call(CLASSIF_LEGACY_MAP, s.meta.classification) ? CLASSIF_LEGACY_MAP[s.meta.classification] : null;
+    if (migrated) s.meta.classification = migrated;
+  }
+  if (Array.isArray(s.phases)) {
+    s.phases.forEach(ph => {
+      ph.execution = normalizeExecution(ph.execution);
+      normalizePhaseImages(ph);
+      ph.threatLevel = normalizeThreatLevel(ph.threatLevel);
+    });
+  }
+  normalizeCharts(s);
+  normalizeAnnexes(s);
+  applyLoadedFormat(parsed, s);
+  normalizePhotos(s);
+  normalizeTargets(s);
+  return s;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      state = mergeDeep(structuredClone(DEFAULTS), parsed);
-      // Migration classification : legacy texte → clé canonique (v2.2.0)
-      if (state.meta && state.meta.classification) {
-        const migrated = Object.prototype.hasOwnProperty.call(CLASSIF_LEGACY_MAP, state.meta.classification) ? CLASSIF_LEGACY_MAP[state.meta.classification] : null;
-        if (migrated) state.meta.classification = migrated;
-      }
-      if (Array.isArray(state.phases)) {
-        state.phases.forEach(ph => {
-          ph.execution = normalizeExecution(ph.execution);
-          normalizePhaseImages(ph);
-          ph.threatLevel = normalizeThreatLevel(ph.threatLevel);
-        });
-      }
-      normalizeCharts(state);
-      normalizeAnnexes(state);
-      applyLoadedFormat(parsed);
-      normalizePhotos(state);
-      normalizeTargets(state);
+      state = stateFromParsed(JSON.parse(raw));
       return;
     }
   } catch(e) { console.warn('Storage load failed:', e); }
@@ -4759,9 +4877,10 @@ function loadState() {
 
 /* v2.3.0 — le format se lit sur ce que CONTIENT le fichier / le stockage (pas sur le résultat
    de la fusion avec DEFAULTS, qui porte 'simple') : sans champ meta.format, c'est un brief complet. */
-function applyLoadedFormat(parsed) {
+function applyLoadedFormat(parsed, s) {
+  s = s || state;
   const fmt = parsed && parsed.meta ? parsed.meta.format : undefined;
-  state.meta.format = (fmt === 'simple' || fmt === 'full') ? fmt : 'full';
+  s.meta.format = (fmt === 'simple' || fmt === 'full') ? fmt : 'full';
 }
 
 /* v2.4.0 — cibles : toujours une liste d'objets à quatre chaînes { num, nature, position, remark } */
@@ -10692,6 +10811,239 @@ async function resetAll() {
   showToast(t('toast.briefingReset'), { type: 'ok' });
 }
 
+/* ============= GABARITS ============= */
+/* La clé bg_templates_v1 : { v: 1, items: [ { id, name, at, data } ] }, le plus récent d'abord ; sans gabarit, la clé n'existe pas. Elle voyage dans le fichier de travail (le shell : SUITE_LIBS, suiteLibMerge).
+   Lue à chaque besoin, jamais gardée en mémoire (le shell peut l'avoir changée à l'ouverture d'un fichier) ; écrite à chaque geste. */
+const TPL_KEY = 'bg_templates_v1';
+const TPL = { opener: null };
+
+/* Ce que garde un gabarit : on part des valeurs par défaut et l'on recopie ce qui revient d'une mission à l'autre ; ce qui date la mission (et toute image) reste vide. */
+function bgTemplateFrom(s) {
+  const g = structuredClone(DEFAULTS);
+  g.meta.format = s.meta.format;
+  g.meta.classification = s.meta.classification;
+  g.mission.farp = structuredClone((s.mission && s.mission.farp) || g.mission.farp);
+  g.mission.threats = structuredClone((s.mission && s.mission.threats) || g.mission.threats);
+  g.radioPlan = structuredClone(s.radioPlan || g.radioPlan);
+  (g.radioPlan.aircraftPlans || []).forEach(p => { if (p && typeof p === 'object') p.image = ''; });
+  g.phases = structuredClone(s.phases || []).map(ph => {
+    ph.objective = '';
+    ph.flightPlan = '';
+    ph.images = [];
+    delete ph.mapImage;
+    return ph;
+  });
+  return g;
+}
+
+function tplList() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(TPL_KEY)); } catch (e) { return []; }
+  if (!o || typeof o !== 'object' || o.v !== 1 || !Array.isArray(o.items)) return [];
+  return o.items.filter(g => g && typeof g === 'object' && typeof g.id === 'string' && g.id !== '' && typeof g.name === 'string' && typeof g.at === 'number' && g.data && typeof g.data === 'object' && !Array.isArray(g.data))
+    .map(g => ({ id: g.id, name: g.name, at: g.at, data: g.data }));
+}
+/* Écrit la liste (la clé est retirée quand elle est vide) ; faux, avec le toast d'erreur, si le stockage refuse : la clé reste alors telle qu'elle était */
+function tplStore(list) {
+  try {
+    if (list.length) localStorage.setItem(TPL_KEY, JSON.stringify({ v: 1, items: list }));
+    else localStorage.removeItem(TPL_KEY);
+    return true;
+  } catch (e) {
+    showToast(t('toast.tplFull'), { type: 'err' });
+    return false;
+  }
+}
+function tplNameKey(n) { return String(n).trim().toLowerCase(); }
+function tplNewId(list) {
+  const c = '0123456789abcdefghijklmnopqrstuvwxyz';
+  for (;;) {
+    let id = '';
+    try { const a = new Uint8Array(10); crypto.getRandomValues(a); id = Array.prototype.map.call(a, x => c[x % 36]).join(''); }
+    catch (e) { for (let i = 0; i < 10; i++) id += c[Math.floor(Math.random() * 36)]; }
+    if (!list.some(g => g.id === id)) return id;
+  }
+}
+/* La date d'une ligne : 7 déc. / Dec 7 ; une autre année l'ajoute (7 déc. 2025 / Dec 7, 2025) */
+function tplDate(at) {
+  const d = new Date(at), mon = t('tpl.months').split(' ')[d.getMonth()], y = d.getFullYear() !== new Date().getFullYear();
+  return CURRENT_LANG === 'en' ? mon + ' ' + d.getDate() + (y ? ', ' + d.getFullYear() : '') : d.getDate() + ' ' + mon + (y ? ' ' + d.getFullYear() : '');
+}
+function tplSummary(g) {
+  const n = (g.data.phases || []).length, f = ((g.data.radioPlan && g.data.radioPlan.items) || []).length;
+  const cnt = (k, v) => t(k + (v > 1 ? '.many' : '.one')).replace('{n}', v);
+  return [t(g.data.meta && g.data.meta.format === 'simple' ? 'tpl.fmt.simple' : 'tpl.fmt.full'), cnt('tpl.mission', n), cnt('tpl.freq', f), tplDate(g.at)].join(' · ');
+}
+
+function tplRender() {
+  const ul = document.getElementById('tpl-list');
+  ul.textContent = '';
+  const list = tplList();
+  if (!list.length) {
+    const li = document.createElement('li');
+    li.className = 'ui-note';
+    li.textContent = t('tpl.empty');
+    ul.appendChild(li);
+    return;
+  }
+  list.forEach(g => {
+    const li = document.createElement('li');
+    li.className = 'tpl-row';
+    li.setAttribute('data-id', g.id);
+    const txt = document.createElement('span');
+    txt.className = 'tpl-txt';
+    const nm = document.createElement('span');
+    nm.className = 'tpl-name';
+    nm.textContent = g.name;
+    const sm = document.createElement('span');
+    sm.className = 'ui-note';
+    sm.textContent = tplSummary(g);
+    txt.appendChild(nm); txt.appendChild(document.createElement('br')); txt.appendChild(sm);
+    li.appendChild(txt);
+    [['use', t('tpl.use'), 'ui-btn primary', t('tpl.use')], ['ren', '✎', 'ui-btn tpl-ic', t('tpl.ren')], ['del', '🗑', 'ui-btn tpl-ic', t('tpl.del')]].forEach(b => {
+      const bt = document.createElement('button');
+      bt.type = 'button';
+      bt.className = b[2];
+      bt.setAttribute('data-a', b[0]);
+      bt.textContent = b[1];
+      if (b[0] !== 'use') { bt.title = b[3]; bt.setAttribute('aria-label', b[3]); }
+      li.appendChild(bt);
+    });
+    ul.appendChild(li);
+  });
+}
+
+function tplOpen(focusSave) {
+  const m = document.getElementById('tpl-modal');
+  if (!m.hidden) return;
+  TPL.opener = document.activeElement;
+  const op = ((state.meta && state.meta.operation) || '').trim();
+  document.getElementById('tpl-name').value = (op ? op + ' — ' : '') + t('tpl.typeSuffix');
+  tplRender();
+  m.hidden = false;
+  (focusSave ? document.getElementById('tpl-name') : (m.querySelector('[data-a="use"]') || m.querySelector('.ui-close'))).focus({ preventScroll: true });
+}
+function tplClose() {
+  const m = document.getElementById('tpl-modal');
+  if (m.hidden) return;
+  m.hidden = true;
+  const o = TPL.opener;
+  TPL.opener = null;
+  if (o && o.focus && o.isConnected && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+}
+/* Le changement de langue : la liste et le texte de la fenêtre ouverte se recomposent */
+function tplRefresh() {
+  if (!document.getElementById('tpl-modal').hidden) { tplRename.stop(); tplRender(); }
+}
+
+/* Enregistrer : un nom déjà présent (sans casse, espaces de bord retirés) se remplace après confirmation (même id, nouveaux at et data, la ligne remonte) ; sinon un gabarit neuf en tête */
+async function tplSave() {
+  window.MP_FLUSH();       // une saisie sur place ouverte est validée d'abord
+  const name = document.getElementById('tpl-name').value.trim() || t('tpl.defaultName');
+  let list = tplList();
+  const dup = list.find(g => tplNameKey(g.name) === tplNameKey(name));
+  if (dup && !(await askConfirm({ title: t('tpl.replace.title').replace('{0}', () => dup.name), text: t('tpl.replace.text'), verb: t('tpl.replace.verb') }))) return;
+  list = tplList();
+  const data = bgTemplateFrom(state);
+  const cur = dup ? list.find(g => g.id === dup.id) : null;
+  const item = cur ? { id: cur.id, name: cur.name, at: Date.now(), data: data } : { id: tplNewId(list), name: name, at: Date.now(), data: data };
+  if (!tplStore([item].concat(list.filter(g => !cur || g.id !== cur.id)))) return;
+  tplRender();
+  showToast(t('toast.tplSaved').replace('{0}', () => item.name), { type: 'ok' });
+}
+
+/* Utiliser : le briefing en cours est remplacé par la trame du gabarit, passée par les normalisations de la lecture (stateFromParsed) */
+async function tplUse(id) {
+  const g = tplList().find(x => x.id === id);
+  if (!g) return;
+  if (!(await askConfirm({ title: t('tpl.use.title').replace('{0}', () => g.name), text: t('tpl.use.text'), verb: t('tpl.use') }))) return;
+  bgeBeforeRedraw();
+  state = stateFromParsed(g.data);
+  currentPhaseIdx = 0;
+  renderEditorBindings();
+  schedulePreview();
+  persistState();
+  bgDispSync();
+  tplClose();
+  showToast(t('toast.tplUsed').replace('{0}', () => g.name), { type: 'ok' });
+}
+
+async function tplDelete(id) {
+  const g = tplList().find(x => x.id === id);
+  if (!g) return;
+  if (!(await askConfirm({ title: t('tpl.delete.title').replace('{0}', () => g.name), text: t('tpl.delete.text'), verb: t('ui.verb.delete'), danger: true }))) return;
+  if (!tplStore(tplList().filter(x => x.id !== id))) return;
+  tplRender();
+  showToast(t('toast.tplDeleted'), { type: 'ok' });
+}
+
+/* Renommer : le nom devient un champ en place, sélectionné. Entrée ou perte du focus valide (vide ou inchangé : rien), Échap annule ; un nom pris par un autre gabarit est refusé (le champ reste ouvert, aria-invalid). `at` ne change pas. */
+const tplRename = {
+  inp: null,
+  kill: null,
+  stop() { if (this.kill) this.kill(); this.kill = null; this.inp = null; },
+  start(li) {
+    const id = li.getAttribute('data-id'), g = tplList().find(x => x.id === id);
+    if (!g) return;
+    if (this.inp) { this.stop(); tplRender(); li = document.querySelector('#tpl-list [data-id="' + id + '"]'); }       /* un champ resté ouvert (nom refusé) est abandonné */
+    else if (!li.isConnected) li = document.querySelector('#tpl-list [data-id="' + id + '"]');
+    if (!li) return;
+    const nm = li.querySelector('.tpl-name'), inp = document.createElement('input');
+    inp.className = 'ui-in';
+    inp.type = 'text';
+    inp.value = g.name;
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    inp.setAttribute('aria-label', t('tpl.ren'));
+    nm.replaceWith(inp);
+    this.inp = inp;
+    let done = false;
+    this.kill = () => { done = true; };
+    const finish = (commit) => {
+      if (done) return;
+      const v = inp.value.trim();
+      if (commit && v !== '' && v !== g.name) {
+        const list = tplList();
+        if (list.some(x => x.id !== id && tplNameKey(x.name) === tplNameKey(v))) { inp.setAttribute('aria-invalid', 'true'); return false; }
+        done = true;
+        this.inp = null;
+        const cur = list.find(x => x.id === id);
+        if (cur) { cur.name = v; tplStore(list); }
+        tplRender();
+        return true;
+      }
+      done = true;
+      this.inp = null;
+      tplRender();
+      return true;
+    };
+    inp.addEventListener('input', () => inp.removeAttribute('aria-invalid'));
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (finish(true) !== false) { const b = document.querySelector('#tpl-list [data-id="' + id + '"] [data-a="ren"]'); if (b) b.focus({ preventScroll: true }); } }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); const b = document.querySelector('#tpl-list [data-id="' + id + '"] [data-a="ren"]'); if (b) b.focus({ preventScroll: true }); }
+    });
+    inp.addEventListener('blur', () => { if (!done && inp.isConnected) finish(true); });
+    inp.focus({ preventScroll: true });
+    inp.select();
+  }
+};
+
+document.addEventListener('DOMContentLoaded', function bindTplModal() {
+  document.getElementById('tpl-backdrop').addEventListener('click', tplClose);
+  document.getElementById('tpl-close').addEventListener('click', tplClose);
+  document.getElementById('tpl-save').addEventListener('click', tplSave);
+  document.getElementById('tpl-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) tplSave(); } });
+  document.getElementById('tpl-list').addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('[data-a]') : null;
+    if (!b) return;
+    const li = b.closest('[data-id]'), id = li.getAttribute('data-id'), a = b.getAttribute('data-a');
+    if (a === 'use') tplUse(id);
+    else if (a === 'ren') tplRename.start(li);
+    else if (a === 'del') tplDelete(id);
+  });
+  /* Échap et le piège du focus : le bloc d'interface commun (la fenêtre est une .ui-modal) */
+});
+
 /* ============= WING EDITOR ============= */
 
 /* --- Logo compression: 256×256 max, JPEG 0.85 ---
@@ -11672,10 +12024,21 @@ function bgOpenMenu(btn) {
   mnOpen(btn, 'op-panel', t('toolbar.load'), {
     items: [
       { k: 'work', label: t('work.open'), hint: t('work.open.hint') },
-      { k: 'briefing', label: t('work.briefing'), hint: t('work.open.hint') }
+      { k: 'briefing', label: t('work.briefing'), hint: t('work.open.hint') },
+      { k: 'tpl-new', label: t('tpl.newFrom') },
+      { k: 'tpl-save', label: t('tpl.saveAs') }
     ],
-    choose: k => { if (k === 'work') workOpen(); else document.getElementById('file-load').click(); }
+    choose: k => { if (k === 'work') workOpen(); else if (k === 'briefing') document.getElementById('file-load').click(); else tplOpen(k === 'tpl-save'); }
   });
+  /* le titre « Gabarits » : une ligne de présentation, que le clavier du menu saute (il ne compte que les .mn-opt) ; le panneau se replace avec sa hauteur finale */
+  const p = document.getElementById('op-panel'), r = p && p.querySelector('[data-k="tpl-new"]');
+  if (!r) return;
+  const h = document.createElement('div');
+  h.className = 'tbm-head';
+  h.setAttribute('role', 'presentation');
+  h.textContent = t('tpl.head');
+  p.insertBefore(h, r);
+  if (MN.cur && MN.cur.panel === p) mnPlace(MN.cur);
 }
 
 /* « Affichage ▾ » : le format du brief, Standard · Avancé (state.meta.format : 'simple' · 'full'), et sa note */

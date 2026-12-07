@@ -18,11 +18,18 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+6` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+7` for this one; a downloaded release shows none.
 
 **A dot when the work is not saved**
 - An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
 - The home screen says it in full, on a stamp: *Unsaved since 14:32*, *Saved at 14:32* or *Never saved*. A loaded Example is not saved.
+
+### Briefing Generator
+
+**Your own briefing templates**
+- *Open ▾* gains a *Templates* heading: *Save as template…* keeps the frame of the current briefing — format, classification, airfields, radio plan, threats and missions (title, aircraft, subgroup, execution, notes); *New from a template…* starts a briefing from one, after confirmation.
+- A template leaves out what dates a mission: operation, number, date, time, reference, cover, SITAC, METAR, objectives, targets, crews, and every image.
+- Templates can be renamed and deleted. They travel in the work file: *Open* adds the file's templates to yours without removing any, and neither *Clear* nor an *Example* touches them.
 
 ### Flight Configurator
 

@@ -16,12 +16,14 @@ Le format (un JSON) :
   { "format": "dcs-mission-plan-work-v1", "createdAt": "<ISO 8601>", "version": "<APP_VERSION du shell>", "theatre": "<théâtre de mp_theatre_v1, ou null>",
     "keys": { "<clé>": "<la valeur au stockage, chaîne telle quelle>" } }
 Une clé absente du stockage n'est pas écrite ; les valeurs sont les chaînes du stockage, à l'octet. Le fichier est indenté de deux espaces.
-SUITE_KEYS = les clés de contenu des outils du Flight Leader (GS_CONTENT_KEYS de group_store_block.py, dans son ordre) + celle du briefing + celle de Recon Station (sans l'image source).
+SUITE_KEYS = les clés de contenu des outils du Flight Leader (GS_CONTENT_KEYS de group_store_block.py, dans son ordre) + celle du briefing + celle de Recon Station (sans l'image source) + SUITE_LIBS.
+SUITE_LIBS = les bibliothèques personnelles qui voyagent dans le fichier de travail et ne sont jamais retirées (bg_templates_v1, les gabarits du Briefing Generator) : dans aucun groupe, hors de GS_CONTENT_KEYS.
 L'exemple : un seul, chargé par groupe d'outils (SUITE_GROUPS : « mc », le Mission Commander, et « fl », le Flight Leader). Le build du shell embarque les deux fichiers d'exemple (samples/example_work_fr.json et _en.json,
 au format ci-dessus) dans SUITE_EXAMPLES ({ fr, en }) ; MP_WORK_EXAMPLE(g) remplace les clés du groupe par celles de l'exemple de la langue du shell et rouvre les seuls outils du groupe.
 Hors du fichier : les préférences d'écran (langue, thème, replis, affichage, partages d'écran, calques de carte), la mission d'HQ (mission_snapshot_v1), la configuration Wing (wing_config_v1)
 et les presets d'emport du Flight Configurator (fc_presets_v1, une bibliothèque personnelle : Ouvrir, Exemple, Tout effacer et Restaurer n'y touchent jamais).
-Ouvrir : une clé de la suite que le fichier ne porte pas est retirée, sauf mp_units_v1 et mp_nav_v1 (les réglages), qui restent telles quelles ; une clé dont la valeur n'est pas un JSON lisible est écrite, et le toast le dit.
+Ouvrir : une clé de la suite que le fichier ne porte pas est retirée, sauf mp_units_v1 et mp_nav_v1 (les réglages) et celles de SUITE_LIBS (les bibliothèques), qui restent telles quelles ; une clé dont la valeur n'est pas un JSON lisible est écrite, et le toast le dit.
+Une clé de SUITE_LIBS que le fichier porte est AJOUTÉE à la vôtre, jamais écrasée (suiteLibMerge, une seule fonction) ; ni Exemple, ni Tout effacer, ni Effacer n'y touchent ; Restaurer défait l'ouverture, gabarits ajoutés compris.
 Le briefing vit sous briefing_state_v2 ; le shell migre l'ancien nom au démarrage, par déplacement (suiteMigrateBriefing), et lit un fichier d'avant sous le nom neuf (suiteFileKeys).
 Les presets qu'un état d'avant garde dans fc_state_v1.mine migrent au démarrage vers fc_presets_v1 (suiteMigratePresets) ; tant qu'ils y sont, Ouvrir et l'exemple les reportent (suiteCarryMine) ; Sauvegarder n'écrit jamais mine.
 
@@ -86,18 +88,20 @@ _JS = r"""
 const SUITE_FORMAT = 'dcs-mission-plan-work-v1';
 /* Les clés de contenu : celles que le fichier de travail porte, que « Ouvrir » remplace et que « Restaurer » rend. fc_presets_v1 (« Mes presets » d'emport du Flight Configurator) n'est PAS une clé de contenu : c'est une bibliothèque personnelle, comme wing_config_v1 ;
    elle reste hors de cette liste, de GS_CONTENT_KEYS (group_store_block.py) et des groupes ci-dessous : ni Ouvrir, ni Exemple, ni Tout effacer, ni Restaurer n'y touchent. */
-const SUITE_KEYS = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2', 'recon_state_v1'];
+const SUITE_KEYS = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2', 'recon_state_v1', 'bg_templates_v1'];
 /* Les réglages (unités, cap) : un fichier qui les porte les écrit ; un fichier qui ne les porte pas les laisse tels qu'ils sont au stockage (ils ne sont ni retirés, ni photographiés pour « Restaurer »). */
 const SUITE_SETTINGS = ['mp_units_v1', 'mp_nav_v1'];
+/* Les bibliothèques personnelles qui voyagent dans le fichier et ne sont jamais retirées : une clé que le fichier ne porte pas reste telle quelle ; celle qu'il porte est fusionnée à la vôtre (suiteLibMerge). Aucun groupe de l'exemple ne les porte, GS_CONTENT_KEYS non plus. */
+const SUITE_LIBS = ['bg_templates_v1'];
 /* L'ancien nom de la clé du briefing : il ne sert qu'à deux reprises, le démarrage du shell (suiteMigrateBriefing) et la lecture d'un fichier de travail d'avant (suiteFileKeys). Rien ne l'écrit plus. */
 const SUITE_PRESET_TYPES = @@PRESET_TYPES@@;       /* les types du Flight Configurator (PAYLOAD_TYPES) */
 const SUITE_OLD_BRIEFING_KEY = 'khr26_briefing_state_v2', SUITE_BRIEFING_KEY = 'briefing_state_v2';
 /* Qui montre une clé illisible, pour le toast d'ouverture : l'outil, ou 'settings' pour les réglages communs (unités, cap) ; le théâtre commun est dit au Route Planner ; l'ordre des outils est celui de l'accueil.
    flight_set_v1_illisible n'y est pas : c'est, par construction, la copie d'une fiche qui ne se lit pas. */
-const SUITE_KEY_TOOL = { fc_state_v1: 'fc', flight_set_v1: 'fc', route_set_v1: 'rp', route_state_v1: 'rp', route_layers_v1: 'rp', datacard_state_v1: 'dg', mp_theatre_v1: 'rp', mp_units_v1: 'settings', mp_nav_v1: 'settings', briefing_state_v2: 'bg', recon_state_v1: 'rs' };
+const SUITE_KEY_TOOL = { fc_state_v1: 'fc', flight_set_v1: 'fc', route_set_v1: 'rp', route_state_v1: 'rp', route_layers_v1: 'rp', datacard_state_v1: 'dg', mp_theatre_v1: 'rp', mp_units_v1: 'settings', mp_nav_v1: 'settings', briefing_state_v2: 'bg', recon_state_v1: 'rs', bg_templates_v1: 'bg' };
 const SUITE_TOOL_ORDER = ['bg', 'rs', 'rp', 'dg', 'fc'];
 const SUITE_TOOL_NAME = { bg: 'Briefing Generator', rs: 'Recon Station', rp: 'Route Planner', dg: 'Datacard Generator', fc: 'Flight Configurator' };
-/* Les deux groupes de l'exemple : leurs outils et leurs clés. mp_units_v1 et mp_nav_v1 (des réglages) ne sont d'aucun groupe : un exemple ne les écrit ni ne les retire ; fc_presets_v1 non plus (voir SUITE_KEYS). Le build vérifie que les deux listes de clés sont disjointes et que leur union avec ces deux clés est SUITE_KEYS. */
+/* Les deux groupes de l'exemple : leurs outils et leurs clés. mp_units_v1 et mp_nav_v1 (des réglages) ne sont d'aucun groupe : un exemple ne les écrit ni ne les retire ; fc_presets_v1 non plus (voir SUITE_KEYS). Le build vérifie que les deux listes de clés sont disjointes et que leur union avec SUITE_SETTINGS et SUITE_LIBS est SUITE_KEYS, sans recouvrement. */
 const SUITE_GROUPS = {
   mc: { tools: ['bg', 'rs'], keys: ['briefing_state_v2', 'recon_state_v1'] },
   fl: { tools: ['rp', 'dg', 'fc'], keys: ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1'] }
@@ -227,6 +231,42 @@ function suiteBadNames(keys) {
   const names = SUITE_TOOL_ORDER.filter(id => who[id]).map(id => SUITE_TOOL_NAME[id]);
   if (who.settings) names.push(t('work.bad.settings'));
   return names.join(' · ');
+}
+/* Les gabarits du Briefing Generator : la clé bg_templates_v1 est { v: 1, items: [ { id, name, at, data } ] }, le plus récent (at) d'abord ; sans gabarit, la clé n'existe pas.
+   suiteLibMerge(mine, theirs) : la fusion de la vôtre et de celle d'un fichier, UNE seule fonction ; rend la chaîne à écrire, ou null (aucun gabarit : la clé est retirée).
+   Vide ou illisible (JSON, ou forme ci-dessus) : la vôtre est une liste vide ; celle du fichier illisible : la vôtre est rendue telle quelle. Pour chaque gabarit du fichier, dans son ordre : même id qu'un des vôtres,
+   le plus récent prend sa place (à égalité, le vôtre) ; sinon, un nom déjà pris (sans casse, espaces de bord retirés) prend « (2) », « (3) »… le premier libre, et s'ajoute après les vôtres. Tri par at décroissant, à égalité l'ordre d'arrivée. */
+function suiteLibList(raw) {
+  if (typeof raw !== 'string') return null;
+  let o = null;
+  try { o = JSON.parse(raw); } catch (e) { return null; }
+  if (!o || typeof o !== 'object' || Array.isArray(o) || o.v !== 1 || !Array.isArray(o.items)) return null;
+  const out = [];
+  o.items.forEach(g => {
+    if (g && typeof g === 'object' && !Array.isArray(g) && typeof g.id === 'string' && g.id !== '' && typeof g.name === 'string' && typeof g.at === 'number' && isFinite(g.at) && g.data && typeof g.data === 'object' && !Array.isArray(g.data)) {
+      out.push({ id: g.id, name: g.name, at: g.at, data: g.data });
+    }
+  });
+  return out;
+}
+function suiteLibMerge(mine, theirs) {
+  const list = suiteLibList(mine) || [], add = suiteLibList(theirs);
+  if (add === null) return typeof mine === 'string' ? mine : null;
+  const nm = n => String(n).trim().toLowerCase();
+  add.forEach(g => {
+    const i = list.findIndex(x => x.id === g.id);
+    if (i >= 0) { if (g.at > list[i].at) list[i] = g; return; }
+    let name = g.name;
+    if (list.some(x => nm(x.name) === nm(name))) {
+      let n = 2;
+      while (list.some(x => nm(x.name) === nm(g.name + ' (' + n + ')'))) n++;
+      name = g.name + ' (' + n + ')';
+    }
+    list.push({ id: g.id, name: name, at: g.at, data: g.data });
+  });
+  if (!list.length) return null;
+  const order = list.map((g, i) => [g, i]).sort((a, b) => (b[0].at - a[0].at) || (a[1] - b[1])).map(x => x[0]);
+  return JSON.stringify({ v: 1, items: order });
 }
 function suiteRead(keys) { const o = {}; (keys || SUITE_KEYS).forEach(k => { o[k] = suiteGet(k); }); return o; }
 /* Écrit la table clé → texte ou null, pour les clés de la portée (toutes les clés par défaut) : les clés absentes sont retirées d'abord (de la place se libère), puis les autres sont écrites.
@@ -452,8 +492,12 @@ window.MP_WORK_OPEN_TEXT = function (text, name) {
   const fk = suiteFileKeys(o.keys);
   if (!SUITE_KEYS.some(k => typeof fk[k] === 'string')) { showToast(t('work.err.empty'), { type: 'err' }); return false; }
   /* Les réglages que le fichier ne porte pas restent au stockage : ils sortent de la portée (ni écrits, ni retirés) ; les autres clés absentes sont retirées */
-  const keys = SUITE_KEYS.filter(k => typeof fk[k] === 'string' || SUITE_SETTINGS.indexOf(k) < 0), next = {};
-  keys.forEach(k => { next[k] = typeof fk[k] === 'string' ? fk[k] : null; });
+  /* Une bibliothèque (SUITE_LIBS) que le fichier ne porte pas sort de la portée comme un réglage ; celle qu'il porte est écrite fusionnée à la vôtre, et sort de la portée si rien ne change au stockage */
+  const keys = SUITE_KEYS.filter(k => {
+    if (SUITE_LIBS.indexOf(k) >= 0) return typeof fk[k] === 'string' && suiteLibMerge(suiteGet(k), fk[k]) !== suiteGet(k);
+    return typeof fk[k] === 'string' || SUITE_SETTINGS.indexOf(k) < 0;
+  }), next = {};
+  keys.forEach(k => { next[k] = SUITE_LIBS.indexOf(k) >= 0 ? suiteLibMerge(suiteGet(k), fk[k]) : (typeof fk[k] === 'string' ? fk[k] : null); });
   const carried = suiteCarryMine(next.fc_state_v1);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
   const bad = suiteBadNames(fk);
@@ -526,7 +570,7 @@ function suiteRefTake(keys, at) {
   suiteSaveRecalc();
 }
 function suiteSaveState() {
-  if (!SUITE_KEYS.some(k => SUITE_SETTINGS.indexOf(k) < 0 && suiteGet(k) !== null)) return 'vide';
+  if (!SUITE_KEYS.some(k => SUITE_SETTINGS.indexOf(k) < 0 && SUITE_LIBS.indexOf(k) < 0 && suiteGet(k) !== null)) return 'vide';
   const ref = suiteRefRead();
   if (!ref) return 'n';
   if (suiteSig(suiteWorkKeys()) === ref.sig) {

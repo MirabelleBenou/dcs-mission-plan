@@ -2256,19 +2256,27 @@ def main():
         if found:
             raise SystemExit(f"[ERREUR] La garde du module seul figure dans le shell lui-même ({what}) — build arrêté")
     print('  [OK] Garde du module seul absente du shell lui-même')
-    # Le fichier de travail : SUITE_KEYS contient toutes les clés de GS_CONTENT_KEYS (group_store_block.py), dans son ordre, puis celles du briefing et de Recon Station
+    # Le fichier de travail : SUITE_KEYS contient toutes les clés de GS_CONTENT_KEYS (group_store_block.py), dans son ordre, puis celles du briefing et de Recon Station, puis SUITE_LIBS (les bibliothèques personnelles)
     gs = re.search(r"const GS_CONTENT_KEYS = \[([^\]]*)\];", group_store_block.build_block())
     sk = re.search(r"const SUITE_KEYS = \[([^\]]*)\];", shell_text)
     if not gs or not sk:
         raise SystemExit("[ERREUR] GS_CONTENT_KEYS ou SUITE_KEYS introuvable — build arrêté")
     gs_keys = re.findall(r"'([^']+)'", gs.group(1))
     suite_keys = re.findall(r"'([^']+)'", sk.group(1))
+    sl = re.search(r"const SUITE_LIBS = \[([^\]]*)\];", shell_text)
+    ss = re.search(r"const SUITE_SETTINGS = \[([^\]]*)\];", shell_text)
+    if not sl or not ss:
+        raise SystemExit("[ERREUR] SUITE_LIBS ou SUITE_SETTINGS introuvable — build arrêté")
+    suite_libs = re.findall(r"'([^']+)'", sl.group(1))
+    suite_settings = re.findall(r"'([^']+)'", ss.group(1))
     missing = [k for k in gs_keys if k not in suite_keys]
     if missing:
         raise SystemExit(f"[ERREUR] SUITE_KEYS ne contient pas toutes les clés de GS_CONTENT_KEYS (manque : {missing}) — build arrêté")
-    if suite_keys[:len(gs_keys)] != gs_keys or len(suite_keys) != len(gs_keys) + 2:
-        raise SystemExit("[ERREUR] SUITE_KEYS n'est pas GS_CONTENT_KEYS (dans son ordre) suivi des deux clés du briefing et de Recon Station — build arrêté")
-    print(f'  [OK] SUITE_KEYS = les {len(gs_keys)} clés de GS_CONTENT_KEYS (dans son ordre) + {len(suite_keys) - len(gs_keys)}')
+    if suite_keys[:len(gs_keys)] != gs_keys or len(suite_keys) != len(gs_keys) + 2 + len(suite_libs) or suite_keys[len(gs_keys):len(gs_keys) + 2] != ['briefing_state_v2', 'recon_state_v1'] or suite_keys[len(gs_keys) + 2:] != suite_libs:
+        raise SystemExit("[ERREUR] SUITE_KEYS n'est pas GS_CONTENT_KEYS (dans son ordre) suivi des clés du briefing et de Recon Station, puis de SUITE_LIBS — build arrêté")
+    if not suite_libs or set(suite_libs) & set(gs_keys):
+        raise SystemExit("[ERREUR] SUITE_LIBS est vide, ou l'une de ses clés est dans GS_CONTENT_KEYS — build arrêté")
+    print(f'  [OK] SUITE_KEYS = les {len(gs_keys)} clés de GS_CONTENT_KEYS (dans son ordre) + briefing + Recon Station + les {len(suite_libs)} de SUITE_LIBS')
     # Les groupes de l'exemple : listes de clés disjointes, leur union avec les deux réglages est exactement SUITE_KEYS ; les outils des groupes sont ceux de EX_TOOLS
     sg = re.search(r"const SUITE_GROUPS = \{(.*?)\n\};", shell_text, re.S)
     if not sg:
@@ -2283,10 +2291,11 @@ def main():
             raise SystemExit(f"[ERREUR] SUITE_GROUPS : les outils du groupe {g} ne sont pas ceux des boutons Exemple — build arrêté")
     if set(groups['mc']['keys']) & set(groups['fl']['keys']):
         raise SystemExit("[ERREUR] SUITE_GROUPS : les clés des deux groupes ne sont pas disjointes — build arrêté")
-    if len(groups['mc']['keys']) + len(groups['fl']['keys']) + 2 != len(suite_keys) or set(groups['mc']['keys']) | set(groups['fl']['keys']) | {'mp_units_v1', 'mp_nav_v1'} != set(suite_keys):
-        raise SystemExit("[ERREUR] SUITE_GROUPS : l'union des deux groupes et de mp_units_v1, mp_nav_v1 n'est pas exactement SUITE_KEYS — build arrêté")
+    parts = groups['mc']['keys'] + groups['fl']['keys'] + suite_settings + suite_libs
+    if len(parts) != len(set(parts)) or set(parts) != set(suite_keys) or len(parts) != len(suite_keys):
+        raise SystemExit("[ERREUR] SUITE_GROUPS : l'union des deux groupes, de SUITE_SETTINGS et de SUITE_LIBS n'est pas exactement SUITE_KEYS, sans recouvrement — build arrêté")
     check_suite_examples(suite_examples, {g: groups[g]['keys'] for g in groups})
-    print('  [OK] groupes de l\'exemple : clés disjointes, union avec mp_units_v1 et mp_nav_v1 = SUITE_KEYS ; fichiers d\'exemple : format, Syria, mêmes clés FR et EN, chaque clé dans un groupe, valeurs JSON')
+    print('  [OK] groupes de l\'exemple : clés disjointes, union avec SUITE_SETTINGS et SUITE_LIBS = SUITE_KEYS, sans recouvrement ; fichiers d\'exemple : format, Syria, mêmes clés FR et EN, chaque clé dans un groupe, valeurs JSON')
     # Les presets d'emport (fc_presets_v1) sont une bibliothèque personnelle, pas une clé de contenu : ni dans SUITE_KEYS, ni dans GS_CONTENT_KEYS, ni dans un groupe, ni dans un fichier d'exemple
     ex_keys = {k for lang in suite_examples for k in suite_examples[lang]['keys']}
     if 'fc_presets_v1' in suite_keys or 'fc_presets_v1' in gs_keys or 'fc_presets_v1' in groups['mc']['keys'] + groups['fl']['keys'] or 'fc_presets_v1' in ex_keys:
