@@ -476,7 +476,8 @@ def test_the_package_is_a_zip_with_its_pages_and_the_same_json_without_any(brows
     attendre(fc, "!document.getElementById('kb-modal').hidden", 'la fenêtre + Briefing', delai=30000)
     assert fc.evaluate("() => [document.getElementById('kb-title').textContent, Array.from(document.querySelectorAll('#kb-body .ui-seg-btn')).map(b => b.textContent)]") == ['Pages du Briefing Generator', ['Toutes', 'Choisir…']]
     fc.locator('#kb-body [data-kbm="pick"]').click()
-    fc.locator('#kb-body [data-kbp="2"]').uncheck()
+    for k in range(2, fc.evaluate("() => document.querySelectorAll('#kb-body [data-kbp]').length") + 1):                 # toutes les pages sauf la première, quel qu'en soit le nombre (celui du BG de l'exemple n'est pas figé)
+        fc.locator('#kb-body [data-kbp="%d"]' % k).uncheck()
     assert fc.evaluate("() => document.getElementById('kb-go').textContent") == 'Ajouter 1 page'
     fc.locator('#kb-go').click()
     attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 1", 'la page du briefing')
