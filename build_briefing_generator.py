@@ -3240,7 +3240,7 @@ __CSS__
 
     <!-- 11 META (dernière section ; 07 au brief simplifié) -->
     <details class="ed-section" data-section="meta">
-      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">06 ░ MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 ░ MÉTADONNÉES</span></summary>
+      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">07 ░ MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 ░ MÉTADONNÉES</span></summary>
       <div class="ed-content">
         <div class="ed-field"><label data-i18n="editor.meta.classification">Classification</label>
             <select data-bind="meta.classification">
@@ -6025,7 +6025,7 @@ function acOpen() {
   const m = document.getElementById('ac-modal');
   if (!m || !m.hidden) return;
   const md = Object.assign(cpNew(acTheatre()), { busy: false });
-  AC.md = md; AC.opener = document.activeElement; AC.at = performance.now();
+  AC.md = md; AC.opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.getElementById('chart-ac'); AC.at = performance.now();
   document.getElementById('ac-title').textContent = cpT('kb.ac.title');
   acRender();
   m.hidden = false;

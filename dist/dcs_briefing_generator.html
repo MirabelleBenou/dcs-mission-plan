@@ -3651,7 +3651,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 11 META (dernière section ; 07 au brief simplifié) -->
     <details class="ed-section" data-section="meta">
-      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">06 ░ MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 ░ MÉTADONNÉES</span></summary>
+      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">07 ░ MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 ░ MÉTADONNÉES</span></summary>
       <div class="ed-content">
         <div class="ed-field"><label data-i18n="editor.meta.classification">Classification</label>
             <select data-bind="meta.classification">
@@ -6773,7 +6773,7 @@ function acOpen() {
   const m = document.getElementById('ac-modal');
   if (!m || !m.hidden) return;
   const md = Object.assign(cpNew(acTheatre()), { busy: false });
-  AC.md = md; AC.opener = document.activeElement; AC.at = performance.now();
+  AC.md = md; AC.opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.getElementById('chart-ac'); AC.at = performance.now();
   document.getElementById('ac-title').textContent = cpT('kb.ac.title');
   acRender();
   m.hidden = false;
@@ -10935,7 +10935,7 @@ function cpBody(md) {
     ${md.fiche ? `<div class="ui-field"><span class="ui-lbl">${cpEsc(cpTf('kb.ac.pages', cpPre(md.fiche), md.fiche))}</span><div class="kb-acp-l">${pages.map((p, i) =>
       `<label class="kb-acpg"><span class="kb-acpp">${cpEsc(p.titre)}</span><span class="kb-acpc"><input type="checkbox" data-kbap="${i}"${md.sel.has(i) ? ' checked' : ''}> ${cpEsc(p.titre || String(i + 1))}</span></label>`).join('')}</div></div>` : ''}`;
 }
-// L'index lu à l'ouverture : la fenêtre se redessine avec lui (le focus va à la recherche) ou, sur un échec, avec le message ; live() : la fenêtre est-elle encore celle-là ?
+// L'index lu à l'ouverture : la fenêtre se redessine avec lui (le focus va à la recherche) ou, sur un échec, avec le message ; live() dit si la fenêtre est encore celle-là
 function cpLoad(md, live, render) {
   cpIndex(md.th).then(idx => { if (!live()) return; md.idx = idx; render(); const q = document.getElementById('kb-q'); if (q) q.focus({ preventScroll: true }); },
     () => { if (!live()) return; md.err = true; render(); });

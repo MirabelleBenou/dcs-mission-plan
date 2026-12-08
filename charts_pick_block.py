@@ -171,7 +171,7 @@ function cpBody(md) {
     ${md.fiche ? `<div class="ui-field"><span class="ui-lbl">${cpEsc(cpTf('kb.ac.pages', cpPre(md.fiche), md.fiche))}</span><div class="kb-acp-l">${pages.map((p, i) =>
       `<label class="kb-acpg"><span class="kb-acpp">${cpEsc(p.titre)}</span><span class="kb-acpc"><input type="checkbox" data-kbap="${i}"${md.sel.has(i) ? ' checked' : ''}> ${cpEsc(p.titre || String(i + 1))}</span></label>`).join('')}</div></div>` : ''}`;
 }
-// L'index lu à l'ouverture : la fenêtre se redessine avec lui (le focus va à la recherche) ou, sur un échec, avec le message ; live() : la fenêtre est-elle encore celle-là ?
+// L'index lu à l'ouverture : la fenêtre se redessine avec lui (le focus va à la recherche) ou, sur un échec, avec le message ; live() dit si la fenêtre est encore celle-là
 function cpLoad(md, live, render) {
   cpIndex(md.th).then(idx => { if (!live()) return; md.idx = idx; render(); const q = document.getElementById('kb-q'); if (q) q.focus({ preventScroll: true }); },
     () => { if (!live()) return; md.err = true; render(); });
@@ -249,6 +249,83 @@ def build_css():
     """La feuille du bloc, délimitée par ses deux commentaires, terminée par un saut de ligne."""
     return CSS_BEGIN + _CSS + CSS_END + '\n'
 
+def _code_only(src):
+    """Le code du bloc sans les commentaires, les chaînes, le texte des gabarits ni les expressions régulières ; les ${…} des gabarits restent."""
+    out, i, n, stack, tpl, depth, prev = [], 0, len(src), [], False, 0, ''
+    while i < n:
+        ch = src[i]
+        if tpl:
+            if ch == '\\':
+                i += 2
+            elif ch == '`':
+                tpl = False; out.append(' '); i += 1
+            elif src.startswith('${', i):
+                stack.append(depth); depth = 0; tpl = False; out.append(' ( '); i += 2
+            else:
+                i += 1
+            continue
+        if ch == '`':
+            tpl = True; i += 1; continue
+        if ch in '\'"':
+            i += 1
+            while i < n and src[i] != ch:
+                i += 2 if src[i] == '\\' else 1
+            i += 1; out.append(' '); prev = ch; continue
+        if src.startswith('//', i):
+            while i < n and src[i] != '\n':
+                i += 1
+            continue
+        if src.startswith('/*', i):
+            i = src.index('*/', i) + 2; continue
+        if ch == '/' and (prev == '' or prev in '(,=:?&|!;{}[\n'):
+            j, cls = i + 1, False
+            while j < n and (cls or src[j] != '/') and src[j] != '\n':
+                if src[j] == '\\':
+                    j += 1
+                elif src[j] == '[':
+                    cls = True
+                elif src[j] == ']':
+                    cls = False
+                j += 1
+            j += 1
+            while j < n and src[j].isalpha():
+                j += 1
+            i = j; out.append(' '); prev = 'x'; continue
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            if depth == 0 and stack:
+                depth = stack.pop(); tpl = True; out.append(' ) '); i += 1; continue
+            depth -= 1
+        out.append(ch)
+        if not ch.isspace():
+            prev = ch
+        i += 1
+    return ''.join(out)
+
+
+def _bare_names(js):
+    """Les identifiants nus du bloc (ni .x, ni clé d'objet) qu'il ne déclare pas lui-même (const, let, function, paramètres, catch)."""
+    s = _code_only(js)
+    ids = set(re.findall(r'(?<![\w.$])([A-Za-z_$][\w$]*)(?![\w$])(?!\s*:(?!:))', s))
+    decl = set()
+    for m in re.finditer(r'\b(?:const|let|var)\s+([^=;]*?)(?==|;|\bof\b|\bin\b)', s):
+        decl |= set(re.findall(r'[A-Za-z_$][\w$]*', m.group(1)))
+    decl |= set(re.findall(r'(?:\bconst\s+|\blet\s+|\bvar\s+|,\s*)([A-Za-z_$][\w$]*)\s*=(?![=>])', s))     # chaque déclarant d'un const a, b = …
+    for m in re.finditer(r'\bfunction\s*\w*\s*\(([^)]*)\)', s):
+        decl |= set(re.findall(r'[A-Za-z_$][\w$]*', m.group(1)))
+    decl |= set(re.findall(r'\bfunction\s+(\w+)', s))
+    for m in re.finditer(r'\(([^()]*)\)\s*=>', s):
+        decl |= set(re.findall(r'[A-Za-z_$][\w$]*', m.group(1)))
+    decl |= set(re.findall(r'([A-Za-z_$][\w$]*)\s*=>', s))
+    decl |= set(re.findall(r'\bcatch\s*\((\w+)\)', s))
+    return ids, decl
+
+
+_KEYWORDS = {'async', 'await', 'catch', 'const', 'else', 'false', 'function', 'if', 'let', 'new', 'null', 'return', 'throw', 'true', 'try', 'typeof', 'undefined', 'for', 'while', 'of', 'in', 'var', 'this', 'void', 'delete', 'instanceof', 'break', 'continue', 'switch', 'case', 'default', 'do'}
+_NATIVES = {'Array', 'Boolean', 'Error', 'Map', 'Number', 'Object', 'Promise', 'Set', 'String', 'JSON', 'Math', 'parseInt', 'isFinite', 'encodeURIComponent', 'fetch', 'document', 'CSS', 'Blob'}
+_TOOL_GLOBALS = {'state', 'S', 'KB', 'GS', 'showToast', 'localStorage', 'sessionStorage', 'window', 'globalThis', 'self', 'top', 'parent', 'navigator', 'location', 'eval'}
+
 
 def verify(html, th_fr=None, th_en=None):
     """Garde-fou de build, par page : le bloc (script et feuille) est dans le livrable, tel quel et une fois ; ce que le bloc attend de la page y est (PUBLIC_TILES avant lui,
@@ -274,6 +351,12 @@ def verify(html, th_fr=None, th_en=None):
         raise SystemExit("[ERREUR] charts à choisir : le bloc appelle des fonctions qui ne sont ni les siennes ni celles de ui_block.py : %s" % alien)
     if re.search(r'(?<![\w.$])(t|tf|esc|isObj|has|str|showToast|theatreName|fpPre|state|S|KB)\(', js):
         raise SystemExit("[ERREUR] charts à choisir : le bloc appelle une fonction d'un outil")
+    # ni lecture d'une globale d'un outil : tout identifiant nu du bloc est le sien (cp*, CP_*, déclaré), de ui_block.py, PUBLIC_TILES, CURRENT_LANG, ou du navigateur et du langage
+    ids, decl = _bare_names(js)
+    stranger = sorted((ids & _TOOL_GLOBALS) | {x for x in ids - decl - _KEYWORDS - _NATIVES
+                      if not (x.startswith('cp') or x.startswith('CP_') or x in ('uiKeyOk', 'uiJoin', 'PUBLIC_TILES', 'CURRENT_LANG'))})
+    if stranger:
+        raise SystemExit("[ERREUR] charts à choisir : le bloc lit des noms qui ne sont ni les siens ni ceux de ui_block.py, PUBLIC_TILES, CURRENT_LANG, ni du navigateur : %s" % stranger)
     if len(re.findall(r'\bfetch\(', js)) != 2 or "fetch(CP_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })" not in js \
             or "fetch(CP_FICHES + encodeURIComponent(th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'))" not in js \
             or "const CP_FICHES = PUBLIC_TILES + 'fiches/', CP_FICHES_FORMAT = 'dcs-fiches-v1';" not in js:

@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import banc_stockage  # noqa: E402
 from banc_attente import attendre, attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
 from _navigateur import CHROMIUM  # noqa: E402
+import charts_pick_block  # noqa: E402
 from charts_pick_block import build_block as cp_block, build_css as cp_css  # noqa: E402
 from test_rp_menaces import PT, png  # noqa: E402
 
@@ -163,6 +164,27 @@ def test_the_block_is_the_same_text_once_in_the_bg_and_the_fc_pages_and_keeps_it
         assert b.count('"%s"' % key) == 2           # le texte, en français et en anglais
     # le bloc a deux fetch (l'index, une page) ; le BG n'en a pas d'autres (son contrôle à la construction le dit), le FC en garde deux autres (ses plans)
     assert len(re.findall(r'\bfetch\(', b)) == 2
+
+
+@pytest.mark.parametrize('injected', [
+    "const n = state.charts.length;",
+    "const t0 = S.theatre;",
+    "const m = KB.md;",
+    "const g = GS.x;",
+    "showToast('x');",
+    "window.showToast('x');",
+    "localStorage.getItem('k');",
+    "sessionStorage.getItem('k');",
+    "const w = `${state.theatre}`;",
+])
+def test_the_build_check_of_the_block_refuses_a_read_of_a_tool_global(injected, monkeypatch):
+    real, blk = charts_pick_block._JS, cp_block()
+    charts_pick_block.verify(BG)                      # le bloc tel quel passe : verify() quitte par SystemExit sinon
+    monkeypatch.setattr(charts_pick_block, '_JS', real.replace('function cpTf(', injected + '\nfunction cpTf(', 1))
+    assert cp_block() != blk
+    with pytest.raises(SystemExit) as e:
+        charts_pick_block.verify(BG.replace(blk, cp_block()))
+    assert 'charts à choisir' in str(e.value)
 
 
 # ---------------------------------------------------------------------------------------------------- le navigateur
@@ -405,4 +427,16 @@ def test_the_window_reads_well_in_the_four_themes_the_touch_targets_are_44_px_an
       return { min: Math.min.apply(null, q('#ac-body .kb-acf, #ac-body .kb-acpc, #ac-go, #ac-cancel, #ac-close').map(e => Math.round(e.getBoundingClientRect().height))), fits: p.left >= 0 && p.right <= innerWidth + 0.5 && p.bottom <= innerHeight + 0.5,
                page: [Math.round(pg.width), Math.round(pg.height)] }; }""")
     assert r['min'] >= 44 and r['fits'] and r['page'] == [84, 119], r
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('fmt', FMTS)
+def test_the_focus_goes_back_to_the_button_even_when_the_opener_was_the_body(browser, fmt):
+    pg, fr = open_bg(browser, 1280, 800, fmt, host=Host())
+    # Safari et Firefox macOS : le clic ne donne pas le focus au bouton, l'élément actif est body
+    fr.evaluate("() => { document.activeElement.blur(); acOpen(); }")
+    attendre(fr, "!document.getElementById('ac-modal').hidden && AC.opener && AC.opener.id === 'chart-ac'", 'ouverte, le repli sur le bouton')
+    fr.locator('#ac-cancel').click()
+    attendre(fr, "document.getElementById('ac-modal').hidden && document.activeElement.id === 'chart-ac'", 'fermée, le focus au bouton')
     assert pg.errs == []

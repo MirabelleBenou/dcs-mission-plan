@@ -16784,7 +16784,7 @@ function cpBody(md) {
     ${md.fiche ? `<div class="ui-field"><span class="ui-lbl">${cpEsc(cpTf('kb.ac.pages', cpPre(md.fiche), md.fiche))}</span><div class="kb-acp-l">${pages.map((p, i) =>
       `<label class="kb-acpg"><span class="kb-acpp">${cpEsc(p.titre)}</span><span class="kb-acpc"><input type="checkbox" data-kbap="${i}"${md.sel.has(i) ? ' checked' : ''}> ${cpEsc(p.titre || String(i + 1))}</span></label>`).join('')}</div></div>` : ''}`;
 }
-// L'index lu à l'ouverture : la fenêtre se redessine avec lui (le focus va à la recherche) ou, sur un échec, avec le message ; live() : la fenêtre est-elle encore celle-là ?
+// L'index lu à l'ouverture : la fenêtre se redessine avec lui (le focus va à la recherche) ou, sur un échec, avec le message ; live() dit si la fenêtre est encore celle-là
 function cpLoad(md, live, render) {
   cpIndex(md.th).then(idx => { if (!live()) return; md.idx = idx; render(); const q = document.getElementById('kb-q'); if (q) q.focus({ preventScroll: true }); },
     () => { if (!live()) return; md.err = true; render(); });
