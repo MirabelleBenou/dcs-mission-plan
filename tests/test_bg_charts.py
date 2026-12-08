@@ -46,10 +46,10 @@ def index_of(th):
 
 
 class Host:
-    """L'hôte de la suite sous l'adresse publique : l'index dcs-fiches-v1 de chaque théâtre et ses pages ; index=False : l'index répond 404 ; bad : les pages dont le nom contient ce texte répondent 404 ;
-    delay : une attente (ms) avant chaque page. Tout le reste du réseau est refusé."""
-    def __init__(self, index=True, bad='', delay=0):
-        self.log, self.other, self.index, self.bad, self.delay = [], [], index, bad, delay
+    """L'hôte de la suite sous l'adresse publique : l'index dcs-fiches-v1 de chaque théâtre et ses pages ; index=False : l'index répond 404 ; bad : les pages dont le nom contient ce texte répondent 404.
+    Tout le reste du réseau est refusé."""
+    def __init__(self, index=True, bad=''):
+        self.log, self.other, self.index, self.bad = [], [], index, bad
 
     def handler(self, route):
         url = route.request.url
@@ -69,9 +69,6 @@ class Host:
                 return route.fulfill(status=404, headers=cors, body='')
             return route.fulfill(status=200, headers={**cors, 'Content-Type': 'application/json'}, body=json.dumps(index_of(th)))
         if name.endswith('.png') and not (self.bad and self.bad in name):
-            if self.delay:
-                import time
-                time.sleep(self.delay / 1000)
             return route.fulfill(status=200, headers={**cors, 'Content-Type': 'image/png'}, body=WIDE if name.endswith('10-9a.png') else PORT)
         return route.fulfill(status=404, headers=cors, body='')
 
@@ -307,9 +304,11 @@ def test_an_index_in_404_says_so_and_is_read_again_and_a_page_in_404_adds_nothin
 
 @needs_pw
 def test_a_window_closed_during_the_adding_adds_nothing_and_escape_closes_it(browser):
-    host = Host(delay=700)
+    host = Host()
     pg, fr = open_bg(browser, 1280, 800, 'full', host=host)
     base = fr.evaluate("() => state.charts.length")
+    # la compression est retenue jusqu'à ce que le test la lâche : l'ajout reste en cours le temps de fermer la fenêtre
+    fr.evaluate("() => { const o = compressImageFile; window.__done = 0; window.__gate = new Promise(r => { window.__open = r; }); window.compressImageFile = f => window.__gate.then(() => o(f)).then(x => { window.__done++; return x; }); }")
     open_window(fr)
     attendre(fr, "!!document.getElementById('kb-q')", 'le champ Terrain')
     choose(fr, 'batumi', 'Batumi')
@@ -317,15 +316,11 @@ def test_a_window_closed_during_the_adding_adds_nothing_and_escape_closes_it(bro
     attendre(fr, "AC.md && AC.md.busy && document.getElementById('ac-go').disabled", "l'ajout en cours")
     fr.locator('#ac-cancel').click()
     attendre(fr, "document.getElementById('ac-modal').hidden && AC.md === null", 'la fenêtre fermée')
-    for _ in range(100):                                    # les deux pages servies (l'ajout a été au bout, puis s'est tu)
-        if len([u for u in host.log if u.endswith('.png')]) == 2:
-            break
-        fr.wait_for_timeout(100)
-    assert len([u for u in host.log if u.endswith('.png')]) == 2
+    fr.evaluate("() => window.__open()")
+    attendre(fr, "window.__done === 2", "l'ajout allé au bout, les deux pages lues", lu='window.__done', delai=30000)
     attendre(fr, "!previewTimer", 'au repos')
-    assert fr.evaluate("() => state.charts.length") == base
+    assert fr.evaluate("() => state.charts.length") == base and [u for u in host.log if u.endswith('.png')] == [PT + 'fiches/Caucasus/batumi_10-9.png', PT + 'fiches/Caucasus/batumi_10-9a.png']
     # Échap ferme la fenêtre, le focus revient au bouton
-    host.delay = 0
     open_window(fr)
     pg.keyboard.press('Escape')
     attendre(fr, "document.getElementById('ac-modal').hidden && document.activeElement.id === 'chart-ac'", 'Échap : fermée, le focus au bouton')
@@ -382,4 +377,32 @@ def test_a_language_change_with_the_window_open_recomposes_it(browser):
     fr.evaluate("() => setLang('en')")
     attendre(fr, "document.getElementById('ac-title').textContent === 'DCS Airfield Charts pages' && document.getElementById('ac-go').textContent === 'Add 2 charts' && !!document.querySelector('#ac-body [data-kbf][aria-pressed=\"true\"]')",
              'la fenêtre en anglais, le terrain gardé', lu="[document.getElementById('ac-title').textContent, document.getElementById('ac-go').textContent]")
+    assert pg.errs == []
+
+
+CONTRAST = """(sel) => { const rgba = s => { const m = s.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
+  const lum = c => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  return Array.from(document.querySelectorAll(sel)).filter(e => e.getClientRects().length).map(e => { const chain = []; for (let p = e; p; p = p.parentElement) chain.unshift(p);
+    let bg = [255, 255, 255]; chain.forEach(p => { const c = rgba(getComputedStyle(p).backgroundColor); if (c && c[3] > 0) bg = bg.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); });
+    const fg = rgba(getComputedStyle(e).color), a = fg[3], col = bg.map((v, i) => v * (1 - a) + fg[i] * a), l1 = lum(col), l2 = lum(bg);
+    return Math.round((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) * 100) / 100; }); }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', SIZES)
+def test_the_window_reads_well_in_the_four_themes_the_touch_targets_are_44_px_and_it_fits_the_screen(browser, w, h):
+    pg, fr = open_bg(browser, w, h, 'full')
+    open_window(fr, w < 700)
+    attendre(fr, "!!document.getElementById('kb-q')", 'le champ Terrain')
+    choose(fr, 'batumi', 'Batumi')
+    for th in ('cw-nato', 'cw-soviet', 'modern-nato', 'modern-east'):            # le contraste de la fenêtre (4,5 : 1 au moins), dans les quatre thèmes
+        fr.evaluate('(t) => document.body.setAttribute("data-theme", t)', th)
+        for sel in ('#ac-body .kb-achead', '#ac-body .kb-acn', '#ac-body .kb-ack', '#ac-body .kb-acpc', '#ac-body .kb-acpp', '#ac-body .ui-lbl', '#ac-title'):
+            cs = fr.evaluate(CONTRAST, sel)
+            assert cs and min(cs) >= 4.5, (th, sel, cs)
+    fr.evaluate('() => document.body.setAttribute("data-theme", "cw-nato")')
+    r = fr.evaluate("""() => { const q = s => Array.from(document.querySelectorAll(s)), p = document.querySelector('#ac-modal .ui-panel').getBoundingClientRect(), pg = document.querySelector('#ac-body .kb-acpp').getBoundingClientRect();
+      return { min: Math.min.apply(null, q('#ac-body .kb-acf, #ac-body .kb-acpc, #ac-go, #ac-cancel, #ac-close').map(e => Math.round(e.getBoundingClientRect().height))), fits: p.left >= 0 && p.right <= innerWidth + 0.5 && p.bottom <= innerHeight + 0.5,
+               page: [Math.round(pg.width), Math.round(pg.height)] }; }""")
+    assert r['min'] >= 44 and r['fits'] and r['page'] == [84, 119], r
     assert pg.errs == []
