@@ -680,6 +680,10 @@ select[data-tbm-src] { display: none !important; }
 .ed-btn-add:hover { background: var(--olive); color: var(--paper-light); }
 .ed-btn-add:active { transform: translateY(1px); }
 
+/* « + Ajouter une chart » et « + Charts… » côte à côte, sur deux lignes quand la place manque */
+.chart-adds { display: flex; gap: 8px; flex-wrap: wrap; }
+.chart-adds > .ed-btn-add { flex: 1 1 160px; }
+
 /* IMAGE UPLOAD */
 .ed-img-zone {
   border: 1px dashed var(--khaki);
@@ -2872,6 +2876,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
   body[data-active-tab="s-mission"] .ed-section[data-section="s-mission"],
   body[data-active-tab="s-coord"] .ed-section[data-section="s-coord"],
   body[data-active-tab="s-photos"] .ed-section[data-section="s-photos"],
+  body[data-active-tab="s-photos"] .ed-section[data-section="charts"],
   body[data-active-tab="meta"] .ed-section[data-section="meta"],
   body[data-active-tab="header"] .ed-section[data-section="cover"],
   body[data-active-tab="sitac"] .ed-section[data-section="sitac"],
@@ -3140,6 +3145,21 @@ body.mp-ml-on { --mp-top: 86px; }
   .ui-vsplit:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 }
 /* ===== FIN DE LA FEUILLE DES COLONNES REDIMENSIONNABLES ===== */
+/* ===== CHARTS À CHOISIR : feuille ===== */
+.ui-panel.kb-acp { width: 560px; }
+.kb-acpc input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
+.kb-achead { margin: 0 0 10px; font-family: var(--f-typewriter); font-size: 13px; line-height: 1.45; color: var(--paper); }
+.kb-acl { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--olive); max-height: 264px; overflow-y: auto; }
+.kb-acf { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--paper-light); font-family: var(--f-ui); font-size: 14px; text-align: left; cursor: pointer; }
+.kb-acf:hover { background: rgba(255,255,255,.05); }
+.kb-acf[aria-pressed="true"] { background: var(--olive); border-left-color: var(--amber); }
+.kb-ack { font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); }
+.kb-acp-l { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.kb-acpg { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.kb-acpp { box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.kb-acpc { display: flex; align-items: center; gap: 6px; min-height: 44px; font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); }
+.kb-acerr { margin: 0; }
+/* ===== FIN DE LA FEUILLE DES CHARTS À CHOISIR ===== */
 
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
@@ -3341,6 +3361,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="ui-lbl" data-i18n="tpl.mine">Mes gabarits</div>
       <ul class="tpl-list" id="tpl-list"></ul>
       <p class="ui-note" style="margin-top:10px" data-i18n="tpl.travel">Les gabarits partent avec « Sauvegarder ». « Ouvrir » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FENÊTRE : « + CHARTS… » (les pages de DCS Airfield Charts ; le corps est le bloc commun charts_pick_block.py) ===== -->
+<div class="ui-modal" id="ac-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ac-title">
+  <div class="ui-backdrop" id="ac-backdrop"></div>
+  <div class="ui-panel kb-acp" role="document">
+    <button type="button" class="ui-close" id="ac-close" data-i18n-aria-label="ac.close" aria-label="Fermer">&times;</button>
+    <h2 class="ui-title" id="ac-title"></h2>
+    <div id="ac-body"></div>
+    <div class="ui-actions">
+      <button type="button" class="ui-btn" id="ac-cancel" data-i18n="ac.cancel">Annuler</button>
+      <button type="button" class="ui-btn primary" id="ac-go"></button>
     </div>
   </div>
 </div>
@@ -3581,12 +3615,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
     </details>
 
-    <!-- 08 CHARTS -->
-    <details class="ed-section" data-section="charts" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.charts.summary">08 ░ CHARTS</span></summary>
+    <!-- 08 CHARTS (06 au brief simplifié) -->
+    <details class="ed-section" data-section="charts">
+      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.charts.summarySimple">06 ░ CHARTS</span><span data-fmt="full" data-i18n="editor.charts.summary">08 ░ CHARTS</span></summary>
       <div class="ed-content">
         <div id="charts-list"></div>
-        <button type="button" class="ed-btn-add" id="chart-add" data-i18n="editor.charts.add">+ Ajouter une chart</button>
+        <div class="chart-adds">
+          <button type="button" class="ed-btn-add" id="chart-add" data-i18n="editor.charts.add">+ Ajouter une chart</button>
+          <button type="button" class="ed-btn-add" id="chart-ac" data-i18n="editor.charts.addAc">+ Charts…</button>
+        </div>
       </div>
     </details>
 
@@ -3612,7 +3649,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
     </details>
 
-    <!-- 11 META (dernière section ; 05 au brief simplifié) -->
+    <!-- 11 META (dernière section ; 07 au brief simplifié) -->
     <details class="ed-section" data-section="meta">
       <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">06 ░ MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 ░ MÉTADONNÉES</span></summary>
       <div class="ed-content">
@@ -3776,7 +3813,7 @@ const I18N = {
     // ── Section 00 META ──
     'editor.header.summary':      '01 ░ EN-TÊTE',
     'editor.meta.summary':        '11 ░ MÉTADONNÉES',
-    'editor.meta.summarySimple':  '06 ░ MÉTADONNÉES',
+    'editor.meta.summarySimple':  '07 ░ MÉTADONNÉES',
     'sum.pt.1': '{n} point', 'sum.pt.n': '{n} points',
     'sum.obj.1': '{n} objectif', 'sum.obj.n': '{n} objectifs',
     'sum.item.1': '{n} item', 'sum.item.n': '{n} items',
@@ -3904,6 +3941,12 @@ const I18N = {
     // ── Section 08 CHARTS ──
     'editor.charts.summary':       '08 ░ CHARTS',
     'editor.charts.add':           '+ Ajouter une chart',
+    'editor.charts.addAc':         '+ Charts…',
+    'editor.charts.summarySimple': '06 ░ CHARTS',
+    'ac.close':                    'Fermer',
+    'ac.cancel':                   'Annuler',
+    'ac.go.one':                   'Ajouter 1 chart',
+    'ac.go.many':                  'Ajouter {0} charts',
     'editor.charts.noChart':       'Aucune chart. Toucher « + Ajouter une chart ».',
     'editor.charts.airportLabel':  'Nom de l\'aéroport / chart',
     // ── Section 09 ANNEXES ──
@@ -4252,7 +4295,7 @@ const I18N = {
     // ── Section 00 META ──
     'editor.header.summary':      '01 ░ HEADER',
     'editor.meta.summary':        '11 ░ METADATA',
-    'editor.meta.summarySimple':  '06 ░ METADATA',
+    'editor.meta.summarySimple':  '07 ░ METADATA',
     'sum.pt.1': '{n} point', 'sum.pt.n': '{n} points',
     'sum.obj.1': '{n} objective', 'sum.obj.n': '{n} objectives',
     'sum.item.1': '{n} item', 'sum.item.n': '{n} items',
@@ -4380,6 +4423,12 @@ const I18N = {
     // ── Section 08 CHARTS ──
     'editor.charts.summary':      '08 ░ CHARTS',
     'editor.charts.add':          '+ Add chart',
+    'editor.charts.addAc':        '+ Charts…',
+    'editor.charts.summarySimple': '06 ░ CHARTS',
+    'ac.close':                   'Close',
+    'ac.cancel':                  'Cancel',
+    'ac.go.one':                  'Add 1 chart',
+    'ac.go.many':                 'Add {0} charts',
     'editor.charts.noChart':      'No charts. Tap « + Add chart ».',
     'editor.charts.airportLabel': 'Airfield / chart name',
     // ── Section 09 ANNEXES ──
@@ -4763,6 +4812,7 @@ function setLang(lang) {
   bgFullSync();
   mlRefresh();              // la ligne de la mission d'HQ suit la langue
   tplRefresh();             // la fenêtre des gabarits ouverte se recompose
+  acRefresh();              // la fenêtre « + Charts… » ouverte se recompose
   const op = MN.cur;
   if (op && op.btn.id === 'btn-load') bgOpenMenu(op.btn);       // le menu « Ouvrir » ouvert se recompose
   schedulePreview();
@@ -4842,7 +4892,7 @@ let state;
 let currentPhaseIdx = 0;
 let activeTab = 'header';
 /* Les sept onglets de chaque format (jusqu'à 1100 px) et les sections que chacun montre, dans l'ordre de l'éditeur ; « preview » s'ajoute au bout. La même table que les règles d'affichage de la feuille (BG_TABS du build). */
-const BG_TABS = {"simple":[["header",["header"]],["s-situation",["s-situation"]],["s-mission",["s-mission"]],["s-coord",["s-coord"]],["s-photos",["s-photos"]],["meta",["meta"]]],"full":[["header",["header","cover"]],["sitac",["sitac"]],["mission",["mission","phases","roster"]],["radio",["radio"]],["annexes",["charts","annexes"]],["meta",["wing","meta"]]]};
+const BG_TABS = {"simple":[["header",["header"]],["s-situation",["s-situation"]],["s-mission",["s-mission"]],["s-coord",["s-coord"]],["s-photos",["s-photos","charts"]],["meta",["meta"]]],"full":[["header",["header","cover"]],["sitac",["sitac"]],["mission",["mission","phases","roster"]],["radio",["radio"]],["annexes",["charts","annexes"]],["meta",["wing","meta"]]]};
 
 /* ============= STATE / PERSISTENCE ============= */
 /* Un briefing lu (stockage, gabarit) devient un état : fusionné aux défauts, puis passé par les normalisations de la lecture ; rend l'état, ne touche pas à `state`. loadState et les gabarits (tplUse) l'appellent. */
@@ -6696,6 +6746,84 @@ function renderCharts() {
   });
 }
 
+/* ============= « + CHARTS… » : les pages de DCS Airfield Charts, en charts du briefing =============
+   La fenêtre (l'index du théâtre de la mission, la recherche, les pages) est le bloc commun charts_pick_block.py (cp*), celle du Flight Configurator ; ici, son titre, son bouton « Ajouter »
+   et ce qu'on fait des pages : une chart par page cochée, nommée « <terrain> · <page> », son image lue, compressée comme une image importée (compressImageFile), tout ou rien.
+   Rien n'est demandé au réseau avant l'ouverture de la fenêtre. */
+const AC = { md: null, opener: null, at: 0 };
+function acTheatre() {
+  try {
+    const o = JSON.parse(localStorage.getItem('mp_theatre_v1'));
+    return cpTheatreOf(o && typeof o === 'object' ? o.theatre : '');
+  } catch (e) { return cpTheatreOf(''); }
+}
+function acSync() {
+  const md = AC.md, go = document.getElementById('ac-go');
+  if (!md || !go) return;
+  const n = cpCount(md);
+  go.textContent = n === 1 ? t('ac.go.one') : t('ac.go.many').replace('{0}', n);
+  go.disabled = n === 0 || md.busy;
+}
+function acRender() {
+  if (!AC.md) return;
+  document.getElementById('ac-body').innerHTML = cpBody(AC.md);
+  acSync();
+}
+function acOpen() {
+  const m = document.getElementById('ac-modal');
+  if (!m || !m.hidden) return;
+  const md = Object.assign(cpNew(acTheatre()), { busy: false });
+  AC.md = md; AC.opener = document.activeElement; AC.at = performance.now();
+  document.getElementById('ac-title').textContent = cpT('kb.ac.title');
+  acRender();
+  m.hidden = false;
+  document.getElementById('ac-cancel').focus({ preventScroll: true });
+  cpLoad(md, () => AC.md === md, acRender);       // l'index se lit ici, à l'ouverture ; le focus va ensuite à la recherche
+}
+function acClose() {
+  const m = document.getElementById('ac-modal');
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  const o = AC.opener;
+  AC.md = null; AC.opener = null;
+  document.getElementById('ac-body').textContent = '';
+  if (o && o.isConnected && o.focus && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* le focus est facultatif */ } }
+}
+/* Le changement de langue : le titre et le corps de la fenêtre ouverte se recomposent */
+function acRefresh() {
+  if (!AC.md) return;
+  document.getElementById('ac-title').textContent = cpT('kb.ac.title');
+  const q = document.getElementById('kb-q'), had = q && document.activeElement === q;
+  acRender();
+  if (had) { const q2 = document.getElementById('kb-q'); if (q2) q2.focus({ preventScroll: true }); }
+}
+async function acGo() {
+  const md = AC.md;
+  if (!md || md.busy || cpCount(md) === 0) return;
+  md.busy = true;
+  acSync();
+  const added = [];
+  try {
+    for (const x of cpSelected(md)) {
+      const blob = await cpBlob(md.th, x.p);
+      const base = x.p.fichier.split('/').pop();
+      const { dataUrl } = await compressImageFile(new File([blob], base, { type: blob.type && blob.type.indexOf('image/') === 0 ? blob.type : 'image/png' }));
+      added.push({ name: md.fiche + ' · ' + cpPageTitle(x.p, x.i), img: dataUrl });
+    }
+  } catch (e) {
+    console.warn('[BG] charts : page illisible', e);
+    md.busy = false;
+    if (AC.md === md) acSync();
+    showToast(cpT('kb.ac.fail'), { type: 'err', ms: 6000 });       // tout ou rien : rien n'est ajouté, la fenêtre reste ouverte
+    return;
+  }
+  if (AC.md !== md) return;       // la fenêtre a été fermée pendant l'ajout : rien n'est ajouté
+  added.forEach(c => state.charts.push(c));
+  acClose();
+  renderCharts();
+  schedulePreview();
+}
+
 function renderAnnexes() {
   const listEl = document.getElementById('annexes-list');
   if (!listEl) return;
@@ -7573,6 +7701,12 @@ function bindEditorEvents() {
     renderCharts();
     schedulePreview();
   });
+  document.getElementById('chart-ac').addEventListener('click', acOpen);
+  document.getElementById('ac-close').addEventListener('click', acClose);
+  document.getElementById('ac-cancel').addEventListener('click', acClose);
+  document.getElementById('ac-backdrop').addEventListener('click', () => { if (AC.md && performance.now() - AC.at > 400) acClose(); });
+  document.getElementById('ac-go').addEventListener('click', acGo);
+  cpBind(document.getElementById('ac-body'), { md: () => AC.md, render: acRender, change: acSync });       // le terrain, une page, la recherche : les gestes du bloc commun
   document.getElementById('annexe-add').addEventListener('click', () => {
     state.annexes.push({ title: '', img: '', caption: '' });
     renderAnnexes();
@@ -8013,6 +8147,24 @@ function buildSimplePages() {
         photos.slice(k, k + 2).map((p, j) => simplePhotoBlock(p, k + j + 1, bgMk('photos.' + (state.photos || []).indexOf(p), 'ed'))).join('')
     });
   }
+  chartPages().forEach(pg => pages.push(pg));       // après les photos : une page par chart non vide, la même qu'au format Avancé
+  return pages;
+}
+
+/* Les pages des charts, une par chart non vide : celles du format Avancé (après les radios) et du Standard (après les photos) */
+function chartPages() {
+  const pages = [];
+  state.charts.forEach((chart, idx) => {
+    if (chart.img || chart.name) {
+      pages.push({
+        body: `
+          <div class="p-section"${bgMk('charts.' + idx, 'ed', 'charts')}>${t('preview.chartPage')} ${idx + 1}</div>
+          <div class="p-subsection"${bgMk('charts.' + idx + '.name', 't')}>${escapeHtml(chart.name || t('preview.airportFallback'))}</div>
+          ${imgFrame('CHART OPS', chart.img, '', bgMk('charts.' + idx + '.img', 'ed'))}
+        `
+      });
+    }
+  });
   return pages;
 }
 
@@ -8453,18 +8605,8 @@ function buildPages() {
     }
   }
 
-  // CHARTS — une page par chart non vide
-  state.charts.forEach((chart, idx) => {
-    if (chart.img || chart.name) {
-      pages.push({
-        body: `
-          <div class="p-section"${bgMk('charts.' + idx, 'ed', 'charts')}>${t('preview.chartPage')} ${idx + 1}</div>
-          <div class="p-subsection"${bgMk('charts.' + idx + '.name', 't')}>${escapeHtml(chart.name || t('preview.airportFallback'))}</div>
-          ${imgFrame('CHART OPS', chart.img, '', bgMk('charts.' + idx + '.img', 'ed'))}
-        `
-      });
-    }
-  });
+  // CHARTS — une page par chart non vide (les mêmes pages au format Standard : chartPages)
+  chartPages().forEach(pg => pages.push(pg));
 
   // ANNEXES — une page par annexe non vide
   state.annexes.forEach((annexe, idx) => {
@@ -10665,6 +10807,182 @@ function colsInit(o) {
   return C;
 }
 /* ===== FIN DES COLONNES REDIMENSIONNABLES ===== */
+/* Adresse publique des tuiles servies par l'hôte de la suite : nos couches, et une copie des tuiles de DCS Olympus avec leur accord */
+const PUBLIC_TILES = 'https://dcs-tools-4thveaw.tail777510.ts.net/tuiles/';
+/* ===== CHARTS À CHOISIR (« + Charts… ») ===== */
+const CP_FICHES = PUBLIC_TILES + 'fiches/', CP_FICHES_FORMAT = 'dcs-fiches-v1';
+// Les terrains des théâtres : les hélistations (airfields.json) et les indicatifs OACI (airfield_icao.json), pour la recherche
+const CP_AF = {"Caucasus":{"h":[],"icao":{"Anapa-Vityazevo":"URKA","Batumi":"UGSB","Beslan":"URMO","Gelendzhik":"URKG","Gudauta":"UGSG","Krasnodar-Pashkovsky":"URKK","Kutaisi":"UGKO","Mineralnye Vody":"URMM","Nalchik":"URMN","Sochi-Adler":"URSS","Sukhumi-Babushara":"UGSS","Tbilisi-Lochini":"UGTB"}},"Falklands":{"h":[],"icao":{"Almirante Schroeders":"SCDW","El Calafate":"SAWC","Franco Bianco":"SCSB","Gobernador Gregores":"SAWR","Mount Pleasant":"EGYP","O'Higgins":"SCOH","Pampa Guanaco":"SCBI","Port Stanley":"SFAL","Porvenir":"SCFM","Puerto Natales":"SCNT","Puerto Santa Cruz":"SAWU","Puerto Williams":"SCGZ","Punta Arenas":"SCCI","Rio Gallegos":"SAWG","Rio Grande":"SAWE","Rio Turbio":"SAWT","San Julian":"SAWJ","Tolhuin":"SAWL","Ushuaia":"SAWH","Ushuaia Helo Port":"SAWO"}},"GermanyCW":{"h":["H FRG 01","H FRG 02","H FRG 03","H FRG 04","H FRG 05","H FRG 06","H FRG 07","H FRG 08","H FRG 09","H FRG 10","H FRG 11","H FRG 12","H FRG 13","H FRG 14","H FRG 15","H FRG 16","H FRG 17","H FRG 18","H FRG 19","H FRG 20","H FRG 21","H FRG 23","H FRG 25","H FRG 27","H FRG 30","H FRG 31","H FRG 32","H FRG 34","H FRG 38","H FRG 39","H FRG 40","H FRG 41","H FRG 42","H FRG 43","H FRG 44","H FRG 45","H FRG 46","H FRG 47","H FRG 48","H FRG 49","H FRG 50","H FRG 51","H GDR 01","H GDR 02","H GDR 03","H GDR 04","H GDR 05","H GDR 06","H GDR 07","H GDR 08","H GDR 09","H GDR 10","H GDR 11","H GDR 12","H GDR 13","H GDR 14","H GDR 15","H GDR 16","H GDR 17","H GDR 18","H GDR 19","H GDR 21","H GDR 22","H GDR 24","H GDR 25","H GDR 26","H GDR 30","H GDR 31","H GDR 32","H GDR 33","H GDR 34","H Med FRG 01","H Med FRG 02","H Med FRG 04","H Med FRG 06","H Med FRG 11","H Med FRG 12","H Med FRG 13","H Med FRG 14","H Med FRG 15","H Med FRG 16","H Med FRG 17","H Med FRG 21","H Med FRG 24","H Med FRG 26","H Med FRG 27","H Med FRG 29","H Med GDR 01","H Med GDR 02","H Med GDR 03","H Med GDR 08","H Med GDR 09","H Med GDR 10","H Med GDR 11","H Med GDR 12","H Med GDR 13","H Med GDR 14","H Med GDR 16","H Radar FRG 02","H Radar GDR 01","H Radar GDR 02","H Radar GDR 03","H Radar GDR 04","H Radar GDR 05","H Radar GDR 06","H Radar GDR 07","H Radar GDR 08","H Radar GDR 09"],"icao":{"Allstedt":"EDBT","Bad Durkheim":"EDRF","Barth":"EDBH","Bienenfarm":"EDOI","Bindersleben":"EDDE","Bitburg":"EDRB","Bornholm":"EKRN","Braunschweig":"EDVE","Bremen":"EDDW","Buchel":"ETSB","Buckeburg":"ETHB","Celle":"ETHC","Cochstedt":"EDBC","Cologne":"EDDK","Dessau":"EDAD","Dusseldorf":"EDDL","Falkenberg":"EDUF","Fassberg":"ETHS","Finow":"EDAV","Frankfurt":"EDDF","Fritzlar":"ETHF","Gardelegen":"EDOC","Garz":"EDAH","Gelnhausen":"EDFG","Giebelstadt":"EDQG","Glindbruchkippe":"EDVP","H FRG 42":"EDFW","H Med FRG 29":"ETIY","H Radar GDR 09":"EDCE","Hahn":"EDFH","Haina":"EDGE","Hamburg":"EDDH","Hamburg Finkenwerder":"EDHI","Hannover":"EDDV","Herrenteich":"EDEH","Hildesheim":"EDVM","Hockenheim":"EDFX","Holzdorf":"ETSH","Kastrup":"EKCH","Kiel":"EDHK","Kothen":"EDCK","Laage":"ETNL","Landstuhl":"ETIP","Larz":"EDAX","Lubeck":"EDHL","Luneburg":"EDHG","Mainz Finthen":"EDFZ","Marxwalde":"EDON","Mendig":"EDRE","Merseburg":"EDAM","Neubrandenburg":"EDBN","Nordholz":"ETMN","Norvenich":"ETNN","Ober-Morlen":"EDFP","Obermehler Schlotheim":"EDCO","Peenemunde":"EDCP","Pinnow":"EDBP","Pottschutthohe":"EDRP","Ramstein":"ETAR","Rinteln":"EDVR","Schkeuditz":"EDDP","Schweinfurt":"ETOA","Spangdahlem":"ETAD","Stendal":"EDOV","Sturup":"ESMS","Szczecin-Goleniow":"EPSC","Tagra":"ESMI","Tutow":"EDUW","Uelzen":"EDVU","Uetersen":"EDHE","Verden-Scharnhorst":"EDWV","Walldorf":"EDGX","Waren Vielist":"EDOW","Werneuchen":"EDBW","Weser Wumme":"EDWM","Wiesbaden":"ETOU","Wismar":"EDCW","Worms":"EDFV","Wunstorf":"ETNW","Zerbst":"EDUZ","Zweibrucken":"EDRZ"}},"Kola":{"h":[],"icao":{"Alta":"ENAT","Andoya":"ENAN","Arvidsjaur":"ESNX","Banak":"ENNA","Bardufoss":"ENDU","Bodo":"ENBO","Enontekio":"EFET","Evenes":"ENEV","Hemavan":"ESUT","Ivalo":"EFIV","Jokkmokk":"ESNJ","Kalevala":"ULPK","Kalixfors":"ESUK","Kallax":"ESPA","Kemi Tornio":"EFKE","Kirkenes":"ENKR","Kiruna":"ESNQ","Kittila":"EFKT","Kuusamo":"EFKS","Murmansk International":"ULMM","Rovaniemi":"EFRO","Sodankyla":"EFSO","Tromso":"ENTC","Vidsel":"ESPE"}},"MarianaIslands":{"h":["North West Field"],"icao":{"Andersen AFB":"PGUA","Antonio B. Won Pat Intl":"PGUM","Rota Intl":"PGRO","Saipan Intl":"PGSN","Tinian Intl":"PGWT"}},"Nevada":{"h":[],"icao":{"Beatty":"KBTY","Boulder City":"KBVU","Creech":"KINS","Groom Lake":"KXTA","Henderson Executive":"KHND","Laughlin":"KIFP","McCarran International":"KLAS","Nellis":"KLSV","North Las Vegas":"KVGT","Tonopah":"KTPH","Tonopah Test Range":"KTNX"}},"Normandy":{"h":[],"icao":{"Abbeville Drucat":"LFOI","Alderney":"EGJA","Amiens-Glisy":"LFAY","Avranches Le Val-Saint-Pere":"LFRW","Beauvais-Tille":"LFOB","Bembridg":"EGHJ","Bernay Saint Martin":"LFPD","Biggin Hill":"EGKB","Carpiquet":"LFRK","Cormeilles-en-Vexin":"LFPT","Creil":"LFPC","Deanland":"EGKL","Deauville":"LFRG","Dinan-Trelivan":"LFEB","Evreux":"LFOE","Farnborough":"EGLF","Flers":"LFOG","Guernsey":"EGJB","Jersey":"EGJJ","Kenley":"EGKN","Lashenden":"EGKH","Lessay":"LFOM","Maupertus":"LFRC","Merville Calonne":"LFQT","Northolt":"EGWU","Odiham":"EGVO","Orly":"LFPO","Rouen-Boos":"LFOP","Saint-Andre-de-lEure":"LFFD","Saint-Aubin":"LFAB","Saint-Omer Wizernes":"LFQN","Villacoublay":"LFPV"}},"PersianGulf":{"h":[],"icao":{"Abu Dhabi Intl":"OMAA","Abu Musa Island":"OIBA","Al Ain Intl":"OMAL","Al Dhafra AFB":"OMAM","Al Maktoum Intl":"OMDW","Al Minhad AFB":"OMDM","Al-Bateen":"OMAD","Bandar Abbas Intl":"OIKB","Bandar Lengeh":"OIBL","Bandar-e-Jask":"OIZJ","Dubai Intl":"OMDB","Fujairah Intl":"OMFJ","Havadarya":"OIKP","Jiroft":"OIKJ","Kerman":"OIKK","Khasab":"OOKB","Kish Intl":"OIBK","Lar":"OISL","Lavan Island":"OIBV","Liwa AFB":"OMLW","Qeshm Island":"OIKQ","Ras Al Khaimah Intl":"OMRK","Sas Al Nakheel":"OMNK","Sharjah Intl":"OMSJ","Shiraz Intl":"OISS","Sir Abu Nuayr":"OMSN","Sirri Island":"OIBS","Tunb Island AFB":"OIBX"}},"SinaiMap":{"h":[],"icao":{"Al Ismailiyah":"HEIS","Ben-Gurion":"LLBG","Beni Suef":"HEBS","Borg El Arab International Airport":"HEAX","Cairo West":"HESX","Damascus Intl":"OSDI","Ein Shamer":"LLES","El Arish":"HEAR","El Gora":"HEGR","El Minya":"HEMN","Hatzerim":"LLHB","Hatzor":"LLHS","Hurghada International Airport":"HEGN","Jiyanklis Air Base":"HEGS","King Feisal Air Base":"OJKF","Megiddo":"LLMG","Nevatim":"LLNV","Ovda":"LLOV","Rafic Hariri Intl":"OLBA","Ramat David":"LLRD","Ramon Airbase":"LLRM","Ramon International Airport":"LLER","Sharm El Sheikh International Airport":"HESH","St Catherine":"HESC","Taba International Airport":"HETB","Tabuk":"OETB","Tel Nof":"LLEK","Wadi al Jandali":"HECP"}},"Syria":{"h":["At Tanf","H_med_orig_01","H_med_orig_02","H_med_orig_03","H_med_orig_04","H_med_orig_05","H_med_orig_06","H_med_orig_07","H_med_orig_08","H_med_orig_09","HC01","HC02","HC03","HC04","HC05","HC06","HI01","HI02","HI03","HI05","HI06","HI07","HI08","HI09","HI11","HI12","HI13","HI14","HI15","HI16","HI17","HI18","HI20","HI21","HI22","HI23","HI24","HI25","HI26","HJ01","HJ02","HJ03","HJ04","HL01","HL02","HL03","HL04","HL05","HL06","HL07","HL08","HL09","HL10","HL11","HL12","HL13","HMed00","HMed01","HMed02","HMed03","HMed04","HMed05","HMed06","HMed07","HMed08","HMed09","HMed10","HMed11","HMed12","HMed13","HMed14","HMed15","HMed16","HMed17","HMed18","HMed19","HMed20","HMed21","HMed22","HMed23","HMed24","HMed25","HMed26","HMed27","HMed28","HMed29","HMed30","HOil01","HOil02","HOil03","HOil04","HOil05","HOil06","HS02","HS03","HS04","HS05","HS06","HS07","HS08","HS09","HS10","HS11","HS12","HS13","HS14","HS15","HS16","HS17","HS18","HS19","HS20","HS21","HS22","HS23","HS24","HS25","HS26","HS27","HS28","HS29","HS30","HS31","HS32","HS33","HS34","HS35","HS36","HS37","HS38","HS39","HS40","HS41","HS42","HStad01","HStad02","HStad03","HStad04","HStad05","HStad06","HT01","HT02","Kharab Ishk","Naqoura","Sanliurfa Heliport"],"icao":{"Adana Sakirpasa":"LTAF","Adiyaman":"LTCP","Akrotiri":"LCRA","Aleppo":"OSAP","Bassel Al-Assad":"OSLK","Beirut-Rafic Hariri":"OLBA","Ben Gurion":"LLBG","Chukurova":"LTDB","Damascus":"OSDI","Deir ez-Zor":"OSDZ","Diyarbakir":"LTCC","Ercan":"LCEN","Eyn Shemer":"LLES","Gaziantep":"LTAJ","Gazipasa":"LTFG","Gecitkale":"LCGK","H4":"OJHR","HI26":"LLIC","H_med_orig_07":"LLRB","Haifa":"LLHA","Hatay":"LTDA","Hatzerim":"LLHB","Hatzor":"LLHS","Herzliya":"LLHZ","Incirlik":"LTAG","Kahramanmaras":"LTCN","King Abdullah II":"OJKA","King Hussein Air College":"OJMF","Kingsfield":"LCRE","Kiryat Shmona":"LLKS","Konya":"LTAN","Larnaca":"LCLK","Marka":"OJAM","Megiddo":"LLMG","Muwaffaq Salti":"OJMS","Nevatim":"LLNV","Palmyra":"OSPR","Paphos":"LCPH","Pinarbashi":"LCIK","Prince Hassan":"OJPH","Ramat David":"LLRD","Rayak":"OLRA","Rene Mouawad":"OLKA","Rosh Pina":"LLIB","Sanliurfa":"LTCS","Tel Nof":"LLEK","Teyman":"LLBS"}},"TheChannel":{"h":[],"icao":{"Abbeville Drucat":"LFOI","Biggin Hill":"EGKB","Merville Calonne":"LFQT","Saint Omer Longuenesse":"LFQN"}}};
+const CP_TEXTS = {
+ "fr": {
+  "kb.ac.title": "Pages de DCS Airfield Charts",
+  "kb.ac.head": "{0} · édition {1}, servie par l’hôte de la suite",
+  "kb.ac.field": "Terrain",
+  "kb.ac.ph": "Nom ou indicatif OACI",
+  "kb.ac.af": "aérodrome",
+  "kb.ac.heli": "hélistation",
+  "kb.ac.pages": "Pages {0}{1}",
+  "kb.ac.of.v": "d’",
+  "kb.ac.of.c": "de ",
+  "kb.ac.fail": "Les pages de Charts ne se lisent pas (hôte injoignable ou index illisible)."
+ },
+ "en": {
+  "kb.ac.title": "DCS Airfield Charts pages",
+  "kb.ac.head": "{0} · edition {1}, served by the suite’s host",
+  "kb.ac.field": "Field",
+  "kb.ac.ph": "Name or ICAO code",
+  "kb.ac.af": "airfield",
+  "kb.ac.heli": "heliport",
+  "kb.ac.pages": "{1} pages",
+  "kb.ac.of.v": "",
+  "kb.ac.of.c": "",
+  "kb.ac.fail": "The Charts pages cannot be read (host unreachable or unreadable index)."
+ }
+};
+const CP_THEATRES = ["Caucasus", "GermanyCW", "Syria", "PersianGulf", "Normandy", "TheChannel", "Nevada", "MarianaIslands", "MarianaIslandsWWII", "Kola", "SinaiMap", "Iraq", "Afghanistan", "Falklands"];
+const CP_TH_NAMES = {
+ "fr": {
+  "Afghanistan": "Afghanistan",
+  "Caucasus": "Caucase",
+  "Falklands": "Atlantique Sud",
+  "GermanyCW": "Allemagne (guerre froide)",
+  "Iraq": "Irak",
+  "Kola": "Kola",
+  "MarianaIslands": "Mariannes",
+  "MarianaIslandsWWII": "Mariannes 1944",
+  "Nevada": "Nevada",
+  "Normandy": "Normandie",
+  "PersianGulf": "Golfe Persique",
+  "SinaiMap": "Sinaï",
+  "Syria": "Syrie",
+  "TheChannel": "Manche"
+ },
+ "en": {
+  "Afghanistan": "Afghanistan",
+  "Caucasus": "Caucasus",
+  "Falklands": "South Atlantic",
+  "GermanyCW": "Cold War Germany",
+  "Iraq": "Iraq",
+  "Kola": "Kola",
+  "MarianaIslands": "Mariana Islands",
+  "MarianaIslandsWWII": "Mariana Islands WWII",
+  "Nevada": "Nevada",
+  "Normandy": "Normandy",
+  "PersianGulf": "Persian Gulf",
+  "SinaiMap": "Sinai",
+  "Syria": "Syria",
+  "TheChannel": "The Channel"
+ }
+};
+// théâtre → promesse de l'index (une fois par session, retirée sur un échec)
+const CP_IDX = new Map();
+
+function cpLang() {
+  let l = '';
+  try { l = typeof CURRENT_LANG !== 'undefined' ? CURRENT_LANG : ''; } catch (e) { l = ''; }
+  if (l !== 'fr' && l !== 'en') l = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
+  return l === 'en' ? 'en' : 'fr';
+}
+function cpT(key) { const v = CP_TEXTS[cpLang()][key]; return v === undefined ? key : v; }
+function cpTf(key, ...args) { return cpT(key).replace(/\{(\d+)\}/g, (m, i) => (Number(i) < args.length ? String(args[i]) : m)); }
+function cpEsc(s) { return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function cpObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+function cpHas(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+function cpStr(v) { return typeof v === 'string' ? v : ''; }
+function cpTheatreOf(id) { return typeof id === 'string' && CP_THEATRES.indexOf(id) >= 0 ? id : 'Caucasus'; }
+function cpThName(id) { return CP_THEATRES.indexOf(id) >= 0 ? CP_TH_NAMES[cpLang()][id] : String(id); }
+function cpPre(name) { return cpT(/^[AEIOUY]/.test(String(name).normalize('NFD').charAt(0).toUpperCase()) ? 'kb.ac.of.v' : 'kb.ac.of.c'); }
+
+// L'index d'un théâtre (dcs-fiches-v1), lu par l'hôte de la suite ; un échec n'est pas retenu
+function cpIndex(th) {
+  if (CP_IDX.has(th)) return CP_IDX.get(th);
+  let p;
+  try {
+    p = fetch(CP_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(j => { if (!cpObj(j) || j.format !== CP_FICHES_FORMAT || !cpObj(j.fiches)) throw new Error('format'); return j; });
+  } catch (e) { p = Promise.reject(e); }
+  CP_IDX.set(th, p);
+  p.catch(() => { if (CP_IDX.get(th) === p) CP_IDX.delete(th); });
+  return p;
+}
+// Les pages utilisables d'une fiche : titre et fichier en texte (le cadre d'une hélistation n'est pas lu : la page se prend entière)
+function cpPages(entry) {
+  if (!cpObj(entry) || !Array.isArray(entry.pages)) return [];
+  return entry.pages.filter(p => cpObj(p) && typeof p.fichier === 'string' && p.fichier.trim() !== '').map(p => ({ titre: cpStr(p.titre), fichier: p.fichier.trim() }));
+}
+function cpNorm(x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function cpHeli(th, name) { const a = cpHas(CP_AF, th) ? CP_AF[th] : null; return !!a && a.h.indexOf(name) >= 0; }
+function cpIcao(th, name) { const a = cpHas(CP_AF, th) ? CP_AF[th] : null; return a && cpHas(a.icao, name) ? a.icao[name] : ''; }
+function cpFound(md) {
+  const q = cpNorm(md.q.trim());
+  if (!q || !md.idx) return [];
+  return Object.keys(md.idx.fiches).filter(n => uiKeyOk(n) && cpPages(md.idx.fiches[n]).length && (cpNorm(n).indexOf(q) >= 0 || cpNorm(cpIcao(md.th, n)).indexOf(q) >= 0))
+    .sort((a, b) => a.localeCompare(b)).slice(0, 30);
+}
+function cpNew(th) { return { th: th, q: '', idx: null, err: false, fiche: '', sel: new Set() }; }
+function cpBody(md) {
+  if (md.err) return `<p class="ui-avert kb-acerr" role="alert">${cpEsc(cpT('kb.ac.fail'))}</p>`;
+  if (!md.idx) return `<p class="ui-note">…</p>`;
+  const found = cpFound(md), pages = md.fiche ? cpPages(md.idx.fiches[md.fiche]) : [];
+  const list = found.map(n => {
+    const ps = cpPages(md.idx.fiches[n]).map(p => p.titre).filter(Boolean).join(', ');
+    return `<li><button type="button" class="kb-acf" data-kbf="${cpEsc(n)}" aria-pressed="${n === md.fiche}"><span class="kb-acn">${cpEsc(n)}</span><span class="kb-ack">${cpEsc(uiJoin([cpT(cpHeli(md.th, n) ? 'kb.ac.heli' : 'kb.ac.af'), ps]))}</span></button></li>`;
+  }).join('');
+  return `<div class="kb-achead">${cpEsc(cpTf('kb.ac.head', cpThName(md.th), cpStr(md.idx.edition).trim() || '—'))}</div>
+    <div class="ui-field"><label class="ui-lbl" for="kb-q">${cpEsc(cpT('kb.ac.field'))}</label><div class="ui-row"><input class="ui-in" id="kb-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" value="${cpEsc(md.q)}" placeholder="${cpEsc(cpT('kb.ac.ph'))}"></div>
+    ${list ? `<ul class="kb-acl">${list}</ul>` : ''}</div>
+    ${md.fiche ? `<div class="ui-field"><span class="ui-lbl">${cpEsc(cpTf('kb.ac.pages', cpPre(md.fiche), md.fiche))}</span><div class="kb-acp-l">${pages.map((p, i) =>
+      `<label class="kb-acpg"><span class="kb-acpp">${cpEsc(p.titre)}</span><span class="kb-acpc"><input type="checkbox" data-kbap="${i}"${md.sel.has(i) ? ' checked' : ''}> ${cpEsc(p.titre || String(i + 1))}</span></label>`).join('')}</div></div>` : ''}`;
+}
+// L'index lu à l'ouverture : la fenêtre se redessine avec lui (le focus va à la recherche) ou, sur un échec, avec le message ; live() : la fenêtre est-elle encore celle-là ?
+function cpLoad(md, live, render) {
+  cpIndex(md.th).then(idx => { if (!live()) return; md.idx = idx; render(); const q = document.getElementById('kb-q'); if (q) q.focus({ preventScroll: true }); },
+    () => { if (!live()) return; md.err = true; render(); });
+}
+function cpCount(md) { return md.fiche ? md.sel.size : 0; }
+function cpEdition(md) { return cpStr(md.idx && md.idx.edition).trim(); }
+function cpSelected(md) {
+  const pages = cpPages(md.idx.fiches[md.fiche]);
+  return Array.from(md.sel).sort((a, b) => a - b).map(i => ({ i: i, p: pages[i] })).filter(x => !!x.p);
+}
+function cpPageTitle(p, i) { return p.titre || String(i + 1); }
+// Une page de la fiche, en Blob ; l'adresse : chaque segment encodé, les « / » gardés
+async function cpBlob(th, p) {
+  const r = await fetch(CP_FICHES + encodeURIComponent(th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'));
+  if (!r.ok) throw new Error('http');
+  return r.blob();
+}
+// Les trois gestes : choisir un terrain (toutes ses pages cochées), cocher une page, chercher (le curseur gardé)
+function cpBind(body, host) {
+  body.addEventListener('click', e => {
+    const md = host.md(), b = e.target.closest ? e.target.closest('[data-kbf]') : null;
+    if (!md || !b || md.busy) return;
+    const n = b.getAttribute('data-kbf');
+    md.fiche = n;
+    md.sel = new Set(cpPages(md.idx.fiches[n]).map((p, i) => i));       // toutes cochées au départ
+    host.render();
+    const again = body.querySelector(`[data-kbf="${CSS.escape(n)}"]`);
+    if (again) again.focus({ preventScroll: true });
+  });
+  body.addEventListener('change', e => {
+    const md = host.md(), el = e.target;
+    if (!md || !el.hasAttribute('data-kbap')) return;
+    const i = Number(el.getAttribute('data-kbap'));
+    if (el.checked) md.sel.add(i); else md.sel.delete(i);
+    host.change();
+  });
+  body.addEventListener('input', e => {
+    const md = host.md();
+    if (!md || e.target.id !== 'kb-q') return;
+    md.q = e.target.value;
+    const pos = e.target.selectionStart;
+    host.render();
+    const q = document.getElementById('kb-q');
+    if (q) { q.focus({ preventScroll: true }); try { q.setSelectionRange(pos, pos); } catch (err) { /* un champ de recherche sans curseur */ } }
+  });
+}
+/* ===== FIN DES CHARTS À CHOISIR ===== */
 
 /* ============= ACTIONS ============= */
 /* Le nom d'un fichier choisi : sans « .json », accents ôtés, tout ce qui n'est pas lettre, chiffre, _ + - devient « _ » ; vide si rien ne reste */

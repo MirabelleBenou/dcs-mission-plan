@@ -2067,7 +2067,7 @@ def _bg_closed(P, x, y, w, key):
 
 
 def _bg_editor(P, x, y, w):
-    """L'éditeur de la variante large : « En-tête » et « Situation » ouvertes, les quatre autres repliées. Renvoie (SVG, hauteur, ancres)."""
+    """L'éditeur de la variante large : « En-tête » et « Situation » ouvertes, les cinq autres repliées. Renvoie (SVG, hauteur, ancres)."""
     o, anc = [], {}
     a, aw, hw = x + 8, w - 16, (w - 16 - 6) / 2
     # 01 En-tête, ouverte
@@ -2093,12 +2093,12 @@ def _bg_editor(P, x, y, w):
         o.append(P.btn(a + aw - 18, yy, 18, 18, [D('✕')]))
     o.append(P.btn(a, y2 + 44 + 2 * 22, aw, 18, [L('bg', 'editor.sitac.addPoint')]))
     anc['sit'] = y2 + 12
-    # 03 à 06, repliées
+    # 03 à 07, repliées (Mission, Coordination, Photos, Charts, Métadonnées)
     y3 = y2 + h2 + 6
-    for k, key in enumerate(('editor.simple.mission.summary', 'editor.simple.coord.summary', 'editor.simple.photos.summary', 'editor.meta.summarySimple')):
+    for k, key in enumerate(('editor.simple.mission.summary', 'editor.simple.coord.summary', 'editor.simple.photos.summary', 'editor.charts.summarySimple', 'editor.meta.summarySimple')):
         o += _bg_closed(P, x, y3 + k * 27, w, key)
     anc['others'] = y3 + 11
-    return o, y3 + 4 * 27 - 5 - y, anc
+    return o, y3 + 5 * 27 - 5 - y, anc
 
 
 def _bg_page(P, x, y, w, h):
@@ -2257,8 +2257,8 @@ def _bg_legend_rows():
          ['un point de situation par ligne, ✕ le retire, « ', L('bg', 'editor.sitac.addPoint'), ' » en ajoute un, puis le champ ', L('bg', 'editor.simple.map'), ' plus bas dans la section. La carte, les menaces et les cibles sont communes aux deux formats : si une carte est chargée, ou si des menaces ou des cibles sont saisies, une page de carte suit, puis les pages de photos.'],
          ['one situation point per line, ✕ removes it, “', L('bg', 'editor.sitac.addPoint'), '” adds one, then the ', L('bg', 'editor.simple.map'), ' field further down in the section. The map, the threats and the targets are common to both formats: if a map is loaded, or threats or targets are entered, a map page follows, then the photo pages.']),
         (8, [M('Les autres sections', 'The other sections')],
-         ['Mission, Coordination, Photos et Métadonnées. L’icône à droite d’un en-tête, « ', L('bg', 'ui.foldall'), ' » ou « ', L('bg', 'ui.unfoldall'), ' », replie toutes les sections ou les déplie toutes. Au téléphone et à la tablette, l’éditeur passe en sept onglets au bas de l’écran ; au format Avancé, un onglet regroupe plusieurs sections, chacune repliable.'],
-         ['Mission, Coordination, Photos and Metadata. The icon at the right of a header, “', L('bg', 'ui.foldall'), '” or “', L('bg', 'ui.unfoldall'), '”, folds all the sections or unfolds them all. On a phone or tablet, the editor switches to seven tabs at the bottom of the screen; in Advanced, a tab groups several sections, each of them foldable.']),
+         ['Mission, Coordination, Photos, Charts et Métadonnées. L’icône à droite d’un en-tête, « ', L('bg', 'ui.foldall'), ' » ou « ', L('bg', 'ui.unfoldall'), ' », replie toutes les sections ou les déplie toutes. Au téléphone et à la tablette, l’éditeur passe en sept onglets au bas de l’écran ; au format Avancé, un onglet regroupe plusieurs sections, chacune repliable.'],
+         ['Mission, Coordination, Photos, Charts and Metadata. The icon at the right of a header, “', L('bg', 'ui.foldall'), '” or “', L('bg', 'ui.unfoldall'), '”, folds all the sections or unfolds them all. On a phone or tablet, the editor switches to seven tabs at the bottom of the screen; in Advanced, a tab groups several sections, each of them foldable.']),
         (9, [M('L’aperçu', 'The preview')],
          'la page de mission : situation, mission et groupes, fréquences, terrains et météo. Un bloc vide n’est pas imprimé, et une page qui déborde se poursuit sur la suivante.',
          'the mission page: situation, mission and groups, frequencies, airfields and weather. An empty block is not printed, and a page that overflows continues on the next one.'),

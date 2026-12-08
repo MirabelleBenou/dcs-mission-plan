@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+10` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+11` for this one; a downloaded release shows none.
 
 **A dot when the work is not saved**
 - An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
@@ -40,6 +40,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - *Open ▾* gains a *Templates* heading: *Save as template…* keeps the frame of the current briefing — format, classification, airfields, radio plan, threats and missions (title, aircraft, subgroup, execution, notes); *New from a template…* starts a briefing from one, after confirmation.
 - A template leaves out what dates a mission: operation, number, date, time, reference, cover, SITAC, METAR, objectives, targets, crews, and every image.
 - Templates can be renamed and deleted. They travel in the work file: *Open* adds the file's templates to yours without removing any, and neither *Clear* nor an *Example* touches them.
+
+**Charts from DCS Airfield Charts**
+- The *Charts* section gains *+ Charts…*: look up an airfield of the mission's theatre by its name or ICAO code, tick its pages, and each becomes a chart of the briefing, named after the airfield and the page, its image kept in the briefing. The pages come from the suite's public host, as in the Flight Configurator's kneeboard.
+- The Standard format now has a *Charts* section too, after *Photos*: the same charts as the Advanced format, one page each at the end of the briefing.
 
 ### Flight Configurator
 

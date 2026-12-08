@@ -17,6 +17,8 @@ from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_blo
 from shell_only_block import build_block as build_shell_only_block
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
+from public_host_block import build_block as build_public_host_block
+from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
 import magvar_block
 from brand_block import add_tab_icons as brand_tab_icons, INSIGNE_RR, LEGACY_WG_LOGO_DATAURL
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
@@ -677,6 +679,10 @@ body {
 }
 .ed-btn-add:hover { background: var(--olive); color: var(--paper-light); }
 .ed-btn-add:active { transform: translateY(1px); }
+
+/* « + Ajouter une chart » et « + Charts… » côte à côte, sur deux lignes quand la place manque */
+.chart-adds { display: flex; gap: 8px; flex-wrap: wrap; }
+.chart-adds > .ed-btn-add { flex: 1 1 160px; }
 
 /* IMAGE UPLOAD */
 .ed-img-zone {
@@ -2800,7 +2806,7 @@ __TAB_SECTION_RULES__
 
 # Les sept onglets de chaque format sous 1100 px et les sections de chacun (l'ordre de l'éditeur) : une seule source, pour les règles d'affichage et pour le script (BG_TABS).
 BG_TABS = {
-    'simple': [('header', ['header']), ('s-situation', ['s-situation']), ('s-mission', ['s-mission']), ('s-coord', ['s-coord']), ('s-photos', ['s-photos']), ('meta', ['meta'])],
+    'simple': [('header', ['header']), ('s-situation', ['s-situation']), ('s-mission', ['s-mission']), ('s-coord', ['s-coord']), ('s-photos', ['s-photos', 'charts']), ('meta', ['meta'])],
     'full': [('header', ['header', 'cover']), ('sitac', ['sitac']), ('mission', ['mission', 'phases', 'roster']), ('radio', ['radio']), ('annexes', ['charts', 'annexes']), ('meta', ['wing', 'meta'])],
 }
 _tab_pairs = []
@@ -2944,6 +2950,20 @@ __CSS__
       <div class="ui-lbl" data-i18n="tpl.mine">Mes gabarits</div>
       <ul class="tpl-list" id="tpl-list"></ul>
       <p class="ui-note" style="margin-top:10px" data-i18n="tpl.travel">Les gabarits partent avec « Sauvegarder ». « Ouvrir » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FENÊTRE : « + CHARTS… » (les pages de DCS Airfield Charts ; le corps est le bloc commun charts_pick_block.py) ===== -->
+<div class="ui-modal" id="ac-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ac-title">
+  <div class="ui-backdrop" id="ac-backdrop"></div>
+  <div class="ui-panel kb-acp" role="document">
+    <button type="button" class="ui-close" id="ac-close" data-i18n-aria-label="ac.close" aria-label="Fermer">&times;</button>
+    <h2 class="ui-title" id="ac-title"></h2>
+    <div id="ac-body"></div>
+    <div class="ui-actions">
+      <button type="button" class="ui-btn" id="ac-cancel" data-i18n="ac.cancel">Annuler</button>
+      <button type="button" class="ui-btn primary" id="ac-go"></button>
     </div>
   </div>
 </div>
@@ -3184,12 +3204,15 @@ __CSS__
       </div>
     </details>
 
-    <!-- 08 CHARTS -->
-    <details class="ed-section" data-section="charts" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.charts.summary">08 ░ CHARTS</span></summary>
+    <!-- 08 CHARTS (06 au brief simplifié) -->
+    <details class="ed-section" data-section="charts">
+      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.charts.summarySimple">06 ░ CHARTS</span><span data-fmt="full" data-i18n="editor.charts.summary">08 ░ CHARTS</span></summary>
       <div class="ed-content">
         <div id="charts-list"></div>
-        <button type="button" class="ed-btn-add" id="chart-add" data-i18n="editor.charts.add">+ Ajouter une chart</button>
+        <div class="chart-adds">
+          <button type="button" class="ed-btn-add" id="chart-add" data-i18n="editor.charts.add">+ Ajouter une chart</button>
+          <button type="button" class="ed-btn-add" id="chart-ac" data-i18n="editor.charts.addAc">+ Charts…</button>
+        </div>
       </div>
     </details>
 
@@ -3215,7 +3238,7 @@ __CSS__
       </div>
     </details>
 
-    <!-- 11 META (dernière section ; 05 au brief simplifié) -->
+    <!-- 11 META (dernière section ; 07 au brief simplifié) -->
     <details class="ed-section" data-section="meta">
       <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">06 ░ MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 ░ MÉTADONNÉES</span></summary>
       <div class="ed-content">
@@ -3379,7 +3402,7 @@ const I18N = {
     // ── Section 00 META ──
     'editor.header.summary':      '01 ░ EN-TÊTE',
     'editor.meta.summary':        '11 ░ MÉTADONNÉES',
-    'editor.meta.summarySimple':  '06 ░ MÉTADONNÉES',
+    'editor.meta.summarySimple':  '07 ░ MÉTADONNÉES',
     'sum.pt.1': '{n} point', 'sum.pt.n': '{n} points',
     'sum.obj.1': '{n} objectif', 'sum.obj.n': '{n} objectifs',
     'sum.item.1': '{n} item', 'sum.item.n': '{n} items',
@@ -3507,6 +3530,12 @@ const I18N = {
     // ── Section 08 CHARTS ──
     'editor.charts.summary':       '08 ░ CHARTS',
     'editor.charts.add':           '+ Ajouter une chart',
+    'editor.charts.addAc':         '+ Charts…',
+    'editor.charts.summarySimple': '06 ░ CHARTS',
+    'ac.close':                    'Fermer',
+    'ac.cancel':                   'Annuler',
+    'ac.go.one':                   'Ajouter 1 chart',
+    'ac.go.many':                  'Ajouter {0} charts',
     'editor.charts.noChart':       'Aucune chart. Toucher « + Ajouter une chart ».',
     'editor.charts.airportLabel':  'Nom de l\'aéroport / chart',
     // ── Section 09 ANNEXES ──
@@ -3855,7 +3884,7 @@ const I18N = {
     // ── Section 00 META ──
     'editor.header.summary':      '01 ░ HEADER',
     'editor.meta.summary':        '11 ░ METADATA',
-    'editor.meta.summarySimple':  '06 ░ METADATA',
+    'editor.meta.summarySimple':  '07 ░ METADATA',
     'sum.pt.1': '{n} point', 'sum.pt.n': '{n} points',
     'sum.obj.1': '{n} objective', 'sum.obj.n': '{n} objectives',
     'sum.item.1': '{n} item', 'sum.item.n': '{n} items',
@@ -3983,6 +4012,12 @@ const I18N = {
     // ── Section 08 CHARTS ──
     'editor.charts.summary':      '08 ░ CHARTS',
     'editor.charts.add':          '+ Add chart',
+    'editor.charts.addAc':        '+ Charts…',
+    'editor.charts.summarySimple': '06 ░ CHARTS',
+    'ac.close':                   'Close',
+    'ac.cancel':                  'Cancel',
+    'ac.go.one':                  'Add 1 chart',
+    'ac.go.many':                 'Add {0} charts',
     'editor.charts.noChart':      'No charts. Tap « + Add chart ».',
     'editor.charts.airportLabel': 'Airfield / chart name',
     // ── Section 09 ANNEXES ──
@@ -4366,6 +4401,7 @@ function setLang(lang) {
   bgFullSync();
   mlRefresh();              // la ligne de la mission d'HQ suit la langue
   tplRefresh();             // la fenêtre des gabarits ouverte se recompose
+  acRefresh();              // la fenêtre « + Charts… » ouverte se recompose
   const op = MN.cur;
   if (op && op.btn.id === 'btn-load') bgOpenMenu(op.btn);       // le menu « Ouvrir » ouvert se recompose
   schedulePreview();
@@ -5962,6 +5998,84 @@ function renderCharts() {
   });
 }
 
+/* ============= « + CHARTS… » : les pages de DCS Airfield Charts, en charts du briefing =============
+   La fenêtre (l'index du théâtre de la mission, la recherche, les pages) est le bloc commun charts_pick_block.py (cp*), celle du Flight Configurator ; ici, son titre, son bouton « Ajouter »
+   et ce qu'on fait des pages : une chart par page cochée, nommée « <terrain> · <page> », son image lue, compressée comme une image importée (compressImageFile), tout ou rien.
+   Rien n'est demandé au réseau avant l'ouverture de la fenêtre. */
+const AC = { md: null, opener: null, at: 0 };
+function acTheatre() {
+  try {
+    const o = JSON.parse(localStorage.getItem('mp_theatre_v1'));
+    return cpTheatreOf(o && typeof o === 'object' ? o.theatre : '');
+  } catch (e) { return cpTheatreOf(''); }
+}
+function acSync() {
+  const md = AC.md, go = document.getElementById('ac-go');
+  if (!md || !go) return;
+  const n = cpCount(md);
+  go.textContent = n === 1 ? t('ac.go.one') : t('ac.go.many').replace('{0}', n);
+  go.disabled = n === 0 || md.busy;
+}
+function acRender() {
+  if (!AC.md) return;
+  document.getElementById('ac-body').innerHTML = cpBody(AC.md);
+  acSync();
+}
+function acOpen() {
+  const m = document.getElementById('ac-modal');
+  if (!m || !m.hidden) return;
+  const md = Object.assign(cpNew(acTheatre()), { busy: false });
+  AC.md = md; AC.opener = document.activeElement; AC.at = performance.now();
+  document.getElementById('ac-title').textContent = cpT('kb.ac.title');
+  acRender();
+  m.hidden = false;
+  document.getElementById('ac-cancel').focus({ preventScroll: true });
+  cpLoad(md, () => AC.md === md, acRender);       // l'index se lit ici, à l'ouverture ; le focus va ensuite à la recherche
+}
+function acClose() {
+  const m = document.getElementById('ac-modal');
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  const o = AC.opener;
+  AC.md = null; AC.opener = null;
+  document.getElementById('ac-body').textContent = '';
+  if (o && o.isConnected && o.focus && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* le focus est facultatif */ } }
+}
+/* Le changement de langue : le titre et le corps de la fenêtre ouverte se recomposent */
+function acRefresh() {
+  if (!AC.md) return;
+  document.getElementById('ac-title').textContent = cpT('kb.ac.title');
+  const q = document.getElementById('kb-q'), had = q && document.activeElement === q;
+  acRender();
+  if (had) { const q2 = document.getElementById('kb-q'); if (q2) q2.focus({ preventScroll: true }); }
+}
+async function acGo() {
+  const md = AC.md;
+  if (!md || md.busy || cpCount(md) === 0) return;
+  md.busy = true;
+  acSync();
+  const added = [];
+  try {
+    for (const x of cpSelected(md)) {
+      const blob = await cpBlob(md.th, x.p);
+      const base = x.p.fichier.split('/').pop();
+      const { dataUrl } = await compressImageFile(new File([blob], base, { type: blob.type && blob.type.indexOf('image/') === 0 ? blob.type : 'image/png' }));
+      added.push({ name: md.fiche + ' · ' + cpPageTitle(x.p, x.i), img: dataUrl });
+    }
+  } catch (e) {
+    console.warn('[BG] charts : page illisible', e);
+    md.busy = false;
+    if (AC.md === md) acSync();
+    showToast(cpT('kb.ac.fail'), { type: 'err', ms: 6000 });       // tout ou rien : rien n'est ajouté, la fenêtre reste ouverte
+    return;
+  }
+  if (AC.md !== md) return;       // la fenêtre a été fermée pendant l'ajout : rien n'est ajouté
+  added.forEach(c => state.charts.push(c));
+  acClose();
+  renderCharts();
+  schedulePreview();
+}
+
 function renderAnnexes() {
   const listEl = document.getElementById('annexes-list');
   if (!listEl) return;
@@ -6839,6 +6953,12 @@ function bindEditorEvents() {
     renderCharts();
     schedulePreview();
   });
+  document.getElementById('chart-ac').addEventListener('click', acOpen);
+  document.getElementById('ac-close').addEventListener('click', acClose);
+  document.getElementById('ac-cancel').addEventListener('click', acClose);
+  document.getElementById('ac-backdrop').addEventListener('click', () => { if (AC.md && performance.now() - AC.at > 400) acClose(); });
+  document.getElementById('ac-go').addEventListener('click', acGo);
+  cpBind(document.getElementById('ac-body'), { md: () => AC.md, render: acRender, change: acSync });       // le terrain, une page, la recherche : les gestes du bloc commun
   document.getElementById('annexe-add').addEventListener('click', () => {
     state.annexes.push({ title: '', img: '', caption: '' });
     renderAnnexes();
@@ -7279,6 +7399,24 @@ function buildSimplePages() {
         photos.slice(k, k + 2).map((p, j) => simplePhotoBlock(p, k + j + 1, bgMk('photos.' + (state.photos || []).indexOf(p), 'ed'))).join('')
     });
   }
+  chartPages().forEach(pg => pages.push(pg));       // après les photos : une page par chart non vide, la même qu'au format Avancé
+  return pages;
+}
+
+/* Les pages des charts, une par chart non vide : celles du format Avancé (après les radios) et du Standard (après les photos) */
+function chartPages() {
+  const pages = [];
+  state.charts.forEach((chart, idx) => {
+    if (chart.img || chart.name) {
+      pages.push({
+        body: `
+          <div class="p-section"${bgMk('charts.' + idx, 'ed', 'charts')}>${t('preview.chartPage')} ${idx + 1}</div>
+          <div class="p-subsection"${bgMk('charts.' + idx + '.name', 't')}>${escapeHtml(chart.name || t('preview.airportFallback'))}</div>
+          ${imgFrame('CHART OPS', chart.img, '', bgMk('charts.' + idx + '.img', 'ed'))}
+        `
+      });
+    }
+  });
   return pages;
 }
 
@@ -7719,18 +7857,8 @@ function buildPages() {
     }
   }
 
-  // CHARTS — une page par chart non vide
-  state.charts.forEach((chart, idx) => {
-    if (chart.img || chart.name) {
-      pages.push({
-        body: `
-          <div class="p-section"${bgMk('charts.' + idx, 'ed', 'charts')}>${t('preview.chartPage')} ${idx + 1}</div>
-          <div class="p-subsection"${bgMk('charts.' + idx + '.name', 't')}>${escapeHtml(chart.name || t('preview.airportFallback'))}</div>
-          ${imgFrame('CHART OPS', chart.img, '', bgMk('charts.' + idx + '.img', 'ed'))}
-        `
-      });
-    }
-  });
+  // CHARTS — une page par chart non vide (les mêmes pages au format Standard : chartPages)
+  chartPages().forEach(pg => pages.push(pg));
 
   // ANNEXES — une page par annexe non vide
   state.annexes.forEach((annexe, idx) => {
@@ -10557,7 +10685,7 @@ def build_hq_date_block():
     return '/* La date d\'une mission d\'HQ (magvar_block.py : magDecYear, magRouteDate, tels quels) */\n' + '\n'.join(out) + '\n'
 
 HTML = HTML.replace('<body data-theme="cw-nato" data-format="simple">\n', '<body data-theme="cw-nato" data-format="simple">\n' + SHELL_ONLY_TAG, 1)
-HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + build_cols_css() + CONTRAST_CSS)
+HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS)
 HTML = HTML.replace('@@BG_TABS@@', json.dumps({k: [[t, ss] for t, ss in v] for k, v in BG_TABS.items()}, separators=(',', ':')))
 # ── ALIAS DES APPAREILS DU PLAN RADIO ──────────────────────
 # Les alias tapés (les surnoms) priment ; s'y ajoutent, pour chacun des 60 types non WWII, le nom que la suite affiche (data/aircraft_names.json)
@@ -10707,7 +10835,7 @@ def build_aircraft_radio_alias():
 
 
 HTML = HTML.replace('@@AIRCRAFT_RADIO_ALIAS@@', build_aircraft_radio_alias(), 1)
-HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block()).replace('@@TBM_JS@@\n', build_tbm_block())
+HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block()).replace('@@TBM_JS@@\n', build_tbm_block())
 HTML = HTML.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
 HTML = HTML.replace('__LIB_JSZIP__', A['lib_jszip'])
 
@@ -10775,6 +10903,25 @@ ui_verify(HTML)
 ui_verify_bar(HTML)
 cols_verify(HTML)
 mission_line_verify(HTML, None, None, 1)
+# « + Charts… » : la fenêtre est le bloc commun (charts_pick_block.py) ; deux fetch dans la page, ceux du bloc (l'index, une page), et l'index ne se lit qu'à l'ouverture de la fenêtre
+charts_pick_verify(HTML)
+_own = HTML.replace(A['lib_html2canvas'], '').replace(A['lib_jszip'], '')
+_nf = len(re.findall(r'\bfetch\(', _own))
+_app = _own[_own.index('/* ============= « + CHARTS… »'):_own.index('function renderAnnexes()')]
+for _ok, _lab in [
+    (_nf == 2 and _nf == len(re.findall(r'\bfetch\(', build_charts_pick_block())) and not re.search(r'XMLHttpRequest|WebSocket|sendBeacon|EventSource|<script[^>]*\bsrc=|<link[^>]*href=["\']http', _own),
+     "accès au réseau : deux fetch dans la page, ceux du bloc des charts (cpIndex, cpBlob), sous PUBLIC_TILES + « fiches/ »"),
+    (_own.count('cpIndex(') == 2 and _own.count('cpLoad(') == 2 and _app.count('cpLoad(') == 1 and 'function acOpen()' in _app and _app.index('cpLoad(') > _app.index('function acOpen()') and _app.index('cpLoad(') < _app.index('function acClose()'),
+     "l'index ne se lit qu'à l'ouverture de « + Charts… » (cpLoad dans acOpen seule, rien au chargement)"),
+    ("cpBlob(md.th, x.p)" in _app and 'compressImageFile(new File([blob]' in _app and 'added.forEach(c => state.charts.push(c));' in _app and _app.index('added.forEach') > _app.index('if (AC.md !== md) return;'),
+     "« Ajouter » : chaque page lue et compressée comme une image importée, tout ou rien, rien d'ajouté si la fenêtre est fermée"),
+    (('s-photos', ['s-photos', 'charts']) in BG_TABS['simple'] and 'data-section="charts" data-fmt' not in _own,
+     "les charts dans les deux formats : la section sans data-fmt, avec son onglet Photos au Standard"),
+]:
+    if not _ok:
+        print("  [FAIL] " + _lab)
+        raise SystemExit(1)
+    print("  [OK] " + _lab)
 # Le geste « Reprendre de la mission d'HQ » : la base des nuages en mètres, la clé du preset propre à la table, un chemin d'erreur, la mission sans météo
 for _pat, _lab in [
     ("const cloudBase = num(clouds.base, 457.2);", "la base des nuages est rangée en mètres, comme le formulaire la lit"),

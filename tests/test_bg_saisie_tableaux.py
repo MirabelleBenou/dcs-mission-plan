@@ -49,6 +49,7 @@ VALUES = {
         ('radioPlan.items.1.label', 't'), ('radioPlan.items.1.radio', 't'), ('radioPlan.items.1.channel', 't'), ('radioPlan.items.1.frequency', 't'), ('radioPlan.items.2.channel', 't'),
         ('phases.0.title', 't'), ('phases.0.departure', 't'), ('phases.2.title', 't'), ('phases.2.departure', 't'),
         ('photos.0.title', 't'), ('photos.0.caption', 'm'), ('photos.2.title', 't'), ('photos.2.caption', 'm'),
+        ('charts.0.name', 't'), ('charts.1.name', 't'),                  # les charts du Standard, après les photos : les mêmes pages qu'au brief complet
     ],
 }
 FIELDS = "(path) => Array.from(document.querySelectorAll('[data-bgf=\"' + path + '\"]'), e => e.value)"

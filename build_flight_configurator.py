@@ -33,6 +33,7 @@ from public_host_block import build_block as build_public_host_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
+from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
@@ -874,14 +875,6 @@ I18N_FR = {
     'kb.busy': 'Pages du kneeboard {0}/{1}…',
     'kb.file.bad': '{0} ne se lit pas : ni une image ni un PDF lisible.',
     'kb.pdf.max': '{0} : 40 premières pages ajoutées sur {1}.',
-    'kb.ac.title': 'Pages de DCS Airfield Charts',
-    'kb.ac.head': '{0} · édition {1}, servie par l’hôte de la suite',
-    'kb.ac.field': 'Terrain',
-    'kb.ac.ph': 'Nom ou indicatif OACI',
-    'kb.ac.af': 'aérodrome',
-    'kb.ac.heli': 'hélistation',
-    'kb.ac.pages': 'Pages {0}{1}',
-    'kb.ac.fail': 'Les pages de Charts ne se lisent pas (hôte injoignable ou index illisible).',
     'kb.go.many': 'Ajouter {0} pages',
     'kb.go.one': 'Ajouter 1 page',
     'kb.bg.title': 'Pages du Briefing Generator',
@@ -1352,14 +1345,6 @@ I18N_EN = {
     'kb.busy': 'Kneeboard pages {0}/{1}…',
     'kb.file.bad': '{0} cannot be read: neither an image nor a readable PDF.',
     'kb.pdf.max': '{0}: first 40 pages added out of {1}.',
-    'kb.ac.title': 'DCS Airfield Charts pages',
-    'kb.ac.head': '{0} · edition {1}, served by the suite’s host',
-    'kb.ac.field': 'Field',
-    'kb.ac.ph': 'Name or ICAO code',
-    'kb.ac.af': 'airfield',
-    'kb.ac.heli': 'heliport',
-    'kb.ac.pages': '{1} pages',
-    'kb.ac.fail': 'The Charts pages cannot be read (host unreachable or unreadable index).',
     'kb.go.many': 'Add {0} pages',
     'kb.go.one': 'Add 1 page',
     'kb.bg.title': 'Briefing Generator pages',
@@ -2022,24 +2007,13 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 @media (max-width: 520px) { .kb-row { grid-template-columns: 26px 40px minmax(0, 1fr); } .kb-ctl { grid-column: 1 / -1; justify-content: flex-end; } }
 .kb-mini { flex: none; box-sizing: border-box; width: 34px; height: 48px; border: 1px solid var(--khaki); background: var(--paper-light); }
 /* la fenêtre du kneeboard : les pages du BG, la carte du DG, les pages de Charts */
-.ui-panel.kb-acp { width: 560px; }
 .kb-pick { margin: 6px 0 0; max-height: 280px; overflow-y: auto; padding: 2px 10px; border: 1px solid var(--khaki); background: rgba(0,0,0,.18); }
 .kb-pick[hidden] { display: none; }
 .kb-cards { display: flex; flex-direction: column; }
 .kb-pk { display: flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper-light); cursor: pointer; }
 .kb-pk-n { color: var(--amber); }
-.kb-pk input, .kb-acpc input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
-.kb-achead { margin: 0 0 10px; font-family: var(--f-typewriter); font-size: 13px; line-height: 1.45; color: var(--paper); }
-.kb-acl { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--olive); max-height: 264px; overflow-y: auto; }
-.kb-acf { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--paper-light); font-family: var(--f-ui); font-size: 14px; text-align: left; cursor: pointer; }
-.kb-acf:hover { background: rgba(255,255,255,.05); }
-.kb-acf[aria-pressed="true"] { background: var(--olive); border-left-color: var(--amber); }
-.kb-ack { font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); }
-.kb-acp-l { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-.kb-acpg { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
-.kb-acpp { box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
-.kb-acpc { display: flex; align-items: center; gap: 6px; min-height: 44px; font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); }
-.kb-acerr { margin: 0; }
+.kb-pk input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
+@@CP_CSS@@
 /* contrastes (4,5 : 1 au moins, texte sous 18 px) : le texte neutre de la boîte, dans les deux thèmes où --khaki-light ne les tient pas ; les teintes de .fc-post .fc-sum (MP-20) */
 :where(body[data-theme="cw-soviet"]) .kb-dest, :where(body[data-theme="cw-soviet"]) .kb-s:not(.warn), :where(body[data-theme="cw-soviet"]) .kb-note, :where(body[data-theme="cw-soviet"]) .kbv-s { color: #8f9a83; }
 :where(body[data-theme="modern-east"]) .kb-dest, :where(body[data-theme="modern-east"]) .kb-s:not(.warn), :where(body[data-theme="modern-east"]) .kb-note, :where(body[data-theme="modern-east"]) .kbv-s { color: #929884; }
@@ -4818,12 +4792,10 @@ const KB_W = 1414, KB_H = 2000, KB_Q = 0.9, KB_PDF_MAX = 40, KB_TITLE_MAX = 40;
 const KB_DB = 'mp_kneeboard_v1', KB_STORE = 'pages';
 const KB_TOOL_NAME = { bg: 'Briefing Generator', dg: 'Datacard Generator', rp: 'Route Planner' };
 const KB_SIGLE = { bg: 'BG', dg: 'DG', rp: 'RP', ac: 'AC', pdf: 'PDF', img: 'IMG' };
-const KB_FICHES = PUBLIC_TILES + 'fiches/', KB_FICHES_FORMAT = 'dcs-fiches-v1';
-// Les terrains des théâtres : les hélistations (airfields.json) et les indicatifs OACI (airfield_icao.json), pour la recherche de « + Charts… »
-const KB_AF = @@KB_AF@@;
+// « + Charts… » : la fenêtre des pages de DCS Airfield Charts (adresse, index, recherche, terrains, textes) est le bloc commun charts_pick_block.py (cp*), que le Briefing Generator partage
 // mem : id → JPEG des pages envoyées ; have : id → true (l'image est dans ce navigateur) | false (absente), sans entrée tant qu'elle n'est pas lue ; url : id → URL de la vignette ;
-// reading : les lectures en cours ; busy : l'export du paquet ; idx : théâtre → promesse de l'index des Charts (une fois par session, retirée sur un échec) ; md : la fenêtre ouverte
-const KB = { db: null, mem: new Map(), have: new Map(), url: new Map(), reading: new Set(), busy: false, idx: new Map(), md: null, paint: 0, pdf: null };
+// reading : les lectures en cours ; busy : l'export du paquet ; md : la fenêtre ouverte (pour « + Charts… », l'index est celui du bloc commun : cpIndex, mis en cache une fois par session)
+const KB = { db: null, mem: new Map(), have: new Map(), url: new Map(), reading: new Set(), busy: false, md: null, paint: 0, pdf: null };
 
 // Le nom d'une page dans le paquet et dans la mission : <groupe>_<nn>_<titre>.jpg, en ASCII (accents retirés, tout autre caractère qu'une lettre, un chiffre, - ou _ devient _ ; le titre coupé à 40 caractères)
 function kbAscii(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]/gu, '_'); }
@@ -5318,62 +5290,19 @@ async function kbAddDg(btn) {
   };
   kbModalOpen(md);
 }
-// « + Charts… » : les pages que sert l'hôte de la suite (dcs-fiches-v1), au théâtre commun
-function kbAcIndex(th) {
-  if (KB.idx.has(th)) return KB.idx.get(th);
-  let p;
-  try {
-    p = fetch(KB_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })
-      .then(r => { if (!r.ok) throw new Error('http'); return r.json(); })
-      .then(j => { if (!isObj(j) || j.format !== KB_FICHES_FORMAT || !isObj(j.fiches)) throw new Error('format'); return j; });
-  } catch (e) { p = Promise.reject(e); }
-  KB.idx.set(th, p);
-  p.catch(() => { if (KB.idx.get(th) === p) KB.idx.delete(th); });
-  return p;
-}
-// Les pages utilisables d'une fiche : titre et fichier en texte (le cadre d'une hélistation n'est pas lu : la page se prend entière)
-function kbAcPages(entry) {
-  if (!isObj(entry) || !Array.isArray(entry.pages)) return [];
-  return entry.pages.filter(p => isObj(p) && typeof p.fichier === 'string' && p.fichier.trim() !== '').map(p => ({ titre: str(p.titre), fichier: p.fichier.trim() }));
-}
-function kbNorm(x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
-function kbAcHeli(th, name) { const a = has(KB_AF, th) ? KB_AF[th] : null; return !!a && a.h.indexOf(name) >= 0; }
-function kbAcIcao(th, name) { const a = has(KB_AF, th) ? KB_AF[th] : null; return a && has(a.icao, name) ? a.icao[name] : ''; }
-function kbAcFound(md) {
-  const q = kbNorm(md.q.trim());
-  if (!q || !md.idx) return [];
-  return Object.keys(md.idx.fiches).filter(n => uiKeyOk(n) && kbAcPages(md.idx.fiches[n]).length && (kbNorm(n).indexOf(q) >= 0 || kbNorm(kbAcIcao(md.th, n)).indexOf(q) >= 0))
-    .sort((a, b) => a.localeCompare(b)).slice(0, 30);
-}
-function kbAcBody(md) {
-  if (md.err) return `<p class="ui-avert kb-acerr" role="alert">${esc(t('kb.ac.fail'))}</p>`;
-  if (!md.idx) return `<p class="ui-note">…</p>`;
-  const found = kbAcFound(md), pages = md.fiche ? kbAcPages(md.idx.fiches[md.fiche]) : [];
-  const list = found.map(n => {
-    const ps = kbAcPages(md.idx.fiches[n]).map(p => p.titre).filter(Boolean).join(', ');
-    return `<li><button type="button" class="kb-acf" data-kbf="${esc(n)}" aria-pressed="${n === md.fiche}"><span class="kb-acn">${esc(n)}</span><span class="kb-ack">${esc(uiJoin([t(kbAcHeli(md.th, n) ? 'kb.ac.heli' : 'kb.ac.af'), ps]))}</span></button></li>`;
-  }).join('');
-  return `<div class="kb-achead">${esc(tf('kb.ac.head', theatreName(md.th), str(md.idx.edition).trim() || '—'))}</div>
-    <div class="ui-field"><label class="ui-lbl" for="kb-q">${esc(t('kb.ac.field'))}</label><div class="ui-row"><input class="ui-in" id="kb-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(md.q)}" placeholder="${esc(t('kb.ac.ph'))}"></div>
-    ${list ? `<ul class="kb-acl">${list}</ul>` : ''}</div>
-    ${md.fiche ? `<div class="ui-field"><span class="ui-lbl">${esc(tf('kb.ac.pages', fpPre(md.fiche), md.fiche))}</span><div class="kb-acp-l">${pages.map((p, i) =>
-      `<label class="kb-acpg"><span class="kb-acpp">${esc(p.titre)}</span><span class="kb-acpc"><input type="checkbox" data-kbap="${i}"${md.sel.has(i) ? ' checked' : ''}> ${esc(p.titre || String(i + 1))}</span></label>`).join('')}</div></div>` : ''}`;
-}
+// « + Charts… » : les pages que sert l'hôte de la suite (dcs-fiches-v1), au théâtre commun ; la fenêtre et la recherche sont celles du bloc commun (cp*)
 function kbAddAc() {
   const s = kbSel();
   if (!s) return;
   const th = S.theatre;
-  const md = { kind: 'ac', title: t('kb.ac.title'), th: th, q: '', idx: null, err: false, fiche: '', sel: new Set(), f: s.f };
-  md.count = () => md.fiche ? md.sel.size : 0;
-  md.body = () => kbAcBody(md);
+  const md = Object.assign(cpNew(th), { kind: 'ac', title: cpT('kb.ac.title'), f: s.f });
+  md.count = () => cpCount(md);
+  md.body = () => cpBody(md);
   md.go = async () => {
-    const pages = kbAcPages(md.idx.fiches[md.fiche]), edition = str(md.idx.edition).trim(), out = [];
-    for (const i of Array.from(md.sel).sort((a, b) => a - b)) {
-      const p = pages[i];
-      if (!p) continue;
-      const r = await fetch(KB_FICHES + encodeURIComponent(md.th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'));
-      if (!r.ok) throw new Error('http');
-      const jpeg = await kbJpegOf(await r.blob()), id = kbNewId(), title = md.fiche + ' — ' + (p.titre || String(i + 1));
+    const edition = cpEdition(md), out = [];
+    for (const x of cpSelected(md)) {
+      const p = x.p, i = x.i;
+      const jpeg = await kbJpegOf(await cpBlob(md.th, p)), id = kbNewId(), title = md.fiche + ' — ' + cpPageTitle(p, i);
       if (!await kbPut(id, jpeg, title)) { showToast(tf('kb.put.fail', title), { type: 'err', ms: 6000 }); continue; }       // pas gardée : pas de ligne
       KB.have.set(id, true); kbSetImage(id, jpeg);
       out.push({ id: id, src: 'ac', theatre: md.th, edition: edition, fiche: md.fiche, fichier: p.fichier, title: title });
@@ -5381,8 +5310,7 @@ function kbAddAc() {
     return out;
   };
   kbModalOpen(md);
-  kbAcIndex(th).then(idx => { if (KB.md !== md) return; md.idx = idx; kbModalRender(); const q = document.getElementById('kb-q'); if (q) q.focus({ preventScroll: true }); },
-    () => { if (KB.md !== md) return; md.err = true; kbModalRender(); });
+  cpLoad(md, () => KB.md === md, kbModalRender);
 }
 async function kbGo() {
   const md = KB.md;
@@ -5395,7 +5323,7 @@ async function kbGo() {
     console.warn('[FC] kneeboard :', e);
     md.busy = false;
     if (KB.md === md) kbGoSync();
-    showToast(t(md.kind === 'ac' ? 'kb.ac.fail' : 'kb.fail'), { type: 'err', ms: 6000 });
+    showToast(md.kind === 'ac' ? cpT('kb.ac.fail') : t('kb.fail'), { type: 'err', ms: 6000 });
     return;
   }
   if (KB.md !== md) return;       // la fenêtre a été fermée pendant l'ajout : rien n'est ajouté (les images déjà gardées partiront au prochain ménage)
@@ -5409,33 +5337,18 @@ function kbBind() {
   document.getElementById('kb-go').addEventListener('click', kbGo);
   const body = document.getElementById('kb-body');
   body.addEventListener('click', e => {
-    const md = KB.md, b = e.target.closest ? e.target.closest('[data-kbm], [data-kbf]') : null;
+    const md = KB.md, b = e.target.closest ? e.target.closest('[data-kbm]') : null;
     if (!md || !b || md.busy) return;
-    if (b.hasAttribute('data-kbm')) { md.all = b.getAttribute('data-kbm') === 'all'; kbModalRender(); body.querySelector(`[data-kbm="${md.all ? 'all' : 'pick'}"]`).focus({ preventScroll: true }); return; }
-    const n = b.getAttribute('data-kbf');
-    md.fiche = n;
-    md.sel = new Set(kbAcPages(md.idx.fiches[n]).map((p, i) => i));       // toutes cochées au départ
-    kbModalRender();
-    const again = body.querySelector(`[data-kbf="${CSS.escape(n)}"]`);
-    if (again) again.focus({ preventScroll: true });
+    md.all = b.getAttribute('data-kbm') === 'all'; kbModalRender(); body.querySelector(`[data-kbm="${md.all ? 'all' : 'pick'}"]`).focus({ preventScroll: true });
   });
   body.addEventListener('change', e => {
     const md = KB.md, el = e.target;
     if (!md) return;
     if (el.hasAttribute('data-kbp')) { const i = Number(el.getAttribute('data-kbp')); if (el.checked) md.pick.add(i); else md.pick.delete(i); }
     else if (el.hasAttribute('data-kbc')) md.k = Number(el.getAttribute('data-kbc'));
-    else if (el.hasAttribute('data-kbap')) { const i = Number(el.getAttribute('data-kbap')); if (el.checked) md.sel.add(i); else md.sel.delete(i); }
     kbGoSync();
   });
-  body.addEventListener('input', e => {
-    const md = KB.md;
-    if (!md || e.target.id !== 'kb-q') return;
-    md.q = e.target.value;
-    const pos = e.target.selectionStart;
-    kbModalRender();
-    const q = document.getElementById('kb-q');
-    if (q) { q.focus({ preventScroll: true }); try { q.setSelectionRange(pos, pos); } catch (err) { /* un champ de recherche sans curseur */ } }
-  });
+  cpBind(body, { md: () => KB.md, render: kbModalRender, change: kbGoSync });       // les gestes de « + Charts… » : le terrain, une page, la recherche (bloc commun)
   document.getElementById('fc-in-kb').addEventListener('change', e => { const files = Array.prototype.slice.call(e.target.files); e.target.value = ''; kbFiles(files); });
 }
 
@@ -6662,24 +6575,9 @@ def tables_js():
     return out
 
 
-def kb_airfields():
-    """Les terrains de chaque théâtre pour la recherche de « + Charts… » (lot mp-kneeboard) : { théâtre: { h: [hélistations], icao: { nom: OACI } } },
-    lus dans airfields.json (dcs-airfields-v1, le genre « h ») et airfield_icao.json (dcs-airfield-icao-v1), tels quels."""
-    with open(os.path.join(HERE, 'airfields.json'), encoding='utf-8') as fh:
-        af = json.load(fh)
-    with open(os.path.join(HERE, 'airfield_icao.json'), encoding='utf-8') as fh:
-        ic = json.load(fh)
-    if af.get('format') != 'dcs-airfields-v1' or ic.get('format') != 'dcs-airfield-icao-v1':
-        raise SystemExit('[ERREUR] airfields.json ou airfield_icao.json : format inattendu')
-    out = {}
-    for th in sorted(set(af['theatres']) | set(ic['theatres'])):
-        out[th] = {'h': [a[0] for a in af['theatres'].get(th, []) if a[3] == 'h'], 'icao': ic['theatres'].get(th, {})}
-    return json.dumps(out, ensure_ascii=False, separators=(',', ':'), sort_keys=True).replace('</', '<\\/')
-
-
 def app_js():
-    """Le script du module : les textes (JSON) sont posés dans JS_APP, puis les terrains de « + Charts… »."""
-    return JS_APP.replace('@@I18N@@', json.dumps({'fr': I18N_FR, 'en': I18N_EN}, ensure_ascii=False, indent=1)).replace('@@KB_AF@@', kb_airfields())
+    """Le script du module : les textes (JSON) sont posés dans JS_APP."""
+    return JS_APP.replace('@@I18N@@', json.dumps({'fr': I18N_FR, 'en': I18N_EN}, ensure_ascii=False, indent=1))
 
 
 # PDF.js (pdfjs-dist 6.5.438 de npm, Apache-2.0) : les deux fichiers embarqués tels quels (assets.json), vérifiés par leur sha256 ; inertes en fin de page, lus au premier PDF (kbPdfLib)
@@ -6706,11 +6604,11 @@ def build_html():
                   .replace('@@OSWALD_500@@', A['OSWALD_500'])
                   .replace('@@OSWALD_700@@', A['OSWALD_700']))
     js = (build_radio_block() + '\n' + build_radio_bands_block() + '\n' + build_aircraft_types_block() + '\n' + tables_js() + '\n' + build_payload_block() + '\n' + build_payload_rules_block() + '\n' + PAD2_JS + '\n' + COORD_BLOCK + READNUM_BLOCK + build_magvar_block() + '\n' + build_projection_block() + '\n'
-          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_presets_merge() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + app_js())
+          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_presets_merge() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
-            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + '\n</style>\n'
+            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + '\n</style>\n'
             '<!-- JSZip v3.10.1 — embarqué pour lire un paquet .zip -->\n<script>' + A['lib_jszip'] + '</script>\n</head>\n'
             + BODY.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1) + '\n<script>\n' + js + '\n</script>\n' + pdfjs_html() + '</body>\n</html>\n')
 
@@ -6834,8 +6732,9 @@ def check(html):
     nf = re.findall(r'\bfetch\(', own)
     ok(len(nf) == 4 and 'fetch(FP_PLANS + encodeURIComponent(th)' in fn_body('fpPlanIndex') and 'fetch(url)' in fn_body('fpPlanFor') and "const url = FP_PLANS + encodeURIComponent(th) + '/' + e.fichier;" in fn_body('fpPlanFor')
        and "const FP_PLANS = PUBLIC_TILES + 'plans/'" in own, 'accès au réseau : fetch des plans de DCS Airfield Charts (fpPlanIndex, fpPlanFor), sous PUBLIC_TILES + « plans/ »')
-    ok("fetch(KB_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })" in fn_body('kbAcIndex') and "fetch(KB_FICHES + encodeURIComponent(md.th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'))" in fn_body('kbAddAc')
-       and "const KB_FICHES = PUBLIC_TILES + 'fiches/'" in own, 'second accès au réseau : les pages de DCS Airfield Charts du kneeboard (kbAcIndex, kbAddAc), sous PUBLIC_TILES + « fiches/ »')
+    ok(len(re.findall(r'\bfetch\(', build_charts_pick_block())) == 2 and "fetch(CP_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })" in build_charts_pick_block() and "const CP_FICHES = PUBLIC_TILES + 'fiches/'" in own
+       and 'cpLoad(md, () => KB.md === md, kbModalRender)' in fn_body('kbAddAc') and 'await cpBlob(md.th, p)' in fn_body('kbAddAc') and 'fetch(' not in fn_body('kbAddAc'),
+       'second accès au réseau : les pages de DCS Airfield Charts du kneeboard, par le bloc commun (cpIndex à l\'ouverture de « + Charts… », cpBlob pour chaque page ajoutée), sous PUBLIC_TILES + « fiches/ »')
     ok(JS_APP.count('fpPlanFor(') == 2 and 'fpPlanFor(rTh(), b.id)' in fn_body('fpPlanOpen') and JS_APP.count('fpPlanIndex(') == 2 and 'fpPlanIndex(th).then' in fn_body('fpPlanFor'), "les plans ne sont demandés que par l'ouverture d'un plan (fpPlanOpen → fpPlanFor → fpPlanIndex)")
     ok(not re.search(r'font-weight:\s*(600|800|900|bold)|font:\s*(600|800|900|bold)\b', own), 'aucune graisse sans sa face (R295)')
     ok('/* ===== POSTES RADIO (COMME AU COCKPIT) ===== */' in html and '/* ===== EMPORT (PRESETS ET PAYLOAD) ===== */' in html, 'blocs partagés présents')
@@ -6843,11 +6742,15 @@ def check(html):
                        ('import commun (script)', build_import_block()), ('import commun (feuille)', build_import_css()), ('import commun (fenêtre)', build_import_html()),
                        ('ligne de la mission d\'HQ (script)', build_mission_line_block()), ('ligne de la mission d\'HQ (feuille)', build_mission_line_css()),
                        ('messages communs (script)', build_messages_block()), ('messages communs (feuille)', build_messages_css()),
-                       ('interface commune (script)', build_ui_block()), ('interface commune (feuille)', build_ui_css())):
+                       ('interface commune (script)', build_ui_block()), ('interface commune (feuille)', build_ui_css()),
+                       ('charts à choisir (script)', build_charts_pick_block()), ('charts à choisir (feuille)', build_charts_pick_css())):
         ok(blk in html, 'bloc %s inséré tel quel' % label)
     ok(build_aircraft_types_block() in html and html.count('const GAME_AIRCRAFT_NAMES') == 1 and 'TYPE_LABEL' not in html, "table des types et des noms du jeu insérée tel quel, une fois ; plus de TYPE_LABEL")
     ok(True, "empreinte du bloc d'interface commun : %s" % ui_fingerprint())
     ui_verify_bar(html)
+    charts_pick_verify(html, {k[3:]: v for k, v in I18N_FR.items() if k.startswith('th.')}, {k[3:]: v for k, v in I18N_EN.items() if k.startswith('th.')})
+    ok(not re.search(r"'kb\.ac\.", ''.join(I18N_FR) + ''.join(I18N_EN)) and not re.search(r"\bt\('kb\.ac\.|\bkbAc[A-Z]|\bKB_FICHES|\bKB_AF\b|\bkbNorm", JS_APP) and re.search(r'\bcpNew\(S\.theatre\)|cpNew\(th\)', fn_body('kbAddAc')) is not None,
+       "la fenêtre « + Charts… » vient du bloc commun : plus de clé kb.ac.* dans le dictionnaire du module, plus de kbAc*, KB_FICHES, KB_AF ni kbNorm dans son script")
     mission_line_verify(html, 'fcMissionLine', 'declSource(', 3)
     fcl = re.search(r'^function fcMissionLine\(\).*$', JS_APP, re.M).group(0)
     ok('rpRead(' not in fcl and 'rpNav()' in fcl and 'rpNavOf(st)' in fn_body('rpRead'), "la ligne de la mission d'HQ lit seulement l'affichage des caps (rpNav), dont rpRead partage la normalisation (rpNavOf)")
