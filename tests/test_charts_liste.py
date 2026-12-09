@@ -187,3 +187,15 @@ def test_rp_a_missing_index_is_no_sheet_yet_and_a_503_is_unavailable(browser, la
     attendre(rp2, "FI.phase === 'down'", 'fiches indisponibles', lu='FI.phase')
     assert rp2.evaluate("() => document.querySelector('#fiche-msg b').textContent") == want[2]
     assert pg.errs == [] and pg2.errs == []
+
+
+@needs_pw
+def test_the_count_line_keeps_10_px_below_it_in_the_fc_and_the_bg(browser):
+    pg, fc = open_fc_window(browser)
+    attendre(fc, "!!document.querySelector('#kb-body .kb-account')", 'la ligne de compte')
+    assert fc.evaluate("() => getComputedStyle(document.querySelector('#kb-body .kb-account')).marginBottom") == '10px'
+    pg2, fr = open_bg(browser, 1280, 800, 'simple', host=Host(), theatre='{"theatre":"Syria"}')
+    open_window(fr)
+    attendre(fr, "!!document.querySelector('#ac-body .kb-account')", 'la ligne de compte')
+    assert fr.evaluate("() => getComputedStyle(document.querySelector('#ac-body .kb-account')).marginBottom") == '10px'
+    assert pg.errs == [] and pg2.errs == []
