@@ -1289,8 +1289,9 @@ select[data-tbm-src] { display: none !important; }
 /* La rangée de catégories (attribut data-tbm-cats du <select>) : collée sous la recherche, au haut du panneau qui défile ; son top est posé par le script (la hauteur de la recherche) */
 .tbm-cats { position: sticky; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; background: var(--olive-dark); border-bottom: 1px solid rgba(168,154,114,.25); }
 .tbm-cat { font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1px; min-height: 26px; padding: 3px 8px; border: 1px solid rgba(168,154,114,.45); border-radius: 0; background: transparent; color: var(--paper); white-space: nowrap; cursor: pointer; }
-.tbm-cat .c { margin-left: 4px; color: var(--khaki-light); }
+.tbm-cat .c { margin-left: 4px; color: var(--paper); }       /* --khaki-light ne tient pas 4,5 : 1 sur le fond de la rangée dans deux thèmes (2,6 et 3,2) ; --paper les tient tous */
 .tbm-cat[aria-pressed="true"] { border-color: var(--amber); background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
+.tbm-cat[aria-pressed="true"] .c { color: inherit; }
 .tbm-cat:focus-visible { outline: 1px solid var(--amber); }
 @media (pointer: coarse) { .tbm-cat { min-width: 44px; min-height: 44px; } }
 .tbm-none { margin: 0; padding: 0; list-style: none; cursor: default; }
@@ -1721,6 +1722,11 @@ function tbmPlace(m, keepDir) {
     if (fl + fw > vw - 8) fl = vw - 8 - fw;
     if (fl < vis.left + 8) fl = vis.left + 8;
     p.style.left = fl + 'px';
+    if (m.cats) {       /* la rangée de catégories prend toute la place qu'on lui laisse : le panneau grandit quand on le recule ; mesuré au bord gauche le plus reculé, il garde ses 8 px à droite */
+      p.style.left = (vis.left + 8) + 'px';
+      fl = Math.max(vis.left + 8, Math.min(r.left, vis.right - 8 - p.getBoundingClientRect().width));
+      p.style.left = fl + 'px';
+    }
     return;
   }
   p.style.minWidth = Math.max(180, r.width) + 'px';
@@ -1753,7 +1759,7 @@ function tbmSetActive(m, k, reveal) {
   li.classList.add('active');
   holders.forEach(h => h.setAttribute('aria-activedescendant', li.id));
   if (!reveal) return;
-  const t = li.offsetTop, h = li.offsetHeight, sh = (m.bar ? m.bar.offsetHeight : 0) + (m.cats ? m.cats.offsetHeight : 0);       /* la recherche et la rangée de catégories collées en haut cachent les sh premiers pixels */
+  const t = li.offsetTop, h = li.offsetHeight, sh = (m.bar ? m.bar.offsetHeight : 0) + (m.cats ? m.cats.offsetHeight + (parseFloat(getComputedStyle(p).paddingTop) || 0) : 0);       /* la recherche et la rangée de catégories collées en haut cachent les sh premiers pixels (la rangée : le bord haut du panneau en plus, sous lequel les lignes collées se posent) */
   if (k === tbmFirst(m, 1)) p.scrollTop = 0;
   else if (t - sh < p.scrollTop) p.scrollTop = Math.max(0, t - sh);
   else if (t + h > p.scrollTop + p.clientHeight) p.scrollTop = reveal === 'center' ? Math.max(0, t - sh - (p.clientHeight - sh - h) / 2) : t + h - p.clientHeight;

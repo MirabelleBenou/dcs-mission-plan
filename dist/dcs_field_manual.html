@@ -325,8 +325,9 @@ select[data-tbm-src] { display: none !important; }
 /* La rangée de catégories (attribut data-tbm-cats du <select>) : collée sous la recherche, au haut du panneau qui défile ; son top est posé par le script (la hauteur de la recherche) */
 .tbm-cats { position: sticky; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; background: var(--olive-dark); border-bottom: 1px solid rgba(168,154,114,.25); }
 .tbm-cat { font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1px; min-height: 26px; padding: 3px 8px; border: 1px solid rgba(168,154,114,.45); border-radius: 0; background: transparent; color: var(--paper); white-space: nowrap; cursor: pointer; }
-.tbm-cat .c { margin-left: 4px; color: var(--khaki-light); }
+.tbm-cat .c { margin-left: 4px; color: var(--paper); }       /* --khaki-light ne tient pas 4,5 : 1 sur le fond de la rangée dans deux thèmes (2,6 et 3,2) ; --paper les tient tous */
 .tbm-cat[aria-pressed="true"] { border-color: var(--amber); background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
+.tbm-cat[aria-pressed="true"] .c { color: inherit; }
 .tbm-cat:focus-visible { outline: 1px solid var(--amber); }
 @media (pointer: coarse) { .tbm-cat { min-width: 44px; min-height: 44px; } }
 .tbm-none { margin: 0; padding: 0; list-style: none; cursor: default; }
