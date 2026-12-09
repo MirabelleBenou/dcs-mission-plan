@@ -154,10 +154,11 @@ PROFILE_MM_STORAGE_JS = r"""
   window.removeEventListener = function (type, l, o) { return rem.call(this, type, type === 'storage' && l && wrapped.has(l) ? wrapped.get(l) : l, o); };
 })();
 """
-# L'interface window.RPMM (contrat 1), posée à la fin du script de l'App : les fonctions du Route Planner telles quelles (même fonction, pas une copie), la carte et l'état en lecture.
+# L'interface window.RPMM (contrat 2), posée à la fin du script de l'App : les fonctions du Route Planner telles quelles (même fonction, pas une copie), la carte et l'état en lecture.
+# Le contrat 2 ajoute au contrat 1, pour Mission Map : quatorze fonctions du Route Planner (dcsToLl ... setLang) et trois lectures (layers, lang, theatres), valeur courante à chaque appel.
 # `ready` et l'évènement rpmm:ready partent au moment où init() pose window.__RP (la carte est alors créée) : l'écouteur est un accesseur posé avant, sans toucher au code de l'App.
 PROFILE_MM_JS = r"""
-/* ===== PROFIL MISSION MAP : window.RPMM (contrat 1) ===== */
+/* ===== PROFIL MISSION MAP : window.RPMM (contrat 2) ===== */
 (function () {
   let resolveReady;
   const ready = new Promise(r => { resolveReady = r; });
@@ -169,11 +170,15 @@ PROFILE_MM_JS = r"""
     resolveReady(); document.dispatchEvent(new CustomEvent('rpmm:ready'));
   };
   window.RPMM = Object.freeze({
-    contract: 1,
+    contract: 2,
     version: @@VERSION@@,
     setTheatre, toMGRS, toDMS, legInfo, declAt, navYear, rpDissD0, dissCells, dissKind, fmtDist, fmtVar,
+    dcsToLl, rtmCompute, dissTheatreOk, dissRot, impZipText, zipFindEntry, cfRead, cfLayer, cfMerge, persistLayers, layersChanged, drawLayers, showToast, setLang,
     map: () => map,
     state: () => S,
+    layers: () => CF_LAYERS,
+    lang: () => CURRENT_LANG,
+    theatres: () => THEATRES,
     ready
   });
   /* RPMM est posé avant que ready se résolve et que rpmm:ready parte, que la page ait démarré ou non */

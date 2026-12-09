@@ -31,7 +31,9 @@ MASQUES = ['#btn-save', '#btn-export-menu', '#btn-clear', '.tb-files-end', '.tb-
            '#tab-bar', '[aria-controls="tbm-list-theme"]']
 VISIBLES = ['#tapmode .tb-btn[data-tap="read"]', '#tapmode .tb-btn[data-tap="draw"]', '#tapmode .tb-btn[data-tap="ruler"]', '#btn-open', '#btn-display', '#map']
 THEATRE_BOUTON = '[aria-controls="tbm-list-theatre"]'     # le bouton qui remplace le <select id="theatre">, masqué par le Route Planner lui-même (select[data-tbm-src])
-FONCTIONS = ['setTheatre', 'toMGRS', 'toDMS', 'legInfo', 'declAt', 'navYear', 'rpDissD0', 'dissCells', 'dissKind', 'fmtDist', 'fmtVar']
+FONCTIONS = ['setTheatre', 'toMGRS', 'toDMS', 'legInfo', 'declAt', 'navYear', 'rpDissD0', 'dissCells', 'dissKind', 'fmtDist', 'fmtVar',
+            'dcsToLl', 'rtmCompute', 'dissTheatreOk', 'dissRot', 'impZipText', 'zipFindEntry', 'cfRead', 'cfLayer', 'cfMerge', 'persistLayers', 'layersChanged', 'drawLayers', 'showToast', 'setLang']
+LECTURES = ['map', 'state', 'layers', 'lang', 'theatres']
 POINT = (42.1, 43.7)        # un point fixe du Caucase, pour toMGRS
 VERSION = 'MP-V%s+%d' % (SUITE_VERSION, DEV_BUILD) if DEV_BUILD else 'MP-V%s' % SUITE_VERSION        # la chaîne que le build calcule, release ou non
 SENTINELLE = "route_state_v1 d'avant : ne doit pas bouger"
@@ -311,17 +313,28 @@ def test_storage_events_are_translated_and_other_keys_are_ignored(ouvre):
 @needs_pw
 def test_rpmm_contract_names_types_identity_and_readiness(ouvre):
     pg = ouvre()
-    assert pg.evaluate("RPMM.contract") == 1
+    assert pg.evaluate("RPMM.contract") == 2
     assert pg.evaluate("RPMM.version") == VERSION
     assert pg.evaluate("Object.isFrozen(RPMM)") is True
-    for nom in FONCTIONS + ['map', 'state']:
+    for nom in FONCTIONS + LECTURES:
         assert pg.evaluate("typeof RPMM[%r]" % nom) == 'function', nom
     for nom in FONCTIONS:        # la même fonction que celle du Route Planner, pas une copie
         assert pg.evaluate("RPMM[%r] === window[%r]" % (nom, nom)) is True, nom
-    assert pg.evaluate("Object.keys(RPMM).sort().join()") == ','.join(sorted(['contract', 'version', 'map', 'state', 'ready'] + FONCTIONS))
+    assert pg.evaluate("Object.keys(RPMM).sort().join()") == ','.join(sorted(['contract', 'version', 'map', 'state', 'ready', 'layers', 'lang', 'theatres'] + FONCTIONS))
     assert pg.evaluate("RPMM.ready instanceof Promise") is True
     assert pg.evaluate("RPMM.map() === __RP.map && RPMM.map() instanceof L.Map && RPMM.state() === __RP.S") is True
-    assert pg.evaluate("(() => { try { RPMM.contract = 2; RPMM.extra = 1; } catch (e) {} return RPMM.contract === 1 && RPMM.extra === undefined; })()") is True
+    assert pg.evaluate("(() => { try { RPMM.contract = 3; RPMM.extra = 1; } catch (e) {} return RPMM.contract === 2 && RPMM.extra === undefined; })()") is True
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+def test_rpmm_contract2_readings_return_the_current_values(ouvre):
+    pg = ouvre()
+    assert pg.evaluate("RPMM.layers() === CF_LAYERS") is True
+    assert pg.evaluate("RPMM.theatres() === THEATRES && Array.isArray(RPMM.theatres())") is True
+    pg.evaluate("RPMM.setLang('en')")
+    assert pg.evaluate("RPMM.lang()") == 'en'
+    assert pg.evaluate("RPMM.lang() === CURRENT_LANG") is True
     assert pg.errs == [], pg.errs
 
 
