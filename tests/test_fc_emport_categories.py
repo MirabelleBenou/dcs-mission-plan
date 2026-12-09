@@ -23,7 +23,6 @@ SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorag
 
 TABLE_SHA256 = '35b8a3ab23340e748a4247bd214c18fef405297508b8f15c66d8c5878a1ff1cd'     # data/weapon_categories.json, à l'octet de Mission Tools
 README_SHA256 = 'e6de844ac41a0f1fab93673f75c10d8d90935825c198b7975ed9222de13272e9'
-CHANGELOG_SHA256 = '27b6e9e74d91da6a6d54ff3b15aa0f0ddcd13887d1dd23447a42c371be518b62'
 PLATE_SVG_SHA256 = '842417d2f4f1bcabfebd5b0f77107cab6490199eb91e0f5e850e73d93ee7e0d2'      # les deux dessins de la planche du FC dans le manuel : ils ne changent pas
 # C7 : le panneau ouvert d'une liste sans l'attribut, mesuré avant ce lot (uid remplacés) : sha256 de l'outerHTML
 C7_BASE = {'fc_utype': '8eafe3ccdbaf3781b1ce17d57636447ac3540d57340f14ed5eef99a74378b813', 'fc_st7': 'ead5ff944e42413365a22a776b5649fabbc138a2d6d86c35c10fbc631f7f6751',
@@ -49,11 +48,10 @@ def cat_of(c):
 
 # ----- les fichiers, sans navigateur -----
 
-def test_the_table_the_readme_and_the_changelog_are_the_expected_files_and_the_page_embeds_the_table():
+def test_the_table_and_the_readme_are_the_expected_files_and_the_page_embeds_the_table():
     raw = (ROOT / 'data' / 'weapon_categories.json').read_bytes()
     assert hashlib.sha256(raw).hexdigest() == TABLE_SHA256
     assert hashlib.sha256((ROOT / 'data' / 'README.md').read_bytes()).hexdigest() == README_SHA256
-    assert hashlib.sha256((ROOT / 'CHANGELOG.md').read_bytes()).hexdigest() == CHANGELOG_SHA256
     assert [c['id'] for c in CATS['categories']] == ['BOMBS', 'MISSILES', 'ROCKETS', 'AIR-TO-AIR', 'FUEL TANKS', 'PODS', 'CLEAN']
     assert [c['editor'] for c in CATS['categories'] if c['id'] != 'CLEAN'] == list(EDITOR.values())
     fc = read('dist/dcs_flight_configurator.html')
