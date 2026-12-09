@@ -225,6 +225,13 @@ select[data-tbm-src] { display: none !important; }
 .tbm-q { display: block; width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 10px; font-family: var(--f-typewriter); font-size: 13px; letter-spacing: .2px; color: #1f1c16; background: rgba(216, 201, 165, .92); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; outline: none; }
 .tbm-q:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); }
 .tbm-q::placeholder { color: #6b6450; opacity: 1; }
+/* La rangée de catégories (attribut data-tbm-cats du <select>) : collée sous la recherche, au haut du panneau qui défile ; son top est posé par le script (la hauteur de la recherche) */
+.tbm-cats { position: sticky; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; background: var(--olive-dark); border-bottom: 1px solid rgba(168,154,114,.25); }
+.tbm-cat { font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1px; min-height: 26px; padding: 3px 8px; border: 1px solid rgba(168,154,114,.45); border-radius: 0; background: transparent; color: var(--paper); white-space: nowrap; cursor: pointer; }
+.tbm-cat .c { margin-left: 4px; color: var(--khaki-light); }
+.tbm-cat[aria-pressed="true"] { border-color: var(--amber); background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
+.tbm-cat:focus-visible { outline: 1px solid var(--amber); }
+@media (pointer: coarse) { .tbm-cat { min-width: 44px; min-height: 44px; } }
 .tbm-none { margin: 0; padding: 0; list-style: none; cursor: default; }
 .tbm-msg { font-family: var(--f-typewriter); font-size: 13px; color: var(--khaki-light); }
 .tbm-msg:not(:empty) { padding: 12px 18px; }
@@ -6549,7 +6556,7 @@ function mnBind() {
    Le libellé suit toujours le <select> : mutations du DOM (options reconstruites, traduites, désactivées,
    title) et affectations par le code (value, selectedIndex) interceptées sur l'instance.
    Ce que le <select> demande par ses attributs : data-search (une recherche en tête de la liste ; data-search-empty : le texte sans résultat), data-keep (une option qui reste malgré la recherche),
-   data-right (le texte à droite d'une option), data-repick (un choix identique à la valeur envoie quand même « change »), des <optgroup> (leur titre dans la liste).
+   data-right (le texte à droite d'une option), data-repick (un choix identique à la valeur envoie quand même « change »), data-tbm-cats="<toutes>" (une rangée de catégories en tête de la liste ouverte quand elle a au moins deux groupes et plus de 12 choix groupés : un choix ne garde que son groupe, et les choix hors groupe ; gardé tant que le <select> existe), des <optgroup> (leur titre dans la liste).
    Ce que le module règle, une fois, avant initToolbarMenus : TBM.cfg = { others, trig, short, fitTitle }
      others() : ferme ce qui doit l'être quand une liste s'ouvre (le menu, le panneau du module) ; trig : le sélecteur des boutons qui ouvrent une liste ou un menu (le clic hors de la liste sur l'un d'eux
      ne s'avale pas) ; short(select, option) : le libellé abrégé du bouton fermé, ou rien (le théâtre au téléphone) ; fitTitle : le bouton qui prend la largeur de l'option (fit) porte son nom entier en infobulle. */
@@ -6623,7 +6630,7 @@ function tbmAttach(sel, labelFn, mode, fit) {
   const lbl = document.createElement('span');
   lbl.className = 'tbm-lbl';
   btn.appendChild(lbl);
-  const m = { sel: sel, btn: btn, lbl: lbl, labelFn: labelFn, panel: null, active: -1, type: '', typeTimer: 0, x0: 0, y0: 0, uid: uid, form: !!mode, fit: !!fit, search: sel.hasAttribute('data-search'), q: null, lis: [], list: null, none: null, noneLi: null, bar: null, empty: '', up: undefined, mo: null };
+  const m = { sel: sel, btn: btn, lbl: lbl, labelFn: labelFn, panel: null, active: -1, type: '', typeTimer: 0, x0: 0, y0: 0, uid: uid, form: !!mode, fit: !!fit, search: sel.hasAttribute('data-search'), q: null, lis: [], list: null, none: null, noneLi: null, bar: null, empty: '', cat: '', cats: null, catBtns: null, grp: [], up: undefined, mo: null };
   sel.parentNode.insertBefore(btn, sel);
   sel.setAttribute('data-tbm-src', '');
   ['value', 'selectedIndex'].forEach(k => {
@@ -6700,7 +6707,18 @@ function tbmOpen(m) {
   ul.tabIndex = -1;
   let real = 0;
   for (let k = 0; k < opts.length; k++) if (opts[k].value !== '' && !opts[k].hasAttribute('data-keep')) real++;
-  m.q = null; m.none = null; m.noneLi = null; m.bar = null; m.list = ul; m.lis = []; m.heads = [];
+  m.q = null; m.none = null; m.noneLi = null; m.bar = null; m.cats = null; m.catBtns = null; m.list = ul; m.lis = []; m.heads = []; m.grp = [];
+  /* la rangée de catégories : au moins deux groupes (<optgroup> à titre) et plus de 12 options dans ces groupes ; sinon rien, et le choix courant revient à « toutes » */
+  const cg = [];
+  let cn = 0;
+  if (sel.hasAttribute('data-tbm-cats')) Array.prototype.forEach.call(sel.children, c => {
+    if (c.tagName !== 'OPTGROUP' || !c.label) return;
+    const n = Array.prototype.filter.call(c.children, x => x.tagName === 'OPTION').length;
+    cg.push({ label: c.label, n: n });
+    cn += n;
+  });
+  const showCats = cg.length >= 2 && cn > 12;
+  if (!showCats || !cg.some(g => g.label === m.cat)) m.cat = '';
   if (m.search) {
     /* le champ de recherche est un combobox hors de la listbox (modèle ARIA) ; sans aucune option à chercher, pas de champ : seule la ligne neutre le dit */
     if (real > 0) {
@@ -6753,6 +6771,7 @@ function tbmOpen(m) {
       }
     }
     if (og) m.heads[m.heads.length - 1].to = k;
+    m.grp.push(og && og.label ? og.label : null);       /* le groupe de l'option, pour la rangée de catégories */
     li.className = 'tbm-opt';
     if (o.hasAttribute('data-keep')) li.setAttribute('data-keep', '');
     li.id = 'tbm-' + m.uid + '-' + k;
@@ -6783,6 +6802,34 @@ function tbmOpen(m) {
     m.lis.push(li);
   }
   if (m.noneLi) ul.insertBefore(m.noneLi, m.lis.find(x => x.hasAttribute('data-keep')) || null);
+  if (showCats) {
+    const all = sel.getAttribute('data-tbm-cats');
+    const row = document.createElement('div');
+    row.className = 'tbm-cats';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', all);
+    m.catBtns = [];
+    [{ label: '', n: 0 }].concat(cg).forEach(g => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tbm-cat';
+      b.tabIndex = -1;
+      b.setAttribute('aria-pressed', g.label === m.cat ? 'true' : 'false');
+      b.appendChild(document.createTextNode(g.label === '' ? all : g.label + ' '));
+      if (g.label !== '') {
+        const c = document.createElement('span');
+        c.className = 'c';
+        c.textContent = String(g.n);
+        b.appendChild(c);
+      }
+      ['pointerdown', 'mousedown'].forEach(ev => b.addEventListener(ev, e => e.preventDefault()));       /* le bouton ne prend pas le focus : le champ de recherche garde le clavier de l'écran */
+      b.addEventListener('click', () => tbmCat(m, g.label));
+      row.appendChild(b);
+      m.catBtns.push({ b: b, label: g.label });
+    });
+    panel.appendChild(row);
+    m.cats = row;
+  }
   panel.appendChild(ul);
   panel.addEventListener('keydown', e => tbmKey(m, e));
   panel.addEventListener('click', e => {
@@ -6796,15 +6843,17 @@ function tbmOpen(m) {
     const k = Number(li.getAttribute('data-i'));
     if (k !== m.active) tbmSetActive(m, k, false);
   });
+  if (m.cat !== '') tbmShow(m);       /* un choix gardé : le filtre s'applique avant la mise en place et le choix actif */
   document.body.appendChild(panel);
   m.panel = panel;
   TBM.cur = m;
   m.btn.classList.add('tbm-trigger-open');
   m.btn.setAttribute('aria-expanded', 'true');
+  if (m.cats) m.cats.style.top = (m.bar ? m.bar.offsetHeight : 0) + 'px';       /* collée sous la recherche (0 sans barre) : posé une fois le panneau dans la page */
   m.up = undefined;
   tbmPlace(m);
   let k0 = sel.selectedIndex;
-  if (k0 < 0 || (opts[k0] && opts[k0].disabled)) k0 = tbmFirst(m, 1);
+  if (k0 < 0 || (opts[k0] && opts[k0].disabled) || tbmOff(m, k0)) k0 = tbmFirst(m, 1);
   tbmSetActive(m, k0, 'center');
   if (m.q && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) m.q.focus({ preventScroll: true });       /* la recherche a le focus sur ordinateur, pas au toucher (le clavier de l'écran ne s'ouvre pas seul) */
   else ul.focus({ preventScroll: true });
@@ -6812,28 +6861,43 @@ function tbmOpen(m) {
 
 /* Sans casse ni accents */
 function tbmNorm(x) { return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-/* La recherche : au fil de la frappe, une partie du nom ; « Autre… » (data-keep) reste ; sans résultat, une ligne neutre ; l'option active devient la première trouvée */
-function tbmFilter(m) {
-  const q = tbmNorm(m.q.value.trim()), o = m.sel.options;
+/* Ce que montre la liste : une option reste quand elle répond à la recherche et que son groupe est celui de la catégorie choisie (une option hors groupe, ou data-keep, n'est jamais masquée par la catégorie ; data-keep ne l'est pas non plus par la recherche) ;
+   un titre de groupe se masque, pendant une recherche ou sous une catégorie, quand aucune option de son groupe ne reste. Rend la recherche, le nombre de résultats et le premier. */
+function tbmShow(m) {
+  const q = m.q ? tbmNorm(m.q.value.trim()) : '', o = m.sel.options;
   let n = 0, first = -1;
   m.lis.forEach((li, k) => {
     const keep = li.hasAttribute('data-keep');
-    const show = q === '' || keep || (o[k].value !== '' && tbmNorm(o[k].label).indexOf(q) >= 0);
+    const catOff = m.cat !== '' && m.grp[k] != null && m.grp[k] !== m.cat;
+    const show = keep || (!catOff && (q === '' || (o[k].value !== '' && tbmNorm(o[k].label).indexOf(q) >= 0)));
     li.classList.toggle('tbm-off', !show);
     if (q !== '' && !keep && show) { n++; if (first < 0) first = k; }
   });
-  m.heads.forEach(h => {       /* pendant une recherche, le titre d'un groupe dont aucune option ne reste se masque ; il revient quand la recherche s'efface */
+  m.heads.forEach(h => {       /* pendant une recherche ou sous une catégorie, le titre d'un groupe dont aucune option ne reste se masque ; il revient quand elles s'effacent */
     let any = false;
     for (let k = h.from; k <= h.to; k++) if (!m.lis[k].classList.contains('tbm-off')) { any = true; break; }
-    h.li.classList.toggle('tbm-off', q !== '' && !any);
+    h.li.classList.toggle('tbm-off', (q !== '' || m.cat !== '') && !any);
   });
-  const none = q !== '' && n === 0;
-  m.none.textContent = none ? m.empty : '';       /* la ligne sans résultat est annoncée (aria-live) quand son texte apparaît */
+  return { q: q, n: n, first: first };
+}
+/* La recherche : au fil de la frappe, une partie du nom ; « Autre… » (data-keep) reste ; sans résultat, une ligne neutre ; l'option active devient la première trouvée */
+function tbmFilter(m) {
+  const r = tbmShow(m), q = r.q;
+  let first = r.first;
+  const none = q !== '' && r.n === 0;
+  if (m.none) m.none.textContent = none ? m.empty : '';       /* la ligne sans résultat est annoncée (aria-live) quand son texte apparaît */
   if (m.form) tbmPlace(m, true);       /* la liste a changé de hauteur : ouverte vers le haut, elle reste accrochée au bouton */
-  if (q === '') { m.panel.scrollTop = 0; tbmSetActive(m, m.sel.selectedIndex >= 0 ? m.sel.selectedIndex : tbmFirst(m, 1), true); return; }
+  if (q === '') { m.panel.scrollTop = 0; const si = m.sel.selectedIndex; tbmSetActive(m, si >= 0 && !tbmOff(m, si) ? si : tbmFirst(m, 1), true); return; }
   if (first < 0) first = m.lis.findIndex(li => li.hasAttribute('data-keep'));
   m.panel.scrollTop = 0;
   tbmSetActive(m, first, true);
+}
+/* Toucher un bouton de la rangée : la catégorie se pose (« » : toutes), les boutons suivent, la liste se filtre comme à une saisie */
+function tbmCat(m, label) {
+  if (!m.panel || !m.cats) return;
+  m.cat = label;
+  m.catBtns.forEach(x => x.b.setAttribute('aria-pressed', x.label === label ? 'true' : 'false'));
+  tbmFilter(m);
 }
 function tbmOff(m, k) { return !!(m.lis[k] && m.lis[k].classList.contains('tbm-off')); }
 
@@ -6931,7 +6995,7 @@ function tbmSetActive(m, k, reveal) {
   li.classList.add('active');
   holders.forEach(h => h.setAttribute('aria-activedescendant', li.id));
   if (!reveal) return;
-  const t = li.offsetTop, h = li.offsetHeight, sh = m.bar ? m.bar.offsetHeight : 0;       /* la recherche collée en haut cache les sh premiers pixels */
+  const t = li.offsetTop, h = li.offsetHeight, sh = (m.bar ? m.bar.offsetHeight : 0) + (m.cats ? m.cats.offsetHeight : 0);       /* la recherche et la rangée de catégories collées en haut cachent les sh premiers pixels */
   if (k === tbmFirst(m, 1)) p.scrollTop = 0;
   else if (t - sh < p.scrollTop) p.scrollTop = Math.max(0, t - sh);
   else if (t + h > p.scrollTop + p.clientHeight) p.scrollTop = reveal === 'center' ? Math.max(0, t - sh - (p.clientHeight - sh - h) / 2) : t + h - p.clientHeight;
@@ -7005,7 +7069,7 @@ function tbmClose(refocus) {
   m.type = '';
   if (m.panel) m.panel.remove();
   m.panel = null;
-  m.q = null; m.bar = null; m.none = null; m.noneLi = null; m.list = null; m.lis = [];
+  m.q = null; m.bar = null; m.cats = null; m.catBtns = null; m.none = null; m.noneLi = null; m.list = null; m.lis = [];
   m.active = -1;
   m.btn.classList.remove('tbm-trigger-open');
   m.btn.setAttribute('aria-expanded', 'false');

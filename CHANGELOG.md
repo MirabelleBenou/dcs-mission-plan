@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+12` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+13` for this one; a downloaded release shows none.
 
 **A dot when the work is not saved**
 - An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
@@ -55,6 +55,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Full fuel shows the rounded maximum**
 - After a full tank, the fuel field in kg shows the same whole number as its note and its limit (10246 for the F-15E); the mission still gets the exact maximum.
+
+**Stores by category, as in the DCS editor**
+- Each station's list ranks its stores by category, in the DCS mission editor's order and names: BOMBS, AG MISSILES, ROCKETS, AA MISSILES, FUEL TANKS, PODS, then OTHER; *NO PYLON* stays at the top, ungrouped.
+- A list of more than 12 stores has a search. When it also mixes two categories or more, it opens with a row of categories, ALL first: choosing one keeps only its stores, alongside the search.
 
 ### HQ
 

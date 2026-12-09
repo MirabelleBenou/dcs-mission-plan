@@ -418,7 +418,7 @@ function readNum(s) {
 # Les tables : (nom de la constante, fichier de data/)
 TABLES = [('WEAPON_NAMES', 'weapon_names.json'), ('AIRCRAFT_LIMITS', 'aircraft_limits.json'),
           ('AIRCRAFT_PYLONS', 'aircraft_pylons.json'), ('AIRCRAFT_VIEWS', 'aircraft_views.json'), ('LIVERIES_DEFAULT', 'liveries_default.json'),
-          ('AIRCRAFT_MASSES', 'aircraft_masses.json'), ('PAYLOAD_GAME_RULES', 'loadout_rules.json'), ('PARKINGS', 'parkings.json')]
+          ('AIRCRAFT_MASSES', 'aircraft_masses.json'), ('PAYLOAD_GAME_RULES', 'loadout_rules.json'), ('PARKINGS', 'parkings.json'), ('WEAPON_CATEGORIES', 'weapon_categories.json')]
 
 # ---------- Textes (FR et EN : le build vérifie la parité et que chaque clé sert) ----------
 I18N_FR = {
@@ -656,6 +656,9 @@ I18N_FR = {
     'cmp.none': '— vide —',
     'cmp.offTable': '(hors table)',
     'cmp.offMenu': '(hors menu de DCS)',
+    'cmp.cat.all': 'ALL',
+    'cmp.cat.other': 'OTHER',
+    'cmp.search.none': 'Aucune arme',
     'cmp.sym': 'Symétrique',
     'cmp.mass': 'Masse des emports :',
     'cmp.takeoff': ' · Au décollage : {y} (max {max} {u})',
@@ -1126,6 +1129,9 @@ I18N_EN = {
     'cmp.none': '— empty —',
     'cmp.offTable': '(not in table)',
     'cmp.offMenu': '(not offered by DCS)',
+    'cmp.cat.all': 'ALL',
+    'cmp.cat.other': 'OTHER',
+    'cmp.search.none': 'No weapon',
     'cmp.sym': 'Symmetric',
     'cmp.mass': 'Loadout mass:',
     'cmp.takeoff': ' · Take-off: {y} (max {max} {u})',
@@ -5558,14 +5564,30 @@ function cmpDrawingHtml() {
     <svg id="cmp-leads" aria-hidden="true"></svg><div class="cmp-strip" style="--n:${ids.length}">${cells}</div></div>`;
 }
 // Une ligne : numéro de la station, liste d'armes (pleine largeur), masse (colonne fixe, à droite) ; dessous, la station jumelle en clair et les réglages.
+// La catégorie d'une arme (la table de Mission Tools, WEAPON_CATEGORIES) : son id (BOMBS, MISSILES, ROCKETS, AIR-TO-AIR, FUEL TANKS, PODS, CLEAN), « » si la table ne la connaît pas (OTHER). La Map est faite une fois.
+let CMP_CATS = null;
+function cmpCat(clsid) {
+  if (!CMP_CATS) CMP_CATS = new Map(Object.entries(WEAPON_CATEGORIES.clsids));
+  return CMP_CATS.has(clsid) ? CMP_CATS.get(clsid) : '';
+}
+// Les catégories d'une station, dans l'ordre du menu de l'éditeur de DCS (CLEAN, qui n'a pas de groupe, mis à part), puis OTHER : [{ label, items }], sans les vides.
+function cmpGroups(clsids) {
+  const order = WEAPON_CATEGORIES.categories.filter(k => k.id !== 'CLEAN').map(k => ({ id: k.id, label: k.editor })).concat([{ id: '', label: t('cmp.cat.other') }]);
+  return order.map(k => ({ label: k.label, items: clsids.filter(c => cmpCat(c) === k.id) })).filter(g => g.items.length > 0);
+}
 function cmpRowHtml(p, lo) {
   const current = cmpClsid(lo, p.n), pair = (has(CMP.pairs, p.n) && !p.extra) ? CMP.pairs[p.n] : null, sl = stationLabel(CMP.type, p.n);
-  let opts = '';
-  if (current !== '' && p.allowed.indexOf(current) < 0) opts += `<option value="${esc(current)}">${esc((weaponLabel(CMP.type, current) || current) + ' ' + t(payloadOffMenu(current) ? 'cmp.offMenu' : 'cmp.offTable'))}</option>`;
+  let opts = '', n = p.allowed.length;
+  if (current !== '' && p.allowed.indexOf(current) < 0) { opts += `<option value="${esc(current)}">${esc((weaponLabel(CMP.type, current) || current) + ' ' + t(payloadOffMenu(current) ? 'cmp.offMenu' : 'cmp.offTable'))}</option>`; n++; }
   opts += `<option value="">${esc(t('cmp.none'))}</option>`;
-  opts += p.allowed.map(c => `<option value="${esc(c)}">${esc(weaponLabel(CMP.type, c) || c)}</option>`).join('');
+  // « Retirer le pylône » (CLEAN) vient d'abord, hors groupe ; les autres armes, par catégorie quand elles en mêlent deux au moins (un <optgroup> chacune), sinon à plat
+  const optHtml = c => `<option value="${esc(c)}">${esc(weaponLabel(CMP.type, c) || c)}</option>`;
+  const rest = p.allowed.filter(c => cmpCat(c) !== 'CLEAN'), groups = cmpGroups(rest), grouped = groups.length >= 2;
+  opts += p.allowed.filter(c => cmpCat(c) === 'CLEAN').map(optHtml).join('');
+  opts += grouped ? groups.map(g => `<optgroup label="${esc(g.label)}">${g.items.map(optHtml).join('')}</optgroup>`).join('') : rest.map(optHtml).join('');
+  const attrs = (grouped ? ` data-tbm-cats="${esc(t('cmp.cat.all'))}"` : '') + (n > 12 ? ` data-search data-search-empty="${esc(t('cmp.search.none'))}"` : '');
   return `<div class="cmp-row" data-st="${esc(p.n)}"><span class="sn">${esc(sl)}</span>
-    <select class="fc-sel cmp-sel" data-st="${esc(p.n)}" aria-label="${esc(tf('lo.pylon', sl))}">${opts}</select>
+    <select class="fc-sel cmp-sel" data-st="${esc(p.n)}" aria-label="${esc(tf('lo.pylon', sl))}"${attrs}>${opts}</select>
     <span class="cmp-kg"></span><div class="cmp-sub">${pair !== null ? `<span class="cmp-mirror">${esc(tf('cmp.mirror', stationLabel(CMP.type, pair)))}</span><span class="cmp-nomirror" hidden>${esc(tf('cmp.noMirror', stationLabel(CMP.type, pair)))}</span>` : ''}</div><span class="cmp-oneof" hidden></span></div>`;
 }
 // Carburant, leurres, paillettes, canon : toujours montrés dès qu'une unité est choisie — aux valeurs de son emport, sinon aux défauts de la table.
