@@ -47,7 +47,7 @@ def index_of(th):
 
 
 class Host:
-    """L'hôte de la suite sous l'adresse publique : l'index dcs-fiches-v1 de chaque théâtre et ses pages ; index=False : l'index répond 404 ; bad : les pages dont le nom contient ce texte répondent 404.
+    """L'hôte de la suite sous l'adresse publique : l'index dcs-fiches-v1 de chaque théâtre et ses pages ; index=False : l'index répond 503 ; bad : les pages dont le nom contient ce texte répondent 404.
     Tout le reste du réseau est refusé."""
     def __init__(self, index=True, bad=''):
         self.log, self.other, self.index, self.bad = [], [], index, bad
@@ -67,7 +67,7 @@ class Host:
             return route.fulfill(status=404, headers=cors, body='')
         if name == 'index.json':
             if not self.index:
-                return route.fulfill(status=404, headers=cors, body='')
+                return route.fulfill(status=503, headers=cors, body='')
             return route.fulfill(status=200, headers={**cors, 'Content-Type': 'application/json'}, body=json.dumps(index_of(th)))
         if name.endswith('.png') and not (self.bad and self.bad in name):
             return route.fulfill(status=200, headers={**cors, 'Content-Type': 'image/png'}, body=WIDE if name.endswith('10-9a.png') else PORT)
@@ -158,9 +158,9 @@ def test_the_block_is_the_same_text_once_in_the_bg_and_the_fc_pages_and_keeps_it
     for html in (BG, FC):
         assert html.count(cp_block()) == 1 and html.count(cp_css()) == 1
     b = cp_block()
-    for kept in ("class=\"kb-acf\" data-kbf=", "data-kbap=", 'id="kb-q"', '"kb.ac.title"', '"kb.ac.fail"', "kb-acpg", "kb-acpp", "kb-acpc"):
+    for kept in ("class=\"kb-acf\" data-kbf=", "data-kbap=", 'id="kb-q"', '"kb.ac.title"', '"kb.ac.fail"', '"kb.ac.nochart"', '"kb.ac.none"', '"kb.ac.count"', "kb-acpg", "kb-acpp", "kb-acpc"):
         assert kept in b
-    for key in ('kb.ac.title', 'kb.ac.head', 'kb.ac.field', 'kb.ac.ph', 'kb.ac.af', 'kb.ac.heli', 'kb.ac.pages', 'kb.ac.fail'):
+    for key in ('kb.ac.title', 'kb.ac.head', 'kb.ac.field', 'kb.ac.ph', 'kb.ac.af', 'kb.ac.heli', 'kb.ac.pages', 'kb.ac.fail', 'kb.ac.nochart', 'kb.ac.none', 'kb.ac.count'):
         assert b.count('"%s"' % key) == 2           # le texte, en français et en anglais
     # le bloc a deux fetch (l'index, une page) ; le BG n'en a pas d'autres (son contrôle à la construction le dit), le FC en garde deux autres (ses plans)
     assert len(re.findall(r'\bfetch\(', b)) == 2

@@ -159,7 +159,7 @@ def browser():
 
 
 class KbBench(Bench):
-    """Le banc du Route Planner, plus l'index des pages de Charts (dcs-fiches-v1) de Syria et ses pages ; fiches=False : l'index ne répond pas."""
+    """Le banc du Route Planner, plus l'index des pages de Charts (dcs-fiches-v1) de Syria et ses pages ; fiches=False : l'index répond 503."""
     def __init__(self, fiches=True):
         super().__init__()
         self.fiches = fiches
@@ -171,7 +171,7 @@ class KbBench(Bench):
             cors = {'Access-Control-Allow-Origin': '*'}
             rest = url[len(PT + 'fiches/'):]
             if not self.fiches:
-                return route.fulfill(status=404, headers=cors, body='')
+                return route.fulfill(status=503, headers=cors, body='')
             if rest == 'Syria/index.json':
                 return route.fulfill(status=200, headers={**cors, 'Content-Type': 'application/json'}, body=json.dumps(INDEX))
             if rest.startswith('Syria/') and rest.endswith('.png'):
