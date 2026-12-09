@@ -216,23 +216,23 @@ def _rp_grid_prelude():
 def test_grid_inverse_functions_and_theatres_without_a_projection():
     js = _rp_grid_prelude() + """
 const out = {}, a = { lat: 52.386, lon: 11.82 };
-for (const th of ['GermanyCW', 'Caucasus', 'Syria', 'Nevada']) {
-  const p = th === 'GermanyCW' ? a : th === 'Caucasus' ? { lat: 42.18, lon: 42.48 } : th === 'Syria' ? { lat: 35.4, lon: 38.9 } : { lat: 36.236, lon: -115.034 };
+for (const th of ['GermanyCW', 'Caucasus', 'Syria', 'Nevada', 'Afghanistan']) {
+  const p = th === 'GermanyCW' ? a : th === 'Caucasus' ? { lat: 42.18, lon: 42.48 } : th === 'Syria' ? { lat: 35.4, lon: 38.9 } : th === 'Afghanistan' ? { lat: 31.505774, lon: 65.847656 } : { lat: 36.236, lon: -115.034 };
   const x = gridDest(th, p, 123.4, 80), o = gridOrigin(th, p, 123.4, 80);
   out[th] = [gridBrg(th, p, x), legCalc(p, x).km, gridBrg(th, o, p), legCalc(o, p).km];
 }
 const q = { lat: 13.48, lon: 144.8 }, w = { lat: 13.695414, lon: 144.967119 };
-out.none = [gridBrg('MarianaIslandsWWII', q, w), legCalc(q, w).brg, gridBrg('Iraq', q, w) === legCalc(q, w).brg, gridBrg('Afghanistan', q, w) === legCalc(q, w).brg,
+out.none = [gridBrg('MarianaIslandsWWII', q, w), legCalc(q, w).brg, gridBrg('Iraq', q, w) === legCalc(q, w).brg,
   gridDest('Iraq', q, 45, 30).lat === legDest(q, 45, 30).lat];
 console.log(JSON.stringify(out));
 """
     res = subprocess.run([NODE, '-e', js], capture_output=True, text=True, timeout=60)
     assert res.returncode == 0, res.stderr
     r = json.loads(res.stdout)
-    for th in ('GermanyCW', 'Caucasus', 'Syria', 'Nevada'):
+    for th in ('GermanyCW', 'Caucasus', 'Syria', 'Nevada', 'Afghanistan'):
         assert r[th][0] == pytest.approx(123.4, abs=1e-6) and r[th][1] == pytest.approx(80, abs=1e-6), th
         assert r[th][2] == pytest.approx(123.4, abs=1e-5) and r[th][3] == pytest.approx(80, abs=1e-6), th
-    assert r['none'][0] == r['none'][1] and r['none'][2:] == [True, True, True]
+    assert r['none'][0] == r['none'][1] and r['none'][2:] == [True, True]
 
 
 # ---------- C2 bis : l'étiquette de rotation d'une boîte ----------

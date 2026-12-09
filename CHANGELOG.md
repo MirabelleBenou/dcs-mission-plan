@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+15` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+16` for this one; a downloaded release shows none.
 
 **A dot when the work is not saved**
 - An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
@@ -39,6 +39,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Ten of the new airfields have today's ICAO code in the Datacard Generator.
 - On Germany, Syria and Caucasus, the instrument landing beacons of an airfield now name their runway.
 - The stand lists know five more aircraft types (A-4E-C, ATL2, Decoy, E-8 JSTARS, EA-6B Prowler); the C-130J-30 takes stands of 35 m, as in the mission editor.
+
+**Afghanistan**
+- The Afghanistan map now has its 26 airfields and their 1,381 stands, from pydcs: the Route Planner shows them, the Flight Configurator offers them as departure bases with their stands, and 21 of them have today's ICAO code in the Datacard Generator. They have no radio beacons yet.
+- Routes on the Afghanistan map now go both ways with DCS, as on the other maps with a DCS projection: the Route Planner reads and writes them, the Flight Configurator and the Datacard Generator read a flight's route, and the Route Planner's headings there are grid headings.
 
 ### Briefing Generator
 

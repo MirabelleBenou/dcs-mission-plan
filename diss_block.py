@@ -39,7 +39,7 @@ function dissKind(type) {
   if (s === 'mi-8mt' || s === 'mi-8mtv2') return 'mag';
   return null;
 }
-/* Le théâtre a une grille de DCS : ses paramètres sont dans TM_PARAMS (ni Iraq, ni Afghanistan, ni MarianaIslandsWWII) */
+/* Le théâtre a une grille de DCS : ses paramètres sont dans TM_PARAMS (ni Iraq, ni MarianaIslandsWWII) */
 function dissTheatreOk(th) { return typeof th === 'string' && Object.prototype.hasOwnProperty.call(TM_PARAMS, th); }
 /* D0, la déclinaison (°, + vers l'Est) au premier point : la valeur saisie quand le cap magnétique est en Saisie et lisible (manual : un nombre, sinon null) ;
    sinon (cap vrai, ou magnétique calculée) la déclinaison du modèle à l'année y (décimale : magYearSource(...).y), comme le reste de la navigation */

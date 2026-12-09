@@ -13,8 +13,9 @@ BLOCK_END = '/* ===== FIN DES PROJECTIONS DE DCS ===== */'
 
 _JS = r"""
 /* Les projections de DCS, une par théâtre (pydcs, LGPL-3.0) : Mercator transverse WGS84, échelle 0,9996, latitude d'origine 0 ;
-   [ méridien central (°), faux est (m), faux nord (m) ]. DCS pose x au nord, y à l'est. Ni MarianaIslandsWWII, ni Iraq, ni Afghanistan. */
+   [ méridien central (°), faux est (m), faux nord (m) ]. DCS pose x au nord, y à l'est. Ni MarianaIslandsWWII, ni Iraq. */
 const TM_PARAMS = {
+  Afghanistan:    [63,   -300150.0,             -3759657.0],
   Caucasus:       [33,   -99516.9999999732,     -4998114.999999984],
   Falklands:      [-57,  147639.99999997593,    5815417.000000032],
   GermanyCW:      [21,   35427.619999985734,    -6061633.128000011],
