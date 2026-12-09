@@ -22,7 +22,7 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 
 TABLE_SHA256 = '35b8a3ab23340e748a4247bd214c18fef405297508b8f15c66d8c5878a1ff1cd'     # data/weapon_categories.json, à l'octet de Mission Tools
-README_SHA256 = 'e6de844ac41a0f1fab93673f75c10d8d90935825c198b7975ed9222de13272e9'
+README_SHA256 = '6f3bae2cb06a5c73041a05fdb4ae4589cb2457a2ebe53eb49683fd176a57e470'
 PLATE_SVG_SHA256 = '842417d2f4f1bcabfebd5b0f77107cab6490199eb91e0f5e850e73d93ee7e0d2'      # les deux dessins de la planche du FC dans le manuel : ils ne changent pas
 # C7 : le panneau ouvert d'une liste sans l'attribut, mesuré avant ce lot (uid remplacés) : sha256 de l'outerHTML
 C7_BASE = {'fc_utype': '8eafe3ccdbaf3781b1ce17d57636447ac3540d57340f14ed5eef99a74378b813', 'fc_st7': 'ead5ff944e42413365a22a776b5649fabbc138a2d6d86c35c10fbc631f7f6751',
