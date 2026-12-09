@@ -177,13 +177,13 @@ def test_rp_a_missing_index_is_no_sheet_yet_and_a_503_is_unavailable(browser, la
     want = {'fr': ('Pas de fiche', 'Ce terrain n’a pas encore de fiche.', 'Fiches indisponibles'), 'en': ('No sheet', 'This airfield has no sheet yet.', 'Sheets unavailable')}[lang]
     pg = open_shell(browser, 1280, 800, lang=lang, bench=KbBench())
     rp = open_tool(pg, 'rp')
-    rp.evaluate("() => { ficheOpen('Batumi', false); }")
+    rp.evaluate("() => { S.theatre = 'Caucasus'; ficheOpen('Batumi', false); }")
     attendre(rp, "FI.phase === 'none'", 'pas de fiche', lu='FI.phase')
     assert rp.evaluate("() => [document.querySelector('#fiche-msg b').textContent, document.querySelector('#fiche-msg span').textContent, document.getElementById('fiche-msg').hidden, document.getElementById('fiche-credit').textContent]") == \
         [want[0], want[1], False, 'Airfield Charts']
     pg2 = open_shell(browser, 1280, 800, lang=lang, bench=KbBench(fiches=False))
     rp2 = open_tool(pg2, 'rp')
-    rp2.evaluate("() => { ficheOpen('Batumi', false); }")
+    rp2.evaluate("() => { S.theatre = 'Caucasus'; ficheOpen('Batumi', false); }")
     attendre(rp2, "FI.phase === 'down'", 'fiches indisponibles', lu='FI.phase')
     assert rp2.evaluate("() => document.querySelector('#fiche-msg b').textContent") == want[2]
     assert pg.errs == [] and pg2.errs == []
