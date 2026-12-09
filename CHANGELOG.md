@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+11` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+12` for this one; a downloaded release shows none.
 
 **A dot when the work is not saved**
 - An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
@@ -33,6 +33,12 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Share the work with a mission, from a Ready Room**
 - When Mission Plan is opened from a Ready Room, the *Save* window gains *Share with the mission*: pick one of your upcoming missions where you are present, and the work file goes to that mission, kneeboard images included. The pilots signed up for it open it from the mission page with *Open in Mission Plan*, as *Open* would.
 - Sharing again on the same mission replaces your earlier share. A share holds up to 10 MB and is deleted 30 days after the mission. Opened anywhere else, Mission Plan does not change.
+
+**Germany (Cold War) as in DCS 2.9.32**
+- The Germany Cold War map now has the airfields, stands, radio beacons and towns of DCS 2.9.32: 20 new airfields (Stuttgart, Ahlhorn, Bremerhaven, Lahr, Strasbourg Entzeim…), new stands on 73 airfields, the positions the game moved on 15 others (Gutersloh by 165 m), the runway of Worms now 06/24, and 73 more towns and landmarks on the map.
+- Ten of the new airfields have today's ICAO code in the Datacard Generator.
+- On Germany, Syria and Caucasus, the instrument landing beacons of an airfield now name their runway.
+- The stand lists know five more aircraft types (A-4E-C, ATL2, Decoy, E-8 JSTARS, EA-6B Prowler); the C-130J-30 takes stands of 35 m, as in the mission editor.
 
 ### Briefing Generator
 

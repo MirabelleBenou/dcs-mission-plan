@@ -8,10 +8,10 @@ Rien n'est importé de pydcs : les fichiers sont lus tels quels. Le commit de Ch
 
 Le fichier rendu est compact et stable (clés triées, aucun espace, nombres écrits comme Charts les donne) : deux fabrications de suite donnent le même fichier, à l'octet.
   { "aircraft": { "<type>": [hélico 0/1, longueur, largeur, hauteur], … },
-    "source": "<la ligne source de Charts> ; dcs-airfield-charts <commit>",
+    "source": "<la ligne source de Charts> ; dcs-airfield-charts <commit>"  (si les fichiers portent des sources différentes : chaque source, triée, suivie de ses théâtres entre parenthèses, jointes par " ; "),
     "theatres": { "<théâtre>": [ [airdromeId, nom, x, y, [ [parking, parking_id, x, y, marques, longueur, largeur, hauteur|null], … ] ], … ], … } }
   marques : 1 = place marquée hélicoptère, 2 = place marquée avion, 3 = les deux. Hauteur : null quand Charts ne la donne pas.
-La clé d'un théâtre est la valeur `theatre` du fichier de Charts (celle d'un .miz : Caucasus, GermanyCW, Syria…). Les places viennent de pydcs (LGPL-3.0-or-later), comme les autres tables de data/.
+La clé d'un théâtre est la valeur `theatre` du fichier de Charts (celle d'un .miz : Caucasus, GermanyCW, Syria…). Les places viennent de l'éditeur de mission de DCS 2.9.32 (Caucasus, GermanyCW, Syria) et de pydcs (LGPL-3.0-or-later) pour les autres théâtres, comme le dit la ligne source.
 """
 import glob
 import json
@@ -47,7 +47,7 @@ def build(folder, commit):
     aircraft = {}
     for ty, a in air['aircraft'].items():
         aircraft[ty] = [1 if a['heli'] else 0, a['length'], a['width'], a.get('height')]
-    sources = set()
+    sources = {}
     theatres = {}
     files = sorted(p for p in glob.glob(os.path.join(folder, '*.json')) if os.path.basename(p) != 'aircraft.json')
     if not files:
@@ -58,7 +58,10 @@ def build(folder, commit):
             die('%s : format %r inattendu' % (os.path.basename(p), d.get('format')))
         if d['theatre'] in theatres:
             die('théâtre en double : ' + d['theatre'])
-        sources.add(d.get('source', ''))
+        src_line = d.get('source')
+        if not isinstance(src_line, str) or not src_line.strip():
+            die('%s : pas de ligne source' % os.path.basename(p))
+        sources.setdefault(src_line, []).append(d['theatre'])
         bases = []
         for b in d['airdromes']:
             places = []
@@ -67,9 +70,11 @@ def build(folder, commit):
                 places.append([s['parking'], s['parking_id'], s['x'], s['y'], marks, s['length'], s['width'], s.get('height')])
             bases.append([b['airdromeId'], b['name'], b['x'], b['y'], places])
         theatres[d['theatre']] = bases
-    if len(sources) != 1:
-        die('les fichiers de Charts ne portent pas la même ligne source : %s' % sorted(sources))
-    src = sources.pop() + ' ; dcs-airfield-charts ' + commit
+    if len(sources) == 1:
+        head = next(iter(sources))
+    else:
+        head = ' ; '.join('%s (%s)' % (k, ', '.join(sorted(sources[k]))) for k in sorted(sources))
+    src = head + ' ; dcs-airfield-charts ' + commit
     return {'source': src, 'aircraft': aircraft, 'theatres': theatres}
 
 

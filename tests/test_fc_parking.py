@@ -68,7 +68,12 @@ def test_gen_parkings_refuses_what_it_cannot_read(tmp_path):
     src = tmp_path / 'p'
     fake_charts(src, second_source='une autre ligne source')
     r = run_gen(src, tmp_path / 'o.json', '--commit', SHA)
-    assert r.returncode == 1 and 'source' in r.stderr
+    assert r.returncode == 0       # des lignes source différentes : une table, chaque source suivie de ses théâtres
+    assert json.loads((tmp_path / 'o.json').read_text(encoding='utf-8'))['source'] == 'pydcs test ; fabriqué (Alpha) ; une autre ligne source (Beta) ; dcs-airfield-charts ' + SHA
+    src3 = tmp_path / 'p3'
+    fake_charts(src3, source='')
+    r = run_gen(src3, tmp_path / 'o4.json', '--commit', SHA)
+    assert r.returncode == 1 and 'source' in r.stderr and not (tmp_path / 'o4.json').exists()
     src2 = tmp_path / 'p2'
     fake_charts(src2)
     (src2 / 'Beta.json').write_text(json.dumps({'format': 'autre', 'theatre': 'Beta', 'airdromes': []}), encoding='utf-8')

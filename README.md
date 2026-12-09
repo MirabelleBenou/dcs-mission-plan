@@ -226,8 +226,8 @@ The output `dist/dcs_mission_plan.html` is the distributable (and the file publi
 ├── build_datacard_generator.py    # Datacard Generator builder
 ├── build_route_planner.py         # Route Planner builder
 ├── assets.json                    # Embedded fonts, libraries, kraft texture (base64)
-├── airfields.json                 # DCS airfield & helipad positions (from pydcs)
-├── airdromes.json                 # DCS airfield names and ids per theatre (from pydcs, via DCS Airfield Charts)
+├── airfields.json                 # DCS airfield & helipad positions (from pydcs and the DCS mission editor)
+├── airdromes.json                 # DCS airfield names and ids per theatre (from pydcs and the DCS mission editor, via DCS Airfield Charts)
 ├── public_host_block.py           # Shared address of the suite's public files (Route Planner, Flight Configurator), no DOM
 ├── brand_block.py                 # Shared family insignia block (reads brand/): tab icons, insignia data URLs, no DOM
 ├── towns.json                     # DCS town names & positions (from the DCS World maps)
@@ -297,9 +297,9 @@ For code contributions: fork, branch, study the build scripts to understand the 
 - Caucasus navigation chart by **Flappie** — [his website](http://dcsmaps.com/caucasus/openlayers) and the [GeoTIFF on DCS User Files](https://digitalcombatsimulator.com/en/files/3305623/), many thanks to him!
 - Map engine [Leaflet](https://leafletjs.com) (BSD-2-Clause); topographic tiles © OpenStreetMap contributors, SRTM, style © OpenTopoMap (CC-BY-SA); satellite imagery © Esri, Maxar, Earthstar Geographics; paper base map drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause), [PMTiles](https://github.com/protomaps/PMTiles) (BSD-3-Clause) and [maplibre-gl-leaflet](https://github.com/maplibre/maplibre-gl-leaflet) (ISC), map data © OpenStreetMap contributors (ODbL), relief Copernicus WorldDEM © DLR e.V., © Airbus DS; terrain relief © DCS World, Eagle Dynamics SA, read in the game (non-commercial use)
 - NATO military symbols drawn with **[milsymbol](https://github.com/spatialillusions/milsymbol)** by Måns Beckman (MIT)
-- DCS airfield & helipad names and positions, and the DCS map projections, from **[pydcs](https://github.com/pydcs/dcs)** (LGPL-3.0-or-later); place-name overlay © Esri, HERE, Garmin, OpenStreetMap contributors
-- Airfield names and ids: pydcs, via DCS Airfield Charts
-- Flight Configurator: the airfield stands (`data/parkings.json`, from pydcs, LGPL-3.0-or-later) and the airfield maps drawn under them, from **DCS Airfield Charts**
+- DCS airfield & helipad names and positions, and the DCS map projections, from **[pydcs](https://github.com/pydcs/dcs)** (LGPL-3.0-or-later), and for Germany those of DCS World 2.9.32, read in its mission editor (Eagle Dynamics), via DCS Airfield Charts; place-name overlay © Esri, HERE, Garmin, OpenStreetMap contributors
+- Airfield names and ids: pydcs, and the DCS World 2.9.32 mission editor for Caucasus, Germany and Syria, via DCS Airfield Charts
+- Flight Configurator: the airfield stands (`data/parkings.json`, from the DCS World 2.9.32 mission editor for Caucasus, Germany and Syria, and from pydcs, LGPL-3.0-or-later, for the other maps) and the airfield maps drawn under them, from **DCS Airfield Charts**
 - Datacard Generator: today's ICAO codes of the airfields from **[OurAirports](https://ourairports.com/)** (public domain), matched by position, via DCS Airfield Charts (`airfield_icao.json`); the airfields' radio beacons from the DCS game files, via DCS Airfield Charts (`airfield_beacons.json`, `tools/gen_airfield_beacons.py`), with the airfields from **[pydcs](https://github.com/pydcs/dcs)** (LGPL-3.0-or-later)
 - Flight Configurator, Datacard Generator: the aircraft masses (empty, maximum, gun rounds) and the equipment options of each aircraft type (`data/aircraft_masses.json`), read from DCS World and its mission editor (`tools/gen_aircraft_masses.py`)
 - Flight Configurator: weapon names, permitted weapons per station, masses and aircraft limits from **[pydcs](https://github.com/pydcs/dcs)** (LGPL-3.0-or-later, `data/COPYING.LESSER`), taken from Mission Tools; the front-view aircraft drawings are by **Goldwolf** (DCS Reference Guide), used with his permission and **not** under this repository's AGPL licence — see `data/views/LICENSE.md`
