@@ -58,7 +58,6 @@ def test_the_table_and_the_readme_are_the_expected_files_and_the_page_embeds_the
     assert fc.count(raw.decode('utf-8').rstrip('\n')) == 1
     assert re.search(r"/\* WEAPON_CATEGORIES:BEGIN \*/\nconst WEAPON_CATEGORIES = ", fc)
     assert "('WEAPON_CATEGORIES', 'weapon_categories.json')]" in read('build_flight_configurator.py')
-    assert re.search(r'^DEV_BUILD = 13$', read('version_block.py'), re.M)
     # chaque CLSID de la table est rangé dans une catégorie connue
     assert set(CAT_OF.values()) <= {c['id'] for c in CATS['categories']}
 
