@@ -105,14 +105,10 @@ OUT_PATH = os.path.join(HERE, 'dist', 'dcs_route_planner.html')
 # ============================================================
 PROFILES = ('mission-map',)
 PROFILE_MM_CSS = """/* Profil « Mission Map » : l'édition des routes disparaît (masqué, jamais retiré : le script du Route Planner lit ces éléments) */
-#btn-save, #btn-export-menu, #btn-clear, .tb-files-end, .tb-classif, #theme { display: none !important; }
+#btn-save, #btn-export-menu, #btn-clear, .tb-files-end, .tb-classif { display: none !important; }
 #tapmode .tb-btn[data-tap="wp"], #tapmode .tb-btn[data-tap="ref"] { display: none !important; }
 #panel .ed-section[data-section="route"], #panel .ed-section[data-section="refs"], #panel .ed-section[data-section="nav"], #panel #sec-layers { display: none !important; }
 #tab-bar { display: none !important; }
-/* Le Thème, en entier : le bouton qui remplace #theme (et, par lui, l'entrée « Thème » du menu « ⋯ » du téléphone, qui saute ce qui est masqué) */
-[aria-controls="tbm-list-theme"] { display: none !important; }
-/* Le théâtre suit les paquets : son sélecteur et son bouton restent visibles mais inertes à la main (hors de l'ordre de tabulation par le script du profil) ; RPMM.setTheatre est le seul moyen */
-#theatre, [aria-controls="tbm-list-theatre"] { pointer-events: none; }
 """
 # Le stockage du profil est à lui : chaque clé de localStorage que le Route Planner lit ou écrit est préfixée « mm. », sauf la langue (partagée telle quelle).
 # Le script de l'App appelle `localStorage` partout (aucun point d'accès unique) : ce bloc, posé avant lui dans le seul profil, remplace l'accesseur de window.localStorage par un objet
@@ -163,10 +159,6 @@ PROFILE_MM_JS = r"""
   let resolveReady;
   const ready = new Promise(r => { resolveReady = r; });
   const fire = () => {
-    /* le théâtre suit les paquets : son bouton ne se prend plus au clavier (le CSS du profil le rend inerte à la souris et au doigt) */
-    const th = document.getElementById('theatre'), tb = document.querySelector('[aria-controls="tbm-list-theatre"]');
-    [th, tb].forEach(e => { if (e) e.tabIndex = -1; });
-    if (tb) tb.setAttribute('aria-disabled', 'true');
     resolveReady(); document.dispatchEvent(new CustomEvent('rpmm:ready'));
   };
   window.RPMM = Object.freeze({

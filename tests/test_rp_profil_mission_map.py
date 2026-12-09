@@ -1,8 +1,8 @@
 """Le contrat du profil « Mission Map » du Route Planner : `python3 build_route_planner.py --profile mission-map --out <fichier>`.
 Ce fichier tient le contrat du profil, il vit autant que lui : la page se construit dans un dossier temporaire (jamais sous dist/), avec deux --add-css, deux --add-js et un --title d'essai écrits ici ;
 elle s'ouvre SEULE (file://, chromium, requêtes externes bloquées, sans tuiles), à 1280 x 800 et à 412 x 915 au doigt. Les contrôles passent par le DOM et les fichiers.
-Sections : les refus de la ligne de commande (rien d'écrit, pas de temporaire), la page sur disque, ce qui est masqué et ce qui reste (le Thème en entier, le théâtre inerte), le stockage à part (« mm. »),
-window.RPMM (contrat 1), les blocs d'essai, le Route Planner du shell (même MGRS, même théâtre masqué)."""
+Sections : les refus de la ligne de commande (rien d'écrit, pas de temporaire), la page sur disque, ce qui est masqué et ce qui reste (le Thème montré, le théâtre libre), le stockage à part (« mm. »),
+window.RPMM (contrat 2), les blocs d'essai, le Route Planner du shell (même MGRS, même théâtre masqué)."""
 import re
 import shutil
 import subprocess
@@ -24,11 +24,11 @@ needs_node = pytest.mark.skipif(shutil.which('node') is None, reason='node absen
 TITRE = 'Carte de mission & « test » __APP_VERSION__'
 TAILLES = [(1280, 800, False), (412, 915, True)]
 
-# Ce que le profil masque (règle 3 du cadrage : exactement cette liste, plus le bouton du Thème) ; display calculé
-MASQUES = ['#btn-save', '#btn-export-menu', '#btn-clear', '.tb-files-end', '.tb-classif', '#theme',
+# Ce que le profil masque (exactement cette liste) ; display calculé
+MASQUES = ['#btn-save', '#btn-export-menu', '#btn-clear', '.tb-files-end', '.tb-classif',
            '#tapmode .tb-btn[data-tap="wp"]', '#tapmode .tb-btn[data-tap="ref"]',
            '#panel .ed-section[data-section="route"]', '#panel .ed-section[data-section="refs"]', '#panel .ed-section[data-section="nav"]', '#panel #sec-layers',
-           '#tab-bar', '[aria-controls="tbm-list-theme"]']
+           '#tab-bar']
 VISIBLES = ['#tapmode .tb-btn[data-tap="read"]', '#tapmode .tb-btn[data-tap="draw"]', '#tapmode .tb-btn[data-tap="ruler"]', '#btn-open', '#btn-display', '#map']
 THEATRE_BOUTON = '[aria-controls="tbm-list-theatre"]'     # le bouton qui remplace le <select id="theatre">, masqué par le Route Planner lui-même (select[data-tbm-src])
 FONCTIONS = ['setTheatre', 'toMGRS', 'toDMS', 'legInfo', 'declAt', 'navYear', 'rpDissD0', 'dissCells', 'dissKind', 'fmtDist', 'fmtVar',
@@ -174,6 +174,8 @@ def test_the_page_on_disk_has_no_guard_the_profile_mark_and_the_blocks_in_place(
     assert h.rindex('window.RPMM = Object.freeze(') < h.index('data-profile-add="js"'), "window.RPMM est posé à la fin du script de l'App, avant le JS ajouté"
     assert h.count('window.RPMM = ') == 1
     assert h.index('window.RPMM = Object.freeze(') < h.index('if (window.__RP) fire();'), 'RPMM est posé avant que ready se résolve, la page déjà démarrée ou non'
+    style = h[h.index('<style data-profile="mission-map">'):h.index('</style>', h.index('<style data-profile="mission-map">'))]
+    assert not any(t in style for t in ('tbm-list-theme', 'tbm-list-theatre', '#theatre', '#theme')), 'la feuille du profil ne touche ni au Thème ni au théâtre'
     assert h.count("document.title = 'Route Planner") == 0 and h.count('document.title = "Carte de mission & « test » __APP_VERSION__";') == 1
 
 
@@ -204,39 +206,58 @@ def test_the_listed_elements_are_hidden_and_the_reading_tools_stay(ouvre, w, h, 
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,touch', TAILLES + [(320, 640, True)])        # à 320, le menu « ⋯ » existe : il propose le théâtre et la langue, plus le thème
-def test_the_theme_is_gone_in_full_button_and_overflow_entry(ouvre, w, h, touch):
+@pytest.mark.parametrize('w,h,touch', TAILLES + [(320, 640, True)])        # à 320, le menu « ⋯ » existe : il propose le thème et le théâtre
+def test_the_theme_is_offered_in_the_bar_and_the_overflow_menu(ouvre, w, h, touch):
     pg = ouvre(w, h, touch)
-    assert pg.evaluate("getComputedStyle(document.querySelector('[aria-controls=\"tbm-list-theme\"]')).display") == 'none'
-    assert pg.evaluate("getComputedStyle(document.getElementById('theme')).display") == 'none'
     more = pg.evaluate("(() => { const b = document.querySelector('.tb-more-btn'); return !!b && getComputedStyle(b).display !== 'none'; })()")
-    if more:        # le menu « ⋯ » saute ce qui est masqué : il ne propose plus le thème
+    assert more == (w == 320), (w, more)
+    btn = pg.evaluate("(() => { const e = document.querySelector('[aria-controls=\"tbm-list-theme\"]'); const b = e.getBoundingClientRect(); return [getComputedStyle(e).display, b.width, b.height]; })()")
+    if more:        # le menu « ⋯ » propose une ligne Thème (le bouton de la barre y est replié)
         pg.click('.tb-more-btn')
         pg.wait_for_function("!!document.querySelector('.tb-more-panel')")
         rows = pg.evaluate("Array.from(document.querySelectorAll('.tb-more-panel [role=menuitem]')).map(e => e.textContent.trim())")
-        assert rows and not any(re.search(r'th[eè]me|theme', r, re.I) for r in rows), rows
-    assert more == (w == 320), (w, more)        # le contrôle ci-dessus a bien joué là où « ⋯ » existe
+        assert any(re.search(r'th[eè]me|theme', r, re.I) for r in rows), rows
+    else:
+        assert btn[0] != 'none' and btn[1] > 0 and btn[2] > 0, (btn, w)
+    if w == 1280:
+        avant = pg.evaluate("document.body.dataset.theme")
+        pg.click('[aria-controls="tbm-list-theme"]')
+        pg.wait_for_function("!!document.querySelector('.tbm-panel:not(.tb-more-panel)')")
+        cible = pg.evaluate("(() => { const o = Array.from(document.querySelectorAll('.tbm-panel:not(.tb-more-panel) .tbm-opt')).find(e => e.getAttribute('aria-selected') !== 'true' && e.getAttribute('aria-disabled') !== 'true'); return o ? document.getElementById('theme').options[Number(o.getAttribute('data-i'))].value : null; })()")
+        assert cible and cible != avant, (cible, avant)
+        pg.click('.tbm-panel:not(.tb-more-panel) .tbm-opt[aria-selected="false"]:not([aria-disabled="true"])')
+        pg.wait_for_function("(t) => document.body.dataset.theme === t", arg=cible)
+        reel = pg.evaluate(REEL)
+        assert reel.get('mm.theme_v1') == cible, (cible, sorted(reel))
+        assert 'theme_v1' not in reel, sorted(reel)
     assert pg.errs == [], pg.errs
 
 
 @needs_pw
 @pytest.mark.parametrize('w,h,touch', TAILLES)
-def test_the_theatre_list_is_visible_but_inert_by_hand(ouvre, w, h, touch):
+def test_the_theatre_list_is_free_by_hand(ouvre, w, h, touch):
     pg = ouvre(w, h, touch)
-    r = pg.evaluate("(() => { const e = document.querySelector(%r), s = document.getElementById('theatre'); const b = e.getBoundingClientRect();"
-                    " return { vis: getComputedStyle(e).display, pe: getComputedStyle(e).pointerEvents, tab: e.tabIndex, selPe: getComputedStyle(s).pointerEvents, selTab: s.tabIndex, x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()" % THEATRE_BOUTON)
-    assert r['vis'] != 'none' and r['pe'] == 'none' and r['tab'] == -1 and r['selPe'] == 'none' and r['selTab'] == -1, r
-    avant = pg.evaluate('RPMM.state().theatre')
+    r = pg.evaluate("(() => { const e = document.querySelector(%r); const b = e.getBoundingClientRect();"
+                    " return { vis: getComputedStyle(e).display, pe: getComputedStyle(e).pointerEvents, tab: e.tabIndex, aria: e.getAttribute('aria-disabled'), x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()" % THEATRE_BOUTON)
+    assert r['vis'] != 'none' and r['pe'] != 'none' and r['tab'] >= 0 and r['aria'] is None, r
     pg.mouse.click(r['x'], r['y'])
-    assert pg.evaluate("[document.querySelector(%r).getAttribute('aria-expanded'), !!document.querySelector('.tbm-panel:not(.tb-more-panel)')]" % THEATRE_BOUTON) in (['false', False], [None, False]), "le clic n'ouvre pas la liste"
-    for _ in range(40):      # le clavier ne s'y pose jamais
-        pg.keyboard.press('Tab')
-        assert pg.evaluate("document.activeElement === document.querySelector(%r)" % THEATRE_BOUTON) is False
-    assert pg.evaluate('RPMM.state().theatre') == avant
-    pg.evaluate("RPMM.setTheatre('GermanyCW')")        # RPMM.setTheatre reste le seul moyen, et le bouton suit
-    assert pg.evaluate('RPMM.state().theatre') == 'GermanyCW'
+    pg.wait_for_function("!!document.querySelector('.tbm-panel:not(.tb-more-panel)')")
+    assert pg.evaluate("document.querySelector(%r).getAttribute('aria-expanded')" % THEATRE_BOUTON) == 'true'
+    pg.locator('.tbm-panel:not(.tb-more-panel) .tbm-opt', has_text=re.compile(r'Germany|Allemagne')).first.click()
+    pg.wait_for_function("RPMM.state().theatre === 'GermanyCW'")
     pg.wait_for_function("document.querySelector(%r).textContent.trim() === document.getElementById('theatre').selectedOptions[0].textContent.trim() && document.getElementById('theatre').value === 'GermanyCW'" % THEATRE_BOUTON)
-    assert pg.evaluate("document.querySelector(%r).tabIndex" % THEATRE_BOUTON) == -1
+    assert pg.evaluate(REEL).get('mm.mp_theatre_v1') == '{"theatre":"GermanyCW"}'
+    pg.evaluate("document.activeElement && document.activeElement.blur()")
+    atteint = False
+    for _ in range(40):      # le clavier s'y pose
+        pg.keyboard.press('Tab')
+        if pg.evaluate("document.activeElement === document.querySelector(%r)" % THEATRE_BOUTON):
+            atteint = True
+            break
+    assert atteint, 'Tab atteint le bouton du théâtre'
+    pg.evaluate("RPMM.setTheatre('Syria')")        # RPMM.setTheatre marche toujours, et le bouton suit
+    assert pg.evaluate('RPMM.state().theatre') == 'Syria'
+    pg.wait_for_function("document.querySelector(%r).textContent.trim() === document.getElementById('theatre').selectedOptions[0].textContent.trim() && document.getElementById('theatre').value === 'Syria'" % THEATRE_BOUTON)
     assert pg.errs == [], pg.errs
 
 
