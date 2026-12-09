@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+13` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+14` for this one; a downloaded release shows none.
 
 **A dot when the work is not saved**
 - An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
@@ -48,7 +48,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Templates can be renamed and deleted. They travel in the work file: *Open* adds the file's templates to yours without removing any, and neither *Clear* nor an *Example* touches them.
 
 **Charts from DCS Airfield Charts**
-- The *Charts* section gains *+ Charts…*: look up an airfield of the mission's theatre by its name or ICAO code, tick its pages, and each becomes a chart of the briefing, named after the airfield and the page, its image kept in the briefing. The pages come from the suite's public host, as in the Flight Configurator's kneeboard.
+- The *Charts* section gains *+ Charts…*: it lists every airfield and heliport of the mission's theatre, the search narrows the list by name or ICAO code, and those without a chart yet are greyed out; pick one, tick its pages, and each becomes a chart of the briefing, named after the airfield and the page, its image kept in the briefing. The pages come from the suite's public host, as in the Flight Configurator's kneeboard.
 - The Standard format now has a *Charts* section too, after *Photos*: the same charts as the Advanced format, one page each at the end of the briefing.
 
 ### Flight Configurator
@@ -59,6 +59,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Stores by category, as in the DCS editor**
 - Each station's list ranks its stores by category, in the DCS mission editor's order and names: BOMBS, AG MISSILES, ROCKETS, AA MISSILES, FUEL TANKS, PODS, then OTHER; *NO PYLON* stays at the top, ungrouped.
 - A list of more than 12 stores has a search. When it also mixes two categories or more, it opens with a row of categories, ALL first: choosing one keeps only its stores, alongside the search.
+
+**Every airfield in + Charts…**
+- *+ Charts…* opens on the list of every airfield and heliport of the theatre, in alphabetical order, with how many have charts; those without a chart yet are greyed out. The search narrows the list by name or ICAO code, with no limit on the results.
+- A theatre without any chart yet says so, where the window reported an unreachable host; the Briefing Generator's *+ Charts…* does the same.
 
 ### HQ
 
@@ -75,6 +79,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **The briefing image says JPEG**
 - In Export ▾, *Image for the briefing…* now shows JPEG beside it, the format the map is sent in; it said PNG.
+
+**An airfield without a chart says so**
+- On a theatre without any chart yet, touching an airfield in Read mode shows *No sheet*, where it said the sheet server was not responding.
 
 ## MP-V2.2.0 — 2026-12-06
 57 updates since v2.1.0: the suite now works on a phone, the Route Planner gains relief, threats read from the game, a ground profile and real times, the datacard and the briefing are edited on the page itself, and the Flight Configurator knows every flyable aircraft of the game and builds kneeboards.

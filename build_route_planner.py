@@ -11300,7 +11300,7 @@ function ficheIndexOf(theatre) {
   let p;
   try {
     p = fetch(FI_BASE + encodeURIComponent(theatre) + '/index.json', { cache: 'no-cache' })
-      .then(r => { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(r => { if (r.status === 404) return { format: FICHES_FORMAT, edition: '', fiches: {} }; if (!r.ok) throw new Error('http'); return r.json(); })
       .then(j => {
         const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
         if (!isObj(j) || j.format !== FICHES_FORMAT || !isObj(j.fiches)) throw new Error('format');

@@ -3,13 +3,14 @@
 écrite une fois et injectée telle quelle dans le Flight Configurator (kneeboard) et le Briefing Generator (charts du briefing).
 
 Trois textes, identiques à l'octet dans les deux dist/ :
-  build_block() — le script : l'adresse et le format de l'index, son cache (un échec n'est pas retenu), les pages d'une fiche, la recherche (nom ou OACI, sans accents,
-                  trente au plus), les terrains des théâtres (hélistations et OACI, lus dans airfields.json et airfield_icao.json), le corps de la fenêtre, ses trois gestes
+  build_block() — le script : l'adresse et le format de l'index, son cache (un échec n'est pas retenu ; un 404 est un index vide, « pas encore de charts », retenu), les pages
+                  d'une fiche, la liste de tous les terrains du théâtre (sans saisie, tous ; la recherche, nom ou OACI sans accents, la filtre ; sans plafond ; les terrains sans
+                  chart en lignes grisées .kb-acx, où rien ne se choisit), les terrains des théâtres (hélistations et OACI, lus dans airfields.json et airfield_icao.json), le corps de la fenêtre, ses trois gestes
                   (le terrain, une page, la recherche), la lecture d'une page en Blob, les textes (fr/en) et les noms des quatorze théâtres
-  build_css()   — la feuille : .ui-panel.kb-acp et les classes kb-ac* (le panneau, la liste des terrains, les pages, la case)
+  build_css()   — la feuille : .ui-panel.kb-acp et les classes kb-ac* (le panneau, la liste des terrains, ses lignes grisées .kb-acx, le compte .kb-account, les pages, la case)
   verify(html, th_fr=None, th_en=None) — le garde-fou de build, dans la page de chaque outil
 
-Noms gardés : les classes kb-ac*, #kb-q, data-kbf (le terrain : toutes ses pages cochées), data-kbap (une page), les clés kb.ac.* (les textes du bloc).
+Noms gardés : les classes kb-ac*, kb-account, #kb-q, data-kbf (le terrain : toutes ses pages cochées ; absent des lignes .kb-acx), data-kbap (une page), les clés kb.ac.* (les textes du bloc).
 
 Ce que l'outil apporte : le titre de la fenêtre (cpT('kb.ac.title')), le bouton « Ajouter », ce qu'on fait des pages choisies, la fermeture. Le bloc ne dessine ni ne ferme la fenêtre.
 
@@ -72,6 +73,9 @@ TEXTS = {
         'kb.ac.of.v': 'd’',
         'kb.ac.of.c': 'de ',
         'kb.ac.fail': 'Les pages de Charts ne se lisent pas (hôte injoignable ou index illisible).',
+        'kb.ac.nochart':  'sans chart',
+        'kb.ac.none':     '{0} · pas encore de charts pour ce théâtre',
+        'kb.ac.count':    '{0} terrains, {1} avec charts',
     },
     'en': {
         'kb.ac.title': 'DCS Airfield Charts pages',
@@ -84,6 +88,9 @@ TEXTS = {
         'kb.ac.of.v': '',
         'kb.ac.of.c': '',
         'kb.ac.fail': 'The Charts pages cannot be read (host unreachable or unreadable index).',
+        'kb.ac.nochart':  'no chart',
+        'kb.ac.none':     '{0} · no charts for this theatre yet',
+        'kb.ac.count':    '{0} fields, {1} with charts',
     },
 }
 
@@ -96,6 +103,9 @@ _CSS = r"""
 .kb-acf:hover { background: rgba(255,255,255,.05); }
 .kb-acf[aria-pressed="true"] { background: var(--olive); border-left-color: var(--amber); }
 .kb-ack { font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); }
+.kb-acx { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; border-left: 3px solid transparent; font-family: var(--f-ui); font-size: 14px; color: var(--paper); cursor: default; }
+.kb-acx .kb-ack { color: var(--khaki-light); }
+.kb-account { margin: 0 0 10px; }
 .kb-acp-l { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
 .kb-acpg { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
 .kb-acpp { box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
@@ -129,13 +139,13 @@ function cpTheatreOf(id) { return typeof id === 'string' && CP_THEATRES.indexOf(
 function cpThName(id) { return CP_THEATRES.indexOf(id) >= 0 ? CP_TH_NAMES[cpLang()][id] : String(id); }
 function cpPre(name) { return cpT(/^[AEIOUY]/.test(String(name).normalize('NFD').charAt(0).toUpperCase()) ? 'kb.ac.of.v' : 'kb.ac.of.c'); }
 
-// L'index d'un théâtre (dcs-fiches-v1), lu par l'hôte de la suite ; un échec n'est pas retenu
+// L'index d'un théâtre (dcs-fiches-v1), lu par l'hôte de la suite ; un 404 est l'index vide (none : pas encore de charts), retenu ; tout autre échec n'est pas retenu
 function cpIndex(th) {
   if (CP_IDX.has(th)) return CP_IDX.get(th);
   let p;
   try {
     p = fetch(CP_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })
-      .then(r => { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(r => { if (r.status === 404) return { format: CP_FICHES_FORMAT, edition: '', fiches: {}, none: true }; if (!r.ok) throw new Error('http'); return r.json(); })
       .then(j => { if (!cpObj(j) || j.format !== CP_FICHES_FORMAT || !cpObj(j.fiches)) throw new Error('format'); return j; });
   } catch (e) { p = Promise.reject(e); }
   CP_IDX.set(th, p);
@@ -150,22 +160,30 @@ function cpPages(entry) {
 function cpNorm(x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 function cpHeli(th, name) { const a = cpHas(CP_AF, th) ? CP_AF[th] : null; return !!a && a.h.indexOf(name) >= 0; }
 function cpIcao(th, name) { const a = cpHas(CP_AF, th) ? CP_AF[th] : null; return a && cpHas(a.icao, name) ? a.icao[name] : ''; }
+// Tous les terrains du théâtre (aérodromes, hélistations, clés de l'index), sans doublon, triés, filtrés par la saisie (nom ou OACI) ; sans saisie, tous
+function cpAll(md) {
+  const a = cpHas(CP_AF, md.th) ? CP_AF[md.th] : null, seen = new Set(), out = [];
+  (a ? a.a.concat(a.h) : []).concat(md.idx ? Object.keys(md.idx.fiches) : []).forEach(n => { if (!seen.has(n)) { seen.add(n); out.push(n); } });
+  return out.sort((x, y) => x.localeCompare(y));
+}
+function cpHasChart(md, n) { return !!md.idx && uiKeyOk(n) && cpHas(md.idx.fiches, n) && cpPages(md.idx.fiches[n]).length > 0; }
 function cpFound(md) {
   const q = cpNorm(md.q.trim());
-  if (!q || !md.idx) return [];
-  return Object.keys(md.idx.fiches).filter(n => uiKeyOk(n) && cpPages(md.idx.fiches[n]).length && (cpNorm(n).indexOf(q) >= 0 || cpNorm(cpIcao(md.th, n)).indexOf(q) >= 0))
-    .sort((a, b) => a.localeCompare(b)).slice(0, 30);
+  if (!md.idx) return [];
+  return cpAll(md).filter(n => !q || cpNorm(n).indexOf(q) >= 0 || cpNorm(cpIcao(md.th, n)).indexOf(q) >= 0);
 }
 function cpNew(th) { return { th: th, q: '', idx: null, err: false, fiche: '', sel: new Set() }; }
 function cpBody(md) {
   if (md.err) return `<p class="ui-avert kb-acerr" role="alert">${cpEsc(cpT('kb.ac.fail'))}</p>`;
   if (!md.idx) return `<p class="ui-note">…</p>`;
   const found = cpFound(md), pages = md.fiche ? cpPages(md.idx.fiches[md.fiche]) : [];
-  const list = found.map(n => {
+  const all = cpAll(md), list = found.map(n => {
+    if (!cpHasChart(md, n)) return `<li><div class="kb-acx" aria-disabled="true"><span class="kb-acn">${cpEsc(n)}</span><span class="kb-ack">${cpEsc(uiJoin([cpT(cpHeli(md.th, n) ? 'kb.ac.heli' : 'kb.ac.af'), cpIcao(md.th, n), cpT('kb.ac.nochart')]))}</span></div></li>`;
     const ps = cpPages(md.idx.fiches[n]).map(p => p.titre).filter(Boolean).join(', ');
     return `<li><button type="button" class="kb-acf" data-kbf="${cpEsc(n)}" aria-pressed="${n === md.fiche}"><span class="kb-acn">${cpEsc(n)}</span><span class="kb-ack">${cpEsc(uiJoin([cpT(cpHeli(md.th, n) ? 'kb.ac.heli' : 'kb.ac.af'), ps]))}</span></button></li>`;
   }).join('');
-  return `<div class="kb-achead">${cpEsc(cpTf('kb.ac.head', cpThName(md.th), cpStr(md.idx.edition).trim() || '—'))}</div>
+  return `<div class="kb-achead">${cpEsc(md.idx.none ? cpTf('kb.ac.none', cpThName(md.th)) : cpTf('kb.ac.head', cpThName(md.th), cpStr(md.idx.edition).trim() || '—'))}</div>
+    ${all.length ? `<p class="ui-note kb-account">${cpEsc(cpTf('kb.ac.count', all.length, all.filter(n => cpHasChart(md, n)).length))}</p>` : ''}
     <div class="ui-field"><label class="ui-lbl" for="kb-q">${cpEsc(cpT('kb.ac.field'))}</label><div class="ui-row"><input class="ui-in" id="kb-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" value="${cpEsc(md.q)}" placeholder="${cpEsc(cpT('kb.ac.ph'))}"></div>
     ${list ? `<ul class="kb-acl">${list}</ul>` : ''}</div>
     ${md.fiche ? `<div class="ui-field"><span class="ui-lbl">${cpEsc(cpTf('kb.ac.pages', cpPre(md.fiche), md.fiche))}</span><div class="kb-acp-l">${pages.map((p, i) =>
@@ -222,8 +240,8 @@ function cpBind(body, host) {
 
 
 def kb_airfields():
-    """Les terrains de chaque théâtre pour la recherche : { théâtre: { h: [hélistations], icao: { nom: OACI } } },
-    lus dans airfields.json (dcs-airfields-v1, le genre « h ») et airfield_icao.json (dcs-airfield-icao-v1), tels quels."""
+    """Les terrains de chaque théâtre pour la liste et la recherche : { théâtre: { a: [aérodromes], h: [hélistations], icao: { nom: OACI } } },
+    a et h dans l'ordre du fichier, lus dans airfields.json (dcs-airfields-v1, le genre « a » ou « h ») et airfield_icao.json (dcs-airfield-icao-v1), tels quels."""
     with open(os.path.join(HERE, 'airfields.json'), encoding='utf-8') as fh:
         af = json.load(fh)
     with open(os.path.join(HERE, 'airfield_icao.json'), encoding='utf-8') as fh:
@@ -232,7 +250,7 @@ def kb_airfields():
         raise SystemExit('[ERREUR] airfields.json ou airfield_icao.json : format inattendu')
     out = {}
     for th in sorted(set(af['theatres']) | set(ic['theatres'])):
-        out[th] = {'h': [a[0] for a in af['theatres'].get(th, []) if a[3] == 'h'], 'icao': ic['theatres'].get(th, {})}
+        out[th] = {'a': [a[0] for a in af['theatres'].get(th, []) if a[3] == 'a'], 'h': [a[0] for a in af['theatres'].get(th, []) if a[3] == 'h'], 'icao': ic['theatres'].get(th, {})}
     return json.dumps(out, ensure_ascii=False, separators=(',', ':'), sort_keys=True).replace('</', '<\\/')
 
 
