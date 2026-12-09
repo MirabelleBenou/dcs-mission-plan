@@ -680,7 +680,8 @@ body {
 .ed-btn-add:hover { background: var(--olive); color: var(--paper-light); }
 .ed-btn-add:active { transform: translateY(1px); }
 .ac-th { position: static; margin: 0 0 10px; border: 1px solid var(--olive); }
-.ac-th .tbm-cat .c, .ac-th .tbm-cat[aria-pressed="true"] .c { color: var(--amber); }
+.ac-th .tbm-cat .c { color: var(--amber); }
+.ac-th .tbm-cat[aria-pressed="true"] .c { color: var(--paper-dark); }       /* --amber sur le bouton choisi (--olive) : 2,7 : 1 en cw-nato ; --paper-dark tient 3,5 à 7,4 : 1 dans les quatre thèmes */
 
 /* « + Ajouter une chart » et « + Charts… » côte à côte, sur deux lignes quand la place manque */
 .chart-adds { display: flex; gap: 8px; flex-wrap: wrap; }
