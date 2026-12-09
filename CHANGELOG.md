@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+14` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.2.0+15` for this one; a downloaded release shows none.
 
 **A dot when the work is not saved**
 - An orange dot on *Save* shows work changed since the last work file saved or opened, on the home screen and in the Briefing Generator, Recon Station, Route Planner, Datacard Generator and Flight Configurator; HQ, whose *Save* writes the .miz, has none.
@@ -49,6 +49,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Charts from DCS Airfield Charts**
 - The *Charts* section gains *+ Charts…*: it lists every airfield and heliport of the mission's theatre, the search narrows the list by name or ICAO code, and those without a chart yet are greyed out; pick one, tick its pages, and each becomes a chart of the briefing, named after the airfield and the page, its image kept in the briefing. The pages come from the suite's public host, as in the Flight Configurator's kneeboard.
+- A row of the fourteen theatres at the top of the window shows the airfields of another theatre than the mission's, which carries a dot; the window always opens on the mission's theatre.
 - The Standard format now has a *Charts* section too, after *Photos*: the same charts as the Advanced format, one page each at the end of the briefing.
 
 ### Flight Configurator

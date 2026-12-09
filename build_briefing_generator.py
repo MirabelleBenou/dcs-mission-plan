@@ -679,6 +679,8 @@ body {
 }
 .ed-btn-add:hover { background: var(--olive); color: var(--paper-light); }
 .ed-btn-add:active { transform: translateY(1px); }
+.ac-th { position: static; margin: 0 0 10px; border: 1px solid var(--olive); }
+.ac-th .tbm-cat .c, .ac-th .tbm-cat[aria-pressed="true"] .c { color: var(--amber); }
 
 /* « + Ajouter une chart » et « + Charts… » côte à côte, sur deux lignes quand la place manque */
 .chart-adds { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -3536,6 +3538,8 @@ const I18N = {
     'ac.cancel':                   'Annuler',
     'ac.go.one':                   'Ajouter 1 chart',
     'ac.go.many':                  'Ajouter {0} charts',
+    'ac.th':                       'Théâtre',
+    'ac.th.mission':               'Théâtre de la mission',
     'editor.charts.noChart':       'Aucune chart. Toucher « + Ajouter une chart ».',
     'editor.charts.airportLabel':  'Nom de l\'aéroport / chart',
     // ── Section 09 ANNEXES ──
@@ -4018,6 +4022,8 @@ const I18N = {
     'ac.cancel':                  'Cancel',
     'ac.go.one':                  'Add 1 chart',
     'ac.go.many':                 'Add {0} charts',
+    'ac.th':                      'Theatre',
+    'ac.th.mission':              'The mission\'s theatre',
     'editor.charts.noChart':      'No charts. Tap « + Add chart ».',
     'editor.charts.airportLabel': 'Airfield / chart name',
     // ── Section 09 ANNEXES ──
@@ -5999,10 +6005,13 @@ function renderCharts() {
 }
 
 /* ============= « + CHARTS… » : les pages de DCS Airfield Charts, en charts du briefing =============
-   La fenêtre (l'index du théâtre de la mission, la recherche, les pages) est le bloc commun charts_pick_block.py (cp*), celle du Flight Configurator ; ici, son titre, son bouton « Ajouter »
+   La fenêtre (l'index du théâtre, la recherche, les pages) est le bloc commun charts_pick_block.py (cp*), celle du Flight Configurator ; ici, son titre, son bouton « Ajouter »
    et ce qu'on fait des pages : une chart par page cochée, nommée « <terrain> · <page> », son image lue, compressée comme une image importée (compressImageFile), tout ou rien.
-   Rien n'est demandé au réseau avant l'ouverture de la fenêtre. */
-const AC = { md: null, opener: null, at: 0 };
+   Rien n'est demandé au réseau avant l'ouverture de la fenêtre.
+   Une rangée des quatorze théâtres (acThRow, .tbm-cats du FC) tient la tête du corps, dans tous les états : un clic montre les terrains d'un autre théâtre (md.th ; la recherche md.q est gardée,
+   la fiche et les pages cochées repartent à zéro). Le théâtre de la mission (AC.mission, lu à l'ouverture dans mp_theatre_v1, jamais écrit ici) y porte un point ● : la fenêtre s'ouvre toujours sur lui, rien n'est retenu.
+   Le live() de chaque cpLoad est « AC.md === md && md.th === TH » : la réponse d'un théâtre quitté ne pose rien. */
+const AC = { md: null, opener: null, at: 0, mission: '' };
 function acTheatre() {
   try {
     const o = JSON.parse(localStorage.getItem('mp_theatre_v1'));
@@ -6016,28 +6025,35 @@ function acSync() {
   go.textContent = n === 1 ? t('ac.go.one') : t('ac.go.many').replace('{0}', n);
   go.disabled = n === 0 || md.busy;
 }
+function acThRow(md) {
+  return `<div class="tbm-cats ac-th" role="group" aria-label="${cpEsc(t('ac.th'))}">` + CP_THEATRES.map(id => {
+    const mis = id === AC.mission;
+    return `<button type="button" class="tbm-cat" data-acth="${cpEsc(id)}" aria-pressed="${id === md.th}"${mis ? ` title="${cpEsc(t('ac.th.mission'))}"` : ''}>${cpEsc(cpThName(id))}${mis ? '<span class="c" aria-hidden="true">●</span>' : ''}</button>`;
+  }).join('') + '</div>';
+}
 function acRender() {
   if (!AC.md) return;
-  document.getElementById('ac-body').innerHTML = cpBody(AC.md);
+  document.getElementById('ac-body').innerHTML = acThRow(AC.md) + cpBody(AC.md);
   acSync();
 }
 function acOpen() {
   const m = document.getElementById('ac-modal');
   if (!m || !m.hidden) return;
-  const md = Object.assign(cpNew(acTheatre()), { busy: false });
+  AC.mission = acTheatre();
+  const md = Object.assign(cpNew(AC.mission), { busy: false });
   AC.md = md; AC.opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.getElementById('chart-ac'); AC.at = performance.now();
   document.getElementById('ac-title').textContent = cpT('kb.ac.title');
   acRender();
   m.hidden = false;
   document.getElementById('ac-cancel').focus({ preventScroll: true });
-  cpLoad(md, () => AC.md === md, acRender);       // l'index se lit ici, à l'ouverture ; le focus va ensuite à la recherche
+  cpLoad(md, () => AC.md === md && md.th === AC.mission, acRender);       // l'index se lit ici, à l'ouverture ; le focus va ensuite à la recherche
 }
 function acClose() {
   const m = document.getElementById('ac-modal');
   if (!m || m.hidden) return;
   m.hidden = true;
   const o = AC.opener;
-  AC.md = null; AC.opener = null;
+  AC.md = null; AC.opener = null; AC.mission = '';
   document.getElementById('ac-body').textContent = '';
   if (o && o.isConnected && o.focus && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* le focus est facultatif */ } }
 }
@@ -6048,6 +6064,14 @@ function acRefresh() {
   const q = document.getElementById('kb-q'), had = q && document.activeElement === q;
   acRender();
   if (had) { const q2 = document.getElementById('kb-q'); if (q2) q2.focus({ preventScroll: true }); }
+}
+/* Le clic sur un théâtre de la rangée : l'index de ce théâtre ; la recherche reste, le reste repart */
+function acPickTheatre(th) {
+  const md = AC.md;
+  if (!md || md.busy || th === md.th) return;
+  md.th = th; md.idx = null; md.err = false; md.fiche = ''; md.sel = new Set();
+  acRender();
+  cpLoad(md, () => AC.md === md && md.th === th, acRender);
 }
 async function acGo() {
   const md = AC.md;
@@ -6958,6 +6982,10 @@ function bindEditorEvents() {
   document.getElementById('ac-cancel').addEventListener('click', acClose);
   document.getElementById('ac-backdrop').addEventListener('click', () => { if (AC.md && performance.now() - AC.at > 400) acClose(); });
   document.getElementById('ac-go').addEventListener('click', acGo);
+  document.getElementById('ac-body').addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('[data-acth]') : null;
+    if (b) acPickTheatre(b.getAttribute('data-acth'));
+  });
   cpBind(document.getElementById('ac-body'), { md: () => AC.md, render: acRender, change: acSync });       // le terrain, une page, la recherche : les gestes du bloc commun
   document.getElementById('annexe-add').addEventListener('click', () => {
     state.annexes.push({ title: '', img: '', caption: '' });
@@ -10911,8 +10939,9 @@ _app = _own[_own.index('/* ============= « + CHARTS… »'):_own.index('functio
 for _ok, _lab in [
     (_nf == 2 and _nf == len(re.findall(r'\bfetch\(', build_charts_pick_block())) and not re.search(r'XMLHttpRequest|WebSocket|sendBeacon|EventSource|<script[^>]*\bsrc=|<link[^>]*href=["\']http', _own),
      "accès au réseau : deux fetch dans la page, ceux du bloc des charts (cpIndex, cpBlob), sous PUBLIC_TILES + « fiches/ »"),
-    (_own.count('cpIndex(') == 2 and _own.count('cpLoad(') == 2 and _app.count('cpLoad(') == 1 and 'function acOpen()' in _app and _app.index('cpLoad(') > _app.index('function acOpen()') and _app.index('cpLoad(') < _app.index('function acClose()'),
-     "l'index ne se lit qu'à l'ouverture de « + Charts… » (cpLoad dans acOpen seule, rien au chargement)"),
+    (_own.count('cpIndex(') == 2 and _own.count('cpLoad(') == 3 and _app.count('cpLoad(') == 2 and 'function acOpen()' in _app and 'function acPickTheatre(' in _app
+     and _app.index('function acOpen()') < _app.index('cpLoad(') < _app.index('function acClose()') and _app.index('function acPickTheatre(') < _app.rindex('cpLoad(') < _app.index('async function acGo()'),
+     "l'index ne se lit qu'à l'ouverture de « + Charts… » ou au clic d'un théâtre de la rangée (cpLoad dans acOpen et acPickTheatre seules, rien au chargement)"),
     ("cpBlob(md.th, x.p)" in _app and 'compressImageFile(new File([blob]' in _app and 'added.forEach(c => state.charts.push(c));' in _app and _app.index('added.forEach') > _app.index('if (AC.md !== md) return;'),
      "« Ajouter » : chaque page lue et compressée comme une image importée, tout ou rien, rien d'ajouté si la fenêtre est fermée"),
     (('s-photos', ['s-photos', 'charts']) in BG_TABS['simple'] and 'data-section="charts" data-fmt' not in _own,
