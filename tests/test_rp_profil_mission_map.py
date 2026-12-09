@@ -206,11 +206,11 @@ def test_the_listed_elements_are_hidden_and_the_reading_tools_stay(ouvre, w, h, 
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,touch', TAILLES + [(320, 640, True)])        # à 320, le menu « ⋯ » existe : il propose le thème et le théâtre
+@pytest.mark.parametrize('w,h,touch', TAILLES + [(320, 640, True)])        # à 412 et 320, le menu « ⋯ » existe : il propose le Thème
 def test_the_theme_is_offered_in_the_bar_and_the_overflow_menu(ouvre, w, h, touch):
     pg = ouvre(w, h, touch)
     more = pg.evaluate("(() => { const b = document.querySelector('.tb-more-btn'); return !!b && getComputedStyle(b).display !== 'none'; })()")
-    assert more == (w == 320), (w, more)
+    assert more == (w < 1280), (w, more)        # absent à 1280, présent à 412 et 320 (débordement ordinaire de la barre)
     btn = pg.evaluate("(() => { const e = document.querySelector('[aria-controls=\"tbm-list-theme\"]'); const b = e.getBoundingClientRect(); return [getComputedStyle(e).display, b.width, b.height]; })()")
     if more:        # le menu « ⋯ » propose une ligne Thème (le bouton de la barre y est replié)
         pg.click('.tb-more-btn')
