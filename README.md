@@ -43,7 +43,7 @@ The landing page presents each tool as a **pinned print** on the board. Active t
 
 | Tool | What it does | Status |
 |------|--------------|--------|
-| **HQ** | Command post — configure your wing once (branding, squadrons), shared with the other tools; experimental `.miz` mission reader/patcher | 🧪 Beta |
+| **HQ** | Command post — configure your wing once (branding, squadrons), shared with the other tools; experimental `.miz` mission reader/patcher | ✅ |
 | **Flight Configurator** | Prepare a flight for the Mission Commander — identity, radios, loadout built on the aircraft's front view or started from your presets, livery — and export it as a flight package that HQ applies to a mission; the departure airfield and the stand of each aircraft, on the airfield map; every flyable aircraft of the game (75 types) | 🧪 Beta |
 | **Briefing Generator** | Mission briefings, full or quick — SITAC, radio plan, airfields, charts, recon photos, map from the Route Planner — PDF & PNG export | ✅ |
 | **Recon Station** | Turn a screenshot into a reconnaissance analysis photo — sensor looks, annotations drawn by touch, lossless PNG | ✅ |
@@ -55,7 +55,7 @@ The landing page presents each tool as a **pinned print** on the board. Active t
 
 ### 🛡️ HQ — your wing, configured once
 
-HQ is the suite's **command post**. Its main job today is the **wing hub**: set your wing name, logo, squadrons and callsigns **once**, and Briefing Generator + Recon Station pick it up automatically. HQ also ships an **experimental `.miz` engine** (read a mission, export a mission snapshot, apply surgical patches) — HQ applies the Flight Configurator's flight packages to the mission, and creates a flight the mission lacks, from its package, on its stands when the package says so; in-game validation is pending, so HQ is published as **beta**. HQ can also write **Dynamic Spawn** into a mission: mark flights as templates and link them to the airfields, FARPs and ships that have Dynamic Spawn enabled in the mission editor; HQ can also enable it on an airfield or FARP, with the game’s stock aircraft. Its **Example** button loads a demonstration wing; your own configuration is kept and can be restored in one tap.
+HQ is the suite's **command post**. Its main job today is the **wing hub**: set your wing name, logo, squadrons and callsigns **once**, and Briefing Generator + Recon Station pick it up automatically. HQ also ships an **experimental `.miz` engine** (read a mission, export a mission snapshot, apply surgical patches) — HQ applies the Flight Configurator's flight packages to the mission, and creates a flight the mission lacks, from its package, on its stands when the package says so. HQ can also write **Dynamic Spawn** into a mission: mark flights as templates and link them to the airfields, FARPs and ships that have Dynamic Spawn enabled in the mission editor; HQ can also enable it on an airfield or FARP, with the game’s stock aircraft. Its **Example** button loads a demonstration wing; your own configuration is kept and can be restored in one tap.
 
 ### ✈️ Flight Configurator — in detail
 
