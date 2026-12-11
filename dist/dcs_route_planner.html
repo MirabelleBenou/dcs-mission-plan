@@ -7879,7 +7879,15 @@ function ownTilesDir(own) { return own.path.split('/')[0]; }
 function ownTilesExt(own) { const m = /\.([a-z0-9]+)$/.exec(own.path); return m ? m[1] : ''; }
 function ownTilesInt(v) { return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 22; }
 function ownTilesNum(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi; }
-/* Le fichier lu, nettoyé ({ edition, passages: [{ minNativeZoom, maxNativeZoom, bounds }] }), ou null s'il n'est pas valide ; un champ inconnu s'ignore */
+/* Un rectangle [[sud, ouest], [nord, est]] (celui de bounds, ou une zone) : sa copie, ou null s'il n'est pas valide (deux coins de deux nombres, latitudes -90…90, longitudes -180…180, sud < nord, ouest < est) */
+function ownTilesRect(b) {
+  if (!Array.isArray(b) || b.length !== 2 || !Array.isArray(b[0]) || !Array.isArray(b[1]) || b[0].length !== 2 || b[1].length !== 2) return null;
+  if (!ownTilesNum(b[0][0], -90, 90) || !ownTilesNum(b[1][0], -90, 90) || !ownTilesNum(b[0][1], -180, 180) || !ownTilesNum(b[1][1], -180, 180)) return null;
+  if (!(b[0][0] < b[1][0]) || !(b[0][1] < b[1][1])) return null;
+  return [[b[0][0], b[0][1]], [b[1][0], b[1][1]]];
+}
+/* Le fichier lu, nettoyé ({ edition, passages: [{ minNativeZoom, maxNativeZoom, bounds, zones? }] }), ou null s'il n'est pas valide ; un champ inconnu s'ignore.
+   zones (facultatif, d'un passage) : les rectangles réellement capturés, un tableau non vide de rectangles écrits comme bounds ; un seul défaut rend tout le fichier non valide ; absent, l'objet nettoyé n'a pas de clé zones */
 function ownTilesClean(j, own) {
   if (!j || typeof j !== 'object' || Array.isArray(j) || j.format !== OT_FORMAT) return null;
   if (typeof j.edition !== 'string' || !/^\d{8}(-[a-z])?$/.test(j.edition)) return null;
@@ -7887,14 +7895,21 @@ function ownTilesClean(j, own) {
   if (!Array.isArray(j.passages) || !j.passages.length) return null;
   const out = [];
   for (let i = 0; i < j.passages.length; i++) {
-    const ps = j.passages[i], b = ps && ps.bounds;
+    const ps = j.passages[i];
     if (!ps || typeof ps !== 'object' || Array.isArray(ps)) return null;
     if (!ownTilesInt(ps.minNativeZoom) || !ownTilesInt(ps.maxNativeZoom) || ps.minNativeZoom > ps.maxNativeZoom) return null;
-    if (!Array.isArray(b) || b.length !== 2 || !Array.isArray(b[0]) || !Array.isArray(b[1]) || b[0].length !== 2 || b[1].length !== 2) return null;
-    if (!ownTilesNum(b[0][0], -90, 90) || !ownTilesNum(b[1][0], -90, 90) || !ownTilesNum(b[0][1], -180, 180) || !ownTilesNum(b[1][1], -180, 180)) return null;
-    if (!(b[0][0] < b[1][0]) || !(b[0][1] < b[1][1])) return null;
+    const bounds = ownTilesRect(ps.bounds);
+    if (!bounds) return null;
+    let zones = null;
+    if (Object.prototype.hasOwnProperty.call(ps, 'zones')) {
+      if (!Array.isArray(ps.zones) || !ps.zones.length) return null;
+      zones = [];
+      for (let k = 0; k < ps.zones.length; k++) { const z = ownTilesRect(ps.zones[k]); if (!z) return null; zones.push(z); }
+    }
     if (out.length && ps.minNativeZoom <= out[out.length - 1].maxNativeZoom) return null;       /* du plus large au plus fin, sans niveaux natifs qui se chevauchent */
-    out.push({ minNativeZoom: ps.minNativeZoom, maxNativeZoom: ps.maxNativeZoom, bounds: [[b[0][0], b[0][1]], [b[1][0], b[1][1]]] });
+    const o = { minNativeZoom: ps.minNativeZoom, maxNativeZoom: ps.maxNativeZoom, bounds: bounds };
+    if (zones) o.zones = zones;
+    out.push(o);
   }
   return { edition: j.edition, passages: out };
 }
@@ -7991,6 +8006,19 @@ const DcsTileLayer = L.TileLayer.extend({
   }
 });
 
+/* Couche d'un passage fin de nos tuiles : une tuile n'est demandée que si son emprise touche (bords compris) une des zones réellement capturées (option zones), en plus de bounds */
+const ZonedTileLayer = L.TileLayer.extend({
+  initialize: function (url, options) {
+    L.TileLayer.prototype.initialize.call(this, url, options);
+    this._zones = (this.options.zones || []).map(z => L.latLngBounds(z));
+  },
+  _isValidTile: function (coords) {
+    if (!L.TileLayer.prototype._isValidTile.call(this, coords)) return false;
+    const tb = this._tileCoordsToBounds(coords);
+    return this._zones.some(z => z.intersects(tb));
+  }
+});
+
 function tileLayersFor(id) {
   const attribution = attrText(id);
   if (id === 'topo') return [L.tileLayer(TOPO_URL, { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 18, attribution: attribution })];
@@ -7999,9 +8027,13 @@ function tileLayersFor(id) {
     const file = OT.got.get(ownTilesDir(own));
     if (file) {        /* le fichier tuiles.json lu et valide : une couche par passage, du plus large au plus fin, avec l'édition (?e=) */
       const base = PUBLIC_TILES + ownTilesDir(own) + '/{z}/{x}/{y}.' + ownTilesExt(own) + '?e=' + file.edition;
-      return file.passages.map((ps, i) => L.tileLayer(base, Object.assign(
-        { minNativeZoom: ps.minNativeZoom, maxNativeZoom: ps.maxNativeZoom, maxZoom: 18, bounds: [[ps.bounds[0][0], ps.bounds[0][1]], [ps.bounds[1][0], ps.bounds[1][1]]], attribution: attribution },
-        i > 0 ? { minZoom: ps.minNativeZoom } : {})));
+      return file.passages.map((ps, i) => {
+        const opts = Object.assign(
+          { minNativeZoom: ps.minNativeZoom, maxNativeZoom: ps.maxNativeZoom, maxZoom: 18, bounds: [[ps.bounds[0][0], ps.bounds[0][1]], [ps.bounds[1][0], ps.bounds[1][1]]], attribution: attribution },
+          i > 0 ? { minZoom: ps.minNativeZoom } : {});
+        if (ps.zones) { opts.zones = ps.zones.map(z => [[z[0][0], z[0][1]], [z[1][0], z[1][1]]]); return new ZonedTileLayer(base, opts); }
+        return L.tileLayer(base, opts);
+      });
     }
     return [L.tileLayer(PUBLIC_TILES + own.path, { minNativeZoom: own.minNativeZoom, maxNativeZoom: own.maxNativeZoom, maxZoom: own.maxZoom, bounds: own.bounds, attribution: attribution })];
   }
