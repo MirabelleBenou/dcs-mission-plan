@@ -3440,6 +3440,14 @@ const I18N = {
     'toast.hqWhat.date': 'date',
     'toast.hqWhat.time': 'heure',
     'metar.hq.btn': 'Reprendre de la mission d’HQ',
+    'metar.f.calm': 'Calme (00000KT)',
+    'metar.f.speed': 'Vit kt',
+    'metar.f.gust': 'Rafales kt',
+    'metar.f.vis': 'Visibilité m',
+    'metar.f.clouds': 'Nuages',
+    'metar.f.dew': 'Rosée °C',
+    'metar.f.more': '▸ Plus',
+    'metar.f.insert': '✔ Insérer dans METAR',
     'metar.hq.off': 'Ouvrez un .miz dans HQ',
     'metar.hq.nowx': 'Pas de météo dans la mission d’HQ',
     'editor.sitac.map':      'Carte SITAC (image)',
@@ -3924,6 +3932,14 @@ const I18N = {
     'toast.hqWhat.date': 'date',
     'toast.hqWhat.time': 'time',
     'metar.hq.btn': 'Take from HQ mission',
+    'metar.f.calm': 'Calm (00000KT)',
+    'metar.f.speed': 'Speed kt',
+    'metar.f.gust': 'Gusts kt',
+    'metar.f.vis': 'Visibility m',
+    'metar.f.clouds': 'Clouds',
+    'metar.f.dew': 'Dew point °C',
+    'metar.f.more': '▸ More',
+    'metar.f.insert': '✔ Insert into METAR',
     'metar.hq.off': 'Open a .miz in HQ',
     'metar.hq.nowx': 'No weather in the HQ mission',
     'editor.sitac.map':      'SITAC map (image)',
@@ -4437,6 +4453,8 @@ function rerenderAllDynamic() {
   try { document.querySelectorAll('[data-img-bind]').forEach(refreshImgZone); } catch(e) { console.warn('rerender img zones failed:', e); }
   // P1.B: wing read-only panel re-rendered via renderWingReadOnly() depuis storage listener
   try { bgFoldRefresh(); }          catch(e) { console.warn('rerender folds failed:', e); }
+  // l'assistant METAR, s'il est construit : mêmes valeurs, panneau ouvert ou fermé comme avant
+  try { if (document.getElementById('ma-insert')) renderMetarAssistant(_metarParams); } catch(e) { console.warn('rerender metar assistant failed:', e); }
 }
 
 /* ============= WING CONFIG (runtime, mutable) =============
@@ -6362,24 +6380,24 @@ function renderMetarAssistant(p) {
           <input id="ma-ddhhmm" type="text" value="${escapeAttr(p.ddhhmm||'')}" placeholder="${escapeAttr(t('placeholder.ddhhmm'))}" maxlength="6"></div>
       </div>
       <div class="metar-row">
-        <label class="metar-check-label"><input id="ma-calm" type="checkbox" ${p.calm?'checked':''}> Calme (00000KT)</label>
+        <label class="metar-check-label"><input id="ma-calm" type="checkbox" ${p.calm?'checked':''}> ${escapeHtml(t('metar.f.calm'))}</label>
         <label class="metar-check-label"><input id="ma-vrb" type="checkbox" ${p.vrb?'checked':''}> VRB</label>
         <div class="metar-field"><label>Dir °</label>
           <input id="ma-wdir" type="number" min="0" max="360" value="${p.windDir||0}" ${p.calm||p.vrb?'disabled':''}></div>
-        <div class="metar-field"><label>Vit kt</label>
+        <div class="metar-field"><label>${escapeHtml(t('metar.f.speed'))}</label>
           <input id="ma-wspd" type="number" min="0" max="99" value="${p.windSpd||0}" ${p.calm?'disabled':''}></div>
         <div class="metar-field" id="ma-gust-wrap">
-          <label>Rafales kt</label>
+          <label>${escapeHtml(t('metar.f.gust'))}</label>
           <input id="ma-gust" type="number" min="0" max="99" value="${p.windGust||''}" placeholder="—"></div>
       </div>
       <div class="metar-row">
         <label class="metar-check-label"><input id="ma-cavok" type="checkbox" ${p.cavok?'checked':''}> CAVOK</label>
         <div class="metar-field" ${p.cavok?'style="display:none"':''} id="ma-vis-wrap">
-          <label>Visibilité m</label>
+          <label>${escapeHtml(t('metar.f.vis'))}</label>
           <input id="ma-vis" type="number" min="0" max="9999" value="${p.cavok?9999:p.visibility}"></div>
       </div>
       <div class="metar-row" id="ma-clouds-wrap" ${p.cavok?'style="display:none"':''}>
-        <div class="metar-field"><label>Nuages</label>
+        <div class="metar-field"><label>${escapeHtml(t('metar.f.clouds'))}</label>
           <select id="ma-cloud">
             ${['NSC','FEW','SCT','BKN','OVC'].map(c=>`<option value="${c}" ${p.cloudCover===c?'selected':''}>${c}</option>`).join('')}
           </select></div>
@@ -6390,13 +6408,13 @@ function renderMetarAssistant(p) {
       <div class="metar-row">
         <div class="metar-field"><label>Temp °C</label>
           <input id="ma-temp" type="number" min="-50" max="50" value="${p.temp!=null?p.temp:20}"></div>
-        <div class="metar-field"><label>Rosée °C</label>
+        <div class="metar-field"><label>${escapeHtml(t('metar.f.dew'))}</label>
           <input id="ma-dew" type="number" min="-50" max="50" value="${p.dew!=null?p.dew:15}"></div>
         <div class="metar-field"><label>QNH hPa</label>
           <input id="ma-qnh" type="number" min="900" max="1100" value="${p.qnhInHg?Math.round(p.qnh*33.864):p.qnh||1013}"></div>
       </div>
       <details class="metar-more">
-        <summary>▸ Plus</summary>
+        <summary>${escapeHtml(t('metar.f.more'))}</summary>
         <div class="metar-row" style="flex-wrap:wrap;gap:6px;">
           ${['RA','SN','BR','FG','TS','DU','SA'].map(ph=>`<label class="metar-check-label"><input type="checkbox" class="ma-phenom" value="${ph}" ${(p.phenomena||[]).includes(ph)?'checked':''}> ${ph}</label>`).join('')}
         </div>
@@ -6404,7 +6422,7 @@ function renderMetarAssistant(p) {
       <div class="metar-preview-line">${escapeHtml(preview)}</div>
       <div class="metar-actions">
         <button type="button" class="ed-btn-add" id="ma-take-hq" aria-describedby="ma-hq-help" data-i18n="metar.hq.btn">${escapeHtml(t('metar.hq.btn'))}</button>
-        <button type="button" class="ed-btn-add" id="ma-insert">✔ Insérer dans METAR</button>
+        <button type="button" class="ed-btn-add" id="ma-insert">${escapeHtml(t('metar.f.insert'))}</button>
       </div>
       <p class="ui-note" id="ma-hq-help" data-i18n="metar.hq.off" hidden>${escapeHtml(t('metar.hq.off'))}</p>
     </div>

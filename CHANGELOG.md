@@ -18,7 +18,13 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+1` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+2` for this one; a downloaded release shows none.
+
+### Briefing Generator
+
+**The METAR assistant in English**
+- In English, the METAR assistant now shows its fields and its buttons in English (*Calm*, *Speed*, *Gusts*, *Visibility*, *Clouds*, *Dew point*, *More*, *Insert into METAR*); they were left in French.
+- Changing the language with the assistant open redraws it in the new language and keeps what was typed.
 
 ### Route Planner
 
