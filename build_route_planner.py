@@ -846,6 +846,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .cf-name { position: absolute; z-index: 1; display: inline-block; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
   font-family: var(--f-condensed); font-weight: 700; font-size: 11px; line-height: 1;
   text-shadow: 0 0 2px rgba(240,232,214,.95), 0 0 2px rgba(240,232,214,.95), 0 0 3px rgba(240,232,214,.8); }
+.cf-name-halo { text-shadow: 0 0 2px rgba(27,27,27,.95), 0 0 2px rgba(27,27,27,.95), 0 0 3px rgba(27,27,27,.85); }       /* le nom d'un objet clair d'un calque Battleground : une ombre sombre */
 .cf-tx { position: absolute; z-index: 1; display: block; transform: translate(-50%, -50%); box-sizing: border-box; white-space: pre; text-align: center;
   font-family: var(--f-condensed); line-height: 1.15; padding: 2px 6px; user-select: none; -webkit-user-select: none; }
 .cf-popup .leaflet-popup-content-wrapper { background: var(--paper-light); color: var(--ink); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 4px 16px rgba(0,0,0,.45); }
@@ -856,6 +857,15 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .cf-f-nm { font-family: var(--f-condensed); font-weight: 700; font-size: 14px; letter-spacing: .5px; line-height: 1.25; margin: 0 0 4px; padding-right: 30px; overflow-wrap: anywhere; }
 .cf-f-l { overflow-wrap: anywhere; }
 .cf-f-mgrs { font-family: var(--f-mono); font-weight: 400; margin-top: 2px; }
+.cf-f-note { white-space: normal; margin-top: 4px; overflow-wrap: anywhere; }
+.cf-f-tasks { margin-top: 6px; border-top: 1px solid var(--khaki); padding-top: 4px; }
+.cf-f-th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faded); }
+.cf-f-task { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; margin-top: 3px; font-size: 12px; overflow-wrap: anywhere; }
+.cf-f-task span { text-align: right; color: var(--ink-faded); }
+.cf-f-task i { grid-column: 1 / 3; font-style: normal; font-size: 11.5px; color: var(--ink-faded); }
+.cf-f-links { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 5px; font-size: 12px; }
+.cf-f-links a { color: inherit; text-decoration: underline; }
+.cf-f-by { margin-top: 6px; font-size: 11px; color: var(--ink-faded); overflow-wrap: anywhere; }
 .cf-fiche .rt-btn { display: block; width: 100%; margin-top: 10px; min-height: 44px; padding: 8px 12px; letter-spacing: 1.5px; font-size: 12px; text-transform: none; }
 /* section « Calques » du panneau */
 .cf-row { display: flex; align-items: center; gap: 4px; min-height: 44px; }
@@ -866,6 +876,12 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .cf-n { margin-left: auto; font-family: var(--f-ui); font-weight: 500; font-size: 11px; color: var(--khaki-light); text-align: right; }
 .cf-del { width: 44px; height: 44px; flex: none; padding: 0; border: 1px solid var(--khaki); background: transparent; color: var(--khaki-light); font-size: 22px; line-height: 1; cursor: pointer; }
 .cf-del:hover, .cf-del:focus-visible { border-color: var(--red-faded); color: var(--paper-light); background: var(--rust); }
+.cf-meta { display: flex; align-items: center; gap: 4px; flex-basis: 100%; font-family: var(--f-ui); font-weight: 500; font-size: 11px; color: var(--khaki-light); }
+.cf-lock { display: inline-flex; flex: none; }
+.cf-lock svg { width: 11px; height: 11px; display: block; }
+.cf-ref { border-color: transparent; font-size: 20px; }
+.cf-ref:hover, .cf-ref:focus-visible { border-color: var(--amber); background: transparent; color: var(--paper-light); }
+.cf-ref:disabled { opacity: .45; cursor: default; }
 .cf-clear { width: 100%; height: 44px; margin-top: 8px; }
 /* fenêtres « Calques CombatFlite » et « Exporter » : la structure des fenêtres du Route Tool, la livrée de la maquette */
 /* le contenu des fenêtres de suite (la fenêtre est une .ui-modal du bloc d'interface commun) */
@@ -2200,11 +2216,14 @@ const KEY_LAYERS = 'route_layers_v1';
 const LAYERS_FORMAT = 'dcs-layers-v1';
 const LAYERS_Z = 390;          /* le pane des calques : au-dessus du fond, de la grille et des villes, sous les aérodromes, la route, les références et les boîtes */
 const CF_NAMES_ZOOM = 11;      /* le nom d'un point de calque : à partir du zoom 11 */
+const CF_LABELS_ZOOM = 9;      /* le nom d'un sommet nommé (labels d'une zone) : à partir du zoom 9 */
 const CF_FILL_K = 0.4;         /* remplissages atténués à 40 % de l'opacité du fichier */
 const NM_M = 1852;
 const CF_ITEM_TYPES = ['zone', 'circle', 'orbit', 'box', 'point', 'text', 'symbol'];
 const CF_ZONE_KINDS = ['lines', 'curve', 'flot', 'corridor'];
-const CF_POINT_KINDS = ['target', 'dmpi', 'exit', 'lz', 'other'];
+const CF_POINT_KINDS = ['target', 'dmpi', 'exit', 'lz', 'other'];     /* la liste du Dessin */
+const CF_POINT_KINDS_READ = ['recon', 'mission'];     /* les genres que le modèle lit en plus (calque Battleground) : jamais proposés au Dessin pour un objet neuf */
+const CF_LINKS_MAX = 10, CF_TASKS_MAX = 20, CF_AUTHOR_MAX = 80;
 const CF_DASHES = ['solid', 'dot', 'dash'];
 const CF_COUNT_ORDER = ['zone', 'circle', 'point', 'symbol', 'orbit', 'box', 'text'];
 
@@ -2925,6 +2944,25 @@ const I18N = {
     'cf.p.exit': 'Point de sortie',
     'cf.p.lz': 'LZ',
     'cf.p.other': 'Point',
+    'cf.p.recon': 'Repérage',
+    'cf.p.mission': 'Mission',
+    'bg.k.route': 'Route · {n} points',
+    'bg.k.border': 'Frontière',
+    'bg.k.line': 'Ligne',
+    'bg.tasks': 'Tâches',
+    'bg.slots.1': '{n} appareil',
+    'bg.slots.n': '{n} appareils',
+    'bg.st.open': 'ouverte',
+    'bg.st.closed': 'fermée',
+    'bg.photo': 'Photo {n} ↗',
+    'bg.by': 'par',
+    'bg.ro': 'Lecture seule',
+    'bg.ro.at': 'Lecture seule · à jour à {h}',
+    'bg.reload': 'Recharger depuis la Ready Room',
+    'bg.updated': 'Calque Battleground à jour ✓',
+    'bg.err': 'Calque Battleground indisponible\u202f: le dernier reçu reste affiché',
+    'dr.bg': 'BG',
+    'dr.menu.robg': 'Calque Battleground\u202f: lecture seule',
     'cf.mhz': '{f} MHz',
     'cf.toRef': '→ Point de référence',
     'cf.formation': 'Formation {f}',
@@ -3586,6 +3624,25 @@ const I18N = {
     'cf.p.exit': 'Exit point',
     'cf.p.lz': 'LZ',
     'cf.p.other': 'Point',
+    'cf.p.recon': 'Recon',
+    'cf.p.mission': 'Mission',
+    'bg.k.route': 'Route · {n} points',
+    'bg.k.border': 'Border',
+    'bg.k.line': 'Line',
+    'bg.tasks': 'Tasks',
+    'bg.slots.1': '{n} aircraft',
+    'bg.slots.n': '{n} aircraft',
+    'bg.st.open': 'open',
+    'bg.st.closed': 'closed',
+    'bg.photo': 'Photo {n} ↗',
+    'bg.by': 'by',
+    'bg.ro': 'Read-only',
+    'bg.ro.at': 'Read-only · updated {h}',
+    'bg.reload': 'Reload from the Ready Room',
+    'bg.updated': 'Battleground layer updated ✓',
+    'bg.err': 'Battleground layer unavailable: the last one received stays on the map',
+    'dr.bg': 'BG',
+    'dr.menu.robg': 'Battleground layer: read-only',
     'cf.mhz': '{f} MHz',
     'cf.toRef': '→ Reference point',
     'cf.formation': 'Higher formation {f}',
@@ -4463,8 +4520,45 @@ function cfInt(v, d, max) { const n = cfNum(v); return n == null ? d : Math.max(
 function cfPick(v, list, d) { return list.indexOf(v) !== -1 ? v : d; }
 
 /* Un objet lu (fichier JSON, stockage, ou objet brut du .cf) → l'objet du modèle, dans l'ordre des champs du cadrage ; null s'il est
-   illisible : type inconnu, une coordonnée qui n'est pas un nombre dans les bornes, une zone de moins de 2 points, une taille absente */
+   illisible : type inconnu, une coordonnée qui n'est pas un nombre dans les bornes, une zone de moins de 2 points, une taille absente.
+   Les champs facultatifs (author, note, time, links, tasks, labels : cfItemExtra) s'écrivent après les champs ci-dessous, et seulement s'ils sont lus : un objet qui n'en porte pas
+   s'enregistre à l'octet comme avant. */
 function cfItem(src) {
+  const o = cfItemCore(src);
+  if (o) cfItemExtra(o, src);
+  return o;
+}
+
+/* La date lisible d'un texte (Date.parse fini) : le texte tel quel, sinon '' */
+function cfDateText(v) { return (typeof v === 'string' && isFinite(Date.parse(v))) ? v : ''; }
+
+/* Les champs facultatifs d'un objet (calque Battleground), posés sur l'objet du modèle dans cet ordre : author, note, time, links, tasks, labels ; tout autre champ est ignoré.
+   Le point a déjà sa note (toujours) : elle garde sa place. */
+function cfItemExtra(o, src) {
+  if (typeof src.author === 'string' && src.author.trim() !== '') o.author = src.author.trim().slice(0, CF_AUTHOR_MAX);
+  if (o.type !== 'point' && typeof src.note === 'string' && src.note.trim() !== '') o.note = src.note;
+  const tm = cfDateText(src.time);
+  if (tm !== '') o.time = tm;
+  if (Array.isArray(src.links)) {
+    const ln = src.links.filter(u => typeof u === 'string' && u.indexOf('https://') === 0).slice(0, CF_LINKS_MAX);
+    if (ln.length) o.links = ln;
+  }
+  if (o.type === 'point' && Array.isArray(src.tasks)) {
+    const tk = [];
+    src.tasks.forEach(k => {
+      if (tk.length >= CF_TASKS_MAX || !k || typeof k !== 'object' || Array.isArray(k) || typeof k.title !== 'string' || k.title.trim() === '') return;
+      const n = cfNum(k.slots);
+      tk.push({ title: k.title, slots: n == null ? 0 : Math.max(0, Math.round(n)), note: str(k.note), status: str(k.status) });
+    });
+    if (tk.length) o.tasks = tk;
+  }
+  if (o.type === 'zone' && Array.isArray(src.labels)) {
+    const lb = src.labels.slice(0, o.points.length).map(x => (typeof x === 'string' ? x : ''));
+    if (lb.some(x => x.trim() !== '')) o.labels = lb;
+  }
+}
+
+function cfItemCore(src) {
   if (!src || typeof src !== 'object' || Array.isArray(src) || CF_ITEM_TYPES.indexOf(src.type) === -1) return null;
   const type = src.type;
   const id = (typeof src.id === 'string' && src.id !== '') ? src.id : cfRandId();
@@ -4509,7 +4603,7 @@ function cfItem(src) {
       lineWidth: cfPos(src.lineWidth, 2, 30), filled: src.filled === true, fillOpacity: cfOpa(src.fillOpacity, 0.5) };
   }
   if (type === 'point') {
-    return { id: id, type: type, name: name, lat: lat, lon: lon, kind: cfPick(src.kind, CF_POINT_KINDS, 'other'), note: str(src.note), color: cfColor(src.color, '#000000') };
+    return { id: id, type: type, name: name, lat: lat, lon: lon, kind: cfPick(src.kind, CF_POINT_KINDS.concat(CF_POINT_KINDS_READ), 'other'), note: str(src.note), color: cfColor(src.color, '#000000') };
   }
   if (type === 'symbol') {
     if (typeof src.sidc !== 'string' || !CF_SIDC_RE.test(src.sidc)) return null;
@@ -4527,7 +4621,8 @@ function cfLayer(src) {
   src.items.forEach(it => { const o = cfItem(it); if (o) items.push(o); });
   const so = (src.source && typeof src.source === 'object' && !Array.isArray(src.source)) ? src.source : {};
   return { id: (typeof src.id === 'string' && src.id !== '') ? src.id : cfRandId(), name: str(src.name), visible: src.visible !== false,
-    source: so.kind === 'drawn' ? { kind: 'drawn', file: '' } : { kind: 'combatflite', file: str(so.file) }, items: items };
+    source: so.kind === 'drawn' ? { kind: 'drawn', file: '' } : (so.kind === 'battleground' ? { kind: 'battleground', file: '', server: str(so.server), updated: cfDateText(so.updated) }
+      : { kind: 'combatflite', file: str(so.file) }), items: items };
 }
 
 /* Des calques s'ajoutent aux calques présents ; un calque de même id remplace le sien, à sa place */
@@ -4538,19 +4633,27 @@ function cfMerge(list) {
   });
 }
 
+/* Le calque Battleground vit en mémoire seulement : jamais écrit, relu de nulle part que du serveur (ou d'un fichier ouvert) */
+function cfIsBg(l) { return l.source.kind === 'battleground'; }
+
 function persistLayers() {
-  try { localStorage.setItem(KEY_LAYERS, JSON.stringify({ format: LAYERS_FORMAT, layers: CF_LAYERS })); return true; }
+  try { localStorage.setItem(KEY_LAYERS, JSON.stringify({ format: LAYERS_FORMAT, layers: CF_LAYERS.filter(l => !cfIsBg(l)) })); return true; }
   catch (e) { showToast(t('err.layersQuota'), { type: 'err' }); return false; }     /* les calques restent en mémoire */
 }
 
+/* Les calques se relisent du stockage ; ceux du Battleground, qui n'y sont jamais, restent en mémoire, à leur place */
 function loadLayers() {
+  const kept = [];
+  CF_LAYERS.forEach((l, i) => { if (cfIsBg(l)) kept.push([i, l]); });
   CF_LAYERS = [];
   try {
     const raw = localStorage.getItem(KEY_LAYERS);
-    if (!raw) return;
-    const o = JSON.parse(raw);
-    if (o && typeof o === 'object' && o.format === LAYERS_FORMAT && Array.isArray(o.layers)) cfMerge(o.layers.map(cfLayer).filter(Boolean));
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && typeof o === 'object' && o.format === LAYERS_FORMAT && Array.isArray(o.layers)) cfMerge(o.layers.map(cfLayer).filter(l => l && !cfIsBg(l)));
+    }
   } catch (e) { CF_LAYERS = []; }
+  kept.forEach(k => CF_LAYERS.splice(Math.min(k[0], CF_LAYERS.length), 0, k[1]));
 }
 
 /* ---- Le zip d'un .cf : répertoire central, entrée « mission.xml » (sans casse), méthode 0 (stockée) ou 8 (deflate) ---- */
@@ -7336,7 +7439,7 @@ function afterEdit(rebuildRows) {
 
 /* ============= CALQUES : GÉOMÉTRIE ET DESSIN ============= */
 let cfGroup = null;           /* les objets des calques visibles, dans le pane « layers » (z-index 390) */
-let cfPointMarks = [];        /* les symboles de points : { mk, name } — le nom ne se dessine qu'à partir du zoom 11 */
+let cfPointMarks = [];        /* les symboles de points : { mk, name } — le nom ne se dessine qu'à partir du zoom 11 ; un sommet nommé : { mk, name, zoom, cls, color, halo } */
 
 const CF_RAD = Math.PI / 180;
 
@@ -7461,7 +7564,8 @@ function cfTagEl(layer, it) {
 
 function cfBindPopup(layer, it) {
   if (!cfReading()) return;
-  layer.bindPopup(() => cfFiche(it), { className: 'cf-popup', maxWidth: 280, minWidth: 150, autoPanPadding: [16, 16] });
+  const bg = cfBgDraw;       /* l'objet est-il d'un calque Battleground : fixé par drawLayers pendant le dessin de l'objet */
+  layer.bindPopup(() => cfFiche(it, bg), { className: 'cf-popup', maxWidth: 280, minWidth: 150, autoPanPadding: [16, 16] });
 }
 
 /* Un objet vectoriel : touchable (fiche) seulement en mode Lire ; sinon il laisse passer le toucher */
@@ -7480,21 +7584,54 @@ function cfAddHit(geo, it, circle) {
   h.addTo(cfGroup);
 }
 
-function cfNameMarker(at, text, color) {
+/* Calque Battleground : l'objet qu'on dessine est-il de ce calque (posé par drawLayers) ; sa couleur est-elle claire (luminance relative WCAG ≥ 0,5) : un liseré sombre la soutient */
+let cfBgDraw = false;
+function cfLum(hex) {
+  const c = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function cfHalo(it) { return cfBgDraw && /^#[0-9a-f]{6}$/i.test(it.color) && cfLum(it.color) >= 0.5; }
+
+/* Le liseré : sous un trait clair d'un calque Battleground, le même tracé en sombre, plus épais de 3 px, qui ne se touche pas */
+function cfAddHalo(geo, it, circle, closed) {
+  if (!cfHalo(it)) return;
+  const o = { pane: 'layers', color: '#1b1b1b', opacity: 0.55, weight: cfPathStyle(it).weight + 3, fill: false, lineJoin: 'round', interactive: false, className: 'cf-halo' };
+  const h = circle ? L.circle(geo.c, Object.assign({ radius: geo.r }, o)) : (closed ? L.polygon(geo, o) : L.polyline(geo, o));
+  h.addTo(cfGroup);
+  const el = h.getElement && h.getElement();
+  if (el) el.setAttribute('data-cf-halo', it.id);
+}
+
+function cfNameMarker(at, text, color, halo) {
   if (!text) return;
   L.marker(at, { pane: 'layers', interactive: false, keyboard: false, zIndexOffset: 200000,
-    icon: L.divIcon({ className: 'cf-name-icon', iconSize: [0, 0], html: '<span class="cf-name" style="color:' + color + '">' + esc(text) + '</span>' }) }).addTo(cfGroup);
+    icon: L.divIcon({ className: 'cf-name-icon', iconSize: [0, 0], html: '<span class="cf-name' + (halo ? ' cf-name-halo' : '') + '" style="color:' + color + '">' + esc(text) + '</span>' }) }).addTo(cfGroup);
+}
+
+/* Les sommets nommés d'une zone (labels) : un rond à chaque sommet, son nom dès le zoom CF_LABELS_ZOOM ; ni l'un ni l'autre ne se touche */
+function cfDrawLabels(it) {
+  it.points.forEach((p, i) => {
+    const nm = it.labels[i];
+    if (typeof nm !== 'string' || nm.trim() === '') return;
+    L.circleMarker(p, { pane: 'layers', radius: 3.5, weight: 2, color: it.color, fillColor: '#f0e8d6', fillOpacity: 1, interactive: false, className: 'cf-vtx' }).addTo(cfGroup);
+    const mk = L.marker(p, { pane: 'layers', interactive: false, keyboard: false, zIndexOffset: 200000, icon: L.divIcon({ className: 'cf-name-icon', iconSize: [0, 0], html: '' }) });
+    mk.addTo(cfGroup);
+    cfPointMarks.push({ mk: mk, name: nm, zoom: CF_LABELS_ZOOM, cls: 'cf-name', color: it.color, halo: cfHalo(it) });
+  });
 }
 
 function cfDrawZone(it) {
   const pts = it.points, mid = pts[Math.floor(pts.length / 2)];
   let nameAt = mid;
   if (it.kind === 'corridor') {
-    const poly = L.polygon(cfBand(pts, it.widthNm), cfPathStyle(it, Object.assign({ weight: 1.5 }, cfFill(it))));
+    const band = cfBand(pts, it.widthNm);
+    cfAddHalo(band, it, false, true);
+    const poly = L.polygon(band, cfPathStyle(it, Object.assign({ weight: 1.5 }, cfFill(it))));
     cfAddObj(poly, it);
     L.polyline(pts, { pane: 'layers', color: it.color, opacity: it.lineOpacity, weight: 1.5, dashArray: '6 6', fill: false, interactive: false, className: 'cf-center' }).addTo(cfGroup);
   } else if (it.kind === 'flot') {
     cfAddHit(pts, it, false);
+    cfAddHalo(pts, it, false, false);
     cfAddObj(L.polyline(pts, cfPathStyle(it)), it);
     L.polyline(cfFlotBumps(pts), { pane: 'layers', color: it.color, opacity: it.lineOpacity, weight: 2.5, fill: false, interactive: false, className: 'cf-bumps' }).addTo(cfGroup);
   } else {
@@ -7503,20 +7640,24 @@ function cfDrawZone(it) {
     nameAt = cfMean(pts);
     if (closed) {
       if (!it.filled) cfAddHit(ring.concat([ring[0]]), it, false);
+      cfAddHalo(ring, it, false, true);
       cfAddObj(L.polygon(ring, cfPathStyle(it, it.filled ? cfFill(it) : {})), it);
     } else {
       cfAddHit(ring, it, false);
+      cfAddHalo(ring, it, false, false);
       cfAddObj(L.polyline(ring, cfPathStyle(it)), it);
     }
   }
-  cfNameMarker(nameAt, it.name, it.color);
+  cfNameMarker(nameAt, it.name, it.color, cfHalo(it));
+  if (Array.isArray(it.labels)) cfDrawLabels(it);
 }
 
 function cfDrawCircle(it) {
   const c = [it.lat, it.lon], r = it.radiusNm * NM_M;
   if (!it.filled) cfAddHit({ c: c, r: r }, it, true);
+  cfAddHalo({ c: c, r: r }, it, true, false);
   cfAddObj(L.circle(c, cfPathStyle(it, Object.assign({ radius: r }, it.filled ? cfFill(it) : {}))), it);
-  if (it.showName) cfNameMarker(c, it.name, it.color);
+  if (it.showName) cfNameMarker(c, it.name, it.color, cfHalo(it));
 }
 
 function cfDrawOrbit(it) {
@@ -7538,14 +7679,16 @@ function cfDrawBox(it) {
 
 /* Le symbole d'un point : 18 px, à la couleur, sur un fond papier */
 function cfSymbolSvg(kind, color) {
-  let g;
-  if (kind === 'target') g = '<circle cx="9" cy="9" r="6"/><path d="M9 1.5V16.5M1.5 9H16.5"/>';
+  let g, join = 'miter';
+  if (kind === 'recon') { g = '<path d="M2.5 9C4.5 5.5 6.6 4.2 9 4.2S13.5 5.5 15.5 9C13.5 12.5 11.4 13.8 9 13.8S4.5 12.5 2.5 9Z"/><circle cx="9" cy="9" r="2.2"/>'; join = 'round'; }      /* un œil */
+  else if (kind === 'mission') { g = '<path d="M5 15.5V2.8M5 3.2H14L12 6.2L14 9.2H5"/>'; join = 'round'; }      /* un fanion */
+  else if (kind === 'target') g = '<circle cx="9" cy="9" r="6"/><path d="M9 1.5V16.5M1.5 9H16.5"/>';
   else if (kind === 'dmpi') g = '<path d="M4 4L14 14M14 4L4 14"/>';
   else if (kind === 'exit') g = '<path d="M9 3L15.5 14.5H2.5Z"/>';
   else if (kind === 'lz') g = '<circle cx="9" cy="9" r="6.5"/><path d="M6.7 5.8V12.2M11.3 5.8V12.2M6.7 9H11.3"/>';
   else g = '<rect x="4.5" y="4.5" width="9" height="9"/>';
   return '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="rgba(240,232,214,.85)"/>' +
-    '<g stroke="' + color + '" stroke-width="2" fill="none" stroke-linejoin="miter">' + g + '</g></svg>';
+    '<g stroke="' + color + '" stroke-width="2" fill="none" stroke-linejoin="' + join + '">' + g + '</g></svg>';
 }
 
 function cfDrawPoint(it) {
@@ -7596,14 +7739,16 @@ function cfDrawItem(it) {
 /* Le nom d'un point : dans le DOM du symbole à partir du zoom 11, absent en dessous */
 function cfSyncPointNames() {
   if (!map) return;
-  const on = map.getZoom() >= CF_NAMES_ZOOM;
+  const z = map.getZoom();
   cfPointMarks.forEach(m => {
     const el = m.mk.getElement && m.mk.getElement();
     if (!el) return;
-    const has = el.querySelector('.cf-pt-nm');
+    const cls = m.cls || 'cf-pt-nm', on = z >= (m.zoom || CF_NAMES_ZOOM);       /* le nom d'un point : zoom 11 ; celui d'un sommet nommé (cls « cf-name ») : zoom 9 */
+    const has = el.querySelector('.' + cls);
     if (on && m.name && !has) {
       const s = document.createElement('span');
-      s.className = 'cf-pt-nm';
+      s.className = cls + (m.halo ? ' cf-name-halo' : '');
+      if (m.color) s.style.color = m.color;
       s.textContent = m.name;
       el.appendChild(s);
     } else if ((!on || !m.name) && has) has.remove();
@@ -7622,7 +7767,8 @@ function drawLayers() {
   if (!cfGroup) return;
   cfGroup.clearLayers();
   cfPointMarks = [];
-  CF_LAYERS.forEach(l => { if (l.visible) l.items.forEach(it => { if (cfItemShown(l, it)) cfDrawItem(it); }); });
+  CF_LAYERS.forEach(l => { if (l.visible) { cfBgDraw = cfIsBg(l); l.items.forEach(it => { if (cfItemShown(l, it)) cfDrawItem(it); }); } });
+  cfBgDraw = false;
   cfSyncPointNames();
   thrSync();       /* les menaces suivent les symboles (système, position, calque, affichage) */
 }
@@ -7637,17 +7783,35 @@ function cfAltShown(v) {
   return !(/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(s) && Number(s.replace(',', '.')) === 0);
 }
 
-function cfFiche(it) {
+/* L'heure d'un calque Battleground (ligne du calque, fiche) : HH:MM en heure locale du navigateur, 24 h, précédée de la date courte quand ce n'est pas aujourd'hui
+   (« 12 déc. 20:30 » / « 12 Dec 20:30 ») ; '' si le texte ne se lit pas comme une date */
+function bgHour(v) {
+  const ms = typeof v === 'string' ? Date.parse(v) : NaN;
+  if (!isFinite(ms)) return '';
+  const d = new Date(ms), n = new Date(), p2 = x => (x < 10 ? '0' : '') + x;
+  const hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
+  if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return hm;
+  return d.toLocaleDateString(CURRENT_LANG === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' }) + ' ' + hm;
+}
+
+/* La ligne de type d'une zone d'un calque Battleground, quand elle est ouverte : une route (sommets nommés), une frontière (tirets), une ligne */
+function bgZoneKind(it) {
+  if (Array.isArray(it.labels) && it.labels.length) return t('bg.k.route', { n: it.points.length });
+  return t(it.dash === 'dash' ? 'bg.k.border' : 'bg.k.line');
+}
+
+/* La fiche d'un objet ; bg : l'objet est d'un calque Battleground. Tout texte du calque par textContent, jamais par innerHTML. */
+function cfFiche(it, bg) {
   const d = document.createElement('div');
   d.className = 'cf-fiche';
-  const line = (cls, txt) => { const e = document.createElement('div'); e.className = cls; e.textContent = txt; d.appendChild(e); };
+  const line = (cls, txt) => { const e = document.createElement('div'); e.className = cls; e.textContent = txt; d.appendChild(e); return e; };
   const alts = [it.minAlt, it.maxAlt].filter(Boolean).join(' – ');
   if (it.name) line('cf-f-nm', it.name);
   if (it.type === 'circle') {
     line('cf-f-l', t('cf.nm', { w: decimal((Math.round(it.radiusNm * 10) / 10).toFixed(1)) }));
     if (cfAltShown(it.maxAlt)) line('cf-f-l', it.maxAlt);
   } else if (it.type === 'zone') {
-    line('cf-f-l', t('cf.k.' + it.kind));
+    line('cf-f-l', bg && it.kind === 'lines' && !it.closed ? bgZoneKind(it) : t('cf.k.' + it.kind));
     if (it.kind === 'corridor') line('cf-f-l', t('cf.nm', { w: cfFmtNm(it.widthNm) }));
   } else if (it.type === 'orbit') {
     if (it.kind) line('cf-f-l', it.kind);
@@ -7664,7 +7828,44 @@ function cfFiche(it) {
       if (it.type === 'symbol' && typeof it.threat === 'string' && THR_BY_ID[it.threat]) line('cf-f-l', t('cf.threat', { n: thrSysName(THR_BY_ID[it.threat]) }));
     } else line('cf-f-l', t('cf.p.' + it.kind));
     line('cf-f-mgrs', toMGRS(it.lat, it.lon));
-    if (it.type === 'point' && it.note) line('cf-f-l', it.note);
+  }
+  /* la note (une ligne par saut de ligne), les tâches, les liens, l'auteur : des champs facultatifs de l'objet, avant le bouton */
+  if (typeof it.note === 'string' && it.note.trim() !== '') {
+    const n = line('cf-f-note', '');
+    it.note.split(/\r\n|\r|\n/).forEach(x => { if (x.trim() !== '') { const e = document.createElement('div'); e.textContent = x; n.appendChild(e); } });
+  }
+  if (Array.isArray(it.tasks) && it.tasks.length) {
+    const box = line('cf-f-tasks', '');
+    const h = document.createElement('div'); h.className = 'cf-f-th'; h.textContent = t('bg.tasks'); box.appendChild(h);
+    it.tasks.forEach(k => {
+      const r = document.createElement('div'); r.className = 'cf-f-task';
+      const b = document.createElement('b'); b.textContent = k.title; r.appendChild(b);
+      const st = k.status === 'Open' ? t('bg.st.open') : (k.status === 'Closed' ? t('bg.st.closed') : k.status);
+      const sp = document.createElement('span');
+      sp.textContent = t(cfOne(k.slots) ? 'bg.slots.1' : 'bg.slots.n', { n: k.slots }) + (st ? ' · ' + st : '');
+      r.appendChild(sp);
+      if (k.note) { const nt = document.createElement('i'); nt.textContent = k.note; r.appendChild(nt); }
+      box.appendChild(r);
+    });
+  }
+  if (Array.isArray(it.links) && it.links.length) {
+    const box = line('cf-f-links', '');
+    it.links.forEach((u, i) => {
+      const a = document.createElement('a');
+      a.href = u;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = t('bg.photo', { n: i + 1 });
+      box.appendChild(a);
+    });
+  }
+  if (typeof it.author === 'string' && it.author !== '') {
+    const e = line('cf-f-by', t('bg.by') + ' ');
+    const b = document.createElement('b'); b.textContent = it.author; e.appendChild(b);
+    const h = bgHour(it.time);
+    if (h) e.appendChild(document.createTextNode(' · ' + h));
+  }
+  if (it.type === 'point' || it.type === 'symbol') {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'rt-btn go';
@@ -8584,8 +8785,9 @@ function drRenderPop() {
       return '<div class="dr-ly' + (l.id === DR.layerId ? ' on' : '') + '" data-dr="layer" data-id="' + esc(l.id) + '" role="button" tabindex="0">' +
         '<span class="dot"></span><span class="nm">' + esc(l.name) + '</span><span class="n">' + l.items.length + '</span></div>';
     }
-    return '<div class="dr-ly ro" data-id="' + esc(l.id) + '" title="' + esc(t('dr.menu.ro')) + '"><span class="lock">' + DR_ICONS.lock + '</span>' +
-      '<span class="nm">' + esc(l.name) + '</span><span class="n">' + esc(t('dr.cf')) + '</span>' +
+    const bg = cfIsBg(l);
+    return '<div class="dr-ly ro" data-id="' + esc(l.id) + '" title="' + esc(t(bg ? 'dr.menu.robg' : 'dr.menu.ro')) + '"><span class="lock">' + DR_ICONS.lock + '</span>' +
+      '<span class="nm">' + esc(l.name) + '</span><span class="n">' + esc(t(bg ? 'dr.bg' : 'dr.cf')) + '</span>' +
       '<button type="button" class="tb-btn" data-dr="copylayer" data-id="' + esc(l.id) + '">' + esc(t('dr.menu.copy')) + '</button></div>';
   }).join('');
 }
@@ -8684,7 +8886,7 @@ function drSheetHtml(it, draft) {
     h += '<div class="dr-row2">' + row + '</div>';
   }
   if (it.type === 'point') {
-    h += f(t('dr.f.type'), 'dr-f-kind', '<select id="dr-f-kind" data-f="kind">' + CF_POINT_KINDS.map(k =>
+    h += f(t('dr.f.type'), 'dr-f-kind', '<select id="dr-f-kind" data-f="kind">' + CF_POINT_KINDS.concat(CF_POINT_KINDS_READ.indexOf(it.kind) !== -1 ? [it.kind] : []).map(k =>
       '<option value="' + k + '"' + (it.kind === k ? ' selected' : '') + '>' + esc(drKindLabel(k)) + '</option>').join('') + '</select>');
   }
   if (it.type === 'text') {
@@ -10466,6 +10668,7 @@ function openRouteFile(file) {
     if (isPlainObj(parsed) && parsed.format === WORK_FORMAT) { workHand(text, file.name); return; }       /* un travail de Mission Plan : le shell l'ouvre */
     if (isPlainObj(parsed) && parsed.format === SET_FORMAT) { openRouteSet(parsed); return; }
     if (isPlainObj(parsed) && PACKAGE_FORMATS.indexOf(parsed.format) >= 0) { impOpen({ opener: $('btn-open'), parsed: parsed, name: file.name }); return; }
+    if (isPlainObj(parsed) && parsed.format === LAYERS_FORMAT) { openLayersFile(parsed); return; }       /* un fichier de calques seul : tous ses calques s'ajoutent, la route n'est pas touchée */
     const res = parseRoute(parsed);
     if (!res) {
       if (isPlainObj(parsed) && parsed.format === FORMAT_ID) rejectIncomplete(FORMAT_ID);      /* une route dcs-route-v1 sans liste de points */
@@ -10486,6 +10689,14 @@ function openRouteFile(file) {
       return msg;
     });
   }, () => rejectMsg('rej.json'));
+}
+
+/* Un fichier { format: 'dcs-layers-v1', layers: [ … ] } : ses calques (quelle que soit leur source) s'ajoutent par cfMerge ; un calque Battleground ainsi ouvert reste en mémoire */
+function openLayersFile(parsed) {
+  const lays = Array.isArray(parsed.layers) ? parsed.layers.map(cfLayer).filter(Boolean) : [];
+  if (!lays.length) { rejectIncomplete(LAYERS_FORMAT); return; }
+  cfMerge(lays);
+  if (layersChanged()) showToast(t(cfOne(lays.length) ? 'toast.layersAdded.1' : 'toast.layersAdded.n', { n: lays.length }), { type: 'ok', ms: 4500 });
 }
 
 /* Ce que « Remplacer » garde pour « Restaurer » : toutes les clés de contenu des outils du Flight Leader (GS_CONTENT_KEYS, bloc des groupes partagés)
@@ -11937,11 +12148,79 @@ function renderLayers() {
   $('btn-layers-clear').hidden = n === 0;
   $('layers-count').textContent = t(n === 1 ? 'layers.count.1' : 'layers.count.n', { n: n });
   rpFoldRefresh();
-  $('layers-list').innerHTML = CF_LAYERS.map(l =>
-    '<div class="cf-row" data-id="' + esc(l.id) + '" title="' + esc(l.source.file) + '">' +
-    '<label class="cf-vis"><input type="checkbox" data-act="vis"' + (l.visible ? ' checked' : '') + ' aria-label="' + esc(l.name) + '"></label>' +
-    '<div class="cf-main"><span class="cf-nm">' + esc(l.name) + '</span><span class="cf-n">' + esc(cfCounts(l.items)) + '</span></div>' +
-    '<button type="button" class="cf-del" data-act="del" title="' + esc(t('layers.remove')) + '" aria-label="' + esc(t('layers.remove')) + '">×</button></div>').join('');
+  $('layers-list').innerHTML = CF_LAYERS.map(l => {
+    const bg = cfIsBg(l);
+    /* un calque Battleground : sous le nom et les comptes, le cadenas et « Lecture seule · à jour à {h} » ; à droite ⟳ (recharger) quand le pont de la Ready Room répond, sinon le × des calques d'un fichier */
+    const ro = bg ? '<span class="cf-meta"><span class="cf-lock">' + DR_ICONS.lock + '</span>' + esc(bgReadOnly(l)) + '</span>' : '';
+    const end = bg && BG.bridge
+      ? '<button type="button" class="cf-del cf-ref" data-act="reload" title="' + esc(t('bg.reload')) + '" aria-label="' + esc(t('bg.reload')) + '"' + (BG.busy ? ' disabled' : '') + '>⟳</button>'
+      : '<button type="button" class="cf-del" data-act="del" title="' + esc(t('layers.remove')) + '" aria-label="' + esc(t('layers.remove')) + '">×</button>';
+    return '<div class="cf-row' + (bg ? ' cf-row-bg' : '') + '" data-id="' + esc(l.id) + '" title="' + esc(l.source.file) + '">' +
+      '<label class="cf-vis"><input type="checkbox" data-act="vis"' + (l.visible ? ' checked' : '') + ' aria-label="' + esc(l.name) + '"></label>' +
+      '<div class="cf-main"><span class="cf-nm">' + esc(l.name) + '</span><span class="cf-n">' + esc(cfCounts(l.items)) + '</span>' + ro + '</div>' + end + '</div>';
+  }).join('');
+}
+
+/* ---- Le calque DCS Battleground du serveur : en mémoire seulement, en lecture seule, par le pont de la Ready Room (window.parent.MP_RR_CALQUE) ou d'un fichier dcs-layers-v1 ---- */
+const BG = { bridge: false, busy: false };      /* bridge : le pont a répondu (autre chose que « rien ») ; busy : un ⟳ est en cours */
+
+/* « Lecture seule · à jour à {h} », ou « Lecture seule » seul quand l'heure manque ou ne se lit pas */
+function bgReadOnly(l) {
+  const h = bgHour(l.source.updated);
+  return h ? t('bg.ro.at', { h: h }) : t('bg.ro');
+}
+
+/* Le pont du shell, ou null (hors d'un shell, le Route Planner ne le voit pas) */
+function bgBridge() {
+  try { return (window.parent && window.parent !== window && typeof window.parent.MP_RR_CALQUE === 'function') ? window.parent.MP_RR_CALQUE : null; } catch (e) { return null; }
+}
+
+/* L'appel du pont : rend null (pas de pont, ou pas de calque), { err: true }, ou l'objet reçu, recopié ici */
+async function bgCall() {
+  const f = bgBridge();
+  if (!f) return null;
+  try {
+    const r = await f.call(window.parent);
+    return (r === null || r === undefined) ? null : JSON.parse(JSON.stringify(r));
+  } catch (e) { return { err: true }; }
+}
+
+/* Les calques Battleground d'une réponse (dcs-layers-v1 : seuls ceux de source « battleground ») ; null s'il n'y a rien d'utile */
+function bgTake(r) {
+  if (!isPlainObj(r) || r.format !== LAYERS_FORMAT || !Array.isArray(r.layers)) return null;
+  const lays = r.layers.map(cfLayer).filter(l => l && cfIsBg(l));
+  return lays.length ? lays : null;
+}
+
+/* Ils remplacent tous les calques Battleground présents (à la place du premier, sinon en tête) ; un calque de même id garde sa case cochée ou décochée ; rien ne s'enregistre */
+function bgApply(lays) {
+  const old = CF_LAYERS.filter(cfIsBg);
+  const at = Math.max(0, CF_LAYERS.findIndex(cfIsBg));
+  lays.forEach(l => { const o = old.find(x => x.id === l.id); if (o) l.visible = o.visible; });
+  CF_LAYERS = CF_LAYERS.filter(l => !cfIsBg(l));
+  CF_LAYERS.splice(Math.min(at, CF_LAYERS.length), 0, ...lays);
+  renderLayers();
+  drawLayers();
+  drAfterLayers();
+}
+
+/* À l'ouverture : le calque du serveur, sans toast quoi qu'il arrive */
+async function bgOpen() {
+  const r = await bgCall();
+  BG.bridge = r !== null;
+  const lays = bgTake(r);
+  if (lays) bgApply(lays); else renderLayers();
+}
+
+/* ⟳ : le même appel ; un calque reçu remplace, sinon le dernier reçu reste et un toast le dit */
+async function bgReload() {
+  if (BG.busy) return;
+  BG.busy = true;
+  renderLayers();
+  let lays = null;
+  try { lays = bgTake(await bgCall()); } finally { BG.busy = false; }
+  if (lays) { bgApply(lays); showToast(t('bg.updated'), { type: 'ok' }); }
+  else { renderLayers(); showToast(t('bg.err'), { type: 'err' }); }
 }
 
 function cfLayerOfRow(el) {
@@ -13964,6 +14243,8 @@ function bindEvents() {
     drAfterLayers();
   });
   $('layers-list').addEventListener('click', ev => {
+    const r = ev.target.closest('button[data-act="reload"]');
+    if (r) { bgReload(); return; }
     const b = ev.target.closest('button[data-act="del"]');
     const l = b ? cfLayerOfRow(b) : null;
     if (l) removeLayer(l);
@@ -14043,6 +14324,7 @@ function init() {
   mlSetup({ lang: () => CURRENT_LANG, read: rpMissionLine, theatreName: id => THEATRES.some(x => x.id === id) ? t('th.' + id) : String(id), onLayout: () => { spSync(); spResize(); } });       /* la ligne de la mission d'HQ (bloc commun) : ce que le module en prend ; le contenu change de hauteur quand elle paraît */
   persistState();
   rcuMark();
+  bgOpen();       /* le calque Battleground du serveur, s'il est offert par le shell (une fois, sans toast) */
   /* Les polices embarquées servent au canevas : redessiner la grille une fois chargées */
   if (document.fonts && document.fonts.load) {
     Promise.all([

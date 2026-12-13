@@ -570,7 +570,7 @@ function suiteBind() {
 
 /* ---- la Ready Room : partager le travail avec une mission, ouvrir un partage par son lien ----
    Le mode Ready Room (SUITE.rr) : Mission Plan servi sous /outils/mission-plan d'une Ready Room (même origine, cookie de session) ; /api/me répond 200. Ailleurs (file:, un autre chemin), aucune requête, jamais.
-   SUITE.rrReady : la promesse de la détection (résolue tout de suite hors Ready Room). Les seuls appels : /api/me, /api/events, /api/events/<id>/occurrences/<date>/depots, /api/depots/<id>. */
+   SUITE.rrReady : la promesse de la détection (résolue tout de suite hors Ready Room). Les seuls appels : /api/me, /api/events, /api/events/<id>/occurrences/<date>/depots, /api/depots/<id>, et /api/calques/battleground (MP_RR_CALQUE, pour le Route Planner). */
 const SHARE_MAX = 10 * 1024 * 1024, SHARE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function suiteRrDetect() {
   SUITE.rr = false;

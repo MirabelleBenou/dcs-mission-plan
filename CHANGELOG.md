@@ -13,6 +13,21 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
+## Unreleased
+
+### All tools
+
+**Build number on the hosted version**
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+1` for this one; a downloaded release shows none.
+
+### Route Planner
+
+**The DCS Battleground layer**
+- Opened from a Squadron Ready Room, the Route Planner shows the server's DCS Battleground drawings as a read-only layer: points, zones, routes with their point names, circles, lines, borders, recon reports and missions, each with its author.
+- In Read mode, an object's sheet shows its note, the links to a recon report's photos and a mission's tasks; ⟳ in the Layers section reloads the layer, which is never kept in the browser nor in the work file.
+- Light colours of this layer, such as white or yellow, get a dark outline so that they read on the map.
+- *Open a route or layers…* also reads a `dcs-layers-v1` layers file.
+
 ## MP-V2.4.0 — 2026-12-13
 5 updates since v2.3.0: the coordinates of any point of the map in the Route Planner, the METAR assistant in English, HQ that reads the theatre from the mission and writes missing liveries, and faster close-up maps over Syria.
 

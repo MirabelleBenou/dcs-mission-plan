@@ -1,0 +1,216 @@
+{
+ "format": "dcs-layers-v1",
+ "layers": [
+  {
+   "id": "battleground-exemple",
+   "name": "Battleground · Serveur d’exemple",
+   "visible": true,
+   "source": {
+    "kind": "battleground",
+    "server": "Serveur d’exemple",
+    "updated": "2026-12-12T19:30:00Z"
+   },
+   "items": [
+    {
+     "id": "bg-101",
+     "name": "SA-6 suspecté",
+     "author": "Alpha 1-1",
+     "note": "Vu à 3 NM au nord du pont\nPas de radar actif à 20:04",
+     "time": "2026-12-12T19:05:00Z",
+     "type": "point",
+     "lat": 35.41,
+     "lon": 36.12,
+     "kind": "other",
+     "color": "#ff0000"
+    },
+    {
+     "id": "bg-102",
+     "name": "Zone d'engagement Alpha",
+     "author": "Bravo 2-1",
+     "note": "Feu libre au-dessus de 5 000 ft",
+     "time": "2026-12-12T19:08:00Z",
+     "type": "zone",
+     "kind": "lines",
+     "points": [
+      [
+       35.3,
+       35.95
+      ],
+      [
+       35.36,
+       36.2
+      ],
+      [
+       35.22,
+       36.28
+      ],
+      [
+       35.15,
+       36.02
+      ]
+     ],
+     "closed": true,
+     "filled": true,
+     "fillOpacity": 0.3,
+     "color": "#fbbf24"
+    },
+    {
+     "id": "bg-103",
+     "name": "Route d'infiltration Mi-24",
+     "author": "Charlie 3-1",
+     "note": "",
+     "time": "2026-12-12T19:12:00Z",
+     "type": "zone",
+     "kind": "lines",
+     "points": [
+      [
+       35.05,
+       35.7
+      ],
+      [
+       35.18,
+       35.84
+      ],
+      [
+       35.27,
+       35.99
+      ],
+      [
+       35.33,
+       36.08
+      ]
+     ],
+     "closed": false,
+     "filled": false,
+     "color": "#22c55e",
+     "dash": "solid",
+     "lineWidth": 3,
+     "labels": [
+      "IP",
+      "Vallée",
+      "Crête",
+      "Cible"
+     ]
+    },
+    {
+     "id": "bg-104",
+     "name": "Couverture SA-11",
+     "author": "Alpha 1-1",
+     "note": "Rayon estimé",
+     "time": "2026-12-12T19:14:00Z",
+     "type": "circle",
+     "lat": 35.48,
+     "lon": 36.3,
+     "radiusNm": 18.9,
+     "filled": false,
+     "color": "#ff0000",
+     "showName": true
+    },
+    {
+     "id": "bg-105",
+     "name": "Ligne de front du 12",
+     "author": "Bravo 2-1",
+     "note": "",
+     "time": "2026-12-12T19:16:00Z",
+     "type": "zone",
+     "kind": "lines",
+     "points": [
+      [
+       35.6,
+       35.9
+      ],
+      [
+       35.52,
+       36.05
+      ],
+      [
+       35.45,
+       36.24
+      ],
+      [
+       35.4,
+       36.4
+      ]
+     ],
+     "closed": false,
+     "filled": false,
+     "color": "#ffffff",
+     "dash": "solid",
+     "lineWidth": 2
+    },
+    {
+     "id": "bg-106",
+     "name": "Limite de secteur Est",
+     "author": "Mission lead",
+     "note": "",
+     "time": "2026-12-12T19:18:00Z",
+     "type": "zone",
+     "kind": "lines",
+     "points": [
+      [
+       35.8,
+       36.5
+      ],
+      [
+       35.4,
+       36.55
+      ],
+      [
+       35.0,
+       36.6
+      ]
+     ],
+     "closed": false,
+     "filled": false,
+     "color": "#a855f7",
+     "dash": "dash",
+     "lineWidth": 2
+    },
+    {
+     "id": "bg-107",
+     "name": "Convoi au carrefour",
+     "author": "Charlie 3-2",
+     "note": "6 camions, 2 ZSU-23\nCap vers le sud",
+     "time": "2026-12-12T19:20:00Z",
+     "type": "point",
+     "lat": 35.350001,
+     "lon": 36.150001,
+     "kind": "recon",
+     "color": "#0068ff",
+     "links": [
+      "https://images.example.invalid/recon/107-1.png",
+      "http://images.example.invalid/recon/107-2.png",
+      "https://images.example.invalid/recon/107-3.png"
+     ],
+     "avatar": "https://cdn.example.invalid/avatars/107.png"
+    },
+    {
+     "id": "bg-301",
+     "name": "Frappe sur le dépôt de Al Qusayr",
+     "author": "Mission lead",
+     "note": "Briefing 20:30\nDépart Incirlik",
+     "time": "2026-12-12T19:30:00Z",
+     "type": "point",
+     "lat": 34.550004,
+     "lon": 36.580004,
+     "kind": "mission",
+     "color": "#0068ff",
+     "tasks": [
+      {
+       "title": "SEAD",
+       "slots": 2,
+       "note": "2 × F-16C, HARM",
+       "status": "Open"
+      },
+      {
+       "title": "Frappe",
+       "slots": 4,
+       "note": "4 × F-15E",
+       "status": "Open"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
