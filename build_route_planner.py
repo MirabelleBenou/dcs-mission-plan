@@ -513,6 +513,22 @@ path.rp-turn-bad { stroke: var(--mp-sig-orange-line); }
 #rp-alt[hidden], #rp-alt-x[hidden] { display: none; }
 #rp-alt .rp-alt-l { opacity: .75; }
 #rp-alt b { font-weight: 700; }
+/* Coordonnées d'un point : le bandeau du pointeur (souris seulement, en bas à droite : le bas gauche est aux Menaces et à la Règle) et la bulle du clic droit ou de l'appui long */
+.co-bar { font: 500 12px var(--f-ui); letter-spacing: .03em; padding: 4px 8px; background: rgba(26,28,20,.88); color: #e8dcb8; border: 1px solid var(--amber); border-radius: 2px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.co-bar[hidden] { display: none; }
+.co-bar .co-bk { opacity: .75; margin-right: 6px; }
+@media (hover: none) { .co-bar { display: none; } }
+@media print { .co-bar { display: none !important; } }
+.co-popup .leaflet-popup-content { min-width: 230px; }
+.co-h { font: 700 11px var(--f-ui); letter-spacing: .12em; text-transform: uppercase; margin: 0 34px 8px 0; color: var(--ink); }
+.co-row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 4px 8px; padding: 5px 0; border-top: 1px dashed rgba(0,0,0,.25); }
+.co-k { font: 700 10px var(--f-ui); letter-spacing: .08em; opacity: .7; }
+.co-v { font-family: var(--f-typewriter); font-size: 13px; white-space: nowrap; user-select: all; -webkit-user-select: all; font-variant-numeric: tabular-nums; }
+.co-cp { font: 600 11px var(--f-ui); min-height: 32px; min-width: 64px; padding: 0 10px; border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 2px; cursor: pointer; }
+.co-cp:hover, .co-cp:focus-visible { background: var(--ink); color: var(--paper-light); }
+.co-cp.ok { background: var(--amber); border-color: var(--amber-dark); color: var(--ink); }
+@media (pointer: coarse) { .co-cp { min-height: 40px; } }
+@media (max-width: 500px) { .co-row { padding: 2px 0; gap: 2px 6px; } .co-h { margin-bottom: 4px; } .co-popup .leaflet-popup-content { margin: 8px 10px 8px; } }
 #rp-alt-x { position: absolute; left: 0; top: 0; z-index: 500; pointer-events: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--amber); border-radius: 50%; }
 .panel { overflow-y: auto; padding: 16px; background: var(--olive-deep); counter-reset: sec; }
 
@@ -2548,6 +2564,11 @@ const I18N = {
     'relief.err.net': '⚠ Relief indisponible : le serveur des tuiles ne répond pas.',
     'relief.err.fmt': '⚠ Relief indisponible : la description reçue du serveur est illisible.',
     'relief.alt': 'Alt. sol',
+    'co.title': 'Coordonnées',
+    'co.copy': 'Copier',
+    'co.copied': 'Copié',
+    'co.copyx': 'Copier {k}',
+    'co.fail': '⚠ Copie impossible : sélectionnez la valeur et copiez-la à la main.',
     'dsp.threats': 'Menaces',
     'dsp.threats.tip': 'Zones de tir et de détection des symboles ennemis SAM, AAA et Radar qui ont un système',
     'dsp.profile': 'Profil du sol',
@@ -3204,6 +3225,11 @@ const I18N = {
     'relief.err.net': '⚠ Relief unavailable: the tile server does not answer.',
     'relief.err.fmt': '⚠ Relief unavailable: the description received from the server cannot be read.',
     'relief.alt': 'Ground',
+    'co.title': 'Coordinates',
+    'co.copy': 'Copy',
+    'co.copied': 'Copied',
+    'co.copyx': 'Copy {k}',
+    'co.fail': '⚠ Copy failed: select the value and copy it by hand.',
     'dsp.threats': 'Threats',
     'dsp.threats.tip': 'Firing and detection zones of hostile SAM, AAA and Radar symbols that have a system',
     'dsp.profile': 'Ground profile',
@@ -4320,7 +4346,7 @@ function rpReload() {
 function setTheatre(id) {
   const wasDcs = S.ui.layer === 'dcs' || !!ourLayer(S.ui.layer) || isPaper(S.ui.layer);
   const changed = S.theatre !== theatreOf(id).id;
-  if (changed) { RL.pts.length = 0; rsetSwitch(theatreOf(id).id); }      /* la règle mesure sur la carte d'un théâtre : elle ne passe pas à l'autre ; les routes de l'ancien se masquent, celles du nouveau reviennent */
+  if (changed) { coClose(); RL.pts.length = 0; rsetSwitch(theatreOf(id).id); }      /* la règle mesure sur la carte d'un théâtre : elle ne passe pas à l'autre ; les routes de l'ancien se masquent, celles du nouveau reviennent */
   S.theatre = theatreOf(id).id;
   mpTheatreWrite(S.theatre);
   persistState();
@@ -5352,6 +5378,137 @@ function reliefAltRender() {
   b.style.top = Math.round(top) + 'px';
   x.hidden = s.kind !== 'touch';
   if (!x.hidden) { x.style.left = Math.round(s.pt.x - 7) + 'px'; x.style.top = Math.round(s.pt.y - 7) + 'px'; }
+}
+
+/* ============= COORDONNÉES D'UN POINT ============= */
+/* Un clic droit (un appui long au toucher : le navigateur ou Leaflet donne « contextmenu ») ouvre une bulle au point de la carte sous le pointeur : MGRS, DDM, DMS et, avec le relief, l'altitude
+   du sol, chaque ligne avec son bouton « Copier » ; à la souris, un bandeau en bas à droite donne le MGRS sous le pointeur. Rien de cela n'est un réglage : rien n'est écrit dans le fichier de travail. */
+const CO = { pop: null, ll: null, box: null, altM: null, altV: null, eat: false, ll0: null, raf: 0, bar: null };
+
+/* « N33°39.072' E036°06.229' » : degrés (2 ou 3 chiffres), minutes décimales sur 6 signes (3 décimales), comme la carte F10 ; arrondi au total, jamais 60,000 minutes */
+function fmtDdm(v, pos, neg, w) {
+  const h = v < 0 ? neg : pos;
+  const tot = Math.round(Math.abs(v) * 60000);
+  const d = Math.floor(tot / 60000), mm = (tot % 60000) / 1000;
+  return h + String(d).padStart(w, '0') + '°' + mm.toFixed(3).padStart(6, '0') + "'";
+}
+function toDDM(lat, lon) { return fmtDdm(lat, 'N', 'S', 2) + ' ' + fmtDdm(lon, 'E', 'W', 3); }
+
+/* Copie le texte : le presse-papiers de l'API, à défaut un champ caché et execCommand ; réussi, le bouton dit « Copié » 1,2 s */
+function coCopy(btn, text) {
+  const done = () => {
+    btn.textContent = t('co.copied'); btn.classList.add('ok'); btn.removeAttribute('aria-label');
+    clearTimeout(btn._coT);
+    btn._coT = setTimeout(() => { btn.textContent = t('co.copy'); btn.classList.remove('ok'); btn.setAttribute('aria-label', btn._coName()); }, 1200);
+  };
+  const old = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (ok) done(); else showToast(t('co.fail'), { type: 'err' });
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
+}
+
+/* Une ligne : libellé, valeur, bouton ; le bouton copie la valeur telle qu'elle est affichée à ce moment */
+function coRow(box, k, v) {
+  const r = document.createElement('div'); r.className = 'co-row';
+  const a = document.createElement('span'); a.className = 'co-k'; a.textContent = k;
+  const b = document.createElement('span'); b.className = 'co-v'; b.textContent = v;
+  const c = document.createElement('button'); c.type = 'button'; c.className = 'co-cp'; c.textContent = t('co.copy');
+  c._coName = () => t('co.copyx', { k: k });
+  c.setAttribute('aria-label', c._coName());
+  c.addEventListener('click', ev => { ev.stopPropagation(); coCopy(c, b.textContent); });
+  r.appendChild(a); r.appendChild(b); r.appendChild(c); box.appendChild(r);
+  return b;
+}
+function coAltText(m) { return altValue(m) + ' ' + t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m'); }
+
+function coClose() { if (CO.pop) { const p = CO.pop; CO.pop = null; if (map) map.closePopup(p); } }
+
+function coOpen(ll) {
+  coClose();
+  const box = document.createElement('div');
+  const h = document.createElement('div'); h.className = 'co-h'; h.textContent = t('co.title'); box.appendChild(h);
+  coRow(box, 'MGRS', toMGRS(ll.lat, ll.lng));
+  coRow(box, 'DDM', toDDM(ll.lat, ll.lng));
+  coRow(box, 'DMS', toDMS(ll.lat, ll.lng));
+  const pop = L.popup({ className: 'cf-popup co-popup', maxWidth: 340, minWidth: 230, closeOnClick: false, autoPanPaddingTopLeft: [64, 72], autoPanPaddingBottomRight: [16, 16] }).setLatLng(ll).setContent(box);
+  CO.pop = pop; CO.ll = ll; CO.box = box; CO.altM = null; CO.altV = null;
+  pop.openOn(map);
+  if (reliefReadable()) reliefAltAt(ll.lat, ll.lng).then(m => {
+    if (m === null || CO.pop !== pop || !pop.isOpen()) return;       /* la bulle s'est fermée ou déplacée pendant la lecture */
+    CO.altM = m;
+    CO.altV = coRow(box, t('relief.alt'), coAltText(m));
+    pop.update();
+  });
+}
+
+/* L'unité d'altitude change bulle ouverte : la valeur du sol se réécrit (la langue ferme la bulle, voir setLang) */
+function coAltSync() { if (CO.pop && CO.altV && CO.altM !== null) CO.altV.textContent = coAltText(CO.altM); }
+
+/* Le bandeau : au plus une mise à jour par image */
+function coBarDraw() {
+  CO.raf = 0;
+  const bar = CO.bar, ll = CO.ll0;
+  if (!bar || !ll) return;
+  const m = toMGRS(ll.lat, ll.lng);
+  if (!m) { bar.hidden = true; return; }
+  bar.textContent = '';
+  const k = document.createElement('span'); k.className = 'co-bk'; k.textContent = 'MGRS';
+  bar.appendChild(k); bar.appendChild(document.createTextNode(m));
+  bar.hidden = false;
+}
+function coBarHide() { CO.ll0 = null; if (CO.bar) CO.bar.hidden = true; }
+
+/* La carte est touchée en dehors de ses contrôles, de la bulle et des cartouches posés sur elle : un point de la carte (fond, marqueur, symbole, route) */
+function coOnMap(ev) {
+  const tg = ev.target;
+  if (!tg || !tg.closest) return false;
+  const c = map.getContainer();
+  return (tg === c || !!tg.closest('.leaflet-map-pane')) && !tg.closest('.leaflet-popup, .leaflet-control-container');
+}
+
+function coBind() {
+  const Ctl = L.Control.extend({
+    options: { position: 'bottomright' },
+    onAdd: function () { const d = L.DomUtil.create('div', 'co-bar'); d.hidden = true; d.setAttribute('aria-hidden', 'true'); return d; }
+  });
+  const ctl = new Ctl().addTo(map);
+  CO.bar = ctl.getContainer();
+  CO.bar.id = 'co-bar';
+  const mc = map.getContainer();
+  mc.addEventListener('mousemove', ev => {
+    if (ev.pointerType && ev.pointerType !== 'mouse') return;
+    if (!coOnMap(ev)) { coBarHide(); return; }
+    CO.ll0 = map.mouseEventToLatLng(ev);
+    if (!CO.raf) CO.raf = requestAnimationFrame(coBarDraw);
+  });
+  mc.addEventListener('mouseleave', coBarHide);
+  /* Le geste : « contextmenu », sauf en mode Dessin ; le menu du navigateur ne s'ouvre pas sur la carte (il reste aux champs de texte, aux contrôles et à la bulle) */
+  mc.addEventListener('contextmenu', ev => {
+    if (!coOnMap(ev)) return;
+    ev.preventDefault();
+    if (tapMode === 'draw') return;
+    coOpen(map.mouseEventToLatLng(ev));
+  });
+  /* Un clic sur la carte ferme la bulle et ne fait rien d'autre (onMapClick le sait par CO.eat) */
+  map.on('preclick', () => {
+    if (!CO.pop) return;
+    CO.eat = true;
+    setTimeout(() => { CO.eat = false; }, 0);
+    coClose();
+  });
+  map.on('popupclose', ev => { if (ev.popup === CO.pop) CO.pop = null; });
+  /* Échap ferme la bulle avant les autres : elle prend la touche (en capture), les autres lisent defaultPrevented */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || !CO.pop) return;
+    ev.preventDefault();
+    coClose();
+  }, true);
 }
 
 function reliefLive() { return !!RE.layer && !!RE.meta && RE.key === S.theatre && !!DISP.relief; }
@@ -6554,6 +6711,7 @@ function createMap() {
   createSearchControl();
   createFullControl();
   map.on('click', onMapClick);
+  coBind();
   reliefBind();
   /* Le conteneur change de taille (fenêtre, rotation, iframe rendue visible par le shell) */
   const wrap = $('map');
@@ -7114,6 +7272,7 @@ function addAt(lat, lon, name) {
 }
 
 function onMapClick(ev) {
+  if (CO.eat) { CO.eat = false; return; }       /* ce clic a fermé la bulle des coordonnées : il ne fait rien d'autre */
   if (tapMode === 'draw') { drMapClick(ev); return; }
   if (tapMode === 'ruler') { rlTap(ev.latlng); return; }
   if (tapMode === 'read' && !SR.open) reliefTap(ev);       /* un toucher qui n'ouvre rien (et qui ne ferme pas la recherche) : l'altitude du sol (relief) ; la souris l'a déjà au pointeur */
@@ -12401,7 +12560,7 @@ function unChoose(k) {
   } else if (k === 'm' || k === 'ft') {
     S.units.altitude = k;
     mpUnitsWrite();
-    persistState(); renderPts(); renderRefs(); renderNav(); drawDecor(); syncControls();
+    persistState(); renderPts(); renderRefs(); renderNav(); drawDecor(); syncControls(); coAltSync();
   }
 }
 

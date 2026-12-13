@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+3` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+4` for this one; a downloaded release shows none.
 
 ### Briefing Generator
 
@@ -40,6 +40,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Applying a flight package now writes the livery even when the unit in the mission has no livery line yet; HQ used to warn and leave it out.
 
 ### Route Planner
+
+**Coordinates of any point**
+- Right-click the map, or long-press it on a touch screen, to open a bubble with that point's coordinates: MGRS to 10 digits, degrees and decimal minutes (as on the F10 map), degrees, minutes and seconds, and the ground elevation where Relief is on; each line has its *Copy* button.
+- With a mouse, a strip at the bottom right of the map shows the MGRS under the pointer.
 
 **Faster close-up maps over Syria**
 - On Syria, the DCS map and the Satellite background ask for their close-up tiles (zoom 16 and above) only where they were captured, around the airfields and the detailed areas: scrolling at high zoom no longer waits behind requests for tiles that do not exist.
