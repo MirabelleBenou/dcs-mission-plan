@@ -13,12 +13,13 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
-## Unreleased
+## MP-V2.4.0 — 2026-12-13
+5 updates since v2.3.0: the coordinates of any point of the map in the Route Planner, the METAR assistant in English, HQ that reads the theatre from the mission and writes missing liveries, and faster close-up maps over Syria.
 
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+5` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number; a downloaded release shows none.
 
 ### Briefing Generator
 
