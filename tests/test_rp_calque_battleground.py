@@ -248,7 +248,8 @@ def tout_effacer(fr):
 
 
 def test_2_un_fichier(browser):
-    pg, fr = open_rp(browser, 1280, 800, 'fr')
+    pg = page(contexte(browser), SHELL_URL)             # le contexte fixe le fuseau (Europe/Paris) et l'horloge : l'heure de la ligne du calque ne dépend pas de la machine
+    fr = ouvrir_rp(pg)
     try:
         fr.set_input_files('#file-open', str(FIXTURE_PATH))
         attendre(fr, "!!document.querySelector('#layers-list .cf-row-bg')", 'la ligne du calque Battleground', lu='document.getElementById("layers-list").innerHTML.slice(0, 300)')
