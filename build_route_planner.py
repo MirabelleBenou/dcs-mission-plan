@@ -7595,7 +7595,9 @@ function cfHalo(it) { return cfBgDraw && /^#[0-9a-f]{6}$/i.test(it.color) && cfL
 /* Le liseré : sous un trait clair d'un calque Battleground, le même tracé en sombre, plus épais de 3 px, qui ne se touche pas */
 function cfAddHalo(geo, it, circle, closed) {
   if (!cfHalo(it)) return;
-  const o = { pane: 'layers', color: '#1b1b1b', opacity: 0.55, weight: cfPathStyle(it).weight + 3, fill: false, lineJoin: 'round', interactive: false, className: 'cf-halo' };
+  const ps = cfPathStyle(it);
+  const o = { pane: 'layers', color: '#1b1b1b', opacity: 0.55, weight: ps.weight + 3, fill: false, lineJoin: 'round', interactive: false, className: 'cf-halo' };
+  if (ps.dashArray) o.dashArray = ps.dashArray;       /* un trait en tirets garde ses tirets sous lui */
   const h = circle ? L.circle(geo.c, Object.assign({ radius: geo.r }, o)) : (closed ? L.polygon(geo, o) : L.polyline(geo, o));
   h.addTo(cfGroup);
   const el = h.getElement && h.getElement();
@@ -8614,12 +8616,14 @@ function drBuildHandles(keep, keepIdx) {
       h.tap = () => {
         const ll = h.pos();
         it.points.splice(at, 0, drLL(ll));
+        delete it.labels;       /* le nombre de sommets change : les noms des sommets (copie d'un calque Battleground) ne suivraient plus */
         DR.vtx = at;
         drChanged();
       };
       h.start = () => {
         const ll = h.pos();
         it.points.splice(at, 0, drLL(ll));
+        delete it.labels;
         if (DR.vtx >= at) DR.vtx++;
         const el = h.mk.getElement();
         el.classList.remove('mid');
@@ -9035,6 +9039,7 @@ function drFlip(tg) {
   if (tg.draft) { DR.draft.flip = !DR.draft.flip; return; }
   if (tg.it.type !== 'zone') return;
   tg.it.points = tg.it.points.slice().reverse();
+  if (Array.isArray(tg.it.labels)) tg.it.labels = tg.it.labels.slice().reverse();       /* les noms suivent leurs sommets */
   DR.vtx = -1;
   drChanged();
 }
@@ -9109,6 +9114,7 @@ function drRemoveVertex() {
   const min = drIsArea(s.it) ? 3 : 2;
   if (s.it.points.length <= min) { showToast(t('dr.t.min', { n: min }), { type: 'err' }); return; }
   s.it.points.splice(DR.vtx, 1);
+  delete s.it.labels;
   DR.vtx = -1;
   drChanged();
 }
@@ -10807,6 +10813,7 @@ function rpAfterWipe() {
   RL.pts.length = 0;
   loadState();
   { const k = mpNavRead(); if (k) S.navDisplay = k; }
+  CF_LAYERS = CF_LAYERS.filter(l => !cfIsBg(l));       /* « Tout effacer » retire aussi le calque Battleground : il revient au prochain affichage ou par ⟳ */
   loadLayers();
   drDeselect();
   sel = -1; selR = -1;
@@ -10827,7 +10834,7 @@ async function clearEverything() {
   return true;
 }
 /* Les calques ont été retirés par un autre onglet (son « Tout effacer ») : ils se relisent ; toute autre écriture des calques reste celle de l'onglet qui les change */
-function rpLayersWiped() { loadLayers(); drDeselect(); renderLayers(); drawLayers(); drAfterLayers(); }
+function rpLayersWiped() { CF_LAYERS = CF_LAYERS.filter(l => !cfIsBg(l)); loadLayers(); drDeselect(); renderLayers(); drawLayers(); drAfterLayers(); }
 
 function clrBind() {
   ['clr-backdrop', 'clr-close', 'clr-cancel'].forEach(id => $(id).addEventListener('click', () => rtHide('clr-modal')));
@@ -12162,7 +12169,7 @@ function renderLayers() {
 }
 
 /* ---- Le calque DCS Battleground du serveur : en mémoire seulement, en lecture seule, par le pont de la Ready Room (window.parent.MP_RR_CALQUE) ou d'un fichier dcs-layers-v1 ---- */
-const BG = { bridge: false, busy: false };      /* bridge : le pont a répondu (autre chose que « rien ») ; busy : un ⟳ est en cours */
+const BG = { bridge: false, busy: false, n: 0 };      /* bridge : le dernier appel du pont n'a pas rendu null ; busy : un chargement est en cours ; n : le nombre de chargements finis (ouverture, réaffichage, ⟳) */
 
 /* « Lecture seule · à jour à {h} », ou « Lecture seule » seul quand l'heure manque ou ne se lit pas */
 function bgReadOnly(l) {
@@ -12175,7 +12182,7 @@ function bgBridge() {
   try { return (window.parent && window.parent !== window && typeof window.parent.MP_RR_CALQUE === 'function') ? window.parent.MP_RR_CALQUE : null; } catch (e) { return null; }
 }
 
-/* L'appel du pont : rend null (pas de pont, ou pas de calque), { err: true }, ou l'objet reçu, recopié ici */
+/* L'appel du pont : rend null (pas de pont, ou hors Ready Room), { none: true } (le serveur n'a pas de calque), { err: true }, ou l'objet reçu, recopié ici */
 async function bgCall() {
   const f = bgBridge();
   if (!f) return null;
@@ -12185,14 +12192,16 @@ async function bgCall() {
   } catch (e) { return { err: true }; }
 }
 
-/* Les calques Battleground d'une réponse (dcs-layers-v1 : seuls ceux de source « battleground ») ; null s'il n'y a rien d'utile */
+/* Les calques Battleground d'une réponse : la liste (vide si le serveur n'en a plus : { none: true }, ou un objet dcs-layers-v1 valide sans calque de source « battleground »,
+   les autres sources étant ignorées) ; null s'il n'y a rien d'utile (rien, { err }, une réponse qui n'est pas un objet dcs-layers-v1) */
 function bgTake(r) {
-  if (!isPlainObj(r) || r.format !== LAYERS_FORMAT || !Array.isArray(r.layers)) return null;
-  const lays = r.layers.map(cfLayer).filter(l => l && cfIsBg(l));
-  return lays.length ? lays : null;
+  if (!isPlainObj(r)) return null;
+  if (r.none === true) return [];
+  if (r.format !== LAYERS_FORMAT || !Array.isArray(r.layers)) return null;
+  return r.layers.map(cfLayer).filter(l => l && cfIsBg(l));
 }
 
-/* Ils remplacent tous les calques Battleground présents (à la place du premier, sinon en tête) ; un calque de même id garde sa case cochée ou décochée ; rien ne s'enregistre */
+/* Ils remplacent tous les calques Battleground présents (à la place du premier, sinon en tête) ; un calque de même id garde sa case cochée ou décochée ; une liste vide les retire tous ; rien ne s'enregistre */
 function bgApply(lays) {
   const old = CF_LAYERS.filter(cfIsBg);
   const at = Math.max(0, CF_LAYERS.findIndex(cfIsBg));
@@ -12204,23 +12213,29 @@ function bgApply(lays) {
   drAfterLayers();
 }
 
-/* À l'ouverture : le calque du serveur, sans toast quoi qu'il arrive */
-async function bgOpen() {
-  const r = await bgCall();
-  BG.bridge = r !== null;
-  const lays = bgTake(r);
-  if (lays) bgApply(lays); else renderLayers();
-}
-
-/* ⟳ : le même appel ; un calque reçu remplace, sinon le dernier reçu reste et un toast le dit */
-async function bgReload() {
-  if (BG.busy) return;
+/* Un chargement : l'appel du pont, puis le calque reçu remplace ceux présents ; rend vrai si le serveur a répondu (même sans calque), faux sinon (le dernier reçu reste affiché).
+   Sans pont, rien ne se passe. Un seul chargement à la fois. */
+async function bgLoad() {
+  if (BG.busy) return false;
+  if (!bgBridge()) { BG.bridge = false; BG.n++; return false; }
   BG.busy = true;
   renderLayers();
   let lays = null;
-  try { lays = bgTake(await bgCall()); } finally { BG.busy = false; }
-  if (lays) { bgApply(lays); showToast(t('bg.updated'), { type: 'ok' }); }
-  else { renderLayers(); showToast(t('bg.err'), { type: 'err' }); }
+  try {
+    const r = await bgCall();
+    BG.bridge = r !== null;
+    lays = bgTake(r);
+  } finally { BG.busy = false; }
+  if (lays) bgApply(lays); else renderLayers();
+  BG.n++;
+  return lays !== null;
+}
+
+/* ⟳ : le même chargement, avec ses toasts ; un calque reçu remplace, sinon le dernier reçu reste et un toast le dit */
+async function bgReload() {
+  if (BG.busy) return;
+  const ok = await bgLoad();
+  showToast(t(ok ? 'bg.updated' : 'bg.err'), { type: ok ? 'ok' : 'err' });
 }
 
 function cfLayerOfRow(el) {
@@ -14060,7 +14075,7 @@ function applyTheme(id, persist) {
 }
 
 /* Le shell réaffiche le Route Planner (retour de l'accueil) : le mode de toucher revient à Lire, sauf pendant le cadre d'export, qui garde la carte en lecture et rend le mode d'avant à sa fermeture */
-function mpOnShow() { if (!EXP.on) setTapMode('read'); thrFoldReset(); rpCatchUp(); }       /* chaque ouverture du RP : la pastille des menaces repliée, puis ce que les autres outils ont changé */
+function mpOnShow() { if (!EXP.on) setTapMode('read'); thrFoldReset(); rpCatchUp(); bgLoad(); }       /* chaque ouverture du RP : la pastille des menaces repliée, puis ce que les autres outils ont changé */
 /* Ce que l'outil a vu la dernière fois du cliché de mission et des calques (le texte stocké) : sans lui, un évènement « storage » qui n'arrive pas ne laisserait pas voir qu'ils ont changé */
 const RCU = { snap: null, layers: null };
 function rcuRead(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -14324,7 +14339,7 @@ function init() {
   mlSetup({ lang: () => CURRENT_LANG, read: rpMissionLine, theatreName: id => THEATRES.some(x => x.id === id) ? t('th.' + id) : String(id), onLayout: () => { spSync(); spResize(); } });       /* la ligne de la mission d'HQ (bloc commun) : ce que le module en prend ; le contenu change de hauteur quand elle paraît */
   persistState();
   rcuMark();
-  bgOpen();       /* le calque Battleground du serveur, s'il est offert par le shell (une fois, sans toast) */
+  bgLoad();       /* le calque Battleground du serveur, s'il est offert par le shell (sans toast) ; il se recharge, de même, à chaque réaffichage du Route Planner (mpOnShow) */
   /* Les polices embarquées servent au canevas : redessiner la grille une fois chargées */
   if (document.fonts && document.fonts.load) {
     Promise.all([

@@ -94,13 +94,30 @@ def ouvrir_section_calques(fr):
     attendre(fr, "document.querySelector('#layers-list').getClientRects().length > 0", 'la liste des calques visible')
 
 
+def attendre_bg(fr, n):
+    """Le Route Planner a fini son n-ième chargement du pont (BG.n, posé en fin de chargement : la réponse est lue, le calque posé ou refusé, la ligne dessinée, ⟳ de nouveau actif) ;
+    c'est cet état qui compte, jamais la seule requête vue par la Ready Room simulée."""
+    attendre(fr, "BG.n >= arg && !BG.busy", 'le chargement n° %d du calque Battleground fini' % n, lu='[BG.n, BG.busy, BG.bridge]', arg=n)
+
+
 def attendre_n_requetes(rr, n):
-    """La Ready Room simulée a vu n requêtes /api/calques/battleground (l'état est celui de son journal)."""
-    from time import monotonic, sleep
-    fin = monotonic() + 20
-    while monotonic() < fin and rr.n_bg() < n:
-        sleep(0.05)
+    """La Ready Room simulée a vu n requêtes /api/calques/battleground (son journal) ; vérifié après attendre_bg."""
     assert rr.n_bg() == n, 'requêtes /api/calques/battleground : %d (attendu %d)' % (rr.n_bg(), n)
+
+
+def aller_a_l_accueil_et_revenir(pg):
+    """Le shell montre l'accueil (le Route Planner caché), puis rouvre le module : le cadre est le même, le shell le réaffiche."""
+    pg.evaluate('() => goHub()')
+    attendre(pg, "activeModule === null && document.getElementById('iframe-rp').style.display === 'none'", "l'accueil affiché, le Route Planner caché")
+    pg.evaluate("openModule('rp')")
+    attendre(pg, "activeModule === 'rp' && document.getElementById('iframe-rp').style.display === 'block'", 'le Route Planner réaffiché')
+    return pg.query_selector('#iframe-rp').content_frame()
+
+
+def clic_confirmer(fr):
+    """Le bouton de la fenêtre de confirmation, une fois passé le délai où elle ignore les clics."""
+    attendre(fr, "!!document.getElementById('ui-confirm') && !document.getElementById('ui-confirm').hidden && performance.now() - UIK.cf.at > 450", 'la confirmation ouverte et prête', lu="document.getElementById('ui-confirm') ? document.getElementById('ui-confirm').hidden : '(absente)'")
+    fr.click('#ui-confirm-ok')
 
 
 def n_toast(fr):
@@ -136,6 +153,12 @@ def fiche(fr, id, nom):
     attendre(fr, "(() => { const e = document.querySelector('.cf-popup .cf-f-nm'); return !!e && e.textContent === arg; })()", 'la fiche de « %s » ouverte' % nom, arg=nom,
              lu="(document.querySelector('.cf-popup') || {}).textContent || '(aucune fiche)'")
     return fr.evaluate(FICHE)
+
+
+def frame_xy(pg, xy):
+    """Un point du cadre du Route Planner → un point de la page du shell (le cadre est affiché à son coin)."""
+    d = pg.evaluate("() => { const r = document.getElementById('iframe-rp').getBoundingClientRect(); return [r.left, r.top]; }")
+    return [xy[0] + d[0], xy[1] + d[1]]
 
 
 def classes(lignes):
@@ -206,6 +229,24 @@ def test_1_le_modele(browser):
 
 
 # ---------------------------------------------------------------------------------------------------- 2 · un fichier, hors Ready Room
+def effacer_calques_importes(fr):
+    """« Effacer › calques importés », joué par la fenêtre : on coche l'ensemble « layers », puis « Effacer »."""
+    fr.click('#btn-clear')
+    attendre(fr, "!document.getElementById('clr-modal').hidden && !!document.querySelector('#clr-list input[data-k=\"layers\"]:not(:disabled)')", 'la fenêtre Effacer, « calques importés » cochable')
+    fr.check('#clr-list input[data-k="layers"]')
+    attendre(fr, "!document.getElementById('clr-go').disabled", '« Effacer » actif')
+    fr.click('#clr-go')
+    attendre(fr, "document.getElementById('clr-modal').hidden", 'la fenêtre Effacer fermée')
+
+
+def tout_effacer(fr):
+    """« Tout effacer », joué par la fenêtre Effacer puis la confirmation."""
+    fr.click('#btn-clear')
+    attendre(fr, "!document.getElementById('clr-modal').hidden", 'la fenêtre Effacer ouverte')
+    fr.click('#clr-all')
+    clic_confirmer(fr)
+
+
 def test_2_un_fichier(browser):
     pg, fr = open_rp(browser, 1280, 800, 'fr')
     try:
@@ -226,15 +267,27 @@ def test_2_un_fichier(browser):
         stock = json.loads(fr.evaluate("() => localStorage.getItem('route_layers_v1')"))
         assert [x['id'] for x in stock['layers']] == ['D1']
         assert fr.evaluate('() => { loadLayers(); return CF_LAYERS.map(l => l.id); }') == ['battleground-exemple', 'D1']
-        # l'effacement des calques importés (« Effacer › calques importés ») retire aussi le calque Battleground
+        # « Effacer › calques importés », joué : le calque Battleground part, le calque dessiné reste
         assert fr.evaluate("() => clrCounts().layers") == 1
-        # rechargée, la page n'a plus le calque (il n'est ni dans le navigateur ni dans le fichier de travail)
+        effacer_calques_importes(fr)
+        assert fr.evaluate('() => __RP.layers.map(l => l.id)') == ['D1']
+        assert [x['id'] for x in json.loads(fr.evaluate("() => localStorage.getItem('route_layers_v1')"))['layers']] == ['D1']
+        # le fichier rouvert, la page rechargée : le calque Battleground n'y est plus (ni dans le navigateur ni dans le fichier de travail)
+        fr.set_input_files('#file-open', str(FIXTURE_PATH))
+        attendre(fr, "!!document.querySelector('#layers-list .cf-row-bg')", 'la ligne du calque Battleground')
         reopen(pg, attendre_shell, outil='rp')                       # le rechargement du banc, à l'abri de la perte de localStorage de Chromium sans tête
         pg.evaluate("openModule('rp')")
         fr = attendre_rp(pg)
         assert fr.evaluate('() => __RP.layers.map(l => l.id)') == ['D1']
         assert fr.evaluate(LIGNES)[0]['retirer'] is True
         assert pg.evaluate("() => SUITE_KEYS.map(k => localStorage.getItem(k) || '').join('').indexOf('battleground')") == -1        # le fichier de travail lit ces clés
+        # « Tout effacer », joué : la page repart vide, le calque Battleground aussi
+        fr.set_input_files('#file-open', str(FIXTURE_PATH))
+        attendre(fr, "__RP.layers.some(l => l.source.kind === 'battleground')", 'le calque Battleground rouvert')
+        assert fr.evaluate('() => __RP.layers.map(l => l.id).sort()') == ['D1', 'battleground-exemple']
+        tout_effacer(fr)
+        attendre(fr, "__RP.layers.length === 0", 'les calques effacés', lu='__RP.layers.map(l => l.id)')
+        assert fr.evaluate("() => document.getElementById('sec-layers').hidden") is True
         assert pg.errs == []
     finally:
         pg.context.close()
@@ -256,8 +309,8 @@ def test_3_la_ready_room(browser):
     rr = RRBg()
     pg = rr_shell(browser, rr)
     fr = ouvrir_rp(pg)
+    attendre_bg(fr, 1)                                                                               # le chargement est fini côté page
     attendre_calque(fr)
-    attendre_n_requetes(rr, 1)
     lignes = fr.evaluate(LIGNES)
     assert len(lignes) == 1 and lignes[0]['meta'] == LIGNE_FR and lignes[0]['recharger'] is True and lignes[0]['retirer'] is False
     req = rr.api('GET', BG_PATH)[0]
@@ -272,32 +325,44 @@ def test_3_la_ready_room(browser):
     n0 = n_toast(fr)
     fr.click('#layers-list [data-act="reload"]')
     assert toast_apres(fr, n0) == 'Calque Battleground à jour ✓'
+    attendre_bg(fr, 2)
     attendre_n_requetes(rr, 2)
-    attendre(fr, "!document.querySelector('#layers-list [data-act=\"reload\"]').disabled", '⟳ de nouveau actif')
     assert fr.evaluate(LIGNES)[0]['vis'] is False and fr.evaluate('() => __RP.layers.length') == 1
-    # la route répond 500 : un toast d'erreur, le calque reste
-    rr.bg = (500, {})
-    n0 = n_toast(fr)
-    fr.click('#layers-list [data-act="reload"]')
-    assert toast_apres(fr, n0) == 'Calque Battleground indisponible : le dernier reçu reste affiché'
-    attendre_n_requetes(rr, 3)
-    attendre(fr, "!document.querySelector('#layers-list [data-act=\"reload\"]').disabled", '⟳ de nouveau actif')
-    assert fr.evaluate('() => __RP.layers.map(l => [l.id, l.items.length])') == [['battleground-exemple', 8]]
-    # une réponse qui n'est pas du JSON, un calque qui n'en est pas un : même refus ; un 404 aussi
-    for rep in ((200, 'pas du json'), (200, {'format': 'dcs-layers-v1', 'layers': [{'id': 'x', 'name': 'x', 'source': {'kind': 'combatflite'}, 'items': []}]}), (404, {})):
+    # la route répond 500, ou une réponse qui n'est pas du JSON, ou un objet qui n'est pas dcs-layers-v1 : un toast d'erreur, le calque reste
+    for k, rep in enumerate(((500, {}), (200, 'pas du json'), (200, {'format': 'autre', 'layers': []}), (200, {'format': 'dcs-layers-v1'})), start=3):
         rr.bg = rep
         n0 = n_toast(fr)
         fr.click('#layers-list [data-act="reload"]')
-        assert toast_apres(fr, n0).startswith('Calque Battleground indisponible')
-        attendre(fr, "!document.querySelector('#layers-list [data-act=\"reload\"]').disabled", '⟳ de nouveau actif')
-        assert fr.evaluate('() => __RP.layers.map(l => l.id)') == ['battleground-exemple']
+        assert toast_apres(fr, n0) == 'Calque Battleground indisponible\u202f: le dernier reçu reste affiché', rep
+        attendre_bg(fr, k)
+        assert fr.evaluate('() => __RP.layers.map(l => [l.id, l.items.length])') == [['battleground-exemple', 8]]
+    attendre_n_requetes(rr, 6)
     assert pg.errs == []
+
+
+def test_3_le_serveur_n_a_plus_de_calque(browser):
+    """Un 404, ou un objet dcs-layers-v1 valide sans calque Battleground : le serveur n'a plus de dessin, le calque disparaît (au ⟳ : toast « à jour »)."""
+    for rep in ((200, {'format': 'dcs-layers-v1', 'layers': []}), (404, {}), (200, {'format': 'dcs-layers-v1', 'layers': [{'id': 'x', 'name': 'x', 'source': {'kind': 'combatflite'}, 'items': []}]})):
+        rr = RRBg()
+        pg = rr_shell(browser, rr)
+        fr = ouvrir_rp(pg)
+        attendre_bg(fr, 1)
+        attendre_calque(fr)
+        ouvrir_section_calques(fr)
+        rr.bg = rep
+        n0 = n_toast(fr)
+        fr.click('#layers-list [data-act="reload"]')
+        assert toast_apres(fr, n0) == 'Calque Battleground à jour ✓', rep
+        attendre_bg(fr, 2)
+        assert fr.evaluate('() => __RP.layers.length') == 0 and fr.evaluate("() => document.getElementById('sec-layers').hidden") is True
+        pg.context.close()
 
 
 def test_3_le_calque_recu_remplace_les_calques_battleground(browser):
     rr = RRBg()
     pg = rr_shell(browser, rr)
     fr = ouvrir_rp(pg)
+    attendre_bg(fr, 1)
     attendre_calque(fr)
     ouvrir_section_calques(fr)
     # un calque dessiné et un calque d'un autre id : le serveur n'en renvoie qu'un, les deux anciens calques Battleground sont remplacés, le calque dessiné reste
@@ -306,24 +371,55 @@ def test_3_le_calque_recu_remplace_les_calques_battleground(browser):
     n0 = n_toast(fr)
     fr.click('#layers-list .cf-row[data-id="battleground-exemple"] [data-act="reload"]')
     assert toast_apres(fr, n0) == 'Calque Battleground à jour ✓'
+    attendre_bg(fr, 2)
     assert fr.evaluate('() => __RP.layers.map(l => l.id)') == ['battleground-exemple', 'D1']
 
 
-def test_3_une_ready_room_sans_calque(browser):
+def test_3_une_ready_room_sans_calque_puis_avec(browser):
     rr = RRBg(bg=(404, {}))
     pg = rr_shell(browser, rr)
     fr = ouvrir_rp(pg)
     n0 = n_toast(fr)
+    attendre_bg(fr, 1)
     attendre_n_requetes(rr, 1)
-    attendre_images(fr, 3)
     assert fr.evaluate('() => __RP.layers.length') == 0 and n_toast(fr) == n0                       # aucun calque, aucun toast
     assert fr.evaluate("() => document.getElementById('sec-layers').hidden") is True
-    # un calque d'un fichier ouvert ensuite garde son ×
+    # le serveur a un calque ; le Route Planner remontré (accueil, puis le module rouvert) le montre, sans ⟳ et sans toast
+    rr.bg = (200, FIXTURE)
+    fr = aller_a_l_accueil_et_revenir(pg)
+    attendre_bg(fr, 2)
+    attendre_calque(fr)
+    assert n_toast(fr) == n0 and rr.n_bg() == 2
+    l = fr.evaluate(LIGNES)[0]
+    assert l['id'] == 'battleground-exemple' and l['recharger'] is True
+    # remontré, le serveur en erreur : le calque affiché reste, sans toast
+    rr.bg = (500, {})
+    fr = aller_a_l_accueil_et_revenir(pg)
+    attendre_bg(fr, 3)
+    assert fr.evaluate('() => __RP.layers.map(l => l.id)') == ['battleground-exemple'] and n_toast(fr) == n0 and rr.n_bg() == 3
+    # remontré, le serveur sans calque : il disparaît, sans toast
+    rr.bg = (404, {})
+    fr = aller_a_l_accueil_et_revenir(pg)
+    attendre_bg(fr, 4)
+    assert fr.evaluate('() => __RP.layers.length') == 0 and n_toast(fr) == n0
+    # un calque d'un fichier ouvert ensuite : le pont a répondu, il a ⟳
     fr.set_input_files('#file-open', str(FIXTURE_PATH))
     attendre(fr, "!!document.querySelector('#layers-list .cf-row-bg')", 'la ligne du calque Battleground')
     l = fr.evaluate(LIGNES)[0]
-    assert l['retirer'] is True and l['recharger'] is False
-    assert rr.n_bg() == 1
+    assert l['retirer'] is False and l['recharger'] is True
+    assert rr.n_bg() == 4
+
+
+def test_3_pas_deux_chargements_a_la_fois(browser):
+    rr = RRBg()
+    pg = rr_shell(browser, rr)
+    fr = ouvrir_rp(pg)
+    attendre_bg(fr, 1)
+    attendre_calque(fr)
+    fr.evaluate("() => { window.__n = []; for (let i = 0; i < 3; i++) window.__n.push(bgLoad()); }")        # trois appels d'un coup : un seul passe
+    attendre_bg(fr, 2)
+    assert fr.evaluate("() => Promise.all(window.__n).then(r => r.join())") == 'true,false,false'
+    assert fr.evaluate('() => BG.n') == 2 and rr.n_bg() == 2
 
 
 def test_3_une_erreur_a_l_ouverture_sans_toast(browser):
@@ -331,8 +427,8 @@ def test_3_une_erreur_a_l_ouverture_sans_toast(browser):
     pg = rr_shell(browser, rr)
     fr = ouvrir_rp(pg)
     n0 = n_toast(fr)
+    attendre_bg(fr, 1)
     attendre_n_requetes(rr, 1)
-    attendre_images(fr, 3)
     assert fr.evaluate('() => __RP.layers.length') == 0 and n_toast(fr) == n0
     rr.bg = (200, FIXTURE)                                    # le serveur revient : le calque d'un fichier a ⟳, qui le recharge
     fr.set_input_files('#file-open', str(FIXTURE_PATH))
@@ -346,16 +442,47 @@ def test_3_une_erreur_a_l_ouverture_sans_toast(browser):
 def test_3_hors_ready_room_aucune_requete(browser):
     pg = page(contexte(browser), SHELL_URL)                       # le shell en file: : aucune requête /api/, jamais
     fr = ouvrir_rp(pg)
-    attendre_images(fr, 3)
+    attendre_bg(fr, 1)
     assert fr.evaluate("() => typeof window.parent.MP_RR_CALQUE") == 'function'
     assert fr.evaluate("() => window.parent.MP_RR_CALQUE().then(r => r === null)") is True          # le pont rend null, sans requête
-    assert pg.api == [] and fr.evaluate('() => __RP.layers.length') == 0
+    fr = aller_a_l_accueil_et_revenir(pg)                                                           # remontré : toujours aucune requête
+    attendre_bg(fr, 2)
+    assert pg.api == [] and fr.evaluate('() => __RP.layers.length') == 0 and fr.evaluate('() => BG.bridge') is False
     # le shell servi en http hors de /outils/mission-plan/ : pas de Ready Room, pas de requête
     rr = RRBg()
     pg2 = page(contexte(browser, rr=rr), RR + '/dcs-mission-plan/')
     fr2 = ouvrir_rp(pg2)
-    attendre_images(fr2, 3)
+    attendre_bg(fr2, 1)
     assert rr.n_bg() == 0 and fr2.evaluate('() => __RP.layers.length') == 0
+
+
+def test_3_injection(browser):
+    """Du HTML dans le nom du calque, son serveur, un nom de sommet et un nom d'objet : du texte, jamais un élément."""
+    pwn = '<img src=x onerror=window.__pwn=1>'
+    lay = json.loads(json.dumps(CALQUE))
+    lay['name'] = pwn
+    lay['source']['server'] = pwn
+    for it in lay['items']:
+        if it['id'] == 'bg-103':
+            it['name'] = pwn
+            it['labels'][1] = pwn
+        if it['id'] == 'bg-101':
+            it['name'] = pwn
+    rr = RRBg(bg=(200, {'format': 'dcs-layers-v1', 'layers': [lay]}))
+    pg = rr_shell(browser, rr)
+    fr = ouvrir_rp(pg)
+    attendre_bg(fr, 1)
+    attendre_calque(fr)
+    viser(fr, 35.19, 35.9, 9)
+    attendre(fr, "Array.from(document.querySelectorAll('.cf-name')).some(e => e.textContent === arg)", 'le nom du sommet affiché en texte', arg=pwn)
+    assert fr.evaluate("() => document.querySelectorAll('img[src=\"x\"], #layers-list img, .cf-name-icon img, .cf-pt-icon img, .leaflet-layers-pane img').length") == 0
+    assert fr.evaluate("(p) => Array.from(document.querySelectorAll('.cf-name')).filter(e => e.textContent === p).length", pwn) == 2          # le nom de l'objet et celui du sommet
+    assert fr.evaluate("() => document.querySelector('#layers-list .cf-nm').textContent") == pwn
+    fiche(fr, 'bg-101', pwn)
+    assert fr.evaluate("() => document.querySelectorAll('.cf-popup img').length") == 0
+    assert fr.evaluate("() => typeof window.__pwn") == 'undefined' and pg.evaluate("() => typeof window.__pwn") == 'undefined'
+    assert fr.evaluate("(p) => __RP.layers[0].source.server === p", pwn) is True
+    assert pg.errs == []
 
 
 # ---------------------------------------------------------------------------------------------------- 4 · les fiches
@@ -430,6 +557,17 @@ def test_5_le_dessin(browser):
         assert h[1] == '#1b1b1b' and float(h[2]) == 0.55 and h[4] == 'none', h
         assert float(h[3]) == 5.0, h                                                                   # le trait (2) + 3
     assert fr.evaluate("() => Array.from(document.querySelectorAll('path.cf-halo')).every(p => !p.getAttribute('class').includes('cf-hit') && p.style.pointerEvents !== 'auto' && !p.classList.contains('leaflet-interactive'))")
+    # le liseré est SOUS son trait : même pane (le même <svg>), avant lui dans le DOM
+    ordre = fr.evaluate("""() => ['bg-102', 'bg-105'].map(id => { const h = document.querySelector('path.cf-halo[data-cf-halo="' + id + '"]'), m = document.querySelector('path.cf-obj[data-cf-id="' + id + '"]');
+      return [!!h && !!m, h.ownerSVGElement === m.ownerSVGElement, !!(h.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING), h.getAttribute('stroke-dasharray'), m.getAttribute('stroke-dasharray')]; })""")
+    assert ordre == [[True, True, True, None, None], [True, True, True, None, None]]
+    # une frontière claire en tirets : son liseré garde les tirets du trait
+    fr.evaluate("""() => { __RP.layers[0].items.find(x => x.id === 'bg-106').color = '#ffffff'; drawLayers(); }""")
+    fr.evaluate("() => __RP.map.setView([35.2, 36.55], 9, { animate: false })")
+    tirets = fr.evaluate("""() => { const h = document.querySelector('path.cf-halo[data-cf-halo="bg-106"]'), m = document.querySelector('path.cf-obj[data-cf-id="bg-106"]');
+      return h ? [h.getAttribute('stroke-dasharray'), m.getAttribute('stroke-dasharray'), h.getAttribute('stroke-width'), m.getAttribute('stroke-width'), h.ownerSVGElement === m.ownerSVGElement, !!(h.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)] : null; }""")
+    assert tirets == ['8 6', '8 6', '5', '2', True, True], tirets
+    fr.evaluate("""() => { __RP.layers[0].items.find(x => x.id === 'bg-106').color = '#a855f7'; drawLayers(); __RP.map.setView([35.19, 35.9], 9, { animate: false }); }""")
     # un nom clair reçoit l'ombre sombre ; les autres non
     noms = fr.evaluate("() => Array.from(document.querySelectorAll('.cf-name')).filter(e => !e.classList.contains('cf-pt-nm')).map(e => [e.textContent, e.classList.contains('cf-name-halo')])")
     assert ['Ligne de front du 12', True] in noms and ["Zone d'engagement Alpha", True] in noms
@@ -500,6 +638,40 @@ def test_6_copier_pour_dessiner(browser):
     assert fr.evaluate("() => CF_POINT_KINDS.join()") == 'target,dmpi,exit,lz,other'                   # la palette ne propose jamais ces deux genres pour un objet neuf
     assert fr.evaluate("""() => { DR.tool = 'point'; DR.sel = null; DR.draft = drNewDraft('point'); DR.sheet = true; DR.sheetKey = ''; drSyncUi();
       return Array.from(document.querySelectorAll('#dr-f-kind option')).map(o => o.value).join(); }""") == 'target,dmpi,exit,lz,other'
+    # les noms des sommets : retirés dès que le nombre de sommets change (ajout, retrait) ; déplacer un sommet les garde
+    def route_copie():
+        return fr.evaluate("""(lid) => { const it = __RP.layers.find(l => l.id === lid).items.find(x => x.name === "Route d'infiltration Mi-24"); return { id: it.id, labels: it.labels || null, n: it.points.length }; }""", lid)
+    r0 = route_copie()
+    assert r0['labels'] == ['IP', 'Vallée', 'Crête', 'Cible'] and r0['n'] == 4
+    fr.evaluate("""([lid, id]) => { setTapMode('draw'); DR.layerId = lid; drSelect(lid, id); DR.tool = 'select'; drSyncUi(); __RP.map.setView([35.19, 35.9], 10, { animate: false }); drBuildHandles(); }""", [lid, r0['id']])
+    attendre(fr, "document.querySelectorAll('.leaflet-marker-icon.v').length === 4", 'les quatre poignées de sommet', lu="document.querySelectorAll('.leaflet-marker-icon').length")
+    box = fr.evaluate("() => { const r = document.querySelectorAll('.leaflet-marker-icon.v')[1].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+    avant = fr.evaluate("""([lid, id]) => __RP.layers.find(l => l.id === lid).items.find(x => x.id === id).points[1].slice()""", [lid, r0['id']])
+    pg.mouse.move(*frame_xy(pg, box))
+    pg.mouse.down()
+    pg.mouse.move(*frame_xy(pg, [box[0] + 30, box[1] + 18]), steps=6)
+    pg.mouse.up()
+    attendre(fr, "(() => { const p = __RP.layers.find(l => l.id === arg[0]).items.find(x => x.id === arg[1]).points[1]; return p[0] !== arg[2][0] || p[1] !== arg[2][1]; })()", 'le sommet déplacé', arg=[lid, r0['id'], avant])
+    r1 = route_copie()
+    assert r1['labels'] == ['IP', 'Vallée', 'Crête', 'Cible'] and r1['n'] == 4                       # déplacé : les noms restent
+    fr.evaluate("""([lid, id]) => { drSelect(lid, id); DR.vtx = 1; drSyncUi(); drRemoveVertex(); }""", [lid, r0['id']])
+    attendre(fr, "__RP.layers.find(l => l.id === arg[0]).items.find(x => x.id === arg[1]).points.length === 3", 'un sommet de moins', arg=[lid, r0['id']])
+    r2 = route_copie()
+    assert r2['labels'] is None and r2['n'] == 3                                                     # un sommet retiré : plus de noms
+    stock = json.loads(fr.evaluate("() => localStorage.getItem('route_layers_v1')"))
+    route = [x for l in stock['layers'] for x in l['items'] if x['name'] == "Route d'infiltration Mi-24"][0]
+    assert 'labels' not in route                                                                     # absent de l'objet enregistré
+    # un sommet ajouté (une poignée du milieu touchée) : même effet, sur une seconde copie
+    fr.evaluate("() => { const l = __RP.layers.find(x => x.source.kind === 'battleground'); drCopyLayer(l); }")
+    attendre(fr, "__RP.layers.filter(l => l.source.kind === 'drawn').length === 2", 'la seconde copie')
+    lid2 = fr.evaluate("() => __RP.layers.filter(l => l.source.kind === 'drawn')[1].id")
+    id2 = fr.evaluate("(lid) => __RP.layers.find(l => l.id === lid).items.find(x => x.name === \"Route d'infiltration Mi-24\").id", lid2)
+    fr.evaluate("""([lid, id]) => { setTapMode('draw'); DR.layerId = lid; drSelect(lid, id); drSyncUi(); __RP.map.setView([35.19, 35.9], 10, { animate: false }); drBuildHandles(); }""", [lid2, id2])
+    attendre(fr, "document.querySelectorAll('.leaflet-marker-icon.mid').length === 3", 'les trois poignées du milieu')
+    mid = fr.evaluate("() => { const r = document.querySelector('.leaflet-marker-icon.mid').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+    pg.mouse.click(*frame_xy(pg, mid))
+    attendre(fr, "__RP.layers.find(l => l.id === arg[0]).items.find(x => x.id === arg[1]).points.length === 5", 'un sommet de plus', arg=[lid2, id2])
+    assert fr.evaluate("""([lid, id]) => 'labels' in __RP.layers.find(l => l.id === lid).items.find(x => x.id === id)""", [lid2, id2]) is False
     assert pg.errs == []
 
 
@@ -508,17 +680,24 @@ def test_7_le_telephone(browser):
     rr = RRBg()
     pg = rr_shell(browser, rr, w=412, h=915, touch=True)
     fr = ouvrir_rp(pg)
+    attendre_bg(fr, 1)
     attendre_calque(fr)
     fr.click('button[data-tab="layers"]')
     attendre(fr, "document.body.dataset.activeTab === 'layers' && !!document.querySelector('#layers-list .cf-row-bg') && document.querySelector('#layers-list .cf-row-bg').getClientRects().length > 0", "l'onglet Calques ouvert",
              lu='[document.body.dataset.activeTab, document.getElementById("layers-list").innerHTML.length]')
     ligne = fr.evaluate("""() => { const r = document.querySelector('.cf-row-bg'), b = r.querySelector('[data-act="reload"]'), m = r.querySelector('.cf-meta'), q = e => { const x = e.getBoundingClientRect(); return [x.left, x.right, x.top, x.bottom]; };
-      return { meta: m.textContent, ligne: q(r), meta_r: q(m), ref: q(b), ref_titre: b.title, ref_nom: b.getAttribute('aria-label'), larg: window.innerWidth, retirer: !!r.querySelector('[data-act="del"]') }; }""")
+      return { meta: m.textContent, ligne: q(r), meta_r: q(m), panneau: q(document.getElementById('panel')), parts: ['.cf-vis', '.cf-nm', '.cf-n', '.cf-meta', '.cf-lock', '[data-act="reload"]'].map(c => q(r.querySelector(c))), ref: q(b), ref_titre: b.title, ref_nom: b.getAttribute('aria-label'), larg: window.innerWidth, retirer: !!r.querySelector('[data-act="del"]') }; }""")
     assert ligne['meta'] == LIGNE_FR and ligne['ref_titre'] == 'Recharger depuis la Ready Room' and ligne['ref_nom'] == 'Recharger depuis la Ready Room' and ligne['retirer'] is False
     assert ligne['ligne'][0] >= 0 and ligne['ligne'][1] <= ligne['larg'] and ligne['ref'][1] <= ligne['larg'] and ligne['ref'][1] - ligne['ref'][0] >= 40       # ⟳ tient dans l'écran, assez grand pour le doigt
     assert ligne['meta_r'][1] <= ligne['ref'][0] + 1 or ligne['meta_r'][3] <= ligne['ref'][3]
+    # la ligne entière dans le panneau, ses parties une à une
+    pan = ligne['panneau']
+    for nom, bornes in zip(['ligne', 'case', 'nom', 'comptes', 'lecture seule', 'cadenas', '⟳'], [ligne['ligne']] + ligne['parts']):
+        assert bornes[0] >= pan[0] and bornes[1] <= pan[1] and bornes[2] >= pan[2] and bornes[3] <= pan[3], (nom, bornes, pan)
+    n0 = n_toast(fr)
     fr.click('[data-act="reload"]')
-    attendre(fr, "showToast._n > 0", 'un toast')
+    assert toast_apres(fr, n0) == 'Calque Battleground à jour ✓'                               # le toast du ⟳, pas un autre
+    attendre_bg(fr, 2)
     # la fiche du repérage s'ouvre entièrement dans la carte
     fr.evaluate("() => __RP.map.setView([35.62, 36.15], 9, { animate: false })")
     fr.evaluate('() => __RP.map.closePopup()')

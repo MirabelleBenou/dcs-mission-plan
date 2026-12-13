@@ -661,13 +661,13 @@ window.MP_KB_SEND = async function (tool, pages) {
   } catch (e) { console.warn('[M·P] kneeboard : ' + e); return { err: 'fc' }; }
 };
 /* MP_RR_CALQUE() : le calque DCS Battleground du serveur, pour le Route Planner (window.parent.MP_RR_CALQUE). Attend la détection de la Ready Room ; hors Ready Room, rend null sans aucune requête ;
-   sinon GET /api/calques/battleground : 200 → l'objet JSON lu ({ err: true } s'il n'est pas du JSON), 404 → null, un autre statut ou une erreur réseau → { err: true }. */
+   sinon GET /api/calques/battleground : 200 → l'objet JSON lu ({ err: true } s'il n'est pas du JSON), 404 → { none: true } (le serveur n'a pas de calque), un autre statut ou une erreur réseau → { err: true }. */
 window.MP_RR_CALQUE = async function () {
   try { await SUITE.rrReady; } catch (e) { /* la détection ne rejette pas */ }
   if (!SUITE.rr) return null;
   var r;
   try { r = await fetch('/api/calques/battleground', { credentials: 'same-origin', cache: 'no-store' }); } catch (e) { return { err: true }; }
-  if (r.status === 404) return null;
+  if (r.status === 404) return { none: true };
   if (r.status !== 200) return { err: true };
   try { return await r.json(); } catch (e) { return { err: true }; }
 };
