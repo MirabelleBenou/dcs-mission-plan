@@ -1844,14 +1844,12 @@ const I18N = {{
     'pk.w.radio': '{{0}} : {{1}} absent de l’unité {{2}}, non créé',
     'pk.w.chan': '{{0}} : canal {{1}} de {{2}} absent de l’unité {{3}}, non créé',
     'pk.w.payload': '{{0}} : l’unité {{1}} n’a pas d’emport dans le .miz, non écrit',
-    'pk.w.livery': '{{0}} : livery_id absent de l’unité {{1}}, livrée non écrite',
     'pk.w.extraUnit': '{{0}} : l’unité « {{1}} » du paquet n’a pas de correspondance dans le groupe, ignorée',
     'pk.w.groupGone': 'groupe {{0}} introuvable après l’écriture précédente',
     'pk.w.unitGone': 'unité {{0}} introuvable',
     'pk.w.radioGone': '{{0}} introuvable pour l’unité {{1}}',
     'pk.w.chanGone': 'canal {{0}} de {{1}} introuvable pour l’unité {{2}}',
     'pk.w.noFreqPos': 'position du canal {{0}} de {{1}} absente',
-    'pk.w.noLiveryPos': 'position de la livrée absente pour l’unité {{0}}',
     'pk.w.noPointsPos': 'position de route.points absente, route non écrite',
     'pk.w.noPayloadPos': 'position de l’emport absente pour l’unité {{0}}',
     'pk.w.dup': 'écriture en double au même endroit (décalage {{0}}), ignorée',
@@ -2343,14 +2341,12 @@ const I18N = {{
     'pk.w.radio': '{{0}}: {{1}} is missing on unit {{2}}, not created',
     'pk.w.chan': '{{0}}: channel {{1}} of {{2}} is missing on unit {{3}}, not created',
     'pk.w.payload': '{{0}}: unit {{1}} has no loadout in the .miz, not written',
-    'pk.w.livery': '{{0}}: no livery_id on unit {{1}}, livery not written',
     'pk.w.extraUnit': '{{0}}: the package’s unit “{{1}}” has no match in the group, ignored',
     'pk.w.groupGone': 'group {{0}} not found after the previous write',
     'pk.w.unitGone': 'unit {{0}} not found',
     'pk.w.radioGone': '{{0}} not found for unit {{1}}',
     'pk.w.chanGone': 'channel {{0}} of {{1}} not found for unit {{2}}',
     'pk.w.noFreqPos': 'position of channel {{0}} of {{1}} missing',
-    'pk.w.noLiveryPos': 'position of the livery missing for unit {{0}}',
     'pk.w.noPointsPos': 'position of route.points missing, route not written',
     'pk.w.noPayloadPos': 'position of the loadout missing for unit {{0}}',
     'pk.w.dup': 'duplicate write at the same place (offset {{0}}), ignored',
@@ -3900,7 +3896,7 @@ async function loadMiz(file) {{
     const missionText = await missionEntry.async('string');
     // Lire theatre
     const theatreEntry = zip.file('theatre');
-    const theatre = theatreEntry ? (await theatreEntry.async('string')).trim() : 'Unknown';
+    let theatre = theatreEntry ? (await theatreEntry.async('string')).trim() : '';
     // P3 — charger otherFiles (rezip sans corruption)
     const otherFilesMap = {{}};
     for (const name of Object.keys(zip.files)) {{
@@ -3911,6 +3907,13 @@ async function loadMiz(file) {{
     // Parse
     const {{ tokens }} = DCS_TOKENIZER.tokenize(missionText);
     const ast          = DCS_PARSER.parse(tokens);
+    // Théâtre : l'entrée « theatre » du .miz, sinon la clé « theatre » de la table mission (l'arbre déjà là), sinon « Unknown »
+    if (!theatre) {{
+      const tRoot = ast && ast.kind === 'assignment' ? ast.value : ast;
+      const tNode = _astGetKey(tRoot, 'theatre');
+      const tVal  = tNode ? astToValue(tNode) : null;
+      theatre = typeof tVal === 'string' && tVal.trim() ? tVal.trim() : 'Unknown';
+    }}
     // Extraction via DCS_EXTRACTOR HQ (avec liveryPos P3)
     const model = DCS_EXTRACTOR.extract(ast, missionText, file.name, otherFilesMap, missionText.split('\\n'));
     // Dynamic Spawn (lecture seule ; ne change ni le snapshot ni le .miz)
@@ -4529,12 +4532,24 @@ function buildPatchesFromPackage(pkg, ctx) {{
     patches.push({{ pos: fPos, newValueStr: formatLuaNumber(rOv.frequency) }});
   }}
 
+  let rpTarget;   // la table de la mission déjà chargée, lue une fois au premier besoin (livrée créée, emport, options)
+
   // overrides.liveries[]
   for (const lOv of (ov.liveries || [])) {{
     const found = findUnitById(lOv.unitId, ctx);
     if (!found) {{ warnings.push({{ key: 'pk.w.unitGone', args: [lOv.unitId] }}); continue; }}
     const u = found.unit;
-    if (!u.liveryPos) {{ warnings.push({{ key: 'pk.w.noLiveryPos', args: [lOv.unitId] }}); continue; }}
+    if (!u.liveryPos) {{
+      // l'unité n'a pas de livery_id : la clé est créée dans sa table
+      if (rpTarget === undefined) rpTarget = _extractRouteAndPayloads(ctx.ast, fl.groupId);
+      const ln = rpTarget && rpTarget.unitAddProps ? rpTarget.unitAddProps[lOv.unitId] : null;
+      if (!ln || !ln.unitNode) {{ warnings.push({{ key: 'pk.w.unitGone', args: [lOv.unitId] }}); continue; }}
+      let made;
+      try {{ made = pkInsertEntry(ctx.missionText, ln.unitNode, 'livery_id', String(lOv.liveryId)); }}
+      catch (e) {{ warnings.push({{ key: 'pk.w.serialize', args: [] }}); continue; }}
+      made.forEach(function(pt) {{ patches.push(pt); }});
+      continue;
+    }}
     const lPos = u.liveryPos;
     if (seenOffsets.has(lPos.start.offset)) {{
       warnings.push({{ key: 'pk.w.dup', args: [lPos.start.offset] }});
@@ -4546,7 +4561,6 @@ function buildPatchesFromPackage(pkg, ctx) {{
 
   // P4.3 — replacements.route et replacements.payloads[]
   const repl = pkg.replacements || {{}};
-  let rpTarget;   // la table de la mission déjà chargée, lue une fois au premier payload
 
   // replacements.route → remplacer source[pointsPos] par serializeLua(route.points)
   if (repl.route && repl.route.points !== undefined) {{
@@ -5875,8 +5889,7 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
     fl.units.forEach((u, i) => {{
       const tu = map[i];
       if (!tu || !okType[i] || !u.liveryId) return;
-      if (tu.liveryPos) {{ plan.overrides.liveries.push({{ unitId: tu.unitId, liveryId: u.liveryId }}); done.livery++; }}
-      else warns.push({{ key: 'pk.w.livery', args: [name, tu.name] }});
+      plan.overrides.liveries.push({{ unitId: tu.unitId, liveryId: u.liveryId }}); done.livery++;
     }});
   }}
   return {{ plan, warns, done }};

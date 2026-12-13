@@ -18,13 +18,26 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+2` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+3` for this one; a downloaded release shows none.
 
 ### Briefing Generator
 
 **The METAR assistant in English**
 - In English, the METAR assistant now shows its fields and its buttons in English (*Calm*, *Speed*, *Gusts*, *Visibility*, *Clouds*, *Dew point*, *More*, *Insert into METAR*); they were left in French.
 - Changing the language with the assistant open redraws it in the new language and keeps what was typed.
+
+### Flight Configurator
+
+**Out of beta**
+- The README no longer marks the Flight Configurator as *Beta*.
+
+### HQ
+
+**Missions without a theatre entry**
+- When a .miz has no separate theatre entry, as in some missions built by scripts, HQ now reads the theatre from the mission itself: it no longer opens them as *Unknown*, and the Flight Configurator accepts their groups.
+
+**Liveries on units that have none**
+- Applying a flight package now writes the livery even when the unit in the mission has no livery line yet; HQ used to warn and leave it out.
 
 ### Route Planner
 
