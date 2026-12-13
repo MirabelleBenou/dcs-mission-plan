@@ -1,5 +1,5 @@
-"""Les coordonnées d'un point du Route Planner (MP-V2.3.0+4), jouées sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau : le banc de test_rp_menaces sert le relief de Syria
-(une plaine à 100 m) et les contrôles passent par le DOM, dans le shell. Deux fenêtres : 1 280 x 800 à la souris et 412 x 915 tactile.
+"""Les coordonnées d'un point du Route Planner (MP-V2.3.0+5), jouées sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau : le banc de test_rp_menaces sert le relief de Syria
+(une plaine à 100 m) et les contrôles passent par le DOM, dans le shell. Trois fenêtres : 1 280 x 800 à la souris, 412 x 915 et 360 x 780 tactiles.
 Les sections suivent celles du cadrage : la bulle du clic droit (MGRS, DDM, DMS) et sa fermeture, l'altitude du sol, le bandeau du pointeur, le mode Dessin, l'appui long, « Copier » et les textes anglais.
 
 Le toucher : Chromium sans écran ne donne pas « contextmenu » à un appui long (CDP, touchStart tenu 1,2 s : aucun évènement ; synthesizeTapGesture de 1,2 s : aucun), comme Chrome Android le fait de lui-même.
@@ -379,5 +379,64 @@ def test_the_ddm_formatter_rounds_in_total_never_to_sixty_minutes_and_pads_like_
         assert not re.search(r"60\.000", got), got
         assert re.fullmatch(r"[NS]\d{2}°\d{2}\.\d{3}' [EW]\d{3}°\d{2}\.\d{3}'", got), got
     assert fr.evaluate("toDDM(33.65120829920498, 36.104164123535156)") == "N33°39.072' E036°06.250'"
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ---------- 7 · la carte étroite : la bulle compacte, valeurs sur deux lignes ----------
+
+CADRE = """(() => { const m = __RP.map.getContainer().getBoundingClientRect(), b = document.querySelector('.co-popup .leaflet-popup-content-wrapper').getBoundingClientRect();
+    const bs = Array.from(document.querySelectorAll('.co-popup .co-cp')).map(e => e.getBoundingClientRect());
+    return { m: [m.left, m.top, m.right, m.bottom], b: [b.left, b.top, b.right, b.bottom], w: m.width,
+             boutons: bs.every(q => q.left >= m.left && q.right <= m.right && q.top >= m.top && q.bottom <= m.bottom),
+             compact: !!document.querySelector('.co-popup .co-compact'), p: document.querySelectorAll('.co-popup .co-p').length }; })()"""
+
+
+@needs_pw
+def test_on_a_narrow_map_the_bubble_is_compact_two_line_values_inside_the_map_and_follows_the_map_size(browser):
+    pg, fr = open_rp(browser, 360, 780)
+    pg.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+    tick(fr, pg, 'relief')
+    attendre_relief_pose(fr)
+    viser(fr, T_LAT, T_LON, 10)
+    W = fr.evaluate("__RP.map.getSize().x")
+    assert W < 460
+    ouvrir = "([x]) => { const s = __RP.map.getSize(); coOpen(__RP.map.containerPointToLatLng([x, s.y * 0.55])); }"
+    # 1 et 2 · près du bord gauche, au milieu, près du bord droit : dans la carte, compacte, deux lignes par valeur
+    for x in (24, W // 2, W - 24):
+        fr.evaluate(ouvrir, [x])
+        attendre_bulle(fr, 4)
+        attendre_element_stable(fr, BULLE)
+        r = fr.evaluate(CADRE)
+        b, m = r['b'], r['m']
+        assert b[0] >= m[0] and b[2] <= m[2] and b[1] >= m[1] and b[3] <= m[3], (x, r)       # le cadre est entièrement dans la carte
+        assert r['boutons'] is True and r['compact'] is True, (x, r)                            # chaque « Copier » aussi
+        ll = fr.evaluate("[CO.ll.lat, CO.ll.lng]")
+        assert fr.evaluate("document.querySelector('.co-popup .leaflet-popup-content > div').classList.contains('co-compact')") is True
+        lignes = fr.evaluate("Array.from(document.querySelectorAll('.co-popup .co-row')).map(r => Array.from(r.querySelectorAll('.co-p')).map(p => p.getBoundingClientRect().top))")
+        for i in range(3):
+            assert len(lignes[i]) == 2 and lignes[i][1] > lignes[i][0], (i, lignes)          # la seconde moitié sous la première
+        assert lignes[3] == []                                                                # le sol : une ligne
+        v = fr.evaluate("Array.from(document.querySelectorAll('.co-popup .co-v')).map(e => e.textContent)")
+        assert v[:3] == fr.evaluate("([a, b]) => [toMGRS(a, b), toDDM(a, b), toDMS(a, b)]", ll), v          # la valeur d'une ligne
+        assert v[1] == ddm(*ll) and v[2] == dms(*ll)
+    # 3 · « Copier » de la ligne DDM : la valeur d'une ligne, « Copié » puis « Copier »
+    bx, by = fr.evaluate("(() => { const r = document.querySelectorAll('.co-popup .co-cp')[1].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+    fb = fr.frame_element().bounding_box()
+    pg.mouse.click(fb['x'] + bx, fb['y'] + by)
+    attendre(fr, "document.querySelectorAll('.co-popup .co-cp')[1].textContent === 'Copié'", "le bouton DDM dit « Copié »", lu="Array.from(document.querySelectorAll('.co-popup .co-cp')).map(e => e.textContent)")
+    assert pg.evaluate("navigator.clipboard.readText()") == v[1]
+    attendre(fr, "document.querySelectorAll('.co-popup .co-cp')[1].textContent === 'Copier'", "le bouton DDM revient à « Copier »", lu="Array.from(document.querySelectorAll('.co-popup .co-cp')).map(e => e.textContent)", delai=5000)
+    # 4 · la fenêtre s'élargit, bulle ouverte : elle se rouvre au même point, sans .co-compact ; retour à 360 : de nouveau compacte
+    pg.set_viewport_size({'width': 900, 'height': 780})
+    attendre(fr, "__RP.map.getSize().x >= 460 && !!CO.pop && !document.querySelector('.co-popup .co-compact') && document.querySelectorAll('.co-popup .co-row').length >= 3",
+             'la bulle est rouverte sans co-compact', lu="[__RP.map.getSize().x, !!CO.pop, !!document.querySelector('.co-popup .co-compact')]")
+    assert fr.evaluate(CADRE)['p'] == 0
+    assert fr.evaluate("[CO.ll.lat, CO.ll.lng]") == ll
+    assert fr.evaluate("Array.from(document.querySelectorAll('.co-popup .co-v')).map(e => e.textContent)")[:3] == v[:3]
+    pg.set_viewport_size({'width': 360, 'height': 780})
+    attendre(fr, "__RP.map.getSize().x < 460 && !!CO.pop && !!document.querySelector('.co-popup .co-compact') && document.querySelectorAll('.co-popup .co-row').length >= 3",
+             'la bulle est de nouveau compacte', lu="[__RP.map.getSize().x, !!CO.pop, !!document.querySelector('.co-popup .co-compact')]")
+    assert fr.evaluate(CADRE)['p'] >= 6 and fr.evaluate("[CO.ll.lat, CO.ll.lng]") == ll
     assert pg.errs == []
     pg.context.close()

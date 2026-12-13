@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+4` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.3.0+5` for this one; a downloaded release shows none.
 
 ### Briefing Generator
 
@@ -44,6 +44,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Coordinates of any point**
 - Right-click the map, or long-press it on a touch screen, to open a bubble with that point's coordinates: MGRS to 10 digits, degrees and decimal minutes (as on the F10 map), degrees, minutes and seconds, and the ground elevation where Relief is on; each line has its *Copy* button.
 - With a mouse, a strip at the bottom right of the map shows the MGRS under the pointer.
+- On a narrow map, such as on a phone held upright, each coordinate takes two lines, so the bubble and its *Copy* buttons stay inside the map.
 
 **Faster close-up maps over Syria**
 - On Syria, the DCS map and the Satellite background ask for their close-up tiles (zoom 16 and above) only where they were captured, around the airfields and the detailed areas: scrolling at high zoom no longer waits behind requests for tiles that do not exist.

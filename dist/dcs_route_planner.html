@@ -1031,6 +1031,8 @@ path.rp-turn-bad { stroke: var(--mp-sig-orange-line); }
 .co-cp.ok { background: var(--amber); border-color: var(--amber-dark); color: var(--ink); }
 @media (pointer: coarse) { .co-cp { min-height: 40px; } }
 @media (max-width: 500px) { .co-row { padding: 2px 0; gap: 2px 6px; } .co-h { margin-bottom: 4px; } .co-popup .leaflet-popup-content { margin: 8px 10px 8px; } }
+/* La bulle compacte : la carte est plus étroite que la bulle large ; valeur sur deux lignes, bouton à icône */
+.co-compact .co-p { display: block; }
 #rp-alt-x { position: absolute; left: 0; top: 0; z-index: 500; pointer-events: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--amber); border-radius: 50%; }
 .panel { overflow-y: auto; padding: 16px; background: var(--olive-deep); counter-reset: sec; }
 
@@ -8560,9 +8562,10 @@ function toDDM(lat, lon) { return fmtDdm(lat, 'N', 'S', 2) + ' ' + fmtDdm(lon, '
 /* Copie le texte : le presse-papiers de l'API, à défaut un champ caché et execCommand ; réussi, le bouton dit « Copié » 1,2 s */
 function coCopy(btn, text) {
   const done = () => {
-    btn.textContent = t('co.copied'); btn.classList.add('ok'); btn.removeAttribute('aria-label');
+    btn.textContent = t('co.copied');
+    btn.classList.add('ok'); btn.removeAttribute('aria-label');
     clearTimeout(btn._coT);
-    btn._coT = setTimeout(() => { btn.textContent = t('co.copy'); btn.classList.remove('ok'); btn.setAttribute('aria-label', btn._coName()); }, 1200);
+    btn._coT = setTimeout(() => { coBtnFace(btn); btn.classList.remove('ok'); btn.setAttribute('aria-label', btn._coName()); }, 1200);
   };
   const old = () => {
     const ta = document.createElement('textarea');
@@ -8577,11 +8580,19 @@ function coCopy(btn, text) {
 }
 
 /* Une ligne : libellé, valeur, bouton ; le bouton copie la valeur telle qu'elle est affichée à ce moment */
-function coRow(box, k, v) {
+function coBtnFace(c) { c.textContent = t('co.copy'); }
+function coRow(box, k, v, cut) {
   const r = document.createElement('div'); r.className = 'co-row';
   const a = document.createElement('span'); a.className = 'co-k'; a.textContent = k;
-  const b = document.createElement('span'); b.className = 'co-v'; b.textContent = v;
-  const c = document.createElement('button'); c.type = 'button'; c.className = 'co-cp'; c.textContent = t('co.copy');
+  const b = document.createElement('span'); b.className = 'co-v';
+  const i = cut && box.classList.contains('co-compact') ? cut(v) : -1;
+  if (i > 0) {   /* deux moitiés et l'espace entre elles : textContent reste la valeur d'une ligne */
+    const p1 = document.createElement('span'); p1.className = 'co-p'; p1.textContent = v.slice(0, i);
+    const p2 = document.createElement('span'); p2.className = 'co-p'; p2.textContent = v.slice(i + 1);
+    b.appendChild(p1); b.appendChild(document.createTextNode(' ')); b.appendChild(p2);
+  } else b.textContent = v;
+  const c = document.createElement('button'); c.type = 'button'; c.className = 'co-cp';
+  c.textContent = t('co.copy');
   c._coName = () => t('co.copyx', { k: k });
   c.setAttribute('aria-label', c._coName());
   c.addEventListener('click', ev => { ev.stopPropagation(); coCopy(c, b.textContent); });
@@ -8594,13 +8605,16 @@ function coClose() { if (CO.pop) { const p = CO.pop; CO.pop = null; if (map) map
 
 function coOpen(ll) {
   coClose();
-  const box = document.createElement('div');
+  const W = map.getSize().x, compact = W < 460;
+  const box = document.createElement('div'); if (compact) box.className = 'co-compact';
   const h = document.createElement('div'); h.className = 'co-h'; h.textContent = t('co.title'); box.appendChild(h);
-  coRow(box, 'MGRS', toMGRS(ll.lat, ll.lng));
-  coRow(box, 'DDM', toDDM(ll.lat, ll.lng));
-  coRow(box, 'DMS', toDMS(ll.lat, ll.lng));
-  const pop = L.popup({ className: 'cf-popup co-popup', maxWidth: 340, minWidth: 230, closeOnClick: false, autoPanPaddingTopLeft: [64, 72], autoPanPaddingBottomRight: [16, 16] }).setLatLng(ll).setContent(box);
-  CO.pop = pop; CO.ll = ll; CO.box = box; CO.altM = null; CO.altV = null;
+  const sp2 = v => { const j = v.indexOf(' '); return j < 0 ? -1 : v.indexOf(' ', j + 1); };
+  const sp1 = v => v.indexOf(' ');
+  coRow(box, 'MGRS', toMGRS(ll.lat, ll.lng), sp2);
+  coRow(box, 'DDM', toDDM(ll.lat, ll.lng), sp1);
+  coRow(box, 'DMS', toDMS(ll.lat, ll.lng), sp1);
+  const pop = L.popup({ className: 'cf-popup co-popup', maxWidth: compact ? Math.max(160, W - 96) : 340, minWidth: compact ? Math.min(230, W - 96) : 230, closeOnClick: false, autoPanPaddingTopLeft: [64, 72], autoPanPaddingBottomRight: [16, 16] }).setLatLng(ll).setContent(box);
+  CO.pop = pop; CO.ll = ll; CO.box = box; CO.compact = compact; CO.altM = null; CO.altV = null;
   pop.openOn(map);
   if (reliefReadable()) reliefAltAt(ll.lat, ll.lng).then(m => {
     if (m === null || CO.pop !== pop || !pop.isOpen()) return;       /* la bulle s'est fermée ou déplacée pendant la lecture */
@@ -8666,6 +8680,8 @@ function coBind() {
     coClose();
   });
   map.on('popupclose', ev => { if (ev.popup === CO.pop) CO.pop = null; });
+  /* La carte change de taille, bulle ouverte : si elle passe de l'autre côté du seuil des 460 px, la bulle se rouvre au même point, dans la bonne forme */
+  map.on('resize', () => { if (CO.pop && CO.ll && (map.getSize().x < 460) !== CO.compact) coOpen(CO.ll); });
   /* Échap ferme la bulle avant les autres : elle prend la touche (en capture), les autres lisent defaultPrevented */
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || !CO.pop) return;
