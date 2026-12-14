@@ -444,7 +444,7 @@ body {
 }
 .ed-radio-item-row .tbm-trigger.tbm-field, .ed-channel-row .tbm-trigger.tbm-field { min-width: 0; }
 .metar-field .tbm-trigger.tbm-field {
-  font-family: var(--f-ui); font-size: 13px; width: 80px; padding: 3px 28px 3px 6px;
+  font-family: var(--f-field); font-size: 13px; width: 80px; padding: 3px 28px 3px 6px;
   background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
 }
 .ed-field .tbm-trigger.tbm-field.tbm-narrow, .metar-field .tbm-trigger.tbm-field.tbm-narrow { padding-right: 26px; transition: none; }
@@ -1715,7 +1715,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   letter-spacing: 1px;
 }
 .metar-field input, .metar-field select {
-  font-family: var(--f-ui);
+  font-family: var(--f-field);
   font-size: 13px;
   width: 80px;
   padding: 3px 6px;

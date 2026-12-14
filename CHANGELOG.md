@@ -25,7 +25,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Texts that were too faint now read at 4.5:1 or more: the tool titles in the bar, the active tab of the bottom bar, the subtitles and stamps of the Soviet and Modern Eastern Bloc themes, and the section bands of the briefing preview.
 - The Briefing Generator's fields and lists use Roboto Mono; the typewriter face stays in the briefing itself.
 - The × buttons of the Briefing and Datacard Generators are outlined, rust only on hover.
-- A field that takes a default value when left empty says so: *default: CAESAR-1*, *default: 220*.
+- A field that takes a default value when left empty says so: *default: CAESAR-1*; in the Route Planner, the speed field keeps the number alone and its tooltip says *Default speed: 220 km/h*.
 - In English, the home screen's footer, the package file names and an unlinked datacard's tag are in English, and the fourth theme is *Modern Eastern Bloc* everywhere; in French, the themes read *Cold War soviétique* and *Bloc de l'Est moderne*.
 - Without a wing set in HQ, the briefing's title reads *BRIEFING*, with no placeholder wing name; an operation name that already starts with "Operation" is no longer doubled.
 

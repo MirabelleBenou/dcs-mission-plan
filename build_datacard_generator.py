@@ -2024,7 +2024,7 @@ const I18N = {
     'thr.high': 'Élevée',
     'f.objective': 'Objectif',
     'f.steps': 'Étapes',
-    'hint.default': 'par défaut : {v}',
+    'hint.default': 'par défaut : {v}',
     'hint.freq': 'fréquence',
     'f.crew.callsign': 'Indicatif',
     'f.crew.pilot': 'Pilote',

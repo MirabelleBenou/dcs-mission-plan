@@ -555,8 +555,8 @@ _CSS = r"""
 .mp-sv-line[hidden] { display: none; }
 .mp-sv-line[data-st="s"] { color: #b9ad8c; }
 body.mp-ml-on .mp-sv-line { top: 86px; }
-body.mp-sv-on { --mp-top: 86px; }
-body.mp-sv-on.mp-ml-on { --mp-top: 112px; }
+body.mp-svl-on { --mp-top: 86px; }
+body.mp-svl-on.mp-ml-on { --mp-top: 112px; }
 @media print { .mp-sv-line { display: none !important; } }
 
 /* ---- la fenêtre de suite ---- */
@@ -805,9 +805,9 @@ function uiSvSync() {
       new MutationObserver(() => { const now = bar.classList.contains('tb-st5'); if (now !== was) { was = now; uiSvSync(); } }).observe(bar, { attributes: true, attributeFilter: ['class'] });
     }
   }
-  const show = has && !(UISV.hold && UIKB.on) && bar.classList.contains('tb-st5'), was = document.body.classList.contains('mp-sv-on');
+  const show = has && !(UISV.hold && UIKB.on) && bar.classList.contains('tb-st5'), was = document.body.classList.contains('mp-svl-on');
   UISV.line.dataset.st = UISV.st; UISV.line.textContent = has ? UISV.phrase : ''; UISV.line.hidden = !show;
-  document.body.classList.toggle('mp-sv-on', show);
+  document.body.classList.toggle('mp-svl-on', show);
   if (was !== show) window.dispatchEvent(new Event('resize'));       /* la ligne paraît ou s'efface (jamais à un simple changement d'état) : le contenu change de hauteur, les outils se remettent en page */
 }
 window.MP_SAVE_STATE = function (st, phrase) {

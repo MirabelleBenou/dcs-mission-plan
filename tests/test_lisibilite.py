@@ -167,7 +167,7 @@ MOT = """() => { const b = document.getElementById('btn-save') || document.getEl
   return { mot: w ? w.textContent : null, st: w ? w.dataset.st : null, motW: w ? r(w).width : 0, couleur: w ? getComputedStyle(w).color : null, police: w ? getComputedStyle(w).fontFamily : null, taille: w ? getComputedStyle(w).fontSize : null,
            poids: w ? getComputedStyle(w).fontWeight : null, casse: w ? getComputedStyle(w).textTransform : null,
            ligne: l ? l.textContent : null, ligneCachee: l ? l.hidden : null, ligneRect: l && !l.hidden ? [r(l).top, r(l).bottom, r(l).left, r(l).right] : null, ligneSt: l ? l.dataset.st : null,
-           st5: bar.classList.contains('tb-st5'), appTop: app ? r(app).top : null, mpTop: getComputedStyle(document.body).getPropertyValue('--mp-top').trim(), actif: document.body.classList.contains('mp-sv-on'),
+           st5: bar.classList.contains('tb-st5'), appTop: app ? r(app).top : null, mpTop: getComputedStyle(document.body).getPropertyValue('--mp-top').trim(), actif: document.body.classList.contains('mp-svl-on'),
            aria: b ? b.getAttribute('aria-label') : null, titre: b ? b.title : null, points: document.querySelectorAll('.mp-dirty-dot').length }; }"""
 RGB = {'#f0a24a': 'rgb(240, 162, 74)', '#b9ad8c': 'rgb(185, 173, 140)'}
 
@@ -180,7 +180,7 @@ CHANGELOG_BLOC = """**Easier to read**
 - Texts that were too faint now read at 4.5:1 or more: the tool titles in the bar, the active tab of the bottom bar, the subtitles and stamps of the Soviet and Modern Eastern Bloc themes, and the section bands of the briefing preview.
 - The Briefing Generator's fields and lists use Roboto Mono; the typewriter face stays in the briefing itself.
 - The × buttons of the Briefing and Datacard Generators are outlined, rust only on hover.
-- A field that takes a default value when left empty says so: *default: CAESAR-1*, *default: 220*.
+- A field that takes a default value when left empty says so: *default: CAESAR-1*; in the Route Planner, the speed field keeps the number alone and its tooltip says *Default speed: 220 km/h*.
 - In English, the home screen's footer, the package file names and an unlinked datacard's tag are in English, and the fourth theme is *Modern Eastern Bloc* everywhere; in French, the themes read *Cold War soviétique* and *Bloc de l'Est moderne*.
 - Without a wing set in HQ, the briefing's title reads *BRIEFING*, with no placeholder wing name; an operation name that already starts with "Operation" is no longer doubled.
 """
@@ -350,14 +350,17 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
 
     # ---- les indices ----
     r = frs['dg'].evaluate("""() => ({ cs: [...document.querySelectorAll('#editor [data-gs$=".callsign"]')].map(e => e.placeholder), freq: [...document.querySelectorAll('.rc-freq input')].map(e => e.placeholder) })""")
-    note(echecs, r['cs'][:2] == ['par défaut : CAESAR-1', 'par défaut : CAESAR-2'] and r['freq'] and set(r['freq']) == {'fréquence'}, 'DG : indices %s' % r)
+    note(echecs, r['cs'][:2] == ['par défaut\u202f: CAESAR-1', 'par défaut\u202f: CAESAR-2'] and r['freq'] and set(r['freq']) == {'fréquence'}, 'DG : indices %s' % r)
     r = frs['fc'].evaluate("""() => ({ un: [...document.querySelectorAll('input[data-k="uname"]')].map(e => e.placeholder), ch: [...document.querySelectorAll('input[data-k="chan"]')].map(e => e.placeholder) })""")
-    note(echecs, r['un'][:2] == ['par défaut : CAESAR-1', 'par défaut : CAESAR-2'] and r['ch'] and set(r['ch']) == {'fréquence'}, 'FC : indices %s' % r)
+    note(echecs, r['un'][:2] == ['par défaut\u202f: CAESAR-1', 'par défaut\u202f: CAESAR-2'] and r['ch'] and set(r['ch']) == {'fréquence'}, 'FC : indices %s' % r)
     attendre(frs['rp'], """document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').length > 0""", 'les points de la route', delai=15000, polling=100)
     r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: String(speedDisp(S.groundSpeed)), km: S.units.distance, tip: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.title) })""")
     note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and (r['km'] != 'km' or r['attendu'] == '220') and set(r['tip']) == {'Vitesse par défaut\u202f: ' + r['attendu'] + (' km/h' if r['km'] != 'nm' else ' kt')}, 'RP : indice (le nombre seul) et infobulle %s' % r)
     r = frs['bg'].evaluate("() => { openMetarAssistant(); const g = document.getElementById('ma-gust'); return g ? g.placeholder : null; }")
     note(echecs, r == 'facultatif', 'BG : indice des rafales %r' % r)
+    r = frs['bg'].evaluate("""() => { const f = s => { const e = document.querySelector(s); return e ? getComputedStyle(e).fontFamily : null; };
+      return { declencheur: f('.metar-field .tbm-trigger.tbm-field'), nuages: f('#ma-cloud'), champ: f('.metar-field input[type=text]'), nombre: f('.metar-field input[type=number]') }; }""")
+    note(echecs, all(v is not None and v.startswith('"Roboto Mono"') for v in r.values()), 'BG : la fenêtre METAR (déclencheur de la nébulosité, liste, champs) en Roboto Mono : %s' % r)
 
     # ---- « OPÉRATION » et « MISSION » ne se doublent pas dans l'aperçu ----
     fr = montre(pg, 'bg')

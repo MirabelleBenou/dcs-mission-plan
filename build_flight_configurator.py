@@ -458,7 +458,7 @@ I18N_FR = {
     'work.open': 'Ouvrir un travail…',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
     'tb.save': 'Sauvegarder',
-    'hint.default': 'par défaut : {0}',
+    'hint.default': 'par défaut : {0}',
     'hint.freq': 'fréquence',
     'op.file': 'Ouvrir une configuration…',
     'op.file.h': '.json',

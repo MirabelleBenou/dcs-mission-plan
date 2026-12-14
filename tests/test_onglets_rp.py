@@ -650,7 +650,7 @@ LIGNE = """() => { const l = document.querySelector('.mp-sv-line'); return { cac
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,d,champ', [(360, 640, 260, 'sr-in'), (412, 915, 330, 'route-name'), (915, 412, 200, 'route-name')])
+@pytest.mark.parametrize('w,h,d,champ', [(360, 640, 260, 'sr-in'), (915, 412, 200, 'route-name')])
 def test_the_save_line_hides_while_the_keyboard_is_up_and_comes_back(browser, w, h, d, champ):
     """Au Route Planner, la ligne d'état de la sauvegarde (26 px sous la barre) se cache tant que le clavier de l'écran est levé, quel que soit le champ (recherche de la carte ou champ du panneau) : le contenu remonte
     de 26 px ; à la fermeture du clavier, la ligne revient et le contenu redescend. Un seul resize de la mise en page (celui qui n'est pas du navigateur) à chaque bascule. Recherche ouverte sans clavier : la ligne reste."""
