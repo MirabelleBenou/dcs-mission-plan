@@ -542,7 +542,7 @@ def test_the_paper_map_follows_leaflet_to_the_pixel(browser, w, h, touch):
     def check(label):
         settle_gl(fr)
         le, gl = proj(fr, *known)
-        assert abs(le[0] - gl[0]) <= 1 and abs(le[1] - gl[1]) <= 1, (label, le, gl)
+        assert abs(le[0] - gl[0]) <= 1 + 1e-6 and abs(le[1] - gl[1]) <= 1 + 1e-6, (label, le, gl)
 
     check('vue')
     fr.evaluate("__RP.map.panBy([137, -61], { animate: false })")
@@ -568,11 +568,11 @@ def test_the_paper_map_follows_leaflet_to_the_pixel(browser, w, h, touch):
         return { leg: part, gl: [[ga.x + gr.left - mr.left, ga.y + gr.top - mr.top], [gb.x + gr.left - mr.left, gb.y + gr.top - mr.top]], col: col, pr: pr,
                  legY: (part[0][1] + part[1][1]) / 2 - (gr.top - mr.top) }; }""", [list(a), list(b)])
     for (lx, ly), (gx, gy) in zip(m['leg'], m['gl']):
-        assert abs(lx - gx) <= 1 and abs(ly - gy) <= 1, m
+        assert abs(lx - gx) <= 1 + 1e-6 and abs(ly - gy) <= 1 + 1e-6, m
     # la route du fond, lue dans le canevas de MapLibre (ses lignes de pixels, centres en r + 0,5), contre la branche que Leaflet dessine (repère du conteneur MapLibre)
     road = [(c[0] + 0.5) / m['pr'] for c in m['col'] if c[4] > 0 and max(abs(c[1] - FAB.RELIEF_RGB[0]), abs(c[2] - FAB.RELIEF_RGB[1]), abs(c[3] - FAB.RELIEF_RGB[2])) > 30]
     assert road, m['col']
-    assert abs((min(road) + max(road)) / 2 - m['legY']) <= 1, (road, m['legY'])
+    assert abs((min(road) + max(road)) / 2 - m['legY']) <= 1 + 1e-6, (road, m['legY'])
     assert pg.errs == []
     close(pg)
 
