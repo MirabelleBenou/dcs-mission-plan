@@ -25,6 +25,11 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-soviet"]) .tb-classif { color: #be7d7d; }
 :where(body[data-theme="modern-nato"]) .tb-classif { color: #898989; }
 :where(body[data-theme="modern-east"]) .tb-classif { color: #bd7979; }
+/* Soviet et Modern Eastern Bloc : le sous-titre et le tampon de la barre (comme dans la feuille commune de ui_block.py, que le manuel ne prend pas) */
+body[data-theme="cw-soviet"] .tb-brand-sub { color: #9aac85; }
+body[data-theme="modern-east"] .tb-brand-sub { color: #97a081; }
+body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
+body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
 /* MP-20 end */
 """
 
@@ -956,8 +961,8 @@ PAGES_SRC['start'] = [
      ["Les fenêtres Sauvegarder et Exporter (RS, BG, DG, paquets de vol) demandent un nom de fichier, proposé et modifiable."],
      ["The Save and Export windows (RS, BG, DG, flight packages) ask for a file name, proposed and editable."]),
     ('p',
-     ["Un **point orange** sur **Sauvegarder** signale un travail modifié depuis le dernier fichier de travail sauvegardé ou ouvert ; l’accueil le dit en toutes lettres : « Non sauvegardé depuis 14 h 32 », « Sauvegardé à 14 h 32 » ou « Jamais sauvegardé ». Un Exemple chargé n’est pas sauvegardé. HQ n’a pas ce point : son Sauvegarder écrit le .miz."],
-     ["An **orange dot** on **Save** shows work changed since the last work file saved or opened; the home screen says it in full: “Unsaved since 14:32”, “Saved at 14:32” or “Never saved”. A loaded Example is not saved. HQ has no such dot: its Save writes the .miz."]),
+     ["Sous **Sauvegarder**, une ligne dit l’état du travail depuis le dernier fichier de travail sauvegardé ou ouvert : « Non sauvegardé depuis 14 h 32 », « Sauvegardé à 14 h 32 » ou « Jamais sauvegardé » ; quand la barre n’a plus la place d’écrire le nom des boutons, cette ligne passe sous la barre. Un Exemple chargé n’est pas sauvegardé. HQ n’a pas cette ligne : son Sauvegarder écrit le .miz."],
+     ["Under **Save**, a line tells the state of the work since the last work file saved or opened: “Unsaved since 14:32”, “Saved at 14:32” or “Never saved”; when the bar has no room left for the button names, this line moves below the bar. A loaded Example is not saved. HQ has no such line: its Save writes the .miz."]),
     ('p',
      ["Ouverte depuis une **Ready Room**, la fenêtre **Sauvegarder** propose aussi **Partager avec la mission** : choisissez une de vos missions à venir où vous êtes présent, et le fichier de travail y part, images du kneeboard comprises. Les pilotes inscrits l’ouvrent depuis la fiche de la mission par **Ouvrir dans Mission Plan**, comme un **Ouvrir**. Un second partage sur la même mission remplace le vôtre ; un partage pèse 10 Mo au plus et s’efface 30 jours après la mission. Ailleurs, rien ne change."],
      ["Opened from a **Ready Room**, the **Save** window also offers **Share with the mission**: pick one of your upcoming missions where you are present, and the work file goes there, kneeboard images included. The pilots signed up for it open it from the mission page with **Open in Mission Plan**, as an **Open** would. Sharing again on the same mission replaces yours; a share weighs at most 10 MB and is deleted 30 days after the mission. Elsewhere, nothing changes."]),
@@ -1504,7 +1509,8 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 /* ---------- Barre du haut commune aux sept modules ----------
    La marque du Field Manual : le titre et son sous-titre à l'accent du module, le sigle (F·M) quand le titre ne tient plus. Aucun seuil de largeur propre au Field Manual : la barre se réduit comme celle des autres outils,
    par la séquence commune du bloc d'interface (ui_block.py : build_bar_css, build_bar_js), « s'il tient » : le tampon de décor et celui que pose le shell, la version, puis (rien à retirer ici : ni liste ni Affichage ; mais deux boutons à texte, Index et Sommaire, qui perdent leur libellé à l'étape 5) le titre. */
-.tb-brand-main, .tb-brand-short {{ color: #7E8FA6; }}
+.tb-brand-main {{ color: #8c9baf; }}
+.tb-brand-short {{ color: #7E8FA6; }}
 .tb-brand-short {{ display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }}
 .tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
 #btn-lang svg {{ display: block; }}

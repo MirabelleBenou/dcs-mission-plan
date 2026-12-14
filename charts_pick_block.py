@@ -99,11 +99,11 @@ _CSS = r"""
 .kb-acpc input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
 .kb-achead { margin: 0 0 10px; font-family: var(--f-typewriter); font-size: 13px; line-height: 1.45; color: var(--paper); }
 .kb-acl { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--olive); max-height: 264px; overflow-y: auto; }
-.kb-acf { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--paper-light); font-family: var(--f-ui); font-size: 14px; text-align: left; cursor: pointer; }
+.kb-acf { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; text-align: left; cursor: pointer; }
 .kb-acf:hover { background: rgba(255,255,255,.05); }
 .kb-acf[aria-pressed="true"] { background: var(--olive); border-left-color: var(--amber); }
 .kb-ack { font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); }
-.kb-acx { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; border-left: 3px solid transparent; font-family: var(--f-ui); font-size: 14px; color: var(--paper); cursor: default; }
+.kb-acx { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; border-left: 3px solid transparent; font-family: var(--f-ui); font-size: 13px; color: var(--paper); cursor: default; }
 .kb-acx .kb-ack { color: var(--paper-dark); }
 .kb-acp .kb-account { margin: 0 0 10px; }
 .kb-acp-l { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }

@@ -1879,7 +1879,8 @@ body {{
    La marque du Flight Configurator : le titre et son sous-titre à l'accent du module dès 1051 px, le sigle seul en dessous (à toutes les largeurs) ;
    la version avec le titre ; le tampon de décor dès 859 px ; les textes des boutons dès 480 px (la barre les porte dès 268 px ; sous 480 px la règle des téléphones garde l'icône seule). Seuils mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais, en paysage et en portrait
    (lot mp-ui-disposition-b : « Exporter » est dans la barre, qui tient sans défiler à toutes les largeurs mesurées, dès 330 px ; chaque seuil est la plus petite largeur où elle tient avec ce qui précède, le français donnant le seuil). */
-.tb-brand-main, .tb-brand-short {{ color: #c95a9c; }}
+.tb-brand-main {{ color: #d47db1; }}
+.tb-brand-short {{ color: #c95a9c; }}
 .tb-brand-short {{ display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }}
 .tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
 .tb-lang-btn svg {{ display: block; }}
@@ -1890,7 +1891,7 @@ body {{
 /* ======== MAIN LAYOUT ======== */
 .app {{
   position: fixed;
-  top: 60px; bottom: 0; left: 0; right: 0;
+  top: var(--mp-top, 60px); bottom: 0; left: 0; right: 0;       /* --mp-top : la ligne de l'état de sauvegarde sous la barre (ui_block.py) la fait descendre de 26 px */
   display: grid;
   grid-template-columns: 420px 1fr;
   background: var(--olive-deep);
@@ -2533,9 +2534,9 @@ body {{
   .tab-btn svg {{ width: 18px; height: 18px; }}
   /* En mode tablette, afficher uniquement la zone active */
   .app[data-active-tab="editor"] .preview {{ display: none; }}
-  .app[data-active-tab="editor"] .editor {{ max-height: calc(100vh - 60px - 48px); order: 1; }}
+  .app[data-active-tab="editor"] .editor {{ max-height: calc(100vh - var(--mp-top, 60px) - 48px); order: 1; }}
   .app[data-active-tab="preview"] .editor {{ display: none; }}
-  .app[data-active-tab="preview"] .preview {{ min-height: calc(100vh - 60px - 48px); order: 1; }}
+  .app[data-active-tab="preview"] .preview {{ min-height: calc(100vh - var(--mp-top, 60px) - 48px); order: 1; }}
 }}
 @media (min-width: 1101px) {{
   .tab-bar {{ display: none; }}
@@ -2575,9 +2576,9 @@ body {{
   </button>
   <select class="tb-select" id="theme-select" data-i18n-title="toolbar.theme.tooltip" title="Thème graphique">
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War Soviétique</option>
+    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">IMINT // CONFIDENTIAL</div>
@@ -2893,9 +2894,9 @@ const I18N = {{
     'msg.exampleUnavailable': '⚠ Exemple indisponible.',
     'editor.image.credit': 'Image : USDA NAIP, domaine public',
     'theme.cw-nato': 'Cold War OTAN',
-    'theme.cw-soviet': 'Cold War Soviétique',
+    'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': 'Bloc Est moderne',
+    'theme.modern-east': "Bloc de l'Est moderne",
     'editor.image.title': 'IMAGE SOURCE',
     'editor.image.drop': '↓ DÉPOSER UNE IMAGE ICI',
     'editor.image.drop.hint': 'PNG · JPEG — cliquer pour parcourir',
@@ -3058,7 +3059,7 @@ const I18N = {{
     'theme.cw-nato': 'Cold War NATO',
     'theme.cw-soviet': 'Cold War Soviet',
     'theme.modern-nato': 'Modern NATO',
-    'theme.modern-east': 'Modern East Bloc',
+    'theme.modern-east': 'Modern Eastern Bloc',
     'editor.image.title': 'SOURCE IMAGE',
     'editor.image.drop': '↓ DROP IMAGE HERE',
     'editor.image.drop.hint': 'PNG · JPEG — click to browse',

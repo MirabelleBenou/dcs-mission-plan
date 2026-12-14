@@ -935,17 +935,12 @@ select[data-tbm-src] {{ display: none !important; }}
 [data-theme="modern-nato"] .classif,[data-theme="modern-nato"] .bigstamp{{color:#8e9aa6; border-color:#5f6b76;}}
 [data-theme="modern-east"] .classif,[data-theme="modern-east"] .bigstamp{{color:#a4756c; border-color:#79554e;}}
 [data-theme="modern-nato"] .bigstamp,[data-theme="modern-east"] .bigstamp{{opacity:.5;}}
-/* L'indicateur de sauvegarde : le point de « Sauvegarder » (.mp-dirty-dot, la feuille commune de ui_block.py) et le tampon de l'accueil */
-#btn-work-save{{position:relative;}}
-.mp-savestamp{{position:absolute; top:104px; right:330px; z-index:5; transform:rotate(-2.2deg); display:flex; flex-direction:column; align-items:center; gap:2px;
-  font-family:var(--f-disp); text-transform:uppercase; letter-spacing:.14em; font-size:13px; line-height:1.15; padding:7px 14px;
-  border:3px double currentColor; border-radius:var(--rad); background:rgba(0,0,0,.14); color:var(--mp-sig-orange); opacity:.9;}}
-.mp-savestamp[hidden]{{display:none;}}
-.mp-savestamp small{{font-family:var(--f-ui); font-size:11px; letter-spacing:.08em; text-transform:none; opacity:.9;}}
-.mp-savestamp[data-st="s"]{{color:#b9ad8c; opacity:.6;}}
-@media(max-width:1099px){{ .mp-savestamp{{top:72px; right:30px;}} }}
-@media(min-width:1000px) and (max-width:1099px){{ .mp-savestamp{{right:149px;}} }}
-@media(max-width:760px){{ .mp-savestamp{{top:116px; right:16px; font-size:11px; padding:5px 10px;}} #dir-wall.mp-sv-on .wall-head{{padding-bottom:31px;}} }}
+/* L'état de sauvegarde en mots : sous le nom de « Sauvegarder » (.mp-sv-col et .mp-sv-word, la feuille commune de ui_block.py) ; quand le bouton n'a plus son nom (étape 5 de la barre, ou téléphone), sur une ligne sous la barre */
+.mp-sv-hub{{display:flex; align-items:center; box-sizing:border-box; height:26px; padding:0 22px; overflow:hidden; white-space:nowrap; font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.02em;
+  color:#f0a24a; background:rgba(0,0,0,.25); border-bottom:1px solid rgba(185,173,140,.3);}}
+.mp-sv-hub[hidden]{{display:none;}}
+.mp-sv-hub[data-st="s"]{{color:#b9ad8c;}}
+@media(max-width:760px){{ .mp-sv-hub{{padding:0 12px;}} }}
 .soviet-star{{position:absolute; top:18px; left:30px; width:58px; height:58px; z-index:5; opacity:0; transition:opacity .4s;}}
 [data-theme="cw-soviet"] .soviet-star{{opacity:.55;}}
 
@@ -1019,20 +1014,21 @@ select[data-tbm-src] {{ display: none !important; }}
     <div class="spacer"></div>
     <div class="ctrl">
       <button type="button" class="mp-railbtn tb-file" id="btn-work-open" data-i18n-title="work.open.tip" data-i18n-aria="work.open.tip" title="Ouvrir un travail de Mission Plan (JSON)" aria-label="Ouvrir un travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-i18n="work.open.btn">Ouvrir…</span></button>
-      <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span><i class="mp-dirty-dot" aria-hidden="true" hidden></i></button>
+      <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-example" aria-haspopup="menu" aria-expanded="false" data-i18n-title="ex.tip" data-i18n-aria="ex.tip" title="Charger l’exemple STEPPE WIND" aria-label="Charger l’exemple STEPPE WIND"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span data-i18n="ex.btn">Exemple</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
       <span class="mp-sep tb-files-end" aria-hidden="true"></span>
       <button type="button" class="mp-railbtn tb-btn" id="btn-fm" data-i18n-title="fm.tip" data-i18n-aria="fm.tip" title="Le manuel de la suite" aria-label="Le manuel de la suite"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6"/></svg><span class="tb-btn-label" data-i18n="fm.btn">Field Manual</span></button>
       <select class="theme-sel" id="theme-sel" onchange="setTheme(this.value)" data-i18n-title="theme.sel" title="Thème">
         <option value="cw-nato" data-i18n="theme.cwnato">Cold War OTAN</option>
-        <option value="cw-soviet" data-i18n="theme.cwsoviet">Cold War Soviétique</option>
+        <option value="cw-soviet" data-i18n="theme.cwsoviet">Cold War soviétique</option>
         <option value="modern-nato" data-i18n="theme.modernnato">OTAN moderne</option>
-        <option value="modern-east" data-i18n="theme.moderneast">Bloc Est moderne</option>
+        <option value="modern-east" data-i18n="theme.moderneast">Bloc de l'Est moderne</option>
       </select>
       <button class="flag tb-lang-btn" id="flag-btn" title="Passer en anglais" aria-label="Passer en anglais"><svg viewBox="0 0 20 14" width="22" height="15" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.8"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.6"/><rect x="8" width="4" height="14" fill="#fff"/><rect y="5" width="20" height="4" fill="#fff"/><rect x="9" width="2" height="14" fill="#C8102E"/><rect y="6" width="20" height="2" fill="#C8102E"/></svg></button>
       <span class="classif" id="classif">Classified // Eyes Only</span>
     </div>
   </div>
+  <div class="mp-sv-hub" id="mp-sv-hub" aria-hidden="true" hidden></div>
 
   <!-- ============ WALL ============ -->
   <div id="dir-wall" class="board">
@@ -1047,7 +1043,6 @@ select[data-tbm-src] {{ display: none !important; }}
     </div>
 
     <div class="bigstamp" id="bigstamp">Declassified</div>
-    <div class="mp-savestamp" id="mp-savestamp" role="status" hidden></div>
 
     <div class="wall-head">
       <div class="tab reveal d2">
@@ -1197,9 +1192,9 @@ select[data-tbm-src] {{ display: none !important; }}
 
   var THEMES = {{
     'cw-nato':    {{label:'Cold War OTAN',       stamp:'Declassified', classif:'Classified // Eyes Only'}},
-    'cw-soviet':  {{label:'Cold War Soviétique', stamp:'Секретно',     classif:'Совершенно секретно'}},
+    'cw-soviet':  {{label:'Cold War soviétique', stamp:'Секретно',     classif:'Совершенно секретно'}},
     'modern-nato':{{label:'OTAN moderne',        stamp:'Restricted',   classif:'Restricted // NoForn'}},
-    'modern-east':{{label:'Bloc Est moderne',    stamp:'MZ-7 // Restr',classif:'MZ-7 // Restricted'}}
+    'modern-east':{{label:"Bloc de l'Est moderne",    stamp:'MZ-7 // Restr',classif:'MZ-7 // Restricted'}}
   }};
 
   var I18N = {{
@@ -1281,9 +1276,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'switch.name': 'Changer d’outil',
       'switch.suffix': ', changer d’outil',
       'theme.cwnato': 'Cold War OTAN',
-      'theme.cwsoviet': 'Cold War Soviétique',
+      'theme.cwsoviet': 'Cold War soviétique',
       'theme.modernnato': 'OTAN moderne',
-      'theme.moderneast': 'Bloc Est moderne',
+      'theme.moderneast': "Bloc de l'Est moderne",
       'theme.sel': 'Thème'
     }},
     en: {{
@@ -1366,7 +1361,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'theme.cwnato': 'Cold War NATO',
       'theme.cwsoviet': 'Cold War Soviet',
       'theme.modernnato': 'Modern NATO',
-      'theme.moderneast': 'Modern East Bloc',
+      'theme.moderneast': 'Modern Eastern Bloc',
       'theme.sel': 'Theme'
     }}
   }};
@@ -1405,7 +1400,7 @@ select[data-tbm-src] {{ display: none !important; }}
     document.getElementById('bigstamp').textContent = d.stamp;
     document.getElementById('classif').textContent  = d.classif;
     document.getElementById('theme-sel').value = val;
-    document.getElementById('foot-info').textContent = d.label;
+    document.getElementById('foot-info').textContent = (function() {{ var k = 'theme.' + val.replace('-', ''), x = t(k); return x !== k ? x : d.label; }})();
     /* i18n soon labels */
     document.querySelectorAll('[data-i18n="soon"]').forEach(function(el) {{
       el.textContent = val.indexOf('modern') === 0 ? (CURRENT_LANG === 'en' ? 'Coming' : 'Bientôt') : t('soon');

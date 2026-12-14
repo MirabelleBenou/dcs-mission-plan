@@ -1181,9 +1181,9 @@ body[data-theme] {{
   </button>
   <select class="tb-select" id="theme-select" data-i18n-title="toolbar.theme.tooltip" title="Th\u00e8me graphique">
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War Sovi\u00e9tique</option>
+    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War sovi\u00e9tique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">OPERATIONS // NEED TO KNOW</div>
@@ -1485,9 +1485,9 @@ const I18N = {{
     'example.restore':          'Restaurer ma configuration',
     'toast.configRestored':     'Configuration restaur\u00e9e \u2713',
     'theme.cw-nato':            'Cold War OTAN',
-    'theme.cw-soviet':          'Cold War Sovi\u00e9tique',
+    'theme.cw-soviet':          'Cold War sovi\u00e9tique',
     'theme.modern-nato':        'OTAN moderne',
-    'theme.modern-east':        'Bloc Est moderne',
+    'theme.modern-east':        "Bloc de l'Est moderne",
     'editor.wing.identity':     'Identit\u00e9 du wing',
     'editor.wing.shortName':    'Nom court (toolbar, branding)',
     'editor.wing.id':           'Identifiant (sans espace ni /)',
@@ -1984,7 +1984,7 @@ const I18N = {{
     'theme.cw-nato':            'Cold War NATO',
     'theme.cw-soviet':          'Cold War Soviet',
     'theme.modern-nato':        'Modern NATO',
-    'theme.modern-east':        'Modern East Bloc',
+    'theme.modern-east':        'Modern Eastern Bloc',
     'editor.wing.identity':     'Wing identity',
     'editor.wing.shortName':    'Short name (toolbar, branding)',
     'editor.wing.id':           'Identifier (no spaces or /)',
@@ -4847,7 +4847,7 @@ function pkExportAsk(opener) {{
   if (sel.length === 0) return;
   fnAsk({{
     titleKey: 'fn.pk.title', goKey: 'fn.pk.go', ext: '.json',
-    name: 'paquet_' + fnPart(sel[0].groupName, 'groupe') + (sel.length > 1 ? '_+' + (sel.length - 1) : '') + '_' + pkStamp(),
+    name: (CURRENT_LANG === 'en' ? 'package_' : 'paquet_') + fnPart(sel[0].groupName, CURRENT_LANG === 'en' ? 'group' : 'groupe') + (sel.length > 1 ? '_+' + (sel.length - 1) : '') + '_' + pkStamp(),
     opener: opener,
     run: name => pkExport(name)
   }});

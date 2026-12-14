@@ -596,7 +596,7 @@ body {
 .pk-pick { display: flex; align-items: stretch; gap: 8px; }
 .pk-trig {
   flex: 1 1 auto; min-width: 0; position: relative; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 38px 0 14px; text-align: left; cursor: pointer;
-  font-family: var(--f-stencil); font-weight: 700; font-size: 14px; letter-spacing: 1.5px; text-transform: none; color: var(--amber);
+  font-family: var(--f-stencil); font-weight: 700; font-size: 13px; letter-spacing: 1.5px; text-transform: none; color: var(--amber);
   background: var(--olive-dark); border: 1px solid var(--amber-dark); border-left: 3px solid var(--amber); border-radius: 0;
 }
 .pk-trig:hover, .pk-trig.dsp-open { border-color: var(--amber); background: var(--olive); }
@@ -731,8 +731,8 @@ body {
   display: flex; flex-direction: column; gap: 8px;
 }
 .ed-btn-icon {
-  background: var(--rust);
-  border: 1px solid var(--red-faded);
+  background: transparent;
+  border: 1px solid var(--khaki-light);
   color: var(--paper-light);
   font-family: var(--f-ui);
   font-weight: 700;
@@ -747,7 +747,8 @@ body {
   align-items: center;
   justify-content: center;
 }
-.ed-btn-icon:hover { background: var(--red-stamp); }
+/* × en filet : la rouille ne vient qu'au survol (comme le × des points du Route Planner) ; le bouton neutre (monter, descendre) garde son fond */
+.ed-btn-icon:not(.neutral):hover { background: var(--rust); border-color: var(--red-faded); }
 .ed-btn-icon:active { transform: translateY(1px); }
 .ed-btn-icon.neutral { background: var(--olive); border-color: var(--khaki); }
 .ed-btn-icon.neutral:hover { background: var(--olive-dark); }
@@ -864,7 +865,7 @@ body {
 .tbm-panel.dge-list.night .tbm-opt, .tbm-panel.dge-list.night .tbm-opt[aria-selected="true"] { color: #e2d9bf; }
 .tbm-panel.dge-list.night .tbm-opt.active, .tbm-panel.dge-list.night .tbm-opt:hover { background: #c9a45a; color: #14130f; }
 .tbm-panel.dge-list.night .tbm-opt .tbm-mark { border-color: #e2d9bf; }
-.dge-go { position: absolute; z-index: 6; min-height: 48px; padding: 0 18px; background: #c0892a; color: #14130f; border: 0; border-radius: 0; font: 700 14px/1 var(--f-ui); letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.5); cursor: pointer; }
+.dge-go { position: absolute; z-index: 6; min-height: 48px; padding: 0 18px; background: #c0892a; color: #14130f; border: 0; border-radius: 0; font: 700 13px/1 var(--f-ui); letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.5); cursor: pointer; }
 .dge-go:focus-visible { outline: 2px solid #f1ecdf; outline-offset: 2px; }
 #editor .dge-flash { outline: 2px solid #c0892a !important; outline-offset: 1px; }
 .dc-warn {
@@ -1133,7 +1134,7 @@ body {
 .ed-field input.tm-redin { color: #fff; background: var(--mp-sig-red); border-color: var(--mp-sig-red); border-left-color: var(--mp-sig-red); }
 .ed-field input[type=text].tm-redin, .li-grid .ed-field input[type=text].tm-redin { padding-right: 30px; }       /* la place du ⚠ : plus fort que le serrage des champs au doigt */
 .ed-field input.tm-redin:focus { background: var(--mp-sig-red); }
-.tm-redw .tm-warn, .tp-in .tm-warn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); margin: 0; font-size: 14px; line-height: 1; color: #fff; pointer-events: none; }
+.tm-redw .tm-warn, .tp-in .tm-warn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); margin: 0; font-size: 13px; line-height: 1; color: #fff; pointer-events: none; }
 .tm-redmsg b { font-weight: 700; }
 .tm-redmsg div + div { margin-top: 4px; }
 
@@ -1541,9 +1542,9 @@ __CSS__
   </button>
   <select class="tb-select" id="theme-select" data-i18n-title="tb.theme.tip" title="Thème graphique" data-i18n-aria-label="tb.theme.tip" aria-label="Thème graphique">
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War Soviétique</option>
+    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">COCKPIT COPY // DO NOT REMOVE</div>
@@ -1757,9 +1758,9 @@ const I18N = {
     'f.rwy.warn1': '⚠ Vent arrière de {n} kt sur la {rwy}.',
     'tb.lang.tip': 'Passer en anglais',
     'theme.cw-nato': 'Cold War OTAN',
-    'theme.cw-soviet': 'Cold War Soviétique',
+    'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': 'Bloc Est moderne',
+    'theme.modern-east': "Bloc de l'Est moderne",
     'modal.close': 'Fermer',
     'ex.title': 'Exporter la datacard',
     'ex.note.pdf': 'Impression système',
@@ -2023,6 +2024,8 @@ const I18N = {
     'thr.high': 'Élevée',
     'f.objective': 'Objectif',
     'f.steps': 'Étapes',
+    'hint.default': 'par défaut : {v}',
+    'hint.freq': 'fréquence',
     'f.crew.callsign': 'Indicatif',
     'f.crew.pilot': 'Pilote',
     'f.crew.board': 'N° de bord',
@@ -2325,7 +2328,7 @@ const I18N = {
     'theme.cw-nato': 'Cold War NATO',
     'theme.cw-soviet': 'Cold War Soviet',
     'theme.modern-nato': 'Modern NATO',
-    'theme.modern-east': 'Modern East Bloc',
+    'theme.modern-east': 'Modern Eastern Bloc',
     'modal.close': 'Close',
     'ex.title': 'Export the datacard',
     'ex.note.pdf': 'System print',
@@ -2403,7 +2406,7 @@ const I18N = {
     'pack.list': 'Datacards ({n})',
     'pack.more': 'More actions',
     'pack.group.linked': 'Linked to FC groups',
-    'pack.group.free': 'Free',
+    'pack.group.free': 'Unlinked',
     'pack.newlinked': 'New datacard',
     'pack.newfree': 'Free card',
     'pack.attach': 'Attach to a group',
@@ -2413,7 +2416,7 @@ const I18N = {
     'bi.groups.note': 'Groups (HQ mission, briefing, flight package) are imported through the common import window: they enter the group sheet, each with its datacard.',
     'pack.dup.linked': 'A linked card cannot be duplicated',
     'pack.tag.linked': 'linked',
-    'pack.tag.free': 'free',
+    'pack.tag.free': 'unlinked',
     'pack.tag.gone': 'group deleted',
     'pack.unnamed': 'Datacard {n}',
     'sum.chan.1': '{n} channel',
@@ -2589,6 +2592,8 @@ const I18N = {
     'thr.high': 'High',
     'f.objective': 'Objective',
     'f.steps': 'Steps',
+    'hint.default': 'default: {v}',
+    'hint.freq': 'frequency',
     'f.crew.callsign': 'Callsign',
     'f.crew.pilot': 'Pilot',
     'f.crew.board': 'Board no.',
@@ -4569,7 +4574,7 @@ function dgSyncFields(c) {
     if (el && el.value !== p[1]) el.value = p[1];
   });
   const f = dgFlightOf(c), fi = f ? dgFlightPos(f.fcId) : -1;
-  if (f) document.querySelectorAll('#editor [data-gs$=".callsign"]').forEach((el, i) => { el.placeholder = dgUnitDefault(f, fi, i); });
+  if (f) document.querySelectorAll('#editor [data-gs$=".callsign"]').forEach((el, i) => { el.placeholder = t('hint.default', { v: dgUnitDefault(f, fi, i) }); });
 }
 function dgAfterEdit(c) { dgSyncFields(c); renderPack(); renderPreview(); }
 
@@ -5379,7 +5384,7 @@ function groupBoxHtml(c) {
       '<div class="li-uh"><span class="li-ut">' + esc(t('cr.unit', { n: i + 1 })) + '</span><span class="snap-tag">' + esc(dgTypeLabel(dgStr(u.type))) + '</span></div>' +
       '<div class="li-grid g2">' +
       fShared('f.crew.type', dgTypeSelect('u.' + i + '.type', dgStr(u.type))) +
-      fShared('f.crew.callsign', '<input type="text" data-gs="u.' + i + '.callsign" value="' + esc(dgCs(u.callsign)) + '" placeholder="' + esc(dgUnitDefault(f, fi, i)) + '" autocomplete="off" spellcheck="false">') + '</div>' +
+      fShared('f.crew.callsign', '<input type="text" data-gs="u.' + i + '.callsign" value="' + esc(dgCs(u.callsign)) + '" placeholder="' + esc(t('hint.default', { v: dgUnitDefault(f, fi, i) })) + '" autocomplete="off" spellcheck="false">') + '</div>' +
       '<div class="li-grid g2">' +
       fShared('f.crew.board', '<input type="text" data-gs="u.' + i + '.onboard" value="' + esc(dgStr(u.onboard)) + '" autocomplete="off" spellcheck="false">') +
       fInput('f.crew.pilot', 'crew.' + i + '.pilot', x.pilot) + '</div></div>' +
@@ -5404,7 +5409,7 @@ function radioLinkedHtml(c) {
         const tip = row.varies ? row.vals.map((v, k) => dgUnitLabel(f, fi, m.units[k]) + ' : ' + (v || '—')).join(' · ') : '';
         const nc = dgPostFree(m.type, p.r), bad = dgFreqIssue(m.type, p.r, row.c, row.freq);       /* une fréquence hors bande déjà dans la fiche est gardée et signalée */
         return '<div class="rc-row' + (nc ? ' nc' : '') + (s.on ? ' on' : '') + '" data-rc="' + esc(key) + '"><div class="rc-top">' + (nc ? '' : '<span class="rc-ch">' + esc(t('rt.ch', { n: row.cock })) + '</span>') +
-          '<div class="ed-field rc-freq"><input type="text" inputmode="decimal" data-gs="f.' + esc(key) + '" value="' + esc(row.freq) + '"' + (bad ? ' class="bad"' : '') + ' placeholder="—" autocomplete="off" spellcheck="false" aria-label="' + esc(nc ? t('rt.freq', { n: row.c }) : t('f.radio.frequency') + ' — ' + t('rt.ch', { n: row.cock })) + '"></div>' +
+          '<div class="ed-field rc-freq"><input type="text" inputmode="decimal" data-gs="f.' + esc(key) + '" value="' + esc(row.freq) + '"' + (bad ? ' class="bad"' : '') + ' placeholder="' + esc(t('hint.freq')) + '" autocomplete="off" spellcheck="false" aria-label="' + esc(nc ? t('rt.freq', { n: row.c }) : t('f.radio.frequency') + ' — ' + t('rt.ch', { n: row.cock })) + '"></div>' +
           '<label class="rc-on"><input type="checkbox" data-rs="' + esc(key) + '" data-rk="on"' + (s.on ? ' checked' : '') + '><span>' + esc(t('rt.on')) + '</span></label></div>' +
           (bad ? '<div class="rc-msg" role="alert">' + esc(bad) + '</div>' : '') +
           (row.varies ? '<div class="rc-var" title="' + esc(tip) + '">' + esc(t('rt.varies')) + '</div>' : '') +

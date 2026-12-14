@@ -270,7 +270,8 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible { outline-offset: -2px; }
 /* ---------- Barre du haut commune aux sept modules ----------
    La marque du Field Manual : le titre et son sous-titre à l'accent du module, le sigle (F·M) quand le titre ne tient plus. Aucun seuil de largeur propre au Field Manual : la barre se réduit comme celle des autres outils,
    par la séquence commune du bloc d'interface (ui_block.py : build_bar_css, build_bar_js), « s'il tient » : le tampon de décor et celui que pose le shell, la version, puis (rien à retirer ici : ni liste ni Affichage ; mais deux boutons à texte, Index et Sommaire, qui perdent leur libellé à l'étape 5) le titre. */
-.tb-brand-main, .tb-brand-short { color: #7E8FA6; }
+.tb-brand-main { color: #8c9baf; }
+.tb-brand-short { color: #7E8FA6; }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }
 .tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }
 #btn-lang svg { display: block; }
@@ -1148,6 +1149,11 @@ body.zm-open #fm-root { overflow: hidden; }
 :where(body[data-theme="cw-soviet"]) .tb-classif { color: #be7d7d; }
 :where(body[data-theme="modern-nato"]) .tb-classif { color: #898989; }
 :where(body[data-theme="modern-east"]) .tb-classif { color: #bd7979; }
+/* Soviet et Modern Eastern Bloc : le sous-titre et le tampon de la barre (comme dans la feuille commune de ui_block.py, que le manuel ne prend pas) */
+body[data-theme="cw-soviet"] .tb-brand-sub { color: #9aac85; }
+body[data-theme="modern-east"] .tb-brand-sub { color: #97a081; }
+body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
+body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
 /* MP-20 end */
 </style>
 </head>
@@ -1991,8 +1997,8 @@ body.zm-open #fm-root { overflow: hidden; }
         <div class="lang-block" data-lang="en"><p><strong>Clear</strong>, after a confirmation: in the BG, it empties the briefing; in RS, the image, the annotations, the legend and the info block; in the RP, DG and FC, “Clear everything?” empties the groups, routes, layers and datacards of the three tools (in the RP, a window with tick boxes); in HQ, it removes the open mission. It keeps: in RS, the logos, settings, Wing; in the RP, DG and FC, the presets, theatre, units, settings; in HQ, the Wing.</p><p><strong>Restore</strong>: after an Example or an Open, a message offers it for twelve seconds and brings back the previous work; after two replacements in a row, the state before the first. It is <strong>refused</strong> as soon as you have typed something: “Cannot restore: the data has changed since.”</p></div>
         <div class="lang-block" data-lang="fr"><p>Les fenêtres Sauvegarder et Exporter (RS, BG, DG, paquets de vol) demandent un nom de fichier, proposé et modifiable.</p></div>
         <div class="lang-block" data-lang="en"><p>The Save and Export windows (RS, BG, DG, flight packages) ask for a file name, proposed and editable.</p></div>
-        <div class="lang-block" data-lang="fr"><p>Un <strong>point orange</strong> sur <strong>Sauvegarder</strong> signale un travail modifié depuis le dernier fichier de travail sauvegardé ou ouvert ; l’accueil le dit en toutes lettres : « Non sauvegardé depuis 14 h 32 », « Sauvegardé à 14 h 32 » ou « Jamais sauvegardé ». Un Exemple chargé n’est pas sauvegardé. HQ n’a pas ce point : son Sauvegarder écrit le .miz.</p></div>
-        <div class="lang-block" data-lang="en"><p>An <strong>orange dot</strong> on <strong>Save</strong> shows work changed since the last work file saved or opened; the home screen says it in full: “Unsaved since 14:32”, “Saved at 14:32” or “Never saved”. A loaded Example is not saved. HQ has no such dot: its Save writes the .miz.</p></div>
+        <div class="lang-block" data-lang="fr"><p>Sous <strong>Sauvegarder</strong>, une ligne dit l’état du travail depuis le dernier fichier de travail sauvegardé ou ouvert : « Non sauvegardé depuis 14 h 32 », « Sauvegardé à 14 h 32 » ou « Jamais sauvegardé » ; quand la barre n’a plus la place d’écrire le nom des boutons, cette ligne passe sous la barre. Un Exemple chargé n’est pas sauvegardé. HQ n’a pas cette ligne : son Sauvegarder écrit le .miz.</p></div>
+        <div class="lang-block" data-lang="en"><p>Under <strong>Save</strong>, a line tells the state of the work since the last work file saved or opened: “Unsaved since 14:32”, “Saved at 14:32” or “Never saved”; when the bar has no room left for the button names, this line moves below the bar. A loaded Example is not saved. HQ has no such line: its Save writes the .miz.</p></div>
         <div class="lang-block" data-lang="fr"><p>Ouverte depuis une <strong>Ready Room</strong>, la fenêtre <strong>Sauvegarder</strong> propose aussi <strong>Partager avec la mission</strong> : choisissez une de vos missions à venir où vous êtes présent, et le fichier de travail y part, images du kneeboard comprises. Les pilotes inscrits l’ouvrent depuis la fiche de la mission par <strong>Ouvrir dans Mission Plan</strong>, comme un <strong>Ouvrir</strong>. Un second partage sur la même mission remplace le vôtre ; un partage pèse 10 Mo au plus et s’efface 30 jours après la mission. Ailleurs, rien ne change.</p></div>
         <div class="lang-block" data-lang="en"><p>Opened from a <strong>Ready Room</strong>, the <strong>Save</strong> window also offers <strong>Share with the mission</strong>: pick one of your upcoming missions where you are present, and the work file goes there, kneeboard images included. The pilots signed up for it open it from the mission page with <strong>Open in Mission Plan</strong>, as an <strong>Open</strong> would. Sharing again on the same mission replaces yours; a share weighs at most 10 MB and is deleted 30 days after the mission. Elsewhere, nothing changes.</p></div>
         <span id="start-4"></span>
@@ -4152,7 +4158,7 @@ body.zm-open #fm-root { overflow: hidden; }
           <text x="498" y="61" font-size="8" text-anchor="middle" fill="currentColor" class="lang-block" data-lang="en">Clear</text>
           <rect x="110" y="78" width="500" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>
           <text x="118" y="89" font-size="8" fill="currentColor" class="lang-block" data-lang="fr" opacity="0.8">Prêt à exporter : paquet_CAESAR.zip — 3 pages de kneeboard</text>
-          <text x="118" y="89" font-size="8" fill="currentColor" class="lang-block" data-lang="en" opacity="0.8">Ready to export: paquet_CAESAR.zip — 3 kneeboard pages</text>
+          <text x="118" y="89" font-size="8" fill="currentColor" class="lang-block" data-lang="en" opacity="0.8">Ready to export: package_CAESAR.zip — 3 kneeboard pages</text>
           <rect class="sv-box" x="110" y="100" width="240" height="460" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <path d="M118,110 l6,0 l-3,5 z" fill="currentColor" opacity=".8"/>
           <text x="130" y="115" font-size="8.5" fill="currentColor" class="lang-block" data-lang="fr">GROUPES (1)</text>
@@ -4412,7 +4418,7 @@ body.zm-open #fm-root { overflow: hidden; }
           <text x="247" y="81" font-size="9" text-anchor="middle" fill="currentColor">⌫</text>
           <rect x="62" y="98" width="236" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>
           <text x="70" y="109" font-size="6.6" fill="currentColor" class="lang-block" data-lang="fr" opacity="0.8">Prêt à exporter : paquet_CAESAR.zip — 3 pages de kneeboard</text>
-          <text x="70" y="109" font-size="6.6" fill="currentColor" class="lang-block" data-lang="en" opacity="0.8">Ready to export: paquet_CAESAR.zip — 3 kneeboard pages</text>
+          <text x="70" y="109" font-size="6.6" fill="currentColor" class="lang-block" data-lang="en" opacity="0.8">Ready to export: package_CAESAR.zip — 3 kneeboard pages</text>
           <rect class="sv-box" x="62" y="122" width="236" height="407" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <path d="M70,132 l6,0 l-3,5 z" fill="currentColor" opacity=".8"/>
           <text x="82" y="137" font-size="8.5" fill="currentColor" class="lang-block" data-lang="fr">GROUPES (1)</text>

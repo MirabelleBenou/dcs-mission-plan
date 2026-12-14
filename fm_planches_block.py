@@ -1150,7 +1150,7 @@ def _fc_wide(P):
                             ('display', 66, [L('fc', 'tb.display', add='▾')]), ('clear', 48, [L('fc', 'tb.clear')])))
     o += tb
     o.append(f'<rect x="{X0}" y="78" width="{X1 - X0}" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>')
-    o.append(P.text(X0 + 8, 89, 8, L('fc', 'bar.ok.kb.many', args=(D('paquet_CAESAR.zip'), '3')), anchor='start', op=.8))
+    o.append(P.text(X0 + 8, 89, 8, L('fc', 'bar.ok.kb.many', args=(D('paquet_CAESAR.zip', 'package_CAESAR.zip'), '3')), anchor='start', op=.8))
     CT = 100
     # ── colonne de gauche : les groupes ──────────────────────────────────────────
     L0, L1 = X0, 350
@@ -1264,7 +1264,7 @@ def _fc_tall(P):
         ic[key] = x + 13
         x += 30
     o.append(f'<rect x="{X0}" y="98" width="{w}" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>')
-    o.append(P.text(X0 + 8, 109, 6.6, L('fc', 'bar.ok.kb.many', args=(D('paquet_CAESAR.zip'), '3')), anchor='start', op=.8))
+    o.append(P.text(X0 + 8, 109, 6.6, L('fc', 'bar.ok.kb.many', args=(D('paquet_CAESAR.zip', 'package_CAESAR.zip'), '3')), anchor='start', op=.8))
     # le bloc des groupes
     GT = 122
     gx, gw, gy = X0 + 8, w - 16, GT + 30

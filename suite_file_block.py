@@ -926,7 +926,7 @@ async function suiteRestore(r) {
 
 /* ---- l'indicateur de sauvegarde : le travail est-il celui du dernier fichier sauvegardé ou ouvert ? ----
    La référence (mp_work_saved_v1, hors du fichier de travail) porte la signature des clés du fichier à ce moment (suiteSig) ; l'état compare la signature courante à elle : vide, s (sauvegardé), u (non sauvegardé), n (jamais sauvegardé).
-   Il se pose sur l'accueil (le point de « Sauvegarder », le tampon) et se pousse aux outils qui sauvegardent le travail (MP_SAVE_STATE). */
+   Il se pose sur l'accueil (l'état en mots sous « Sauvegarder ») et se pousse aux outils qui sauvegardent le travail (MP_SAVE_STATE). */
 const SUITE_REF_KEY = 'mp_work_saved_v1', SUITE_SAVE_TOOLS = ['bg', 'rs', 'rp', 'dg', 'fc'];
 SUITE.sv = { st: 'vide', mem: null, last: null, tm: 0 };
 /* FNV-1a 32 bits (hexadécimal sur 8 caractères) de JSON.stringify(keys), puis « : » et la longueur de cette chaîne */
@@ -971,7 +971,7 @@ function suiteSaveTime(ms) {
   const mon = t('sv.months').split(' ')[d.getMonth()];
   return { date: true, text: en ? mon + ' ' + d.getDate() + ', ' + hm : d.getDate() + ' ' + mon + ', ' + hm };
 }
-/* Les deux lignes du tampon (la seconde est vide pour « jamais sauvegardé ») */
+/* La phrase en deux parties (la seconde est vide pour « jamais sauvegardé ») */
 function suiteSaveLines(st) {
   if (st === 'n') return [t('sv.n'), ''];
   const ref = suiteRefRead() || {};
@@ -980,30 +980,44 @@ function suiteSaveLines(st) {
   return [t('sv.s'), t(tm.date ? 'sv.s2d' : 'sv.s2').replace('{0}', tm.text)];
 }
 function suiteSavePhrase(st) { return st === 'vide' ? '' : suiteSaveLines(st).filter(x => x !== '').join(' '); }
-/* L'accueil : le point et l'infobulle de « Sauvegarder », le tampon */
+/* L'accueil : l'état en mots sous le nom de « Sauvegarder » (.mp-sv-word, la feuille de ui_block.py) et, quand le bouton n'a plus son nom (étape 5 de la barre du rail, ou téléphone), sur une ligne sous la barre ; l'infobulle et le nom accessible gardent la phrase en tête */
+function suiteSaveNarrow() {
+  const bar = document.querySelector('.rail .ctrl');
+  return !!bar && (bar.classList.contains('tb-st5') || (!!window.matchMedia && window.matchMedia('(max-width: 760px)').matches));
+}
+function suiteSaveLine() {
+  const ln = document.getElementById('mp-sv-hub'), st = SUITE.sv.st, phrase = suiteSavePhrase(st);
+  if (!ln) return;
+  ln.dataset.st = st;
+  ln.textContent = phrase;
+  ln.hidden = !(phrase !== '' && suiteSaveNarrow());
+}
 function suiteSavePaint() {
-  const st = SUITE.sv.st, b = document.getElementById('btn-work-save'), sp = document.getElementById('mp-savestamp');
-  if (b) {
-    const base = t('work.save.tip'), phrase = suiteSavePhrase(st), tip = phrase ? phrase + ' — ' + base : base;
-    const dot = b.querySelector('.mp-dirty-dot');
-    if (dot) dot.hidden = !(st === 'u' || st === 'n');
-    if (b.title !== tip) b.title = tip;
-    if (b.getAttribute('aria-label') !== tip) b.setAttribute('aria-label', tip);
+  const st = SUITE.sv.st, b = document.getElementById('btn-work-save');
+  if (!b) return;
+  const base = t('work.save.tip'), phrase = suiteSavePhrase(st), tip = phrase ? phrase + ' — ' + base : base;
+  if (b.title !== tip) b.title = tip;
+  if (b.getAttribute('aria-label') !== tip) b.setAttribute('aria-label', tip);
+  let w = b.querySelector('.mp-sv-word');
+  if (!w) {
+    const lab = b.querySelector('[data-i18n="work.save.btn"]');
+    if (!lab) return;
+    const col = document.createElement('span');
+    col.className = 'mp-sv-col';
+    lab.parentNode.insertBefore(col, lab);
+    col.appendChild(lab);
+    w = document.createElement('span');
+    w.className = 'mp-sv-word';
+    w.setAttribute('aria-hidden', 'true');
+    col.appendChild(w);
+    const bar = document.querySelector('.rail .ctrl');
+    if (bar && window.MutationObserver) new MutationObserver(suiteSaveLine).observe(bar, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', suiteSaveLine);
   }
-  if (sp) {
-    sp.hidden = st === 'vide';
-    const wall = document.getElementById('dir-wall');
-    if (wall) wall.classList.toggle('mp-sv-on', st !== 'vide');
-    sp.dataset.st = st;
-    if (st !== 'vide') {
-      const l = suiteSaveLines(st);
-      sp.textContent = '';
-      const a = document.createElement('span');
-      a.textContent = l[0];
-      sp.appendChild(a);
-      if (l[1] !== '') { const c = document.createElement('small'); c.textContent = l[1]; sp.appendChild(c); }
-    }
-  }
+  w.dataset.st = st;
+  w.textContent = phrase;
+  w.hidden = phrase === '';
+  suiteSaveLine();
 }
 /* Les outils qui sauvegardent le travail (pas HQ, dont « Sauvegarder » écrit le .miz ; pas le Field Manual) */
 function suiteSavePushTool(id) {

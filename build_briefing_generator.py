@@ -123,6 +123,8 @@ CSS = r"""
      redéfini sur les thèmes modernes). */
   --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif;
   --f-typewriter: 'Special Elite', 'Courier New', 'Courier', monospace;
+  /* Les champs, listes et déclencheurs de liste de l'éditeur (panneau et fenêtres) : Roboto Mono dans les quatre thèmes ; la machine à écrire reste dans le document (l'aperçu) */
+  --f-field: 'Roboto Mono', 'Courier New', 'Courier', monospace;
   --f-condensed: 'Oswald', 'Arial Narrow', sans-serif;
   --f-ui: 'Oswald', 'Arial Narrow', sans-serif; /* Chrome éditeur — 2c */
   --f-mono: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
@@ -161,7 +163,7 @@ body[data-theme="cw-nato"] {
   --kraft-bg: url('data:image/svg+xml;base64,__KRAFT_SVG_NATO__');
 }
 
-/* --- Thème : Cold War Soviétique --- */
+/* --- Thème : Cold War soviétique --- */
 body[data-theme="cw-soviet"] {
   --paper:        #d8c479;  /* ocre chaud */
   --paper-light:  #e8d690;
@@ -201,7 +203,7 @@ body[data-theme="modern-nato"] {
   --kraft-bg: url('data:image/svg+xml;base64,__KRAFT_SVG_MODERN_NATO__');
 }
 
-/* --- Thème : Bloc Est moderne --- */
+/* --- Thème : Bloc de l'Est moderne --- */
 body[data-theme="modern-east"] {
   --paper:        #cdc6b8;  /* papier grisé */
   --paper-light:  #ddd6c8;
@@ -233,7 +235,7 @@ body[data-theme="modern-east"] {
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overscroll-behavior: none; }
 button { font: inherit; cursor: pointer; }
-input, select, textarea { font: inherit; }
+input, select, textarea { font: inherit; font-family: var(--f-field); }
 /* l'aperçu est un document : il garde la taille de texte d'origine (14 px), hors de l'échelle de l'interface */
 #preview { font-size: 14px; }
 
@@ -313,6 +315,7 @@ body {
   font-weight: 700; letter-spacing: 2px; font-size: 16px; color: var(--paper, #e8e3d8);
   white-space: nowrap; flex-shrink: 0;
 }
+.mp-wing-stamp[hidden] { display: none; }
 .mp-wing-stamp::before {
   content: ''; display: inline-block; width: 8px; height: 8px;
   border-radius: 50%; background: #c0892a; box-shadow: 0 0 8px #c0892a;
@@ -437,7 +440,7 @@ body {
   width: 100%; min-height: 44px;
   background: rgba(216, 201, 165, .92);
   border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark);
-  font-family: var(--f-typewriter); font-size: 13px; color: var(--ink); padding: 10px 34px 10px 11px;
+  font-family: var(--f-field); font-size: 13px; color: var(--ink); padding: 10px 34px 10px 11px;
 }
 .ed-radio-item-row .tbm-trigger.tbm-field, .ed-channel-row .tbm-trigger.tbm-field { min-width: 0; }
 .metar-field .tbm-trigger.tbm-field {
@@ -615,7 +618,7 @@ body {
   background: rgba(216, 201, 165, .92);
   border: 1px solid var(--khaki);
   border-left: 3px solid var(--amber-dark);
-  font-family: var(--f-typewriter);
+  font-family: var(--f-field);
   font-size: 13px;
   color: var(--ink);
   padding: 10px 11px;
@@ -644,8 +647,8 @@ body {
 .ed-list-item textarea { min-height: 44px; resize: none; overflow-y: auto; }
 
 .ed-btn-icon {
-  background: var(--rust);
-  border: 1px solid var(--red-faded);
+  background: transparent;
+  border: 1px solid var(--khaki-light);
   color: var(--paper-light);
   font-family: var(--f-ui);
   font-weight: 700;
@@ -660,7 +663,8 @@ body {
   align-items: center;
   justify-content: center;
 }
-.ed-btn-icon:hover { background: var(--red-stamp); }
+/* × en filet : la rouille ne vient qu'au survol (comme le × des points du Route Planner) ; le bouton neutre (monter, descendre) garde son fond */
+.ed-btn-icon:not(.neutral):hover { background: var(--rust); border-color: var(--red-faded); }
 .ed-btn-icon:active { transform: translateY(1px); }
 
 .ed-btn-add {
@@ -1021,7 +1025,7 @@ body {
 .bge-ed input, .bge-ed textarea { flex: 1 1 0; min-width: 0; height: 100%; box-sizing: border-box; margin: 0; padding: 0 4px; border: 0; border-radius: 0; outline: none; background: #fbf1d2; color: #14130f; text-transform: none; box-shadow: inset 0 -2px 0 #c0892a, 0 0 0 1px rgba(192,137,42,.55); }
 .bge-ed textarea { resize: none; padding-top: 0; padding-bottom: 0; white-space: pre-wrap; overflow: hidden; }
 .bge-tip { position: absolute; z-index: 6; background: #14130f; color: #f1ecdf; border: 1px solid #c0892a; font: 500 11px/1.2 var(--f-ui); letter-spacing: .5px; padding: 4px 7px; white-space: nowrap; pointer-events: none; }
-.bge-go { position: absolute; z-index: 6; min-height: 48px; padding: 0 18px; background: #c0892a; color: #14130f; border: 0; border-radius: 0; font: 700 14px/1 var(--f-ui); letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.5); cursor: pointer; }
+.bge-go { position: absolute; z-index: 6; min-height: 48px; padding: 0 18px; background: #c0892a; color: #14130f; border: 0; border-radius: 0; font: 700 13px/1 var(--f-ui); letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.5); cursor: pointer; }
 .bge-go:focus-visible { outline: 2px solid #f1ecdf; outline-offset: 2px; }
 #editor .bge-flash { outline: 2px solid #c0892a !important; outline-offset: 1px; }
 @media print { .bge-box, .bge-ed, .bge-tip, .bge-go { display: none !important; } }
@@ -1171,6 +1175,8 @@ body {
   border-right: 4px solid var(--amber-dark);
   text-transform: uppercase;
 }
+/* Cold War OTAN : les bandeaux de l'aperçu, crème sur olive foncé (le kaki d'origine ne tenait que 3,2 : 1) ; les trois autres thèmes passent déjà */
+body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; }
 
 .p-body {
   font-family: var(--f-typewriter);
@@ -2558,7 +2564,8 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 /* ---------- Barre du haut commune aux sept modules (lot mp-imports-suite) ----------
    La marque du Flight Configurator : le titre et son sous-titre à l'accent du module dès 1392 px, le sigle seul en dessous (à toutes les largeurs) ;
    la version avec le titre ; le tampon de décor dès 1984 px. Seuils mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais. */
-.tb-brand-main, .tb-brand-short { color: #c0892a; }
+.tb-brand-main { color: #c88f2c; }
+.tb-brand-short { color: #c0892a; }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }
 .tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }
 .tb-lang-btn svg { display: block; }
@@ -2867,7 +2874,7 @@ __CSS__
 
 <!-- ===== TOOLBAR ===== -->
 <header class="toolbar" role="toolbar" aria-label="Actions principales">
-  <span class="mp-wing-stamp"><span class="mp-wing-stamp-label">MY WING</span></span>
+  <span class="mp-wing-stamp" hidden><span class="mp-wing-stamp-label">MY WING</span></span>
   <div class="tb-brand">
     <span class="tb-brand-main">BRIEFING GENERATOR</span>
     <span class="tb-brand-short">B·G</span>
@@ -2901,9 +2908,9 @@ __CSS__
   </button>
   <select class="tb-select" id="theme-select" data-i18n-title="toolbar.theme.tooltip" title="Thème graphique">
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War Soviétique</option>
+    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">CLASSIFIED // FOR EYES ONLY</div>
@@ -3261,7 +3268,7 @@ __CSS__
     </details>
 
     <div class="ui-note" data-wing-label style="text-align:center; padding:12px 4px;">
-      ◆ MY WING ◆<br>
+      <span data-wing-line hidden>◆ MY WING ◆<br></span>
       <span data-i18n="editor.autoSave">Sauvegarde locale automatique</span><br>
       <span data-i18n="editor.exportTip">Sauvegardez le travail pour garder le briefing et vos gabarits</span>
     </div>
@@ -3443,6 +3450,7 @@ const I18N = {
     'metar.f.calm': 'Calme (00000KT)',
     'metar.f.speed': 'Vit kt',
     'metar.f.gust': 'Rafales kt',
+    'hint.optional': 'facultatif',
     'metar.f.vis': 'Visibilité m',
     'metar.f.clouds': 'Nuages',
     'metar.f.dew': 'Rosée °C',
@@ -3703,9 +3711,9 @@ const I18N = {
     'classif.nato-secret':     'NATO SECRET',
     // ── Thèmes graphiques ──
     'theme.cw-nato':      'Cold War OTAN',
-    'theme.cw-soviet':    'Cold War Soviétique',
+    'theme.cw-soviet':    'Cold War soviétique',
     'theme.modern-nato':  'OTAN moderne',
-    'theme.modern-east':  'Bloc Est moderne',
+    'theme.modern-east':  "Bloc de l'Est moderne",
     // ── Affichage : le format du brief, Standard · Avancé ──
     'toolbar.display':            'Affichage',
     'toolbar.display.tip':        'Format du brief',
@@ -3935,6 +3943,7 @@ const I18N = {
     'metar.f.calm': 'Calm (00000KT)',
     'metar.f.speed': 'Speed kt',
     'metar.f.gust': 'Gusts kt',
+    'hint.optional': 'optional',
     'metar.f.vis': 'Visibility m',
     'metar.f.clouds': 'Clouds',
     'metar.f.dew': 'Dew point °C',
@@ -6388,7 +6397,7 @@ function renderMetarAssistant(p) {
           <input id="ma-wspd" type="number" min="0" max="99" value="${p.windSpd||0}" ${p.calm?'disabled':''}></div>
         <div class="metar-field" id="ma-gust-wrap">
           <label>${escapeHtml(t('metar.f.gust'))}</label>
-          <input id="ma-gust" type="number" min="0" max="99" value="${p.windGust||''}" placeholder="—"></div>
+          <input id="ma-gust" type="number" min="0" max="99" value="${p.windGust||''}" placeholder="${escapeHtml(t('hint.optional'))}"></div>
       </div>
       <div class="metar-row">
         <label class="metar-check-label"><input id="ma-cavok" type="checkbox" ${p.cavok?'checked':''}> CAVOK</label>
@@ -7068,15 +7077,19 @@ function bgLive(arr) { return (arr || []).map((v, i) => ({ v: v, i: i })).filter
 
 /* Sous-titre des pages : le document ne dit pas son format. Mode Avancé : opération et mission, tels quels ;
    mode Standard : éléments vides omis. « OPÉRATION » suit la langue de l'interface. */
+/* Le champ commence-t-il déjà par ce mot (casse et accents ignorés, dans les deux langues : Opération, OPERATION, Operation) ? Alors l'aperçu ne le préfixe pas une seconde fois. */
+function bgLeads(v, word) { return new RegExp('^' + word + '(?![a-z0-9])').test(String(v === undefined || v === null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()); }
+function bgPre(label, v, word) { return bgLeads(v, word) ? '' : label + ' '; }
 function pageSubtitle() {
   const op = bgSpan('meta.operation', 't', escapeHtml(state.meta.operation)), mi = bgSpan('meta.mission', 't', escapeHtml(state.meta.mission));
+  const preOp = escapeHtml(bgPre(t('simple.hdr.operation'), state.meta.operation, 'operation')), preMi = escapeHtml(bgPre(t('simple.hdr.mission'), state.meta.mission, 'mission'));
   if (state.meta.format === 'simple') {
     const parts = [];
-    if (state.meta.operation) parts.push(escapeHtml(t('simple.hdr.operation') + ' ') + op);
-    if (state.meta.mission) parts.push(escapeHtml(t('simple.hdr.mission') + ' ') + mi);
+    if (state.meta.operation) parts.push(preOp + op);
+    if (state.meta.mission) parts.push(preMi + mi);
     return parts.join(' • ');
   }
-  return `${escapeHtml(t('simple.hdr.operation'))} ${op} • MISSION ${mi}`;
+  return `${preOp}${op} • ${escapeHtml(bgPre('MISSION', state.meta.mission, 'mission'))}${mi}`;
 }
 
 function pageHeader(opts) {
@@ -7094,7 +7107,7 @@ function pageHeader(opts) {
       ${logoBox('p-header-logo', wingConfig.wing.logo, wingConfig.wing.shortName)}
       <div class="p-title">
         <div class="p-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
-        <h1${bgMk('wing', 'ed')}>${escapeHtml(wingConfig.wing.shortName)} ░ BRIEFING</h1>
+        <h1${bgMk('wing', 'ed')}>${wingIsSet() ? escapeHtml(wingConfig.wing.shortName) + ' ░ BRIEFING' : 'BRIEFING'}</h1>
         <div class="p-sub">${pageSubtitle()}</div>
       </div>
       ${logoBox('p-header-logo', rightLogo, rightAlt)}
@@ -7475,7 +7488,7 @@ function buildPages() {
   const coverTitle = String(state.cover.title == null ? '' : state.cover.title).trim();
   const coverBanner = coverTitle
     ? `<div class="p-section"${bgMk('cover.title', 't')}>${escapeHtml(coverTitle.toUpperCase())}</div>`
-    : `<div class="p-section"${bgMk('', 'ed', 'cover')}>${escapeHtml(t('simple.hdr.operation'))} ${bgSpan('meta.operation', 't', escapeHtml(state.meta.operation))}</div>`;
+    : `<div class="p-section"${bgMk('', 'ed', 'cover')}>${escapeHtml(bgPre(t('simple.hdr.operation'), state.meta.operation, 'operation'))}${bgSpan('meta.operation', 't', escapeHtml(state.meta.operation))}</div>`;
   const coverDate = formatMissionDate(state.meta.date);
   pages.push({
     body: `
@@ -7485,7 +7498,7 @@ function buildPages() {
         ${(state.cover.narrative || '').split('\n').map(p => p.trim() ? `<p>${escapeHtml(p)}</p>` : '').join('')}
       </div>
       <div class="stamp-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
-      <div class="stamp-receipt">${t('preview.receivedOn')}<br>${coverDate ? bgSpan('meta.date', 'ed', escapeHtml(coverDate)) : ''}<br>${bgSpan('wing', 'ed', escapeHtml(wingConfig.wing.hqStamp || 'HQ ░ ' + wingConfig.wing.shortName))}</div>
+      <div class="stamp-receipt">${t('preview.receivedOn')}<br>${coverDate ? bgSpan('meta.date', 'ed', escapeHtml(coverDate)) : ''}<br>${bgSpan('wing', 'ed', escapeHtml(wingIsSet() ? (wingConfig.wing.hqStamp || 'HQ ░ ' + wingConfig.wing.shortName) : 'HQ'))}</div>
     `
   });
 
@@ -7953,7 +7966,7 @@ function ensureFonts() {
   _fontsPromise = Promise.all(loads)
     .then(() => document.fonts.ready)
     .catch(() => null)
-    .then(() => { _fontsOk = true; scheduleReflow(); });   // la pagination est refaite avec les vraies polices
+    .then(() => { _fontsOk = true; scheduleReflow(); fitListBoxes(document); });   // la pagination est refaite avec les vraies polices, la hauteur des zones de texte aussi (celle des champs : Roboto Mono)
 }
 
 /* Dimensions naturelles des images (lues une fois) : la mesure ne dépend pas du moment où l'image est décodée. */
@@ -9260,16 +9273,18 @@ function bindWingStorageEvent() {
    XSS safety: all values from wingConfig pass through escapeHtml / escapeAttr.
    The static HTML contains 'MY WING' placeholders; this function overwrites
    them at DOMContentLoaded so they never appear if wingConfig is loaded. */
+/* Le Wing est-il réglé (différent du Wing par défaut) ? Sinon, ni « MY WING » ni son tampon nulle part : le titre de l'aperçu dit « BRIEFING » seul, le tampon de la barre et la ligne de l'aide sont cachés, le tampon de réception dit « HQ ». */
+function wingIsSet() { return !!(wingConfig && wingConfig.wing) && JSON.stringify(wingConfig) !== JSON.stringify(DEFAULT_WING_CONFIG); }
 function applyWingBranding() {
-  const w = wingConfig.wing;
+  const w = wingConfig.wing, set = wingIsSet();
   // <title> — délégué à updateDocTitle() pour intégrer l'i18n (Phase 9)
   updateDocTitle();
   // Tampon de l'escadre dans la barre (le BG l'écrit lui-même ; le titre de la barre est fixe)
   const stampEl = document.querySelector('.mp-wing-stamp-label');
-  if (stampEl) stampEl.textContent = w.shortName;
+  if (stampEl) { stampEl.textContent = w.shortName; if (stampEl.parentNode) stampEl.parentNode.hidden = !set; }
   // Lateral help block (◆ MY WING ◆)
-  const helpEl = document.querySelector('.ui-note[data-wing-label]');
-  if (helpEl) helpEl.firstChild.textContent = '◆ ' + w.shortName + ' ◆';
+  const helpLn = document.querySelector('.ui-note[data-wing-label] [data-wing-line]');
+  if (helpLn) { helpLn.firstChild.textContent = '◆ ' + w.shortName + ' ◆'; helpLn.hidden = !set; }
 }
 
 /* ============= THEME ============= */

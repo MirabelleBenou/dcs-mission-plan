@@ -18,7 +18,16 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+2` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+3` for this one; a downloaded release shows none.
+
+**Easier to read**
+- The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
+- Texts that were too faint now read at 4.5:1 or more: the tool titles in the bar, the active tab of the bottom bar, the subtitles and stamps of the Soviet and Modern Eastern Bloc themes, and the section bands of the briefing preview.
+- The Briefing Generator's fields and lists use Roboto Mono; the typewriter face stays in the briefing itself.
+- The × buttons of the Briefing and Datacard Generators are outlined, rust only on hover.
+- A field that takes a default value when left empty says so: *default: CAESAR-1*, *default: 220*.
+- In English, the home screen's footer, the package file names and an unlinked datacard's tag are in English, and the fourth theme is *Modern Eastern Bloc* everywhere; in French, the themes read *Cold War soviétique* and *Bloc de l'Est moderne*.
+- Without a wing set in HQ, the briefing's title reads *BRIEFING*, with no placeholder wing name; an operation name that already starts with "Operation" is no longer doubled.
 
 ### Route Planner
 

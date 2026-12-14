@@ -371,7 +371,8 @@ body[data-theme] {
 
 /* ---------- Barre du haut : même méthode que HQ et le Datacard Generator ---------- */
 .toolbar { border-bottom-color: var(--fc); }
-.tb-brand-main, .tb-brand-short { color: var(--fc); }
+.tb-brand-main { color: #d5865c; }
+.tb-brand-short { color: var(--fc); }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; }
 .tb-btn { width: auto; height: 38px; min-width: 38px; padding: 0 12px; gap: 6px; font-family: var(--f-ui); font-weight: 500; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; white-space: nowrap; }
 .tb-btn:hover, .tb-btn:focus-visible, .tb-lang-btn:hover, .tb-lang-btn:focus-visible { border-color: var(--fc); }
@@ -692,7 +693,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-th::after { content: ""; position: absolute; top: 0; bottom: 0; left: -6px; right: -6px; }
 .kb-th img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .kb-tx { min-width: 0; }
-.kb-t { font-family: var(--f-ui); font-size: 14px; color: var(--paper-light); overflow-wrap: anywhere; }
+.kb-t { font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); overflow-wrap: anywhere; }
 .kb-s { margin-top: 2px; font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); overflow-wrap: anywhere; }
 .kb-s.warn { color: var(--mp-warn); }
 .kb-ctl { display: flex; align-items: center; gap: 6px; }
@@ -734,11 +735,11 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-acpc input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
 .kb-achead { margin: 0 0 10px; font-family: var(--f-typewriter); font-size: 13px; line-height: 1.45; color: var(--paper); }
 .kb-acl { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--olive); max-height: 264px; overflow-y: auto; }
-.kb-acf { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--paper-light); font-family: var(--f-ui); font-size: 14px; text-align: left; cursor: pointer; }
+.kb-acf { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; text-align: left; cursor: pointer; }
 .kb-acf:hover { background: rgba(255,255,255,.05); }
 .kb-acf[aria-pressed="true"] { background: var(--olive); border-left-color: var(--amber); }
 .kb-ack { font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); }
-.kb-acx { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; border-left: 3px solid transparent; font-family: var(--f-ui); font-size: 14px; color: var(--paper); cursor: default; }
+.kb-acx { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; border-left: 3px solid transparent; font-family: var(--f-ui); font-size: 13px; color: var(--paper); cursor: default; }
 .kb-acx .kb-ack { color: var(--paper-dark); }
 .kb-acp .kb-account { margin: 0 0 10px; }
 .kb-acp-l { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
@@ -819,9 +820,23 @@ b, strong { font-weight: 400; }
 /* ===== INTERFACE COMMUNE : feuille ===== */
 :root { --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; }
 
-/* ---- le point de l'indicateur de sauvegarde (le bouton qui sauvegarde le travail ; l'accueil le pose aussi sur le sien) ---- */
-.mp-has-dot { position: relative; }
-.mp-dirty-dot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--mp-sig-orange); border: 2px solid #14110b; pointer-events: none; }
+/* ---- l'état de sauvegarde en mots : sous le nom du bouton qui sauvegarde le travail (l'accueil le pose aussi sur le sien), Oswald 500, 11 px, sans capitales ; « jamais » et « non sauvegardé » en #f0a24a, « sauvegardé » en #b9ad8c (4,5 : 1 au moins dans les quatre thèmes).
+   Quand le bouton n'a plus son nom (étape 5 de la barre, donc toute la mise en page téléphone), la même phrase s'écrit sur une ligne de 26 px sous la barre (et sous la ligne de la mission d'HQ, s'il y en a une) et le contenu descend d'autant (--mp-top) ; « vide » : ni mot ni ligne ---- */
+.mp-sv-col { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; line-height: 1.05; }
+.mp-sv-word { font-family: var(--f-ui); font-weight: 500; font-size: 11px; line-height: 1.15; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: #f0a24a; }
+.mp-sv-word[data-st="s"] { color: #b9ad8c; }
+.mp-sv-word[hidden] { display: none; }
+.toolbar.tb-st5 .mp-sv-col { display: none; }
+.mp-sv-line {
+  position: fixed; top: 60px; left: 0; right: 0; z-index: 899; box-sizing: border-box; height: 26px; margin: 0; padding: 0 14px; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: .02em; color: #f0a24a; background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(185,173,140,.3);
+}
+.mp-sv-line[hidden] { display: none; }
+.mp-sv-line[data-st="s"] { color: #b9ad8c; }
+body.mp-ml-on .mp-sv-line { top: 86px; }
+body.mp-sv-on { --mp-top: 86px; }
+body.mp-sv-on.mp-ml-on { --mp-top: 112px; }
+@media print { .mp-sv-line { display: none !important; } }
 
 /* ---- la fenêtre de suite ---- */
 .ui-modal[hidden] { display: none !important; }
@@ -1046,6 +1061,12 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 :where(body[data-theme="modern-east"]) .ui-note { color: #989e8a; }
 :where(body[data-theme="modern-east"]) .ui-ext { color: #888e78; }
 :where(body[data-theme="modern-east"]) .ui-sum { color: #9da28f; }
+/* Soviet et Modern Eastern Bloc : le sous-titre de la barre, l'état d'une coordonnée (Datacard Generator) et le numéro d'étape d'un tableau (Flight Configurator) à 4,5 : 1 au moins ; le tampon de la barre (« NAV LOG // RESTRICTED » et ses pareils), texte et bordure.
+   Le sélecteur du thème est nu (non :where) : les règles de couleur des outils, de même poids sinon, ne les défont pas. */
+body[data-theme="cw-soviet"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #9aac85; }
+body[data-theme="modern-east"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
+body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
+body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
 /* MP-20 end */
 /* ---- la barre d'onglets du bas (téléphone et tablette : jusqu'à 1 100 px ; au-dessus, elle n'existe pas) : un seul style, une seule hauteur (68 px, plus la zone sûre du bas), des onglets de même largeur sans défilement ni fondu ;
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
@@ -1066,7 +1087,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
     font-family: var(--f-ui); font-weight: 700; font-size: 10px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
   }
   .ui-tabbar > [role="tab"] .tab-ico { font-family: var(--f-stencil); font-weight: 700; font-size: 16px; line-height: 1; }
-  .ui-tabbar > [role="tab"].current { background: var(--olive); color: var(--amber); border-color: var(--amber-dark); }
+  .ui-tabbar > [role="tab"].current { background: var(--amber); color: var(--ink); border-color: var(--amber); }
   .ui-tabbar > [role="tab"]:active { transform: translateY(1px); }
   .ed-section[data-solo] { border: none; }
   .ed-section[data-solo] > summary { display: none; }
@@ -1327,9 +1348,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <div class="tb-sep"></div>
   <select class="tb-select" id="theme-select" data-i18n-title="toolbar.theme.tooltip" title="Thème graphique">
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War Soviétique</option>
+    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">FLIGHT LEAD // COPY 1</div>
@@ -16823,15 +16844,39 @@ function uiKeyOk(k) { return k !== '__proto__' && k !== 'constructor' && k !== '
 /* Copie propre d'un objet lu (fichier, stockage, .miz, message) : clé par clé, sans les clés qui changent un prototype ; Object.assign(uiCopy(x), extras) remplace Object.assign({}, x, extras) */
 function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (uiKeyOk(k)) r[k] = o[k]; }); return r; }
 
-/* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; le point se pose sur le bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), visible pour u et n, et la phrase précède son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois) ---- */
+/* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
+   elle précède aussi son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois). Le mot et la ligne sont cachés au lecteur d'écran : le nom accessible dit déjà la phrase ---- */
+const UISV = { st: 'vide', phrase: '', line: null };
+function uiSvSync() {
+  const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
+  if (!b) return;
+  const has = UISV.st !== 'vide' && UISV.phrase !== '', bar = b.closest('.toolbar'), lab = b.querySelector('.tb-btn-label');
+  let w = b.querySelector('.mp-sv-word');
+  if (!w && lab) {
+    const col = document.createElement('span'); col.className = 'mp-sv-col';
+    lab.parentNode.insertBefore(col, lab); col.appendChild(lab);
+    w = document.createElement('span'); w.className = 'mp-sv-word'; w.setAttribute('aria-hidden', 'true'); col.appendChild(w);
+  }
+  if (w) { w.dataset.st = UISV.st; w.textContent = has ? UISV.phrase : ''; w.hidden = !has; }
+  if (!bar) return;
+  if (!UISV.line) {
+    UISV.line = document.createElement('div'); UISV.line.className = 'mp-sv-line'; UISV.line.setAttribute('aria-hidden', 'true'); UISV.line.hidden = true;
+    bar.insertAdjacentElement('afterend', UISV.line);
+    if (window.MutationObserver) {                       /* la barre prend ou perd l'étape 5 : la ligne paraît ou s'efface */
+      let was = bar.classList.contains('tb-st5');
+      new MutationObserver(() => { const now = bar.classList.contains('tb-st5'); if (now !== was) { was = now; uiSvSync(); } }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  const show = has && bar.classList.contains('tb-st5'), was = document.body.classList.contains('mp-sv-on');
+  UISV.line.dataset.st = UISV.st; UISV.line.textContent = has ? UISV.phrase : ''; UISV.line.hidden = !show;
+  document.body.classList.toggle('mp-sv-on', show);
+  if (was !== show) window.dispatchEvent(new Event('resize'));       /* le contenu change de hauteur : les outils se remettent en page */
+}
 window.MP_SAVE_STATE = function (st, phrase) {
   const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
   if (!b) return;
-  b.classList.add('mp-has-dot');
-  let dot = b.querySelector('.mp-dirty-dot');
-  if (!dot) { dot = document.createElement('i'); dot.className = 'mp-dirty-dot'; dot.setAttribute('aria-hidden', 'true'); b.appendChild(dot); }
-  dot.hidden = !(st === 'u' || st === 'n');
-  b.mpSave = phrase && st !== 'vide' ? phrase : '';
+  UISV.st = st; UISV.phrase = phrase && st !== 'vide' ? phrase : '';
+  b.mpSave = UISV.phrase;
   const apply = () => {
     const pre = b.mpSave ? b.mpSave + ' — ' : '';
     ['title', 'aria-label'].forEach(a => {
@@ -16847,6 +16892,7 @@ window.MP_SAVE_STATE = function (st, phrase) {
     b.mpObs = new MutationObserver(apply);
     b.mpObs.observe(b, { attributes: true, attributeFilter: ['title', 'aria-label'] });
   }
+  uiSvSync();
 };
 
 /* ---- la liste de thème suit le thème appliqué (le shell pousse data-theme sur le body du module) ---- */
@@ -18787,9 +18833,9 @@ const I18N = {
   "toolbar.theme.tooltip": "Thème graphique",
   "toolbar.lang.tooltip": "Passer en anglais",
   "theme.cw-nato": "Cold War OTAN",
-  "theme.cw-soviet": "Cold War Soviétique",
+  "theme.cw-soviet": "Cold War soviétique",
   "theme.modern-nato": "OTAN moderne",
-  "theme.modern-east": "Bloc Est moderne",
+  "theme.modern-east": "Bloc de l'Est moderne",
   "tb.display": "Affichage",
   "tb.display.tip": "Unités d'affichage",
   "tb.units": "Unités",
@@ -18804,6 +18850,8 @@ const I18N = {
   "work.open": "Ouvrir un travail…",
   "work.save.tip": "Sauvegarder tout le travail de Mission Plan (JSON)",
   "tb.save": "Sauvegarder",
+  "hint.default": "par défaut : {0}",
+  "hint.freq": "fréquence",
   "op.file": "Ouvrir une configuration…",
   "op.file.h": ".json",
   "op.import": "Importer des groupes…",
@@ -19253,6 +19301,8 @@ const I18N = {
   "work.open": "Open a work file…",
   "work.save.tip": "Save all the Mission Plan work (JSON)",
   "tb.save": "Save",
+  "hint.default": "default: {0}",
+  "hint.freq": "frequency",
   "op.file": "Open a configuration…",
   "op.file.h": ".json",
   "op.import": "Import groups…",
@@ -21102,8 +21152,9 @@ function pkStamp(d) {
 }
 // Le nom par défaut, sans extension : préfixe, premier groupe, « _+n » pour les autres, horodatage
 function packageFileName(prefix) {
-  const first = S.flights.length ? fnPart(S.flights[0].name, 'groupe') : 'groupe';
-  return (prefix || 'paquet') + '_' + first + (S.flights.length > 1 ? '_+' + (S.flights.length - 1) : '') + '_' + pkStamp();
+  const en = CURRENT_LANG === 'en', grp = en ? 'group' : 'groupe';       // en anglais, « package » et « group » dans le nom du fichier
+  const first = S.flights.length ? fnPart(S.flights[0].name, grp) : grp;
+  return (prefix || (en ? 'package' : 'paquet')) + '_' + first + (S.flights.length > 1 ? '_+' + (S.flights.length - 1) : '') + '_' + pkStamp();
 }
 // Les noms de vol en double : deux vols de même nom rogné (casse exacte) et de même camp, ou dont l'un n'a pas de camp ; chaque nom une fois.
 function duplicateNames() {
@@ -21794,7 +21845,7 @@ function unitHtml(f, fi, u, ui) {
     <div class="fc-usum" data-sum="unit">${esc(unitSummary(f, fi, u, ui))}</div>
     <div class="fc-ubody"${u.folded ? ' hidden' : ''}><div class="fc-row4">
       ${fieldHtml(t('u.type'), selectHtml(`${at} data-k="utype" data-search data-search-empty="${esc(t('u.type.none'))}"`, t('u.type'), typeOptions(u.type), u.type))}
-      ${fieldHtml(t('u.name'), inputHtml(`${at} data-k="uname"`, u.name, unitDefaultName(f, fi, ui)))}
+      ${fieldHtml(t('u.name'), inputHtml(`${at} data-k="uname"`, u.name, tf('hint.default', unitDefaultName(f, fi, ui))))}
       ${fieldHtml(t('u.callsign'), inputHtml(`${at} data-k="callsign"`, u.callsign, t('u.opt')))}
       ${fieldHtml(t('u.onboard'), inputHtml(`${at} data-k="onboard"`, u.onboard, t('u.opt')))}
       ${u.type === '' ? '' : fieldHtml(t('u.livery'), selectHtml(`${at} data-k="livery" data-repick`, t('u.livery'), liveryOptions(f, fi, u, ui), liveryShown(f, fi, u, ui)))}
@@ -21825,7 +21876,7 @@ function radiosHtml(f, fi, u, ui) {
     for (let c = 1; c <= n; c++) {
       const pk2 = printKey(ty, r, c), pon = printOn(f, pk2), pshow = printShown(f, ty, r, c);
       chans += `<div class="fc-ch"><div class="pk-chk${pon || pshow ? '' : ' off'}"><label title="${esc(t('rad.print'))}"><input type="checkbox" data-u="${ui}" data-r="${r}" data-c="${c}" data-k="prn" aria-label="${esc(t('rad.print'))}"${pon ? ' checked' : ''}${pon || pshow ? '' : ' disabled'}></label><label style="cursor:default">${esc(free ? tf('rad.freq', c) : tf('rad.ch', radioCockpitChannel(ty, r, c)))}</label></div>`
-        + numberInputHtml(`data-u="${ui}" data-r="${r}" data-c="${c}" data-k="chan" placeholder="—"`, chanShown(u, r, c), hull ? hull[0] : null, hull ? hull[1] : null, '0.001') + '</div>';
+        + numberInputHtml(`data-u="${ui}" data-r="${r}" data-c="${c}" data-k="chan" placeholder="${esc(t('hint.freq'))}"`, chanShown(u, r, c), hull ? hull[0] : null, hull ? hull[1] : null, '0.001') + '</div>';
     }
     return `<details class="fc-post" data-key="${pk}"${openAttr(pk)}><summary class="ui-fold-head" aria-expanded="${UI.open.has(pk)}"><span class="fc-ptop">${esc(radioPostLabel(ty, r) || 'R' + r)} ${free ? '' : `<span class="fc-sum">${esc(tf(n === 1 ? 'rad.chans.one' : 'rad.chans', n))}</span>`}<span class="fc-sum fc-flag" data-flag="${r}"></span></span><span class="fc-band" data-band="${r}">${esc(bandText(ty, r))}</span></summary>
       <div class="fc-postc"><div class="fc-chans">${chans}</div><div class="fc-msg" id="rm-${fi}-${ui}-${r}"></div></div></details>`;
@@ -23582,7 +23633,7 @@ function paintFlightName(f, fi, fe) {
   if (btn) btn.setAttribute('aria-label', foldLabel(f, fi, flightOpen(f, fi)));
   f.units.forEach((x, ui) => {
     const inp = fe.querySelector(`.fc-unit[data-u="${ui}"] input[data-k="uname"]`);
-    if (inp) inp.placeholder = unitDefaultName(f, fi, ui);
+    if (inp) inp.placeholder = tf('hint.default', unitDefaultName(f, fi, ui));
   });
 }
 // Un réglage (carburant, leurres, paillettes, canon) de l'unité choisie. Une unité « non renseigné » qu'on règle reçoit un emport « Vide » qui porte ces

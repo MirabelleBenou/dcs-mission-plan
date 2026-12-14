@@ -321,7 +321,8 @@ select[data-tbm-src] { display: none !important; }
    La marque du Flight Configurator : le titre et son sous-titre à l'accent du module dès 1051 px, le sigle seul en dessous (à toutes les largeurs) ;
    la version avec le titre ; le tampon de décor dès 859 px ; les textes des boutons dès 480 px (la barre les porte dès 268 px ; sous 480 px la règle des téléphones garde l'icône seule). Seuils mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais, en paysage et en portrait
    (lot mp-ui-disposition-b : « Exporter » est dans la barre, qui tient sans défiler à toutes les largeurs mesurées, dès 330 px ; chaque seuil est la plus petite largeur où elle tient avec ce qui précède, le français donnant le seuil). */
-.tb-brand-main, .tb-brand-short { color: #c95a9c; }
+.tb-brand-main { color: #d47db1; }
+.tb-brand-short { color: #c95a9c; }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }
 .tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }
 .tb-lang-btn svg { display: block; }
@@ -332,7 +333,7 @@ select[data-tbm-src] { display: none !important; }
 /* ======== MAIN LAYOUT ======== */
 .app {
   position: fixed;
-  top: 60px; bottom: 0; left: 0; right: 0;
+  top: var(--mp-top, 60px); bottom: 0; left: 0; right: 0;       /* --mp-top : la ligne de l'état de sauvegarde sous la barre (ui_block.py) la fait descendre de 26 px */
   display: grid;
   grid-template-columns: 420px 1fr;
   background: var(--olive-deep);
@@ -949,9 +950,23 @@ select[data-tbm-src] { display: none !important; }
 /* ===== INTERFACE COMMUNE : feuille ===== */
 :root { --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; }
 
-/* ---- le point de l'indicateur de sauvegarde (le bouton qui sauvegarde le travail ; l'accueil le pose aussi sur le sien) ---- */
-.mp-has-dot { position: relative; }
-.mp-dirty-dot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--mp-sig-orange); border: 2px solid #14110b; pointer-events: none; }
+/* ---- l'état de sauvegarde en mots : sous le nom du bouton qui sauvegarde le travail (l'accueil le pose aussi sur le sien), Oswald 500, 11 px, sans capitales ; « jamais » et « non sauvegardé » en #f0a24a, « sauvegardé » en #b9ad8c (4,5 : 1 au moins dans les quatre thèmes).
+   Quand le bouton n'a plus son nom (étape 5 de la barre, donc toute la mise en page téléphone), la même phrase s'écrit sur une ligne de 26 px sous la barre (et sous la ligne de la mission d'HQ, s'il y en a une) et le contenu descend d'autant (--mp-top) ; « vide » : ni mot ni ligne ---- */
+.mp-sv-col { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; line-height: 1.05; }
+.mp-sv-word { font-family: var(--f-ui); font-weight: 500; font-size: 11px; line-height: 1.15; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: #f0a24a; }
+.mp-sv-word[data-st="s"] { color: #b9ad8c; }
+.mp-sv-word[hidden] { display: none; }
+.toolbar.tb-st5 .mp-sv-col { display: none; }
+.mp-sv-line {
+  position: fixed; top: 60px; left: 0; right: 0; z-index: 899; box-sizing: border-box; height: 26px; margin: 0; padding: 0 14px; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: .02em; color: #f0a24a; background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(185,173,140,.3);
+}
+.mp-sv-line[hidden] { display: none; }
+.mp-sv-line[data-st="s"] { color: #b9ad8c; }
+body.mp-ml-on .mp-sv-line { top: 86px; }
+body.mp-sv-on { --mp-top: 86px; }
+body.mp-sv-on.mp-ml-on { --mp-top: 112px; }
+@media print { .mp-sv-line { display: none !important; } }
 
 /* ---- la fenêtre de suite ---- */
 .ui-modal[hidden] { display: none !important; }
@@ -1176,6 +1191,12 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 :where(body[data-theme="modern-east"]) .ui-note { color: #989e8a; }
 :where(body[data-theme="modern-east"]) .ui-ext { color: #888e78; }
 :where(body[data-theme="modern-east"]) .ui-sum { color: #9da28f; }
+/* Soviet et Modern Eastern Bloc : le sous-titre de la barre, l'état d'une coordonnée (Datacard Generator) et le numéro d'étape d'un tableau (Flight Configurator) à 4,5 : 1 au moins ; le tampon de la barre (« NAV LOG // RESTRICTED » et ses pareils), texte et bordure.
+   Le sélecteur du thème est nu (non :where) : les règles de couleur des outils, de même poids sinon, ne les défont pas. */
+body[data-theme="cw-soviet"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #9aac85; }
+body[data-theme="modern-east"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
+body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
+body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
 /* MP-20 end */
 /* ---- la barre d'onglets du bas (téléphone et tablette : jusqu'à 1 100 px ; au-dessus, elle n'existe pas) : un seul style, une seule hauteur (68 px, plus la zone sûre du bas), des onglets de même largeur sans défilement ni fondu ;
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
@@ -1196,7 +1217,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
     font-family: var(--f-ui); font-weight: 700; font-size: 10px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
   }
   .ui-tabbar > [role="tab"] .tab-ico { font-family: var(--f-stencil); font-weight: 700; font-size: 16px; line-height: 1; }
-  .ui-tabbar > [role="tab"].current { background: var(--olive); color: var(--amber); border-color: var(--amber-dark); }
+  .ui-tabbar > [role="tab"].current { background: var(--amber); color: var(--ink); border-color: var(--amber); }
   .ui-tabbar > [role="tab"]:active { transform: translateY(1px); }
   .ed-section[data-solo] { border: none; }
   .ed-section[data-solo] > summary { display: none; }
@@ -1275,9 +1296,9 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
   .tab-btn svg { width: 18px; height: 18px; }
   /* En mode tablette, afficher uniquement la zone active */
   .app[data-active-tab="editor"] .preview { display: none; }
-  .app[data-active-tab="editor"] .editor { max-height: calc(100vh - 60px - 48px); order: 1; }
+  .app[data-active-tab="editor"] .editor { max-height: calc(100vh - var(--mp-top, 60px) - 48px); order: 1; }
   .app[data-active-tab="preview"] .editor { display: none; }
-  .app[data-active-tab="preview"] .preview { min-height: calc(100vh - 60px - 48px); order: 1; }
+  .app[data-active-tab="preview"] .preview { min-height: calc(100vh - var(--mp-top, 60px) - 48px); order: 1; }
 }
 @media (min-width: 1101px) {
   .tab-bar { display: none; }
@@ -1583,9 +1604,9 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
   </button>
   <select class="tb-select" id="theme-select" data-i18n-title="toolbar.theme.tooltip" title="Thème graphique">
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War Soviétique</option>
+    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">IMINT // CONFIDENTIAL</div>
@@ -1901,9 +1922,9 @@ const I18N = {
     'msg.exampleUnavailable': '⚠ Exemple indisponible.',
     'editor.image.credit': 'Image : USDA NAIP, domaine public',
     'theme.cw-nato': 'Cold War OTAN',
-    'theme.cw-soviet': 'Cold War Soviétique',
+    'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': 'Bloc Est moderne',
+    'theme.modern-east': "Bloc de l'Est moderne",
     'editor.image.title': 'IMAGE SOURCE',
     'editor.image.drop': '↓ DÉPOSER UNE IMAGE ICI',
     'editor.image.drop.hint': 'PNG · JPEG — cliquer pour parcourir',
@@ -2125,7 +2146,7 @@ const I18N = {
     'theme.cw-nato': 'Cold War NATO',
     'theme.cw-soviet': 'Cold War Soviet',
     'theme.modern-nato': 'Modern NATO',
-    'theme.modern-east': 'Modern East Bloc',
+    'theme.modern-east': 'Modern Eastern Bloc',
     'editor.image.title': 'SOURCE IMAGE',
     'editor.image.drop': '↓ DROP IMAGE HERE',
     'editor.image.drop.hint': 'PNG · JPEG — click to browse',
@@ -2444,15 +2465,39 @@ function uiKeyOk(k) { return k !== '__proto__' && k !== 'constructor' && k !== '
 /* Copie propre d'un objet lu (fichier, stockage, .miz, message) : clé par clé, sans les clés qui changent un prototype ; Object.assign(uiCopy(x), extras) remplace Object.assign({}, x, extras) */
 function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (uiKeyOk(k)) r[k] = o[k]; }); return r; }
 
-/* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; le point se pose sur le bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), visible pour u et n, et la phrase précède son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois) ---- */
+/* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
+   elle précède aussi son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois). Le mot et la ligne sont cachés au lecteur d'écran : le nom accessible dit déjà la phrase ---- */
+const UISV = { st: 'vide', phrase: '', line: null };
+function uiSvSync() {
+  const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
+  if (!b) return;
+  const has = UISV.st !== 'vide' && UISV.phrase !== '', bar = b.closest('.toolbar'), lab = b.querySelector('.tb-btn-label');
+  let w = b.querySelector('.mp-sv-word');
+  if (!w && lab) {
+    const col = document.createElement('span'); col.className = 'mp-sv-col';
+    lab.parentNode.insertBefore(col, lab); col.appendChild(lab);
+    w = document.createElement('span'); w.className = 'mp-sv-word'; w.setAttribute('aria-hidden', 'true'); col.appendChild(w);
+  }
+  if (w) { w.dataset.st = UISV.st; w.textContent = has ? UISV.phrase : ''; w.hidden = !has; }
+  if (!bar) return;
+  if (!UISV.line) {
+    UISV.line = document.createElement('div'); UISV.line.className = 'mp-sv-line'; UISV.line.setAttribute('aria-hidden', 'true'); UISV.line.hidden = true;
+    bar.insertAdjacentElement('afterend', UISV.line);
+    if (window.MutationObserver) {                       /* la barre prend ou perd l'étape 5 : la ligne paraît ou s'efface */
+      let was = bar.classList.contains('tb-st5');
+      new MutationObserver(() => { const now = bar.classList.contains('tb-st5'); if (now !== was) { was = now; uiSvSync(); } }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  const show = has && bar.classList.contains('tb-st5'), was = document.body.classList.contains('mp-sv-on');
+  UISV.line.dataset.st = UISV.st; UISV.line.textContent = has ? UISV.phrase : ''; UISV.line.hidden = !show;
+  document.body.classList.toggle('mp-sv-on', show);
+  if (was !== show) window.dispatchEvent(new Event('resize'));       /* le contenu change de hauteur : les outils se remettent en page */
+}
 window.MP_SAVE_STATE = function (st, phrase) {
   const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
   if (!b) return;
-  b.classList.add('mp-has-dot');
-  let dot = b.querySelector('.mp-dirty-dot');
-  if (!dot) { dot = document.createElement('i'); dot.className = 'mp-dirty-dot'; dot.setAttribute('aria-hidden', 'true'); b.appendChild(dot); }
-  dot.hidden = !(st === 'u' || st === 'n');
-  b.mpSave = phrase && st !== 'vide' ? phrase : '';
+  UISV.st = st; UISV.phrase = phrase && st !== 'vide' ? phrase : '';
+  b.mpSave = UISV.phrase;
   const apply = () => {
     const pre = b.mpSave ? b.mpSave + ' — ' : '';
     ['title', 'aria-label'].forEach(a => {
@@ -2468,6 +2513,7 @@ window.MP_SAVE_STATE = function (st, phrase) {
     b.mpObs = new MutationObserver(apply);
     b.mpObs.observe(b, { attributes: true, attributeFilter: ['title', 'aria-label'] });
   }
+  uiSvSync();
 };
 
 /* ---- la liste de thème suit le thème appliqué (le shell pousse data-theme sur le body du module) ---- */

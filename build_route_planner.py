@@ -737,7 +737,7 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .sr-row { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-top: 1px solid rgba(168,154,114,.25); cursor: pointer; user-select: none; -webkit-user-select: none; }
 .sr-row.active { background: var(--olive); }
 .sr-row.none { cursor: default; }
-.sr-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-ui); font-weight: 500; font-size: 14px; color: var(--paper-light); }
+.sr-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-ui); font-weight: 500; font-size: 13px; color: var(--paper-light); }
 .sr-kd { flex: 0 1 auto; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1px; color: var(--amber); }
 .sr-ring-icon { width: 0; height: 0; }
 .sr-ring { position: absolute; left: 0; top: 0; display: block; box-sizing: border-box; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 3px solid #ff6a00; border-radius: 50%;
@@ -854,7 +854,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .cf-popup .leaflet-popup-content { margin: 10px 14px 12px; min-width: 150px; font-family: var(--f-typewriter); font-weight: 400; font-size: 12px; line-height: 1.45; }
 .cf-popup a.leaflet-popup-close-button { top: 0; right: 0; width: 44px; height: 44px; padding: 0; font: 400 26px/44px var(--f-typewriter); color: var(--ink); text-align: center; }
 .cf-popup a.leaflet-popup-close-button:hover, .cf-popup a.leaflet-popup-close-button:focus-visible { color: var(--amber-dark); }
-.cf-f-nm { font-family: var(--f-condensed); font-weight: 700; font-size: 14px; letter-spacing: .5px; line-height: 1.25; margin: 0 0 4px; padding-right: 30px; overflow-wrap: anywhere; }
+.cf-f-nm { font-family: var(--f-condensed); font-weight: 700; font-size: 13px; letter-spacing: .5px; line-height: 1.25; margin: 0 0 4px; padding-right: 30px; overflow-wrap: anywhere; }
 .cf-f-l { overflow-wrap: anywhere; }
 .cf-f-mgrs { font-family: var(--f-mono); font-weight: 400; margin-top: 2px; }
 .cf-f-note { white-space: normal; margin-top: 4px; overflow-wrap: anywhere; }
@@ -1026,7 +1026,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .rs-pick { display: flex; align-items: stretch; gap: 8px; }
 .rs-pick .tbm-trigger {
   flex: 1 1 auto; min-width: 0; display: block; position: relative; contain: inline-size; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 38px 0 14px; text-align: left; cursor: pointer;
-  font-family: var(--f-stencil); font-weight: 700; font-size: 14px; letter-spacing: 1.5px; text-transform: none; color: var(--amber);
+  font-family: var(--f-stencil); font-weight: 700; font-size: 13px; letter-spacing: 1.5px; text-transform: none; color: var(--amber);
   background: var(--olive-dark); border: 1px solid var(--amber-dark); border-left: 3px solid var(--amber); border-radius: 0;
 }
 .rs-pick .tbm-trigger:hover, .rs-pick .tbm-trigger.tbm-trigger-open { border-color: var(--amber); background: var(--olive); }
@@ -1555,9 +1555,9 @@ __CSS__
     <span class="tb-btn-label solo" data-i18n="tb.clear">Effacer</span></button>
   <select class="tb-sel" id="theme" data-i18n-title="tb.theme.tip" title="Thème graphique" data-i18n-aria-label="tb.theme.tip" aria-label="Thème graphique">
     <option value="cw-nato" data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet" data-i18n="theme.cw-soviet">Cold War Soviétique</option>
+    <option value="cw-soviet" data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">NAV LOG // RESTRICTED</div>
@@ -2554,9 +2554,9 @@ const I18N = {
     'tb.theme.tip': 'Thème graphique',
     'tb.lang.tip': 'Passer en anglais',
     'theme.cw-nato': 'Cold War OTAN',
-    'theme.cw-soviet': 'Cold War Soviétique',
+    'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': 'Bloc Est moderne',
+    'theme.modern-east': "Bloc de l'Est moderne",
     'th.Caucasus': 'Caucase',
     'th.GermanyCW': 'Allemagne (guerre froide)',
     'th.Syria': 'Syrie',
@@ -2647,6 +2647,7 @@ const I18N = {
     'th.alt': 'Alt. ({u})',
     'th.ref': 'Réf.',
     'th.spd.kmh': 'Vit. km/h',
+    'hint.default': 'par défaut : {v}',
     'th.spd.kt': 'Vit. kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -3236,7 +3237,7 @@ const I18N = {
     'theme.cw-nato': 'Cold War NATO',
     'theme.cw-soviet': 'Cold War Soviet',
     'theme.modern-nato': 'Modern NATO',
-    'theme.modern-east': 'Modern East Bloc',
+    'theme.modern-east': 'Modern Eastern Bloc',
     'th.Caucasus': 'Caucasus',
     'th.GermanyCW': 'Cold War Germany',
     'th.Syria': 'Syria',
@@ -3327,6 +3328,7 @@ const I18N = {
     'th.alt': 'Alt. ({u})',
     'th.ref': 'Ref.',
     'th.spd.kmh': 'Spd km/h',
+    'hint.default': 'default: {v}',
     'th.spd.kt': 'Spd kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -9564,7 +9566,7 @@ function gsLockHtml(p, i) {
   return '<button type="button" class="gs-lock' + (lk ? ' on' : '') + '" data-act="gslock" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
 }
 function renderPts() {
-  const dflt = speedDisp(S.groundSpeed);
+  const dflt = t('hint.default', { v: speedDisp(S.groundSpeed) });
   $('pts').innerHTML = S.points.map((p, i) =>
     '<div class="pt-row pts' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + i + '</button>' +
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
@@ -9598,7 +9600,7 @@ function renderRefs() {
 
 /* La vitesse par défaut, en exemple grisé dans les champs vides de la colonne */
 function syncSpeedPlaceholders() {
-  const d = String(speedDisp(S.groundSpeed));
+  const d = t('hint.default', { v: speedDisp(S.groundSpeed) });
   document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').forEach(el => { el.placeholder = d; });
 }
 

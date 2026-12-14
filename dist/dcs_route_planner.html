@@ -1239,7 +1239,7 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .sr-row { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-top: 1px solid rgba(168,154,114,.25); cursor: pointer; user-select: none; -webkit-user-select: none; }
 .sr-row.active { background: var(--olive); }
 .sr-row.none { cursor: default; }
-.sr-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-ui); font-weight: 500; font-size: 14px; color: var(--paper-light); }
+.sr-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-ui); font-weight: 500; font-size: 13px; color: var(--paper-light); }
 .sr-kd { flex: 0 1 auto; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1px; color: var(--amber); }
 .sr-ring-icon { width: 0; height: 0; }
 .sr-ring { position: absolute; left: 0; top: 0; display: block; box-sizing: border-box; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 3px solid #ff6a00; border-radius: 50%;
@@ -1356,7 +1356,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .cf-popup .leaflet-popup-content { margin: 10px 14px 12px; min-width: 150px; font-family: var(--f-typewriter); font-weight: 400; font-size: 12px; line-height: 1.45; }
 .cf-popup a.leaflet-popup-close-button { top: 0; right: 0; width: 44px; height: 44px; padding: 0; font: 400 26px/44px var(--f-typewriter); color: var(--ink); text-align: center; }
 .cf-popup a.leaflet-popup-close-button:hover, .cf-popup a.leaflet-popup-close-button:focus-visible { color: var(--amber-dark); }
-.cf-f-nm { font-family: var(--f-condensed); font-weight: 700; font-size: 14px; letter-spacing: .5px; line-height: 1.25; margin: 0 0 4px; padding-right: 30px; overflow-wrap: anywhere; }
+.cf-f-nm { font-family: var(--f-condensed); font-weight: 700; font-size: 13px; letter-spacing: .5px; line-height: 1.25; margin: 0 0 4px; padding-right: 30px; overflow-wrap: anywhere; }
 .cf-f-l { overflow-wrap: anywhere; }
 .cf-f-mgrs { font-family: var(--f-mono); font-weight: 400; margin-top: 2px; }
 .cf-f-note { white-space: normal; margin-top: 4px; overflow-wrap: anywhere; }
@@ -1528,7 +1528,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .rs-pick { display: flex; align-items: stretch; gap: 8px; }
 .rs-pick .tbm-trigger {
   flex: 1 1 auto; min-width: 0; display: block; position: relative; contain: inline-size; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 38px 0 14px; text-align: left; cursor: pointer;
-  font-family: var(--f-stencil); font-weight: 700; font-size: 14px; letter-spacing: 1.5px; text-transform: none; color: var(--amber);
+  font-family: var(--f-stencil); font-weight: 700; font-size: 13px; letter-spacing: 1.5px; text-transform: none; color: var(--amber);
   background: var(--olive-dark); border: 1px solid var(--amber-dark); border-left: 3px solid var(--amber); border-radius: 0;
 }
 .rs-pick .tbm-trigger:hover, .rs-pick .tbm-trigger.tbm-trigger-open { border-color: var(--amber); background: var(--olive); }
@@ -1586,9 +1586,23 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 /* ===== INTERFACE COMMUNE : feuille ===== */
 :root { --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; }
 
-/* ---- le point de l'indicateur de sauvegarde (le bouton qui sauvegarde le travail ; l'accueil le pose aussi sur le sien) ---- */
-.mp-has-dot { position: relative; }
-.mp-dirty-dot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--mp-sig-orange); border: 2px solid #14110b; pointer-events: none; }
+/* ---- l'état de sauvegarde en mots : sous le nom du bouton qui sauvegarde le travail (l'accueil le pose aussi sur le sien), Oswald 500, 11 px, sans capitales ; « jamais » et « non sauvegardé » en #f0a24a, « sauvegardé » en #b9ad8c (4,5 : 1 au moins dans les quatre thèmes).
+   Quand le bouton n'a plus son nom (étape 5 de la barre, donc toute la mise en page téléphone), la même phrase s'écrit sur une ligne de 26 px sous la barre (et sous la ligne de la mission d'HQ, s'il y en a une) et le contenu descend d'autant (--mp-top) ; « vide » : ni mot ni ligne ---- */
+.mp-sv-col { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; line-height: 1.05; }
+.mp-sv-word { font-family: var(--f-ui); font-weight: 500; font-size: 11px; line-height: 1.15; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: #f0a24a; }
+.mp-sv-word[data-st="s"] { color: #b9ad8c; }
+.mp-sv-word[hidden] { display: none; }
+.toolbar.tb-st5 .mp-sv-col { display: none; }
+.mp-sv-line {
+  position: fixed; top: 60px; left: 0; right: 0; z-index: 899; box-sizing: border-box; height: 26px; margin: 0; padding: 0 14px; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: .02em; color: #f0a24a; background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(185,173,140,.3);
+}
+.mp-sv-line[hidden] { display: none; }
+.mp-sv-line[data-st="s"] { color: #b9ad8c; }
+body.mp-ml-on .mp-sv-line { top: 86px; }
+body.mp-sv-on { --mp-top: 86px; }
+body.mp-sv-on.mp-ml-on { --mp-top: 112px; }
+@media print { .mp-sv-line { display: none !important; } }
 
 /* ---- la fenêtre de suite ---- */
 .ui-modal[hidden] { display: none !important; }
@@ -1813,6 +1827,12 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 :where(body[data-theme="modern-east"]) .ui-note { color: #989e8a; }
 :where(body[data-theme="modern-east"]) .ui-ext { color: #888e78; }
 :where(body[data-theme="modern-east"]) .ui-sum { color: #9da28f; }
+/* Soviet et Modern Eastern Bloc : le sous-titre de la barre, l'état d'une coordonnée (Datacard Generator) et le numéro d'étape d'un tableau (Flight Configurator) à 4,5 : 1 au moins ; le tampon de la barre (« NAV LOG // RESTRICTED » et ses pareils), texte et bordure.
+   Le sélecteur du thème est nu (non :where) : les règles de couleur des outils, de même poids sinon, ne les défont pas. */
+body[data-theme="cw-soviet"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #9aac85; }
+body[data-theme="modern-east"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
+body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
+body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
 /* MP-20 end */
 /* ---- la barre d'onglets du bas (téléphone et tablette : jusqu'à 1 100 px ; au-dessus, elle n'existe pas) : un seul style, une seule hauteur (68 px, plus la zone sûre du bas), des onglets de même largeur sans défilement ni fondu ;
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
@@ -1833,7 +1853,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
     font-family: var(--f-ui); font-weight: 700; font-size: 10px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
   }
   .ui-tabbar > [role="tab"] .tab-ico { font-family: var(--f-stencil); font-weight: 700; font-size: 16px; line-height: 1; }
-  .ui-tabbar > [role="tab"].current { background: var(--olive); color: var(--amber); border-color: var(--amber-dark); }
+  .ui-tabbar > [role="tab"].current { background: var(--amber); color: var(--ink); border-color: var(--amber); }
   .ui-tabbar > [role="tab"]:active { transform: translateY(1px); }
   .ed-section[data-solo] { border: none; }
   .ed-section[data-solo] > summary { display: none; }
@@ -2624,9 +2644,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <span class="tb-btn-label solo" data-i18n="tb.clear">Effacer</span></button>
   <select class="tb-sel" id="theme" data-i18n-title="tb.theme.tip" title="Thème graphique" data-i18n-aria-label="tb.theme.tip" aria-label="Thème graphique">
     <option value="cw-nato" data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet" data-i18n="theme.cw-soviet">Cold War Soviétique</option>
+    <option value="cw-soviet" data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">NAV LOG // RESTRICTED</div>
@@ -3416,9 +3436,9 @@ const I18N = {
     'tb.theme.tip': 'Thème graphique',
     'tb.lang.tip': 'Passer en anglais',
     'theme.cw-nato': 'Cold War OTAN',
-    'theme.cw-soviet': 'Cold War Soviétique',
+    'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': 'Bloc Est moderne',
+    'theme.modern-east': "Bloc de l'Est moderne",
     'th.Caucasus': 'Caucase',
     'th.GermanyCW': 'Allemagne (guerre froide)',
     'th.Syria': 'Syrie',
@@ -3509,6 +3529,7 @@ const I18N = {
     'th.alt': 'Alt. ({u})',
     'th.ref': 'Réf.',
     'th.spd.kmh': 'Vit. km/h',
+    'hint.default': 'par défaut : {v}',
     'th.spd.kt': 'Vit. kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -4098,7 +4119,7 @@ const I18N = {
     'theme.cw-nato': 'Cold War NATO',
     'theme.cw-soviet': 'Cold War Soviet',
     'theme.modern-nato': 'Modern NATO',
-    'theme.modern-east': 'Modern East Bloc',
+    'theme.modern-east': 'Modern Eastern Bloc',
     'th.Caucasus': 'Caucasus',
     'th.GermanyCW': 'Cold War Germany',
     'th.Syria': 'Syria',
@@ -4189,6 +4210,7 @@ const I18N = {
     'th.alt': 'Alt. ({u})',
     'th.ref': 'Ref.',
     'th.spd.kmh': 'Spd km/h',
+    'hint.default': 'default: {v}',
     'th.spd.kt': 'Spd kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -4770,15 +4792,39 @@ function uiKeyOk(k) { return k !== '__proto__' && k !== 'constructor' && k !== '
 /* Copie propre d'un objet lu (fichier, stockage, .miz, message) : clé par clé, sans les clés qui changent un prototype ; Object.assign(uiCopy(x), extras) remplace Object.assign({}, x, extras) */
 function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (uiKeyOk(k)) r[k] = o[k]; }); return r; }
 
-/* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; le point se pose sur le bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), visible pour u et n, et la phrase précède son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois) ---- */
+/* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
+   elle précède aussi son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois). Le mot et la ligne sont cachés au lecteur d'écran : le nom accessible dit déjà la phrase ---- */
+const UISV = { st: 'vide', phrase: '', line: null };
+function uiSvSync() {
+  const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
+  if (!b) return;
+  const has = UISV.st !== 'vide' && UISV.phrase !== '', bar = b.closest('.toolbar'), lab = b.querySelector('.tb-btn-label');
+  let w = b.querySelector('.mp-sv-word');
+  if (!w && lab) {
+    const col = document.createElement('span'); col.className = 'mp-sv-col';
+    lab.parentNode.insertBefore(col, lab); col.appendChild(lab);
+    w = document.createElement('span'); w.className = 'mp-sv-word'; w.setAttribute('aria-hidden', 'true'); col.appendChild(w);
+  }
+  if (w) { w.dataset.st = UISV.st; w.textContent = has ? UISV.phrase : ''; w.hidden = !has; }
+  if (!bar) return;
+  if (!UISV.line) {
+    UISV.line = document.createElement('div'); UISV.line.className = 'mp-sv-line'; UISV.line.setAttribute('aria-hidden', 'true'); UISV.line.hidden = true;
+    bar.insertAdjacentElement('afterend', UISV.line);
+    if (window.MutationObserver) {                       /* la barre prend ou perd l'étape 5 : la ligne paraît ou s'efface */
+      let was = bar.classList.contains('tb-st5');
+      new MutationObserver(() => { const now = bar.classList.contains('tb-st5'); if (now !== was) { was = now; uiSvSync(); } }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  const show = has && bar.classList.contains('tb-st5'), was = document.body.classList.contains('mp-sv-on');
+  UISV.line.dataset.st = UISV.st; UISV.line.textContent = has ? UISV.phrase : ''; UISV.line.hidden = !show;
+  document.body.classList.toggle('mp-sv-on', show);
+  if (was !== show) window.dispatchEvent(new Event('resize'));       /* le contenu change de hauteur : les outils se remettent en page */
+}
 window.MP_SAVE_STATE = function (st, phrase) {
   const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
   if (!b) return;
-  b.classList.add('mp-has-dot');
-  let dot = b.querySelector('.mp-dirty-dot');
-  if (!dot) { dot = document.createElement('i'); dot.className = 'mp-dirty-dot'; dot.setAttribute('aria-hidden', 'true'); b.appendChild(dot); }
-  dot.hidden = !(st === 'u' || st === 'n');
-  b.mpSave = phrase && st !== 'vide' ? phrase : '';
+  UISV.st = st; UISV.phrase = phrase && st !== 'vide' ? phrase : '';
+  b.mpSave = UISV.phrase;
   const apply = () => {
     const pre = b.mpSave ? b.mpSave + ' — ' : '';
     ['title', 'aria-label'].forEach(a => {
@@ -4794,6 +4840,7 @@ window.MP_SAVE_STATE = function (st, phrase) {
     b.mpObs = new MutationObserver(apply);
     b.mpObs.observe(b, { attributes: true, attributeFilter: ['title', 'aria-label'] });
   }
+  uiSvSync();
 };
 
 /* ---- la liste de thème suit le thème appliqué (le shell pousse data-theme sur le body du module) ---- */
@@ -13504,7 +13551,7 @@ function gsLockHtml(p, i) {
   return '<button type="button" class="gs-lock' + (lk ? ' on' : '') + '" data-act="gslock" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
 }
 function renderPts() {
-  const dflt = speedDisp(S.groundSpeed);
+  const dflt = t('hint.default', { v: speedDisp(S.groundSpeed) });
   $('pts').innerHTML = S.points.map((p, i) =>
     '<div class="pt-row pts' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + i + '</button>' +
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
@@ -13538,7 +13585,7 @@ function renderRefs() {
 
 /* La vitesse par défaut, en exemple grisé dans les champs vides de la colonne */
 function syncSpeedPlaceholders() {
-  const d = String(speedDisp(S.groundSpeed));
+  const d = t('hint.default', { v: speedDisp(S.groundSpeed) });
   document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').forEach(el => { el.placeholder = d; });
 }
 

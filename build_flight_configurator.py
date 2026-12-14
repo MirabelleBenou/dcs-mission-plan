@@ -440,9 +440,9 @@ I18N_FR = {
     'toolbar.lang.tooltip': 'Passer en anglais',
 
     'theme.cw-nato': 'Cold War OTAN',
-    'theme.cw-soviet': 'Cold War Soviétique',
+    'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': 'Bloc Est moderne',
+    'theme.modern-east': "Bloc de l'Est moderne",
 
     'tb.display': 'Affichage',
     'tb.display.tip': 'Unités d\'affichage',
@@ -458,6 +458,8 @@ I18N_FR = {
     'work.open': 'Ouvrir un travail…',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
     'tb.save': 'Sauvegarder',
+    'hint.default': 'par défaut : {0}',
+    'hint.freq': 'fréquence',
     'op.file': 'Ouvrir une configuration…',
     'op.file.h': '.json',
     'op.import': 'Importer des groupes…',
@@ -931,6 +933,8 @@ I18N_EN = {
     'work.open': 'Open a work file…',
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
     'tb.save': 'Save',
+    'hint.default': 'default: {0}',
+    'hint.freq': 'frequency',
     'op.file': 'Open a configuration…',
     'op.file.h': '.json',
     'op.import': 'Import groups…',
@@ -1661,7 +1665,8 @@ body[data-theme] {
 
 /* ---------- Barre du haut : même méthode que HQ et le Datacard Generator ---------- */
 .toolbar { border-bottom-color: var(--fc); }
-.tb-brand-main, .tb-brand-short { color: var(--fc); }
+.tb-brand-main { color: #d5865c; }
+.tb-brand-short { color: var(--fc); }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; }
 .tb-btn { width: auto; height: 38px; min-width: 38px; padding: 0 12px; gap: 6px; font-family: var(--f-ui); font-weight: 500; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; white-space: nowrap; }
 .tb-btn:hover, .tb-btn:focus-visible, .tb-lang-btn:hover, .tb-lang-btn:focus-visible { border-color: var(--fc); }
@@ -1982,7 +1987,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-th::after { content: ""; position: absolute; top: 0; bottom: 0; left: -6px; right: -6px; }
 .kb-th img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .kb-tx { min-width: 0; }
-.kb-t { font-family: var(--f-ui); font-size: 14px; color: var(--paper-light); overflow-wrap: anywhere; }
+.kb-t { font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); overflow-wrap: anywhere; }
 .kb-s { margin-top: 2px; font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); overflow-wrap: anywhere; }
 .kb-s.warn { color: var(--mp-warn); }
 .kb-ctl { display: flex; align-items: center; gap: 6px; }
@@ -2101,9 +2106,9 @@ BODY = r"""
   <div class="tb-sep"></div>
   <select class="tb-select" id="theme-select" data-i18n-title="toolbar.theme.tooltip" title="Thème graphique">
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
-    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War Soviétique</option>
+    <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">FLIGHT LEAD // COPY 1</div>
@@ -3800,8 +3805,9 @@ function pkStamp(d) {
 }
 // Le nom par défaut, sans extension : préfixe, premier groupe, « _+n » pour les autres, horodatage
 function packageFileName(prefix) {
-  const first = S.flights.length ? fnPart(S.flights[0].name, 'groupe') : 'groupe';
-  return (prefix || 'paquet') + '_' + first + (S.flights.length > 1 ? '_+' + (S.flights.length - 1) : '') + '_' + pkStamp();
+  const en = CURRENT_LANG === 'en', grp = en ? 'group' : 'groupe';       // en anglais, « package » et « group » dans le nom du fichier
+  const first = S.flights.length ? fnPart(S.flights[0].name, grp) : grp;
+  return (prefix || (en ? 'package' : 'paquet')) + '_' + first + (S.flights.length > 1 ? '_+' + (S.flights.length - 1) : '') + '_' + pkStamp();
 }
 // Les noms de vol en double : deux vols de même nom rogné (casse exacte) et de même camp, ou dont l'un n'a pas de camp ; chaque nom une fois.
 function duplicateNames() {
@@ -4492,7 +4498,7 @@ function unitHtml(f, fi, u, ui) {
     <div class="fc-usum" data-sum="unit">${esc(unitSummary(f, fi, u, ui))}</div>
     <div class="fc-ubody"${u.folded ? ' hidden' : ''}><div class="fc-row4">
       ${fieldHtml(t('u.type'), selectHtml(`${at} data-k="utype" data-search data-search-empty="${esc(t('u.type.none'))}"`, t('u.type'), typeOptions(u.type), u.type))}
-      ${fieldHtml(t('u.name'), inputHtml(`${at} data-k="uname"`, u.name, unitDefaultName(f, fi, ui)))}
+      ${fieldHtml(t('u.name'), inputHtml(`${at} data-k="uname"`, u.name, tf('hint.default', unitDefaultName(f, fi, ui))))}
       ${fieldHtml(t('u.callsign'), inputHtml(`${at} data-k="callsign"`, u.callsign, t('u.opt')))}
       ${fieldHtml(t('u.onboard'), inputHtml(`${at} data-k="onboard"`, u.onboard, t('u.opt')))}
       ${u.type === '' ? '' : fieldHtml(t('u.livery'), selectHtml(`${at} data-k="livery" data-repick`, t('u.livery'), liveryOptions(f, fi, u, ui), liveryShown(f, fi, u, ui)))}
@@ -4523,7 +4529,7 @@ function radiosHtml(f, fi, u, ui) {
     for (let c = 1; c <= n; c++) {
       const pk2 = printKey(ty, r, c), pon = printOn(f, pk2), pshow = printShown(f, ty, r, c);
       chans += `<div class="fc-ch"><div class="pk-chk${pon || pshow ? '' : ' off'}"><label title="${esc(t('rad.print'))}"><input type="checkbox" data-u="${ui}" data-r="${r}" data-c="${c}" data-k="prn" aria-label="${esc(t('rad.print'))}"${pon ? ' checked' : ''}${pon || pshow ? '' : ' disabled'}></label><label style="cursor:default">${esc(free ? tf('rad.freq', c) : tf('rad.ch', radioCockpitChannel(ty, r, c)))}</label></div>`
-        + numberInputHtml(`data-u="${ui}" data-r="${r}" data-c="${c}" data-k="chan" placeholder="—"`, chanShown(u, r, c), hull ? hull[0] : null, hull ? hull[1] : null, '0.001') + '</div>';
+        + numberInputHtml(`data-u="${ui}" data-r="${r}" data-c="${c}" data-k="chan" placeholder="${esc(t('hint.freq'))}"`, chanShown(u, r, c), hull ? hull[0] : null, hull ? hull[1] : null, '0.001') + '</div>';
     }
     return `<details class="fc-post" data-key="${pk}"${openAttr(pk)}><summary class="ui-fold-head" aria-expanded="${UI.open.has(pk)}"><span class="fc-ptop">${esc(radioPostLabel(ty, r) || 'R' + r)} ${free ? '' : `<span class="fc-sum">${esc(tf(n === 1 ? 'rad.chans.one' : 'rad.chans', n))}</span>`}<span class="fc-sum fc-flag" data-flag="${r}"></span></span><span class="fc-band" data-band="${r}">${esc(bandText(ty, r))}</span></summary>
       <div class="fc-postc"><div class="fc-chans">${chans}</div><div class="fc-msg" id="rm-${fi}-${ui}-${r}"></div></div></details>`;
@@ -6280,7 +6286,7 @@ function paintFlightName(f, fi, fe) {
   if (btn) btn.setAttribute('aria-label', foldLabel(f, fi, flightOpen(f, fi)));
   f.units.forEach((x, ui) => {
     const inp = fe.querySelector(`.fc-unit[data-u="${ui}"] input[data-k="uname"]`);
-    if (inp) inp.placeholder = unitDefaultName(f, fi, ui);
+    if (inp) inp.placeholder = tf('hint.default', unitDefaultName(f, fi, ui));
   });
 }
 // Un réglage (carburant, leurres, paillettes, canon) de l'unité choisie. Une unité « non renseigné » qu'on règle reçoit un emport « Vide » qui porte ces
