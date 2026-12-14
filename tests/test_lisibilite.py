@@ -354,8 +354,8 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     r = frs['fc'].evaluate("""() => ({ un: [...document.querySelectorAll('input[data-k="uname"]')].map(e => e.placeholder), ch: [...document.querySelectorAll('input[data-k="chan"]')].map(e => e.placeholder) })""")
     note(echecs, r['un'][:2] == ['par défaut : CAESAR-1', 'par défaut : CAESAR-2'] and r['ch'] and set(r['ch']) == {'fréquence'}, 'FC : indices %s' % r)
     attendre(frs['rp'], """document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').length > 0""", 'les points de la route', delai=15000, polling=100)
-    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: 'déf. ' + speedDisp(S.groundSpeed), km: S.units.distance })""")
-    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and (r['km'] != 'km' or r['attendu'] == 'déf. 220'), 'RP : indices %s' % r)
+    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: String(speedDisp(S.groundSpeed)), km: S.units.distance, tip: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.title) })""")
+    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and (r['km'] != 'km' or r['attendu'] == '220') and set(r['tip']) == {'Vitesse par défaut\u202f: ' + r['attendu'] + (' km/h' if r['km'] != 'nm' else ' kt')}, 'RP : indice (le nombre seul) et infobulle %s' % r)
     r = frs['bg'].evaluate("() => { openMetarAssistant(); const g = document.getElementById('ma-gust'); return g ? g.placeholder : null; }")
     note(echecs, r == 'facultatif', 'BG : indice des rafales %r' % r)
 
@@ -486,8 +486,8 @@ def test_anglais_pied_noms_fichiers_indices(browser):
     r = frs['fc'].evaluate("""() => ({ un: [...document.querySelectorAll('input[data-k="uname"]')].map(e => e.placeholder), ch: [...document.querySelectorAll('input[data-k="chan"]')].map(e => e.placeholder) })""")
     note(echecs, r['un'][:2] == ['default: CAESAR-1', 'default: CAESAR-2'] and r['ch'] and set(r['ch']) == {'frequency'}, 'FC hints %s' % r)
     attendre(frs['rp'], """document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').length > 0""", 'les points de la route', delai=15000, polling=100)
-    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: 'def. ' + speedDisp(S.groundSpeed) })""")
-    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and r['attendu'] == 'def. 220', 'RP hints %s' % r)
+    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: String(speedDisp(S.groundSpeed)), tip: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.title) })""")
+    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and r['attendu'] == '220' and set(r['tip']) == {'Default speed: 220 km/h'}, 'RP hints %s' % r)
     r = frs['bg'].evaluate("() => { openMetarAssistant(); const g = document.getElementById('ma-gust'); return g ? g.placeholder : null; }")
     note(echecs, r == 'optional', 'BG gust hint %r' % r)
     fr = frs['bg']
@@ -545,14 +545,14 @@ def test_resize_seulement_quand_la_ligne_parait_ou_disparait(browser):
     """L'événement resize ne part que lorsque la ligne sous la barre paraît ou disparaît, jamais à un simple changement d'état (n -> u -> s garde la ligne : aucun événement)."""
     pg = shell(browser, 390, 844, touch=True, exemples=False)
     fr = montre(pg, 'dg')
-    fr.evaluate("() => { window.__rz = 0; window.addEventListener('resize', () => { window.__rz++; }); }")
+    deja = fr.evaluate("() => { window.__rz = 0; window.addEventListener('resize', () => { window.__rz++; }); const l = document.querySelector('.mp-sv-line'); return !!l && !l.hidden; }")     # l'outil peut avoir écrit son état en s'ouvrant : la ligne est alors déjà là, et « n » n'envoie rien
 
     def ligne(phrase):
         attendre(fr, "(() => { const l = document.querySelector('.mp-sv-line'); return !!l && (arg ? !l.hidden && l.textContent === arg : l.hidden); })()", 'la ligne %r' % phrase, arg=phrase, lu="document.documentElement.outerHTML.length", delai=15000, polling=100)
         fr.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         return fr.evaluate("() => window.__rz")
     sequence = []
-    for st, attendu in (('n', 1), ('u', 0), ('s', 0), ('u', 0), ('vide', 1)):
+    for st, attendu in (('n', 0 if deja else 1), ('u', 0), ('s', 0), ('u', 0), ('vide', 1)):
         avant = fr.evaluate("() => window.__rz")
         phrase = etat_sauvegarde(pg, st)
         apres = ligne(phrase)
@@ -560,21 +560,3 @@ def test_resize_seulement_quand_la_ligne_parait_ou_disparait(browser):
     echecs = ['état %s : %d événement(s) resize, attendu %d' % (st, n, a) for st, n, a in sequence if n != a]
     assert not echecs, '%s (suite : %s)' % (echecs, sequence)
 
-
-@needs_pw
-def test_rp_la_ligne_se_cache_avec_le_clavier_de_l_ecran(browser):
-    """Au Route Planner, la ligne d'état se cache tant que le clavier de l'écran est levé (la recherche de la carte a toute la hauteur) et revient à sa fermeture ; le contenu suit (60 px, puis 86)."""
-    pg = shell(browser, 390, 844, touch=True)
-    fr = montre(pg, 'rp')
-    attendre(fr, "(() => { const l = document.querySelector('.mp-sv-line'); return !!l && !l.hidden; })()", 'la ligne affichée', delai=15000, polling=100)
-    lit = "() => { const l = document.querySelector('.mp-sv-line'); return { cachee: l.hidden, app: document.getElementById('app').getBoundingClientRect().top, kb: document.documentElement.classList.contains('ui-kb') }; }"
-    assert fr.evaluate(lit) == {'cachee': False, 'app': 86, 'kb': False}
-    fr.evaluate("() => document.querySelector('.rp-search-btn').click()")
-    attendre(fr, "!!document.getElementById('sr-in') && document.getElementById('sr-in').getClientRects().length > 0", 'la recherche ouverte', delai=15000, polling=100)
-    assert fr.evaluate("() => document.querySelector('.mp-sv-line').hidden") is False        # la recherche ouverte sans clavier : la ligne reste
-    pg.set_viewport_size({'width': 390, 'height': 560})
-    attendre(fr, "document.documentElement.classList.contains('ui-kb') && document.querySelector('.mp-sv-line').hidden && Math.round(document.getElementById('app').getBoundingClientRect().top) === 60", 'le clavier levé : la ligne cachée, le contenu à 60 px', lu="[document.documentElement.classList.contains('ui-kb'), document.querySelector('.mp-sv-line').hidden]", delai=15000, polling=100)
-    pg.set_viewport_size({'width': 390, 'height': 844})
-    fr.evaluate("() => document.activeElement.blur()")
-    attendre(fr, "!document.documentElement.classList.contains('ui-kb') && !document.querySelector('.mp-sv-line').hidden && Math.round(document.getElementById('app').getBoundingClientRect().top) === 86", 'le clavier fermé : la ligne revenue, le contenu à 86 px', lu="[document.documentElement.classList.contains('ui-kb'), document.querySelector('.mp-sv-line').hidden]", delai=15000, polling=100)
-    assert pg.errs == []

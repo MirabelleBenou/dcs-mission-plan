@@ -3532,7 +3532,7 @@ const I18N = {
     'th.alt': 'Alt. ({u})',
     'th.ref': 'Réf.',
     'th.spd.kmh': 'Vit. km/h',
-    'hint.default': 'déf. {v}',
+    'tip.gs.default': 'Vitesse par défaut : {v} {u}',
     'th.spd.kt': 'Vit. kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -4213,7 +4213,7 @@ const I18N = {
     'th.alt': 'Alt. ({u})',
     'th.ref': 'Ref.',
     'th.spd.kmh': 'Spd km/h',
-    'hint.default': 'def. {v}',
+    'tip.gs.default': 'Default speed: {v} {u}',
     'th.spd.kt': 'Spd kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -13563,13 +13563,13 @@ function gsLockHtml(p, i) {
   return '<button type="button" class="gs-lock' + (lk ? ' on' : '') + '" data-act="gslock" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
 }
 function renderPts() {
-  const dflt = t('hint.default', { v: speedDisp(S.groundSpeed) });
+  const dflt = speedDisp(S.groundSpeed), dtip = esc(gsDefaultTip());
   $('pts').innerHTML = S.points.map((p, i) =>
     '<div class="pt-row pts' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + i + '</button>' +
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
     '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off" value="' + altValue(p.alt) + '">' +
     (i === 0 ? '<input class="in" data-k="gs" type="text" disabled tabindex="-1" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + esc(t('spd.none')) + '">'
-             : '<span class="gs-wrap"><input class="in" data-k="gs" type="text" inputmode="numeric" autocomplete="off" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + (typeof p.gs === 'number' ? speedDisp(p.gs) : '') + '" placeholder="' + dflt + '">' + gsLockHtml(p, i) + '</span>') +
+             : '<span class="gs-wrap"><input class="in" data-k="gs" type="text" inputmode="numeric" autocomplete="off" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + (typeof p.gs === 'number' ? speedDisp(p.gs) : '') + '" placeholder="' + dflt + '" title="' + dtip + '">' + gsLockHtml(p, i) + '</span>') +
     '<select class="in" data-k="altRef"><option value="AGL"' + (p.altRef === 'AGL' ? ' selected' : '') + '>' + esc(t('ref.AGL')) + '</option>' +
     '<option value="MSL"' + (p.altRef === 'MSL' ? ' selected' : '') + '>' + esc(t('ref.MSL')) + '</option></select>' +
     '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>').join('');
@@ -13595,10 +13595,11 @@ function renderRefs() {
   rpFoldRefresh();
 }
 
-/* La vitesse par défaut, en exemple grisé dans les champs vides de la colonne */
+/* La vitesse par défaut : le nombre seul en exemple grisé dans les champs vides de la colonne (le champ est étroit : le cadenas en prend une bonne part), et la phrase dans l'infobulle du champ */
+function gsDefaultTip() { return t('tip.gs.default', { v: speedDisp(S.groundSpeed), u: t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh') }); }
 function syncSpeedPlaceholders() {
-  const d = t('hint.default', { v: speedDisp(S.groundSpeed) });
-  document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').forEach(el => { el.placeholder = d; });
+  const d = String(speedDisp(S.groundSpeed)), tip = gsDefaultTip();
+  document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').forEach(el => { el.placeholder = d; el.title = tip; });
 }
 
 function syncRows() {

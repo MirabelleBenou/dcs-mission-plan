@@ -644,3 +644,29 @@ def test_every_reference_point_row_stays_on_one_line_below_520_px(browser, w, h,
         assert len(r['cells']) >= 4 and max(tops) - min(tops) <= 1 and r['h'] <= 50 and r['sw'] <= r['cw'] + 1, r          # une seule ligne : les cellules à la même hauteur, la ligne à une cellule de haut, rien qui déborde
         assert all(c[1] <= 48 for c in r['cells'])
     assert pg.errs == []
+
+
+LIGNE = """() => { const l = document.querySelector('.mp-sv-line'); return { cachee: !l || l.hidden, haut: Math.round(document.getElementById('app').getBoundingClientRect().top), kb: document.documentElement.classList.contains('ui-kb'), synth: window.__rz }; }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,d,champ', [(360, 640, 260, 'sr-in'), (412, 915, 330, 'route-name'), (915, 412, 200, 'route-name')])
+def test_the_save_line_hides_while_the_keyboard_is_up_and_comes_back(browser, w, h, d, champ):
+    """Au Route Planner, la ligne d'état de la sauvegarde (26 px sous la barre) se cache tant que le clavier de l'écran est levé, quel que soit le champ (recherche de la carte ou champ du panneau) : le contenu remonte
+    de 26 px ; à la fermeture du clavier, la ligne revient et le contenu redescend. Un seul resize de la mise en page (celui qui n'est pas du navigateur) à chaque bascule. Recherche ouverte sans clavier : la ligne reste."""
+    pg, fr = rp(browser, w, h)
+    fr.evaluate("() => { window.__rz = 0; window.addEventListener('resize', e => { if (!e.isTrusted) window.__rz++; }); }")
+    assert fr.evaluate(LIGNE) == {'cachee': False, 'haut': 86, 'kb': False, 'synth': 0}
+    if champ == 'sr-in':
+        fr.evaluate("() => document.querySelector('.rp-search-btn').click()")
+        attendre(fr, "!!document.getElementById('sr-in') && document.getElementById('sr-in').getClientRects().length > 0", 'la recherche de la carte ouverte (champ affiché)')
+        assert fr.evaluate(LIGNE) == {'cachee': False, 'haut': 86, 'kb': False, 'synth': 0}          # la recherche ouverte sans clavier : la ligne reste
+    kb_open(pg, fr, champ, w, h, d)
+    attendre(fr, "document.querySelector('.mp-sv-line').hidden && Math.round(document.getElementById('app').getBoundingClientRect().top) === 60", 'la ligne cachée, le contenu remonté de 26 px', lu=LIGNE + '()')
+    attendre_lecture_stable(fr, KBM, 'la géométrie du Route Planner au repos')
+    assert fr.evaluate(LIGNE) == {'cachee': True, 'haut': 60, 'kb': True, 'synth': 1}
+    kb_close(pg, fr, w, h)
+    attendre(fr, "!document.querySelector('.mp-sv-line').hidden && Math.round(document.getElementById('app').getBoundingClientRect().top) === 86", 'la ligne revenue, le contenu redescendu de 26 px', lu=LIGNE + '()')
+    attendre_lecture_stable(fr, KBM, 'la géométrie du Route Planner au repos')
+    assert fr.evaluate(LIGNE) == {'cachee': False, 'haut': 86, 'kb': False, 'synth': 2}
+    assert pg.errs == []
