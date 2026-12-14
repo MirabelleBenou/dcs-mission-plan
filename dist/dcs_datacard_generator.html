@@ -1016,6 +1016,9 @@ body[data-theme="cw-soviet"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { c
 body[data-theme="modern-east"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
 body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
 body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
+/* Cold War NATO et Modern NATO : le même tampon, texte et bordure, éclairci en luminosité seule (la teinte ne bouge pas) jusqu'à 4,5 : 1 au moins contre chaque arrêt du fond de la barre ; ce sont les valeurs que le Recon Station, le Field Manual et HQ donnaient déjà au texte */
+body[data-theme="cw-nato"] .tb-classif { color: #d4847b; border-color: #d4847b; }
+body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #898989; }
 /* MP-20 end */
 /* ---- la barre d'onglets du bas (téléphone et tablette : jusqu'à 1 100 px ; au-dessus, elle n'existe pas) : un seul style, une seule hauteur (68 px, plus la zone sûre du bas), des onglets de même largeur sans défilement ni fondu ;
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
@@ -1917,7 +1920,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
     <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">COCKPIT COPY // DO NOT REMOVE</div>
@@ -2140,7 +2143,7 @@ const I18N = {
     'theme.cw-nato': 'Cold War OTAN',
     'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': "Bloc de l'Est moderne",
+    'theme.modern-east': "Bloc de l’Est moderne",
     'modal.close': 'Fermer',
     'ex.title': 'Exporter la datacard',
     'ex.note.pdf': 'Impression système',
@@ -3350,7 +3353,15 @@ function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o
 
 /* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
    elle précède aussi son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois). Le mot et la ligne sont cachés au lecteur d'écran : le nom accessible dit déjà la phrase ---- */
-const UISV = { st: 'vide', phrase: '', line: null };
+const UISV = { st: 'vide', phrase: '', line: null, hold: false };
+/* Le Route Planner demande que la ligne se cache tant que le clavier de l'écran est levé (la recherche de la carte et les champs du panneau ont besoin de toute la hauteur visible) : elle revient quand le clavier se ferme */
+function uiSvHold(on) {
+  on = !!on;
+  if (!UISV.sub) { UISV.sub = true; uiKbOnChange(uiSvSync); }
+  if (UISV.hold === on) return;
+  UISV.hold = on;
+  uiSvSync();
+}
 function uiSvSync() {
   const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
   if (!b) return;
@@ -3371,10 +3382,10 @@ function uiSvSync() {
       new MutationObserver(() => { const now = bar.classList.contains('tb-st5'); if (now !== was) { was = now; uiSvSync(); } }).observe(bar, { attributes: true, attributeFilter: ['class'] });
     }
   }
-  const show = has && bar.classList.contains('tb-st5'), was = document.body.classList.contains('mp-sv-on');
+  const show = has && !(UISV.hold && UIKB.on) && bar.classList.contains('tb-st5'), was = document.body.classList.contains('mp-sv-on');
   UISV.line.dataset.st = UISV.st; UISV.line.textContent = has ? UISV.phrase : ''; UISV.line.hidden = !show;
   document.body.classList.toggle('mp-sv-on', show);
-  if (was !== show) window.dispatchEvent(new Event('resize'));       /* le contenu change de hauteur : les outils se remettent en page */
+  if (was !== show) window.dispatchEvent(new Event('resize'));       /* la ligne paraît ou s'efface (jamais à un simple changement d'état) : le contenu change de hauteur, les outils se remettent en page */
 }
 window.MP_SAVE_STATE = function (st, phrase) {
   const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');

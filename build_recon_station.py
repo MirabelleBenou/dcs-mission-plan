@@ -2578,7 +2578,7 @@ body {{
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
     <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">IMINT // CONFIDENTIAL</div>
@@ -2896,7 +2896,7 @@ const I18N = {{
     'theme.cw-nato': 'Cold War OTAN',
     'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': "Bloc de l'Est moderne",
+    'theme.modern-east': "Bloc de l’Est moderne",
     'editor.image.title': 'IMAGE SOURCE',
     'editor.image.drop': '↓ DÉPOSER UNE IMAGE ICI',
     'editor.image.drop.hint': 'PNG · JPEG — cliquer pour parcourir',

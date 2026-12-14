@@ -1022,7 +1022,7 @@ select[data-tbm-src] {{ display: none !important; }}
         <option value="cw-nato" data-i18n="theme.cwnato">Cold War OTAN</option>
         <option value="cw-soviet" data-i18n="theme.cwsoviet">Cold War soviétique</option>
         <option value="modern-nato" data-i18n="theme.modernnato">OTAN moderne</option>
-        <option value="modern-east" data-i18n="theme.moderneast">Bloc de l'Est moderne</option>
+        <option value="modern-east" data-i18n="theme.moderneast">Bloc de l’Est moderne</option>
       </select>
       <button class="flag tb-lang-btn" id="flag-btn" title="Passer en anglais" aria-label="Passer en anglais"><svg viewBox="0 0 20 14" width="22" height="15" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.8"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.6"/><rect x="8" width="4" height="14" fill="#fff"/><rect y="5" width="20" height="4" fill="#fff"/><rect x="9" width="2" height="14" fill="#C8102E"/><rect y="6" width="20" height="2" fill="#C8102E"/></svg></button>
       <span class="classif" id="classif">Classified // Eyes Only</span>
@@ -1194,7 +1194,7 @@ select[data-tbm-src] {{ display: none !important; }}
     'cw-nato':    {{label:'Cold War OTAN',       stamp:'Declassified', classif:'Classified // Eyes Only'}},
     'cw-soviet':  {{label:'Cold War soviétique', stamp:'Секретно',     classif:'Совершенно секретно'}},
     'modern-nato':{{label:'OTAN moderne',        stamp:'Restricted',   classif:'Restricted // NoForn'}},
-    'modern-east':{{label:"Bloc de l'Est moderne",    stamp:'MZ-7 // Restr',classif:'MZ-7 // Restricted'}}
+    'modern-east':{{label:"Bloc de l’Est moderne",    stamp:'MZ-7 // Restr',classif:'MZ-7 // Restricted'}}
   }};
 
   var I18N = {{
@@ -1278,7 +1278,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'theme.cwnato': 'Cold War OTAN',
       'theme.cwsoviet': 'Cold War soviétique',
       'theme.modernnato': 'OTAN moderne',
-      'theme.moderneast': "Bloc de l'Est moderne",
+      'theme.moderneast': "Bloc de l’Est moderne",
       'theme.sel': 'Thème'
     }},
     en: {{

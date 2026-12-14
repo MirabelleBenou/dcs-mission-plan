@@ -25,7 +25,7 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 REF_KEY = 'mp_work_saved_v1'
 THEMES = ('cw-nato', 'cw-soviet', 'modern-nato', 'modern-east')
-NOMS = {'fr': ['Cold War OTAN', 'Cold War soviétique', 'OTAN moderne', "Bloc de l'Est moderne"], 'en': ['Cold War NATO', 'Cold War Soviet', 'Modern NATO', 'Modern Eastern Bloc']}
+NOMS = {'fr': ['Cold War OTAN', 'Cold War soviétique', 'OTAN moderne', "Bloc de l’Est moderne"], 'en': ['Cold War NATO', 'Cold War Soviet', 'Modern NATO', 'Modern Eastern Bloc']}
 OUTILS = ('bg', 'rs', 'rp', 'dg', 'fc')                  # ceux qui sauvegardent le travail
 SEUIL = 4.5
 CSS_FIGE = '*, *::before, *::after { transition: none !important; animation: none !important; } .toast, #toast, [class*="toast"] { display: none !important; }'
@@ -213,7 +213,7 @@ def test_les_textes_et_les_sources():
             assert vieux not in src, (b, vieux)
     for b in ('briefing_generator', 'datacard_generator', 'flight_configurator', 'hq', 'mission_plan', 'recon_station', 'route_planner'):
         src = lit('build_%s.py' % b)
-        assert src.count("Bloc de l'Est moderne") >= 2 and src.count('Modern Eastern Bloc') >= 1, b
+        assert src.count("Bloc de l’Est moderne") >= 2 and src.count('Modern Eastern Bloc') >= 1, b
     assert 'Cold War sovi\\u00e9tique' in lit('build_hq.py')
     # R5 : plus de 14 px dans l'interface, aux sélecteurs mesurés (les documents n'y sont pas)
     sels = {'build_datacard_generator.py': [r'\.pk-trig \{', r'\.tm-redw \.tm-warn', r'\.dge-go \{'], 'build_briefing_generator.py': [r'\.bge-go \{'],
@@ -252,11 +252,11 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
         theme(pg, frs, th)
         soviet, est = th == 'cw-soviet', th == 'modern-east'
         sub = '#9aac85' if soviet else ('#97a081' if est else None)
-        classif = '#d59595' if soviet else ('#d08a8a' if est else None)
+        classif = {'cw-nato': '#d4847b', 'cw-soviet': '#d59595', 'modern-nato': '#898989', 'modern-east': '#d08a8a'}[th]       # A2.1 : NATO et OTAN moderne y entrent (éclaircis en luminosité seule)
         for tid, fr in frs.items():
             mesure(echecs, fr, tid, th, 'sous-titre de la barre', '.tb-brand-sub', attendu=sub)
-            mesure(echecs, fr, tid, th, 'tampon de la barre', '.tb-classif', attendu=classif, exige=soviet or est)
-            mesure(echecs, fr, tid, th, 'tampon de la barre', '.tb-classif', 'border', attendu=classif, exige=soviet or est)
+            mesure(echecs, fr, tid, th, 'tampon de la barre', '.tb-classif', attendu=classif)
+            mesure(echecs, fr, tid, th, 'tampon de la barre', '.tb-classif', 'border', attendu=classif)
         for tid, hexa in (('rs', '#d47db1'), ('fm', '#8c9baf'), ('fc', '#d5865c'), ('bg', '#c88f2c')):
             mesure(echecs, frs[tid], tid, th, 'titre de la barre', '.tb-brand-main', attendu=hexa)
         mesure(echecs, frs['dg'], 'dg', th, 'coordonnée valide', '.ed-coord.ok', attendu=sub)
@@ -354,8 +354,8 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     r = frs['fc'].evaluate("""() => ({ un: [...document.querySelectorAll('input[data-k="uname"]')].map(e => e.placeholder), ch: [...document.querySelectorAll('input[data-k="chan"]')].map(e => e.placeholder) })""")
     note(echecs, r['un'][:2] == ['par défaut : CAESAR-1', 'par défaut : CAESAR-2'] and r['ch'] and set(r['ch']) == {'fréquence'}, 'FC : indices %s' % r)
     attendre(frs['rp'], """document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').length > 0""", 'les points de la route', delai=15000, polling=100)
-    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: 'par défaut : ' + speedDisp(S.groundSpeed), km: S.units.distance })""")
-    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and (r['km'] != 'km' or r['attendu'] == 'par défaut : 220'), 'RP : indices %s' % r)
+    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: 'déf. ' + speedDisp(S.groundSpeed), km: S.units.distance })""")
+    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and (r['km'] != 'km' or r['attendu'] == 'déf. 220'), 'RP : indices %s' % r)
     r = frs['bg'].evaluate("() => { openMetarAssistant(); const g = document.getElementById('ma-gust'); return g ? g.placeholder : null; }")
     note(echecs, r == 'facultatif', 'BG : indice des rafales %r' % r)
 
@@ -373,6 +373,18 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
         for op, mi in (('Opération STEPPE WIND', 'Mission M3'), ('OPERATION STEPPE WIND', 'MISSION M3'), ('Operation STEPPE WIND', 'mission M3'), ('opération STEPPE WIND', 'Mission M3')):
             r = apercu(fmt, op, mi)
             note(echecs, r['sub'] == '%s • %s' % (op, mi), '%s : sous-titre %r pour %r / %r' % (fmt, r['sub'], op, mi))
+            if fmt == 'simple':                            # A2.2 : le bandeau du format simple ne préfixe pas « MISSION » un champ qui commence déjà par ce mot
+                ban = fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '')")
+                note(echecs, ban.split(' ░ ')[0] == mi, 'bandeau simple : %r pour %r' % (ban, mi))
+    r = apercu('simple', 'STEPPE WIND', 'Mission M3')
+    ban = fr.evaluate("() => [simpleBannerText().replace(/<[^>]*>/g, '').split(' ░ ')[0], document.querySelector('.p-section').textContent.split(' ░ ')[0]]")
+    note(echecs, ban == ['Mission M3', 'Mission M3'], 'bandeau simple affiché : %r' % ban)
+    for mi in ('M3', 'MISSIONNAIRE', 'Missionnaire X'):
+        r = apercu('simple', 'STEPPE WIND', mi)
+        ban = fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '').split(' ░ ')[0]")
+        note(echecs, ban == 'MISSION ' + mi, 'bandeau simple : %r pour %r' % (ban, mi))
+    r = apercu('simple', 'STEPPE WIND', '')
+    note(echecs, fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '').split(' ░ ')[0]") == 'MISSION', 'bandeau simple sans mission')
     r = apercu('full', 'Opération STEPPE WIND', 'M3')
     note(echecs, r['couv'] == 'Opération STEPPE WIND', 'couverture %r' % r['couv'])
     r = apercu('full', 'STEPPE WIND', 'M3')
@@ -474,8 +486,8 @@ def test_anglais_pied_noms_fichiers_indices(browser):
     r = frs['fc'].evaluate("""() => ({ un: [...document.querySelectorAll('input[data-k="uname"]')].map(e => e.placeholder), ch: [...document.querySelectorAll('input[data-k="chan"]')].map(e => e.placeholder) })""")
     note(echecs, r['un'][:2] == ['default: CAESAR-1', 'default: CAESAR-2'] and r['ch'] and set(r['ch']) == {'frequency'}, 'FC hints %s' % r)
     attendre(frs['rp'], """document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').length > 0""", 'les points de la route', delai=15000, polling=100)
-    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: 'default: ' + speedDisp(S.groundSpeed) })""")
-    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and r['attendu'] == 'default: 220', 'RP hints %s' % r)
+    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: 'def. ' + speedDisp(S.groundSpeed) })""")
+    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and r['attendu'] == 'def. 220', 'RP hints %s' % r)
     r = frs['bg'].evaluate("() => { openMetarAssistant(); const g = document.getElementById('ma-gust'); return g ? g.placeholder : null; }")
     note(echecs, r == 'optional', 'BG gust hint %r' % r)
     fr = frs['bg']
@@ -525,4 +537,44 @@ def test_rien_quand_le_travail_est_vide(browser, w, h, touch):
         assert d['mpTop'] in ('60px', ''), (tid, d)
         vus.append(tid)
     assert 'bg' in vus, vus
+    assert pg.errs == []
+
+
+@needs_pw
+def test_resize_seulement_quand_la_ligne_parait_ou_disparait(browser):
+    """A2.3 : l'événement resize ne part que lorsque la ligne sous la barre paraît ou disparaît, jamais à un simple changement d'état (n -> u -> s garde la ligne : aucun événement)."""
+    pg = shell(browser, 390, 844, touch=True, exemples=False)
+    fr = montre(pg, 'dg')
+    fr.evaluate("() => { window.__rz = 0; window.addEventListener('resize', () => { window.__rz++; }); }")
+
+    def ligne(phrase):
+        attendre(fr, "(() => { const l = document.querySelector('.mp-sv-line'); return !!l && (arg ? !l.hidden && l.textContent === arg : l.hidden); })()", 'la ligne %r' % phrase, arg=phrase, lu="document.documentElement.outerHTML.length", delai=15000, polling=100)
+        fr.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        return fr.evaluate("() => window.__rz")
+    sequence = []
+    for st, attendu in (('n', 1), ('u', 0), ('s', 0), ('u', 0), ('vide', 1)):
+        avant = fr.evaluate("() => window.__rz")
+        phrase = etat_sauvegarde(pg, st)
+        apres = ligne(phrase)
+        sequence.append((st, apres - avant, attendu))
+    echecs = ['état %s : %d événement(s) resize, attendu %d' % (st, n, a) for st, n, a in sequence if n != a]
+    assert not echecs, '%s (suite : %s)' % (echecs, sequence)
+
+
+@needs_pw
+def test_rp_la_ligne_se_cache_avec_le_clavier_de_l_ecran(browser):
+    """A1 : au Route Planner, la ligne d'état se cache tant que le clavier de l'écran est levé (la recherche de la carte a toute la hauteur) et revient à sa fermeture ; le contenu suit (60 px, puis 86)."""
+    pg = shell(browser, 390, 844, touch=True)
+    fr = montre(pg, 'rp')
+    attendre(fr, "(() => { const l = document.querySelector('.mp-sv-line'); return !!l && !l.hidden; })()", 'la ligne affichée', delai=15000, polling=100)
+    lit = "() => { const l = document.querySelector('.mp-sv-line'); return { cachee: l.hidden, app: document.getElementById('app').getBoundingClientRect().top, kb: document.documentElement.classList.contains('ui-kb') }; }"
+    assert fr.evaluate(lit) == {'cachee': False, 'app': 86, 'kb': False}
+    fr.evaluate("() => document.querySelector('.rp-search-btn').click()")
+    attendre(fr, "!!document.getElementById('sr-in') && document.getElementById('sr-in').getClientRects().length > 0", 'la recherche ouverte', delai=15000, polling=100)
+    assert fr.evaluate("() => document.querySelector('.mp-sv-line').hidden") is False        # la recherche ouverte sans clavier : la ligne reste
+    pg.set_viewport_size({'width': 390, 'height': 560})
+    attendre(fr, "document.documentElement.classList.contains('ui-kb') && document.querySelector('.mp-sv-line').hidden && Math.round(document.getElementById('app').getBoundingClientRect().top) === 60", 'le clavier levé : la ligne cachée, le contenu à 60 px', lu="[document.documentElement.classList.contains('ui-kb'), document.querySelector('.mp-sv-line').hidden]", delai=15000, polling=100)
+    pg.set_viewport_size({'width': 390, 'height': 844})
+    fr.evaluate("() => document.activeElement.blur()")
+    attendre(fr, "!document.documentElement.classList.contains('ui-kb') && !document.querySelector('.mp-sv-line').hidden && Math.round(document.getElementById('app').getBoundingClientRect().top) === 86", 'le clavier fermé : la ligne revenue, le contenu à 86 px', lu="[document.documentElement.classList.contains('ui-kb'), document.querySelector('.mp-sv-line').hidden]", delai=15000, polling=100)
     assert pg.errs == []

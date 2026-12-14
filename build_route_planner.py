@@ -1557,7 +1557,7 @@ __CSS__
     <option value="cw-nato" data-i18n="theme.cw-nato">Cold War OTAN</option>
     <option value="cw-soviet" data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">NAV LOG // RESTRICTED</div>
@@ -2556,7 +2556,7 @@ const I18N = {
     'theme.cw-nato': 'Cold War OTAN',
     'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
-    'theme.modern-east': "Bloc de l'Est moderne",
+    'theme.modern-east': "Bloc de l’Est moderne",
     'th.Caucasus': 'Caucase',
     'th.GermanyCW': 'Allemagne (guerre froide)',
     'th.Syria': 'Syrie',
@@ -2647,7 +2647,7 @@ const I18N = {
     'th.alt': 'Alt. ({u})',
     'th.ref': 'Réf.',
     'th.spd.kmh': 'Vit. km/h',
-    'hint.default': 'par défaut : {v}',
+    'hint.default': 'déf. {v}',
     'th.spd.kt': 'Vit. kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -3328,7 +3328,7 @@ const I18N = {
     'th.alt': 'Alt. ({u})',
     'th.ref': 'Ref.',
     'th.spd.kmh': 'Spd km/h',
-    'hint.default': 'default: {v}',
+    'hint.default': 'def. {v}',
     'th.spd.kt': 'Spd kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -9557,6 +9557,7 @@ function rpTabsInit() {
   uiTabsWire(pn);
   rpSetTab('route');
   initToastPlace();      /* le toast se pose 12 px au-dessus de la barre (C6) */
+  uiSvHold(true);        /* clavier de l'écran levé : la ligne d'état de la sauvegarde se cache (la recherche de la carte et les champs du panneau ont besoin de toute la hauteur), elle revient avec la fermeture du clavier */
 }
 
 /* ============= PANNEAU ============= */

@@ -32,9 +32,10 @@ EMPTY = {'fr': 'Aucun calque. Ouvrir ▾ › Ouvrir une route ou des calques… 
 HELP = {'fr': 'En mode Lire, touchez un objet pour lire sa fiche.', 'en': 'In Read mode, tap an item to read it.'}
 ARIA = {'fr': 'Panneau du Route Planner', 'en': 'Route Planner panel'}
 
-# fenêtre (au doigt) : H, carte, panneau (barre de 68, poignée de 44, haut du contenu à 60)
-SPLIT = [(345, 590, 418, 220, 198), (360, 780, 608, 316.2, 291.8), (412, 915, 743, 386.4, 356.6), (716, 646, 474, 246.5, 227.5),
-         (780, 582, 410, 213.2, 196.8), (820, 1180, 1008, 524.2, 483.8), (915, 412, 240, 140, 100), (1100, 800, 628, 326.6, 301.4)]
+# fenêtre (au doigt) : largeur, hauteur, haut du contenu, H, carte, panneau (barre de 68, poignée de 44). Le haut du contenu se lit : 60 px sans la ligne d'état de la sauvegarde, 86 px avec (la ligne de 26 px sous la barre,
+# dès que la barre n'a plus le nom de ses boutons : toutes les fenêtres jusqu'à 915 px de large ici, où l'exemple chargé n'est pas sauvegardé) ; H = hauteur - haut - 68 - 44, la carte en prend 52 % (220 px au plus bas, 140 en paysage), le panneau le reste
+SPLIT = [(345, 590, 86, 392, 220, 172), (360, 780, 86, 582, 302.6, 279.4), (412, 915, 86, 717, 372.8, 344.2), (716, 646, 86, 448, 233.0, 215.0),
+         (780, 582, 86, 384, 199.7, 184.3), (820, 1180, 86, 982, 510.6, 471.4), (915, 412, 86, 214, 140, 74), (1100, 800, 60, 628, 326.6, 301.4)]
 
 FM_FR = ('Sur grand écran, le panneau est à gauche et la carte à droite. Au téléphone ou à la tablette, la carte reste fixe au-dessus du panneau, qui passe en quatre onglets au bas de l’écran : '
          'Route, Réf., Calques et Nav. ; une poignée entre la carte et le panneau agrandit ou réduit la carte, et deux touchers la remettent à sa taille. '
@@ -160,27 +161,28 @@ def check_bar(b, lang):
     assert [t['sel'] for t in b['tabs']].count('true') == 1 and b['tabs'][0]['sel'] == 'true' and all((t['sel'] == 'true') == t['cur'] for t in b['tabs'])
 
 
-def check_split(g, em, ep, H):
+def check_split(g, top, em, ep, H):
+    assert top in (60, 86) and abs(g['app']['top'] - top) <= .5                       # le haut du contenu : 60 sans la ligne d'état, 86 avec
     assert abs(g['map']['h'] - em) <= 1 and abs(g['panel']['h'] - ep) <= 1 and abs(g['split']['h'] - 44) < 0.01
     assert abs(g['app']['bottom'] - g['bar']['top']) <= 1 and abs(g['panel']['bottom'] - g['bar']['top']) <= 1
     assert abs(g['app']['h'] - 44 - H) <= 1 and g['doc'] <= g['vh'] and g['body'] <= g['vh']
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,H,em,ep', SPLIT)
-def test_the_bar_and_the_split_at_the_eight_windows(browser, w, h, H, em, ep):
+@pytest.mark.parametrize('w,h,top,H,em,ep', SPLIT)
+def test_the_bar_and_the_split_at_the_eight_windows(browser, w, h, top, H, em, ep):
     pg, fr = rp(browser, w, h)
     check_bar(fr.evaluate(BAR), 'fr')
-    check_split(fr.evaluate(GEOM), em, ep, H)
+    check_split(fr.evaluate(GEOM), top, em, ep, H)
     assert pg.errs == []
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,H,em,ep', [SPLIT[0], SPLIT[2], SPLIT[6]])
-def test_the_english_bar_and_split(browser, w, h, H, em, ep):
+@pytest.mark.parametrize('w,h,top,H,em,ep', [SPLIT[0], SPLIT[2], SPLIT[6]])
+def test_the_english_bar_and_split(browser, w, h, top, H, em, ep):
     pg, fr = rp(browser, w, h, True, 'en')
     check_bar(fr.evaluate(BAR), 'en')
-    check_split(fr.evaluate(GEOM), em, ep, H)
+    check_split(fr.evaluate(GEOM), top, em, ep, H)
     assert pg.errs == []
 
 
@@ -254,7 +256,7 @@ def test_the_open_tab_is_kept_when_leaving_the_tool_and_coming_back(browser):
     b = fr.evaluate(BAR)
     assert [t['id'] for t in b['tabs'] if t['sel'] == 'true'] == ['nav']
     assert [s['id'] for s in fr.evaluate(SECS) if s['shown']] == ['nav']
-    check_split(fr.evaluate(GEOM), 386.4, 356.6, 743)
+    check_split(fr.evaluate(GEOM), 86, 372.8, 344.2, 717)
     assert pg.errs == []
 
 
@@ -338,7 +340,7 @@ KEYS = "() => [localStorage.getItem('rp_split_v1'), localStorage.getItem('rp_spl
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,H,em,ep,key', [(412, 915, 743, 386.4, 356.6, 0), (915, 412, 240, 140, 100, 1)])
+@pytest.mark.parametrize('w,h,H,em,ep,key', [(412, 915, 717, 372.8, 344.2, 0), (915, 412, 214, 140, 74, 1)])
 def test_the_handle_drags_remembers_clamps_and_resets(browser, w, h, H, em, ep, key):
     pg, fr = rp(browser, w, h)
     m0 = fr.evaluate(GEOM)['map']['h']

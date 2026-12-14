@@ -203,7 +203,7 @@ body[data-theme="modern-nato"] {
   --kraft-bg: url('data:image/svg+xml;base64,__KRAFT_SVG_MODERN_NATO__');
 }
 
-/* --- Thème : Bloc de l'Est moderne --- */
+/* --- Thème : Bloc de l’Est moderne --- */
 body[data-theme="modern-east"] {
   --paper:        #cdc6b8;  /* papier grisé */
   --paper-light:  #ddd6c8;
@@ -2910,7 +2910,7 @@ __CSS__
     <option value="cw-nato"     data-i18n="theme.cw-nato">Cold War OTAN</option>
     <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
-    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l'Est moderne</option>
+    <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">CLASSIFIED // FOR EYES ONLY</div>
@@ -3713,7 +3713,7 @@ const I18N = {
     'theme.cw-nato':      'Cold War OTAN',
     'theme.cw-soviet':    'Cold War soviétique',
     'theme.modern-nato':  'OTAN moderne',
-    'theme.modern-east':  "Bloc de l'Est moderne",
+    'theme.modern-east':  "Bloc de l’Est moderne",
     // ── Affichage : le format du brief, Standard · Avancé ──
     'toolbar.display':            'Affichage',
     'toolbar.display.tip':        'Format du brief',
@@ -7264,8 +7264,9 @@ function getPhaseSquadronInfo(ph) {
 /* Une heure imprimée : la valeur rognée ; « h:mm » ou « hh:mm » valide (heures 0 à 23, minutes 0 à 59) reçoit un Z (08:00 → 08:00Z) ; toute autre valeur (08:00Z, 10:00 L, 0800, 24:00, 99:99) s'imprime telle quelle ; vide : rien (ni séparateur) */
 function fmtTimeZ(v) { const s = String(v === undefined || v === null ? '' : v).trim(); return /^([01]?\d|2[0-3]):[0-5]\d$/.test(s) ? s + 'Z' : s; }
 function simpleBannerText() {
-  let s = escapeHtml(t('simple.hdr.mission'));
-  if (state.meta.mission) s += ' ' + bgSpan('meta.mission', 't', escapeHtml(state.meta.mission));
+  const lead = !!state.meta.mission && bgLeads(state.meta.mission, 'mission');       /* un champ qui commence déjà par « mission » : pas de second « MISSION » */
+  let s = lead ? '' : escapeHtml(t('simple.hdr.mission'));
+  if (state.meta.mission) s += (lead ? '' : ' ') + bgSpan('meta.mission', 't', escapeHtml(state.meta.mission));
   const d = formatMissionDate(state.meta.date);
   if (d) s += ' ░ ' + bgSpan('meta.date', 'ed', escapeHtml(d));
   const tz = fmtTimeZ(state.meta.time);
