@@ -196,7 +196,7 @@ def lit(nom):
 
 
 def test_les_textes_et_les_sources():
-    """C2 : le numéro, le CHANGELOG, le paragraphe du Field Manual, les planches, les noms de thèmes, les textes d'indice, le point et le tampon disparus, les 14 px de l'interface."""
+    """Le numéro, le CHANGELOG, le paragraphe du Field Manual, les planches, les noms de thèmes, les textes d'indice, le point et le tampon disparus, les 14 px de l'interface."""
     assert re.search(r'^DEV_BUILD = 3$', lit('version_block.py'), re.M)
     log = lit('CHANGELOG.md')
     u = section_contenant(log, '**Easier to read**')
@@ -215,7 +215,7 @@ def test_les_textes_et_les_sources():
         src = lit('build_%s.py' % b)
         assert src.count("Bloc de l’Est moderne") >= 2 and src.count('Modern Eastern Bloc') >= 1, b
     assert 'Cold War sovi\\u00e9tique' in lit('build_hq.py')
-    # R5 : plus de 14 px dans l'interface, aux sélecteurs mesurés (les documents n'y sont pas)
+    # plus de 14 px dans l'interface, aux sélecteurs mesurés (les documents n'y sont pas)
     sels = {'build_datacard_generator.py': [r'\.pk-trig \{', r'\.tm-redw \.tm-warn', r'\.dge-go \{'], 'build_briefing_generator.py': [r'\.bge-go \{'],
             'build_route_planner.py': [r'\.sr-nm \{', r'\.cf-f-nm \{'], 'build_flight_configurator.py': [r'\.kb-t \{'], 'charts_pick_block.py': [r'\.kb-acf \{', r'\.kb-acx \{']}
     for f, lst in sels.items():
@@ -228,7 +228,7 @@ def test_les_textes_et_les_sources():
     m = re.search(r'^\.rs-pick \.tbm-trigger \{[^}]*\}', rp, re.M)
     tailles = re.findall(r'font-size:\s*(\d+)px', m.group(0)) if m else []
     assert tailles and '14' not in tailles and '13' in tailles, tailles
-    # R2 : le point et le tampon n'existent plus nulle part
+    # le point et le tampon n'existent plus nulle part
     for f in ('ui_block.py', 'suite_file_block.py', 'build_mission_plan.py'):
         src = lit(f)
         assert 'mp-dirty-dot' not in src and 'mp-has-dot' not in src and 'mp-savestamp' not in src, f
@@ -242,17 +242,17 @@ def test_les_textes_et_les_sources():
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @needs_pw
 def test_bureau_contrastes_police_croix_indices_textes(browser):
-    """R1 a, c, d, e dans les quatre thèmes ; R2 (le mot sous Sauvegarder à 1 366, ses trois états, vide) ; R3 ; R4 ; R6 ; R7 a, d, f."""
+    """Les contrastes de la barre et de l'aperçu dans les quatre thèmes ; le mot sous Sauvegarder à 1 366 (ses trois états, vide) ; la police des champs ; les × en filet ; les indices ; les textes de l'aperçu et du Wing."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'fm', 'hq'])
     echecs = []
 
-    # ---- R1 a, c, d, e : par thème, par outil ----
+    # ---- les contrastes : par thème, par outil ----
     for th in THEMES:
         theme(pg, frs, th)
         soviet, est = th == 'cw-soviet', th == 'modern-east'
         sub = '#9aac85' if soviet else ('#97a081' if est else None)
-        classif = {'cw-nato': '#d4847b', 'cw-soviet': '#d59595', 'modern-nato': '#898989', 'modern-east': '#d08a8a'}[th]       # A2.1 : NATO et OTAN moderne y entrent (éclaircis en luminosité seule)
+        classif = {'cw-nato': '#d4847b', 'cw-soviet': '#d59595', 'modern-nato': '#898989', 'modern-east': '#d08a8a'}[th]       # les deux thèmes OTAN y entrent aussi (éclaircis en luminosité seule)
         for tid, fr in frs.items():
             mesure(echecs, fr, tid, th, 'sous-titre de la barre', '.tb-brand-sub', attendu=sub)
             mesure(echecs, fr, tid, th, 'tampon de la barre', '.tb-classif', attendu=classif)
@@ -269,7 +269,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
         a = pg.evaluate("() => ['rs', 'fm', 'fc', 'bg'].map(k => getComputedStyle(document.documentElement).getPropertyValue('--a-' + k).trim().toLowerCase())")
         note(echecs, a == ['#c95a9c', '#7e8fa6', '#d0784a', '#c0892a'], 'couleurs d\'outil de l\'accueil : %s' % a)
 
-    # ---- R7 a (pied de l'accueil) et b (noms de thèmes) en français ----
+    # ---- le pied de l'accueil et les noms de thèmes en français ----
     for th, nom in zip(THEMES, NOMS['fr']):
         pg.evaluate("(t) => setTheme(t)", th)
         pied = pg.evaluate("() => document.getElementById('foot-info').textContent")
@@ -283,7 +283,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     shell_opts = pg.evaluate("() => [...document.querySelectorAll('#theme-sel option')].map(o => o.textContent)")
     note(echecs, shell_opts == NOMS['fr'], 'accueil : noms de thèmes %s' % shell_opts)
 
-    # ---- R2 : le mot sous « Sauvegarder », les trois états puis « vide » ----
+    # ---- le mot sous « Sauvegarder », les trois états puis « vide » ----
     for st in ('n', 'u', 's'):
         phrase = etat_sauvegarde(pg, st)
         couleur = RGB['#b9ad8c'] if st == 's' else RGB['#f0a24a']
@@ -310,7 +310,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     pg.evaluate("() => setTheme('cw-nato')")
     etat_sauvegarde(pg, 'u')
 
-    # ---- R3 : Roboto Mono dans les champs du Briefing Generator, la machine à écrire dans l'aperçu ----
+    # ---- Roboto Mono dans les champs du Briefing Generator, la machine à écrire dans l'aperçu ----
     fr = montre(pg, 'bg')
     fr.evaluate("() => { document.querySelectorAll('#editor details').forEach(d => { d.open = true; }); renderPreview(); }")
     fr.evaluate("() => document.fonts.ready")
@@ -327,7 +327,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     coupes = fr.evaluate("""() => [...document.querySelectorAll('.ed-list-item textarea')].filter(t => t.clientWidth > 0 && t.rows < 6 && t.scrollHeight > t.clientHeight + 1).map(t => [t.value.slice(0, 30), t.rows, t.scrollHeight, t.clientHeight])""")
     note(echecs, coupes == [], 'BG : zones de texte coupées %s' % coupes)
 
-    # ---- R4 : × en filet (BG, DG) ----
+    # ---- × en filet (BG, DG) ----
     for tid in ('bg', 'dg'):
         fr = montre(pg, tid)
         for th in THEMES:
@@ -348,7 +348,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
         note(echecs, r is not None and r['bg'] == r['rust'] and r['bord'] == r['faded'], '%s : × au survol %s' % (tid, r))
         pg.mouse.move(0, 0)
 
-    # ---- R6 : les indices ----
+    # ---- les indices ----
     r = frs['dg'].evaluate("""() => ({ cs: [...document.querySelectorAll('#editor [data-gs$=".callsign"]')].map(e => e.placeholder), freq: [...document.querySelectorAll('.rc-freq input')].map(e => e.placeholder) })""")
     note(echecs, r['cs'][:2] == ['par défaut : CAESAR-1', 'par défaut : CAESAR-2'] and r['freq'] and set(r['freq']) == {'fréquence'}, 'DG : indices %s' % r)
     r = frs['fc'].evaluate("""() => ({ un: [...document.querySelectorAll('input[data-k="uname"]')].map(e => e.placeholder), ch: [...document.querySelectorAll('input[data-k="chan"]')].map(e => e.placeholder) })""")
@@ -359,7 +359,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     r = frs['bg'].evaluate("() => { openMetarAssistant(); const g = document.getElementById('ma-gust'); return g ? g.placeholder : null; }")
     note(echecs, r == 'facultatif', 'BG : indice des rafales %r' % r)
 
-    # ---- R7 d : « OPÉRATION » et « MISSION » ne se doublent pas dans l'aperçu ----
+    # ---- « OPÉRATION » et « MISSION » ne se doublent pas dans l'aperçu ----
     fr = montre(pg, 'bg')
 
     def apercu(fmt, op, mi, titre=''):
@@ -373,7 +373,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
         for op, mi in (('Opération STEPPE WIND', 'Mission M3'), ('OPERATION STEPPE WIND', 'MISSION M3'), ('Operation STEPPE WIND', 'mission M3'), ('opération STEPPE WIND', 'Mission M3')):
             r = apercu(fmt, op, mi)
             note(echecs, r['sub'] == '%s • %s' % (op, mi), '%s : sous-titre %r pour %r / %r' % (fmt, r['sub'], op, mi))
-            if fmt == 'simple':                            # A2.2 : le bandeau du format simple ne préfixe pas « MISSION » un champ qui commence déjà par ce mot
+            if fmt == 'simple':                            # le bandeau du format simple ne préfixe pas « MISSION » un champ qui commence déjà par ce mot
                 ban = fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '')")
                 note(echecs, ban.split(' ░ ')[0] == mi, 'bandeau simple : %r pour %r' % (ban, mi))
     r = apercu('simple', 'STEPPE WIND', 'Mission M3')
@@ -392,7 +392,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     r = apercu('full', 'OPERATIONAL X', 'M3')
     note(echecs, r['sub'] == 'OPÉRATION OPERATIONAL X • MISSION M3', 'un autre mot n\'est pas « Operation » : %r' % r['sub'])
 
-    # ---- R7 f : Wing non réglé, puis réglé ----
+    # ---- Wing non réglé, puis réglé ----
     def wing():
         fr.evaluate("() => { state.meta.format = 'full'; state.meta.operation = 'STEPPE WIND'; state.meta.mission = 'M3'; state.cover.title = ''; applyFormatUi(); applyWingBranding(); renderPreview(); }")
         attendre(fr, "!previewTimer && !!document.querySelector('.p-header h1')", "l'aperçu à jour", delai=15000, polling=100)
@@ -413,7 +413,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @needs_pw
 def test_telephone_ligne_sous_la_barre_et_onglet_actif(browser):
-    """R2 : à 390 px, la phrase sur une ligne de 26 px sous la barre, le contenu descend d'autant, rien dessous, rien pour « vide » ; R1 b : l'onglet actif du bas à 4,5 : 1 dans les quatre thèmes."""
+    """À 390 px, la phrase sur une ligne de 26 px sous la barre, le contenu descend d'autant, rien dessous, rien pour « vide » ; l'onglet actif du bas à 4,5 : 1 dans les quatre thèmes."""
     pg = shell(browser, 390, 844, touch=True)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq'])
     echecs = []
@@ -441,7 +441,7 @@ def test_telephone_ligne_sous_la_barre_et_onglet_actif(browser):
                 d = montre(pg, tid).evaluate("() => { document.body.classList.add('mp-ml-on'); const l = document.querySelector('.mp-sv-line'); const r = [l.getBoundingClientRect().top, getComputedStyle(document.body).getPropertyValue('--mp-top').trim()]; document.body.classList.remove('mp-ml-on'); return r; }")
                 note(echecs, d[0] == 86 and d[1] == '112px', '%s : sous la ligne de la mission d\'HQ %s' % (tid, d))
     note(echecs, frs['hq'].evaluate("() => !document.querySelector('.mp-sv-word') && !document.querySelector('.mp-sv-line')"), 'HQ n\'a ni mot ni ligne')
-    # R1 b : l'onglet actif du bas (BG, DG)
+    # l'onglet actif du bas (BG, DG)
     etat_sauvegarde(pg, 'u')
     for tid in ('bg', 'dg'):
         fr = montre(pg, tid)
@@ -464,7 +464,7 @@ def test_telephone_ligne_sous_la_barre_et_onglet_actif(browser):
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @needs_pw
 def test_anglais_pied_noms_fichiers_indices(browser):
-    """R7 a, b, c, d, e et R6 en anglais : le pied de l'accueil, les noms de thèmes, les noms de fichier du paquet, « OPERATION », l'étiquette d'une datacard libre ; en français, ces deux dernières ne changent pas."""
+    """En anglais : le pied de l'accueil, les noms de thèmes, les noms de fichier du paquet, « OPERATION », l'étiquette d'une datacard libre ; en français, ces deux dernières ne changent pas."""
     pg = shell(browser, 1366, 820, lang='en')
     frs = ouvre(pg, ['bg', 'dg', 'fc', 'rp', 'hq', 'rs'])
     echecs = []
@@ -503,7 +503,7 @@ def test_anglais_pied_noms_fichiers_indices(browser):
 
 @needs_pw
 def test_barre_a_1280_sans_etape_5(browser):
-    """R2 : à 1 280 px, aucun outil n'atteint tb-st5, même avec la phrase la plus longue (un autre jour, en français) ; à la base, aucun ne l'atteignait."""
+    """À 1 280 px, aucun outil n'atteint tb-st5, même avec la phrase la plus longue (un autre jour, en français) ; à la base, aucun ne l'atteignait."""
     import time
     hier = int((time.time() - 3 * 86400) * 1000)
     seed = {REF_KEY: json.dumps({'sig': '00000000:0', 'at': 1, 'dirtyAt': hier})}
@@ -525,7 +525,7 @@ def test_barre_a_1280_sans_etape_5(browser):
 @needs_pw
 @pytest.mark.parametrize('w,h,touch', [(1366, 820, False), (390, 844, True)])
 def test_rien_quand_le_travail_est_vide(browser, w, h, touch):
-    """R2 : sans aucun travail (état « vide »), ni mot sous « Sauvegarder », ni ligne sous la barre, le contenu à sa place."""
+    """Sans aucun travail (état « vide »), ni mot sous « Sauvegarder », ni ligne sous la barre, le contenu à sa place."""
     pg = shell(browser, w, h, touch=touch, exemples=False)
     vus = []
     for tid in OUTILS:
@@ -542,7 +542,7 @@ def test_rien_quand_le_travail_est_vide(browser, w, h, touch):
 
 @needs_pw
 def test_resize_seulement_quand_la_ligne_parait_ou_disparait(browser):
-    """A2.3 : l'événement resize ne part que lorsque la ligne sous la barre paraît ou disparaît, jamais à un simple changement d'état (n -> u -> s garde la ligne : aucun événement)."""
+    """L'événement resize ne part que lorsque la ligne sous la barre paraît ou disparaît, jamais à un simple changement d'état (n -> u -> s garde la ligne : aucun événement)."""
     pg = shell(browser, 390, 844, touch=True, exemples=False)
     fr = montre(pg, 'dg')
     fr.evaluate("() => { window.__rz = 0; window.addEventListener('resize', () => { window.__rz++; }); }")
@@ -563,7 +563,7 @@ def test_resize_seulement_quand_la_ligne_parait_ou_disparait(browser):
 
 @needs_pw
 def test_rp_la_ligne_se_cache_avec_le_clavier_de_l_ecran(browser):
-    """A1 : au Route Planner, la ligne d'état se cache tant que le clavier de l'écran est levé (la recherche de la carte a toute la hauteur) et revient à sa fermeture ; le contenu suit (60 px, puis 86)."""
+    """Au Route Planner, la ligne d'état se cache tant que le clavier de l'écran est levé (la recherche de la carte a toute la hauteur) et revient à sa fermeture ; le contenu suit (60 px, puis 86)."""
     pg = shell(browser, 390, 844, touch=True)
     fr = montre(pg, 'rp')
     attendre(fr, "(() => { const l = document.querySelector('.mp-sv-line'); return !!l && !l.hidden; })()", 'la ligne affichée', delai=15000, polling=100)
