@@ -573,7 +573,7 @@ def tpl_json(n=2, at0=1699963200000):
 def test_c7_l_indicateur(browser):
     """C7 : stockage vierge, un gabarit seul → vide ; un travail sauvegardé (s) puis un gabarit ajouté → u ; rouvrir le même fichier sans changement des gabarits → s."""
     pg = shell(browser, 1280, 800, seed={KEY: tpl_json(1)})
-    attendre(pg, "document.getElementById('mp-savestamp').hidden && SUITE.sv.st === 'vide'", 'un gabarit seul : vide', lu="[SUITE.sv.st, document.getElementById('mp-savestamp').outerHTML]", delai=15000, polling=100)
+    attendre(pg, "!!document.querySelector('#btn-work-save .mp-sv-word') && document.querySelector('#btn-work-save .mp-sv-word').hidden && SUITE.sv.st === 'vide'", 'un gabarit seul : vide (aucun mot sous « Sauvegarder »)', lu="[SUITE.sv.st, (document.querySelector('#btn-work-save .mp-sv-word') || {}).outerHTML]", delai=15000, polling=100)
     assert pg.evaluate("() => suiteSaveState()") == 'vide'
     # un travail, sauvegardé : s ; le gabarit est dans le fichier
     exemple(pg, 'mc')
@@ -595,7 +595,7 @@ def test_c7_l_indicateur(browser):
     attendre(pg, "SUITE.sv.st === 's'", 'sauvegardé', delai=15000, polling=100)
     assert pg.evaluate('(t) => window.MP_WORK_OPEN_TEXT(t, "essai2.json")', texte2) is True
     reopen_bg(pg)
-    attendre(pg, "SUITE.sv.st === 's' && document.getElementById('mp-savestamp').dataset.st === 's'", 'rouvert sans changement : sauvegardé', lu='[SUITE.sv.st, document.getElementById("mp-savestamp").dataset.st]', delai=30000, polling=100)
+    attendre(pg, "SUITE.sv.st === 's' && document.querySelector('#btn-work-save .mp-sv-word').dataset.st === 's' && !document.querySelector('#btn-work-save .mp-sv-word').hidden", 'rouvert sans changement : sauvegardé', lu="[SUITE.sv.st, document.querySelector('#btn-work-save .mp-sv-word').dataset.st]", delai=30000, polling=100)
     assert pg.evaluate("() => localStorage.getItem('bg_templates_v1')") == json.loads(texte2)['keys'][KEY]
     assert pg.errs == []
 

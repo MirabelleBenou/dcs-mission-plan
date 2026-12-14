@@ -49,8 +49,8 @@ VISIBLES = """() => Array.from(document.querySelectorAll('#mp-work-modal, #mp-wo
 VISIBLES_BASE = [['div', 'mp-work-modal', 'ui-modal'], ['div', 'mp-work-backdrop', 'ui-backdrop'], ['div', '', 'ui-panel'], ['button', 'mp-work-close', 'ui-close'], ['h2', 'mp-work-title', 'ui-title'],
                  ['div', '', 'ui-field'], ['label', '', 'ui-lbl'], ['div', '', 'ui-row'], ['input', 'mp-work-name', 'ui-in'], ['span', '', 'ui-ext'], ['div', '', 'ui-actions'],
                  ['button', 'mp-work-cancel', 'ui-btn'], ['button', 'mp-work-go', 'ui-btn primary']]
-INDIC = """() => { const s = document.getElementById('mp-savestamp'), d = document.querySelector('#btn-work-save .mp-dirty-dot');
-  return { st: s.dataset.st, hidden: s.hidden, texte: s.textContent, point: d ? d.hidden : null, ref: localStorage.getItem('mp_work_saved_v1') }; }"""
+INDIC = """() => { const s = document.querySelector('#btn-work-save .mp-sv-word');
+  return { st: s.dataset.st, hidden: s.hidden, texte: s.textContent, ref: localStorage.getItem('mp_work_saved_v1') }; }"""
 TOAST = "() => document.getElementById('toast').textContent"
 CLES = "() => { const o = {}; SUITE_KEYS.forEach(k => { o[k] = localStorage.getItem(k); }); return o; }"
 
@@ -512,7 +512,7 @@ def test_c4_partager(browser, code):
     pg.fill('#mp-work-name', 'Plan été+2')
     attendre(pg, "!document.getElementById('mp-share-go').disabled", 'le bouton Partager actif')
     avant = pg.evaluate(INDIC)
-    assert avant['st'] == 'n' and avant['ref'] is None and avant['point'] is False
+    assert avant['st'] == 'n' and avant['ref'] is None and avant['hidden'] is False and avant['texte'] == 'Jamais sauvegardé'
     n0 = n_toast(pg)
     pg.click('#mp-share-go')
     msg = nouveau_toast(pg, n0)
@@ -807,17 +807,17 @@ def test_c8_les_textes_du_shell(browser):
 
 
 def test_c8_le_paragraphe_du_field_manual():
-    """C8 : le paragraphe, en fr et en, une seule fois, juste après celui du point orange et avant le titre « La fenêtre d’import commune »."""
+    """C8 : le paragraphe, en fr et en, une seule fois, juste après celui de l'état de la sauvegarde (la ligne sous « Sauvegarder ») et avant le titre « La fenêtre d’import commune »."""
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8').replace(' ', ' ')
     mp = (ROOT / 'dist' / 'dcs_mission_plan.html').read_text(encoding='utf-8').replace(' ', ' ')
     for frag in (FM_FR, FM_EN):
         assert fm.count(frag) == 1, frag[:60]
     assert 'Ouverte depuis une <strong>Ready Room</strong>' not in mp
     # le manuel porte chaque langue dans son bloc : le français, puis l'anglais, de chaque paragraphe
-    i_orange, i_fr = fm.index('Un <strong>point orange</strong> sur <strong>Sauvegarder</strong>'), fm.index(FM_FR)
+    i_orange, i_fr = fm.index('Sous <strong>Sauvegarder</strong>, une ligne dit l’état du travail'), fm.index(FM_FR)
     i_titre = fm.index('La fenêtre d’import commune', i_fr)
     gap = fm[fm.index('</p>', i_orange):i_fr]
-    assert gap.count('<p>') == 2 and fm.index('An <strong>orange dot</strong> on <strong>Save</strong>') < fm.index(FM_EN) < i_titre, gap.count('<p>')
+    assert gap.count('<p>') == 2 and fm.index('Under <strong>Save</strong>, a line tells the state of the work') < fm.index(FM_EN) < i_titre, gap.count('<p>')
     assert fm[i_fr:i_titre].count('<p>') == 1       # le seul autre paragraphe entre le sien et le titre suivant : sa version anglaise
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
     assert '**Share the work with a mission, from a Ready Room**' in log

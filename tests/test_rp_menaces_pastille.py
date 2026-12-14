@@ -646,8 +646,9 @@ def test_with_the_ground_profile_open_the_pill_hides_on_a_low_map_and_comes_back
 @needs_pw
 @pytest.mark.parametrize('touch', [True, False])
 def test_with_the_ground_profile_open_at_780_the_pill_never_covers_the_mode_buttons(browser, touch):
-    pg, fr = start(browser, 780, 582, touch=touch, items=THR_ITEMS)
+    pg, fr = start(browser, 780, 582 + 26, touch=touch, items=THR_ITEMS)         # à la base : 582 px de haut. La ligne d'état de la sauvegarde (26 px sous la barre ; l'exemple chargé n'est pas sauvegardé) prend de la place à la carte : la fenêtre en a 26 de plus, la carte reste au moins aussi haute qu'à la base (116 px au doigt contre 109)
     settle(pg, 4)
+    assert fr.evaluate("() => Math.round(document.getElementById('app').getBoundingClientRect().top)") == 86
     for fold_open in (False, True):
         unfold(fr, pg, fold_open)
         m = fr.evaluate(OPEN_MEASURE)
