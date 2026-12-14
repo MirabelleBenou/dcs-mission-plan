@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+1` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+2` for this one; a downloaded release shows none.
 
 ### Route Planner
 
@@ -27,6 +27,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - In Read mode, an object's sheet shows its note, the links to a recon report's photos and a mission's tasks; ⟳ in the Layers section reloads the layer, which is never kept in the browser nor in the work file.
 - Light colours of this layer, such as white or yellow, get a dark outline so that they read on the map.
 - *Open a route or layers…* also reads a `dcs-layers-v1` layers file.
+
+**Relief and imported layers**
+- With Relief on, in Read mode, tapping or clicking a point of an imported layer (a point, a symbol, a recon report, a mission) opens its sheet again, as for an airfield; its zones, lines, routes and circles still show the ground elevation.
 
 ## MP-V2.4.0 — 2026-12-13
 5 updates since v2.3.0: the coordinates of any point of the map in the Route Planner, the METAR assistant in English, HQ that reads the theatre from the mission and writes missing liveries, and faster close-up maps over Syria.

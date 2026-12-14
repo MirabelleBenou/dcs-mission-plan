@@ -17,6 +17,7 @@ from banc_stockage import reopen  # noqa: E402
 from _navigateur import CHROMIUM  # noqa: E402
 from test_partage_mission import APP, CTX, RR, FauxRR, contexte, page, rr_shell  # noqa: E402
 from test_rp_menaces import open_rp  # noqa: E402
+import test_relief_rp as TR  # noqa: E402  (son banc de relief : relief.json et tuiles servis sans réseau, importé sans être modifié)
 
 try:
     import playwright.sync_api  # noqa: F401
@@ -529,6 +530,40 @@ def test_4_les_fiches(browser):
     assert fr.evaluate("() => window.__x === undefined")
     assert fr.evaluate("() => document.querySelector('.cf-popup .cf-f-task span').textContent") == '1 appareil · <em>?</em>'
     assert pg.errs == []
+
+
+def test_4_avec_relief_les_points_gardent_leur_fiche(browser):
+    """Relief actif, mode Lire : la mission et le repérage ouvrent leur fiche ; la zone donne l'altitude (pas de fiche). Le banc de relief de test_relief_rp.py est posé sur la page."""
+    rr = RRBg()
+    pg = rr_shell(browser, rr)
+    bench = TR.Bench()
+    pg.route('**/*', lambda route: bench.handler(route) if route.request.url.startswith(TR.PT) else route.fallback())
+    fr = ouvrir_rp(pg)
+    attendre_calque(fr)
+    viser(fr, 34.9, 36.4, 8)
+    TR.tick_relief_pose(fr, pg)
+    assert fr.evaluate('() => reliefLive()') is True and fr.evaluate('() => tapMode') == 'read'
+
+    def clic(lat, lon):
+        fr.evaluate('() => __RP.map.closePopup()')
+        c = fr.evaluate('([la, lo]) => { const p = __RP.map.latLngToContainerPoint([la, lo]), r = __RP.map.getContainer().getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }', [lat, lon])
+        x, y = frame_xy(pg, c)
+        pg.mouse.move(x - 4, y - 4)
+        pg.mouse.move(x, y)
+        pg.mouse.click(x, y)
+        pg.wait_for_timeout(500)
+        return fr.evaluate("() => document.querySelectorAll('.leaflet-popup.cf-popup').length")
+    n = fr.evaluate('() => __RP.S.points.length')
+    # la mission est posée sur l'aérodrome d'Al Qusayr, qui la recouvre : on la déplace de 0,06° vers le nord-est pour la toucher
+    fr.evaluate("() => { const it = __RP.layers[0].items.find(x => x.id === 'bg-301'); it.lat = 34.61; it.lon = 36.64; drawLayers(); }")
+    viser(fr, 35.0, 36.2, 9)
+    assert clic(34.61, 36.64) == 1 and fr.evaluate("() => document.querySelector('.cf-popup .cf-f-nm').textContent") == 'Frappe sur le dépôt de Al Qusayr'     # la mission
+    assert clic(35.350001, 36.150001) == 1 and fr.evaluate("() => document.querySelector('.cf-popup .cf-f-nm').textContent") == 'Convoi au carrefour'                    # le repérage
+    assert clic(35.255, 36.1) == 0                                                                                                                                     # la zone : pas de fiche
+    assert fr.evaluate('() => __RP.S.points.length') == n and fr.evaluate('() => tapMode') == 'read'
+    TR.tick_relief_pose(fr, pg)                                                                                                                                        # Relief décoché : la zone rouvre sa fiche
+    assert fr.evaluate('() => reliefLive()') is False
+    assert clic(35.255, 36.1) == 1
 
 
 def test_4_les_heures(browser):

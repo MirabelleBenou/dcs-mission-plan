@@ -11483,8 +11483,6 @@ function cfMean(pts) {
 /* Un calque importé ne se touche qu'en mode Lire et sans Relief actif : avec Relief actif (reliefLive), il se dessine comme dans les autres modes, sans fiche
    ni trait de touche, et le toucher passe à la carte (l'altitude du sol). Ce prédicat ne sert qu'à rendre les calques touchables. */
 function cfReading() { return tapMode === 'read' && !reliefLive(); }
-/* Un marqueur de calque (point, symbole) : en mode Lire avec Relief actif, il ne fait rien et laisse passer le toucher ; dans les autres modes il agit comme un aérodrome */
-function cfMarkerInert() { return tapMode === 'read' && reliefLive(); }
 
 function cfPathStyle(it, extra) {
   const o = { pane: 'layers', interactive: cfReading(), color: it.color, opacity: typeof it.lineOpacity === 'number' ? it.lineOpacity : 1, weight: Math.max(1.5, it.lineWidth || 2), fill: false,
@@ -11502,8 +11500,8 @@ function cfTagEl(layer, it) {
   el.setAttribute('data-cf-name', it.name);
 }
 
-function cfBindPopup(layer, it) {
-  if (!cfReading()) return;
+function cfBindPopup(layer, it, marker) {
+  if (!(marker ? tapMode === 'read' : cfReading())) return;       /* un point se lit en mode Lire, avec ou sans Relief ; un tracé, sans Relief seulement */
   const bg = cfBgDraw;       /* l'objet est-il d'un calque Battleground : fixé par drawLayers pendant le dessin de l'objet */
   layer.bindPopup(() => cfFiche(it, bg), { className: 'cf-popup', maxWidth: 280, minWidth: 150, autoPanPadding: [16, 16] });
 }
@@ -11634,10 +11632,10 @@ function cfSymbolSvg(kind, color) {
 }
 
 function cfDrawPoint(it) {
-  const mk = L.marker([it.lat, it.lon], { pane: 'layers', interactive: !cfMarkerInert(), zIndexOffset: 100000, keyboard: false, title: it.name,
+  const mk = L.marker([it.lat, it.lon], { pane: 'layers', interactive: true, zIndexOffset: 100000, keyboard: false, title: it.name,
     icon: L.divIcon({ className: 'cf-pt-icon', iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -11], html: cfSymbolSvg(it.kind, it.color) }) });
-  if (cfReading()) cfBindPopup(mk, it);
-  else if (!cfMarkerInert()) mk.on('click', ev => { L.DomEvent.stop(ev); addFromAirfield(it.lat, it.lon, it.name); });   /* une cible agit comme un aérodrome */
+  if (tapMode === 'read') cfBindPopup(mk, it, true);   /* un point garde sa fiche en mode Lire, avec ou sans Relief */
+  else mk.on('click', ev => { L.DomEvent.stop(ev); addFromAirfield(it.lat, it.lon, it.name); });   /* une cible agit comme un aérodrome */
   mk.addTo(cfGroup);
   cfTagEl(mk, it);
   cfPointMarks.push({ mk: mk, name: it.name });
@@ -11648,10 +11646,10 @@ function cfDrawSymbol(it) {
   let sy;
   try { sy = new ms.Symbol(it.sidc, symOpts(it.sidc, it.style, symPx(it.size), it.name, it.formation)); } catch (e) { return; }
   const z = sy.getSize(), a = sy.getAnchor();
-  const mk = L.marker([it.lat, it.lon], { pane: 'layers', interactive: !cfMarkerInert(), zIndexOffset: 100000, keyboard: false, title: it.name,
+  const mk = L.marker([it.lat, it.lon], { pane: 'layers', interactive: true, zIndexOffset: 100000, keyboard: false, title: it.name,
     icon: L.divIcon({ className: 'ms-ic', iconSize: [z.width, z.height], iconAnchor: [a.x, a.y], popupAnchor: [0, -Math.round(a.y)], html: sy.asSVG() }) });
-  if (cfReading()) cfBindPopup(mk, it);
-  else if (!cfMarkerInert()) mk.on('click', ev => { L.DomEvent.stop(ev); addFromAirfield(it.lat, it.lon, hasText(it.name) ? it.name : symLabel(it.sidc)); });   /* comme un aérodrome */
+  if (tapMode === 'read') cfBindPopup(mk, it, true);   /* un point garde sa fiche en mode Lire, avec ou sans Relief */
+  else mk.on('click', ev => { L.DomEvent.stop(ev); addFromAirfield(it.lat, it.lon, hasText(it.name) ? it.name : symLabel(it.sidc)); });   /* comme un aérodrome */
   mk.addTo(cfGroup);
   cfTagEl(mk, it);
 }

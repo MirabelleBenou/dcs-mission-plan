@@ -91,7 +91,8 @@ def test_texts():
     fm = (ROOT / 'build_field_manual.py').read_text(encoding='utf-8')
     i = fm.index("('h', \"Le relief\", \"Relief\")")
     j = fm.index("('h', \"La fiche d’un aérodrome\"", i)
-    assert 'décochez Relief' in fm[i:j] and 'untick Relief' in fm[i:j]
+    assert 'Décochez Relief' in fm[i:j] and 'Untick Relief' in fm[i:j]
+    assert 'au lieu d’ouvrir sa fiche' not in fm[i:j] and 'instead of opening its details' not in fm[i:j]
 
 
 @needs_pw
@@ -105,14 +106,21 @@ def test_touch_with_relief_shows_the_elevation_and_no_sheet_and_without_relief_t
     tick_relief_pose(fr, pg)
     assert fr.evaluate("reliefLive()") is True
     dx = point_dx(fr)
-    for x, y in ((0, 0), (dx, 0)):                                                                # la zone, puis le point
-        tap(pg, fr, x, y)
-        t = fr.evaluate(TAG)
-        assert fr.evaluate(FICHE) == 0 and t['tag'] is True and t['ring'] is True and t['text'].startswith('Alt. sol ')
-        assert fr.evaluate("__RP.S.points.length") == n and fr.evaluate("__RP.tapMode") == 'read'
+    tap(pg, fr, 0, 0)                                                                             # la zone : l'altitude, pas de fiche
+    t = fr.evaluate(TAG)
+    assert fr.evaluate(FICHE) == 0 and t['tag'] is True and t['ring'] is True and t['text'].startswith('Alt. sol ')
+    assert fr.evaluate("__RP.S.points.length") == n and fr.evaluate("__RP.tapMode") == 'read'
     ring = fr.evaluate("(() => { const r = document.getElementById('rp-alt-x').getBoundingClientRect(), c = document.getElementById('rp-alt').parentElement.getBoundingClientRect(); return [r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]; })()")
-    want = fr.evaluate("(() => { const p = __RP.map.latLngToContainerPoint([%f, %f]); return [p.x, p.y]; })()" % (CENTER[0], CENTER[1] + .07))
-    assert abs(ring[0] - want[0]) < 30 and abs(ring[1] - want[1]) < 30                              # l'anneau est au toucher (à quelques pixels : le doigt a pris le point)
+    want = fr.evaluate("(() => { const p = __RP.map.latLngToContainerPoint([%f, %f]); return [p.x, p.y]; })()" % (CENTER[0], CENTER[1]))
+    assert abs(ring[0] - want[0]) < 30 and abs(ring[1] - want[1]) < 30                              # l'anneau est au toucher (à quelques pixels)
+    # le point : sa fiche s'ouvre, sans cartouche ni anneau, et aucun point de route n'est posé
+    close_fiche(fr, pg)
+    fr.evaluate("document.getElementById('rp-alt-x').hidden = true")
+    tap(pg, fr, dx, 0)
+    t = fr.evaluate(TAG)
+    assert fr.evaluate(FICHE) == 1 and t['ring'] is False
+    assert fr.evaluate("__RP.S.points.length") == n and fr.evaluate("__RP.tapMode") == 'read'
+    close_fiche(fr, pg)
     # Relief décoché : le même toucher rouvre la fiche, sans cartouche
     tick_relief_pose(fr, pg)
     assert fr.evaluate("reliefLive()") is False
@@ -143,6 +151,29 @@ def test_mouse_click_with_relief_opens_nothing_and_the_hover_tag_stays(browser):
     pg.mouse.click(x, y)
     pg.wait_for_timeout(500)
     assert fr.evaluate(FICHE) == 1
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_mouse_click_with_relief_the_point_opens_its_sheet_the_zone_does_not(browser):
+    pg, fr = setup(browser, False, 1280, 800)
+    tick_relief_pose(fr, pg)
+    assert fr.evaluate("reliefLive()") is True
+    x, y = spot(fr, point_dx(fr), 0)
+    pg.mouse.move(x - 5, y - 5)
+    pg.mouse.move(x, y)
+    pg.wait_for_timeout(400)
+    pg.mouse.click(x, y)
+    pg.wait_for_timeout(500)
+    assert fr.evaluate(FICHE) == 1 and fr.evaluate(TAG)['ring'] is False
+    close_fiche(fr, pg)
+    x, y = spot(fr, 0, 0)
+    pg.mouse.move(x - 5, y - 5)
+    pg.mouse.move(x, y)
+    pg.mouse.click(x, y)
+    pg.wait_for_timeout(500)
+    assert fr.evaluate(FICHE) == 0
     assert pg.errs == []
     pg.context.close()
 
