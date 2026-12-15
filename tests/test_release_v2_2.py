@@ -18,10 +18,10 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 TOOLS = ['bg', 'dg', 'rp', 'fc', 'rs', 'hq', 'fm']          # les six cartes de l'accueil, et le manuel (le bouton du rail)
 
-# La mesure de la base (MP-V2.1.0+56) à la souris, en anglais : largeur et hauteur de la marque .tb-switch de chaque outil, à 412 et à 780 px de large. La souris ne change pas.
+# La mesure de la base (MP-V2.1.0+56) à la souris, en anglais : largeur et hauteur de la marque .tb-switch de chaque outil, à 412 et à 780 px de large. La souris ne change pas, sauf la marque de HQ à 780 px (94,5 au lieu de 108,0) : son sous-titre a perdu « ░ ».
 BASE_MOUSE = {
     412: {'bg': 39.5, 'dg': 40.3, 'rp': 38.2, 'fc': 37.2, 'rs': 38.1, 'hq': 41.0, 'fm': 41.0},
-    780: {'bg': 239.2, 'dg': 40.3, 'rp': 38.2, 'fc': 37.2, 'rs': 173.0, 'hq': 108.0, 'fm': 160.9},
+    780: {'bg': 239.2, 'dg': 40.3, 'rp': 38.2, 'fc': 37.2, 'rs': 173.0, 'hq': 94.5, 'fm': 160.9},
 }
 BASE_MOUSE_FMNAV_SEC = 40.0
 

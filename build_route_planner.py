@@ -693,7 +693,7 @@ table.nav .co.diss .dv { white-space: nowrap; }
 /* au doigt : le point de route (30 px) et le point de référence (24 px) répondent sur 44 × 44 px centrés, par une zone invisible (le toucher et le glisser y prennent le repère) ; le dessin ne change pas.
    Les repères d'aérodrome (12 px) n'en ont pas : ils se recouvriraient et prendraient les touchers destinés à la carte */
 @media (pointer: coarse) {
-  .wp-icon::before, .rf-icon::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+  .wp-icon::before, .rf-icon::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; z-index: -1; clip-path: var(--zone-clip, none); }      /* la zone passe sous le point, le nom et l'heure de son propre repère (et, en dessous, sous ceux des autres) */
 }
 /* aérodromes : un rond (terrain à piste) ou un carré à « H » (hélistation), dessinés selon le zoom (classes de la couche) */
 .af-icon { display: none; box-sizing: border-box; background: #f0e8d6; border: 2.5px solid #1f1c16; }
@@ -6840,6 +6840,7 @@ function createMap() {
   map.on('zoomend', syncAfZoom);
   map.on('zoomend', cfSyncPointNames);
   syncAfZoom();
+  map.on('moveend', zoneTrimSoon);
   map.on('moveend', syncTowns);          /* après zoomend : les classes des aérodromes et la route sont à jour */
   createTapControl();
   createRulerBar();
@@ -7066,6 +7067,46 @@ function updateTimes() {
     const el = m.getElement && m.getElement();
     const n = el && el.querySelector('.wp-time');
     if (n) { n.className = wpTimeCls(tm, k); n.innerHTML = wpTimeInner(tm, k); }
+  });
+  zoneTrimSoon();
+}
+
+/* Au doigt, la zone invisible de 44 × 44 d'un repère (.wp-icon, .rf-icon ::before) passe SOUS l'heure, le nom et le point d'un autre repère : là où elle les rencontre, elle cède (clip-path sur son pseudo-élément,
+   --zone-clip), du côté qui lui garde le plus de surface sans jamais toucher le dessin du repère ; partout ailleurs elle reste de 44 × 44. Recalculée (une fois par image) quand les repères ou leurs heures changent. */
+let zoneTrimRaf = 0;
+function zoneTrimSoon() {
+  if (zoneTrimRaf || !window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+  zoneTrimRaf = requestAnimationFrame(() => { zoneTrimRaf = 0; zoneTrim(); });
+}
+function zoneTrim() {
+  const marks = Array.prototype.slice.call(document.querySelectorAll('.wp-icon, .rf-icon')).filter(m => m.getClientRects().length);
+  const info = marks.map(m => {
+    const r = m.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    return { m: m, own: r, z: { l: cx - 22, t: cy - 22, r: cx + 22, b: cy + 22 },
+      obs: Array.prototype.slice.call(m.querySelectorAll('.wp-time, .wp-name, .wp-dot, .rf-dot')).map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0) };
+  });
+  info.forEach(a => {
+    let il = 0, it = 0, ir = 0, ib = 0;
+    info.forEach(o => {
+      if (o === a) return;
+      o.obs.forEach(b => {
+        const zl = a.z.l + il, zt = a.z.t + it, zr = a.z.r - ir, zb = a.z.b - ib;
+        if (!(zl < b.right && b.left < zr && zt < b.bottom && b.top < zb)) return;
+        const c = [[b.right - a.z.l, it, ir, ib, 'l'], [il, b.bottom - a.z.t, ir, ib, 't'], [il, it, a.z.r - b.left, ib, 'r'], [il, it, ir, a.z.b - b.top, 'b']].filter(x => {
+          const nl = x[4] === 'l' ? x[0] : il, nt = x[4] === 't' ? x[1] : it, nr = x[4] === 'r' ? x[2] : ir, nb = x[4] === 'b' ? x[3] : ib;
+          return a.z.l + nl <= a.own.left && a.z.t + nt <= a.own.top && a.z.r - nr >= a.own.right && a.z.b - nb >= a.own.bottom;      /* la zone garde le repère entier */
+        });
+        let best = null, bestArea = -1;
+        c.forEach(x => {
+          const nl = x[4] === 'l' ? x[0] : il, nt = x[4] === 't' ? x[1] : it, nr = x[4] === 'r' ? x[2] : ir, nb = x[4] === 'b' ? x[3] : ib;
+          const area = (44 - nl - nr) * (44 - nt - nb);
+          if (area > bestArea) { bestArea = area; best = [nl, nt, nr, nb]; }
+        });
+        if (best) { il = best[0]; it = best[1]; ir = best[2]; ib = best[3]; }
+      });
+    });
+    const v = (il || it || ir || ib) ? 'inset(' + [it, ir, ib, il].map(x => Math.max(0, Math.round(x * 10) / 10) + 'px').join(' ') + ')' : '';
+    if (v) a.m.style.setProperty('--zone-clip', v); else a.m.style.removeProperty('--zone-clip');
   });
 }
 
@@ -7319,6 +7360,7 @@ function drawDecorNow() {
 function drawDecor() {
   drawDecorNow();
   syncTowns();       /* les boîtes de branche sont des obstacles pour les villes */
+  zoneTrimSoon();
 }
 
 /* Les points de référence : un losange et sa lettre, sans ligne qui les relie ; sous les points de la route */
@@ -7350,6 +7392,7 @@ function drawRefs() {
     mk.addTo(refGroup);
   });
   syncTowns();
+  zoneTrimSoon();
 }
 
 function selectPoint(i) {

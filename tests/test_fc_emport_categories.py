@@ -23,7 +23,7 @@ SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorag
 
 TABLE_SHA256 = '35b8a3ab23340e748a4247bd214c18fef405297508b8f15c66d8c5878a1ff1cd'     # data/weapon_categories.json, à l'octet de Mission Tools
 README_SHA256 = '6f3bae2cb06a5c73041a05fdb4ae4589cb2457a2ebe53eb49683fd176a57e470'
-PLATE_SVG_SHA256 = '2b5e5e6af15223fb47eec83fa36e7e8ea53b0ecd5adef4c931a22575cc67ac6c'      # les deux dessins de la planche du FC dans le manuel ; seul le nom du paquet en anglais y a changé (paquet_CAESAR.zip → package_CAESAR.zip, deux fois), le reste est octet pour octet celui d'avant (842417d2…)
+PLATE_SVG_SHA256 = 'b9029d526720ba6361032226a85563b931cf728c16d3a3cb7b454595eab41fa1'      # les deux dessins de la planche du FC dans le manuel ; seul le nom du paquet en anglais y a changé (paquet_CAESAR.zip → package_CAESAR.zip, deux fois), puis le signe « ░ » ôté de l'étiquette « PAQUET DE VOL » / « FLIGHT PACKAGE » (deux lignes), le reste est octet pour octet celui d'avant
 # C7 : le panneau ouvert d'une liste sans l'attribut, mesuré avant ce lot (uid remplacés) : sha256 de l'outerHTML
 C7_BASE = {'fc_utype': '8eafe3ccdbaf3781b1ce17d57636447ac3540d57340f14ed5eef99a74378b813', 'fc_st7': 'ead5ff944e42413365a22a776b5649fabbc138a2d6d86c35c10fbc631f7f6751',
            'dg_type': '5a13fb7f7af5944f4b816834bdbc803400f5768b2fc364a70b14db31a02e0e36'}

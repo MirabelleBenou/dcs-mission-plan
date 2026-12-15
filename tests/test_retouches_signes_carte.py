@@ -498,3 +498,46 @@ def test_toucher_aucune_zone_de_case_ne_recouvre_un_autre_controle(browser):
     assert ligne['zone'] == [44, 44] and ligne['bouton'] == [44, 44] and ligne['marque'] == [28, 28] and ligne['ecart'] >= 0 and ligne['bord'] and ligne['boutonBord'] and ligne['dans'] and not ligne['defile'], ligne
     assert not echecs, '\n'.join(echecs)
     assert pg.errs == []
+
+
+@needs_pw
+def test_toucher_la_zone_d_un_repere_passe_sous_l_heure_des_autres_et_reste_de_44_px_ailleurs(browser):
+    """Au toucher (412 x 915, Exemples chargés, carte du Route Planner) : au centre de chaque heure visible (.wp-time), le toucher n'atteint jamais la zone élargie d'un AUTRE repère
+    (l'heure, ou le point d'un autre repère, la reçoit) ; un repère que rien n'approche garde sa zone entière de 44 x 44 (ses quatre coins), un repère rogné par un voisin garde son dessin entier dans sa zone,
+    et le dessin (point de 30 px, 24 px pour une référence) ne change pas."""
+    pg = shell(browser, 412, 915, touch=True)
+    rp = rp_ouvert(pg)
+    rp.evaluate("() => { document.querySelector('.ui-tabbar [data-tab=\"route\"]').click(); }")
+    rp.wait_for_timeout(1000)
+    # quelques références, serrées contre les points : de quoi rogner d'autres zones
+    rp.evaluate("""() => { const p = S.points; S.refs.length = 0; for (let k = 0; k < Math.min(3, p.length); k++) S.refs.push({ lat: p[k].lat + 0.01, lon: p[k].lon + 0.012, name: 'R' + k });
+      if (typeof drawRefs === 'function') drawRefs(); }""")
+    rp.wait_for_timeout(1200)
+    r = rp.evaluate("""() => {
+      const marks = [...document.querySelectorAll('.wp-icon, .rf-icon')].filter(m => m.getClientRects().length);
+      const mk = e => e && e.closest('.wp-icon, .rf-icon');
+      const temps = [...document.querySelectorAll('.wp-time')].filter(e => e.getClientRects().length).map(e => {
+        const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), own = e.closest('.wp-icon');
+        const m = mk(t);
+        return { texte: e.textContent.trim(), zoneAutre: !!m && m !== own && !t.closest('.wp-dot, .rf-dot, .wp-name, .wp-time') };
+      });
+      const mal = temps.filter(x => x.zoneAutre).map(x => x.texte);
+      const coins = (m) => { const q = m.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+        return [[-20, -20], [20, -20], [-20, 20], [20, 20]].map(d => { const e = document.elementFromPoint(cx + d[0], cy + d[1]); return !!e && (e === m || m.contains(e)); }); };
+      const lignes = marks.map(m => { const q = m.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2, e = document.elementFromPoint(cx, cy), d = m.querySelector('.wp-dot, .rf-dot');
+        return { classe: m.classList.contains('wp-icon') ? 'wp' : 'rf', taille: [Math.round(q.width), Math.round(q.height)], rogne: !!m.style.getPropertyValue('--zone-clip'), coins: coins(m),
+          marge: (m.style.getPropertyValue('--zone-clip').match(/[0-9.]+(?=px)/g) || []).map(Number), dessin: d && Math.round(d.offsetWidth) }; });
+      return { n: temps.length, mal: mal, lignes: lignes };
+    }""")
+    assert r['n'] >= 4, r
+    assert not r['mal'], 'une heure dont le centre est la zone d\'un autre repère : %s' % r['mal']
+    entiers = [x for x in r['lignes'] if not x['rogne']]
+    assert entiers, r
+    assert all(x['taille'] in ([30, 30], [24, 24]) for x in r['lignes']), r['lignes']                                  # le dessin ne change pas
+    assert all(x['dessin'] in (30, 24) for x in r['lignes']), r['lignes']
+    pleins = [x for x in entiers if all(x['coins'])]
+    assert pleins, 'aucun repère n\'a gardé sa zone entière de 44 x 44 : %s' % r['lignes']
+    # un repère rogné par un voisin garde son dessin entier : chaque coupe tient dans la marge de 7 px (point de 30) ou de 10 px (référence de 24) entre la zone et le dessin
+    assert any(x['rogne'] for x in r['lignes']), r['lignes']
+    assert all(len(x['marge']) == 4 and max(x['marge']) <= (7 if x['classe'] == 'wp' else 10) + 0.01 for x in r['lignes'] if x['rogne']), r['lignes']
+    assert pg.errs == []
