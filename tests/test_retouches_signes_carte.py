@@ -66,7 +66,7 @@ def test_les_sources_ne_portent_plus_le_signe_et_les_icones_sont_un_seul_jeu():
     rp = (ROOT / 'build_route_planner.py').read_text(encoding='utf-8')
     assert "legBoxes: 'min', turnBank: 0" in rp and "LEGBOX_IDS.indexOf(src.legBoxes) !== -1 ? src.legBoxes : 'full'" in rp
     assert re.search(r'^DEV_BUILD = 4$', (ROOT / 'version_block.py').read_text(encoding='utf-8'), re.M)
-    # R6 : les nouvelles couleurs sont dans le bloc des contrastes, pour Soviet et Modern Eastern Bloc seulement (les deux thèmes OTAN ne changent pas)
+    # Les nouvelles couleurs sont dans le bloc des contrastes, pour Soviet et Modern Eastern Bloc seulement (les deux thèmes OTAN ne changent pas)
     ui = (ROOT / 'ui_block.py').read_text(encoding='utf-8')
     bloc = ui[ui.index('les derniers textes pâles'):ui.index('/* Cold War NATO et Modern NATO : le même tampon')]
     lignes = [x for x in bloc.split('\n') if x.startswith('body[')]
@@ -80,7 +80,7 @@ def test_les_sources_ne_portent_plus_le_signe_et_les_icones_sont_un_seul_jeu():
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
 def test_souris_plus_de_signe_dans_les_sept_outils_et_les_titres_sans_tete(browser, lang):
-    """R1 : aucun « ░ » dans le texte lisible des sept outils (HQ, BG, RS, RP, DG, FC, Field Manual) ni de l'accueil, en français et en anglais ; les titres de section n'ont plus que « NN TITRE » ; le bandeau de l'aperçu : « · »."""
+    """aucun « ░ » dans le texte lisible des sept outils (HQ, BG, RS, RP, DG, FC, Field Manual) ni de l'accueil, en français et en anglais ; les titres de section n'ont plus que « NN TITRE » ; le bandeau de l'aperçu : « · »."""
     pg = shell(browser, 1366, 820, lang=lang)
     echecs = []
     note(echecs, pg.evaluate(TEXTE) == [], 'accueil : %s' % pg.evaluate(TEXTE))
@@ -113,7 +113,7 @@ def test_souris_plus_de_signe_dans_les_sept_outils_et_les_titres_sans_tete(brows
 
 @needs_pw
 def test_souris_un_ancien_tampon_se_lit_comme_le_defaut_et_le_texte_saisi_garde_son_signe(browser):
-    """R1 e : un wing.hqStamp égal à l'octet à l'ancien défaut se lit comme le nouveau (BG et HQ), en mémoire seulement ; un tampon saisi garde son « ░ »."""
+    """un wing.hqStamp égal à l'octet à l'ancien défaut se lit comme le nouveau (BG et HQ), en mémoire seulement ; un tampon saisi garde son « ░ »."""
     pg = shell(browser, 1366, 820, exemples=False)
     for tid in ('bg', 'hq'):
         fr = montre(pg, tid)
@@ -137,7 +137,7 @@ def test_souris_un_ancien_tampon_se_lit_comme_le_defaut_et_le_texte_saisi_garde_
 
 @needs_pw
 def test_souris_route_neuve_minimal_lisere_creme_et_villes_sur_papier(browser):
-    """R4 : une route neuve est en « min », une route lue sans réglage en « full » ; sous un tracé de couleur, le dessous est #f0e8d6 (9 px, .95), le tracé Noir ne change pas ;
+    """une route neuve est en « min », une route lue sans réglage en « full » ; sous un tracé de couleur, le dessous est #f0e8d6 (9 px, .95), le tracé Noir ne change pas ;
     sous Papier (et Papier sombre) affichés, la couche des villes ne dessine que le point ; sur les autres fonds, le point et le nom."""
     pg = shell(browser, 1366, 820, exemples=False)
     fr = rp_ouvert(pg)
@@ -180,7 +180,7 @@ def test_souris_route_neuve_minimal_lisere_creme_et_villes_sur_papier(browser):
 
 @needs_pw
 def test_souris_ouvrir_un_outil_laisse_l_etat_vide_et_une_saisie_le_change(browser):
-    """R5 : session neuve, DG puis RP ouverts, sans saisie : l'état reste « vide » (les outils écrivent leurs clés comme avant) ; un champ saisi, un Exemple : « n » ; le test par clé lit le contenu."""
+    """session neuve, DG puis RP ouverts, sans saisie : l'état reste « vide » (les outils écrivent leurs clés comme avant) ; un champ saisi, un Exemple : « n » ; le test par clé lit le contenu."""
     pg = shell(browser, 1366, 820, exemples=False)
     assert pg.evaluate("() => suiteSaveState()") == 'vide'
     fr = montre(pg, 'dg')
@@ -224,7 +224,7 @@ def test_souris_ouvrir_un_outil_laisse_l_etat_vide_et_une_saisie_le_change(brows
 
 @needs_pw
 def test_souris_la_region_annoncee_dit_la_phrase_quand_l_etat_change(browser):
-    """R7 : une région role="status" aria-live="polite", masquée à l'œil (pas display:none), à l'accueil et dans chaque outil qui a l'état ; elle reçoit la phrase quand l'état change, jamais à chaque recalcul ; vide pour « vide » ;
+    """une région role="status" aria-live="polite", masquée à l'œil (pas display:none), à l'accueil et dans chaque outil qui a l'état ; elle reçoit la phrase quand l'état change, jamais à chaque recalcul ; vide pour « vide » ;
     le mot et la ligne gardent leur aria-hidden."""
     pg = shell(browser, 1366, 820, exemples=False)
     region = "() => { const r = document.getElementById('mp-sv-live'); if (!r) return null; const cs = getComputedStyle(r), b = r.getBoundingClientRect(); return { role: r.getAttribute('role'), live: r.getAttribute('aria-live'), disp: cs.display, vis: cs.visibility, w: b.width, h: b.height, texte: r.textContent }; }"
@@ -264,7 +264,7 @@ def test_souris_la_region_annoncee_dit_la_phrase_quand_l_etat_change(browser):
 @needs_pw
 @pytest.mark.parametrize('th,couleur', [('cw-soviet', '#809766'), ('modern-east', '#86906c')])
 def test_souris_les_derniers_textes_pales_tiennent_4_5(browser, th, couleur):
-    """R6 : Soviet et Modern Eastern Bloc, DG (.snap-tag, .rt-u, l'en-tête du tableau d'emport), FC (.rt-sub), 4,5 : 1 au moins contre chaque arrêt du fond réel ; la teinte et la saturation ne bougent pas (luminosité seule)."""
+    """Soviet et Modern Eastern Bloc, DG (.snap-tag, .rt-u, l'en-tête du tableau d'emport), FC (.rt-sub), 4,5 : 1 au moins contre chaque arrêt du fond réel ; la teinte et la saturation ne bougent pas (luminosité seule)."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ('dg', 'fc'))
     theme(pg, frs, th)
@@ -305,7 +305,7 @@ def ouvre_tout(fr):
 
 @needs_pw
 def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
-    """R3 : au toucher, la zone de toucher de chaque case et de chaque radio (le libellé) mesure 44 x 44 au moins, la case garde sa taille, deux zones ne se chevauchent jamais, aucun défilement horizontal neuf ;
+    """au toucher, la zone de toucher de chaque case et de chaque radio (le libellé) mesure 44 x 44 au moins, la case garde sa taille, deux zones ne se chevauchent jamais, aucun défilement horizontal neuf ;
     les repères du RP (30 et 24 px) ont une zone invisible de 44 x 44 centrée, le dessin inchangé ; les repères d'aérodrome n'en ont pas."""
     pg = shell(browser, 390, 844, touch=True)
     echecs = []
@@ -340,7 +340,7 @@ def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
     # les repères du RP
     rp = rp_ouvert(pg)
     rp.evaluate("() => { document.querySelector('.ui-tabbar [data-tab=\"refs\"]').click(); }")
-    rp.evaluate("() => { S.refs.length = 0; S.refs.push({ lat: S.points.length ? S.points[0].lat : 41.9, lon: S.points.length ? S.points[0].lon + 0.2 : 42.2, name: 'R1' }); __RP.map.fitBounds(L.latLngBounds(S.points.map(p => [p.lat, p.lon]).concat([[S.refs[0].lat, S.refs[0].lon]])).pad(0.3), { animate: false }); }")
+    rp.evaluate("() => { S.refs.length = 0; S.refs.push({ lat: S.points.length ? S.points[0].lat : 41.9, lon: S.points.length ? S.points[0].lon + 0.2 : 42.2, name: 'REF1' }); __RP.map.fitBounds(L.latLngBounds(S.points.map(p => [p.lat, p.lon]).concat([[S.refs[0].lat, S.refs[0].lon]])).pad(0.3), { animate: false }); }")
     rp.wait_for_timeout(800)
     m = rp.evaluate("""() => { const o = {}; document.querySelectorAll('.leaflet-marker-icon').forEach(m => { const k = ['wp-icon', 'rf-icon', 'af-icon'].find(c => m.classList.contains(c)); if (!k) return; const r = m.getBoundingClientRect(); if (!r.width) return;
       const p = getComputedStyle(m, '::before'); o[k] = o[k] || { n: 0, w: Math.round(r.width), h: Math.round(r.height), pw: p.width, ph: p.height, pc: p.content, pos: p.position }; o[k].n++; }); return o; }""")
@@ -361,7 +361,7 @@ def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
 
 @needs_pw
 def test_toucher_la_barre_du_bas_porte_un_trace_par_onglet_et_sa_hauteur_ne_bouge_pas(browser):
-    """R2 : un SVG au trait dans chaque .tab-ico du BG (11), du DG (7) et du RP (4), les tracés de la table, rien d'autre dans le pictogramme ; la barre fait 68 px, chaque onglet au moins 44 px,
+    """un SVG au trait dans chaque .tab-ico du BG (11), du DG (7) et du RP (4), les tracés de la table, rien d'autre dans le pictogramme ; la barre fait 68 px, chaque onglet au moins 44 px,
     le pictogramme 20 px de haut ; la couleur suit l'onglet."""
     pg = shell(browser, 390, 844, touch=True)
     echecs = []
@@ -390,7 +390,7 @@ def test_toucher_la_barre_du_bas_porte_un_trace_par_onglet_et_sa_hauteur_ne_boug
 @needs_pw
 @pytest.mark.parametrize('th,couleur', [('cw-soviet', '#809766'), ('modern-east', '#86906c')])
 def test_toucher_les_onglets_du_bas_et_ceux_de_recon_station_tiennent_4_5(browser, th, couleur):
-    """R6 : à 390 px, l'onglet inactif de la barre du bas (BG, DG, RP) et celui de la barre de Recon Station : 4,5 : 1 au moins contre chaque arrêt du fond ; l'onglet actif (encre sur ambre) ne change pas."""
+    """à 390 px, l'onglet inactif de la barre du bas (BG, DG, RP) et celui de la barre de Recon Station : 4,5 : 1 au moins contre chaque arrêt du fond ; l'onglet actif (encre sur ambre) ne change pas."""
     pg = shell(browser, 390, 844, touch=True)
     frs = ouvre(pg, ('bg', 'dg', 'rp', 'rs'))
     theme(pg, frs, th)
@@ -409,7 +409,7 @@ def test_toucher_les_onglets_du_bas_et_ceux_de_recon_station_tiennent_4_5(browse
 
 @needs_pw
 def test_souris_rien_ne_bouge_a_la_souris(browser):
-    """R3 : à la souris, les zones des cases gardent leur taille d'avant (aucune n'atteint 44 px par la règle du toucher) et les repères du RP n'ont pas de zone élargie."""
+    """à la souris, les zones des cases gardent leur taille d'avant (aucune n'atteint 44 px par la règle du toucher) et les repères du RP n'ont pas de zone élargie."""
     pg = shell(browser, 1366, 820)
     fr = montre(pg, 'fc')
     ouvre_tout(fr)
