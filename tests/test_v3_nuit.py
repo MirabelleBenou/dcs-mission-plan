@@ -1,4 +1,4 @@
-"""La nuit : les champs sombres dans toute la suite (R1), l'aperçu Jour | Nuit du Briefing Generator, exporté comme choisi (R2), la légende de la planche du Field Manual (R3).
+"""La nuit : les champs sombres dans toute la suite, l'aperçu Jour | Nuit du Briefing Generator, exporté comme choisi, la légende de la planche du Field Manual.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau) à deux tailles de fenêtre, 1 366 x 820 (souris) et 390 x 844 (toucher) ; les contrôles passent par le DOM et le calcul
 (contraste WCAG 2 sur les couleurs calculées), jamais par une capture comparée au pixel.
 MP_NUIT_OUT=<fichier> : les contrastes mesurés y sont écrits (JSON)."""
@@ -84,13 +84,13 @@ def lit(nom):
 # Les sources (sans navigateur)
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def test_les_sources():
-    """R1 : les trois jetons, aucun kraft de champ en dur ; R2 : les textes ; R3 : la phrase ; le numéro et le CHANGELOG."""
+    """Les trois jetons, aucun kraft de champ en dur ; les textes du segment ; la phrase de la légende ; le numéro et le CHANGELOG."""
     ui = lit('ui_block.py')
     for th, (bg, fg, hint) in JETONS.items():
         assert re.search(r'data-theme="%s"\]\) \{ --mp-field-bg: %s; --mp-field-fg: %s; --mp-field-hint: %s; \}' % (th, bg, fg, hint), ui), th
     assert ':where(:root), :where(body[data-theme="cw-nato"]) { --mp-field-bg: #17140d;' in ui            # le repli : un outil sans thème posé prend cw-nato
     kraft = re.compile(r'rgba\(\s*216\s*,\s*201\s*,\s*165\s*,\s*\.?(?:0?\.)?(?:92|7)\s*\)')
-    for n in ('build_briefing_generator.py', 'build_datacard_generator.py', 'build_flight_configurator.py', 'build_hq.py', 'build_route_planner.py', 'build_recon_station.py', 'build_mission_plan.py', 'ui_block.py'):
+    for n in ('build_briefing_generator.py', 'build_datacard_generator.py', 'build_flight_configurator.py', 'build_hq.py', 'build_route_planner.py', 'build_recon_station.py', 'build_mission_plan.py', 'ui_block.py', 'import_block.py'):
         assert not kraft.findall(lit(n)), n
     bg = lit('build_briefing_generator.py')
     for k, fr, en in (('dsp.mode', 'Aperçu et export', 'Preview and export'), ('dsp.mode.day', 'Jour', 'Day'), ('dsp.mode.night', 'Nuit', 'Night')):
@@ -100,8 +100,8 @@ def test_les_sources():
     assert '**Easier on the eyes at night**' in lit('CHANGELOG.md')
 
 
-def test_r3_la_legende_de_la_planche():
-    """R3 : la légende 4 du BG (Affichage) se termine par la phrase, en français puis en anglais ; le dessin de la planche ne change pas."""
+def test_planche_la_legende_de_la_planche():
+    """La légende 4 du BG (Affichage) se termine par la phrase, en français puis en anglais ; le dessin de la planche ne change pas."""
     fm = lit('dist/dcs_field_manual.html')
     fr = 'Jour ou Nuit règle l’aperçu et ce qui en sort : la nuit, les pages sont sombres à l’encre crème, et le PDF, les PNG et les pages de kneeboard sortent comme vous les voyez.</span>'
     en = 'Day or Night sets the preview and what comes out of it: at night the pages are dark with cream ink, and the PDF, the PNG pages and the kneeboard pages come out as you see them.</span>'
@@ -112,7 +112,7 @@ def test_r3_la_legende_de_la_planche():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R1 · Les champs sombres, partout
+# Les champs sombres, partout
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def verifie_champs(champs, tid, th, taille, echecs, ou=''):
     """Chaque champ : fond calculé = --mp-field-bg du thème ; texte et indice à 4,5 : 1 au moins ; police Roboto Mono ou la machine à écrire de l'outil (jamais changée ici) ; le chevron des listes en #b3a789 ; rend le nombre de champs."""
@@ -145,7 +145,7 @@ def un_etat(fr, sel):
     return fr.evaluate("""(s) => { const e = [...document.querySelectorAll(s)].find(x => x.checkVisibility() && !x.disabled); if (!e) return null; e.focus({ preventScroll: true }); const cs = getComputedStyle(e); const r = { bg: cs.backgroundColor, fg: cs.webkitTextFillColor, sh: cs.boxShadow }; e.blur(); return r; }""", sel)
 
 
-def passe_r1(br, w, h, touch, taille, tmp_path):
+def passe_champs(br, w, h, touch, taille, tmp_path):
     pg = shell(br, w, h, touch=touch)
     frs = ouvre(pg, ['bg', 'dg', 'rp', 'fc', 'rs', 'hq'])
     hq = montre(pg, 'hq')                                  # HQ avec une mission chargée : les filtres de la liste des vols
@@ -181,8 +181,38 @@ def passe_r1(br, w, h, touch, taille, tmp_path):
         attendre(hq, "!![...document.querySelectorAll('.wing-ac-sel, .ed-field input[type=text]')].find(e => e.checkVisibility())", 'la fenêtre du Wing', delai=15000)
         verifie_champs(hq.evaluate(CHAMPS_JS), 'hq', th, taille, echecs, ou=' (Wing)')
         hq.evaluate("() => { const c = document.querySelector('.ui-modal:not([hidden]) .ui-close'); if (c) c.click(); }")
+        for tid in ('dg', 'fc'):                              # la fenêtre d'import commune, source « briefing en cours » : ses trois listes et son champ de nom
+            fr = montre(pg, tid)
+            fr.evaluate("""() => { impOpen({}); IMP.I.src = 'bg'; IMP.I.srcOpen = false; impRender(); }""")
+            attendre(fr, "!!document.querySelector('#imp-name') && document.querySelector('#imp-name').checkVisibility() && document.querySelectorAll('.imp-sel.tbm-trigger').length === 3", 'la fenêtre d\'import', delai=15000)
+            ch = [c for c in fr.evaluate(CHAMPS_JS) if c['k'].startswith(('input.imp-in', 'button.imp-sel'))]
+            if sorted(c['k'][:12] for c in ch) != ['button.imp-s', 'button.imp-s', 'button.imp-s', 'input.imp-in']:
+                echecs.append('%s %s %s : la fenêtre d\'import montre %s' % (taille, tid, th, [c['k'] for c in ch]))
+            vus['imp'] = max(vus.get('imp', 0), verifie_champs(ch, tid, th, taille, echecs, ou=' (fenêtre d\'import)'))
+            r = un_etat(fr, '#imp-name')                      # sa mise au point garde le fond du jeton
+            if r is None or r['bg'] != rgb(JETONS[th][0]):
+                echecs.append('%s %s %s : champ du nom d\'import au focus %s' % (taille, tid, th, r))
+            fr.locator('.imp-sel.tbm-trigger:visible').first.click()
+            attendre(fr, "!!document.querySelector('.imp-sel.tbm-trigger-open')", 'la liste d\'import ouverte', delai=15000)
+            o = fr.evaluate("() => getComputedStyle(document.querySelector('.imp-sel.tbm-trigger-open')).backgroundColor")
+            if o != rgb(JETONS[th][0]):
+                echecs.append('%s %s %s : liste d\'import ouverte, fond %s' % (taille, tid, th, o))
+            pg.keyboard.press('Escape')
+            attendre(fr, "!document.querySelector('.tbm-trigger-open')", 'la liste fermée', delai=15000)
+            fr.evaluate("() => impClose()")
+        rp = montre(pg, 'rp')                                 # la recherche de la carte : dans le conteneur de la carte, donc hors du balayage général
+        rp.locator('.rp-search-btn').click()
+        attendre(rp, "!!document.querySelector('#sr-in') && document.querySelector('#sr-in').checkVisibility()", 'la recherche de la carte', delai=15000)
+        m = rp.evaluate("""() => { const e = document.querySelector('#sr-in'); e.focus({ preventScroll: true }); const cs = getComputedStyle(e), ph = getComputedStyle(e, '::placeholder');
+          return { bg: cs.backgroundColor, fg: cs.color, hint: ph.color, ph: e.placeholder, op: ph.opacity }; }""")
+        vus['sr'] = 1
+        verifie_champs([{'k': 'input.sr-in', 'bg': m['bg'], 'fg': m['fg'], 'hint': m['hint'] if m['ph'] else None, 'chev': None}], 'rp', th, taille, echecs, ou=' (recherche de la carte)')
+        if m['ph'] and m['op'] != '1':
+            echecs.append('%s rp %s : indice de la recherche, opacité %s' % (taille, th, m['op']))
+        rp.evaluate("() => srClose()")
     assert all(vus.get(t, 0) > 0 for t in ('bg', 'dg', 'rp', 'fc', 'rs', 'hq')), 'un outil sans champ visible : %s' % vus
     assert vus['tbm-q'] > 0, 'aucune recherche de liste vue'
+    assert vus.get('imp', 0) > 0 and vus.get('sr') == 1, 'ni fenêtre d\'import ni recherche de la carte vues : %s' % vus
     rp = montre(pg, 'rp')                                  # une liste du Route Planner ouverte (référence d'altitude) : son bouton garde le fond du jeton, et son chevron est en #b3a789
     for th in ('cw-nato', 'modern-nato'):
         theme(pg, frs, th)
@@ -207,15 +237,15 @@ def passe_r1(br, w, h, touch, taille, tmp_path):
 
 
 @needs_pw
-def test_r1_champs_bureau(browser, tmp_path):
-    echecs = passe_r1(browser, 1366, 820, False, '1366', tmp_path)
+def test_champs_champs_bureau(browser, tmp_path):
+    echecs = passe_champs(browser, 1366, 820, False, '1366', tmp_path)
     ecrit_mesures()
     assert not echecs, '\n'.join(echecs[:40])
 
 
 @needs_pw
-def test_r1_champs_toucher(browser, tmp_path):
-    echecs = passe_r1(browser, 390, 844, True, '390', tmp_path)
+def test_champs_champs_toucher(browser, tmp_path):
+    echecs = passe_champs(browser, 390, 844, True, '390', tmp_path)
     ecrit_mesures()
     assert not echecs, '\n'.join(echecs[:40])
 
@@ -227,7 +257,7 @@ def ecrit_mesures():
 
 
 @needs_pw
-def test_r1_un_outil_sans_theme_prend_cw_nato(browser):
+def test_champs_un_outil_sans_theme_prend_cw_nato(browser):
     """Un outil ouvert sans thème posé prend les valeurs de cw-nato (repli sur :root)."""
     pg = shell(browser, 1366, 820, exemples=False)
     frs = ouvre(pg, ['bg'])
@@ -238,7 +268,7 @@ def test_r1_un_outil_sans_theme_prend_cw_nato(browser):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R2 · L'aperçu du Briefing Generator, Jour | Nuit
+# L'aperçu du Briefing Generator, Jour | Nuit
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def ouvre_bg(br, w=1366, h=820, touch=False, seed=None, lang='fr'):
     pg = shell(br, w, h, lang=lang, touch=touch, seed=seed, exemples=seed is None)       # un briefing posé au stockage n'est pas écrasé par l'exemple
@@ -262,7 +292,7 @@ def etat_nuit(fr):
 
 
 @needs_pw
-def test_r2_le_segment_et_le_clic(browser):
+def test_nuit_le_segment_et_le_clic(browser):
     pg, fr = ouvre_bg(browser)
     exemple_mc = fr.evaluate("() => state.meta.operation")
     assert exemple_mc
@@ -300,7 +330,7 @@ def test_r2_le_segment_et_le_clic(browser):
 
 
 @needs_pw
-def test_r2_en_jour_rien_ne_change_a_l_octet(browser):
+def test_nuit_en_jour_rien_ne_change_a_l_octet(browser):
     """En jour, l'innerHTML de #preview (BG, deux formats ; DG) et l'état écrit du BG sont ceux de la base ; après un aller-retour Nuit puis Jour aussi."""
     pg, fr = ouvre_bg(browser)
     ouvre(pg, ['dg'])
@@ -338,7 +368,7 @@ def briefing_json(mode, **meta):
 
 @needs_pw
 @pytest.mark.parametrize('valeur,nuit', [('night', True), ('day', False), ('Night', False), ('dark', False), (True, False), (1, False), (None, False)])
-def test_r2_la_lecture(browser, valeur, nuit):
+def test_nuit_la_lecture(browser, valeur, nuit):
     """Un briefing relu avec meta.mode: 'night' s'ouvre en nuit, toute autre valeur en jour (la clé disparaît) : au stockage, à l'ouverture d'un ancien fichier de briefing."""
     seed = {STATE_KEY: briefing_json(valeur)}
     pg, fr = ouvre_bg(browser, seed=seed)
@@ -359,7 +389,7 @@ def test_r2_la_lecture(browser, valeur, nuit):
 
 
 @needs_pw
-def test_r2_gabarit_et_effacer(browser):
+def test_nuit_gabarit_et_effacer(browser):
     """Un gabarit fait en nuit applique la nuit ; un gabarit fait en jour ne porte pas la clé ; Effacer remet le jour."""
     pg, fr = ouvre_bg(browser)
     g = fr.evaluate("() => { const d = bgTemplateFrom(state); state.meta.mode = 'night'; const n = bgTemplateFrom(state); delete state.meta.mode; return { jour: 'mode' in d.meta, nuit: n.meta.mode, ordre: Object.keys(n.meta) }; }")
@@ -398,7 +428,7 @@ def test_r2_gabarit_et_effacer(browser):
 
 
 @needs_pw
-def test_r2_le_clone_d_export(browser):
+def test_nuit_le_clone_d_export(browser):
     """Le clone de renderPageToPng porte data-mode="night" en nuit et rien en jour ; le PNG est bien rendu (A4, 2 000 px) ; le kneeboard rend par la même fonction."""
     pg, fr = ouvre_bg(browser)
     assert "renderPageToPng(" in fr.evaluate("() => exportKbSend.toString()")                           # le kneeboard : le même rendu que le PNG
@@ -435,8 +465,8 @@ def balayage(fr, taille, fmt):
 
 
 @needs_pw
-def test_r2_la_page_de_nuit(browser):
-    """R2 c : le fond #1c1912 sans texture, l'encre #d9cfb4, le titre #e6dcc4, les bandeaux, les rangées, les traits, le tampon ; tout texte à 4,5 : 1 au moins, dans les quatre thèmes et les deux formats ; les images ne changent pas."""
+def test_nuit_la_page_de_nuit(browser):
+    """La page de nuit : le fond #1c1912 sans texture, l'encre #d9cfb4, le titre #e6dcc4, les bandeaux, les rangées, les traits, le tampon ; tout texte à 4,5 : 1 au moins, dans les quatre thèmes et les deux formats ; les images ne changent pas."""
     pg, fr = ouvre_bg(browser)
     frs = {'bg': fr}
     for th in THEMES:
@@ -478,8 +508,8 @@ def test_r2_la_page_de_nuit(browser):
 
 
 @needs_pw
-def test_r2_la_saisie_sur_place_de_nuit(browser):
-    """R2 d : en nuit, la boîte et le crayon #c9a45a, le champ #2a2b22 / #e2d9bf, l'infobulle #26271f ; en jour, les couleurs d'avant."""
+def test_nuit_la_saisie_sur_place_de_nuit(browser):
+    """La saisie sur place : en nuit, la boîte et le crayon #c9a45a, le champ #2a2b22 / #e2d9bf, l'infobulle #26271f ; en jour, les couleurs d'avant."""
     pg, fr = ouvre_bg(browser)
     lu = {}
     for mode in ('night', 'day'):
@@ -497,7 +527,7 @@ def test_r2_la_saisie_sur_place_de_nuit(browser):
 
 
 @needs_pw
-def test_r2_au_toucher(browser):
+def test_nuit_au_toucher(browser):
     """À 390 x 844 au toucher : le segment est là, un toucher sur Nuit pose la nuit."""
     pg, fr = ouvre_bg(browser, 390, 844, touch=True)
     fr.evaluate("() => bgDisplayOpen(document.getElementById('btn-display'))")       # le bouton Affichage est dans le menu « ⋯ » sur un téléphone : le panneau s'ouvre par la fonction de la barre

@@ -732,8 +732,8 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .sr-panel[hidden] { display: none; }
 .sr-head { display: flex; align-items: stretch; height: 44px; }
 .sr-in { flex: 1 1 auto; min-width: 0; height: 44px; box-sizing: border-box; margin: 0; padding: 0 12px; border: 0; border-radius: 0; outline: none; -webkit-appearance: none; appearance: none;
-  background: var(--paper-light); color: #1f1c16; font-family: var(--f-ui); font-weight: 500; font-size: 15px; }
-.sr-in::placeholder { color: rgba(31,28,22,.5); }
+  background: var(--mp-field-bg); color: var(--mp-field-fg); font-family: var(--f-ui); font-weight: 500; font-size: 15px; }
+.sr-in::placeholder { color: var(--mp-field-hint); opacity: 1; }
 .sr-in::-webkit-search-cancel-button, .sr-in::-webkit-search-decoration { -webkit-appearance: none; display: none; }
 .sr-in:focus { box-shadow: inset 0 -3px 0 var(--amber); }
 .sr-x { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--khaki); background: transparent; color: var(--paper);

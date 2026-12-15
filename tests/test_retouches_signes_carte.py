@@ -65,7 +65,6 @@ def test_les_sources_ne_portent_plus_le_signe_et_les_icones_sont_un_seul_jeu():
     assert fm.count('tab_icon_group(g, cx, TT + 4, 14)') == 3
     rp = (ROOT / 'build_route_planner.py').read_text(encoding='utf-8')
     assert "legBoxes: 'min', turnBank: 0" in rp and "LEGBOX_IDS.indexOf(src.legBoxes) !== -1 ? src.legBoxes : 'full'" in rp
-    assert re.search(r'^DEV_BUILD = 4$', (ROOT / 'version_block.py').read_text(encoding='utf-8'), re.M)
     # Les nouvelles couleurs sont dans le bloc des contrastes, pour Soviet et Modern Eastern Bloc seulement (les deux thèmes OTAN ne changent pas)
     ui = (ROOT / 'ui_block.py').read_text(encoding='utf-8')
     bloc = ui[ui.index('les derniers textes pâles'):ui.index('/* Cold War NATO et Modern NATO : le même tampon')]

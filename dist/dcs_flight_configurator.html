@@ -1156,12 +1156,12 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   display: block; position: relative; contain: inline-size; text-align: left; letter-spacing: normal; text-transform: none; font-weight: 400;
   box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 34px 0 11px; margin: 0; cursor: pointer;
   font-family: var(--f-typewriter); font-size: 13px; line-height: 42px;
-  background: rgba(216,201,165,.92); color: var(--ink);
+  background: var(--mp-field-bg); color: var(--mp-field-fg);
   border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0;
 }
 .imp-sel.tbm-trigger.tbm-field::after {
   content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 8px; margin-top: -4px; pointer-events: none;
-  background: currentColor;
+  background: var(--mp-field-hint);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
 }
@@ -1170,7 +1170,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .imp-sel.tbm-trigger.tbm-field:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--imp-acc); }
 .imp-sel.tbm-trigger.tbm-field:disabled { opacity: .5; cursor: default; }
 .tbm-panel.tbm-imp { z-index: 10500; }
-.imp-in { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; background: rgba(216,201,165,.92); color: var(--ink); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; font-family: var(--f-typewriter); font-size: 13px; cursor: text; }
+.imp-in { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; background: var(--mp-field-bg); color: var(--mp-field-fg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; font-family: var(--f-typewriter); font-size: 13px; cursor: text; }
 .imp-in:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--imp-acc); }
 .imp-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
 .imp-cnt { margin-left: auto; font-size: 11px; color: var(--khaki-light); }
