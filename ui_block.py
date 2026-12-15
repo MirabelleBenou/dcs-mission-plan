@@ -102,7 +102,7 @@ _BAR_JS = r"""/* ---- la réduction de la barre : une seule séquence. Elle part
    le dernier de la barre d'abord, jusqu'à ce que tout tienne, « ⋯ » compris ; 8 si tout ce qui peut partir est parti et que la barre déborde encore, tout espace entre enfants passe à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px.
    Un élément parti n'est que masqué (data-mp-off) : son id, ses écouteurs et son état restent les siens ; sa ligne du menu fait ce qu'il fait.
    Elle s'arrête dès que tout tient. La décision se prend toujours en repartant de l'état complet (classes retirées, éléments remis, ainsi que le fondu du shell, mp-fade-r, sans transition le temps de la mesure) : elle ne dépend que de la largeur, de la langue et du contenu,
-   jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 760 px, les six étapes sont toujours prises.
+   jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 760 px, les cinq premières étapes sont toujours prises ; la sixième se décide par la mesure, comme au-dessus.
    Recalculée au chargement, après les polices, au redimensionnement, au changement de langue et quand le contenu de la barre change (un bouton, un tampon qui apparaît). Un menu « ⋯ » ouvert (et la liste ouverte depuis lui) reste ouvert tant que la décision est la même (les mêmes éléments dans « ⋯ », la même étape) :
    il reste aligné sur « ⋯ », ses lignes se refont si leur texte ou leur état change ; il se ferme quand la décision change, au redimensionnement de la fenêtre et aux gestes du menu. Ce texte est aussi celui du Field Manual (build_bar_js). ---- */
 const UISTEPS = ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6'];
@@ -370,9 +370,8 @@ function uiBarFit() {
   bar.classList.add('tb-fit');                          /* sans transition le temps de la mesure : la largeur lue est celle de l'état final, jamais celle d'une animation en cours */
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
   bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
-  if (!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches)) {
-    for (k = 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
-  }
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
+  for (k = phone ? UISTEPS.length - 1 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 7 et 8 : « ⋯ », puis les écarts */
   if (fade && !bar.classList.contains('tb-st7')) bar.classList.add('mp-fade-r');       /* hors de l'étape 7, le fondu du shell revient comme il était */
@@ -679,7 +678,7 @@ a[href]:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible {
 /* dans la suite, le module laisse le thème à l'accueil : sa liste de thème n'est pas là (le drapeau reste) */
 html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-controls="tbm-list-theme-select"], html.mp-in-shell [aria-controls="tbm-list-theme"] { display: none !important; }
 @@BAR_CSS@@
-/* la barre au téléphone : sous 760 px, le seuil de la suite, les six étapes de la séquence ci-dessus sont prises ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
+/* la barre au téléphone : sous 760 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
    (même rendu, elles ne changent rien de plus). Le libellé d'une liste de la barre (« Théâtre ») est masqué (la liste garde son nom accessible) ;
    dans la suite, un bouton de réglage à texte et à icône (Affichage) n'a plus que l'icône (son infobulle et son nom accessible gardent son nom : uiBarDisplaySync) */
 @media (max-width: 759px) {
@@ -880,7 +879,7 @@ window.MP_SAVE_STATE = function (st, phrase) {
 
 /* ---- la barre : le même ordre à toutes les largeurs, écrit dans le HTML de chaque module (retour, sigle, les boutons de fichier .tb-file,
    le séparateur .tb-files-end, puis le reste) ; rien ne se déplace, ni selon la largeur ni selon l'état d'un outil (le « Wing » d'HQ reste à sa place).
-   Ce qui suit ne sert qu'à raccourcir sans déplacer : la réduction de la barre est écrite une fois, dans la feuille et dans la séquence ci-dessus (sous 760 px : les six étapes sont prises) ;
+   Ce qui suit ne sert qu'à raccourcir sans déplacer : la réduction de la barre est écrite une fois, dans la feuille et dans la séquence ci-dessus (sous 760 px : les cinq premières étapes sont prises) ;
    uiBarDisplaySync() tient l'infobulle et le nom accessible d'Affichage ; le passage de 760 px, dans les deux sens, est suivi sans rechargement (uiBarChanged() du module, s'il en a une). ---- */
 const UIBAR = { mq: null };
 @@BAR_JS@@
@@ -2078,7 +2077,7 @@ body .toolbar .tb-btn.danger:hover { background-color: var(--rust); border-color
 body .toolbar :is(#btn-save, #btn-json-export) .mp-sv-word { color: var(--mp-on-action); }
 /* la marque : le nom de l'outil en Oswald, crème ; son sous-titre au texte secondaire ; le « ▾ » en case */
 body .toolbar .tb-brand-main { font-family: var(--f-ui); font-weight: 500; font-size: 16px; letter-spacing: .06em; color: var(--mp-text); }
-body .toolbar .tb-brand-short { font-family: var(--f-ui); font-weight: 500; font-size: 16px; letter-spacing: .02em; text-transform: none; color: var(--mp-text); margin-right: 0; }
+body .toolbar .tb-brand-short { font-family: var(--f-ui); font-weight: 500; font-size: 16px; letter-spacing: 3px; text-transform: none; color: var(--mp-text); margin-right: -3px; }       /* le sigle (B·G…) : l'espacement des lettres de la base ; celui qui suit son dernier signe est rendu à la case ▾ */
 body .toolbar .tb-brand-sub { color: var(--mp-text-2); }
 body .toolbar .tb-brand.tb-switch { padding-right: 32px; margin-right: 0; }
 body .toolbar .tb-brand.tb-switch::after {
@@ -2087,15 +2086,19 @@ body .toolbar .tb-brand.tb-switch::after {
 }
 body .toolbar .tb-brand.tb-switch:hover::after, body .toolbar .tb-brand.tb-switch[aria-expanded="true"]::after { border-color: var(--mp-action); color: var(--mp-action); }
 body .toolbar .tb-brand.tb-switch:focus-visible { outline-color: var(--mp-action); }
-/* à l'étape 8, la dernière, la marque se serre : le nom court à 12 px resserré, la case ▾ à 1 px du nom, et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
-body .toolbar.tb-st8 .tb-brand.tb-switch .tb-brand-short { font-size: 12px; letter-spacing: -.04em; margin-right: 0; }       /* la marge négative du sigle d'avant ferait mordre le nom sur la case */
+/* à l'étape 8, la dernière, la marque se serre : la case ▾ à 1 px de l'espacement du sigle (qui garde sa taille), et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
+body .toolbar.tb-st8 .tb-brand.tb-switch .tb-brand-short { margin-right: 0; }       /* la marge négative du sigle ferait mordre l'espacement des lettres sur la case */
 body .toolbar.tb-st8 .tb-brand.tb-switch { padding-right: 25px; }
 body .toolbar.tb-st8 .tb-btn:has(.dsp-chev):not(#_) { padding-left: 4px; padding-right: 4px; }
 body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
 .toolbar .tb-classif { font-family: var(--f-ui); }
 
 /* ---- les titres et les libellés ---- */
-.ui-fold-head, .ui-fold-head > span:first-child { font-family: var(--f-ui); font-weight: 500; font-size: 15px; letter-spacing: .06em; color: var(--mp-text); }
+/* le titre de section de premier niveau (BG, DG, RS : summary de .ed-section ; RP : button.ed-head ; FC : summary.fc-bh) : un seul style, sur le titre lui-même, quel que soit l'élément qui porte son texte
+   (un <span>, le premier ou le second, ou un texte direct) : Oswald 500, 15 px, espacement .06em, capitales par la feuille ; le résumé et le compte qui le suivent gardent leur casse et leur style */
+body :is(.ed-section > summary.ui-fold-head, button.ed-head.ui-fold-head, summary.fc-bh) { font-family: var(--f-ui); font-weight: 500; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--mp-text); }
+body :is(.ed-section > summary.ui-fold-head, button.ed-head.ui-fold-head, summary.fc-bh) > :is(.ui-sum, small, .fc-count, .fc-sum) { text-transform: none; }
+.ui-fold-head { font-family: var(--f-ui); font-weight: 500; font-size: 15px; letter-spacing: .06em; color: var(--mp-text); }
 .ui-fold-head::before { border-left-color: var(--mp-action); }
 :is(.ui-lbl, .ed-field label, .fc-set .ed-field label, .fc-ch label, label.lbl, div.lbl, .lbl, .ed-label, .logo-mode-label) { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; text-transform: none; color: var(--mp-text-2); }
 :is(.ed-field label, .lbl, .ed-label)::before { display: none; }

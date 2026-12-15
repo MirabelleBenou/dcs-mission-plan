@@ -43,11 +43,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **A calmer, clearer look**
 - Amber now marks only what you act on: *Save* is the one filled button of each bar, and the fold triangles, the active tab, the chosen options and the focus keep it; the other buttons, titles and labels are cream or light grey.
-- One typeface less on screen: the typewriter face stays in the documents; tool names, section titles and labels use Oswald, the stencil face is kept for large titles, and field labels are no longer forced into capitals.
-- The tool name at the start of the bar has a framed ▾ that opens the list of tools; on a phone, a short name (*Briefing*, *Route*, *Datacard*, *Flight*, *Recon*, *HQ*, *Manual*) replaces the B·G-style initials.
+- One typeface less on screen: the typewriter face stays in the documents; tool names, section titles and labels use Oswald, the stencil face is kept for large titles, and field labels are no longer forced into capitals. Section titles are all in capitals, at one size, in every tool.
+- The tool name at the start of the bar has a framed ▾ that opens the list of tools; on a phone too, the full name stays as long as it fits, and gives way to the initials (B·G) only when it does not.
 - On a tablet held sideways, from 1024 px wide, every tool keeps its desktop layout: the Briefing Generator, the Datacard Generator and the Recon Station show the editor and the preview side by side, the Route Planner its list and the map; the bottom tabs start below 1024 px.
 - The home screen is lighter: one pin per card, no tape, clip or dotted frame, a single *Declassified* stamp next to the title, and the six pictures share the same colour grading. Each card's button reads *Open the tool*; the tool's colour stays on its initials only.
-- The Soviet theme uses a grey-beige paper instead of lemon yellow and army green instead of navy blue; the briefing's main band is brick, and the stamps are violet.
+- The Soviet theme uses a grey-beige paper instead of lemon yellow and army green instead of navy blue; the briefing's main band is brick, and the stamps stay red.
 
 ### Route Planner
 

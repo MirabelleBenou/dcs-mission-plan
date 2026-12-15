@@ -305,8 +305,8 @@ body[data-theme="cw-soviet"] {
   --khaki:        #3a4a2e;
   --khaki-light:  #5a6a48;
   --rust:         #6b2a20;
-  --red-stamp:    #4a2a85;
-  --red-faded:    #6e5296;
+  --red-stamp:    #841e1e;
+  --red-faded:    #a04040;
 }
 body[data-theme="modern-nato"] {
   --paper:        #e8e3d8;
@@ -1519,7 +1519,7 @@ __CSS__
 <header class="toolbar" role="toolbar" aria-label="Route Planner" data-i18n-aria-label="app.title">
   <div class="tb-brand">
     <span class="tb-brand-main">ROUTE PLANNER</span>
-    <span class="tb-brand-short" data-i18n="app.short">Route</span>
+    <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="tb.subtitle">NAVIGATION</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.open.tip" title="Ouvrir un travail, une route (JSON) ou un fichier du Route Tool de DCS" data-i18n-aria-label="tb.open.tip" aria-label="Ouvrir un travail, une route (JSON) ou un fichier du Route Tool de DCS">
@@ -2436,7 +2436,7 @@ const I18N = {
     'ui.verb.remove': 'Retirer',
     'ui.verb.removeall': 'Tout retirer',
     'app.title': 'Route Planner',
-    'app.short': 'Route',
+    'app.short': 'R·P',
     'tb.subtitle': 'NAVIGATION',
     'layer.dcs': 'Carte DCS',
     'bm.dcs': 'Carte DCS',
@@ -3117,7 +3117,7 @@ const I18N = {
     'ui.verb.remove': 'Remove',
     'ui.verb.removeall': 'Remove all',
     'app.title': 'Route Planner',
-    'app.short': 'Route',
+    'app.short': 'R·P',
     'tb.subtitle': 'NAVIGATION',
     'layer.dcs': 'DCS map',
     'bm.dcs': 'DCS map',

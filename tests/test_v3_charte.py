@@ -19,8 +19,8 @@ from test_lisibilite import browser, shell, ouvre, montre, theme, THEMES, SEUIL,
 SIX = ('hq', 'bg', 'rs', 'rp', 'dg', 'fc')
 OUTILS = SIX + ('fm',)
 ENCRES = {'hq': '#275a42', 'bg': '#6e460b', 'rs': '#6b3263', 'rp': '#2a5561', 'dg': '#34475f', 'fc': '#7d3818'}
-SHORT = {'fr': {'bg': 'Briefing', 'rp': 'Route', 'dg': 'Datacard', 'fc': 'Vol', 'rs': 'Recon', 'hq': 'HQ', 'fm': 'Manuel'},
-         'en': {'bg': 'Briefing', 'rp': 'Route', 'dg': 'Datacard', 'fc': 'Flight', 'rs': 'Recon', 'hq': 'HQ', 'fm': 'Manual'}}
+SHORT = {'fr': {'bg': 'B·G', 'rp': 'R·P', 'dg': 'D·G', 'fc': 'F·C', 'rs': 'R·S', 'hq': 'H·Q', 'fm': 'F·M'},
+         'en': {'bg': 'B·G', 'rp': 'R·P', 'dg': 'D·G', 'fc': 'F·C', 'rs': 'R·S', 'hq': 'H·Q', 'fm': 'F·M'}}
 CTA = {'fr': '▶ Ouvrir l’outil', 'en': '▶ Open the tool'}
 LARGEURS = (1366, 1280, 1024, 1023, 820, 760, 390, 360)
 AMBRE = 'rgb(208, 160, 70)'
@@ -99,14 +99,15 @@ def test_les_sources():
     for tok, val in (('--mp-action', '#d0a046'), ('--mp-on-action', '#17140d'), ('--mp-text', '#e6dcc4'), ('--mp-text-2', '#b3a789')):
         assert re.search(r'%s:\s*%s' % (re.escape(tok), val), ui, re.I), tok
     assert re.search(r'--mp-line:\s*var\(--khaki', ui)
-    for n, fr, en in (('build_briefing_generator.py', 'Briefing', 'Briefing'), ('build_route_planner.py', 'Route', 'Route'), ('build_datacard_generator.py', 'Datacard', 'Datacard'),
-                      ('build_flight_configurator.py', 'Vol', 'Flight'), ('build_recon_station.py', 'Recon', 'Recon'), ('build_hq.py', 'HQ', 'HQ'), ('build_field_manual.py', 'Manuel', 'Manual')):
+    for n, sig in (('build_briefing_generator.py', 'B·G'), ('build_route_planner.py', 'R·P'), ('build_datacard_generator.py', 'D·G'), ('build_flight_configurator.py', 'F·C'),
+                   ('build_recon_station.py', 'R·S'), ('build_hq.py', 'H·Q'), ('build_field_manual.py', 'F·M')):
         vals = re.findall(r"'app\.short':\s*'([^']*)'", lit(n))
-        assert sorted(vals) == sorted([fr, en]), (n, vals)
+        assert vals == [sig, sig], (n, vals)                                                  # le sigle, le même en français et en anglais, porté par le dictionnaire
+        assert not re.search(r'class="tb-brand-short"[^>]*>\s*[A-Z]·[A-Z]\s*<', lit(n)), n   # rien en dur dans la marque
     for n in ('build_briefing_generator.py', 'build_datacard_generator.py', 'build_field_manual.py', 'build_flight_configurator.py', 'build_hq.py', 'build_mission_plan.py',
               'build_recon_station.py', 'build_route_planner.py', 'suite_file_block.py', 'ui_block.py'):
         s = lit(n).lower()
-        for c in ('#d8c479', '#e8d690', '#b8a64a', '#2a3a5a', '#1a2540', '#0e1830', '#0c1222'):
+        for c in ('#d8c479', '#e8d690', '#b8a64a', '#2a3a5a', '#1a2540', '#0e1830', '#0c1222', '#4a2a85', '#6e5296'):
             assert c not in s, (n, c)
     assert re.search(r'^DEV_BUILD = \d+$', lit('version_block.py'), re.M)
     assert re.search(r'#module-loading\[data-err\] button\{[^}]*color:var\(--mp-action\)[^}]*border:1px solid var\(--mp-action\)', lit('build_mission_plan.py'))       # le bouton d'erreur de chargement est une action
@@ -347,7 +348,7 @@ POLICES = r"""() => { const out = {}; const doc = '#preview, .page, .dc-page, .k
 LIBELLES = r"""() => { const one = s => [...document.querySelectorAll(s)].find(e => e.getClientRects().length && e.checkVisibility());
   const f = (e, p) => { if (!e) return null; const cs = getComputedStyle(e); return { font: cs.fontFamily.split(',')[0].replace(/['"]/g, ''), size: cs.fontSize, weight: cs.fontWeight, tt: cs.textTransform, ls: cs.letterSpacing, color: cs.color,
       before: p ? (getComputedStyle(e, '::before').display === 'none' ? 'none' : getComputedStyle(e, '::before').content) : null, text: e.textContent.trim().slice(0, 30) }; };
-  return { label: f(one('.ed-field label, .ui-lbl, .lbl'), true), titre: f(one('summary.ui-fold-head > span:first-child'), false), main: f(one('.tb-brand-main'), false), short: f(document.querySelector('.tb-brand-short'), false) }; }"""
+  return { label: f(one('.ed-field label, .ui-lbl, .lbl'), true), titre: f(one('.ed-section > summary.ui-fold-head > span:first-child, button.ed-head > span.ed-title'), false), main: f(one('.tb-brand-main'), false), short: f(document.querySelector('.tb-brand-short'), false) }; }"""
 
 
 @needs_pw
@@ -412,18 +413,110 @@ def test_tool_switcher_box(browser):
 
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
-def test_short_name_on_a_phone(browser, lang):
+def test_initials_on_a_phone(browser, lang):
+    """À 390 px les barres des six outils portent le sigle (B·G…), le même en français et en anglais, à la taille et à l'espacement de la base ; celle du Field Manual, plus courte, tient avec son nom et prend le sigle à 360 px."""
     pg = shell(browser, 390, 844, lang=lang, touch=True)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq', 'fm'])
-    for tid in frs:
-        fr = montre(pg, tid)
+    SIGLE = r"""() => { const br = document.querySelector('.toolbar .tb-brand'), s = br.querySelector('.tb-brand-short'), g = document.createRange(), cs = getComputedStyle(s); g.selectNodeContents(s);
+        return { text: g.getBoundingClientRect().right, box: br.getBoundingClientRect().right - 24, f: [cs.fontFamily.split(',')[0].replace(/['"]/g, ''), cs.fontWeight, cs.textTransform, cs.color, cs.letterSpacing, cs.fontSize] }; }"""
+    def controle(fr, tid):
         b = fr.evaluate(BARRE)
         assert b['short'] == SHORT[lang][tid] and not b['main'], (tid, lang, b)
-        e = fr.evaluate("""() => { const br = document.querySelector('.toolbar .tb-brand'), s = br.querySelector('.tb-brand-short'), g = document.createRange(); g.selectNodeContents(s);
-            return { text: g.getBoundingClientRect().right, box: br.getBoundingClientRect().right - 24 }; }""")
-        assert e['text'] <= e['box'] + 0.01, (tid, lang, e)                       # le nom ne mord pas sur la case du ▾
-        f = fr.evaluate("() => { const s = getComputedStyle(document.querySelector('.tb-brand-short')); return [s.fontFamily.split(',')[0].replace(/['\"]/g, ''), s.fontWeight, s.textTransform, s.color]; }")
-        assert f[0] == 'Oswald' and f[1] == '500' and f[2] == 'none' and f[3] == TEXTE, (tid, f)
+        e = fr.evaluate(SIGLE)
+        assert e['text'] <= e['box'] + 0.01, (tid, lang, e)                        # le sigle ne mord pas sur la case du ▾
+        f = e['f']
+        assert f[0] == 'Oswald' and f[1] == '500' and f[2] == 'none' and f[3] == TEXTE and f[4] == '3px', (tid, lang, f)      # l'espacement des lettres du sigle de la base
+        assert f[5] == '16px', (tid, lang, f)                                     # il tient à sa taille, à toutes les étapes
+        return b
+    for tid in frs:
+        fr = montre(pg, tid)
+        if tid == 'fm':
+            b = fr.evaluate(BARRE)
+            assert b['main'] and b['short'] is None and not b['over'], (lang, b)       # le nom tient : il reste
+            pg.set_viewport_size({'width': 360, 'height': 844})
+            attendre_barre_stable(fr)
+            controle(fr, tid)
+            continue
+        controle(fr, tid)
+    pg.context.close()
+
+
+@needs_pw
+def test_long_title_stays_while_it_fits_below_760(browser):
+    """Sous 760 px, le titre long reste tant que la barre tient avec lui (lu au rendu, non figé) ; à 390 px, le sigle."""
+    pg = shell(browser, 1366, 820, lang='fr')
+    ouvre(pg, ['bg'])
+    fr = montre(pg, 'bg')
+    vus = {}
+    for w in (759, 740, 720, 700, 680, 660, 640, 620, 600, 560, 520, 480, 440, 390):
+        pg.set_viewport_size({'width': w, 'height': 844})
+        attendre_barre_stable(fr)
+        b = fr.evaluate(BARRE)
+        assert not b['over'] and not b['page'], (w, b)
+        assert (b['main'] is True) != (b['short'] is not None), (w, b)                # l'un ou l'autre, jamais les deux ni aucun
+        assert b['st'] >= 5, (w, b)                                                      # les cinq premières étapes sont forcées sous 760 px
+        vus[w] = b
+    assert any(b['main'] for w, b in vus.items() if w < 760), vus                      # au moins une largeur sous 760 px où le titre long tient
+    assert vus[390]['short'] == 'B·G' and not vus[390]['main'], vus[390]
+    # les largeurs où le titre long est affiché sont les plus hautes : dès que le sigle paraît, il reste vers le bas
+    lst = [vus[w]['main'] for w in sorted(vus, reverse=True)]
+    assert lst == sorted(lst, reverse=True), vus
+    pg.context.close()
+
+
+TITRE_JS = r"""() => { const out = [], f = e => { const cs = getComputedStyle(e); return [cs.fontFamily.split(',')[0].replace(/['"]/g, ''), cs.fontWeight, cs.fontSize, cs.letterSpacing, cs.textTransform, cs.color]; };
+  const vis = e => e.getClientRects().length > 0 && e.checkVisibility();
+  document.querySelectorAll('.ed-section > summary.ui-fold-head, button.ed-head.ui-fold-head, summary.fc-bh').forEach(e => { if (!vis(e)) return;
+    out.push({ txt: (e.textContent || '').trim().slice(0, 24), part: 'summary', f: f(e) });
+    for (const n of e.childNodes) {
+      if (n.nodeType === 1 && vis(n) && !n.matches('.ui-sum, small, .fc-count, .fc-sum, .ui-foldic') && n.textContent.trim()) out.push({ txt: n.textContent.trim().slice(0, 24), part: n.className || n.tagName, f: f(n) }); }
+  });
+  return out; }"""
+TITRE = ['Oswald', '500', '15px', '0.9px', 'uppercase', TEXTE]
+
+
+def verifie_titres(fr, tid, ou):
+    vus = fr.evaluate(TITRE_JS)
+    assert vus, (tid, ou)
+    for v in vus:
+        assert v['f'] == TITRE, (tid, ou, v)                  # un seul style : le texte du titre, quel que soit l'élément qui le porte
+    return len(vus)
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', [(1366, 820, False), (390, 844, True)])
+def test_section_titles_one_style(browser, w, h, touch):
+    """Les titres de section de premier niveau des six outils (BG dans ses deux formats, DG compris) : même famille, taille, graisse, espacement, capitales par la feuille, en vue double comme en onglets."""
+    pg = shell(browser, w, h, touch=touch)
+    frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq'])
+    n = 0
+    for tid in frs:
+        fr = montre(pg, tid)
+        for fmt in (('simple', 'full') if tid == 'bg' else (None,)):
+            if fmt:
+                fr.evaluate("(f) => setFormat(f)", fmt)
+                fr.wait_for_timeout(400)
+            fr.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = true; })")
+            if tid == 'hq':
+                fr.evaluate("() => { document.getElementById('hq-page').hidden = false; }")
+            onglets = fr.evaluate("() => [...document.querySelectorAll('#tab-bar [role=tab], .ui-tabbar [role=tab], .tab-bar .tab-btn')].filter(e => e.getClientRects().length).length") if touch else 0
+            for i in (range(onglets) if onglets else [None]):
+                if i is not None:
+                    fr.evaluate("(i) => { [...document.querySelectorAll('#tab-bar [role=tab], .ui-tabbar [role=tab], .tab-bar .tab-btn')].filter(e => e.getClientRects().length)[i].click(); document.querySelectorAll('details').forEach(d => { d.open = true; }); }", i)
+                    fr.wait_for_timeout(150)
+                n += verifie_titres(fr, tid, (fmt, i)) if fr.evaluate(TITRE_JS) else 0
+    assert n >= 20, n
+    # le second niveau du FC garde son rang : plus petit que le premier niveau, et le résumé et le compte gardent leur casse
+    fc = montre(pg, 'fc')
+    fc.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = true; })")
+    r = fc.evaluate(r"""() => { const o = e => e ? [getComputedStyle(e).fontSize, getComputedStyle(e).textTransform] : null;
+        return { sub: o(document.querySelector('.fc-sub > summary')), post: o(document.querySelector('.fc-post > summary')), count: o(document.querySelector('.fc-bh .fc-count')), sum: o(document.querySelector('.fc-sub .fc-sum')) }; }""")
+    if r['sub']:
+        assert float(r['sub'][0][:-2]) < 15 and (not r['post'] or float(r['post'][0][:-2]) < 15), r
+    if r['count']:
+        assert r['count'][1] == 'none', r
+    if r['sum']:
+        assert r['sum'][1] == 'none' and float(r['sum'][0][:-2]) < 15, r
     pg.context.close()
 
 
@@ -475,8 +568,11 @@ def test_soviet_theme(browser):
     dg = montre(pg, 'dg')
     assert dg.evaluate("() => getComputedStyle(document.body).getPropertyValue('--olive').trim().toLowerCase()") == '#2f3a26'
     assert dg.evaluate("() => getComputedStyle(document.querySelector('.ed-field input')).backgroundColor") == 'rgb(20, 21, 15)'
-    # le tampon de l'accueil est violet
-    assert pg.evaluate("() => getComputedStyle(document.body).getPropertyValue('--stamp').trim().toLowerCase()") == '#4a2a85'
+    # les tampons du Soviet sont rouges, comme avant la charte : l'accueil, et les jetons des outils lus par la couleur calculée
+    assert pg.evaluate("() => getComputedStyle(document.body).getPropertyValue('--stamp').trim().toLowerCase()") == '#841e1e'
+    for f in (fr, dg):
+        assert f.evaluate("() => { const e = document.createElement('i'); e.style.color = 'var(--red-stamp)'; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }") == 'rgb(132, 30, 30)'
+        assert f.evaluate("() => { const e = document.createElement('i'); e.style.color = 'var(--red-faded)'; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }") == 'rgb(160, 64, 64)'
     assert not pg.errs, pg.errs
     pg.context.close()
 
@@ -488,14 +584,14 @@ def test_field_manual_texts_and_plates():
     fm = lit('build_field_manual.py')
     for t in ('juste après le nom de l’outil', 'sous 1 024 px (téléphone, tablette en portrait), l’éditeur du BG et du DG passe en onglets', 'right after the tool’s name',
               'below 1,024 px (phone, tablet held upright), the BG and DG editor switches to tabs',
-              'Le nom de l’outil, ou son nom court au téléphone, au début de la barre, ouvre la liste des outils par son ▾ encadré',
-              'The tool’s name, or its short name on a phone, at the start of the bar opens the list of tools with its framed ▾'):
+              'Le nom de l’outil, ou son sigle quand la barre manque de place, au début de la barre, ouvre la liste des outils par son ▾ encadré',
+              'The tool’s name, or its initials when the bar runs short of space, at the start of the bar opens the list of tools with its framed ▾'):
         assert t in fm, t[:50]
-    for t in ('juste après le sigle', 'ou son sigle, au début', 'right after the abbreviation', 'or its abbreviation, at the start'):
+    for t in ('juste après le sigle', 'ou son sigle, au début', 'right after the abbreviation', 'or its abbreviation, at the start', 'nom court au téléphone', 'short name on a phone'):
         assert t not in fm, t
     html = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
-    for nom in ('Briefing', 'Datacard', 'Recon'):
-        assert html.count('>%s<' % nom) >= 1, nom                           # les planches du téléphone portent le nom court
+    for nom in ('B·G', 'D·G', 'R·S', 'R·P', 'H·Q'):
+        assert html.count('>%s<' % nom) >= 1, nom                           # les planches du téléphone portent le sigle
     pl = lit('fm_planches_block.py')
     for sigle in ('B·G', 'R·S', 'H·Q'):
         assert "D('%s')" % sigle not in pl, sigle                           # plus de sigle écrit en dur dans la marque

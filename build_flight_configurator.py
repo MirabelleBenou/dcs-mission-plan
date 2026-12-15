@@ -416,7 +416,7 @@ I18N_FR = {
     'ui.fname': 'Nom du fichier',
     'ui.export': 'Exporter',
     'toolbar.subtitle': 'PAQUET DE VOL',
-    'app.short': 'Vol',
+    'app.short': 'F·C',
     'toolbar.theme.tooltip': 'Thème graphique',
     'toolbar.lang.tooltip': 'Passer en anglais',
 
@@ -892,7 +892,7 @@ I18N_EN = {
     'ui.fname': 'File name',
     'ui.export': 'Export',
     'toolbar.subtitle': 'FLIGHT PACKAGE',
-    'app.short': 'Flight',
+    'app.short': 'F·C',
     'toolbar.theme.tooltip': 'Graphic theme',
     'toolbar.lang.tooltip': 'Switch to French',
 
@@ -1378,7 +1378,7 @@ body[data-theme="cw-soviet"] {
   --olive: #2f3a26; --olive-dark: #222b1b; --olive-deep: #151b10;
   --khaki: #3a4a2e; --khaki-light: #5a6a48;
   --rust: #6b2a20;
-  --red-stamp: #4a2a85; --red-faded: #6e5296;
+  --red-stamp: #841e1e; --red-faded: #a04040;
 }
 body[data-theme="modern-nato"] {
   --paper: #e8e3d8; --paper-light: #f0ece2; --paper-dark: #c8c0b0;
@@ -2074,7 +2074,7 @@ BODY = r"""
 <header class="toolbar" role="toolbar" aria-label="Flight Configurator">
   <div class="tb-brand">
     <span class="tb-brand-main">FLIGHT CONFIGURATOR</span>
-    <span class="tb-brand-short" data-i18n="app.short">Vol</span>
+    <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">PAQUET DE VOL</span>
   </div>
   @@FILES@@

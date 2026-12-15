@@ -288,8 +288,8 @@ body[data-theme="cw-soviet"] {
   --khaki:        #3a4a2e;
   --khaki-light:  #5a6a48;
   --rust:         #6b2a20;
-  --red-stamp:    #4a2a85;
-  --red-faded:    #6e5296;
+  --red-stamp:    #841e1e;
+  --red-faded:    #a04040;
 }
 body[data-theme="modern-nato"] {
   --paper:        #e8e3d8;
@@ -1500,7 +1500,7 @@ __CSS__
 <header class="toolbar" role="toolbar" aria-label="Datacard Generator" data-i18n-aria-label="app.title">
   <div class="tb-brand">
     <span class="tb-brand-main">DATACARD GENERATOR</span>
-    <span class="tb-brand-short" data-i18n="app.short">Datacard</span>
+    <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="tb.subtitle">CARTES DE BORD</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-json-import" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.json.import.tip" title="Ouvrir un travail, une datacard ou importer" data-i18n-aria-label="tb.json.import.tip" aria-label="Ouvrir un travail, une datacard ou importer">
@@ -1724,7 +1724,7 @@ const I18N = {
     'tb.display': 'Affichage',
     'tb.display.tip': 'Version de la datacard et unités',
     'dsp.g.card': 'Datacard',
-    'app.short': 'Datacard',
+    'app.short': 'D·G',
     'tb.json.import': 'Ouvrir',
     'tb.json.import.tip': 'Ouvrir un travail, une datacard ou importer',
     'work.open': 'Ouvrir un travail…',
@@ -2292,7 +2292,7 @@ const I18N = {
     'tb.display': 'Display',
     'tb.display.tip': 'Datacard version and units',
     'dsp.g.card': 'Datacard',
-    'app.short': 'Datacard',
+    'app.short': 'D·G',
     'tb.json.import': 'Open',
     'tb.json.import.tip': 'Open a work file, a datacard or import',
     'work.open': 'Open a work file…',
@@ -7735,7 +7735,7 @@ function sectionHtml(id, idx, c) {
   const title = pad2(idx + 1) + ' ' + t('sec.' + id);
   const sum = dgSectionSum(id, c);
   return '<details class="ed-section" data-section="' + id + '" data-fold="' + dgFoldOpen(id) + '"' + (dgFoldOpen(id) ? ' open' : '') + '>' +
-    '<summary class="ui-fold-head" aria-expanded="' + dgFoldOpen(id) + '">' + esc(title) + (sum ? '<span class="ui-sum">' + esc(sum) + '</span>' : '') + '</summary><div class="ed-content">' +
+    '<summary class="ui-fold-head" aria-expanded="' + dgFoldOpen(id) + '"><span>' + esc(title) + '</span>' + (sum ? '<span class="ui-sum">' + esc(sum) + '</span>' : '') + '</summary><div class="ed-content">' +
     SECTION_BUILDERS[id](c) + '</div></details>';
 }
 /* Les sections que « Tout replier » ordonne : toutes au grand écran ; en mode onglets, celles de l'onglet ouvert */

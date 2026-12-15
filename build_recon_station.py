@@ -1694,7 +1694,7 @@ body[data-theme="cw-soviet"] {{
   --ink: #1f1c16; --ink-faded: #463f30;
   --olive: #2f3a26; --olive-dark: #222b1b; --olive-deep: #151b10;
   --khaki: #3a4a2e; --khaki-light: #5a6a48;
-  --red-stamp: #4a2a85; --red-faded: #6e5296;
+  --red-stamp: #841e1e; --red-faded: #a04040;
   --rust: #6b2a20;
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_SOV}');
 }}
@@ -2550,7 +2550,7 @@ body {{
 <header class="toolbar" role="toolbar" aria-label="Recon Station">
   <div class="tb-brand">
     <span class="tb-brand-main">RECON STATION</span>
-    <span class="tb-brand-short" data-i18n="app.short">Recon</span>
+    <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">RENSEIGNEMENT</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.open.tooltip" title="Ouvrir un travail ou une image" data-i18n-aria-label="toolbar.open.tooltip" aria-label="Ouvrir un travail ou une image">
@@ -2867,7 +2867,7 @@ const I18N = {{
     'toolbar.theme.tooltip': 'Thème graphique',
     'toolbar.lang.tooltip': 'Passer en anglais',
     'toolbar.subtitle': 'RENSEIGNEMENT',
-    'app.short': 'Recon',
+    'app.short': 'R·S',
     'toolbar.open': 'Ouvrir',
     'toolbar.open.tooltip': 'Ouvrir un travail ou une image',
     'toolbar.save': 'Sauvegarder',
@@ -3031,7 +3031,7 @@ const I18N = {{
     'toolbar.theme.tooltip': 'Graphic theme',
     'toolbar.lang.tooltip': 'Switch to French',
     'toolbar.subtitle': 'INTELLIGENCE',
-    'app.short': 'Recon',
+    'app.short': 'R·S',
     'toolbar.open': 'Open',
     'toolbar.open.tooltip': 'Open a work file or an image',
     'toolbar.save': 'Save',

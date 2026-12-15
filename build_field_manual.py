@@ -974,8 +974,8 @@ PAGES_SRC['start'] = [
      ["Au téléphone, le geste retour ferme un niveau à la fois : d’abord le menu ou la fenêtre ouverts, puis l’outil, qui ramène à l’accueil de la suite ; depuis l’accueil seulement, il quitte Mission Plan. Tant qu’une mission d’HQ est ouverte, le navigateur demande avant de quitter ou de recharger la page."],
      ["On a phone, the back gesture closes one level at a time: first the open menu or window, then the tool, which takes you back to the suite’s home screen; only from the home screen does it leave Mission Plan. While an HQ mission is open, the browser asks before leaving or reloading the page."]),
     ('p',
-     ["Le nom de l’outil, ou son nom court au téléphone, au début de la barre, ouvre la liste des outils par son ▾ encadré, dans l’ordre de l’accueil, l’outil ouvert marqué : un toucher de plus ouvre un autre outil, qui garde son travail. En tête de la liste, **◄ Mission Plan** ramène à l’accueil."],
-     ["The tool’s name, or its short name on a phone, at the start of the bar opens the list of tools with its framed ▾, in the home screen’s order, the open tool marked: one more touch opens another tool, which keeps its work. At the top of the list, **◄ Mission Plan** goes back to the home screen."]),
+     ["Le nom de l’outil, ou son sigle quand la barre manque de place, au début de la barre, ouvre la liste des outils par son ▾ encadré, dans l’ordre de l’accueil, l’outil ouvert marqué : un toucher de plus ouvre un autre outil, qui garde son travail. En tête de la liste, **◄ Mission Plan** ramène à l’accueil."],
+     ["The tool’s name, or its initials when the bar runs short of space, at the start of the bar opens the list of tools with its framed ▾, in the home screen’s order, the open tool marked: one more touch opens another tool, which keeps its work. At the top of the list, **◄ Mission Plan** goes back to the home screen."]),
     ('h', "Lire ce manuel au téléphone", "Reading this manual on a phone"),
     ('p',
      ["**Index** et **Sommaire**, dans la barre, restent à portée de main : Index ramène à la page d’entrée du manuel, Sommaire ouvre la liste de ses pages et de leurs sections, et un toucher y mène. En bas de chaque chapitre, le précédent et le suivant. **◄ Mission Plan** quitte le manuel."],
@@ -1316,7 +1316,7 @@ body[data-theme="cw-soviet"] {{
   --ink: #1f1c16; --ink-faded: #463f30;
   --olive: #2f3a26; --olive-dark: #222b1b; --olive-deep: #151b10;
   --khaki: #3a4a2e; --khaki-light: #5a6a48;
-  --red-stamp: #4a2a85; --red-faded: #6e5296;
+  --red-stamp: #841e1e; --red-faded: #a04040;
   --rust: #6b2a20;
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_SOV}');
 }}
@@ -2066,7 +2066,7 @@ kbd {{
 <header class="toolbar">
   <div class="tb-brand">
     <span class="tb-brand-main">FIELD MANUAL</span>
-    <span class="tb-brand-short" data-i18n="app.short">Manuel</span>
+    <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="brand.sub">MANUEL OPÉRATIONNEL</span>
   </div>
   <div class="tb-sep" aria-hidden="true"></div>
@@ -2235,7 +2235,7 @@ var I18N = {{
   fr: {{
     'brand.name':       'Field Manual',
     'brand.sub':        'MANUEL OPÉRATIONNEL',
-    'app.short':        'Manuel',
+    'app.short':        'F·M',
     'index.start.name': 'Par où commencer',
     'index.start.aria': '0 — Par où commencer',
     'index.start.desc': "Suite, rôles, gestes",
@@ -2279,7 +2279,7 @@ var I18N = {{
   en: {{
     'brand.name':       'Field Manual',
     'brand.sub':        'OPERATIONAL MANUAL',
-    'app.short':        'Manual',
+    'app.short':        'F·M',
     'index.start.name': 'Where to start',
     'index.start.aria': '0 — Where to start',
     'index.start.desc': 'Suite, roles, gestures',

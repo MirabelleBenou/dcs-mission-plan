@@ -46,7 +46,7 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-nato"]) .pdesc { color: #40392c; }
 :where(body[data-theme="cw-nato"]) .pstatus { color: #373d24; }
 :where(body[data-theme="cw-nato"]) .foot { color: #f1ece3; }
-:where(body[data-theme="cw-soviet"]) .bigstamp { color: #b9a8e6; }
+:where(body[data-theme="cw-soviet"]) .bigstamp { color: #cda3a3; }
 :where(body[data-theme="cw-soviet"]) .pver { color: #3c3629; }
 :where(body[data-theme="cw-soviet"]) .pdesc { color: #3c3629; }
 :where(body[data-theme="cw-soviet"]) .pstatus { color: #2f3a26; }
@@ -724,7 +724,7 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
   --board:#2a2417; --board-2:#1a1610; --lamp:rgba(255,228,168,.22);
   --line:rgba(192,137,42,.30); --grain:.08; --scan:0; --rot:-2.6deg; --rad:2px; }}
 [data-theme="cw-soviet"]{{ --khaki:#3a4a2e; --paper:#d9cfb0; --paper-edge:#8a8060; --ink:#1f1c16; --ink-2:#463f30;
-  --accent:#b3a789; --olive:#2f3a26; --stamp:#4a2a85; --rust:#6b2a20;
+  --accent:#b3a789; --olive:#2f3a26; --stamp:#841e1e; --rust:#6b2a20;
   --board:#231d12; --board-2:#15110a; --lamp:rgba(255,224,150,.20);
   --line:rgba(217,207,176,.26); --grain:.09; --scan:0; --rot:-4deg; --rad:1px; }}
 [data-theme="modern-nato"]{{ --khaki:#5c6b7a; --paper:#e8e3d8; --paper-edge:#948c7c; --ink:#15181c; --ink-2:#3a4048;

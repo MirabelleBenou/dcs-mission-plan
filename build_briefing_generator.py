@@ -171,8 +171,8 @@ body[data-theme="cw-soviet"] {
   --khaki:        #3a4a2e;  /* vert armée russe (accent principal) */
   --khaki-light:  #5a6a48;
   --rust:         #6b2a20;
-  --red-stamp:    #4a2a85;  /* rouge bordeaux */
-  --red-faded:    #6e5296;
+  --red-stamp:    #841e1e;  /* rouge bordeaux */
+  --red-faded:    #a04040;
   --kraft-bg: url('data:image/svg+xml;base64,__KRAFT_SVG_SOVIET__');
 }
 /* Soviet : le vert armée sombre est celui de l'interface ; dans les pages du document (aperçu, pages, clones d'export), la brique prend la place du bleu nuit d'avant, sur les seuls bandeaux (« MISSION … ») ;
@@ -2922,7 +2922,7 @@ __CSS__
   <span class="mp-wing-stamp" hidden><span class="mp-wing-stamp-label">MY WING</span></span>
   <div class="tb-brand">
     <span class="tb-brand-main">BRIEFING GENERATOR</span>
-    <span class="tb-brand-short" data-i18n="app.short">Briefing</span>
+    <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">BRIEFING DE MISSION</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-load" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.load.tooltip" title="Ouvrir un travail ou un briefing" data-i18n-aria-label="toolbar.load.tooltip" aria-label="Ouvrir un travail ou un briefing">
@@ -3775,7 +3775,7 @@ const I18N = {
     'dsp.mode.day':               'Jour',
     'dsp.mode.night':             'Nuit',
     'toolbar.subtitle':           'BRIEFING DE MISSION',
-    'app.short':                  'Briefing',
+    'app.short':                  'B·G',
     // ── Carte du Route Planner (v2.5.0) ──
     'rpmap.title':        'Placer la carte du Route Planner',
     'rpmap.titleRs':      'Placer la photo de la Recon Station',
@@ -4272,7 +4272,7 @@ const I18N = {
     'dsp.mode.day':               'Day',
     'dsp.mode.night':             'Night',
     'toolbar.subtitle':           'MISSION BRIEFING',
-    'app.short':                  'Briefing',
+    'app.short':                  'B·G',
     // ── Route Planner map (v2.5.0) ──
     'rpmap.title':        'Place the Route Planner map',
     'rpmap.titleRs':      'Place the Recon Station photo',

@@ -799,9 +799,9 @@ def _hq_tall(P):
     o.append(sv_box(X0, 62, X1 - X0, 30))
     o.append(P.text(X0 + 10, 81, 8.5, D('◄'), anchor='start'))
     o.append(P.text(X0 + 24, 81, 8.5, L('hq', 'app.short'), anchor='start'))
-    o.append(_brand_chev(P, X0 + 38, 81))
+    o.append(_brand_chev(P, X0 + 48, 81))
     ic = {}
-    x = X0 + 54
+    x = X0 + 64
     for key, glyph in (('open', '▭'), ('save', '▣'), ('pk', '◫'), ('wing', '⛉'), ('ex', '▤'), ('clr', '⌫')):
         o.append(P.btn(x, 67, 26, 20))
         o.append(P.text(x + 13, 81, 9, D(glyph)))
@@ -1462,7 +1462,7 @@ def _dg_wide(P):
     for key, dk in _DG_SECTIONS:
         n = [k for k, _d in _DG_SECTIONS].index(key) + 1
         body.append(f'<rect x="{_n(E0 + 8)}" y="{_n(y)}" width="{_n(E1 - E0 - 16)}" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/>')
-        body.append(P.text(E0 + 14, y + 10.5, 8, D('%02d ' % n), L('dg', dk), anchor='start'))
+        body.append(P.text(E0 + 14, y + 10.5, 8, D('%02d ' % n), L('dg', dk, up=True), anchor='start'))
         body.append(fold_icon(E1 - 8 - 18, y + 2))
         pos[key] = y
         y += 15
@@ -1540,10 +1540,10 @@ def _dg_tall(P):
     w = X1 - X0
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.text(X0 + 10, 81, 8.5, D('◄'), anchor='start'))
-    o.append(P.text(X0 + 20, 81, 8.5, L('dg', 'app.short'), anchor='start'))
-    o.append(_brand_chev(P, X0 + 62, 81))
+    o.append(P.text(X0 + 24, 81, 8.5, L('dg', 'app.short'), anchor='start'))
+    o.append(_brand_chev(P, X0 + 48, 81))
     ic = {}
-    x = X0 + 76
+    x = X0 + 64
     for key, glyph in (('open', '▭'), ('save', '▣'), ('export', '⇪'), ('display', '◐'), ('clear', '⌫')):
         o.append(P.btn(x, 67, 26, 20))
         o.append(P.text(x + 13, 81, 9, D(glyph)))
@@ -1778,12 +1778,12 @@ def _rp_map(P, x0, y0, x1, y1, scale=1.0, narrow=False):
 
 
 def _rp_section_closed(P, x, y, w, n, key):
-    return [_rp_rect(x, y, w, 22, op=.7), _rp_chev_closed(x + 9, y + 8), P.text(x + 20, y + 14.5, 8.5, D('%02d ' % n), L('rp', key), anchor='start'),
+    return [_rp_rect(x, y, w, 22, op=.7), _rp_chev_closed(x + 9, y + 8), P.text(x + 20, y + 14.5, 8.5, D('%02d ' % n), L('rp', key, up=True), anchor='start'),
             fold_icon(x + w - 18, y + 6)]
 
 
 def _rp_route_head(P, x, y, w):
-    o = [chev(x + 8, y + 9), P.text(x + 20, y + 14.5, 8.5, D('01 '), L('rp', 'sec.route'), anchor='start'),
+    o = [chev(x + 8, y + 9), P.text(x + 20, y + 14.5, 8.5, D('01 '), L('rp', 'sec.route', up=True), anchor='start'),
          P.text(x + w - 28, y + 14.5, 8, L('rp', 'sec.points', args={'n': '6'}), anchor='end', op=.7), fold_icon(x + w - 18, y + 6),
          f'<line x1="{_n(x)}" y1="{_n(y + 22)}" x2="{_n(x + w)}" y2="{_n(y + 22)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>']
     return o
@@ -1925,9 +1925,9 @@ def _rp_tall(P):
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.btn(X0 + 4, 66, 20, 22, [D('◄')]))
     o.append(P.text(X0 + 30, 81, 8.5, L('rp', 'app.short'), anchor='start', extra=' font-weight="700"'))
-    o.append(_brand_chev(P, X0 + 58, 81))
+    o.append(_brand_chev(P, X0 + 54, 81))
     bx = {}
-    x = X0 + 72
+    x = X0 + 70
     for key, bw, ico, chv in (('open', 28, _rp_ico_folder, True), ('save', 22, _rp_ico_disk, False), ('export', 28, _rp_ico_export, True), ('display', 22, _rp_ico_eye, False)):
         o.append(P.btn(x, 66, bw, 22))
         o.append(ico(x + (9 if chv else bw / 2), 77))
@@ -2190,8 +2190,8 @@ def _bg_tall(P):
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.btn(X0 + 4, 66, 20, 22, [D('◄')]))
     o.append(P.text(X0 + 30, 81, 8.5, L('bg', 'app.short'), anchor='start', extra=' font-weight="700"'))
-    o.append(_brand_chev(P, X0 + 72, 81))
-    bx, x = {}, X0 + 88
+    o.append(_brand_chev(P, X0 + 54, 81))
+    bx, x = {}, X0 + 70
     for key, bw, ico, chv in (('open', 30, _rp_ico_folder, True), ('save', 24, _rp_ico_disk, False), ('export', 24, _rp_ico_export, False),
                               ('display', 24, _rp_ico_eye, False), ('clear', 24, _ico_trash, False)):
         o.append(P.btn(x, 66, bw, 22))
@@ -2422,7 +2422,7 @@ def _rs_tall(P):
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.btn(X0 + 4, 66, 20, 22, [D('◄')]))
     o.append(P.text(X0 + 30, 81, 8.5, L('rs', 'app.short'), anchor='start', extra=' font-weight="700"'))
-    o.append(_brand_chev(P, X0 + 58, 81))
+    o.append(_brand_chev(P, X0 + 54, 81))
     bx, x = {}, X0 + 112
     for key, bw, ico, chv in (('open', 30, _rp_ico_folder, True), ('save', 24, _rp_ico_disk, False), ('export', 24, _rp_ico_export, False), ('clear', 24, _ico_trash, False)):
         o.append(P.btn(x, 66, bw, 22))

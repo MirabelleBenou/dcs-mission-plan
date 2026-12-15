@@ -177,7 +177,7 @@ def passe_champs(br, w, h, touch, taille, tmp_path):
         pg.keyboard.press('Escape')
         attendre(fr, "!document.querySelector('.tbm-trigger-open')", 'la liste fermée', delai=15000)
         hq = montre(pg, 'hq')
-        hq.click('#btn-wing')
+        hq.evaluate("() => document.getElementById('btn-wing').click()")       # au toucher, à 390 px, Wing est dans « ⋯ » (le sigle et la case ▾ prennent la place) : le menu fait ce que fait le bouton
         attendre(hq, "!![...document.querySelectorAll('.wing-ac-sel, .ed-field input[type=text]')].find(e => e.checkVisibility())", 'la fenêtre du Wing', delai=15000)
         verifie_champs(hq.evaluate(CHAMPS_JS), 'hq', th, taille, echecs, ou=' (Wing)')
         hq.evaluate("() => { const c = document.querySelector('.ui-modal:not([hidden]) .ui-close'); if (c) c.click(); }")

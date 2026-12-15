@@ -362,7 +362,7 @@ body[data-theme="cw-soviet"] {{
   --olive: #2f3a26; --olive-dark: #222b1b; --olive-deep: #151b10;
   --khaki: #3a4a2e; --khaki-light: #5a6a48;
   --rust: #6b2a20;
-  --red-stamp: #4a2a85; --red-faded: #6e5296;
+  --red-stamp: #841e1e; --red-faded: #a04040;
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_SOV}');
 }}
 body[data-theme="modern-nato"] {{
@@ -1141,7 +1141,7 @@ body[data-theme] {{
 <header class="toolbar" role="toolbar" aria-label="HQ">
   <div class="tb-brand">
     <span class="tb-brand-main" data-i18n="toolbar.title">HQ</span>
-    <span class="tb-brand-short" data-i18n="app.short">HQ</span>
+    <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">POSTE DE COMMANDEMENT</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open">
@@ -1406,7 +1406,7 @@ const I18N = {{
     'ui.export': 'Exporter',
     'toolbar.title':            'HQ',
     'toolbar.subtitle':         'POSTE DE COMMANDEMENT',
-    'app.short':                'HQ',
+    'app.short':                'H·Q',
     'toolbar.lang.tooltip':     'Passer en anglais',
     'toolbar.theme.tooltip':    'Th\u00e8me graphique',
     'toolbar.example':          'Exemple',
@@ -1904,7 +1904,7 @@ const I18N = {{
     'ui.export': 'Export',
     'toolbar.title':            'HQ',
     'toolbar.subtitle':         'COMMAND POST',
-    'app.short':                'HQ',
+    'app.short':                'H·Q',
     'toolbar.lang.tooltip':     'Switch to French',
     'toolbar.theme.tooltip':    'Graphic theme',
     'toolbar.example':          'Example',
