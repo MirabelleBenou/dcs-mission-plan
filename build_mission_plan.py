@@ -85,8 +85,8 @@ LANDING_CSS = r"""
 .mp-ex-panel .tbm-opt:focus-visible{background:rgba(255,255,255,.06); color:color-mix(in srgb, var(--mp-action) 55%, #fff);}
 .rail .theme-sel{min-height:44px;}
 .rail .flag{width:44px; height:44px;}
-/* La barre se réduit comme celle des outils : la séquence de ui_block.py (uiBarFit, build_bar_js) pose tb-st1 à tb-st8 sur .ctrl quand il manque de place ;
-   ici, 1 le tampon « Classified » part, 5 les boutons n'ont plus que leur icône, 7 « ⋯ » prend ce qui suit le groupe des fichiers (langue, puis Thème, puis Manuel : le dernier d'abord), 8 les écarts se serrent.
+/* La barre se réduit comme celle des outils : la séquence de ui_block.py (uiBarFit, build_bar_js) pose tb-st1 à tb-st9 sur .ctrl quand il manque de place ;
+   ici, 1 le tampon « Classified » part, 5 les boutons n'ont plus que leur icône, 8 « ⋯ » prend ce qui suit le groupe des fichiers (langue, puis Thème, puis Manuel : le dernier d'abord), 9 les écarts se serrent.
    Les noms ne sont jamais coupés ni mis sur deux lignes : ce qui ne tient pas passe à l'étape suivante. */
 .rail .ctrl{min-width:0;}
 .rail .ctrl > *{flex:none;}
@@ -94,8 +94,8 @@ LANDING_CSS = r"""
 .rail .ctrl [data-mp-off]{display:none !important;}
 .rail .ctrl.tb-st5 .mp-railbtn span{display:none;}
 .rail .ctrl.tb-st5 .mp-railbtn{padding:7px 9px;}
-.rail .ctrl.tb-st8{column-gap:2px;}
-.rail .ctrl.tb-st8 > *{margin-left:0 !important; margin-right:0 !important;}
+.rail .ctrl.tb-st9{column-gap:2px;}
+.rail .ctrl.tb-st9 > *{margin-left:0 !important; margin-right:0 !important;}
 .rail .tb-more-btn{box-sizing:border-box; width:44px; min-width:44px; height:44px; padding:0; margin-left:auto; display:inline-flex; align-items:center; justify-content:center;
   font-family:var(--f-ui); font-weight:500; font-size:22px; line-height:1; letter-spacing:0; color:var(--mp-text); background:transparent; border:1px solid var(--mp-line); border-radius:4px; cursor:pointer;}
 .rail .tb-more-btn:hover{border-color:var(--mp-text-2);}

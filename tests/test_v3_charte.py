@@ -414,7 +414,7 @@ def test_tool_switcher_box(browser):
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
 def test_initials_on_a_phone(browser, lang):
-    """À 390 px les barres des six outils portent le sigle (B·G…), le même en français et en anglais, à la taille et à l'espacement de la base ; celle du Field Manual, plus courte, tient avec son nom et prend le sigle à 360 px."""
+    """À 390 px les barres des six outils portent le sigle (B·G…), le même en français et en anglais, à la taille et à l'espacement de la base ; celle du Field Manual, plus courte, tient avec son nom (resserrée à 360 px)."""
     pg = shell(browser, 390, 844, lang=lang, touch=True)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq', 'fm'])
     SIGLE = r"""() => { const br = document.querySelector('.toolbar .tb-brand'), s = br.querySelector('.tb-brand-short'), g = document.createRange(), cs = getComputedStyle(s); g.selectNodeContents(s);
@@ -435,7 +435,10 @@ def test_initials_on_a_phone(browser, lang):
             assert b['main'] and b['short'] is None and not b['over'], (lang, b)       # le nom tient : il reste
             pg.set_viewport_size({'width': 360, 'height': 844})
             attendre_barre_stable(fr)
-            controle(fr, tid)
+            b = fr.evaluate(BARRE)
+            assert not b['over'] and not b['page'] and (b['main'] is True) != (b['short'] is not None), (lang, b)       # à 360 px, la barre resserrée (filets partis) garde le nom : le sigle n'est pris que s'il manque de place
+            if b['short'] is not None:
+                controle(fr, tid)
             continue
         controle(fr, tid)
     pg.context.close()
@@ -461,6 +464,67 @@ def test_long_title_stays_while_it_fits_below_760(browser):
     # les largeurs où le titre long est affiché sont les plus hautes : dès que le sigle paraît, il reste vers le bas
     lst = [vus[w]['main'] for w in sorted(vus, reverse=True)]
     assert lst == sorted(lst, reverse=True), vus
+    pg.context.close()
+
+
+CAUCASE = """() => { const s = document.querySelector('.tb-sel'); s.click(); return 1; }"""
+
+
+def choisit_caucase(fr):
+    fr.evaluate(CAUCASE)
+    fr.wait_for_timeout(300)
+    ok = fr.evaluate("""() => { const o = [...document.querySelectorAll('[role=option], .tbm-opt, li')].find(e => /Caucase|Caucasus/i.test(e.textContent) && e.getClientRects().length); if (!o) return false; o.click(); return true; }""")
+    assert ok
+    fr.wait_for_timeout(600)
+
+
+RESSERRE = """() => { const bar = document.querySelector('.toolbar'), cs = getComputedStyle(bar), vis = e => getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
+  const m = bar.querySelector('.tb-more-btn');
+  return { gap: cs.columnGap, seps: [...bar.querySelectorAll('.tb-sep')].filter(vis).length, more: !!m && vis(m) && !m.hasAttribute('data-mp-off'), theatre: (bar.querySelector('.tb-sel .tbm-lbl') || {}).textContent || '' }; }"""
+
+
+@needs_pw
+def test_bar_tightens_before_the_initials(browser):
+    """Au toucher, en français, le théâtre Caucase choisi, à 718 et 783 px : le Route Planner, le Datacard Generator et le Flight Configurator gardent leur titre long, filets partis, écart de 4 px, sans « ⋯ » ni débordement ; à 390 px, le sigle."""
+    for w in (718, 783, 390):
+        pg = shell(browser, w, 700 if w > 500 else 844, touch=True)
+        frs = ouvre(pg, ['rp', 'dg', 'fc'])
+        for tid in frs:
+            fr = montre(pg, tid)
+            choisit_caucase(fr)
+            fr.evaluate("() => window.dispatchEvent(new Event('resize'))")
+            attendre_barre_stable(fr)
+            b = fr.evaluate(BARRE)
+            r = fr.evaluate(RESSERRE)
+            assert not b['over'] and not b['page'], (w, tid, b, r)
+            if w > 500:
+                assert not r['more'], (w, tid, b, r)
+                assert b['main'] and b['short'] is None, (w, tid, b, r)
+                assert r['seps'] == 0 and r['gap'] == '4px', (w, tid, b, r)
+            else:
+                assert b['short'] == SHORT['fr'][tid] and not b['main'], (w, tid, b, r)
+        pg.context.close()
+
+
+@needs_pw
+def test_bar_steps_never_go_back_when_the_window_narrows(browser):
+    """L'étape de la barre ne recule pas quand la fenêtre se resserre, de 1 023 à 390 px par pas de 30, dans les six outils (français) : au-dessus de 760 px et en dessous, séparément (le retour « ◄ Mission Plan » du shell passe de 114 à 44 px à 760 px)."""
+    pg = shell(browser, 1366, 820)
+    frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq'])
+    for tid in frs:
+        fr = montre(pg, tid)
+        pas = []
+        for w in range(1023, 389, -30):
+            pg.set_viewport_size({'width': w, 'height': 820 if w >= 820 else 844})
+            attendre_barre_stable(fr)
+            b = fr.evaluate(BARRE)
+            assert not b['over'] and not b['page'], (tid, w, b)
+            pas.append((w, b['st']))
+        for zone in ([p for p in pas if p[0] >= 760], [p for p in pas if p[0] < 760]):
+            sts = [st for _w, st in zone]
+            assert sts == sorted(sts), (tid, pas)
+        pg.set_viewport_size({'width': 1366, 'height': 820})
+        attendre_barre_stable(fr)
     pg.context.close()
 
 
@@ -522,7 +586,7 @@ def test_section_titles_one_style(browser, w, h, touch):
 
 @needs_pw
 def test_toolbar_at_eight_widths(browser):
-    """Aucun débordement de la barre ni de la page, à chacune des huit largeurs, dans les six outils ; le titre cède au nom court à l'étape 6, comme avant."""
+    """Aucun débordement de la barre ni de la page, à chacune des huit largeurs, dans les six outils ; le titre cède au sigle à l'étape 7 (la 6 resserre les filets et les écarts)."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq'])
     pas = {}
@@ -534,7 +598,7 @@ def test_toolbar_at_eight_widths(browser):
             b = fr.evaluate(BARRE)
             pas[(tid, w)] = b['st']
             assert not b['over'] and not b['page'], (tid, w, b)
-            assert (b['short'] is not None) == (b['st'] >= 6), (tid, w, b)
+            assert (b['short'] is not None) == (b['st'] >= 7), (tid, w, b)
         pg.set_viewport_size({'width': 1366, 'height': 820})
         attendre_barre_stable(fr)
     print('étapes de la barre :', {t: [pas[(t, w)] for w in LARGEURS] for t in frs})

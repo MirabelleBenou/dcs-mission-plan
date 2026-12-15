@@ -1667,8 +1667,7 @@ body[data-theme] {
 /* « Ouvrir » garde ses marges de bouton de menu en icônes seules (mêmes que celles du Route Planner) : à l'étape 5 de la réduction de la barre, celle du texte des boutons */
 .toolbar.tb-st5 #btn-display, .toolbar.tb-st5 #btn-open { width: auto; min-width: 44px; padding-left: 12px; padding-right: 12px; }
 @media (max-width: 520px) { .toolbar.tb-st5 #btn-display, .toolbar.tb-st5 #btn-open { padding-left: 8px; } }
-/* « Affichage » à l'icône seule (étape 4 de la réduction de la barre, règle commune) perd aussi son chevron, comme sous 760 px dans la suite ; à l'étape 6 (le sigle) les boutons se resserrent de 2 px : la barre tient dès 760 px avec lui */
-@media (min-width: 480px) { .toolbar.tb-st6 { gap: 6px; } }
+/* « Affichage » à l'icône seule (étape 4 de la réduction de la barre, règle commune) perd aussi son chevron, comme sous 760 px dans la suite ; les écarts se resserrent à l'étape 6 (règle commune) */
 /* La liste du théâtre : le libellé « Théâtre » cède la place sous 760 px (règle commune, bloc d'interface commun ; la liste garde son nom accessible) ; sous 480 px la liste se resserre (texte entier jusqu'à 96 px, puis coupé)
    et la liste du thème de l'interface quitte la barre (le thème se règle au tableau du shell, qui le propage) : sans cela la barre défile de 21 à 28 px à 412 px */
 @media (max-width: 479px) { .tb-sel { padding: 0 20px 0 6px; font-size: 11px; letter-spacing: .5px; background-position: right 6px center; flex: none; max-width: 79px; } .tb-select.tbm-trigger { display: none; } }

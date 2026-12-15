@@ -904,8 +904,8 @@ a[href]:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible {
 .toolbar > .tb-sep.tb-files-end { display: block; }
 /* dans la suite, le module laisse le thème à l'accueil : sa liste de thème n'est pas là (le drapeau reste) */
 html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-controls="tbm-list-theme-select"], html.mp-in-shell [aria-controls="tbm-list-theme"] { display: none !important; }
-/* la barre qui manque de place se réduit dans un seul ordre, par la même règle « s'il tient » (uiBarFit, classes tb-st1 à tb-st6, cumulatives) : 1 le tampon de décor (et le tampon posé par le shell), 2 le numéro de version,
-   3 le libellé d'une liste de la barre (« Théâtre »), 4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (icônes seules), 6 le titre long, qui passe au sigle court (titre, sous-titre et séparateurs masqués), 7 « ⋯ » et 8 les écarts serrés (voir plus bas) ;
+/* la barre qui manque de place se réduit dans un seul ordre, par la même règle « s'il tient » (uiBarFit, classes tb-st1 à tb-st7, cumulatives) : 1 le tampon de décor (et le tampon posé par le shell), 2 le numéro de version,
+   3 le libellé d'une liste de la barre (« Théâtre »), 4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (icônes seules), 6 les filets séparateurs partent et l'écart entre enfants passe de 8 à 4 px, 7 le titre long, qui passe au sigle court (titre et sous-titre masqués), 8 « ⋯ » et 9 les écarts serrés à 2 px (voir plus bas) ;
    aucun seuil de largeur propre à un outil, le Field Manual compris (il prend ce même texte : build_bar_css), ne retire plus rien de cela */
 .toolbar.tb-fit, .toolbar.tb-fit * { transition: none !important; }
 .toolbar.tb-st1 .tb-classif, .toolbar.tb-st1 .mp-wing-stamp { display: none; }
@@ -914,19 +914,23 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 .toolbar.tb-st4 #btn-display > span, .toolbar.tb-st4 #btn-display > .dsp-chev { display: none; }
 .toolbar.tb-st5 .tb-btn .tb-btn-label { display: none; }
 .toolbar.tb-st5 .tb-btn { padding: 0 10px; width: auto; }
-.toolbar.tb-st6 .tb-brand-main, .toolbar.tb-st6 .tb-brand-sub, .toolbar.tb-st6 .tb-sep, .toolbar.tb-st6 > .tb-sep.tb-files-end { display: none; }
-.toolbar.tb-st6 .tb-brand-short { display: inline; }
-/* 7 « ⋯ » : si, les six étapes prises, la barre déborde encore, un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers et Affichage part dans son menu, le dernier d'abord (data-mp-off : masqué, rien d'autre ne change : id, écouteurs et état restent ceux de l'élément) ;
+/* 6 les filets (.tb-sep, celui qui marque la fin du groupe des fichiers compris : « ⋯ » le lit toujours, par sa classe, non par son affichage) partent, et tout espace entre enfants vaut 4 px (écart, marge du ressort, marge de ◄) ; les boutons gardent 44 px, la marge intérieure de la barre ne change pas */
+.toolbar.tb-st6 .tb-sep, .toolbar.tb-st6 > .tb-sep.tb-files-end { display: none; }
+.toolbar.tb-st6 { column-gap: 4px !important; --fade-gap: 4px; }       /* le fondu des outils (::before, ::after) annule son propre écart : il suit celui de la barre */
+.toolbar.tb-st6 > :not(.tb-more-btn) { margin-left: 0 !important; margin-right: 0 !important; }
+.toolbar.tb-st7 .tb-brand-main, .toolbar.tb-st7 .tb-brand-sub { display: none; }
+.toolbar.tb-st7 .tb-brand-short { display: inline; }
+/* 8 « ⋯ » : si, les sept étapes prises, la barre déborde encore, un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers et Affichage part dans son menu, le dernier d'abord (data-mp-off : masqué, rien d'autre ne change : id, écouteurs et état restent ceux de l'élément) ;
    8 tout espace entre enfants à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px, seulement si tout ce qui peut partir est parti et que la barre déborde encore. Tant que « ⋯ » est là et que tout tient, la barre ne défile pas et ne montre pas de fondu.
-   La décision des étapes 7 et 8 se prend barre défilante, la marge de fin comprise, au sous-pixel ; « visible » (tb-nos) ne se pose qu'une fois la décision prise et que tout tient. */
+   La décision des étapes 8 et 9 se prend barre défilante, la marge de fin comprise, au sous-pixel ; « visible » (tb-nos) ne se pose qu'une fois la décision prise et que tout tient. */
 .toolbar [data-mp-off] { display: none !important; }
-/* à l'étape 8, tout espace entre deux enfants vaut 2 px : l'écart, la marge du ressort (celle, négative, du Route Planner comprise) et celle de ◄ posée par le shell ; la marge intérieure de la barre vaut 2 px de chaque côté */
-.toolbar.tb-st8 { column-gap: 2px !important; padding-left: 2px !important; padding-right: 2px !important; }
-.toolbar.tb-st8 > * { margin-left: 0 !important; margin-right: 0 !important; }
-.toolbar.tb-st7 { overflow-x: auto; overflow-y: hidden; }
-.toolbar.tb-st7.tb-nos { overflow: visible; }
-.toolbar.tb-st7.tb-over { overflow-x: auto; overflow-y: hidden; }
-.toolbar.tb-st7:not(.tb-over)::before, .toolbar.tb-st7:not(.tb-over)::after { display: none !important; }
+/* à l'étape 9, tout espace entre deux enfants vaut 2 px : l'écart, la marge du ressort (celle, négative, du Route Planner comprise) et celle de ◄ posée par le shell ; la marge intérieure de la barre vaut 2 px de chaque côté */
+.toolbar.tb-st9 { column-gap: 2px !important; padding-left: 2px !important; padding-right: 2px !important; }
+.toolbar.tb-st9 > * { margin-left: 0 !important; margin-right: 0 !important; }
+.toolbar.tb-st8 { overflow-x: auto; overflow-y: hidden; }
+.toolbar.tb-st8.tb-nos { overflow: visible; }
+.toolbar.tb-st8.tb-over { overflow-x: auto; overflow-y: hidden; }
+.toolbar.tb-st8:not(.tb-over)::before, .toolbar.tb-st8:not(.tb-over)::after { display: none !important; }
 .toolbar .tb-btn.tb-more-btn {
   box-sizing: border-box; flex: 0 0 44px; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important;
   padding: 0 !important; margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
@@ -948,7 +952,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 .toolbar .tb-brand.tb-switch::after { content: '▾'; position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-family: var(--f-ui); font-weight: 700; font-size: 10px; line-height: 1; color: var(--khaki); pointer-events: none; }
 .toolbar .tb-brand.tb-switch[aria-expanded="true"]::after { color: var(--amber); }
 .toolbar .tb-brand.tb-switch { margin-right: -7px; }       /* en titre, le chevron vit dans l'écart qui sépare la marque de l'élément suivant : largeur nette zéro */
-.toolbar.tb-st6 .tb-brand.tb-switch { margin-right: 0; }       /* au sigle, le chevron coûte 4 px (l'espacement des lettres du sigle lui est rendu, ci-dessous) */
+.toolbar.tb-st7 .tb-brand.tb-switch { margin-right: 0; }       /* au sigle, le chevron coûte 4 px (l'espacement des lettres du sigle lui est rendu, ci-dessous) */
 .toolbar .tb-brand.tb-switch .tb-brand-short { margin-right: -3px; }       /* l'espacement des lettres qui suit le dernier signe du sigle (3 px) est rendu au chevron : le sigle ne bouge pas */
 @media (pointer: coarse) {       /* au doigt, la marque a 44 px de large : la règle des 44 px (plus bas, en :where) ne l'atteint pas, la largeur nulle ci-dessus l'emporterait */
   .toolbar .tb-brand.tb-switch { min-width: 44px; }
@@ -1856,10 +1860,10 @@ body .toolbar .tb-brand.tb-switch::after {
 }
 body .toolbar .tb-brand.tb-switch:hover::after, body .toolbar .tb-brand.tb-switch[aria-expanded="true"]::after { border-color: var(--mp-action); color: var(--mp-action); }
 body .toolbar .tb-brand.tb-switch:focus-visible { outline-color: var(--mp-action); }
-/* à l'étape 8, la dernière, la marque se serre : la case ▾ à 1 px de l'espacement du sigle (qui garde sa taille), et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
-body .toolbar.tb-st8 .tb-brand.tb-switch .tb-brand-short { margin-right: 0; }       /* la marge négative du sigle ferait mordre l'espacement des lettres sur la case */
-body .toolbar.tb-st8 .tb-brand.tb-switch { padding-right: 25px; }
-body .toolbar.tb-st8 .tb-btn:has(.dsp-chev):not(#_) { padding-left: 4px; padding-right: 4px; }
+/* à l'étape 9, la dernière, la marque se serre : la case ▾ à 1 px de l'espacement du sigle (qui garde sa taille), et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
+body .toolbar.tb-st9 .tb-brand.tb-switch .tb-brand-short { margin-right: 0; }       /* la marge négative du sigle ferait mordre l'espacement des lettres sur la case */
+body .toolbar.tb-st9 .tb-brand.tb-switch { padding-right: 25px; }
+body .toolbar.tb-st9 .tb-btn:has(.dsp-chev):not(#_) { padding-left: 4px; padding-right: 4px; }
 body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
 .toolbar .tb-classif { font-family: var(--f-ui); }
 
@@ -3526,24 +3530,24 @@ window.MP_SAVE_STATE = function (st, phrase) {
    uiBarDisplaySync() tient l'infobulle et le nom accessible d'Affichage ; le passage de 760 px, dans les deux sens, est suivi sans rechargement (uiBarChanged() du module, s'il en a une). ---- */
 const UIBAR = { mq: null };
 /* ---- la réduction de la barre : une seule séquence. Elle part de l'état le plus complet et retire, tant que son contenu déborde (scrollWidth > clientWidth), l'étape suivante : 1 le tampon, 2 la version, 3 le libellé d'une liste de la barre (« Théâtre »),
-   4 le texte d'Affichage (l'icône seule), 5 le texte des boutons, 6 le titre long. Un outil qui n'a pas l'élément d'une étape (pas de liste, pas d'Affichage) la passe : rien à retirer, la séquence reste la même pour tous.
-   La mesure des étapes 1 à 6 se fait barre défilante (celle du shell), marge de fin comprise (scrollWidth > clientWidth) ; celle des étapes 7 et 8 se fait au sous-pixel (le bord droit du dernier enfant affiché et la marge de fin, contre la largeur utile de la barre : uiBarFitsExact, sans l'arrondi de scrollWidth) ;
+   4 le texte d'Affichage (l'icône seule), 5 le texte des boutons, 6 les filets partent et les écarts passent à 4 px, 7 le titre long. Un outil qui n'a pas l'élément d'une étape (pas de liste, pas d'Affichage) la passe : rien à retirer, la séquence reste la même pour tous.
+   La mesure des étapes 1 à 7 se fait barre défilante (celle du shell), marge de fin comprise (scrollWidth > clientWidth) ; celle des étapes 8 et 9 se fait au sous-pixel (le bord droit du dernier enfant affiché et la marge de fin, contre la largeur utile de la barre : uiBarFitsExact, sans l'arrondi de scrollWidth) ;
    « ⋯ » reste le dernier enfant de la barre (le shell déplace #btn-lang en fin de barre au chargement de l'outil).
-   Si, les six prises, la barre déborde encore : 7 un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers (le dernier enfant qui est .tb-file, .tb-files-end ou #btn-display ; ◄, le sigle et ce groupe ne partent jamais) part dans son menu, un élément à la fois,
-   le dernier de la barre d'abord, jusqu'à ce que tout tienne, « ⋯ » compris ; 8 si tout ce qui peut partir est parti et que la barre déborde encore, tout espace entre enfants passe à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px.
+   Si, les sept prises, la barre déborde encore : 8 un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers (le dernier enfant qui est .tb-file, .tb-files-end ou #btn-display ; ◄, le sigle et ce groupe ne partent jamais) part dans son menu, un élément à la fois,
+   le dernier de la barre d'abord, jusqu'à ce que tout tienne, « ⋯ » compris ; 9 si tout ce qui peut partir est parti et que la barre déborde encore, tout espace entre enfants passe à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px.
    Un élément parti n'est que masqué (data-mp-off) : son id, ses écouteurs et son état restent les siens ; sa ligne du menu fait ce qu'il fait.
    Elle s'arrête dès que tout tient. La décision se prend toujours en repartant de l'état complet (classes retirées, éléments remis, ainsi que le fondu du shell, mp-fade-r, sans transition le temps de la mesure) : elle ne dépend que de la largeur, de la langue et du contenu,
-   jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 760 px, les cinq premières étapes sont toujours prises ; la sixième se décide par la mesure, comme au-dessus.
+   jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 760 px, les cinq premières étapes sont toujours prises ; la sixième et la septième se décident par la mesure, comme au-dessus.
    Recalculée au chargement, après les polices, au redimensionnement, au changement de langue et quand le contenu de la barre change (un bouton, un tampon qui apparaît). Un menu « ⋯ » ouvert (et la liste ouverte depuis lui) reste ouvert tant que la décision est la même (les mêmes éléments dans « ⋯ », la même étape) :
    il reste aligné sur « ⋯ », ses lignes se refont si leur texte ou leur état change ; il se ferme quand la décision change, au redimensionnement de la fenêtre et aux gestes du menu. Ce texte est aussi celui du Field Manual (build_bar_js). ---- */
-const UISTEPS = ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6'];
+const UISTEPS = ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6', 'tb-st7'];
 const UIMORE = { btn: null, panel: null, list: null, units: [], rows: [], sig: '', bound: false };
 /* la barre : celle de l'outil (.toolbar) ; à l'accueil, qui n'a pas de .toolbar, le groupe de commandes du rail (.rail .ctrl) : même code, même séquence */
 function uiBarEl() { return document.querySelector('.toolbar') || document.querySelector('.rail .ctrl'); }
 function uiBarStep(bar, k) { UISTEPS.forEach((c, i) => bar.classList.toggle(c, i < k)); }
 function uiBarLang() { let l = ''; try { l = typeof CURRENT_LANG !== 'undefined' ? CURRENT_LANG : ''; } catch (e) { l = ''; } if (l !== 'fr' && l !== 'en') l = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase(); return l === 'en' ? 'en' : 'fr'; }
 function uiBarT(key, fr, en) { try { const v = t(key); if (v !== undefined && v !== key) return v; } catch (e) { /* sans t() : le texte de repli */ } return uiBarLang() === 'en' ? en : fr; }
-/* l'étape 7 : ce qui peut partir = les enfants visibles de la barre après le groupe des fichiers (et Affichage) : un bouton, une liste (le bouton qui remplace le <select> masqué, avec son libellé s'il en a un), le bouton de langue */
+/* l'étape 8 : ce qui peut partir = les enfants visibles de la barre après le groupe des fichiers (et Affichage) : un bouton, une liste (le bouton qui remplace le <select> masqué, avec son libellé s'il en a un), le bouton de langue */
 function uiBarUnits(bar) {
   const kids = Array.prototype.slice.call(bar.children), out = [];
   let from = -1;
@@ -3719,7 +3723,7 @@ function uiBarMoreOpen() {
   uiBarMorePlace(panel);
   b.setAttribute('aria-expanded', 'true');
 }
-/* sous « ⋯ », aligné sur son bord droit, entier dans l'écran, à la marge de la barre des bords (celle de son remplissage : 2 px à l'étape 8), jamais coupé par la barre (le panneau est posé en fin de <body>) */
+/* sous « ⋯ », aligné sur son bord droit, entier dans l'écran, à la marge de la barre des bords (celle de son remplissage : 2 px à l'étape 9), jamais coupé par la barre (le panneau est posé en fin de <body>) */
 function uiBarMorePlace(p) {
   const bar = UIMORE.btn.parentNode, cs = bar ? getComputedStyle(bar) : null;
   const ml = cs ? parseFloat(cs.paddingLeft) || 0 : 8, mr = cs ? parseFloat(cs.paddingRight) || 0 : 8;
@@ -3750,15 +3754,15 @@ function uiBarMoreSettle(same) {
 /* la décision : l'étape et les éléments partis, dans l'ordre de la barre */
 function uiBarSig(bar, k) {
   const kids = Array.prototype.slice.call(bar.children);
-  return k + (bar.classList.contains('tb-st8') ? 's8' : '') + (bar.classList.contains('tb-over') ? 'o' : '') + ':' + UIMORE.units.map(u => kids.indexOf(u.el)).join(',');
+  return k + (bar.classList.contains('tb-st9') ? 's9' : '') + (bar.classList.contains('tb-over') ? 'o' : '') + ':' + UIMORE.units.map(u => kids.indexOf(u.el)).join(',');
 }
 function uiBarMoreReset(bar) {                          /* le menu ouvert n'est pas fermé ici : uiBarMoreSettle le garde ou le ferme, une fois la décision prise */
   Array.prototype.forEach.call(bar.querySelectorAll('[data-mp-off]'), e => e.removeAttribute('data-mp-off'));
   if (UIMORE.btn) UIMORE.btn.setAttribute('data-mp-off', '');
-  bar.classList.remove('tb-st7', 'tb-st8', 'tb-over', 'tb-nos');
+  bar.classList.remove('tb-st8', 'tb-st9', 'tb-over', 'tb-nos');
   UIMORE.units = [];
 }
-/* la mesure des étapes 7 et 8, au sous-pixel : le bord droit du dernier enfant affiché (sa marge comprise, compté depuis le début du contenu : le défilement de la barre s'y ajoute) et la marge de fin de la barre, contre sa largeur utile ; scrollWidth et clientWidth, entiers, arrondiraient en faveur de la barre */
+/* la mesure des étapes 8 et 9, au sous-pixel : le bord droit du dernier enfant affiché (sa marge comprise, compté depuis le début du contenu : le défilement de la barre s'y ajoute) et la marge de fin de la barre, contre sa largeur utile ; scrollWidth et clientWidth, entiers, arrondiraient en faveur de la barre */
 function uiBarFitsExact(bar) {
   const cs = getComputedStyle(bar), r = bar.getBoundingClientRect();
   const brd = parseFloat(cs.borderRightWidth) || 0, pr = parseFloat(cs.paddingRight) || 0;
@@ -3778,14 +3782,14 @@ function uiBarMore(bar) {
   b.removeAttribute('data-mp-off');
   b.setAttribute('aria-label', uiBarT('ui.more', 'Autres commandes', 'More commands'));
   b.title = uiBarT('ui.more', 'Autres commandes', 'More commands');
-  bar.classList.add('tb-st7');                           /* la barre défile encore (feuille) : « ⋯ » se mesure comme un enfant de la barre, marge de fin comprise */
+  bar.classList.add('tb-st8');                           /* la barre défile encore (feuille) : « ⋯ » se mesure comme un enfant de la barre, marge de fin comprise */
   let n = units.length, fit = false;
   while (n > 0) {
     n--;
     units[n].els.forEach(e => e.setAttribute('data-mp-off', ''));
     if (uiBarFitsExact(bar)) { fit = true; break; }
   }
-  if (!fit) { bar.classList.add('tb-st8'); fit = uiBarFitsExact(bar); }       /* tout ce qui peut partir est parti : les écarts se serrent */
+  if (!fit) { bar.classList.add('tb-st9'); fit = uiBarFitsExact(bar); }       /* tout ce qui peut partir est parti : les écarts se serrent */
   if (fit) bar.scrollLeft = 0;
   bar.classList.toggle('tb-over', !fit);
   bar.classList.toggle('tb-nos', fit);                   /* la décision est prise et tout tient : la barre ne défile plus */
@@ -3802,10 +3806,10 @@ function uiBarFit() {
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
   bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
   const phone = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
-  for (k = phone ? UISTEPS.length - 1 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
+  for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
-  if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 7 et 8 : « ⋯ », puis les écarts */
-  if (fade && !bar.classList.contains('tb-st7')) bar.classList.add('mp-fade-r');       /* hors de l'étape 7, le fondu du shell revient comme il était */
+  if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */
+  if (fade && !bar.classList.contains('tb-st8')) bar.classList.add('mp-fade-r');       /* hors de l'étape 8, le fondu du shell revient comme il était */
   UIMORE.sig = uiBarSig(bar, k);
   void bar.scrollWidth;                                 /* l'état final est calculé avant le retour des transitions : rien ne s'anime */
   bar.classList.remove('tb-fit');

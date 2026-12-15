@@ -965,8 +965,8 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 #btn-display, #btn-open, #btn-export-menu { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
 /* au doigt, à l'étape 8 (tout ce qui peut partir est parti) : la marque de la barre a 44 px, les boutons à chevron lui rendent leur espacement (2 px à gauche, 3 px à droite) ; aucune cible sous 44 px */
 @media (pointer: coarse) {
-  .toolbar.tb-st8 .tb-btn { padding-left: 8px; }
-  .toolbar.tb-st8 #btn-display, .toolbar.tb-st8 #btn-open, .toolbar.tb-st8 #btn-export-menu { padding-right: 9px; }
+  .toolbar.tb-st9 .tb-btn { padding-left: 8px; }
+  .toolbar.tb-st9 #btn-display, .toolbar.tb-st9 #btn-open, .toolbar.tb-st9 #btn-export-menu { padding-right: 9px; }
 }
 #btn-display:hover, #btn-display:focus-visible, #btn-open:hover, #btn-open:focus-visible, #btn-export-menu:hover, #btn-export-menu:focus-visible { border-color: var(--mp-text-2); }
 #btn-display.dsp-open, #btn-open.dsp-open, #btn-export-menu.dsp-open { border-color: var(--mp-action); }

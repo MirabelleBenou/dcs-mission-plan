@@ -56,7 +56,7 @@ let FRAC = 0;                                  /* une part fractionnaire ajouté
 function width(e, bar) {                     /* la largeur d'un enfant à l'étape où se trouve la barre */
   const c = n => bar.classList.contains(n);
   if (e.classList.contains('tb-label')) return c('tb-st3') ? 0 : 60 + FRAC;
-  if (e.classList.contains('tb-brand')) return c('tb-st6') ? 34 : 220;
+  if (e.classList.contains('tb-brand')) return c('tb-st7') ? 34 : 220;
   if (e.classList.contains('tb-sep') || e.classList.contains('tb-files-end')) return c('tb-st6') ? 0 : 1;
   if (e.classList.contains('tb-more-btn') || e.classList.contains('tb-lang-btn') || e.classList.contains('mp-back-injected')) return 44;
   if (e.classList.contains('tbm-trigger')) return 80 + FRAC;
@@ -72,7 +72,7 @@ Object.defineProperty(bar, 'lastElementChild', { get: () => bar.children[bar.chi
 bar.querySelectorAll = sel => bar.children.filter(e => e.matches(sel));
 Object.defineProperty(bar, 'clientWidth', { get: () => bar.cw });
 const FADE = 20;                              /* le fondu du shell (mp-fade-r) est un élément de la barre : sa largeur entre dans scrollWidth tant que la classe est là */
-const pads = () => { const t8 = bar.classList.contains('tb-st8'); return { gap: t8 ? 2 : 8, pad: t8 ? 2 : 14 }; };
+const pads = () => { const t9 = bar.classList.contains('tb-st9'), t6 = bar.classList.contains('tb-st6'); return { gap: t9 ? 2 : (t6 ? 4 : 8), pad: t9 ? 2 : 14 }; };
 function content() {                         /* le bord droit du dernier enfant affiché, marge de début comprise (sans la marge de fin) */
   const { gap, pad } = pads();
   const vis = bar.children.filter(e => shown(e) && width(e, bar) > 0);
@@ -118,8 +118,8 @@ def run(body, kind='normal'):
 
 SNAP = r"""
 const snap = () => ({
-  steps: ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6'].filter(c => bar.classList.contains(c)).length,
-  st7: bar.classList.contains('tb-st7'), st8: bar.classList.contains('tb-st8'), over: bar.classList.contains('tb-over'), nos: bar.classList.contains('tb-nos'), fade: bar.classList.contains('mp-fade-r'),
+  steps: ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6', 'tb-st7'].filter(c => bar.classList.contains(c)).length,
+  st8: bar.classList.contains('tb-st8'), st9: bar.classList.contains('tb-st9'), over: bar.classList.contains('tb-over'), nos: bar.classList.contains('tb-nos'), fade: bar.classList.contains('mp-fade-r'),
   end: bar.cw - content(), padEnd: pads().pad, last: bar.lastElementChild === UIMORE.btn || !UIMORE.btn,
   more: !!(UIMORE.btn && !('data-mp-off' in UIMORE.btn.attrs)),
   off: bar.children.filter(e => ('data-mp-off' in e.attrs) && e !== UIMORE.btn).map(e => e.id || e.className),
@@ -137,9 +137,9 @@ const r = {};
 for (const w of [1400, 1000, 800, 700]) r[w] = fit(w, false);
 console.log(JSON.stringify(r));""")
     for w, s in out.items():
-        assert not s['more'] and not s['st7'] and not s['st8'] and s['off'] == [], (w, s)
+        assert not s['more'] and not s['st8'] and not s['st9'] and s['off'] == [], (w, s)
         assert s['fits'], (w, s)
-    assert out['1400']['steps'] == 0 and 0 < out['800']['steps'] <= 6
+    assert out['1400']['steps'] == 0 and 0 < out['800']['steps'] <= 7
 
 
 @needs_node
@@ -151,8 +151,8 @@ console.log(JSON.stringify(seq));""")
     vus = []
     for w, s in out:
         assert s['left'], (w, s)                                      # ◄, le sigle, les fichiers et Affichage restent
-        assert s['steps'] == 6 or not s['st7'], (w, s)                # l'étape 7 n'est prise qu'après les six
-        assert s['more'] == s['st7'] == bool(s['off']), (w, s)        # « ⋯ » paraît quand quelque chose est parti, jamais autrement
+        assert s['steps'] == 7 or not s['st8'], (w, s)                # l'étape 7 n'est prise qu'après les six
+        assert s['more'] == s['st8'] == bool(s['off']), (w, s)        # « ⋯ » paraît quand quelque chose est parti, jamais autrement
         if s['off']:
             part = [x for x in s['off'] if x in ('btn-wing', 'btn-clear', 'btn-lang') or x.startswith('tb-sel')]
             # ce qui est parti est toujours la fin de la liste Théâtre, Wing, Effacer, langue
@@ -173,16 +173,16 @@ for (let w = 700; w >= 250; w -= 2) { const s = fit(w, true); seq.push([w, s]); 
 console.log(JSON.stringify(seq));""")
     trouve8 = False
     for w, s in out:
-        if s['st8']:
+        if s['st9']:
             trouve8 = True
-            assert s['st7'] and s['steps'] == 6, (w, s)
+            assert s['st8'] and s['steps'] == 7, (w, s)
             assert s['off'].count('btn-lang') == 1 and 'btn-clear' in s['off'] and 'btn-wing' in s['off'] and any(x.startswith('tb-sel') for x in s['off']), (w, s)
-        if s['st7'] and not s['st8']:
+        if s['st8'] and not s['st9']:
             assert s['fits'], (w, s)
-        if s['fits'] and not s['st8']:
+        if s['fits'] and not s['st9']:
             continue
         if not s['fits']:
-            assert s['st8'] and s['over'], (w, s)                      # il ne tient plus du tout : « tb-over » (la barre redéfile, « ⋯ » reste atteignable)
+            assert s['st9'] and s['over'], (w, s)                      # il ne tient plus du tout : « tb-over » (la barre redéfile, « ⋯ » reste atteignable)
     assert trouve8
 
 
@@ -206,7 +206,7 @@ const r = {};
 for (const w of [345, 300, 250]) r[w] = fit(w, true);
 console.log(JSON.stringify(r));""", kind='fm')
     for w, s in out.items():
-        assert not s['more'] and s['off'] == [] and not s['st7'] and not s['st8'], (w, s)
+        assert not s['more'] and s['off'] == [] and not s['st8'] and not s['st9'], (w, s)
 
 
 @needs_node
@@ -243,8 +243,8 @@ def test_le_texte_commun_est_le_meme_dans_les_huit_livrables():
 def test_l_etape_8_serre_tout_espace_entre_enfants_a_2_px():
     from ui_block import build_bar_css
     css = build_bar_css()
-    assert '.toolbar.tb-st8 { column-gap: 2px !important; padding-left: 2px !important; padding-right: 2px !important; }' in css
-    assert '.toolbar.tb-st8 > * { margin-left: 0 !important; margin-right: 0 !important; }' in css      # ressort (marge négative du RP comprise) et ◄ (marge posée par le shell)
+    assert '.toolbar.tb-st9 { column-gap: 2px !important; padding-left: 2px !important; padding-right: 2px !important; }' in css
+    assert '.toolbar.tb-st9 > * { margin-left: 0 !important; margin-right: 0 !important; }' in css      # ressort (marge négative du RP comprise) et ◄ (marge posée par le shell)
     for f in ('dcs_hq.html', 'dcs_route_planner.html', 'dcs_field_manual.html'):
         assert css in (ROOT / 'dist' / f).read_text(encoding='utf-8'), f
 
@@ -259,14 +259,14 @@ for (let w = 700; w >= 250; w -= 1) { const s = fit(w, true); seq.push([w, s]); 
 console.log(JSON.stringify(seq));""")
     vus7 = vus8 = 0
     for w, s in out:
-        if s['st7'] and not s['over']:
+        if s['st8'] and not s['over']:
             assert s['nos'], (w, s)                                    # tout tient : la barre ne défile plus
             assert s['end'] >= s['padEnd'] - 0.01, (w, s)             # le bord droit de « ⋯ » laisse la marge de fin (14 px, 2 px à l'étape 8)
             vus7 += 1
-            vus8 += s['st8']
-        if s['st7'] and s['over']:
+            vus8 += s['st9']
+        if s['st8'] and s['over']:
             assert not s['nos'], (w, s)                                # il ne tient plus du tout : la barre défile (le shell)
-        if not s['st7']:
+        if not s['st8']:
             assert not s['nos'], (w, s)
     assert vus7 > 20 and vus8 > 5, (vus7, vus8)
 
@@ -294,7 +294,7 @@ console.log(JSON.stringify(r));""")
         for k in ('fade', 'end', 'fits'):                                   # la place libre et « tient » dépendent du fondu rendu après coup, pas la décision
             a.pop(k), b.pop(k)
         assert a == b, (w, sans, avec)
-        assert avec['fade'] == (not avec['st7']), (w, avec)           # le fondu qui était là revient sauf à l'étape 7
+        assert avec['fade'] == (not avec['st8']), (w, avec)           # le fondu qui était là revient sauf à l'étape 7
         assert not sans['fade'], (w, sans)
 
 
@@ -328,12 +328,12 @@ for (const f of [0, 0.11, 0.25, 0.37, 0.5, 0.63, 0.9]) {
 console.log(JSON.stringify(r));""")
     vus = favorise = 0
     for f, w, s, arrondi in out:
-        if s['st7'] and not s['over']:
+        if s['st8'] and not s['over']:
             vus += 1
             assert s['end'] >= s['padEnd'] - 1e-9, (f, w, s)          # au sous-pixel : la marge de fin est entière
             assert s['nos'], (f, w, s)
-        if s['st7'] and s['over']:
-            assert s['st8'] and not s['nos'], (f, w, s)                  # il ne tient pas même serré : « tb-over »
+        if s['st8'] and s['over']:
+            assert s['st9'] and not s['nos'], (f, w, s)                  # il ne tient pas même serré : « tb-over »
     assert vus > 500, vus
     # la barre fabriquée sait montrer l'écart : des largeurs où l'arrondi de scrollWidth aurait fait tenir un « ⋯ » entré dans la marge
     out2 = run(SNAP + """
@@ -342,7 +342,7 @@ for (const f of [0.11, 0.37, 0.5]) {
   FRAC = f;
   for (let w = 700; w >= 250; w -= 1) {
     const s = fit(w, true);
-    if (!s.st7) continue;
+    if (!s.st8) continue;
     /* l'état juste avant le dernier départ : si c'était l'arrondi qui décidait, serait-on resté plus tôt ? */
     r.push([f, w, s.end, s.padEnd]);
   }
@@ -450,7 +450,7 @@ def test_le_menu_dans_un_vrai_dom():
                 c.close()
             c, pg, errs = fresh(300)                                                                                 # la barre fabriquée est plus courte que celles des outils : l'étape 8 y paraît à 300 px
             st = pg.evaluate(state)
-            assert 'tb-st8' in st['cls'] and st['padR'] == 2 and abs(st['right'] - (st['cw'] - 2)) < 0.01, st      # étape 8 : 2 px
+            assert 'tb-st9' in st['cls'] and st['padR'] == 2 and abs(st['right'] - (st['cw'] - 2)) < 0.01, st      # étape 8 : 2 px
             # 5, 6 : ARIA et alignement ; 4 : ligne grisée
             pg.evaluate("() => { document.getElementById('btn-clear').disabled = true; }"); attendre_barre_stable(pg)
             pg.locator('.tb-more-btn').tap(); plus(True)
