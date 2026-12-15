@@ -579,8 +579,8 @@ select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
 .gs-wrap { position: relative; display: block; min-width: 0; }
 .gs-wrap > input.in { width: 100%; box-sizing: border-box; }
 .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 22px; }
-.gs-lock { position: absolute; right: 0; top: 0; bottom: 0; width: 20px; min-width: 0; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); opacity: .65; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
-.gs-lock.on { opacity: 1; }
+.gs-lock { position: absolute; right: 0; top: 0; bottom: 0; width: 20px; min-width: 0; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--mp-field-hint); opacity: .65; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
+.gs-lock.on { opacity: 1; color: var(--mp-field-fg); }
 .gs-lock .tm-ico { width: 13px; height: 13px; }
 .gs-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; opacity: 1; }
 .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--khaki-light); -webkit-text-fill-color: var(--khaki-light);

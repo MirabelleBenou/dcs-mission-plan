@@ -257,6 +257,36 @@ def ecrit_mesures():
 
 
 @needs_pw
+def test_champs_le_cadenas_de_vitesse_suit_les_jetons(browser):
+    """Un signe posé dans un champ passé aux jetons le suit : le cadenas de vitesse du Route Planner a l'indice pour encre, le texte une fois verrouillé, et se voit (3 : 1 au moins, opacité comprise) sur le fond du champ, dans les quatre thèmes."""
+    from test_route_heures import open_rp
+    from test_route_vitesses import route_tab
+    pg = shell(browser, 1280, 800)
+    fr = open_rp(pg)
+    route_tab(fr)
+    mesure = """() => { const r = document.querySelectorAll('#pts .pt-row.pts')[2], b = r.querySelector('.gs-lock'), i = r.querySelector('[data-k=gs]');
+      const rgb = c => c.match(/[\\d.]+/g).map(Number), fg = rgb(getComputedStyle(b).color), bg = rgb(getComputedStyle(i).backgroundColor), o = parseFloat(getComputedStyle(b).opacity);
+      const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+      const mix = [0, 1, 2].map(k => o * fg[k] + (1 - o) * bg[k]), L1 = lum(mix), L2 = lum(bg);
+      return { color: getComputedStyle(b).color, bg: getComputedStyle(i).backgroundColor, o: o, ratio: (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05) }; }"""
+    echecs = []
+    for th in THEMES:
+        theme(pg, {'rp': fr}, th)
+        for etat in ('ouvert', 'verrouille'):
+            if etat == 'verrouille':
+                fr.evaluate("() => { const b = document.querySelectorAll('#pts .pt-row.pts')[2].querySelector('.gs-lock'); if (!b.classList.contains('on')) b.click(); }")
+                attendre(fr, "document.querySelectorAll('#pts .pt-row.pts')[2].querySelector('.gs-lock').classList.contains('on')", 'le cadenas verrouillé', delai=15000)
+            m = fr.evaluate(mesure)
+            attendu = rgb(JETONS[th][2] if etat == 'ouvert' else JETONS[th][1])
+            if m['color'] != attendu or m['bg'] != rgb(JETONS[th][0]) or m['ratio'] < 3 or m['o'] < 0.62:
+                echecs.append('%s %s : %s' % (th, etat, m))
+        fr.evaluate("() => { const b = document.querySelectorAll('#pts .pt-row.pts')[2].querySelector('.gs-lock'); if (b.classList.contains('on')) b.click(); }")
+        attendre(fr, "!document.querySelectorAll('#pts .pt-row.pts')[2].querySelector('.gs-lock').classList.contains('on')", 'le cadenas ouvert', delai=15000)
+    assert not echecs, echecs
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
 def test_champs_un_outil_sans_theme_prend_cw_nato(browser):
     """Un outil ouvert sans thème posé prend les valeurs de cw-nato (repli sur :root)."""
     pg = shell(browser, 1366, 820, exemples=False)
