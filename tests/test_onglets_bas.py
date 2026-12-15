@@ -1,10 +1,13 @@
 """La barre d'onglets du bas du Datacard Generator et du Briefing Generator (sept onglets de même largeur, sections repliables d'un onglet, toast au-dessus),
 et les finitions du sélecteur d'outil (un toucher sur un autre menu, nom accessible). Joué sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau) ; les contrôles passent par le DOM."""
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from tab_icons_block import ICONS as IC  # noqa: E402
 from _navigateur import CHROMIUM
 from _changelog import section_contenant  # noqa: E402
 try:
@@ -16,9 +19,9 @@ needs_pw = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent'
 SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('lang_v1', '@@'); } } catch (e) {} })();"
 
-DG_FR = [('mission', '▣', 'Mission'), ('group', '✈', 'Groupe'), ('nav', '🧭', 'Nav.'), ('radio', '📻', 'Radio'), ('weather', '☁', 'Météo'), ('meta', '⚙', 'Méta'), ('preview', '◈', 'Aperçu')]
-BGS_EN = [('header', '▤', 'Header'), ('s-situation', '▣', 'Sitac'), ('s-mission', '✈', 'Mission'), ('s-coord', '📻', 'Coord.'), ('s-photos', '🖼', 'Photos'), ('meta', '⚙', 'Meta'), ('preview', '◈', 'Preview')]
-BGF_FR = [('header', '▤', 'En-tête'), ('sitac', '▣', 'Sitac'), ('mission', '✈', 'Mission'), ('radio', '📻', 'Coord.'), ('annexes', '📎', 'Annexes'), ('meta', '⚙', 'Méta'), ('preview', '◈', 'Aperçu')]
+DG_FR = [('mission', IC['doc'], 'Mission'), ('group', IC['avion'], 'Groupe'), ('nav', IC['compas'], 'Nav.'), ('radio', IC['radio'], 'Radio'), ('weather', IC['nuage'], 'Météo'), ('meta', IC['reglages'], 'Méta'), ('preview', IC['oeil'], 'Aperçu')]
+BGS_EN = [('header', IC['doc'], 'Header'), ('s-situation', IC['carte'], 'Sitac'), ('s-mission', IC['cible'], 'Mission'), ('s-coord', IC['radio'], 'Coord.'), ('s-photos', IC['photo'], 'Photos'), ('meta', IC['reglages'], 'Meta'), ('preview', IC['oeil'], 'Preview')]
+BGF_FR = [('header', IC['doc'], 'En-tête'), ('sitac', IC['carte'], 'Sitac'), ('mission', IC['cible'], 'Mission'), ('radio', IC['radio'], 'Coord.'), ('annexes', IC['trombone'], 'Annexes'), ('meta', IC['reglages'], 'Méta'), ('preview', IC['oeil'], 'Aperçu')]
 
 DG_FM_FR = ' Au téléphone et à la tablette, l’éditeur passe en sept onglets au bas de l’écran ; un onglet qui regroupe plusieurs sections les montre chacune, repliable.'
 DG_FM_EN = ' On a phone or tablet, the editor switches to seven tabs at the bottom of the screen; a tab that groups several sections shows each of them, foldable.'
@@ -75,7 +78,7 @@ def open_card(pg, tid, wait=2300):
 BAR = """() => { const bar = document.getElementById('tab-bar'), br = bar.getBoundingClientRect(), W = document.documentElement.clientWidth;
   const bs = [...bar.querySelectorAll('[role=tab]')].filter(b => b.getClientRects().length);
   return { shown: getComputedStyle(bar).display !== 'none', role: bar.getAttribute('role'), h: br.height, scrolls: bar.scrollWidth > bar.clientWidth + 0.5,
-    tabs: bs.map(b => { const r = b.getBoundingClientRect(), l = b.lastElementChild.getBoundingClientRect(); return { id: b.dataset.tab, ico: b.querySelector('.tab-ico').textContent, label: b.lastElementChild.textContent, w: r.width, h: r.height,
+    tabs: bs.map(b => { const r = b.getBoundingClientRect(), l = b.lastElementChild.getBoundingClientRect(); return { id: b.dataset.tab, ico: b.querySelector('.tab-ico svg').innerHTML.replace(/><\/(path|circle|rect)>/g, '/>'), label: b.lastElementChild.textContent, w: r.width, h: r.height,
       fits: l.left >= r.left - 0.01 && l.right <= r.right + 0.01 && r.left >= -0.01 && r.right <= W + 0.01, sel: b.getAttribute('aria-selected'), cur: b.classList.contains('current') }; }) }; }"""
 
 
@@ -96,7 +99,7 @@ def test_the_datacard_and_briefing_bars_have_seven_equal_tabs(browser, w, h):
     pg.evaluate("() => { const f = document.querySelector('iframe:not([style*=\"display: none\"])'); f.contentDocument.querySelector('.mp-back-injected').click(); }")
     pg.wait_for_timeout(500)
     f = open_card(pg, 'bg')
-    check_bar(f.evaluate(BAR), [('header', '▤', 'En-tête'), ('s-situation', '▣', 'Sitac'), ('s-mission', '✈', 'Mission'), ('s-coord', '📻', 'Coord.'), ('s-photos', '🖼', 'Photos'), ('meta', '⚙', 'Méta'), ('preview', '◈', 'Aperçu')])
+    check_bar(f.evaluate(BAR), [('header', IC['doc'], 'En-tête'), ('s-situation', IC['carte'], 'Sitac'), ('s-mission', IC['cible'], 'Mission'), ('s-coord', IC['radio'], 'Coord.'), ('s-photos', IC['photo'], 'Photos'), ('meta', IC['reglages'], 'Méta'), ('preview', IC['oeil'], 'Aperçu')])
     f.evaluate("() => setFormat('full')")
     pg.wait_for_timeout(400)
     check_bar(f.evaluate(BAR), BGF_FR)

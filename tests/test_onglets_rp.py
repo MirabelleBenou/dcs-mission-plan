@@ -14,6 +14,8 @@ from banc_attente import (attendre, attendre_fenetre, attendre_images, attendre_
 from _navigateur import CHROMIUM
 from _changelog import section_contenant  # noqa: E402
 import banc_stockage  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from tab_icons_block import ICONS as IC  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -25,8 +27,8 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 # ni l'application : c'est le contexte en mémoire du banc, que `reopen` remet comme il était avant de juger.)
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 
-TABS = {'fr': [('route', '⟿', 'Route'), ('refs', '◆', 'Réf.'), ('layers', '▧', 'Calques'), ('nav', '🧭', 'Nav.')],
-        'en': [('route', '⟿', 'Route'), ('refs', '◆', 'Ref.'), ('layers', '▧', 'Layers'), ('nav', '🧭', 'Nav.')]}
+TABS = {'fr': [('route', IC['route'], 'Route'), ('refs', IC['losange'], 'Réf.'), ('layers', IC['calques'], 'Calques'), ('nav', IC['compas'], 'Nav.')],
+        'en': [('route', IC['route'], 'Route'), ('refs', IC['losange'], 'Ref.'), ('layers', IC['calques'], 'Layers'), ('nav', IC['compas'], 'Nav.')]}
 EMPTY = {'fr': 'Aucun calque. Ouvrir ▾ › Ouvrir une route ou des calques… lit un fichier CombatFlite ; le mode Dessin crée les vôtres.',
          'en': 'No layers. Open ▾ › Open a route or layers… reads a CombatFlite file; Draw mode creates your own.'}
 HELP = {'fr': 'En mode Lire, touchez un objet pour lire sa fiche.', 'en': 'In Read mode, tap an item to read it.'}
@@ -149,7 +151,7 @@ GEOM = """() => { const r = s => { const e = document.querySelector(s); if (!e |
 BAR = """() => { const bar = document.getElementById('tab-bar'), br = bar.getBoundingClientRect(), W = document.documentElement.clientWidth;
   const bs = [...bar.querySelectorAll('[role=tab]')];
   return { shown: getComputedStyle(bar).display !== 'none', role: bar.getAttribute('role'), aria: bar.getAttribute('aria-label'), h: br.height, scrolls: bar.scrollWidth > bar.clientWidth + 0.5,
-    tabs: bs.map(b => { const r = b.getBoundingClientRect(), l = b.lastElementChild.getBoundingClientRect(); return { id: b.dataset.tab, ico: b.querySelector('.tab-ico').textContent, label: b.lastElementChild.textContent, w: r.width,
+    tabs: bs.map(b => { const r = b.getBoundingClientRect(), l = b.lastElementChild.getBoundingClientRect(); return { id: b.dataset.tab, ico: b.querySelector('.tab-ico svg').innerHTML.replace(/><\/(path|circle|rect)>/g, '/>'), label: b.lastElementChild.textContent, w: r.width,
       fits: l.left >= r.left - 0.01 && l.right <= r.right + 0.01 && r.left >= -0.01 && r.right <= W + 0.01 && b.lastElementChild.scrollWidth <= b.lastElementChild.clientWidth + 0.5, sel: b.getAttribute('aria-selected'), cur: b.classList.contains('current') }; }) }; }"""
 
 

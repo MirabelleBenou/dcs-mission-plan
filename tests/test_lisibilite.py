@@ -197,11 +197,11 @@ def lit(nom):
 
 def test_les_textes_et_les_sources():
     """Le numéro, le CHANGELOG, le paragraphe du Field Manual, les planches, les noms de thèmes, les textes d'indice, le point et le tampon disparus, les 14 px de l'interface."""
-    assert re.search(r'^DEV_BUILD = 3$', lit('version_block.py'), re.M)
+    assert re.search(r'^DEV_BUILD = 4$', lit('version_block.py'), re.M)
     log = lit('CHANGELOG.md')
     u = section_contenant(log, '**Easier to read**')
     t = u.split('### All tools\n', 1)[1].split('\n### ', 1)[0]
-    assert t == '\n**Build number on the hosted version**\n- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+3` for this one; a downloaded release shows none.\n\n' + CHANGELOG_BLOC, t
+    assert t.startswith('\n**Build number on the hosted version**\n- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+4` for this one; a downloaded release shows none.\n\n' + CHANGELOG_BLOC), t
     fm = lit('build_field_manual.py')
     assert fm.count(FM_FR) == 1 and fm.count(FM_EN) == 1 and 'point orange' not in fm and 'orange dot' not in fm
     pl = lit('fm_planches_block.py')
@@ -378,16 +378,16 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
             note(echecs, r['sub'] == '%s • %s' % (op, mi), '%s : sous-titre %r pour %r / %r' % (fmt, r['sub'], op, mi))
             if fmt == 'simple':                            # le bandeau du format simple ne préfixe pas « MISSION » un champ qui commence déjà par ce mot
                 ban = fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '')")
-                note(echecs, ban.split(' ░ ')[0] == mi, 'bandeau simple : %r pour %r' % (ban, mi))
+                note(echecs, ban.split(' · ')[0] == mi, 'bandeau simple : %r pour %r' % (ban, mi))
     r = apercu('simple', 'STEPPE WIND', 'Mission M3')
-    ban = fr.evaluate("() => [simpleBannerText().replace(/<[^>]*>/g, '').split(' ░ ')[0], document.querySelector('.p-section').textContent.split(' ░ ')[0]]")
+    ban = fr.evaluate("() => [simpleBannerText().replace(/<[^>]*>/g, '').split(' · ')[0], document.querySelector('.p-section').textContent.split(' · ')[0]]")
     note(echecs, ban == ['Mission M3', 'Mission M3'], 'bandeau simple affiché : %r' % ban)
     for mi in ('M3', 'MISSIONNAIRE', 'Missionnaire X'):
         r = apercu('simple', 'STEPPE WIND', mi)
-        ban = fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '').split(' ░ ')[0]")
+        ban = fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '').split(' · ')[0]")
         note(echecs, ban == 'MISSION ' + mi, 'bandeau simple : %r pour %r' % (ban, mi))
     r = apercu('simple', 'STEPPE WIND', '')
-    note(echecs, fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '').split(' ░ ')[0]") == 'MISSION', 'bandeau simple sans mission')
+    note(echecs, fr.evaluate("() => simpleBannerText().replace(/<[^>]*>/g, '').split(' · ')[0]") == 'MISSION', 'bandeau simple sans mission')
     r = apercu('full', 'Opération STEPPE WIND', 'M3')
     note(echecs, r['couv'] == 'Opération STEPPE WIND', 'couverture %r' % r['couv'])
     r = apercu('full', 'STEPPE WIND', 'M3')
@@ -405,7 +405,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     note(echecs, r['h1'] == 'BRIEFING' and r['stamp'] == 0 and r['aide'] == '' and r['recu'].endswith('HQ') and 'MY WING' not in r['recu'] and not r['points'], 'Wing non réglé : %s' % r)
     fr.evaluate("""() => { const c = structuredClone(DEFAULT_WING_CONFIG); c.wing.shortName = 'ALPHA-1'; c.wing.hqStamp = 'HQ ░ ALPHA-1'; wingConfig = c; }""")
     r = wing()
-    note(echecs, r['h1'] == 'ALPHA-1 ░ BRIEFING' and r['stamp'] > 0 and r['aide'].startswith('◆ ALPHA-1 ◆') and 'HQ ░ ALPHA-1' in r['recu'], 'Wing réglé : %s' % r)
+    note(echecs, r['h1'] == 'ALPHA-1 · BRIEFING' and r['stamp'] > 0 and r['aide'].startswith('◆ ALPHA-1 ◆') and 'HQ ░ ALPHA-1' in r['recu'], 'Wing réglé : %s' % r)
     note(echecs, pg.errs == [], 'erreurs de page : %s' % pg.errs)
     ecrit_mesures()
     assert not echecs, '\n'.join(echecs)
@@ -533,22 +533,21 @@ def test_rien_quand_le_travail_est_vide(browser, w, h, touch):
     vus = []
     for tid in OUTILS:
         fr = montre(pg, tid)
-        if pg.evaluate("() => SUITE.sv.st") != 'vide':        # un outil qui écrit son état en s'ouvrant (RP) n'est plus « vide » : rien à lire
-            continue
+        assert pg.evaluate("() => SUITE.sv.st") == 'vide', tid        # ouvrir un outil sans rien saisir laisse l'état « vide », même quand l'outil écrit ses clés en s'ouvrant (DG, RP, FC)
         d = fr.evaluate(MOT)
         assert d['motW'] == 0 and (d['mot'] or '') == '' and d['ligneCachee'] is True and not d['actif'] and d['points'] == 0, (tid, d)
         assert d['mpTop'] in ('60px', ''), (tid, d)
         vus.append(tid)
-    assert 'bg' in vus, vus
+    assert vus == list(OUTILS), vus
     assert pg.errs == []
 
 
 @needs_pw
 def test_resize_seulement_quand_la_ligne_parait_ou_disparait(browser):
     """L'événement resize ne part que lorsque la ligne sous la barre paraît ou disparaît, jamais à un simple changement d'état (n -> u -> s garde la ligne : aucun événement)."""
-    pg = shell(browser, 390, 844, touch=True, exemples=False)
+    pg = shell(browser, 390, 844, touch=True)           # les deux exemples chargés : l'état « n » suppose un travail
     fr = montre(pg, 'dg')
-    deja = fr.evaluate("() => { window.__rz = 0; window.addEventListener('resize', () => { window.__rz++; }); const l = document.querySelector('.mp-sv-line'); return !!l && !l.hidden; }")     # l'outil peut avoir écrit son état en s'ouvrant : la ligne est alors déjà là, et « n » n'envoie rien
+    deja = fr.evaluate("() => { window.__rz = 0; window.addEventListener('resize', () => { window.__rz++; }); const l = document.querySelector('.mp-sv-line'); return !!l && !l.hidden; }")     # un Exemple chargé n'est pas sauvegardé : la ligne est déjà là, et « n » n'envoie rien
 
     def ligne(phrase):
         attendre(fr, "(() => { const l = document.querySelector('.mp-sv-line'); return !!l && (arg ? !l.hidden && l.textContent === arg : l.hidden); })()", 'la ligne %r' % phrase, arg=phrase, lu="document.documentElement.outerHTML.length", delai=15000, polling=100)

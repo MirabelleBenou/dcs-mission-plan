@@ -199,10 +199,10 @@ def test_the_section_the_numbers_and_the_two_buttons_side_by_side_and_no_request
     assert ids == (['header', 's-situation', 's-mission', 's-coord', 's-photos', 'charts', 'meta'] if fmt == 'simple' else
                    ['header', 'cover', 'sitac', 'mission', 'radio', 'phases', 'roster', 'charts', 'annexes', 'wing', 'meta'])
     shown = lambda s: fr.evaluate("(s) => Array.from(document.querySelectorAll('#editor > details.ed-section[data-section=\"' + s + '\"] > summary > span[data-i18n]')).filter(x => x.getClientRects().length > 0).map(x => x.textContent)", s)
-    assert shown('charts') == ['06 ░ CHARTS' if fmt == 'simple' else '08 ░ CHARTS']
+    assert shown('charts') == ['06 CHARTS' if fmt == 'simple' else '08 CHARTS']
     fr.evaluate("(t) => setActiveTab(t)", tab_of(fmt, 'meta')) if w <= 1100 else None
     meta = fr.evaluate("(f) => document.querySelector('#editor > details.ed-section[data-section=\"meta\"] > summary > span[data-fmt=\"' + f + '\"]').textContent", fmt)         # (seule dans son onglet, la section n'a pas de titre à l'écran)
-    assert meta == ('07 ░ MÉTADONNÉES' if fmt == 'simple' else '11 ░ MÉTADONNÉES')
+    assert meta == ('07 MÉTADONNÉES' if fmt == 'simple' else '11 MÉTADONNÉES')
     fr.evaluate("(t) => setActiveTab(t)", tab_of(fmt, 'charts')) if w <= 1100 else None
     fr.evaluate("() => { const d = document.querySelector('#editor > details.ed-section[data-section=\"charts\"]'); d.open = true; }")
     r = fr.evaluate("""() => { const a = document.getElementById('chart-add'), c = document.getElementById('chart-ac'), ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect(), ed = document.getElementById('editor').getBoundingClientRect();
@@ -273,7 +273,7 @@ def test_the_standard_has_its_chart_pages_after_the_photos_and_each_opens_the_se
     pages = fr.evaluate("""() => Array.from(document.querySelectorAll('#preview .page')).map(p => { const s = p.querySelector('.p-section'); return [s ? s.textContent.trim() : '', s ? (s.getAttribute('data-bgp') || '') : '', s ? (s.getAttribute('data-bgz') || '') : '', p.querySelector('.p-subsection') ? p.querySelector('.p-subsection').textContent : '']; })""")
     kinds = [p[0] for p in pages]
     last = kinds.index(next(k for k in kinds if k.startswith('CHART')))
-    assert [p[0] for p in pages[last:]] == ['CHART ░ AÉROPORT 1', 'CHART ░ AÉROPORT 3'] and pages[last][1:] == ['charts.0', 'charts', 'Batumi · 10-9'] and pages[last + 1][1:] == ['charts.2', 'charts', 'Kobuleti · 10-9'], pages
+    assert [p[0] for p in pages[last:]] == ['CHART · AÉROPORT 1', 'CHART · AÉROPORT 3'] and pages[last][1:] == ['charts.0', 'charts', 'Batumi · 10-9'] and pages[last + 1][1:] == ['charts.2', 'charts', 'Kobuleti · 10-9'], pages
     assert all(not k.startswith('CHART') for k in kinds[:last]) and len([k for k in kinds[:last] if 'PHOTO' in k.upper()]) == 2        # les deux pages de photos, avant
     assert fr.evaluate("() => Array.from(document.querySelectorAll('#preview .page')).length") == last + 2
     # cliquables vers la section
@@ -375,7 +375,7 @@ def test_in_english_the_title_the_buttons_the_numbers_and_add_2_charts(browser, 
     fr.evaluate("() => { document.querySelector('#editor > details.ed-section[data-section=\"charts\"]').open = true; }")
     assert fr.evaluate("() => [document.getElementById('chart-add').textContent, document.getElementById('chart-ac').textContent]") == ['+ Add chart', '+ Charts…']
     assert fr.evaluate("() => Array.from(document.querySelectorAll('#editor > details.ed-section[data-section=\"charts\"] > summary > span[data-i18n]')).filter(x => x.getClientRects().length > 0).map(x => x.textContent)") == \
-        ['06 ░ CHARTS' if fmt == 'simple' else '08 ░ CHARTS']
+        ['06 CHARTS' if fmt == 'simple' else '08 CHARTS']
     open_window(fr, touch)
     attendre(fr, "!!document.getElementById('kb-q')", 'le champ Field')
     assert fr.evaluate("""() => [document.getElementById('ac-title').textContent, document.querySelector('#ac-body .kb-achead').textContent, document.getElementById('kb-q').placeholder,
