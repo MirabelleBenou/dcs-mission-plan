@@ -1705,9 +1705,9 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .pk-chk input { accent-color: var(--fc); width: 18px; height: 18px; margin: 0; flex: none; }
 .pk-chk.off { opacity: .4; cursor: default; }
 .miz-btn { min-height: 44px; }
-.miz-btn.primary { border-color: var(--fc); color: var(--fc); }
+.miz-btn.primary { background: transparent; border-color: var(--mp-action); color: var(--mp-action); }       /* l'action hors de la barre : l'ambre d'action, au trait */
 .miz-btn.primary:hover { background: var(--fc-dark); color: var(--paper-light); }
-.miz-btn.primary:disabled:hover { background: rgba(0,0,0,.2); border-color: var(--fc); color: var(--fc); }
+.miz-btn.primary:disabled:hover { background: transparent; border-color: var(--mp-action); color: var(--mp-action); }
 .miz-btn.fc-small { min-height: 36px; }
 .fc-small { padding: 6px 12px; font-size: 11px; }
 .fc-msg { font-family: var(--f-typewriter); font-size: 11px; color: var(--mp-warn); margin-top: 6px; word-break: break-word; }

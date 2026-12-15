@@ -1350,7 +1350,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 .dc-lot th:first-child, .dc-lot td.n { width: 1%; white-space: nowrap; overflow-wrap: normal; }
 .dc-lo-n { font: 400 15px/1.3 var(--dc-fm); color: var(--dc-hi); margin-top: 6px; }
 
-/* ============ TABLETTE ≤ 1100 px ============ */
+/* ============ TABLETTE < 1 024 px ============ */
 @media (max-width: 1023px) {
   .tb-btn { padding: 0 8px; }
   .tb-select { max-width: 120px; padding: 0 26px 0 8px; text-overflow: ellipsis; overflow: hidden; }
@@ -1461,7 +1461,7 @@ __TAB_SECTION_RULES__
 }
 """
 
-# Les sept onglets de la barre du bas sous 1100 px, et les sections que chacun montre (l'ordre de l'éditeur : en-tête, groupe et équipage, mission, horaires, navigation, références, radio, terrains, météo, carburant et emport, menaces et notes, méta).
+# Les sept onglets de la barre du bas sous 1 024 px, et les sections que chacun montre (l'ordre de l'éditeur : en-tête, groupe et équipage, mission, horaires, navigation, références, radio, terrains, météo, carburant et emport, menaces et notes, méta).
 # Une seule source : les règles d'affichage ci-dessous et le script (DG_TAB_SECTIONS) en sont tirés.
 SECTION_IDS = ['header', 'group', 'mission', 'times', 'nav', 'refs', 'radio', 'fields', 'weather', 'fuel', 'threats', 'meta']
 TAB_SECTIONS = [('mission', ['header', 'mission', 'times']), ('group', ['group']), ('nav', ['nav', 'refs', 'fields']), ('radio', ['radio']), ('weather', ['weather', 'fuel', 'threats']), ('meta', ['meta'])]
@@ -1691,7 +1691,7 @@ const THREAT_LEGACY_MAP = {
 const THREAT_KEYS = ['', 'low', 'moderate', 'high'];
 const UNIT_CHOICES = { mass: ['kg', 'lb'], distance: ['km', 'nm'], altitude: ['m', 'ft'] };
 const SECTION_IDS = ['header', 'group', 'mission', 'times', 'nav', 'refs', 'radio', 'fields', 'weather', 'fuel', 'threats', 'meta'];
-/* Les sept onglets de la barre du bas (jusqu'à 1100 px) et les sections de chacun : la même table que les règles d'affichage de la feuille (TAB_SECTIONS du build) */
+/* Les sept onglets de la barre du bas (sous 1 024 px) et les sections de chacun : la même table que les règles d'affichage de la feuille (TAB_SECTIONS du build) */
 const DG_TAB_SECTIONS = @@DG_TAB_SECTIONS@@;
 const TAB_IDS = Object.keys(DG_TAB_SECTIONS).concat(['preview']);
 
@@ -6445,7 +6445,7 @@ function applyPreviewScale() {
 }
 
 /* ============= LA DATACARD SUR TOUTE LA FENÊTRE (lot mp-dg-saisie-listes) =============
-   Le bouton (hors de #preview, frère de #preview-wrap) cache l'éditeur et la poignée (au-delà de 1 100 px) ou la barre d'onglets (jusqu'à 1 100 px) : body.dg-full, en CSS ; la barre du haut reste.
+   Le bouton (hors de #preview, frère de #preview-wrap) cache l'éditeur et la poignée (à partir de 1 024 px) ou la barre d'onglets (sous 1 024 px) : body.dg-full, en CSS ; la barre du haut reste.
    L'état est en mémoire (DG_FULL) : rien n'est écrit (ni dg_cols_v1, ni rien d'autre) ; un rechargement revient à l'éditeur ; un autre outil puis le retour gardent l'état (la page du DG reste en vie sous le shell).
    Ce qui demande l'éditeur (une cible qui n'est pas une case simple, « ✎ Modifier … ») quitte d'abord le plein écran (dgFullSet(false)), puis ouvre la section. */
 const DG_FULL_MAX = 1.5;
@@ -7686,7 +7686,7 @@ Object.keys(LINKED_BUILDERS).forEach(id => {
 
 /* L'éditeur suit l'ordre de SECTION_IDS (En-tête, Groupe, Mission, …), pour une carte liée comme pour une carte libre ; ce n'est plus l'ordre des blocs de l'aperçu imprimé, que l'impression garde */
 /* Le repli : l'état se garde (dg_folds_v1 : { section: true (ouverte) | false (repliée) }) ; le profil neuf replie Méta, Terrains, Carburant et emport, Menaces et notes.
-   En mode onglets (≤ 1100 px) le repli a son propre état, dg_folds_tabs_v1 (préférence d'écran, hors du fichier de travail comme dg_folds_v1), tout ouvert par défaut : un geste de l'un ne touche pas l'autre ;
+   En mode onglets (< 1 024 px) le repli a son propre état, dg_folds_tabs_v1 (préférence d'écran, hors du fichier de travail comme dg_folds_v1), tout ouvert par défaut : un geste de l'un ne touche pas l'autre ;
    une section seule dans son onglet est toujours ouverte, sans rien écrire ; ouvrir un onglet n'écrit rien. */
 const DG_FOLDS = 'dg_folds_v1';
 const DG_FOLDS_TABS = 'dg_folds_tabs_v1';
@@ -8170,7 +8170,7 @@ function setActiveTab(id) {
   if (ed) ed.scrollTop = 0;
 }
 
-/* ----- Barre du haut défilante (sous 1 100 px) ----- */
+/* ----- Barre du haut défilante (sous 1 024 px) ----- */
 function revealInScroller(bar, el) {
   if (!bar || !el || bar.scrollWidth <= bar.clientWidth) return;
   const b = bar.getBoundingClientRect();

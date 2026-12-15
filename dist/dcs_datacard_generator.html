@@ -1042,7 +1042,7 @@ body[data-theme="modern-east"] .tab-btn:not(.active) { color: #86906c; }
 body[data-theme="cw-nato"] .tb-classif { color: #d4847b; border-color: #d4847b; }
 body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #898989; }
 /* MP-20 end */
-/* ---- la barre d'onglets du bas (téléphone et tablette : jusqu'à 1 100 px ; au-dessus, elle n'existe pas) : un seul style, une seule hauteur (68 px, plus la zone sûre du bas), des onglets de même largeur sans défilement ni fondu ;
+/* ---- la barre d'onglets du bas (téléphone et tablette : sous 1 024 px ; au-dessus, elle n'existe pas) : un seul style, une seule hauteur (68 px, plus la zone sûre du bas), des onglets de même largeur sans défilement ni fondu ;
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
    le toast se pose au-dessus (toastPlace). Les sections d'un onglet se montrent par les règles du module ; une section seule dans son onglet porte data-solo (uiTabsSolo) : ni en-tête, ni bordure, toujours ouverte ---- */
 .ui-tabbar { display: none; }
@@ -1545,7 +1545,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 .dc-lot th:first-child, .dc-lot td.n { width: 1%; white-space: nowrap; overflow-wrap: normal; }
 .dc-lo-n { font: 400 15px/1.3 var(--dc-fm); color: var(--dc-hi); margin-top: 6px; }
 
-/* ============ TABLETTE ≤ 1100 px ============ */
+/* ============ TABLETTE < 1 024 px ============ */
 @media (max-width: 1023px) {
   .tb-btn { padding: 0 8px; }
   .tb-select { max-width: 120px; padding: 0 26px 0 8px; text-overflow: ellipsis; overflow: hidden; }
@@ -1780,7 +1780,7 @@ body.mp-ml-on { --mp-top: 86px; }
 @media print { .mp-ml { display: none !important; } }
 /* ===== FIN DE LA FEUILLE DE LA LIGNE ===== */
 /* ===== COLONNES REDIMENSIONNABLES : feuille ===== */
-/* la poignée entre la saisie et l'aperçu (cols_block.py) : au-delà de 1 100 px seulement ; en dessous elle n'existe pas, et aucune règle de la disposition ne change.
+/* la poignée entre la saisie et l'aperçu (cols_block.py) : à partir de 1 024 px seulement ; en dessous elle n'existe pas, et aucune règle de la disposition ne change.
    La largeur de la saisie passe par --cols-l, posée sur .app par colsInit (toujours, avec la classe ui-cols : la grille d'avant reste celle de l'outil tant que colsInit n'a pas tourné) */
 .ui-vsplit { display: none; }
 @media (min-width: 1024px) {
@@ -1820,7 +1820,7 @@ body.mp-ml-on { --mp-top: 86px; }
    Une feuille commune aux six outils (et au Field Manual pour la marque), posée EN DERNIER dans la feuille de chaque module : à poids égal, elle l'emporte sur les règles du module.
    Hors des documents (aperçu, pages, datacard, fiche, planches), l'ambre n'est plus une couleur d'usage : dans la barre, les panneaux, les fenêtres, les listes et les onglets, --amber vaut le texte
    de l'interface, et les règles du module qui s'en servent (libellés de titre, bordures, valeurs) s'en trouvent calmées d'un coup ; les états choisis, eux, reprennent l'ambre d'action (--mp-action).
-   Ce que l'ambre garde : Sauvegarder (plein), l'onglet actif, l'état choisi (segment, case outil, rangée, liste), le focus, le triangle de repli ; restent comme ils sont les avertissements (C13),
+   Ce que l'ambre garde : Sauvegarder (plein), l'onglet actif, l'état choisi (segment, case outil, rangée, liste), le focus, le triangle de repli ; restent comme ils sont les avertissements,
    le toast, les puces d'état et les marques posées sur un objet du document. Les polices : Special Elite sort de l'interface (elle reste aux documents), Stardos Stencil n'y garde que les textes de 22 px et plus. */
 .toolbar, .ui-tabbar, .tab-bar, .ui-modal, .tbm-panel, .mp-sv-line, .mp-ml, .editor, .panel, .rt-modal, .fmnav-panel, .zm-bar {
   --amber: var(--mp-text); --f-stencil: var(--f-ui); --f-typewriter: var(--f-ui); font-family: var(--f-ui);
@@ -1838,7 +1838,7 @@ body .toolbar .tb-btn:hover, body .toolbar .tb-btn:focus-visible, body .toolbar 
 body .toolbar .tb-btn:focus-visible, body .toolbar .tbm-trigger:focus-visible { border-color: var(--mp-action); }
 body .toolbar .tb-btn[aria-expanded="true"], body .toolbar .tbm-trigger-open { border-color: var(--mp-action) !important; }
 body .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--mp-action); border-color: var(--mp-action); color: var(--mp-on-action); }
-body .toolbar :is(#btn-save, #btn-json-export):hover, body .toolbar :is(#btn-save, #btn-json-export):focus-visible { background-color: color-mix(in srgb, var(--mp-action) 86%, #fff); border-color: var(--mp-action); color: var(--mp-on-action); }
+body .toolbar :is(#btn-save, #btn-json-export):hover:not(:disabled), body .toolbar :is(#btn-save, #btn-json-export):focus-visible:not(:disabled) { background-color: color-mix(in srgb, var(--mp-action) 86%, #fff); border-color: var(--mp-action); color: var(--mp-on-action); }
 body .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--mp-on-action); }
 body .toolbar .tb-btn.danger { color: var(--mp-text); }
 body .toolbar .tb-btn.danger:hover { background-color: var(--rust); border-color: var(--red-faded); color: var(--paper-light); }
@@ -2163,7 +2163,7 @@ const THREAT_LEGACY_MAP = {
 const THREAT_KEYS = ['', 'low', 'moderate', 'high'];
 const UNIT_CHOICES = { mass: ['kg', 'lb'], distance: ['km', 'nm'], altitude: ['m', 'ft'] };
 const SECTION_IDS = ['header', 'group', 'mission', 'times', 'nav', 'refs', 'radio', 'fields', 'weather', 'fuel', 'threats', 'meta'];
-/* Les sept onglets de la barre du bas (jusqu'à 1100 px) et les sections de chacun : la même table que les règles d'affichage de la feuille (TAB_SECTIONS du build) */
+/* Les sept onglets de la barre du bas (sous 1 024 px) et les sections de chacun : la même table que les règles d'affichage de la feuille (TAB_SECTIONS du build) */
 const DG_TAB_SECTIONS = {"mission":["header","mission","times"],"group":["group"],"nav":["nav","refs","fields"],"radio":["radio"],"weather":["weather","fuel","threats"],"meta":["meta"]};
 const TAB_IDS = Object.keys(DG_TAB_SECTIONS).concat(['preview']);
 
@@ -4409,7 +4409,7 @@ function uiPrintAs(name, hide, last) {
 }
 /* ===== FIN DE L'INTERFACE COMMUNE ===== */
 /* ===== COLONNES REDIMENSIONNABLES (colsInit) ===== */
-/* La poignée entre la saisie (left) et l'aperçu ou la carte (right) de .app, au-delà de 1 100 px : voir l'en-tête de cols_block.py.
+/* La poignée entre la saisie (left) et l'aperçu ou la carte (right) de .app, à partir de 1 024 px : voir l'en-tête de cols_block.py.
    La largeur voulue (C.want) est celle de la mémoire ; la largeur affichée (C.shown) est la voulue bornée entre def et (largeur de .app − 12 − 480). */
 const COLS_MQ = '(min-width: 1024px)', COLS_GRIP = 12, COLS_MIN_RIGHT = 480, COLS_STEP = 40, COLS_DBL_MS = 350;
 
@@ -4433,7 +4433,7 @@ function colsLimits(C) {
 }
 function colsClamp(L, w) { return Math.round(Math.max(L.lo, Math.min(L.hi, w))); }
 
-/* Pose la largeur affichée (la voulue bornée, ou celle du glissé en cours) : la variable de la grille, les aria-value*, puis onWidth si la largeur affichée a changé au-delà de 1 100 px
+/* Pose la largeur affichée (la voulue bornée, ou celle du glissé en cours) : la variable de la grille, les aria-value*, puis onWidth si la largeur affichée a changé à partir de 1 024 px
    (ou si l'outil était caché au passage d'avant). N'écrit rien. */
 function colsApply(C) {
   const L = colsLimits(C);
@@ -4543,7 +4543,7 @@ function colsInit(o) {
     colsWrite(C.key, C.want);
     colsApply(C);
   });
-  /* Tout autre changement (fenêtre redimensionnée, rotation, outil caché puis montré par le shell, passage de 1 100 px) ne fait que borner l'affichage : rien n'est écrit */
+  /* Tout autre changement (fenêtre redimensionnée, rotation, outil caché puis montré par le shell, passage de 1 024 px) ne fait que borner l'affichage : rien n'est écrit */
   const again = () => colsApply(C);
   if (C.mq.addEventListener) C.mq.addEventListener('change', again); else if (C.mq.addListener) C.mq.addListener(again);
   window.addEventListener('resize', again);
@@ -10951,7 +10951,7 @@ function applyPreviewScale() {
 }
 
 /* ============= LA DATACARD SUR TOUTE LA FENÊTRE (lot mp-dg-saisie-listes) =============
-   Le bouton (hors de #preview, frère de #preview-wrap) cache l'éditeur et la poignée (au-delà de 1 100 px) ou la barre d'onglets (jusqu'à 1 100 px) : body.dg-full, en CSS ; la barre du haut reste.
+   Le bouton (hors de #preview, frère de #preview-wrap) cache l'éditeur et la poignée (à partir de 1 024 px) ou la barre d'onglets (sous 1 024 px) : body.dg-full, en CSS ; la barre du haut reste.
    L'état est en mémoire (DG_FULL) : rien n'est écrit (ni dg_cols_v1, ni rien d'autre) ; un rechargement revient à l'éditeur ; un autre outil puis le retour gardent l'état (la page du DG reste en vie sous le shell).
    Ce qui demande l'éditeur (une cible qui n'est pas une case simple, « ✎ Modifier … ») quitte d'abord le plein écran (dgFullSet(false)), puis ouvre la section. */
 const DG_FULL_MAX = 1.5;
@@ -12192,7 +12192,7 @@ Object.keys(LINKED_BUILDERS).forEach(id => {
 
 /* L'éditeur suit l'ordre de SECTION_IDS (En-tête, Groupe, Mission, …), pour une carte liée comme pour une carte libre ; ce n'est plus l'ordre des blocs de l'aperçu imprimé, que l'impression garde */
 /* Le repli : l'état se garde (dg_folds_v1 : { section: true (ouverte) | false (repliée) }) ; le profil neuf replie Méta, Terrains, Carburant et emport, Menaces et notes.
-   En mode onglets (≤ 1100 px) le repli a son propre état, dg_folds_tabs_v1 (préférence d'écran, hors du fichier de travail comme dg_folds_v1), tout ouvert par défaut : un geste de l'un ne touche pas l'autre ;
+   En mode onglets (< 1 024 px) le repli a son propre état, dg_folds_tabs_v1 (préférence d'écran, hors du fichier de travail comme dg_folds_v1), tout ouvert par défaut : un geste de l'un ne touche pas l'autre ;
    une section seule dans son onglet est toujours ouverte, sans rien écrire ; ouvrir un onglet n'écrit rien. */
 const DG_FOLDS = 'dg_folds_v1';
 const DG_FOLDS_TABS = 'dg_folds_tabs_v1';
@@ -12676,7 +12676,7 @@ function setActiveTab(id) {
   if (ed) ed.scrollTop = 0;
 }
 
-/* ----- Barre du haut défilante (sous 1 100 px) ----- */
+/* ----- Barre du haut défilante (sous 1 024 px) ----- */
 function revealInScroller(bar, el) {
   if (!bar || !el || bar.scrollWidth <= bar.clientWidth) return;
   const b = bar.getBoundingClientRect();

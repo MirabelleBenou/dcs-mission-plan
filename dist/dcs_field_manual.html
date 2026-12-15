@@ -1166,7 +1166,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
    Une feuille commune aux six outils (et au Field Manual pour la marque), posée EN DERNIER dans la feuille de chaque module : à poids égal, elle l'emporte sur les règles du module.
    Hors des documents (aperçu, pages, datacard, fiche, planches), l'ambre n'est plus une couleur d'usage : dans la barre, les panneaux, les fenêtres, les listes et les onglets, --amber vaut le texte
    de l'interface, et les règles du module qui s'en servent (libellés de titre, bordures, valeurs) s'en trouvent calmées d'un coup ; les états choisis, eux, reprennent l'ambre d'action (--mp-action).
-   Ce que l'ambre garde : Sauvegarder (plein), l'onglet actif, l'état choisi (segment, case outil, rangée, liste), le focus, le triangle de repli ; restent comme ils sont les avertissements (C13),
+   Ce que l'ambre garde : Sauvegarder (plein), l'onglet actif, l'état choisi (segment, case outil, rangée, liste), le focus, le triangle de repli ; restent comme ils sont les avertissements,
    le toast, les puces d'état et les marques posées sur un objet du document. Les polices : Special Elite sort de l'interface (elle reste aux documents), Stardos Stencil n'y garde que les textes de 22 px et plus. */
 .toolbar, .ui-tabbar, .tab-bar, .ui-modal, .tbm-panel, .mp-sv-line, .mp-ml, .editor, .panel, .rt-modal, .fmnav-panel, .zm-bar {
   --amber: var(--mp-text); --f-stencil: var(--f-ui); --f-typewriter: var(--f-ui); font-family: var(--f-ui);
@@ -1184,7 +1184,7 @@ body .toolbar .tb-btn:hover, body .toolbar .tb-btn:focus-visible, body .toolbar 
 body .toolbar .tb-btn:focus-visible, body .toolbar .tbm-trigger:focus-visible { border-color: var(--mp-action); }
 body .toolbar .tb-btn[aria-expanded="true"], body .toolbar .tbm-trigger-open { border-color: var(--mp-action) !important; }
 body .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--mp-action); border-color: var(--mp-action); color: var(--mp-on-action); }
-body .toolbar :is(#btn-save, #btn-json-export):hover, body .toolbar :is(#btn-save, #btn-json-export):focus-visible { background-color: color-mix(in srgb, var(--mp-action) 86%, #fff); border-color: var(--mp-action); color: var(--mp-on-action); }
+body .toolbar :is(#btn-save, #btn-json-export):hover:not(:disabled), body .toolbar :is(#btn-save, #btn-json-export):focus-visible:not(:disabled) { background-color: color-mix(in srgb, var(--mp-action) 86%, #fff); border-color: var(--mp-action); color: var(--mp-on-action); }
 body .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--mp-on-action); }
 body .toolbar .tb-btn.danger { color: var(--mp-text); }
 body .toolbar .tb-btn.danger:hover { background-color: var(--rust); border-color: var(--red-faded); color: var(--paper-light); }
@@ -2722,7 +2722,7 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
           <rect class="sv-box" x="30" y="62" width="300" height="30" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <rect x="34" y="66" width="20" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.65"/><text x="44" y="80" font-size="8" text-anchor="middle" fill="currentColor">◄</text>
           <text x="60" y="81" font-size="8.5" fill="currentColor" font-weight="700">Briefing</text>
-          <rect x="100" y="72" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="106" y="80.8" font-size="6.5" text-anchor="middle" fill="currentColor" opacity="0.9">▾</text>
+          <rect x="102" y="72" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="108" y="80.8" font-size="6.5" text-anchor="middle" fill="currentColor" opacity="0.9">▾</text>
           <rect x="118" y="66" width="30" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.65"/>
           <path d="M121,73 h4 l1.5,1.5 h6.5 v7 h-12 z" fill="none" stroke="currentColor" stroke-width="1.1"/>
           <path d="M137,76 l3,3 l3,-3" fill="none" stroke="currentColor" stroke-width="1"/>
@@ -3451,7 +3451,7 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
           <rect class="sv-box" x="62" y="62" width="236" height="30" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <rect x="66" y="66" width="20" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.65"/><text x="76" y="80" font-size="8" text-anchor="middle" fill="currentColor">◄</text>
           <text x="92" y="81" font-size="8.5" fill="currentColor" font-weight="700">Route</text>
-          <rect x="118" y="72" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="124" y="80.8" font-size="6.5" text-anchor="middle" fill="currentColor" opacity="0.9">▾</text>
+          <rect x="120" y="72" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="126" y="80.8" font-size="6.5" text-anchor="middle" fill="currentColor" opacity="0.9">▾</text>
           <rect x="134" y="66" width="28" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.65"/>
           <path d="M137,73 h4 l1.5,1.5 h6.5 v7 h-12 z" fill="none" stroke="currentColor" stroke-width="1.1"/>
           <path d="M152,76 l3,3 l3,-3" fill="none" stroke="currentColor" stroke-width="1"/>
@@ -4056,8 +4056,8 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
           <g transform="translate(0,12)">
           <rect class="sv-box" x="62" y="62" width="236" height="30" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <text x="72" y="81" font-size="8.5" fill="currentColor">◄</text>
-          <text x="84" y="81" font-size="8.5" fill="currentColor">Datacard</text>
-          <rect x="122" y="72" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="128" y="80.8" font-size="6.5" text-anchor="middle" fill="currentColor" opacity="0.9">▾</text>
+          <text x="82" y="81" font-size="8.5" fill="currentColor">Datacard</text>
+          <rect x="124" y="72" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="130" y="80.8" font-size="6.5" text-anchor="middle" fill="currentColor" opacity="0.9">▾</text>
           <rect x="138" y="67" width="26" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.65"/>
           <text x="151" y="81" font-size="9" text-anchor="middle" fill="currentColor">▭</text>
           <rect x="168" y="67" width="26" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.65"/>

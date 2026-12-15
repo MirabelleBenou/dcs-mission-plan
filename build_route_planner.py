@@ -1221,14 +1221,14 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 }
 .rp-drawing .leaflet-layers-pane, .rp-drawing .leaflet-layers-pane * { pointer-events: none !important; }
 
-/* la carte sur toute la fenêtre (le bouton sous la loupe, spFull('user')), au-delà de 1 100 px : la grille que cols_block.py pose à la saisie et à l'aperçu se réduit à la carte, sans filet à gauche ;
-   jusqu'à 1 100 px, ce sont les règles de body.rp-mapfull plus bas (le panneau, la poignée et la barre d'onglets se cachent) */
+/* la carte sur toute la fenêtre (le bouton sous la loupe, spFull('user')), à partir de 1 024 px : la grille que cols_block.py pose à la saisie et à l'aperçu se réduit à la carte, sans filet à gauche ;
+   sous 1 024 px, ce sont les règles de body.rp-mapfull plus bas (le panneau, la poignée et la barre d'onglets se cachent) */
 @media (min-width: 1024px) {
   body.rp-mapfull .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
   body.rp-mapfull #panel, body.rp-mapfull .ui-vsplit { display: none; }
   body.rp-mapfull .mapwrap { border-left: 0; }
 }
-/* la séparation carte / panneau : jusqu'à 1 100 px de large, dans toutes les orientations (la carte reste fixe, seul le panneau défile) */
+/* la séparation carte / panneau : sous 1 024 px de large, dans toutes les orientations (la carte reste fixe, seul le panneau défile) */
 .rp-split { display: none; }
 @media (max-width: 1023px) {
   .app { grid-template-rows: auto 26px minmax(0, 1fr) !important; }
@@ -1345,7 +1345,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .toolbar::after { right: 0; margin-left: calc(-1 * (var(--fade-w) + var(--fade-gap))); background: inherit; mask-image: linear-gradient(270deg, #000, transparent); -webkit-mask-image: linear-gradient(270deg, #000, transparent); }
 .toolbar.fade-l::before, .toolbar.fade-r::after { opacity: 1; }
 
-/* ---------- tablette, téléphone : jusqu'à 1 100 px de large (le seuil de la barre d'onglets commune), dans toutes les orientations, la page ne défile jamais :
+/* ---------- tablette, téléphone : sous 1 024 px de large (le seuil de la barre d'onglets commune), dans toutes les orientations, la page ne défile jamais :
    de haut en bas la carte (toujours visible), la poignée, le panneau, la barre d'onglets du bas (68 px, .ui-tabbar du bloc commun). La hauteur de la carte est posée par spSync (52 % de la place
    entre le haut du contenu et la barre, moins la poignée, bornée) ; seul le panneau défile, et il montre la section de l'onglet ouvert, seule (data-active-tab sur le body) ---------- */
 @media (max-width: 1023px) {
@@ -1697,7 +1697,7 @@ __CSS__
   </aside>
 </main>
 
-<!-- ===== ONGLETS DU PANNEAU (jusqu'à 1 100 px) : la barre du bas est celle du bloc d'interface commun (ui_block.py, .ui-tabbar) ===== -->
+<!-- ===== ONGLETS DU PANNEAU (sous 1 024 px) : la barre du bas est celle du bloc d'interface commun (ui_block.py, .ui-tabbar) ===== -->
 <nav class="ui-tabbar" id="tab-bar" role="tablist" data-i18n-aria-label="tab.bar.aria" aria-label="Panneau du Route Planner">
   <button type="button" data-tab="route" role="tab" aria-selected="false"><span class="tab-ico">⟿</span><span data-i18n="tab.route">Route</span></button>
   <button type="button" data-tab="refs" role="tab" aria-selected="false"><span class="tab-ico">◆</span><span data-i18n="tab.refs">Réf.</span></button>
@@ -6857,7 +6857,7 @@ function createMap() {
   window.addEventListener('resize', onSize);
 }
 
-/* Jusqu'à 1 100 px de large (la page ne défile jamais), un champ du panneau qui prend le focus est amené en vue dans le panneau, y compris
+/* Sous 1 024 px (la page ne défile jamais), un champ du panneau qui prend le focus est amené en vue dans le panneau, y compris
    après le redimensionnement du viewport visuel (clavier virtuel) ; la hauteur de la carte pendant le clavier : voir spSync */
 function revealPanelField(el) {
   if (!window.matchMedia || !window.matchMedia('(max-width: 1023px)').matches) return;
@@ -9383,10 +9383,10 @@ function drInit() {
   });
 }
 
-/* ============= LA SÉPARATION CARTE / PANNEAU (jusqu'à 1 100 px de large) =============
+/* ============= LA SÉPARATION CARTE / PANNEAU (sous 1 024 px de large) =============
    La carte reste fixe dans toutes les orientations (la page ne défile jamais, le panneau défile seul) ; de haut en bas : la carte, la poignée, le panneau, la barre d'onglets du bas.
    H est la place entre le haut du contenu (#app : sous la barre du haut et la ligne de la mission d'HQ) et le haut de la barre d'onglets, moins la poignée. Départ : la carte prend 52 % de H ;
-   les bornes se comptent sur ce même H : au moins le plus grand de 220 px (140 en paysage) et de 25 % de H, au plus 85 % de H ; le départ est borné de même. Deux mémoires : en portrait (jusqu'à 1 100 px
+   les bornes se comptent sur ce même H : au moins le plus grand de 220 px (140 en paysage) et de 25 % de H, au plus 85 % de H ; le départ est borné de même. Deux mémoires : en portrait (sous 1 024 px
    de large, à partir de 600 px de haut ou toute fenêtre plus haute que large : le clavier virtuel ne la fait pas changer de mémoire) la clé rp_split_v1 ; en paysage bas la clé rp_split_land_v1.
    Pendant le clavier de l'écran (un champ de saisie a le focus et la fenêtre visible a perdu plus de 120 px : la détection est celle du bloc commun, UIKB ; la barre d'onglets se cache), rien n'est écrit en mémoire ;
    H' est la place entre le haut de #app et le bas de la fenêtre visible, poignée déduite : sur un champ du panneau, la carte prend min(sa borne basse, H' − 100), jamais moins de 60 px (le panneau garde 100 px
@@ -9448,19 +9448,19 @@ function spKbKind() {
   return a.closest('.mapwrap') ? 'map' : a.closest('#panel') ? 'panel' : '';
 }
 
-/* Jusqu'à 1 100 px de large : la hauteur retenue de la mise en page courante, bornée, ou le partage de départ (52 % de H, borné) ; clavier ouvert : voir plus haut, rien en mémoire ; au-dessus : celle de la base */
+/* Sous 1 024 px : la hauteur retenue de la mise en page courante, bornée, ou le partage de départ (52 % de H, borné) ; clavier ouvert : voir plus haut, rien en mémoire ; au-dessus : celle de la base */
 function spSync() {
   if (!SP.el) return;
   if (SP.mq.matches) spAway();       /* la carte est cachée par le shell : sa vue est mise de côté avant que spApply ne l'invalide à 0 × 0 */
-  /* Le partage commence ou finit, ou la tablette tourne sans le quitter (la largeur de la fenêtre change ; le RP visible ou caché), ou la fenêtre passe 1 100 px : la carte prend sa nouvelle taille par le haut gauche, et son centre glisserait ; la vue d'avant (centre et zoom) revient, à 1 px près.
+  /* Le partage commence ou finit, ou la tablette tourne sans le quitter (la largeur de la fenêtre change ; le RP visible ou caché), ou la fenêtre passe 1 024 px : la carte prend sa nouvelle taille par le haut gauche, et son centre glisserait ; la vue d'avant (centre et zoom) revient, à 1 px près.
      Sans rotation, ni la poignée, ni les flèches, ni le clavier de l'écran ne passent par là : ils gardent le coin haut gauche. */
   const iw = window.innerWidth, into = SP.mq.matches !== SP.in || (SP.mq.matches && iw !== SP.iw);       /* dans le partage, une rotation change la largeur de la fenêtre (1 024 × 768 ↔ 768 × 1 024 reste dans la même disposition) ; le clavier de l'écran ne change que la hauteur */
   SP.in = SP.mq.matches; SP.iw = iw;
   const keep = into && map && mapCreated && spSized() ? { c: map.getCenter(), z: map.getZoom() } : null;
   const h = spGet(), kb = SP.mq.matches ? spKbKind() : '';
-  const full = (SP.mq.matches && !!(SP.full.exp || SP.full.dr)) || !!SP.full.user;     /* la carte en grand : le cadre d'export ou le dessin est ouvert (jusqu'à 1 100 px seulement), ou le bouton sous la loupe (toutes les largeurs) */
+  const full = (SP.mq.matches && !!(SP.full.exp || SP.full.dr)) || !!SP.full.user;     /* la carte en grand : le cadre d'export ou le dessin est ouvert (sous 1 024 px seulement), ou le bouton sous la loupe (toutes les largeurs) */
   document.body.classList.toggle('rp-mapfull', full);
-  document.body.classList.toggle('rp-mapfull-exp', full && SP.mq.matches && !!SP.full.exp);       /* jusqu'à 1 100 px seulement : au-delà, l'export ouvert pendant la carte pleine se place comme sans elle */
+  document.body.classList.toggle('rp-mapfull-exp', full && SP.mq.matches && !!SP.full.exp);       /* sous 1 024 px seulement : au-delà, l'export ouvert pendant la carte pleine se place comme sans elle */
   document.body.classList.toggle('rp-kbmap', kb === 'map');         /* champ de la carte : le panneau est à 0 (sa marge intérieure ne le laisserait pas à moins de 20 px) */
   if (kb === 'map') spApply(spPlace());
   else if (kb === 'panel') spApply(Math.max(SP_KB_MIN, Math.min(spBounds()[0], spPlace() - SP_KB_PANEL)));
@@ -9470,8 +9470,8 @@ function spSync() {
   if (keep && !pendingView && spSized() && map.getZoom() === keep.z && map.project(map.getCenter(), keep.z).distanceTo(map.project(keep.c, keep.z)) > 0.5) map.setView(keep.c, keep.z, { animate: false });       /* une vue demandée pendant l'absence (pendingView) gagne */
 }
 
-/* La poignée entre le panneau et la carte (cols_block.py), au-delà de 1 100 px : la carte change de largeur, elle garde son centre et son zoom. Pendant un glissé, les vues d'une même rafale partent de la vue
-   du début (elle est reprise après 300 ms sans changement) : l'arrondi de Leaflet ne dérive pas. Jusqu'à 1 100 px la poignée n'existe pas : rien à faire. */
+/* La poignée entre le panneau et la carte (cols_block.py), à partir de 1 024 px : la carte change de largeur, elle garde son centre et son zoom. Pendant un glissé, les vues d'une même rafale partent de la vue
+   du début (elle est reprise après 300 ms sans changement) : l'arrondi de Leaflet ne dérive pas. Sous 1 024 px la poignée n'existe pas : rien à faire. */
 const RPC = { view: null, timer: 0 };
 function rpColsWidth(w, changed) {
   if (changed === false || !map || !mapCreated || (SP.mq && SP.mq.matches)) return;      /* retour d'une absence à la même largeur : la carte n'a rien à refaire (le shell et onSize rendent la vue) */
@@ -9496,7 +9496,7 @@ function spFull(why, on) {
   if (on) SP.full[why] = true; else delete SP.full[why];
   spSync();
   rpFullSync();
-  if (sized && !SP.mq.matches) spResize();       /* au-delà de 1 100 px, spSync ne rend pas sa taille à la carte (la grille seule a changé) : Leaflet la relit ici, et le centre et le zoom d'avant reviennent plus bas */
+  if (sized && !SP.mq.matches) spResize();       /* à partir de 1 024 px, spSync ne rend pas sa taille à la carte (la grille seule a changé) : Leaflet la relit ici, et le centre et le zoom d'avant reviennent plus bas */
   if (!ok) return;
   if (!sized || !spSized()) { SP.away = true; if (!SP.hold) SP.hold = SP.view; return; }       /* carte cachée par le shell : rien lu, rien en attente ; on note seulement le changement (onSize en tient compte au retour de la taille) */
   const s1 = map.getSize();
@@ -9584,7 +9584,7 @@ function spInit() {
   spSync();
 }
 
-/* ============= LES ONGLETS DU PANNEAU (jusqu'à 1 100 px) =============
+/* ============= LES ONGLETS DU PANNEAU (sous 1 024 px) =============
    La barre du bas est celle du bloc commun (ui_block.py) ; un onglet montre sa section, seule (les règles sont dans le CSS, sur body[data-active-tab]). L'onglet ouvert vit en mémoire, rien n'est écrit :
    l'outil reste chargé dans le shell, on le retrouve au retour ; au chargement, Route. Un mode de toucher de la carte ne change jamais l'onglet, et l'inverse. */
 const RP_TABS = ['route', 'refs', 'layers', 'nav'];
@@ -10600,7 +10600,7 @@ function createSearchControl() {
 
 /* ============= LA CARTE SUR TOUTE LA FENÊTRE (le bouton sous la loupe) =============
    Un contrôle Leaflet en haut à gauche, sous la loupe, du dessin de la loupe (une barre Leaflet, 34 px dehors tout ; 44 px au doigt, dans la règle des commandes de la carte).
-   Il pose ou retire SP.full.user (spFull) : la carte prend toute la fenêtre, sous la barre du haut, à toutes les largeurs (le CSS de body.rp-mapfull : jusqu'à 1 100 px la carte au-dessus du panneau passe en grand,
+   Il pose ou retire SP.full.user (spFull) : la carte prend toute la fenêtre, sous la barre du haut, à toutes les largeurs (le CSS de body.rp-mapfull : sous 1 024 px la carte au-dessus du panneau passe en grand,
    au-delà la grille de cols_block.py se réduit à la carte). Rien n'est écrit : ni rp_cols_v1, ni rp_split_v1, ni rp_split_land_v1 ; un rechargement revient au panneau. */
 const RP_FULL_ICON = {
   on: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg>',
@@ -12199,7 +12199,7 @@ function layersChanged() {
 function renderLayers() {
   const n = CF_LAYERS.length;
   $('sec-layers').hidden = !n;
-  $('layers-empty').hidden = n > 0;                     /* jusqu'à 1 100 px l'onglet Calques est toujours là : sans calque, la note dit comment en avoir */
+  $('layers-empty').hidden = n > 0;                     /* sous 1 024 px l'onglet Calques est toujours là : sans calque, la note dit comment en avoir */
   $('btn-layers-clear').hidden = n === 0;
   $('layers-count').textContent = t(n === 1 ? 'layers.count.1' : 'layers.count.n', { n: n });
   rpFoldRefresh();
@@ -12972,7 +12972,7 @@ function expLayout() {
   const r = EXP.orient === 'portrait' ? 2 / 3 : 3 / 2;
   let fw, fh, x, y;
   if (document.body.classList.contains('rp-mapfull-exp')) {
-    /* la carte en grand (jusqu'à 1 100 px) : la barre d'export est en bas de la carte, sur toute la largeur, au-dessus de la mention Leaflet ; le cadre se calcule dans la place au-dessus d'elle, jamais dessous */
+    /* la carte en grand (sous 1 024 px) : la barre d'export est en bas de la carte, sur toute la largeur, au-dessus de la mention Leaflet ; le cadre se calcule dans la place au-dessus d'elle, jamais dessous */
     const bar = $('export-bar'), host = $('export-layer').getBoundingClientRect(), at = map.attributionControl.getContainer().getBoundingClientRect();
     bar.style.setProperty('--exp-bot', Math.max(0, at.width ? Math.round(host.bottom - at.top) : 0) + 'px');
     const room = Math.max(0, Math.floor(bar.getBoundingClientRect().top - host.top) - 6);
@@ -12998,7 +12998,7 @@ function expOpen() {
   setTapMode('read', true);
   $('export-layer').hidden = false;
   if (!EXP.ro && window.ResizeObserver) { EXP.ro = new ResizeObserver(() => expLayout()); EXP.ro.observe($('export-bar')); EXP.ro.observe(map.attributionControl.getContainer()); }       /* la barre ou la mention change de hauteur (langue, fond) : le cadre se recalcule */
-  spFull('exp', true);       /* la carte en grand (jusqu'à 1 100 px) : le panneau, la poignée, la barre d'onglets et la barre des modes se cachent jusqu'à la fermeture */
+  spFull('exp', true);       /* la carte en grand (sous 1 024 px) : le panneau, la poignée, la barre d'onglets et la barre des modes se cachent jusqu'à la fermeture */
   expSyncTexts();
   expLayout();
   thrBoxRender();

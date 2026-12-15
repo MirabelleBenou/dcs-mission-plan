@@ -2483,7 +2483,7 @@ body {{
 
 @@MESSAGES_CSS@@
 
-/* ======== RESPONSIVE — tablette <1100px ======== */
+/* ======== RESPONSIVE — tablette <1024px ======== */
 @media (max-width: 1023px) {{
   .app {{
     grid-template-columns: 1fr;

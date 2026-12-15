@@ -2400,7 +2400,7 @@ body[data-theme="modern-east"] .stamp-classif::after {
 }
 .roster-pilot-row input { min-width: 0; }
 
-/* ============ TAB BAR : la barre d'onglets du bas (jusqu'à 1100 px) est celle du bloc d'interface commun (ui_block.py, .ui-tabbar) ============ */
+/* ============ TAB BAR : la barre d'onglets du bas (sous 1 024 px) est celle du bloc d'interface commun (ui_block.py, .ui-tabbar) ============ */
 
 @@MESSAGES_CSS@@
 
@@ -2576,7 +2576,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
    le tampon de décor dès 1692 px ; en dessous, le sigle seul. Le texte des boutons s'affiche s'il tient, sinon l'icône seule : règle commune du bloc d'interface (classes tb-st5, tb-st6) ; ici seulement les marges resserrées */
 @media (max-width: 1427px) { .tb-btn { padding: 0 10px; } }
 
-/* Titres courts de section : visibles seulement en mode onglets (≤ 1100 px) */
+/* Titres courts de section : visibles seulement en mode onglets (< 1 024 px) */
 .ttl-short { display: none; }
 
 /* ============ RESPONSIVE — TABLET / MOBILE ============ */
@@ -2594,7 +2594,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
   body[data-active-tab="preview"] .preview-wrap { display: block; }
   body:not([data-active-tab="preview"]) .editor { display: block; }
 
-  /* Section titles: the short one (Opération, Config Wing) up to 1100 px */
+  /* Section titles: the short one (Opération, Config Wing) below 1,024 px */
   .ttl-long { display: none; }
   .ttl-short { display: inline; }
 
@@ -2613,7 +2613,7 @@ __TAB_SECTION_RULES__
   }
 }
 /* Mode desktop sur tablette paysage / petits écrans (Xiaomi Pad 6, iPad Pro, etc.)
-   Comprime la toolbar pour qu'elle tienne sur les viewports 1100-1366px
+   Comprime la toolbar pour qu'elle tienne sur les viewports 1024-1366px
    sans changer la bascule UX desktop ↔ tablette.
    Les boutons y sont en icône seule (seuil du texte plus haut). */
 @media (min-width: 1024px) and (max-width: 1366px) {
@@ -2858,7 +2858,7 @@ __TAB_SECTION_RULES__
 }
 """
 
-# Les sept onglets de chaque format sous 1100 px et les sections de chacun (l'ordre de l'éditeur) : une seule source, pour les règles d'affichage et pour le script (BG_TABS).
+# Les sept onglets de chaque format sous 1 024 px et les sections de chacun (l'ordre de l'éditeur) : une seule source, pour les règles d'affichage et pour le script (BG_TABS).
 BG_TABS = {
     'simple': [('header', ['header']), ('s-situation', ['s-situation']), ('s-mission', ['s-mission']), ('s-coord', ['s-coord']), ('s-photos', ['s-photos', 'charts']), ('meta', ['meta'])],
     'full': [('header', ['header', 'cover']), ('sitac', ['sitac']), ('mission', ['mission', 'phases', 'roster']), ('radio', ['radio']), ('annexes', ['charts', 'annexes']), ('meta', ['wing', 'meta'])],
@@ -4572,7 +4572,7 @@ const DEFAULTS = {
 let state;
 let currentPhaseIdx = 0;
 let activeTab = 'header';
-/* Les sept onglets de chaque format (jusqu'à 1100 px) et les sections que chacun montre, dans l'ordre de l'éditeur ; « preview » s'ajoute au bout. La même table que les règles d'affichage de la feuille (BG_TABS du build). */
+/* Les sept onglets de chaque format (sous 1 024 px) et les sections que chacun montre, dans l'ordre de l'éditeur ; « preview » s'ajoute au bout. La même table que les règles d'affichage de la feuille (BG_TABS du build). */
 const BG_TABS = @@BG_TABS@@;
 
 /* ============= STATE / PERSISTENCE ============= */
@@ -8152,7 +8152,7 @@ function setMode(mode) {
   bgDispSync();
 }
 
-/* La page (794 px) se met à l'échelle de la place de l'aperçu, à toutes les largeurs : sous 1 100 px, l'aperçu a la largeur de l'écran ; au-delà, la poignée entre la saisie et l'aperçu (cols_block.py)
+/* La page (794 px) se met à l'échelle de la place de l'aperçu, à toutes les largeurs : sous 1 024 px, l'aperçu a la largeur de l'écran ; au-delà, la poignée entre la saisie et l'aperçu (cols_block.py)
    le rétrécit. À l'échelle 1 (la page tient), ni transform ni marge. Ce que l'aperçu fait ne touche jamais l'export : PNG, PDF et impression refont leur page (.page--for-png, @media print : transform: none). */
 function applyPreviewScale() {
   const wrap = document.getElementById('preview-wrap');
@@ -8188,7 +8188,7 @@ function applyPreviewScale() {
 }
 
 /* ============= LE BRIEFING SUR TOUTE LA FENÊTRE (lot mp-bg-plein-ecran) =============
-   Le bouton (hors de #preview, frère de #preview-wrap) cache l'éditeur et la poignée (au-delà de 1 100 px) ou la barre d'onglets (jusqu'à 1 100 px) : body.bg-full, en CSS ; la barre du haut reste.
+   Le bouton (hors de #preview, frère de #preview-wrap) cache l'éditeur et la poignée (à partir de 1 024 px) ou la barre d'onglets (sous 1 024 px) : body.bg-full, en CSS ; la barre du haut reste.
    L'état est en mémoire (BG_FULL) : rien n'est écrit (ni bg_cols_v1, ni rien d'autre) ; un rechargement revient à l'éditeur ; un autre outil puis le retour gardent l'état (la page du BG reste en vie sous le shell). */
 const BG_FULL_MAX = 1.5;
 const BG_FULL_ICON = {
@@ -8236,7 +8236,7 @@ function bgFullBind() {
    l'export PNG, le PDF, l'impression et le kneeboard refont leurs pages depuis l'état et n'en portent jamais.
    Côte à côte (hors onglets) : un clic sur un texte court (t) ou long (m) l'ouvre sur place, à sa place, à la police et à l'échelle de la page ; la valeur s'écrit dans state (setByPath), l'éditeur se redessine et l'aperçu se refait (schedulePreview) ;
    rien ne se redessine pendant la saisie. Une case ed (image, tableau, date, valeur calculée, choix) ouvre l'éditeur sur sa section, le plein écran quitté d'abord.
-   En onglets (≤ 1 100 px) : toucher une case marque son bloc et fait paraître « ✎ Modifier <bloc> » ; rien ne s'écrit sur place. */
+   En onglets (< 1 024 px) : toucher une case marque son bloc et fait paraître « ✎ Modifier <bloc> » ; rien ne s'écrit sur place. */
 const BGE = { hov: null, hovEl: null, mp: null, raf: 0, ed: null, mark: null, flash: null, flashBox: null, pend: null, skip: 0, tap: null, after: null };
 const BGE_TABS = window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)');
 /* Le bloc qu'entoure la saisie (le cadre ambre) ou que marque le téléphone : le plus proche de ces contenants */
@@ -9185,7 +9185,7 @@ const LOGO_MAX_SIZE = 256;
 
 /* ============= REPLI DES SECTIONS (bg_folds_v1) =============
    L'état se garde : { section: true (ouverte) | false (repliée) }. Défauts du profil neuf : l'En-tête (première section) ouvert, Métadonnées (dernière section) repliée ; les autres comme avant.
-   Sous 1 100 px (onglets), le repli a son propre état (bg_folds_tabs_v1, plus bas). */
+   Sous 1 024 px (onglets), le repli a son propre état (bg_folds_tabs_v1, plus bas). */
 const BG_FOLDS = 'bg_folds_v1';
 const BG_FOLD_DEF = { header: true, 's-situation': true, 's-mission': true, 's-coord': true, 's-photos': true, cover: false, sitac: false, mission: false, radio: true, phases: true, roster: false, charts: false, annexes: false, wing: false, meta: false };
 function bgTabMode() { return window.innerWidth <= MOBILE_BREAKPOINT; }
@@ -9256,7 +9256,7 @@ function bgFoldRefresh() {
   });
   bgFoldLabel();
 }
-/* Pose l'état de repli du mode en cours (grand écran ou onglets) et les sections seules de leur onglet ; au chargement, au changement de format, au passage de 1100 px */
+/* Pose l'état de repli du mode en cours (grand écran ou onglets) et les sections seules de leur onglet ; au chargement, au changement de format, au passage de 1 024 px */
 function bgFoldApply() {
   bgSections().forEach(d => {
     const o = bgFoldWant(d.dataset.section);

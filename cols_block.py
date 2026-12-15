@@ -3,7 +3,7 @@
 une saisie à gauche et un aperçu à droite (Briefing Generator, Datacard Generator, Route Planner).
 
 Deux textes, identiques à l'octet dans les trois dist/ :
-  build_css()   — la feuille : la grille à trois colonnes (la saisie, la poignée de 12 px, l'aperçu) et le dessin de la poignée, au-delà de 1 100 px seulement
+  build_css()   — la feuille : la grille à trois colonnes (la saisie, la poignée de 12 px, l'aperçu) et le dessin de la poignée, à partir de 1 024 px seulement
   build_block() — le script : colsInit({ app, left, right, key, def, onWidth })
 
 Le bloc ne dépend que des variables de thème communes (--olive-deep, --olive-dark, --amber, --amber-dark, --khaki, --khaki-light) et de t() de l'outil (clé ui.split).
@@ -12,11 +12,11 @@ colsInit({ app, left, right, key, def, onWidth }) :
   app      le conteneur en grille (.app) ; left la zone de saisie (#editor, #panel) ; right l'aperçu ou la carte (#preview-wrap, .mapwrap)
   key      la clé de localStorage (bg_cols_v1, dg_cols_v1, rp_cols_v1) : la largeur voulue de la saisie, en pixels entiers ; préférence d'affichage, hors du fichier de travail
   def      la largeur d'aujourd'hui (460, 460, 440) : la plus étroite que la saisie prenne, et celle du double-clic
-  onWidth  onWidth(largeur, changé) : appelée après chaque changement de la largeur affichée (au-delà de 1 100 px seulement), et au premier passage visible après que l'outil a été caché par le shell
+  onWidth  onWidth(largeur, changé) : appelée après chaque changement de la largeur affichée (à partir de 1 024 px seulement), et au premier passage visible après que l'outil a été caché par le shell
            (changé = faux : la largeur n'a pas bougé, l'outil revient d'une absence, ce qui laisse à un aperçu rendu pendant ce temps de se remettre à l'échelle)
 Bornes : la saisie va de def à (largeur de app − 12 − 480). Glisser : la largeur suit en direct, elle est écrite au lâcher. Clavier (poignée focalisée) : ← et → de 40 px, Début = def,
 Fin = la borne haute, chaque touche écrit. Double-clic : def, la clé est retirée. Un glissé annulé (pointercancel, capture perdue, fenêtre qui perd le focus) n'écrit rien et rend la largeur d'avant. Tout autre changement (fenêtre redimensionnée, rotation, outil caché) ne fait que borner l'affichage : rien n'est écrit.
-Jusqu'à 1 100 px la poignée n'existe pas (display: none) et aucune règle de la disposition ne change.
+Sous 1 024 px la poignée n'existe pas (display: none) et aucune règle de la disposition ne change.
 
 Usage (par les builds) : from cols_block import build_block, build_css, verify
 """
@@ -28,7 +28,7 @@ CSS_BEGIN = '/* ===== COLONNES REDIMENSIONNABLES : feuille ===== */'
 CSS_END = '/* ===== FIN DE LA FEUILLE DES COLONNES REDIMENSIONNABLES ===== */'
 
 _CSS = r"""
-/* la poignée entre la saisie et l'aperçu (cols_block.py) : au-delà de 1 100 px seulement ; en dessous elle n'existe pas, et aucune règle de la disposition ne change.
+/* la poignée entre la saisie et l'aperçu (cols_block.py) : à partir de 1 024 px seulement ; en dessous elle n'existe pas, et aucune règle de la disposition ne change.
    La largeur de la saisie passe par --cols-l, posée sur .app par colsInit (toujours, avec la classe ui-cols : la grille d'avant reste celle de l'outil tant que colsInit n'a pas tourné) */
 .ui-vsplit { display: none; }
 @media (min-width: 1024px) {
@@ -47,7 +47,7 @@ _CSS = r"""
 """
 
 _JS = r"""
-/* La poignée entre la saisie (left) et l'aperçu ou la carte (right) de .app, au-delà de 1 100 px : voir l'en-tête de cols_block.py.
+/* La poignée entre la saisie (left) et l'aperçu ou la carte (right) de .app, à partir de 1 024 px : voir l'en-tête de cols_block.py.
    La largeur voulue (C.want) est celle de la mémoire ; la largeur affichée (C.shown) est la voulue bornée entre def et (largeur de .app − 12 − 480). */
 const COLS_MQ = '(min-width: 1024px)', COLS_GRIP = 12, COLS_MIN_RIGHT = 480, COLS_STEP = 40, COLS_DBL_MS = 350;
 
@@ -71,7 +71,7 @@ function colsLimits(C) {
 }
 function colsClamp(L, w) { return Math.round(Math.max(L.lo, Math.min(L.hi, w))); }
 
-/* Pose la largeur affichée (la voulue bornée, ou celle du glissé en cours) : la variable de la grille, les aria-value*, puis onWidth si la largeur affichée a changé au-delà de 1 100 px
+/* Pose la largeur affichée (la voulue bornée, ou celle du glissé en cours) : la variable de la grille, les aria-value*, puis onWidth si la largeur affichée a changé à partir de 1 024 px
    (ou si l'outil était caché au passage d'avant). N'écrit rien. */
 function colsApply(C) {
   const L = colsLimits(C);
@@ -181,7 +181,7 @@ function colsInit(o) {
     colsWrite(C.key, C.want);
     colsApply(C);
   });
-  /* Tout autre changement (fenêtre redimensionnée, rotation, outil caché puis montré par le shell, passage de 1 100 px) ne fait que borner l'affichage : rien n'est écrit */
+  /* Tout autre changement (fenêtre redimensionnée, rotation, outil caché puis montré par le shell, passage de 1 024 px) ne fait que borner l'affichage : rien n'est écrit */
   const again = () => colsApply(C);
   if (C.mq.addEventListener) C.mq.addEventListener('change', again); else if (C.mq.addListener) C.mq.addListener(again);
   window.addEventListener('resize', again);

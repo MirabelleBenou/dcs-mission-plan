@@ -973,7 +973,7 @@ select[data-tbm-src] {{ display: none !important; }}
 #module-loading.hidden{{display:none;}}
 #module-loading[data-err]{{flex-direction:column; gap:22px; padding:24px; text-align:center; text-transform:none; letter-spacing:.02em; font-size:15px; line-height:1.5;}}
 #module-loading[data-err] p{{margin:0; max-width:34em;}}
-#module-loading[data-err] button{{font:inherit; font-size:13px; letter-spacing:.06em; cursor:pointer; color:var(--amber); background:transparent; border:1px solid var(--amber); border-radius:3px; padding:0 18px; min-height:44px; min-width:44px;}}
+#module-loading[data-err] button{{font:inherit; font-size:13px; letter-spacing:.06em; cursor:pointer; color:var(--mp-action); background:transparent; border:1px solid var(--mp-action); border-radius:3px; padding:0 18px; min-height:44px; min-width:44px;}}
 
 @media(max-width:900px){{ .active-row,.soon-row{{grid-template-columns:1fr;}} }}
 @media(max-width:768px){{

@@ -109,10 +109,11 @@ def test_les_sources():
         for c in ('#d8c479', '#e8d690', '#b8a64a', '#2a3a5a', '#1a2540', '#0e1830', '#0c1222'):
             assert c not in s, (n, c)
     assert re.search(r'^DEV_BUILD = \d+$', lit('version_block.py'), re.M)
+    assert re.search(r'#module-loading\[data-err\] button\{[^}]*color:var\(--mp-action\)[^}]*border:1px solid var\(--mp-action\)', lit('build_mission_plan.py'))       # le bouton d'erreur de chargement est une action
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R1 · le seuil de la vue de bureau, 1 024 px
+# La vue de bureau commence à 1 024 px
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ONGLETS = {'bg': '#tab-bar', 'dg': '#tab-bar', 'rp': '#tab-bar'}
 
@@ -126,7 +127,7 @@ def vue(fr, tid):
 
 
 @needs_pw
-def test_r1_la_vue_double_commence_a_1024(browser):
+def test_desktop_layout_starts_at_1024(browser):
     pg = zr.shell(browser, 1024, 768)
     for tid in ('bg', 'dg', 'rs', 'rp'):
         fr = zr.open_tool(pg, tid)
@@ -154,7 +155,7 @@ def test_r1_la_vue_double_commence_a_1024(browser):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R2 · l'accueil
+# L'accueil
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ACCUEIL_JS = """() => { const q = s => [...document.querySelectorAll(s)], cs = e => getComputedStyle(e);
   const cartes = ['hq', 'bg', 'rs', 'rp', 'dg', 'fc'].map(k => document.getElementById('card-' + k));
@@ -176,7 +177,7 @@ ACCUEIL_JS = """() => { const q = s => [...document.querySelectorAll(s)], cs = e
 
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
-def test_r2_l_accueil(browser, lang):
+def test_home_screen(browser, lang):
     pg = shell(browser, 1366, 820, lang=lang)
     for th in THEMES:
         pg.evaluate("(t) => setTheme(t)", th)
@@ -201,7 +202,7 @@ def test_r2_l_accueil(browser, lang):
 
 
 @needs_pw
-def test_r2_les_encres_lisent_4_5_sur_le_papier_de_la_fiche(browser):
+def test_tool_inks_read_on_the_card_paper(browser):
     """Les six encres contre le papier (--paper) de la fiche, dans les quatre thèmes."""
     pg = shell(browser, 1366, 820)
     pires = {}
@@ -218,7 +219,7 @@ def test_r2_les_encres_lisent_4_5_sur_le_papier_de_la_fiche(browser):
 
 
 @needs_pw
-def test_r2_le_sigle_lit_4_5_sur_les_pixels_rendus(browser):
+def test_tool_abbreviation_reads_on_the_rendered_pixels(browser):
     """Le sigle (.logo) contre ce que l'œil voit sous lui : les pixels de sa boîte, texte et trait masqués, au pire pixel ; les six encres, les quatre thèmes.
     (La fiche est mise à plat le temps de la capture : la boîte d'un élément tourné est plus large que l'élément.)"""
     pg = shell(browser, 1366, 820)
@@ -242,12 +243,14 @@ def test_r2_le_sigle_lit_4_5_sur_les_pixels_rendus(browser):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R3 · l'ambre est réservé à l'action
+# L'ambre est réservé à l'action
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 SONDE = r"""() => { const amb = c => { const m = c.match(/\d+/g); if (!m) return false; const [r, g, b] = m.map(Number); return r > 150 && g > 100 && g < 180 && b < 110 && r - b > 90; };
-  const CHOISI = '.on, .active, .sel, .current, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-expanded="true"], [aria-current], :checked';
-  const OK = ['#btn-save', '#btn-json-export', '#btn-work-save', '.toast', '[class*="toast"]', '.cr-tag', '.cartouche-num', '.amorce-marker', '.shape-badge', '.miz-btn.primary',
-              '.cmp-over', '[class*="warn"]', '[class*="danger"]', '.fc-chev', 'summary', '.ui-foldic', '.ui-fold-head', '.inset-color-btn', '.shape-color-btn', '.logo-thumb', '.wing-action-reset', '.amorce-toggle'];
+  const CHOISI = '.on, .active, .sel, .current, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-expanded="true"]';
+  /* l'élément lui-même, jamais ses descendants : l'état choisi, la puce d'état, les marques sur un objet du document, l'alerte, le triangle de repli du FC (un span) */
+  const SOI = [CHOISI, '.cr-tag', '.cartouche-num', '.amorce-marker', '.shape-badge', '.cmp-over', '.fc-chev'];
+  /* avec leur contenu : le bouton Sauvegarder (son icône et ses mots), le toast (son bouton), le bouton d'action hors de la barre au trait (ses mots, dans un span à HQ) */
+  const AVEC = ['#btn-save', '#btn-json-export', '#btn-work-save', '.toast', '.miz-btn.primary'];
   const bad = {};
   for (const e of document.querySelectorAll('body *')) { const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
     if (e.closest('#preview, .page, .dc-page, svg, .leaflet-container, [data-mp-off]')) continue;
@@ -257,16 +260,17 @@ SONDE = r"""() => { const amb = c => { const m = c.match(/\d+/g); if (!m) return
     if (cs.borderLeftStyle !== 'none' && parseFloat(cs.borderLeftWidth) > 0 && amb(cs.borderLeftColor)) hit.push('liseré');
     if (amb(cs.backgroundColor)) hit.push('fond');
     if (!hit.length) continue;
-    if (e.closest(CHOISI) || OK.some(s => e.closest(s))) continue;
+    if (SOI.some(q => e.matches(q)) || AVEC.some(q => e.closest(q))) continue;
     const k = e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.classList.length ? '.' + [...e.classList].slice(0, 2).join('.') : '') + ' [' + hit.join(',') + ']';
     bad[k] = (bad[k] || 0) + 1; }
   const save = document.getElementById('btn-save') || document.getElementById('btn-json-export');
-  return { bad: Object.entries(bad).map(([k, v]) => k + ' x' + v), save: save ? { bg: getComputedStyle(save).backgroundColor, color: getComputedStyle(save).color } : null,
+  const tri = [...document.querySelectorAll('.ui-fold-head')].filter(h => h.getClientRects().length).slice(0, 3).map(h => getComputedStyle(h, '::before').borderLeftColor);
+  return { triangles: tri, bad: Object.entries(bad).map(([k, v]) => k + ' x' + v), save: save ? { bg: getComputedStyle(save).backgroundColor, color: getComputedStyle(save).color } : null,
            autres: [...document.querySelectorAll('.toolbar .tb-btn')].filter(b => b !== save && b.getClientRects().length && getComputedStyle(b).backgroundColor === 'rgb(208, 160, 70)').length }; }"""
 
 
 @needs_pw
-def test_r3_l_ambre_est_a_l_action(browser):
+def test_amber_is_for_actions(browser):
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq'])
     for tid, fr in frs.items():
@@ -275,15 +279,24 @@ def test_r3_l_ambre_est_a_l_action(browser):
         fr.wait_for_timeout(300)
         r = fr.evaluate(SONDE)
         assert r['bad'] == [], (tid, r['bad'])
-        if tid != 'hq':
-            assert r['save'] and r['save']['bg'] == AMBRE and r['save']['color'] == SUR_AMBRE, (tid, r['save'])
+        assert r['save'] and r['save']['bg'] == AMBRE and r['save']['color'] == SUR_AMBRE, (tid, r['save'])           # HQ aussi : son bouton est plein même désactivé
         assert r['autres'] == 0, tid
+        assert (tid == 'hq' or r['triangles']) and all(c == AMBRE for c in r['triangles']), (tid, r['triangles'])      # le triangle de repli (HQ n'a pas de titre de section repliable)
+        if tid == 'hq':
+            assert fr.evaluate("() => document.getElementById('btn-save').disabled")                                    # rien d'ouvert : le bouton est désactivé
+            fr.locator('#btn-save').hover(force=True)
+            fr.wait_for_timeout(300)
+            assert fr.evaluate("() => getComputedStyle(document.getElementById('btn-save')).backgroundColor") == AMBRE   # désactivé, il ne s'éclaircit pas au survol
+            pg.mouse.move(5, 5)
+        if tid in ('fc', 'hq'):
+            b = fr.evaluate("""() => { const e = [...document.querySelectorAll('.miz-btn.primary')].find(x => x.getClientRects().length); if (!e) return null; const cs = getComputedStyle(e); return { color: cs.color, bord: cs.borderTopColor, bg: cs.backgroundColor }; }""")
+            assert b == {'color': AMBRE, 'bord': AMBRE, 'bg': 'rgba(0, 0, 0, 0)'}, (tid, b)                            # l'action hors de la barre : l'ambre d'action, au trait
     assert not pg.errs, pg.errs
     pg.context.close()
 
 
 @needs_pw
-def test_r3_les_contrastes_de_l_interface_dans_les_quatre_themes(browser):
+def test_interface_contrasts_in_the_four_themes(browser):
     """--mp-text et --mp-text-2 sur la barre et le panneau, --mp-on-action sur --mp-action : 4,5 : 1 au moins."""
     sur_action = ratio(rgb('#17140d'), rgb('#d0a046'))
     assert sur_action >= SEUIL
@@ -307,7 +320,7 @@ def test_r3_les_contrastes_de_l_interface_dans_les_quatre_themes(browser):
 
 
 @needs_pw
-def test_r3_la_mise_au_point_garde_son_ombre(browser):
+def test_focus_keeps_its_shadow(browser):
     """Au focus d'un champ (BG, RP) : la bordure --mp-action et une ombre calculée non vide, comme à la base."""
     pg = shell(browser, 1366, 820)
     for tid, sel in (('bg', '.ed-field input[type=text]'), ('rp', '.in')):
@@ -322,7 +335,7 @@ def test_r3_la_mise_au_point_garde_son_ombre(browser):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R4 · une police de moins
+# Une police de moins
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 POLICES = r"""() => { const out = {}; const doc = '#preview, .page, .dc-page, .kb-page, .fm-page, .fm-sheet, svg, .leaflet-container';
   for (const e of document.body.querySelectorAll('*')) { if (!e.getClientRects().length || !e.checkVisibility()) continue;
@@ -339,7 +352,7 @@ LIBELLES = r"""() => { const one = s => [...document.querySelectorAll(s)].find(e
 
 @needs_pw
 @pytest.mark.parametrize('w,h,touch', [(1366, 820, False), (390, 844, True)])
-def test_r4_les_polices(browser, w, h, touch):
+def test_typefaces(browser, w, h, touch):
     pg = shell(browser, w, h, touch=touch)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq', 'fm'])
     for tid in frs:
@@ -368,7 +381,7 @@ def test_r4_les_polices(browser, w, h, touch):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R5 · le sélecteur d'outil encadré, le nom court, la barre aux huit largeurs
+# Le sélecteur d'outil encadré, le nom court, la barre aux huit largeurs
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 BOITE = """() => { const b = document.querySelector('.toolbar .tb-brand.tb-switch'), a = getComputedStyle(b, '::after');
   return { w: a.width, h: a.height, bord: a.borderTopWidth, style: a.borderTopStyle, rad: a.borderTopLeftRadius, size: a.fontSize, color: a.color, borderColor: a.borderTopColor, content: a.content }; }"""
@@ -379,7 +392,7 @@ BARRE = """() => { const bar = document.querySelector('.toolbar'); const st = [.
 
 
 @needs_pw
-def test_r5_la_case_du_selecteur(browser):
+def test_tool_switcher_box(browser):
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq'])
     for tid in frs:
@@ -399,7 +412,7 @@ def test_r5_la_case_du_selecteur(browser):
 
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
-def test_r5_le_nom_court_au_telephone(browser, lang):
+def test_short_name_on_a_phone(browser, lang):
     pg = shell(browser, 390, 844, lang=lang, touch=True)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq', 'fm'])
     for tid in frs:
@@ -412,7 +425,7 @@ def test_r5_le_nom_court_au_telephone(browser, lang):
 
 
 @needs_pw
-def test_r5_la_barre_aux_huit_largeurs(browser):
+def test_toolbar_at_eight_widths(browser):
     """Aucun débordement de la barre ni de la page, à chacune des huit largeurs, dans les six outils ; le titre cède au nom court à l'étape 6, comme avant."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq'])
@@ -433,10 +446,10 @@ def test_r5_la_barre_aux_huit_largeurs(browser):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R6 · le Soviet
+# Le Soviet
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @needs_pw
-def test_r6_le_soviet(browser):
+def test_soviet_theme(browser):
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'dg'])
     theme(pg, frs, 'cw-soviet')
@@ -466,9 +479,9 @@ def test_r6_le_soviet(browser):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R7 · le Field Manual
+# Le Field Manual
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-def test_r7_les_textes_du_manuel_et_les_planches():
+def test_field_manual_texts_and_plates():
     fm = lit('build_field_manual.py')
     for t in ('juste après le nom de l’outil', 'sous 1 024 px (téléphone, tablette en portrait), l’éditeur du BG et du DG passe en onglets', 'right after the tool’s name',
               'below 1,024 px (phone, tablet held upright), the BG and DG editor switches to tabs',
@@ -491,10 +504,10 @@ def test_r7_les_textes_du_manuel_et_les_planches():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# R8 · rien d'autre ne bouge : l'aperçu du BG et du DG, à l'octet
+# Rien d'autre ne bouge : l'aperçu du BG et du DG, à l'octet
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @needs_pw
-def test_r8_l_apercu_ne_change_pas_d_un_octet(browser):
+def test_preview_is_unchanged_to_the_byte(browser):
     """L'innerHTML de #preview du BG (exemple « mc », jour, deux formats) et du DG est celui de la base : empreintes de test_v3_nuit."""
     import test_v3_nuit as N
     pg, fr = N.ouvre_bg(browser)

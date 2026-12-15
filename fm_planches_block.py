@@ -1540,8 +1540,8 @@ def _dg_tall(P):
     w = X1 - X0
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.text(X0 + 10, 81, 8.5, D('◄'), anchor='start'))
-    o.append(P.text(X0 + 22, 81, 8.5, L('dg', 'app.short'), anchor='start'))
-    o.append(_brand_chev(P, X0 + 60, 81))
+    o.append(P.text(X0 + 20, 81, 8.5, L('dg', 'app.short'), anchor='start'))
+    o.append(_brand_chev(P, X0 + 62, 81))
     ic = {}
     x = X0 + 76
     for key, glyph in (('open', '▭'), ('save', '▣'), ('export', '⇪'), ('display', '◐'), ('clear', '⌫')):
@@ -1925,7 +1925,7 @@ def _rp_tall(P):
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.btn(X0 + 4, 66, 20, 22, [D('◄')]))
     o.append(P.text(X0 + 30, 81, 8.5, L('rp', 'app.short'), anchor='start', extra=' font-weight="700"'))
-    o.append(_brand_chev(P, X0 + 56, 81))
+    o.append(_brand_chev(P, X0 + 58, 81))
     bx = {}
     x = X0 + 72
     for key, bw, ico, chv in (('open', 28, _rp_ico_folder, True), ('save', 22, _rp_ico_disk, False), ('export', 28, _rp_ico_export, True), ('display', 22, _rp_ico_eye, False)):
@@ -2190,7 +2190,7 @@ def _bg_tall(P):
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.btn(X0 + 4, 66, 20, 22, [D('◄')]))
     o.append(P.text(X0 + 30, 81, 8.5, L('bg', 'app.short'), anchor='start', extra=' font-weight="700"'))
-    o.append(_brand_chev(P, X0 + 70, 81))
+    o.append(_brand_chev(P, X0 + 72, 81))
     bx, x = {}, X0 + 88
     for key, bw, ico, chv in (('open', 30, _rp_ico_folder, True), ('save', 24, _rp_ico_disk, False), ('export', 24, _rp_ico_export, False),
                               ('display', 24, _rp_ico_eye, False), ('clear', 24, _ico_trash, False)):

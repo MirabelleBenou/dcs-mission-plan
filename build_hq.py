@@ -878,7 +878,7 @@ body {{
   text-transform: uppercase;
 }}
 .miz-btn:hover {{ background: var(--olive); border-color: var(--amber); color: var(--amber); }}
-.miz-btn.primary {{ border-color: var(--amber); color: var(--amber); }}
+.miz-btn.primary {{ background: transparent; border-color: var(--mp-action); color: var(--mp-action); }}
 .miz-btn.primary:hover {{ background: var(--amber-dark); color: var(--paper-light); }}
 .miz-btn-row {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }}
 
@@ -939,7 +939,7 @@ body {{
 .hq-empty .ui-note {{ max-width: 560px; }}
 .hq-open-btn {{ min-height: 44px; padding: 0 18px; }}
 
-/* Avec une mission : les groupes à gauche, les actions et la mission à droite (une colonne sous 1 100 px, la droite d'abord) */
+/* Avec une mission : les groupes à gauche, les actions et la mission à droite (une colonne sous 1 024 px, la droite d'abord) */
 .hq-page {{ display: flex; align-items: flex-start; gap: 16px; }}
 .hq-left {{ flex: 1 1 0; min-width: 0; }}
 .hq-groups {{ border: 1px solid var(--khaki); background: rgba(20,24,12,.5); padding: 0 14px 14px; }}
@@ -1036,7 +1036,7 @@ body[data-theme] {{
 }}
 .miz-btn:disabled {{ opacity: .4; cursor: default; }}
 .miz-btn:disabled:hover {{ background: rgba(0,0,0,.2); border-color: var(--khaki); color: var(--paper-light); }}
-.miz-btn.primary:disabled:hover {{ border-color: var(--amber); color: var(--amber); }}
+.miz-btn.primary:disabled:hover {{ background: transparent; border-color: var(--mp-action); color: var(--mp-action); }}
 .pk-chk {{
   display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--f-ui); font-size: 12px; letter-spacing: 1px; text-transform: uppercase;

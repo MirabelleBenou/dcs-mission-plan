@@ -753,7 +753,7 @@ body[data-theme="modern-east"] .tab-btn:not(.active) { color: #86906c; }
 body[data-theme="cw-nato"] .tb-classif { color: #d4847b; border-color: #d4847b; }
 body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #898989; }
 /* MP-20 end */
-/* ---- la barre d'onglets du bas (téléphone et tablette : jusqu'à 1 100 px ; au-dessus, elle n'existe pas) : un seul style, une seule hauteur (68 px, plus la zone sûre du bas), des onglets de même largeur sans défilement ni fondu ;
+/* ---- la barre d'onglets du bas (téléphone et tablette : sous 1 024 px ; au-dessus, elle n'existe pas) : un seul style, une seule hauteur (68 px, plus la zone sûre du bas), des onglets de même largeur sans défilement ni fondu ;
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
    le toast se pose au-dessus (toastPlace). Les sections d'un onglet se montrent par les règles du module ; une section seule dans son onglet porte data-solo (uiTabsSolo) : ni en-tête, ni bordure, toujours ouverte ---- */
 .ui-tabbar { display: none; }
@@ -2051,7 +2051,7 @@ _CHARTE_CSS = r"""
    Une feuille commune aux six outils (et au Field Manual pour la marque), posée EN DERNIER dans la feuille de chaque module : à poids égal, elle l'emporte sur les règles du module.
    Hors des documents (aperçu, pages, datacard, fiche, planches), l'ambre n'est plus une couleur d'usage : dans la barre, les panneaux, les fenêtres, les listes et les onglets, --amber vaut le texte
    de l'interface, et les règles du module qui s'en servent (libellés de titre, bordures, valeurs) s'en trouvent calmées d'un coup ; les états choisis, eux, reprennent l'ambre d'action (--mp-action).
-   Ce que l'ambre garde : Sauvegarder (plein), l'onglet actif, l'état choisi (segment, case outil, rangée, liste), le focus, le triangle de repli ; restent comme ils sont les avertissements (C13),
+   Ce que l'ambre garde : Sauvegarder (plein), l'onglet actif, l'état choisi (segment, case outil, rangée, liste), le focus, le triangle de repli ; restent comme ils sont les avertissements,
    le toast, les puces d'état et les marques posées sur un objet du document. Les polices : Special Elite sort de l'interface (elle reste aux documents), Stardos Stencil n'y garde que les textes de 22 px et plus. */
 .toolbar, .ui-tabbar, .tab-bar, .ui-modal, .tbm-panel, .mp-sv-line, .mp-ml, .editor, .panel, .rt-modal, .fmnav-panel, .zm-bar {
   --amber: var(--mp-text); --f-stencil: var(--f-ui); --f-typewriter: var(--f-ui); font-family: var(--f-ui);
@@ -2069,7 +2069,7 @@ body .toolbar .tb-btn:hover, body .toolbar .tb-btn:focus-visible, body .toolbar 
 body .toolbar .tb-btn:focus-visible, body .toolbar .tbm-trigger:focus-visible { border-color: var(--mp-action); }
 body .toolbar .tb-btn[aria-expanded="true"], body .toolbar .tbm-trigger-open { border-color: var(--mp-action) !important; }
 body .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--mp-action); border-color: var(--mp-action); color: var(--mp-on-action); }
-body .toolbar :is(#btn-save, #btn-json-export):hover, body .toolbar :is(#btn-save, #btn-json-export):focus-visible { background-color: color-mix(in srgb, var(--mp-action) 86%, #fff); border-color: var(--mp-action); color: var(--mp-on-action); }
+body .toolbar :is(#btn-save, #btn-json-export):hover:not(:disabled), body .toolbar :is(#btn-save, #btn-json-export):focus-visible:not(:disabled) { background-color: color-mix(in srgb, var(--mp-action) 86%, #fff); border-color: var(--mp-action); color: var(--mp-on-action); }
 body .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--mp-on-action); }
 body .toolbar .tb-btn.danger { color: var(--mp-text); }
 body .toolbar .tb-btn.danger:hover { background-color: var(--rust); border-color: var(--red-faded); color: var(--paper-light); }
