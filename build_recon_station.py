@@ -1813,7 +1813,7 @@ body {{
 }}
 .ed-select.tbm-trigger.tbm-field::after {{
   content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 8px; margin-top: -4px; pointer-events: none;
-  background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
+  background: var(--mp-field-hint); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
 }}
 .ed-select.tbm-trigger.tbm-field.tbm-narrow {{ padding-right: 26px; }}
 .ed-select.tbm-trigger.tbm-field.tbm-narrow::after {{ right: 8px; }}
@@ -1949,16 +1949,16 @@ body {{
 }}
 .ed-input {{
   flex: 1;
-  background: var(--olive-deep);
+  background: var(--mp-field-bg);
   border: 1px solid var(--khaki);
-  color: var(--paper);
+  color: var(--mp-field-fg);
   padding: 6px 8px;
   font-family: var(--f-typewriter);
   font-size: 12px;
   transition: border-color .15s;
 }}
 .ed-input:focus {{ border-color: var(--amber); }}
-.ed-input::placeholder {{ color: var(--khaki); opacity: .6; }}
+.ed-input::placeholder {{ color: var(--mp-field-hint); opacity: 1; }}
 .ed-toggle-row {{
   display: flex;
   align-items: center;
@@ -1974,9 +1974,9 @@ body {{
 }}
 .ed-select {{
   flex: 1;
-  background: var(--olive-deep);
+  background: var(--mp-field-bg);
   border: 1px solid var(--khaki);
-  color: var(--paper);
+  color: var(--mp-field-fg);
   padding: 5px 8px;
   font-family: var(--f-typewriter);
   font-size: 11px;
@@ -2305,9 +2305,9 @@ body {{
 }}
 .inset-label-input {{
   flex: 1;
-  background: var(--olive-deep);
+  background: var(--mp-field-bg);
   border: 1px solid var(--khaki);
-  color: var(--paper);
+  color: var(--mp-field-fg);
   padding: 4px 7px;
   font-family: var(--f-typewriter);
   font-size: 11px;

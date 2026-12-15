@@ -472,12 +472,12 @@ body {{
   display: block; position: relative; contain: inline-size; text-align: left; letter-spacing: normal; text-transform: none; font-weight: 400;
   box-sizing: border-box; flex: 1 1 0; width: 0; min-width: 0; height: 34px; padding: 0 34px 0 6px; margin: 0; cursor: pointer;
   font-family: var(--f-typewriter); font-size: 12px; line-height: normal;
-  background: rgba(216,201,165,.92); color: var(--ink);
+  background: var(--mp-field-bg); color: var(--mp-field-fg);
   border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0;
 }}
 .pk-flt-f .tbm-trigger.tbm-field::after {{
   content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 8px; margin-top: -4px; pointer-events: none;
-  background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
+  background: var(--mp-field-hint); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
 }}
 .pk-flt-f .tbm-trigger.tbm-field.tbm-narrow {{ padding-right: 26px; }}
 .pk-flt-f .tbm-trigger.tbm-field.tbm-narrow::after {{ right: 8px; }}
@@ -606,12 +606,12 @@ body {{
 }}
 .ed-field label::before {{ content: ''; flex: none; width: 6px; height: 2px; background: var(--rust); }}
 .ed-field input[type=text] {{
-  background: rgba(216,201,165,.92);
+  background: var(--mp-field-bg);
   border: 1px solid var(--khaki);
   border-left: 3px solid var(--amber-dark);
   font-family: var(--f-typewriter);
   font-size: 13px;
-  color: var(--ink);
+  color: var(--mp-field-fg);
   padding: 10px 11px;
   min-height: 44px;
   transition: all .15s;
@@ -619,7 +619,6 @@ body {{
 }}
 .ed-field input:focus {{
   border-left-color: var(--red-stamp);
-  background: var(--paper-light);
   box-shadow: 0 0 0 1px var(--amber);
 }}
 .ed-field-row {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }}
@@ -797,12 +796,12 @@ body {{
   display: block; position: relative; contain: inline-size; text-align: left; letter-spacing: normal; text-transform: none; font-weight: 400;
   box-sizing: border-box; flex: 1 1 180px; width: 0; min-width: 0; max-width: 100%; min-height: 44px; padding: 0 34px 0 11px; margin: 0; cursor: pointer;
   font-family: var(--f-typewriter); font-size: 13px; line-height: normal;
-  background: rgba(216,201,165,.92); color: var(--ink);
+  background: var(--mp-field-bg); color: var(--mp-field-fg);
   border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0;
 }}
 .wing-ac-sel.tbm-trigger.tbm-field::after {{
   content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 8px; margin-top: -4px; pointer-events: none;
-  background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
+  background: var(--mp-field-hint); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
 }}
 .wing-ac-sel.tbm-trigger.tbm-field .tbm-lbl {{ display: block; margin: 0; padding: 0; line-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
 .wing-ac-sel.tbm-trigger.tbm-field .tbm-lbl::after {{ display: none; }}
@@ -1114,7 +1113,7 @@ body[data-theme] {{
 .pk-flt-f select, .pk-flt-f input {{
   box-sizing: border-box; flex: 1 1 0; width: 0; min-width: 0; height: 34px; padding: 0 6px;
   font-family: var(--f-typewriter); font-size: 12px;
-  background: rgba(216,201,165,.92); color: var(--ink);
+  background: var(--mp-field-bg); color: var(--mp-field-fg);
   border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0;
 }}
 .pk-flt-f input:focus, .pk-flt-f select:focus {{ border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); }}

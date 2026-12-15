@@ -555,12 +555,12 @@ button.ed-head { width: 100%; box-sizing: border-box; margin: 0; border: 0; bord
 .ed-body { padding: 12px 14px; }
 .lbl { display: block; font-size: 11px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; font-weight: 700; margin: 0 0 6px; }
 .lbl::before { content: ''; display: inline-block; width: 6px; height: 2px; margin-right: 6px; vertical-align: middle; background: var(--rust); }
-.in { background: rgba(216,201,165,.92); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark);
-  font-family: var(--f-typewriter); font-weight: 400; font-size: 13px; color: #1f1c16; padding: 8px 9px; min-height: 40px; width: 100%; min-width: 0; border-radius: 0; }
-.in::placeholder { color: rgba(31,28,22,.45); }
-.in:focus { border-left-color: var(--red-stamp); background: #ece0c2; box-shadow: 0 0 0 1px var(--amber); }
+.in { background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark);
+  font-family: var(--f-typewriter); font-weight: 400; font-size: 13px; color: var(--mp-field-fg); padding: 8px 9px; min-height: 40px; width: 100%; min-width: 0; border-radius: 0; }
+.in::placeholder { color: var(--mp-field-hint); }
+.in:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); }
 select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231f1c16' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b3a789' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 7px center; }
 .rn { margin-bottom: 14px; }
 
@@ -894,8 +894,8 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 /* le contenu des fenêtres de suite (la fenêtre est une .ui-modal du bloc d'interface commun) */
 .ui-modal .rt-block { margin-bottom: 12px; }
 .ui-modal .rt-lbl { display: block; margin: 0 0 6px; font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--amber); }
-.ui-modal .rt-in { background: rgba(216,201,165,.92); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; color: #1a1710; }
-.ui-modal .rt-in:focus { background: var(--paper-light); box-shadow: 0 0 0 1px var(--amber); }
+.ui-modal .rt-in { background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; color: var(--mp-field-fg); }
+.ui-modal .rt-in:focus { box-shadow: 0 0 0 1px var(--amber); }
 .ui-actions.col { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .ui-modal .rt-file { font-size: 12px; margin: 0 0 2px; opacity: 1; color: var(--khaki-light); }
 .ui-modal .rt-note { font-size: 12px; opacity: 1; color: var(--khaki-light); margin: 0 0 8px; }

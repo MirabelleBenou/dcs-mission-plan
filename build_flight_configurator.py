@@ -1615,12 +1615,12 @@ body {
 }
 .ed-field label::before { content: ''; flex: none; width: 6px; height: 2px; background: var(--rust); }
 .ed-field input[type=text] {
-  background: rgba(216,201,165,.92);
+  background: var(--mp-field-bg);
   border: 1px solid var(--khaki);
   border-left: 3px solid var(--amber-dark);
   font-family: var(--f-typewriter);
   font-size: 13px;
-  color: var(--ink);
+  color: var(--mp-field-fg);
   padding: 10px 11px;
   min-height: 44px;
   transition: all .15s;
@@ -1628,7 +1628,6 @@ body {
 }
 .ed-field input:focus {
   border-left-color: var(--red-stamp);
-  background: var(--paper-light);
   box-shadow: 0 0 0 1px var(--amber);
 }
 .miz-btn {
@@ -1736,12 +1735,12 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
   display: block; position: relative; contain: inline-size; text-align: left; letter-spacing: normal; text-transform: none; font-weight: 400;
   box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 34px 0 11px; margin: 0; cursor: pointer;
   font-family: var(--f-typewriter); font-size: 13px; line-height: 42px;
-  background: rgba(216,201,165,.92); color: var(--ink);
+  background: var(--mp-field-bg); color: var(--mp-field-fg);
   border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0;
 }
 .fc-sel.tbm-trigger.tbm-field::after {
   content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 8px; margin-top: -4px; pointer-events: none;
-  background: currentColor;
+  background: var(--mp-field-hint);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
 }
@@ -1753,13 +1752,13 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .ed-field input[type=text] { min-width: 0; }
 .ed-field input.bad, .fc-ch input.bad { border-color: var(--mp-warn); border-left-color: var(--mp-warn); }
 .fc-ch input:not([type=checkbox]), .fc-set input[type=number] {
-  background: rgba(216,201,165,.92); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark);
-  font-family: var(--f-typewriter); font-size: 13px; color: var(--ink); padding: 6px 8px; width: 100%; min-width: 0; border-radius: 0;
+  background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark);
+  font-family: var(--f-typewriter); font-size: 13px; color: var(--mp-field-fg); padding: 6px 8px; width: 100%; min-width: 0; border-radius: 0;
   -moz-appearance: textfield; appearance: textfield;
 }
 .fc-ch input:not([type=checkbox]) { min-height: 44px; }
 .fc-set input[type=number] { min-height: 44px; }
-.fc-ch input:not([type=checkbox]):focus, .fc-set input[type=number]:focus { border-left-color: var(--red-stamp); background: var(--paper-light); box-shadow: 0 0 0 1px var(--fc); }
+.fc-ch input:not([type=checkbox]):focus, .fc-set input[type=number]:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--fc); }
 .fc-ch input::-webkit-outer-spin-button, .fc-ch input::-webkit-inner-spin-button, .fc-set input::-webkit-outer-spin-button, .fc-set input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .fc-set input:disabled { opacity: .5; }
 /* la barre du carburant : piste et curseur aux couleurs du thème (--khaki, --paper-light), la part pleine à l'accent du module (--fc) ; l'élément fait 34 px de haut pour se prendre au doigt */

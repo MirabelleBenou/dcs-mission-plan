@@ -651,10 +651,10 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-seg-btn:disabled { opacity: .4; cursor: default; }
 .ui-row { display: flex; align-items: center; gap: 8px; }
 .ui-in {
-  flex: 1 1 auto; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 10px 11px; background: rgba(216,201,165,.92); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark, var(--amber));
-  font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: #1a1710; border-radius: 0;
+  flex: 1 1 auto; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 10px 11px; background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark, var(--amber));
+  font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: var(--mp-field-fg); border-radius: 0;
 }
-.ui-in:focus { background: var(--paper-light); box-shadow: 0 0 0 1px var(--amber); }
+.ui-in:focus { box-shadow: 0 0 0 1px var(--amber); }
 .ui-ext { flex: none; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: var(--khaki-light); }
 .ui-pick { margin: 6px 0 0; }
 .ui-pick[hidden] { display: none; }
@@ -705,6 +705,13 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="image"]), select, textarea,
     .tbm-trigger:not(.toolbar .tbm-trigger):not(.rail .tbm-trigger)) { font-size: 16px; }
 }
+/* Les champs de saisie sont sombres, à texte clair, dans les quatre thèmes : le papier sert aux documents, pas à la saisie. Trois jetons par thème (fond, texte, indice) ; un outil ouvert sans thème posé prend ceux de cw-nato.
+   :where() garde la spécificité à zéro : le repli sur :root ne l'emporte jamais sur le jeton du thème posé sur le body. Le chevron des listes (.tbm-field) se dessine en --mp-field-hint. */
+:where(:root), :where(body[data-theme="cw-nato"]) { --mp-field-bg: #17140d; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
+:where(body[data-theme="cw-soviet"]) { --mp-field-bg: #0c1222; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
+:where(body[data-theme="modern-nato"]) { --mp-field-bg: #0f1216; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
+:where(body[data-theme="modern-east"]) { --mp-field-bg: #15110c; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
+:where(input, textarea)::placeholder { color: var(--mp-field-hint); opacity: 1; }
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
 :where(body[data-theme="cw-nato"]) .ui-lbl { color: #c49037; }
@@ -1369,9 +1376,9 @@ select[data-tbm-src] { display: none !important; }
 /* La recherche en tête d'une liste (option data-search du <select>) : collée en haut du panneau qui défile */
 .tbm-list { margin: 0; padding: 0; list-style: none; outline: none; }
 .tbm-search { position: sticky; top: 0; z-index: 2; padding: 6px 10px; background: var(--olive-dark); border-bottom: 1px solid rgba(168,154,114,.25); }
-.tbm-q { display: block; width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 10px; font-family: var(--f-typewriter); font-size: 13px; letter-spacing: .2px; color: #1f1c16; background: rgba(216, 201, 165, .92); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; outline: none; }
+.tbm-q { display: block; width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 10px; font-family: var(--f-typewriter); font-size: 13px; letter-spacing: .2px; color: var(--mp-field-fg); background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; outline: none; }
 .tbm-q:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); }
-.tbm-q::placeholder { color: #6b6450; opacity: 1; }
+.tbm-q::placeholder { color: var(--mp-field-hint); opacity: 1; }
 /* La rangée de catégories (attribut data-tbm-cats du <select>) : collée sous la recherche, au haut du panneau qui défile ; son top est posé par le script (la hauteur de la recherche) */
 .tbm-cats { position: sticky; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; background: var(--olive-dark); border-bottom: 1px solid rgba(168,154,114,.25); }
 .tbm-cat { font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1px; min-height: 26px; padding: 3px 8px; border: 1px solid rgba(168,154,114,.45); border-radius: 0; background: transparent; color: var(--paper); white-space: nowrap; cursor: pointer; }

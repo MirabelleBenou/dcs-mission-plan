@@ -523,9 +523,9 @@ body {
    à 12 px du bord droit, 8 px sur un champ de moins de 120 px). La liste ouverte garde la police, la casse et la graisse du champ. */
 .ed-field .tbm-trigger.tbm-field {
   display: block; width: 100%; min-width: 0; min-height: 44px; text-align: left; cursor: pointer; contain: inline-size;
-  background: rgba(216, 201, 165, .92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f1c16' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  background: var(--mp-field-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3a789' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
   border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark);
-  font-family: var(--f-typewriter); font-weight: 400; font-size: 13px; color: #1f1c16; padding: 10px 34px 10px 11px;
+  font-family: var(--f-typewriter); font-weight: 400; font-size: 13px; color: var(--mp-field-fg); padding: 10px 34px 10px 11px;
   transition: all .15s; letter-spacing: normal; text-transform: none; border-radius: 0;
 }
 .ed-field .tbm-trigger.tbm-field.tbm-narrow { padding-right: 26px; background-position: right 8px center; transition: none; }
@@ -535,7 +535,7 @@ body {
 .ui-note.ui-avert { color: var(--mp-warn); }
 .ed-field .tbm-trigger.tbm-field:focus-visible,
 .ed-field .tbm-trigger.tbm-field.tbm-trigger-open {
- border-left-color: var(--red-stamp); background-color: #ece0c2; box-shadow: 0 0 0 1px var(--amber);
+ border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber);
   border-top-color: var(--khaki) !important; border-right-color: var(--khaki) !important; border-bottom-color: var(--khaki) !important;
 }
 
@@ -662,12 +662,12 @@ body {
 .ed-field input[type=number],
 .ed-field textarea,
 .ed-field select {
-  background: rgba(216, 201, 165, .92);
+  background: var(--mp-field-bg);
   border: 1px solid var(--khaki);
   border-left: 3px solid var(--amber-dark);
   font-family: var(--f-typewriter);
   font-size: 13px;
-  color: #1f1c16;
+  color: var(--mp-field-fg);
   padding: 10px 11px;
   min-height: 44px;
   transition: all .15s;
@@ -679,7 +679,6 @@ body {
 .ed-field textarea:focus,
 .ed-field select:focus {
   border-left-color: var(--red-stamp);
-  background: #ece0c2;
   box-shadow: 0 0 0 1px var(--amber);
 }
 .ed-field textarea { min-height: 70px; line-height: 1.4; }
@@ -696,7 +695,7 @@ body {
 .ed-coord:empty { display: none; }
 .ed-coord.ok { color: var(--khaki-light); }
 .ed-coord.bad { color: #e8806a; }
-.ed-field input[readonly] { background: rgba(216, 201, 165, .7); color: #1f1c16; cursor: not-allowed; }
+.ed-field input[readonly] { background: var(--mp-field-bg); color: var(--mp-field-hint); cursor: not-allowed; }
 .ed-field .af-free { margin-top: 6px; }
 
 

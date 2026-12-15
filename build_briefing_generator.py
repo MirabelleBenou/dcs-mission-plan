@@ -433,15 +433,15 @@ body {
 }
 .tbm-trigger.tbm-field::after {
   content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 8px; margin-top: -4px; pointer-events: none;
-  background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
+  background: var(--mp-field-hint); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center / 12px 8px no-repeat;
 }
 .tbm-trigger.tbm-field .tbm-lbl { margin: 0; padding: 0; line-height: 22px; }
 .tbm-trigger.tbm-field .tbm-lbl::after { display: none; }
 .ed-field .tbm-trigger.tbm-field {
   width: 100%; min-height: 44px;
-  background: rgba(216, 201, 165, .92);
+  background: var(--mp-field-bg);
   border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark);
-  font-family: var(--f-field); font-size: 13px; color: var(--ink); padding: 10px 34px 10px 11px;
+  font-family: var(--f-field); font-size: 13px; color: var(--mp-field-fg); padding: 10px 34px 10px 11px;
 }
 .ed-radio-item-row .tbm-trigger.tbm-field, .ed-channel-row .tbm-trigger.tbm-field { min-width: 0; }
 .metar-field .tbm-trigger.tbm-field {
@@ -616,12 +616,12 @@ body {
 .ed-field input[type=number],
 .ed-field textarea,
 .ed-field select {
-  background: rgba(216, 201, 165, .92);
+  background: var(--mp-field-bg);
   border: 1px solid var(--khaki);
   border-left: 3px solid var(--amber-dark);
   font-family: var(--f-field);
   font-size: 13px;
-  color: var(--ink);
+  color: var(--mp-field-fg);
   padding: 10px 11px;
   min-height: 44px;
   transition: all .15s;
@@ -632,7 +632,6 @@ body {
 .ed-field textarea:focus,
 .ed-field select:focus {
   border-left-color: var(--red-stamp);
-  background: var(--paper-light);
   box-shadow: 0 0 0 1px var(--amber);
 }
 .ed-field textarea { min-height: 70px; line-height: 1.4; }
@@ -1863,7 +1862,8 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 }
 .ed-radio-block-head input {
   flex: 1;
-  background: rgba(216, 201, 165, .92) !important;
+  background: var(--mp-field-bg) !important;
+  color: var(--mp-field-fg);
   border-left-color: var(--amber) !important;
   font-weight: 400;
   letter-spacing: 1px;
@@ -2754,6 +2754,47 @@ __TAB_SECTION_RULES__
   display: none !important;
 }
 
+/* ============ NUIT : l'aperçu, l'impression, le PDF, le PNG et le kneeboard (state.meta.mode === 'night') ============
+   Le mode se porte sur #preview (data-mode="night") ; l'export PNG et le kneeboard posent le même attribut sur leur clone de .page. Une seule palette pour les quatre thèmes, celle de la datacard de nuit.
+   @N@ prend la spécificité de #preview : chaque règle passe devant les règles de thème (body[data-theme] .p-subsection) et celles de l'impression ; en jour, rien de ce bloc ne s'applique, et les images ne changent pas.
+   Les variables de thème de la page se redéfinissent ici : l'encre, le texte secondaire, les traits, les textes rouges ou rouille (#e8806a) et kaki ou olive (#c9a45a). --olive-dark et --olive-deep ne bougent pas (des fonds de l'écran de jour). */
+@N@ {
+  --page-bg: #1c1912; --kraft-bg: none;
+  --ink: #d9cfb4; --ink-faded: #b3a789; --paper-edge: #4a4a3e;
+  --rust: #e8806a; --red-stamp: #e8806a; --red-faded: #e8806a;
+  --khaki: #c9a45a; --olive: #c9a45a;
+}
+#preview[data-mode="night"] .page, .page[data-mode="night"] { background-color: #1c1912; background-image: none; color: #d9cfb4; }
+#preview[data-mode="night"] .page::before, #preview[data-mode="night"] .page::after, .page[data-mode="night"]::before, .page[data-mode="night"]::after { border-color: #4a4a3e; }
+@N@ .p-header { border-bottom-color: #4a4a3e; }
+@N@ .p-header .p-title h1 { color: #e6dcc4; }
+@N@ .p-header .p-title .p-sub, @N@ .doc-meta { color: #b3a789; }
+@N@ .p-header .p-title .p-classif, @N@ .p-footer .p-classif-foot { color: #e8806a; border-color: #e8806a; }
+@N@ .p-section { background: #26271f; color: #c9a45a; border-top-color: #c9a45a; border-bottom-color: #c9a45a; }
+@N@ .p-section::before, @N@ .p-section::after { color: #c9a45a; }
+@N@ .p-subsection { background: #2a2b22; color: #e2d9bf; border-left-color: #c9a45a; border-right-color: #c9a45a; }
+@N@ .p-footer { color: #9a9378; border-top-color: #4a4a3e; }
+@N@ .p-bullets li { border-bottom-color: #3e3f33; }
+@N@ .p-bullets li::before, @N@ .p-bullets-num li::before { background: #c9a45a; color: #14130f; border-color: #c9a45a; }
+@N@ th { background: #2a2b22; color: #c9a45a; border-bottom-color: #4a4a3e; }
+@N@ tr:nth-child(even) td { background: #202119; }
+@N@ .radio-block-name { background: #2a2b22; color: #e2d9bf; }
+@N@ .radio-channel-table .ch-num { background: #2a2b22; }
+@N@ .p-imgframe { border-color: #4a4a3e; }
+@N@ .p-imgframe::before, @N@ .p-imglab, @N@ .p-imgframe.empty::after { background: #1c1912; }
+@N@ .phase-title { color: #c9a45a; border-bottom-color: #4a4a3e; }
+@N@ .phase-num-tag { background: #26271f; color: #c9a45a; }
+@N@ .phase-block { background: rgba(255,255,255,.04); }
+@N@ .rmt-group-name { color: #c9a45a; }
+@N@ .squadron-chip { background: #2a2b22; border-color: #c9a45a; }
+@N@ .squadron-cell .squadron-info strong { color: #c9a45a; }
+@N@ .stamp-receipt { background: rgba(255,255,255,.06); }
+/* la saisie sur place de l'aperçu, en nuit : les couleurs de nuit de la saisie sur place du Datacard Generator */
+.bge-box.night { border-color: #c9a45a; }
+.bge-box.night .bge-pen { color: #c9a45a; }
+.bge-ed.night input, .bge-ed.night textarea { background: #2a2b22; color: #e2d9bf; box-shadow: inset 0 -2px 0 #c9a45a, 0 0 0 1px rgba(201,164,90,.6); }
+.bge-tip.night { background: #26271f; color: #e2d9bf; border-color: #c9a45a; }
+
 /* ============ PRINT ============ */
 @media print {
   body { background: white; overflow: visible; }
@@ -2832,6 +2873,7 @@ for _fmt in ('simple', 'full'):
                 _tab_pairs.append((_t, _x))
 _tab_rules = ',\n'.join(f'  body[data-active-tab="{t}"] .ed-section[data-section="{x}"]' for t, x in _tab_pairs) + ' {\n    display: block;\n  }'
 CSS = CSS.replace('__TAB_SECTION_RULES__', _tab_rules)
+CSS = CSS.replace('@N@', ':is(#preview[data-mode="night"], .page[data-mode="night"])')
 CSS = CSS.replace('__STARDOS_400__', A['STARDOS_400'])
 CSS = CSS.replace('__STARDOS_700__', A['STARDOS_700'])
 CSS = CSS.replace('__SPECIAL_ELITE__', A['SPECIAL_ELITE'])
@@ -3731,6 +3773,9 @@ const I18N = {
     'dsp.format.standard':        'Standard',
     'dsp.format.advanced':        'Avancé',
     'dsp.format.note':            'Standard : une page de mission et des pages de photos. Avancé : onze sections.',
+    'dsp.mode':                   'Aperçu et export',
+    'dsp.mode.day':               'Jour',
+    'dsp.mode.night':             'Nuit',
     'toolbar.subtitle':           'BRIEFING DE MISSION',
     // ── Carte du Route Planner (v2.5.0) ──
     'rpmap.title':        'Placer la carte du Route Planner',
@@ -4224,6 +4269,9 @@ const I18N = {
     'dsp.format.standard':        'Standard',
     'dsp.format.advanced':        'Advanced',
     'dsp.format.note':            'Standard: one mission page plus photo pages. Advanced: eleven sections.',
+    'dsp.mode':                   'Preview and export',
+    'dsp.mode.day':               'Day',
+    'dsp.mode.night':             'Night',
     'toolbar.subtitle':           'MISSION BRIEFING',
     // ── Route Planner map (v2.5.0) ──
     'rpmap.title':        'Place the Route Planner map',
@@ -4494,7 +4542,7 @@ function getAllAircraft() {
   return Array.from(set);
 }
 
-/* DEFAULTS = briefing VIDE (v2.3.0). Le contenu de démonstration est l'exemple de la suite (le bouton « Exemple » le charge par le shell). meta.format : 'simple' (brief simplifié) | 'full' (brief complet). */
+/* DEFAULTS = briefing VIDE (v2.3.0). Le contenu de démonstration est l'exemple de la suite (le bouton « Exemple » le charge par le shell). meta.format : 'simple' (brief simplifié) | 'full' (brief complet) ; meta.mode : 'night' seulement (absent = le jour). */
 const DEFAULTS = {
   meta: {
     operation: '',
@@ -4568,6 +4616,8 @@ function applyLoadedFormat(parsed, s) {
   s = s || state;
   const fmt = parsed && parsed.meta ? parsed.meta.format : undefined;
   s.meta.format = (fmt === 'simple' || fmt === 'full') ? fmt : 'full';
+  /* le mode de l'aperçu et de l'export : seul 'night' est lu tel quel, toute autre valeur (ou son absence) est le jour, et le jour n'écrit pas de clé */
+  if (parsed && parsed.meta && parsed.meta.mode === 'night') s.meta.mode = 'night'; else delete s.meta.mode;
 }
 
 /* v2.4.0 — cibles : toujours une liste d'objets à quatre chaînes { num, nature, position, remark } */
@@ -8079,9 +8129,27 @@ function renderPreview() {
       ${pageFooter(i + 1, total)}
     </article>
   `).join('');
+  bgModeApply();
   document.getElementById('preview').innerHTML = html;
   applyPreviewScale();
   bgeRendered();
+}
+
+/* Le mode Jour | Nuit (state.meta.mode, 'night' seulement) se porte sur #preview : data-mode="night" en nuit, aucun attribut en jour ; les règles de nuit de la page sont sous #preview[data-mode="night"] et .page[data-mode="night"] (le clone de l'export PNG) */
+function bgIsNight() { return !!(state && state.meta && state.meta.mode === 'night'); }
+function bgModeApply() {
+  const pv = document.getElementById('preview');
+  if (!pv) return;
+  if (bgIsNight()) pv.setAttribute('data-mode', 'night'); else pv.removeAttribute('data-mode');
+}
+function setMode(mode) {
+  if (mode !== 'day' && mode !== 'night') return;
+  if (bgIsNight() === (mode === 'night')) return;
+  bgeBeforeRedraw();         // une saisie sur place ouverte se valide avant le mode
+  if (mode === 'night') state.meta.mode = 'night'; else delete state.meta.mode;
+  persistState();
+  bgModeApply();
+  bgDispSync();
 }
 
 /* La page (794 px) se met à l'échelle de la place de l'aperçu, à toutes les largeurs : sous 1 100 px, l'aperçu a la largeur de l'écran ; au-delà, la poignée entre la saisie et l'aperçu (cols_block.py)
@@ -8214,7 +8282,7 @@ function bgeText(a) {
 }
 function bgeBoxAt(r, on, pad) {
   const b = document.createElement('div');
-  b.className = 'bge-box' + (on ? ' on' : '');
+  b.className = 'bge-box' + (on ? ' on' : '') + (bgIsNight() ? ' night' : '');
   b.setAttribute('aria-hidden', 'true');
   bgePut(b, r.x - pad, r.y - pad, r.w + 2 * pad, r.h + 2 * pad);
   bgeWrap().appendChild(b);
@@ -8222,7 +8290,7 @@ function bgeBoxAt(r, on, pad) {
 }
 function bgeTipAt(text, r) {
   const tip = document.createElement('div');
-  tip.className = 'bge-tip';
+  tip.className = 'bge-tip' + (bgIsNight() ? ' night' : '');
   tip.setAttribute('aria-hidden', 'true');
   tip.textContent = text;
   bgeWrap().appendChild(tip);
@@ -8398,7 +8466,7 @@ function bgeEdit(a, selectAll) {
   bgeUnhover();
   const multi = a.dataset.bgk === 'm' || /[\r\n]/.test(res.orig), cs = getComputedStyle(a), s = bgeScaleOf(a), zone = bgeBlock(a), cell = bgeCell(a), ref = bgeRef(a);
   const box = document.createElement('div');
-  box.className = 'bge-ed';
+  box.className = 'bge-ed' + (bgIsNight() ? ' night' : '');
   const input = document.createElement(multi ? 'textarea' : 'input');
   if (!multi) input.type = 'text';
   input.value = res.orig;
@@ -8847,6 +8915,7 @@ const TPL = { opener: null };
 function bgTemplateFrom(s) {
   const g = structuredClone(DEFAULTS);
   g.meta.format = s.meta.format;
+  if (s.meta.mode === 'night') g.meta.mode = 'night';
   g.meta.classification = s.meta.classification;
   g.mission.farp = structuredClone((s.mission && s.mission.farp) || g.mission.farp);
   g.mission.threats = structuredClone((s.mission && s.mission.threats) || g.mission.threats);
@@ -10101,6 +10170,8 @@ function bgDispSync() {
   const m = MN.cur;
   if (!m || m.btn.id !== 'btn-display') return;
   m.panel.querySelectorAll('[data-format]').forEach(b => bgFmtMark(b, b.getAttribute('data-format') === fmt));
+  const md = bgIsNight() ? 'night' : 'day';
+  m.panel.querySelectorAll('[data-mode]').forEach(b => bgFmtMark(b, b.getAttribute('data-mode') === md));
 }
 
 function bgDisplayBuild(ul) {
@@ -10131,6 +10202,30 @@ function bgDisplayBuild(ul) {
   n.className = 'ui-note dsp-note';
   n.textContent = t('dsp.format.note');
   ul.appendChild(n);
+  /* l'aperçu et l'export : Jour | Nuit (state.meta.mode), le même segment que le format */
+  const mh = document.createElement('div');
+  mh.className = 'tbm-head';
+  mh.setAttribute('role', 'presentation');
+  mh.textContent = t('dsp.mode');
+  ul.appendChild(mh);
+  const mb = document.createElement('div');
+  mb.className = 'dsp-block';
+  const ms = document.createElement('span');
+  ms.className = 'dsp-seg';
+  ms.setAttribute('role', 'radiogroup');
+  ms.setAttribute('aria-label', t('dsp.mode'));
+  [['day', 'dsp.mode.day'], ['night', 'dsp.mode.night']].forEach(o => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tb-btn';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('data-mode', o[0]);
+    b.tabIndex = -1;
+    b.textContent = t(o[1]);
+    ms.appendChild(b);
+  });
+  mb.appendChild(ms);
+  ul.appendChild(mb);
 }
 
 function bgDisplayOpen(btn) {
@@ -10140,7 +10235,9 @@ function bgDisplayOpen(btn) {
     cls: 'dsp-bg',
     click: e => {
       const b = e.target.closest ? e.target.closest('[data-format]') : null;
-      if (b) setFormat(b.getAttribute('data-format'));
+      if (b) { setFormat(b.getAttribute('data-format')); return; }
+      const md = e.target.closest ? e.target.closest('[data-mode]') : null;
+      if (md) setMode(md.getAttribute('data-mode'));
     }
   });
   bgDispSync();
@@ -10360,6 +10457,7 @@ async function renderPageToPng(pageEl) {
   const clone = pageEl.cloneNode(true);
   bgStripMarks(clone);   // ni repère ni <span> de saisie dans ce qu'on exporte
   clone.classList.add('page--for-png');   // hérite de toutes les règles @media print via CSS
+  if (bgIsNight()) clone.setAttribute('data-mode', 'night');   // la nuit choisie sort en nuit ; en jour, le clone ne porte rien
   // Positionné hors-écran — sans bricoler le layout interne du clone
   clone.style.position = 'fixed';
   clone.style.left = '-9999px';
