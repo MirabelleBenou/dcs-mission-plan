@@ -1610,9 +1610,9 @@ body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; le
 .ui-fold-head::before { border-left-color: var(--mp-action); }
 :is(.ui-lbl, .ed-field label, .fc-set .ed-field label, .fc-ch label, label.lbl, div.lbl, .lbl, .ed-label, .logo-mode-label) { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; text-transform: none; color: var(--mp-text-2); }
 :is(.ed-field label, .lbl, .ed-label)::before { display: none; }
-/* les champs : le filet du thème, sans liseré d'ambre à gauche ; l'ambre d'action au focus */
+/* les champs : le filet du thème, sans liseré d'ambre à gauche ; l'ambre d'action au focus, bordure et ombre (le focus visible ne recule pas) */
 body :is(input, textarea, select, .tbm-field, .in, .ui-in):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]):not(.leaflet-container *) { border-left: 1px solid var(--mp-line); }
-body :is(input, textarea, select, .tbm-field, .in, .ui-in):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]):focus { border-color: var(--mp-action); box-shadow: none; }
+body :is(input, textarea, select, .tbm-field, .in, .ui-in):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]):focus { border-color: var(--mp-action); box-shadow: 0 0 0 1px var(--mp-action); }
 
 /* ---- les boutons « Ajouter » : un filet pointillé neutre, le texte crème ---- */
 body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, #btn-add-ellipse, #btn-add-poly, #btn-add-rect, #btn-add-cartouche) { border-color: var(--mp-line); color: var(--mp-text); }

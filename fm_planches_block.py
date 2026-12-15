@@ -2583,7 +2583,6 @@ def _start_wide(P):
     # les deux groupes
     y = 138
     for gk, cards in _ST_CARDS:
-        o.append(f'<rect x="{X0}" y="{y}" width="{X1 - X0}" height="136" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3" opacity=".55"/>')
         o.append(sv_box(X0 + 14, y - 9, 224, 18))
         nm = 'Mission Commander' if gk == 'mc' else 'Flight Leader'
         o.append(P.text(X0 + 20, y + 3.5, 8.5, D(nm), anchor='start', extra=' font-weight="700"'))
@@ -2637,7 +2636,6 @@ def _start_tall(P):
     o.append(_ico_crest(X0 + 10 + 190 + 12 - 18, PY - 16 + 18, 18))
     y = PY + 34 + 20
     for gk, cards in _ST_CARDS:
-        o.append(f'<rect x="{X0}" y="{y}" width="{w}" height="104" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3" opacity=".55"/>')
         o.append(sv_box(X0 + 8, y - 9, 246, 18))
         nm = 'Mission Commander' if gk == 'mc' else 'Flight Leader'
         o.append(P.text(X0 + 14, y + 3.5, 8.5, D(nm), anchor='start', extra=' font-weight="700"'))

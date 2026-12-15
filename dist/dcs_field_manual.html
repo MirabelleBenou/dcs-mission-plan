@@ -1214,9 +1214,9 @@ body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; le
 .ui-fold-head::before { border-left-color: var(--mp-action); }
 :is(.ui-lbl, .ed-field label, .fc-set .ed-field label, .fc-ch label, label.lbl, div.lbl, .lbl, .ed-label, .logo-mode-label) { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; text-transform: none; color: var(--mp-text-2); }
 :is(.ed-field label, .lbl, .ed-label)::before { display: none; }
-/* les champs : le filet du thème, sans liseré d'ambre à gauche ; l'ambre d'action au focus */
+/* les champs : le filet du thème, sans liseré d'ambre à gauche ; l'ambre d'action au focus, bordure et ombre (le focus visible ne recule pas) */
 body :is(input, textarea, select, .tbm-field, .in, .ui-in):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]):not(.leaflet-container *) { border-left: 1px solid var(--mp-line); }
-body :is(input, textarea, select, .tbm-field, .in, .ui-in):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]):focus { border-color: var(--mp-action); box-shadow: none; }
+body :is(input, textarea, select, .tbm-field, .in, .ui-in):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]):focus { border-color: var(--mp-action); box-shadow: 0 0 0 1px var(--mp-action); }
 
 /* ---- les boutons « Ajouter » : un filet pointillé neutre, le texte crème ---- */
 body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, #btn-add-ellipse, #btn-add-poly, #btn-add-rect, #btn-add-cartouche) { border-color: var(--mp-line); color: var(--mp-text); }
@@ -1913,7 +1913,6 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
           <text x="58" y="97" font-size="8" fill="currentColor" class="lang-block" data-lang="en" opacity="0.7">// Operational planning suite</text>
           <text x="58" y="117" font-size="15" fill="currentColor" font-weight="700">MISSION PLAN</text>
           <circle cx="274" cy="92" r="20" fill="currentColor" opacity=".10" stroke="currentColor" stroke-width="1.2"/><circle cx="274" cy="92" r="13.6" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="274" cy="92" r="3.6" fill="currentColor"/>
-          <rect x="40" y="138" width="640" height="136" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3" opacity=".55"/>
           <rect class="sv-box" x="54" y="129" width="224" height="18" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <text x="60" y="141.5" font-size="8.5" fill="currentColor" font-weight="700">Mission Commander</text>
           <text x="163.2" y="141.5" font-size="8" fill="currentColor" class="lang-block" data-lang="fr" opacity="0.7">PRÉPARE LA MISSION</text>
@@ -1942,7 +1941,6 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
           <line x1="478.667" y1="232" x2="660" y2="232" stroke="currentColor" stroke-width="5" opacity=".12"/>
           <rect x="478.667" y="240" width="181.333" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.7"/><text x="569.333" y="251" font-size="8" text-anchor="middle" fill="currentColor" class="lang-block" data-lang="fr">▶ OUVRIR L’OUTIL</text>
           <text x="569.333" y="251" font-size="8" text-anchor="middle" fill="currentColor" class="lang-block" data-lang="en">▶ OPEN THE TOOL</text>
-          <rect x="40" y="288" width="640" height="136" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3" opacity=".55"/>
           <rect class="sv-box" x="54" y="279" width="224" height="18" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <text x="60" y="291.5" font-size="8.5" fill="currentColor" font-weight="700">Flight Leader</text>
           <text x="140.8" y="291.5" font-size="8" fill="currentColor" class="lang-block" data-lang="fr" opacity="0.7">PRÉPARE SON VOL</text>
@@ -2007,7 +2005,6 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
           <text x="48" y="207" font-size="7" fill="currentColor" class="lang-block" data-lang="en" opacity="0.7">// Operational planning suite</text>
           <text x="48" y="224" font-size="13" fill="currentColor" font-weight="700">MISSION PLAN</text>
           <circle cx="224" cy="198" r="18" fill="currentColor" opacity=".10" stroke="currentColor" stroke-width="1.2"/><circle cx="224" cy="198" r="12.24" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="224" cy="198" r="3.24" fill="currentColor"/>
-          <rect x="30" y="250" width="300" height="104" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3" opacity=".55"/>
           <rect class="sv-box" x="38" y="241" width="246" height="18" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <text x="44" y="253.5" font-size="8.5" fill="currentColor" font-weight="700">Mission Commander</text>
           <text x="147.2" y="253.5" font-size="8" fill="currentColor" class="lang-block" data-lang="fr" opacity="0.7">PRÉPARE LA MISSION</text>
@@ -2030,7 +2027,6 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
           <text x="107.2" y="338" font-size="8" fill="currentColor" font-weight="700">Recon Station</text>
           <rect x="218" y="326" width="100" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.7"/><text x="268" y="337.5" font-size="8" text-anchor="middle" fill="currentColor" class="lang-block" data-lang="fr">▶ OUVRIR L’OUTIL</text>
           <text x="268" y="337.5" font-size="8" text-anchor="middle" fill="currentColor" class="lang-block" data-lang="en">▶ OPEN THE TOOL</text>
-          <rect x="30" y="364" width="300" height="104" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3" opacity=".55"/>
           <rect class="sv-box" x="38" y="355" width="246" height="18" rx="3" stroke="currentColor" stroke-width="1.4"/>
           <text x="44" y="367.5" font-size="8.5" fill="currentColor" font-weight="700">Flight Leader</text>
           <text x="124.8" y="367.5" font-size="8" fill="currentColor" class="lang-block" data-lang="fr" opacity="0.7">PRÉPARE SON VOL</text>

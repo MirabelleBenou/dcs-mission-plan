@@ -880,7 +880,7 @@ select[data-tbm-src] {{ display: none !important; }}
 .cap-row{{display:flex; align-items:center; gap:9px;}}
 /* le sigle de l'outil : au trait, à l'encre de l'outil (4,5 : 1 sur le papier de la fiche dans les quatre thèmes) */
 #card-hq{{--tool-ink:#275a42;}} #card-bg{{--tool-ink:#6e460b;}} #card-rs{{--tool-ink:#6b3263;}} #card-rp{{--tool-ink:#2a5561;}} #card-dg{{--tool-ink:#34475f;}} #card-fc{{--tool-ink:#7d3818;}}
-.logo{{font-family:var(--f-mono); font-weight:400; font-size:12px; color:var(--tool-ink); background:none; border:1.5px solid var(--tool-ink); padding:3px 6px; border-radius:0; letter-spacing:.05em;}}
+.logo{{position:relative; z-index:4; font-family:var(--f-mono); font-weight:400; font-size:12px; color:var(--tool-ink); background:var(--paper); border:1.5px solid var(--tool-ink); padding:3px 6px; border-radius:0; letter-spacing:.05em;}}
 .ptitle{{font-family:var(--f-ui); font-size:16px; font-weight:700; color:var(--ink);}}
 .pver{{margin-left:auto; font-family:var(--f-mono); font-size:10px; color:var(--ink-2); border:1px solid var(--paper-edge); padding:1px 6px; border-radius:2px;}}
 .pdesc{{font-family:var(--f-body); font-weight:500; font-size:13px; color:var(--ink-2); line-height:1.4; margin-top:6px;

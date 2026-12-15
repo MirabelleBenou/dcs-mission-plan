@@ -2,7 +2,9 @@
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau), à la souris en 1 366 x 820, au toucher en 390 x 844, et en 1 024 x 768 / 1 023 x 768 pour le seuil seul ; les contrôles passent par le DOM et le calcul,
 jamais par une capture comparée au pixel."""
 import re
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -46,6 +48,41 @@ def luminance(c):
 def ratio(a, b):
     la, lb = luminance(a), luminance(b)
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def png_pixels(data):
+    """Les pixels (r, g, b) d'un PNG 8 bits, RGB ou RGBA, sans entrelacement (ce que rend une capture de chromium) ; sans Pillow."""
+    assert data[:8] == b'\x89PNG\r\n\x1a\n'
+    pos, idat, w = 8, b'', None
+    while pos < len(data):
+        n, t = struct.unpack('>I4s', data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        if t == b'IHDR':
+            w, h, depth, ctype, _, _, inter = struct.unpack('>IIBBBBB', body)
+            assert depth == 8 and ctype in (2, 6) and inter == 0, (depth, ctype, inter)
+        elif t == b'IDAT':
+            idat += body
+        pos += 12 + n
+    bpp = 3 if ctype == 2 else 4
+    raw, stride, rows, prev = zlib.decompress(idat), w * bpp, [], bytearray(w * bpp)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            b = prev[i]
+            c = prev[i - bpp] if i >= bpp else 0
+            if f == 1:
+                line[i] = (line[i] + a) & 255
+            elif f == 2:
+                line[i] = (line[i] + b) & 255
+            elif f == 3:
+                line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else (b if pb <= pc else c))) & 255
+        rows.append(line)
+        prev = line
+    return [(r[x * bpp] / 255, r[x * bpp + 1] / 255, r[x * bpp + 2] / 255) for r in rows for x in range(w)]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -152,7 +189,7 @@ def test_r2_l_accueil(browser, lang):
         assert a['filtre'] == FILTRE_TUILE, a['filtre']
         for k, l in zip(SIX, a['logos']):
             assert l['ink'] == ENCRES[k] and l['color'] == 'rgb(%d, %d, %d)' % tuple(round(v * 255) for v in rgb(ENCRES[k])), (k, l)
-            assert l['bg'] == 'rgba(0, 0, 0, 0)' and l['rad'] == '0px', (k, l)
+            assert l['bg'] != 'rgba(0, 0, 0, 0)' and l['rad'] == '0px', (k, l)           # un fond plein (le papier) : le sigle ne lit pas sous les voiles de la fiche
         ctas = a['ctas']
         assert all(c['text'] == CTA[lang] for c in ctas), ctas
         assert len({(c['bg'], c['color'], c['rad'], c['font'], c['size']) for c in ctas}) == 1 and ctas[0]['rad'] == '0px' and all(c['h'] >= 40 for c in ctas), ctas
@@ -177,6 +214,30 @@ def test_r2_les_encres_lisent_4_5_sur_le_papier_de_la_fiche(browser):
             pires[(th, k)] = round(r, 2)
             assert r >= SEUIL, (th, k, ink, papier, r)
     print('encres sur --paper, le plus bas :', min(pires.items(), key=lambda kv: kv[1]))
+    pg.context.close()
+
+
+@needs_pw
+def test_r2_le_sigle_lit_4_5_sur_les_pixels_rendus(browser):
+    """Le sigle (.logo) contre ce que l'œil voit sous lui : les pixels de sa boîte, texte et trait masqués, au pire pixel ; les six encres, les quatre thèmes.
+    (La fiche est mise à plat le temps de la capture : la boîte d'un élément tourné est plus large que l'élément.)"""
+    pg = shell(browser, 1366, 820)
+    pg.add_style_tag(content='.reveal { opacity: 1 !important; translate: none !important; animation: none !important; } .print { transform: none !important; transition: none !important; }')
+    pires = {}
+    for th in THEMES:
+        pg.evaluate("(t) => setTheme(t)", th)
+        pg.wait_for_timeout(200)
+        for k, ink in ENCRES.items():
+            pg.add_style_tag(content='.logo { color: transparent !important; border-color: transparent !important; }')
+            pg.evaluate("(k) => document.querySelector('#card-' + k + ' .logo').scrollIntoView({ block: 'center' })", k)
+            pg.wait_for_timeout(100)
+            r = pg.evaluate("(k) => { const b = document.querySelector('#card-' + k + ' .logo').getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; }", k)
+            px = png_pixels(pg.screenshot(clip=r))
+            pg.evaluate("() => { const s = [...document.querySelectorAll('style')].pop(); if (s.textContent.indexOf('color: transparent') >= 0) s.remove(); }")
+            pire = min(ratio(rgb(ink), p) for p in px)
+            pires[(th, k)] = round(pire, 2)
+            assert pire >= SEUIL, (th, k, ink, pire)
+    print('sigles sur les pixels rendus, au pire pixel :', {'%s/%s' % k: v for k, v in sorted(pires.items())})
     pg.context.close()
 
 
@@ -242,6 +303,21 @@ def test_r3_les_contrastes_de_l_interface_dans_les_quatre_themes(browser):
                     assert r['fg'] in ('#b3a789', '#e6dcc4') and r['ratio'] >= SEUIL, (th, tid, sel, r)
                     bas[(tid, th)] = min(bas.get((tid, th), 99), r['ratio'])
     print('--mp-on-action sur --mp-action :', round(sur_action, 2), '; texte et texte 2, le plus bas par outil et thème :', {'%s/%s' % k: v for k, v in sorted(bas.items())})
+    pg.context.close()
+
+
+@needs_pw
+def test_r3_la_mise_au_point_garde_son_ombre(browser):
+    """Au focus d'un champ (BG, RP) : la bordure --mp-action et une ombre calculée non vide, comme à la base."""
+    pg = shell(browser, 1366, 820)
+    for tid, sel in (('bg', '.ed-field input[type=text]'), ('rp', '.in')):
+        fr = montre(pg, tid)
+        fr.evaluate("() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); }")
+        fr.wait_for_timeout(200)
+        fr.locator(sel).first.click()                          # un vrai focus : la page doit l'avoir, un .focus() de script ne suffit pas
+        fr.wait_for_timeout(500)
+        r = fr.evaluate("() => { const cs = getComputedStyle(document.activeElement); return { sh: cs.boxShadow, bord: cs.borderTopColor, tag: document.activeElement.tagName }; }")
+        assert r['tag'] in ('INPUT', 'TEXTAREA', 'SELECT') and r['sh'] not in ('none', '') and AMBRE in r['sh'] and r['bord'] == AMBRE, (tid, r)
     pg.context.close()
 
 
@@ -408,6 +484,10 @@ def test_r7_les_textes_du_manuel_et_les_planches():
     for sigle in ('B·G', 'R·S', 'H·Q'):
         assert "D('%s')" % sigle not in pl, sigle                           # plus de sigle écrit en dur dans la marque
     assert "('hq', 'H·Q')" not in pl
+    i = html.index('id="page-start"')
+    accueil = html[i:html.index('id="page-hq"', i)]
+    assert 'stroke-dasharray="5 3"' not in accueil              # la planche de l'accueil : plus de cadre de groupe en pointillé
+    assert accueil.count('Mission Commander') >= 2 and accueil.count('Flight Leader') >= 2        # l'étiquette du groupe reste
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
