@@ -20,7 +20,7 @@ from test_lisibilite import browser, shell, ouvre, montre, theme, THEMES, SEUIL,
 
 STATE_KEY = 'briefing_state_v2'
 # les valeurs imposées des trois jetons, par thème : fond, texte, indice
-JETONS = {'cw-nato': ('#17140d', '#e6dcc4', '#b3a789'), 'cw-soviet': ('#0c1222', '#e6dcc4', '#b3a789'),
+JETONS = {'cw-nato': ('#17140d', '#e6dcc4', '#b3a789'), 'cw-soviet': ('#14150f', '#e6dcc4', '#b3a789'),
           'modern-nato': ('#0f1216', '#e6dcc4', '#b3a789'), 'modern-east': ('#15110c', '#e6dcc4', '#b3a789')}
 # l'aperçu de la base (MP-V2.4.0+4), exemples « mc » et « fl », jour, 1 366 px, français : l'empreinte de #preview, celle de l'état écrit et le nombre de pages
 BASE_JOUR = {'bg_simple': '4ae3c8559c07b69ba72f01c8ac16f3bdad3aff2b09705faf77799ccc37029fba', 'bg_simple_state': '61216240d34a9651df8f8709a6aa2cf99e85aff96e55817934016d6dce1d02ac', 'bg_simple_pages': 4,
@@ -95,8 +95,8 @@ def test_les_sources():
     bg = lit('build_briefing_generator.py')
     for k, fr, en in (('dsp.mode', 'Aperçu et export', 'Preview and export'), ('dsp.mode.day', 'Jour', 'Day'), ('dsp.mode.night', 'Nuit', 'Night')):
         assert re.search(r"'%s':\s*'%s'" % (re.escape(k), re.escape(fr)), bg) and re.search(r"'%s':\s*'%s'" % (re.escape(k), re.escape(en)), bg), k
-    assert re.search(r'^DEV_BUILD = 5$', lit('version_block.py'), re.M)
-    assert 'MP-V2.4.0+5' in lit('CHANGELOG.md') and 'MP-V2.4.0+4' not in lit('CHANGELOG.md')
+    build = int(re.search(r'^DEV_BUILD = (\d+)$', lit('version_block.py'), re.M).group(1))            # lu, jamais figé : un lot qui change le numéro passe sans toucher ce test
+    assert build >= 5 and 'MP-V2.4.0+%d' % build in lit('CHANGELOG.md') and 'MP-V2.4.0+4' not in lit('CHANGELOG.md')
     assert '**Easier on the eyes at night**' in lit('CHANGELOG.md')
 
 

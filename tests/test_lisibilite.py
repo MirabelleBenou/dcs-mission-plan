@@ -169,7 +169,7 @@ MOT = """() => { const b = document.getElementById('btn-save') || document.getEl
            ligne: l ? l.textContent : null, ligneCachee: l ? l.hidden : null, ligneRect: l && !l.hidden ? [r(l).top, r(l).bottom, r(l).left, r(l).right] : null, ligneSt: l ? l.dataset.st : null,
            st5: bar.classList.contains('tb-st5'), appTop: app ? r(app).top : null, mpTop: getComputedStyle(document.body).getPropertyValue('--mp-top').trim(), actif: document.body.classList.contains('mp-svl-on'),
            aria: b ? b.getAttribute('aria-label') : null, titre: b ? b.title : null, points: document.querySelectorAll('.mp-dirty-dot').length }; }"""
-RGB = {'#f0a24a': 'rgb(240, 162, 74)', '#b9ad8c': 'rgb(185, 173, 140)'}
+RGB = {'#f0a24a': 'rgb(240, 162, 74)', '#b9ad8c': 'rgb(185, 173, 140)', '#17140d': 'rgb(23, 20, 13)'}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -257,11 +257,11 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
         sub = '#9aac85' if soviet else ('#97a081' if est else None)
         classif = {'cw-nato': '#d4847b', 'cw-soviet': '#d59595', 'modern-nato': '#898989', 'modern-east': '#d08a8a'}[th]       # les deux thèmes OTAN y entrent aussi (éclaircis en luminosité seule)
         for tid, fr in frs.items():
-            mesure(echecs, fr, tid, th, 'sous-titre de la barre', '.tb-brand-sub', attendu=sub)
+            mesure(echecs, fr, tid, th, 'sous-titre de la barre', '.tb-brand-sub', attendu='#b3a789')       # le texte secondaire commun, le même dans les quatre thèmes
             mesure(echecs, fr, tid, th, 'tampon de la barre', '.tb-classif', attendu=classif)
             mesure(echecs, fr, tid, th, 'tampon de la barre', '.tb-classif', 'border', attendu=classif)
-        for tid, hexa in (('rs', '#d47db1'), ('fm', '#8c9baf'), ('fc', '#d5865c'), ('bg', '#c88f2c')):
-            mesure(echecs, frs[tid], tid, th, 'titre de la barre', '.tb-brand-main', attendu=hexa)
+        for tid in ('rs', 'fm', 'fc', 'bg'):
+            mesure(echecs, frs[tid], tid, th, 'titre de la barre', '.tb-brand-main', attendu='#e6dcc4')       # le texte commun, plus l'encre de l'outil
         mesure(echecs, frs['dg'], 'dg', th, 'coordonnée valide', '.ed-coord.ok', attendu=sub)
         mesure(echecs, frs['fc'], 'fc', th, 'numéro de tronçon', '.rt-tab .rt-n', attendu=sub)
         mesure(echecs, frs['bg'], 'bg', th, 'bandeau de l\'aperçu', '.p-subsection', attendu='#f0e8d6' if th == 'cw-nato' else None)
@@ -289,7 +289,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     # ---- le mot sous « Sauvegarder », les trois états puis « vide » ----
     for st in ('n', 'u', 's'):
         phrase = etat_sauvegarde(pg, st)
-        couleur = RGB['#b9ad8c'] if st == 's' else RGB['#f0a24a']
+        couleur = RGB['#17140d']       # le mot est sur le bouton plein : le texte sur l'ambre, quel que soit l'état
         for tid in OUTILS:
             fr = montre(pg, tid)
             attendre(fr, "(() => { const w = document.querySelector('.mp-sv-word'); return !!w && (arg ? !w.hidden && w.textContent === arg : w.hidden); })()", '%s : le mot de l\'état %s' % (tid, st), arg=phrase, lu="document.documentElement.outerHTML.length", delai=15000, polling=100)
@@ -459,7 +459,7 @@ def test_telephone_ligne_sous_la_barre_et_onglet_actif(browser):
                 echecs.append('%s %s : pas d\'onglet courant' % (tid, th))
                 continue
             MESURES.append({'ou': tid + ' (onglet actif)', 'theme': th, 'quoi': 'onglet actif', 'ratio': r['c']['ratio'], 'fond': r['c']['fond'], 'couleur': r['c']['fg']})
-            note(echecs, r['bg'] == r['amber'] and r['col'] == r['ink'] and r['bord'] == r['amber'] and r['c']['ratio'] >= SEUIL, '%s %s : onglet actif %s' % (tid, th, r))
+            note(echecs, r['bg'] == 'rgb(208, 160, 70)' and r['col'] == 'rgb(23, 20, 13)' and r['bord'] == 'rgb(208, 160, 70)' and r['c']['ratio'] >= SEUIL, '%s %s : onglet actif %s' % (tid, th, r))       # --mp-action, texte --mp-on-action, le même dans les quatre thèmes
     note(echecs, pg.errs == [], 'erreurs de page : %s' % pg.errs)
     ecrit_mesures()
     assert not echecs, '\n'.join(echecs)

@@ -177,7 +177,7 @@ body[data-theme="cw-soviet"] {
 }
 /* Soviet : le vert armée sombre est celui de l'interface ; dans les pages du document (aperçu, pages, clones d'export), la brique prend la place du bleu nuit d'avant, sur les seuls bandeaux (« MISSION … ») ;
    les bandeaux de section restent --khaki */
-body[data-theme="cw-soviet"] #preview, body[data-theme="cw-soviet"] .page { --olive: #6b2a20; --olive-dark: #4e1d16; --olive-deep: #33130e; }
+body[data-theme="cw-soviet"] #preview:not([data-mode="night"]), body[data-theme="cw-soviet"] .page:not([data-mode="night"]):not(#preview[data-mode="night"] .page) { --olive: #6b2a20; --olive-dark: #4e1d16; --olive-deep: #33130e; }
 
 /* --- Thème : OTAN moderne --- */
 body[data-theme="modern-nato"] {

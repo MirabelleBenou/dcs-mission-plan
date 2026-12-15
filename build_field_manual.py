@@ -26,8 +26,6 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="modern-nato"]) .tb-classif { color: #898989; }
 :where(body[data-theme="modern-east"]) .tb-classif { color: #bd7979; }
 /* Soviet et Modern Eastern Bloc : le sous-titre ; les quatre thèmes : le tampon de la barre, texte et bordure (comme dans la feuille commune de ui_block.py, que le manuel ne prend pas) */
-body[data-theme="cw-soviet"] .tb-brand-sub { color: #9aac85; }
-body[data-theme="modern-east"] .tb-brand-sub { color: #97a081; }
 body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
 body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
 body[data-theme="cw-nato"] .tb-classif { color: #d4847b; border-color: #d4847b; }

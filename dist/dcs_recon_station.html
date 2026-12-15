@@ -1209,8 +1209,8 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 :where(body[data-theme="modern-east"]) .ui-sum { color: #9da28f; }
 /* Soviet et Modern Eastern Bloc : le sous-titre de la barre, l'état d'une coordonnée (Datacard Generator) et le numéro d'étape d'un tableau (Flight Configurator) à 4,5 : 1 au moins ; le tampon de la barre (« NAV LOG // RESTRICTED » et ses pareils), texte et bordure.
    Le sélecteur du thème est nu (non :where) : les règles de couleur des outils, de même poids sinon, ne les défont pas. */
-body[data-theme="cw-soviet"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #9aac85; }
-body[data-theme="modern-east"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
+body[data-theme="cw-soviet"] :is(.ed-coord.ok, .rt-tab .rt-n) { color: #9aac85; }
+body[data-theme="modern-east"] :is(.ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
 body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
 body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
 /* Soviet et Modern Eastern Bloc : les derniers textes pâles (Datacard Generator : étiquette .snap-tag, nombre d'unités .rt-u, en-tête du tableau d'emport ; Flight Configurator : .rt-sub ; barre d'onglets du bas ; Recon Station : onglet inactif de sa barre)
@@ -1598,10 +1598,10 @@ body .toolbar .tb-brand.tb-switch::after {
 }
 body .toolbar .tb-brand.tb-switch:hover::after, body .toolbar .tb-brand.tb-switch[aria-expanded="true"]::after { border-color: var(--mp-action); color: var(--mp-action); }
 body .toolbar .tb-brand.tb-switch:focus-visible { outline-color: var(--mp-action); }
-/* à l'étape 8, la dernière, la marque se serre : le nom court à 14 px, la case ▾ à 4 px du nom, et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
-body .toolbar.tb-st8 .tb-brand-short { font-size: 14px; letter-spacing: 0; }
-body .toolbar.tb-st8 .tb-brand.tb-switch { padding-right: 28px; }
-body .toolbar.tb-st8 .tb-btn:has(.dsp-chev):not(#_) { padding-left: 6px; padding-right: 6px; }
+/* à l'étape 8, la dernière, la marque se serre : le nom court à 13 px resserré, la case ▾ à 1 px du nom, et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
+body .toolbar.tb-st8 .tb-brand-short { font-size: 13px; letter-spacing: -.04em; }
+body .toolbar.tb-st8 .tb-brand.tb-switch { padding-right: 25px; }
+body .toolbar.tb-st8 .tb-btn:has(.dsp-chev):not(#_) { padding-left: 4px; padding-right: 4px; }
 body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
 .toolbar .tb-classif { font-family: var(--f-ui); }
 
