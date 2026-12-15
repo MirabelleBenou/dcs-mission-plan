@@ -1202,8 +1202,8 @@ body .toolbar .tb-brand.tb-switch::after {
 }
 body .toolbar .tb-brand.tb-switch:hover::after, body .toolbar .tb-brand.tb-switch[aria-expanded="true"]::after { border-color: var(--mp-action); color: var(--mp-action); }
 body .toolbar .tb-brand.tb-switch:focus-visible { outline-color: var(--mp-action); }
-/* à l'étape 8, la dernière, la marque se serre : le nom court à 13 px resserré, la case ▾ à 1 px du nom, et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
-body .toolbar.tb-st8 .tb-brand-short { font-size: 13px; letter-spacing: -.04em; }
+/* à l'étape 8, la dernière, la marque se serre : le nom court à 12 px resserré, la case ▾ à 1 px du nom, et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
+body .toolbar.tb-st8 .tb-brand.tb-switch .tb-brand-short { font-size: 12px; letter-spacing: -.04em; margin-right: 0; }       /* la marge négative du sigle d'avant ferait mordre le nom sur la case */
 body .toolbar.tb-st8 .tb-brand.tb-switch { padding-right: 25px; }
 body .toolbar.tb-st8 .tb-btn:has(.dsp-chev):not(#_) { padding-left: 4px; padding-right: 4px; }
 body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }

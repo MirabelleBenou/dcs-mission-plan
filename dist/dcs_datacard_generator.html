@@ -1856,8 +1856,8 @@ body .toolbar .tb-brand.tb-switch::after {
 }
 body .toolbar .tb-brand.tb-switch:hover::after, body .toolbar .tb-brand.tb-switch[aria-expanded="true"]::after { border-color: var(--mp-action); color: var(--mp-action); }
 body .toolbar .tb-brand.tb-switch:focus-visible { outline-color: var(--mp-action); }
-/* à l'étape 8, la dernière, la marque se serre : le nom court à 13 px resserré, la case ▾ à 1 px du nom, et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
-body .toolbar.tb-st8 .tb-brand-short { font-size: 13px; letter-spacing: -.04em; }
+/* à l'étape 8, la dernière, la marque se serre : le nom court à 12 px resserré, la case ▾ à 1 px du nom, et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
+body .toolbar.tb-st8 .tb-brand.tb-switch .tb-brand-short { font-size: 12px; letter-spacing: -.04em; margin-right: 0; }       /* la marge négative du sigle d'avant ferait mordre le nom sur la case */
 body .toolbar.tb-st8 .tb-brand.tb-switch { padding-right: 25px; }
 body .toolbar.tb-st8 .tb-btn:has(.dsp-chev):not(#_) { padding-left: 4px; padding-right: 4px; }
 body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
@@ -13353,7 +13353,11 @@ async function dgExportGo(o) {
 
 /* ============= EXPORT PNG : 2 000 × 2 828 px (×2) ============= */
 async function renderPageToPng(html) {
-  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  if (document.fonts && document.fonts.ready) {
+    /* Toutes les polices embarquées, chargées d'avance : une police que l'écran n'utilise pas (le Stencil 400, par exemple) ne l'est qu'au premier emploi, et la première page rendue prenait alors la police de repli */
+    if (document.fonts.load) await Promise.all(Array.from(document.fonts).map(f => f.load().catch(() => null)));
+    await document.fonts.ready;
+  }
   const holder = document.createElement('div');
   holder.style.cssText = 'position:fixed;left:-12000px;top:0;width:1000px;height:1414px;z-index:-1;pointer-events:none;';
   holder.innerHTML = html;

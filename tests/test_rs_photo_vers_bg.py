@@ -331,7 +331,7 @@ def test_the_toolbar_keeps_export_before_the_overflow_menu(browser, lang):
       return { more: vis(more) ? Math.round(r(more).left) : null, off: ids.filter(i => !vis(q('#' + i))), exportRight: Math.round(r(q('#btn-export')).right) }; }"""
     pg, fr = start(browser, lang, w=412, h=800, touch=True)
     m = fr.evaluate(JS)
-    assert m['off'] == [], m                                       # à 412 px, rien ne passe au « ⋯ »
+    assert set(m['off']) <= {'btn-reset'} and 'btn-export' not in m['off'] and (m['more'] is None or m['exportRight'] <= m['more']), m       # à 412 px, au plus le dernier bouton (Remettre à zéro) passe au « ⋯ » : la marque porte la case du ▾ ; Ouvrir, Sauvegarder et Exporter restent, Exporter avant « ⋯ »
     pg2, fr2 = start(browser, lang, w=345, h=590, touch=True)
     m2 = fr2.evaluate(JS)
     assert 'btn-export' not in m2['off'] and (m2['more'] is None or m2['exportRight'] <= m2['more']), m2

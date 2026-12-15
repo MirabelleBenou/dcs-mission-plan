@@ -8847,7 +8847,11 @@ async function dgExportGo(o) {
 
 /* ============= EXPORT PNG : 2 000 × 2 828 px (×2) ============= */
 async function renderPageToPng(html) {
-  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  if (document.fonts && document.fonts.ready) {
+    /* Toutes les polices embarquées, chargées d'avance : une police que l'écran n'utilise pas (le Stencil 400, par exemple) ne l'est qu'au premier emploi, et la première page rendue prenait alors la police de repli */
+    if (document.fonts.load) await Promise.all(Array.from(document.fonts).map(f => f.load().catch(() => null)));
+    await document.fonts.ready;
+  }
   const holder = document.createElement('div');
   holder.style.cssText = 'position:fixed;left:-12000px;top:0;width:1000px;height:1414px;z-index:-1;pointer-events:none;';
   holder.innerHTML = html;

@@ -419,6 +419,9 @@ def test_short_name_on_a_phone(browser, lang):
         fr = montre(pg, tid)
         b = fr.evaluate(BARRE)
         assert b['short'] == SHORT[lang][tid] and not b['main'], (tid, lang, b)
+        e = fr.evaluate("""() => { const br = document.querySelector('.toolbar .tb-brand'), s = br.querySelector('.tb-brand-short'), g = document.createRange(); g.selectNodeContents(s);
+            return { text: g.getBoundingClientRect().right, box: br.getBoundingClientRect().right - 24 }; }""")
+        assert e['text'] <= e['box'] + 0.01, (tid, lang, e)                       # le nom ne mord pas sur la case du ▾
         f = fr.evaluate("() => { const s = getComputedStyle(document.querySelector('.tb-brand-short')); return [s.fontFamily.split(',')[0].replace(/['\"]/g, ''), s.fontWeight, s.textTransform, s.color]; }")
         assert f[0] == 'Oswald' and f[1] == '500' and f[2] == 'none' and f[3] == TEXTE, (tid, f)
     pg.context.close()

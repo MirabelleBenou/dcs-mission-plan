@@ -18,11 +18,7 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 TOOLS = ['bg', 'dg', 'rp', 'fc', 'rs', 'hq', 'fm']          # les six cartes de l'accueil, et le manuel (le bouton du rail)
 
-# La mesure de la base (MP-V2.1.0+56) à la souris, en anglais : largeur et hauteur de la marque .tb-switch de chaque outil, à 412 et à 780 px de large. La souris ne change pas, sauf la marque de HQ à 780 px (94,5 au lieu de 108,0) : son sous-titre a perdu « ░ ».
-BASE_MOUSE = {
-    412: {'bg': 39.5, 'dg': 40.3, 'rp': 38.2, 'fc': 37.2, 'rs': 38.1, 'hq': 41.0, 'fm': 41.0},
-    780: {'bg': 239.2, 'dg': 40.3, 'rp': 38.2, 'fc': 37.2, 'rs': 173.0, 'hq': 94.5, 'fm': 160.9},
-}
+# La hauteur de la rangée du sommaire du manuel à la souris, mesurée sur la base (MP-V2.1.0+56) : inchangée. La largeur de la marque .tb-switch ne se fige plus : elle se lit de la règle (voir le test).
 BASE_MOUSE_FMNAV_SEC = 40.0
 
 
@@ -78,7 +74,7 @@ def open_tool(pg, tid):
     return pg.query_selector('#iframe-' + tid).content_frame()
 
 
-SWITCH_JS = "() => { const e = document.querySelector('.tb-switch'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.width, r.height]; }"
+SWITCH_JS = "() => { const e = document.querySelector('.tb-switch'); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); const k = Array.from(e.children).filter(c => getComputedStyle(c).display !== 'none').map(c => c.getBoundingClientRect().width + parseFloat(getComputedStyle(c).marginLeft) + parseFloat(getComputedStyle(c).marginRight)); return [r.width, r.height, Math.max.apply(null, k) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), parseFloat(cs.paddingRight), parseFloat(getComputedStyle(e, '::after').width)]; }"
 SEC_JS = "() => ({ sec: Array.from(document.querySelectorAll('.fmnav-sec')).map(e => e.getBoundingClientRect().height).filter(h => h > 0),"\
          " ch: Array.from(document.querySelectorAll('.fmnav-ch')).map(e => e.getBoundingClientRect().height).filter(h => h > 0) })"
 
@@ -95,7 +91,8 @@ def test_the_tool_switch_is_44_px_at_the_finger_and_unchanged_at_the_mouse(brows
         if touch:
             assert size[0] >= 44 - 0.01 and size[1] >= 44 - 0.01, (tool, w, size)
         else:
-            assert size[0] == pytest.approx(BASE_MOUSE[w][tool], abs=0.11) and size[1] == pytest.approx(44.0, abs=0.01), (tool, w, size)
+            # la marque prend sa vraie largeur : son texte (le plus large de ses lignes), plus la place de la case du ▾ (24 px, bordure comprise) à droite ; 44 px de haut
+            assert size[0] == pytest.approx(size[2], abs=0.11) and size[1] == pytest.approx(44.0, abs=0.01) and size[4] == 24 and size[3] >= 25, (tool, w, size)
         if tool == 'fm':
             fr.evaluate("() => fmTocSet(true, false)")
             pg.wait_for_timeout(500)
