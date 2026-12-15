@@ -821,13 +821,13 @@ body {
 .dg-full-btn[aria-pressed="true"], .dg-full-btn[aria-pressed="true"]:hover { background: var(--amber); background-clip: padding-box; }
 .dg-full-btn svg { display: block; width: 18px; height: 18px; flex: none; }
 @media (pointer: coarse) { .dg-full-btn { width: 44px; height: 44px; } }
-@media (min-width: 1101px) {
+@media (min-width: 1024px) {
   #preview .dc-block, #preview .dc-head, #preview .dc-top { cursor: pointer; }
   .dg-full-btn { grid-column: 3; }
   body.dg-full .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
   body.dg-full #editor, body.dg-full .ui-vsplit { display: none; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   body:not([data-active-tab="preview"]) .dg-full-btn { display: none; }
   body.dg-full #tab-bar { display: none; }
   body.dg-full .app { bottom: 0; }
@@ -1359,7 +1359,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 .dc-lo-n { font: 400 15px/1.3 var(--dc-fm); color: var(--dc-hi); margin-top: 6px; }
 
 /* ============ TABLETTE ≤ 1100 px ============ */
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .tb-btn { padding: 0 8px; }
   .tb-select { max-width: 120px; padding: 0 26px 0 8px; text-overflow: ellipsis; overflow: hidden; }
 
@@ -1670,7 +1670,7 @@ const KEY_ROUTE = 'route_state_v1';
 const ROUTE_FORMAT = 'dcs-route-v1';
 const FT_M = 0.3048;
 const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east'];
-const MOBILE_BREAKPOINT = 1100;
+const MOBILE_BREAKPOINT = 1023;
 const PAGE_W = 1000;
 const PAGE_H = 1414;
 
@@ -7699,7 +7699,7 @@ Object.keys(LINKED_BUILDERS).forEach(id => {
 const DG_FOLDS = 'dg_folds_v1';
 const DG_FOLDS_TABS = 'dg_folds_tabs_v1';
 const DG_FOLD_DEF = { header: true, meta: false, mission: true, times: true, group: true, nav: true, refs: true, radio: true, fields: false, weather: true, fuel: false, threats: false };
-const DG_TABS = window.matchMedia('(max-width: 1100px)');
+const DG_TABS = window.matchMedia('(max-width: 1023px)');
 const DG_SOLO = [].concat.apply([], Object.keys(DG_TAB_SECTIONS).map(k => DG_TAB_SECTIONS[k].length === 1 ? DG_TAB_SECTIONS[k] : []));       /* les sections seules dans leur onglet */
 function dgFoldKey() { return DG_TABS.matches ? DG_FOLDS_TABS : DG_FOLDS; }
 function dgFoldOpen(id) {
@@ -8189,7 +8189,7 @@ function revealInScroller(bar, el) {
 
 function initScrollBar(bar) {
   if (!bar) return;
-  const mq = window.matchMedia('(max-width: 1100px)');
+  const mq = window.matchMedia('(max-width: 1023px)');
   const update = () => {
     const max = bar.scrollWidth - bar.clientWidth;
     bar.classList.toggle('fade-l', mq.matches && bar.scrollLeft > 1);

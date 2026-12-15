@@ -1234,14 +1234,14 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 
 /* la carte sur toute la fenêtre (le bouton sous la loupe, spFull('user')), au-delà de 1 100 px : la grille que cols_block.py pose à la saisie et à l'aperçu se réduit à la carte, sans filet à gauche ;
    jusqu'à 1 100 px, ce sont les règles de body.rp-mapfull plus bas (le panneau, la poignée et la barre d'onglets se cachent) */
-@media (min-width: 1101px) {
+@media (min-width: 1024px) {
   body.rp-mapfull .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
   body.rp-mapfull #panel, body.rp-mapfull .ui-vsplit { display: none; }
   body.rp-mapfull .mapwrap { border-left: 0; }
 }
 /* la séparation carte / panneau : jusqu'à 1 100 px de large, dans toutes les orientations (la carte reste fixe, seul le panneau défile) */
 .rp-split { display: none; }
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .app { grid-template-rows: auto 26px minmax(0, 1fr) !important; }
   .mapwrap { border-bottom: none !important; }
   .rp-split { display: flex; align-items: center; justify-content: center; height: 26px; cursor: row-resize; touch-action: none; user-select: none;
@@ -1359,7 +1359,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 /* ---------- tablette, téléphone : jusqu'à 1 100 px de large (le seuil de la barre d'onglets commune), dans toutes les orientations, la page ne défile jamais :
    de haut en bas la carte (toujours visible), la poignée, le panneau, la barre d'onglets du bas (68 px, .ui-tabbar du bloc commun). La hauteur de la carte est posée par spSync (52 % de la place
    entre le haut du contenu et la barre, moins la poignée, bornée) ; seul le panneau défile, et il montre la section de l'onglet ouvert, seule (data-active-tab sur le body) ---------- */
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .app { position: fixed; top: var(--mp-top, 60px); bottom: calc(68px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; padding-top: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .mapwrap { height: 40vh; min-height: 0; min-width: 0; border-left: none; border-bottom: 2px solid var(--amber-dark); }
   .app > .panel { order: 0; }
@@ -1386,7 +1386,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
   body.rp-mapfull-exp .eb-row { flex-wrap: nowrap; border: 0; box-shadow: none; background: none; padding: 4px; }
   body.rp-mapfull-exp .eb-hint { order: -1; background: none; padding: 5px 8px 0; }
 }
-@media (max-width: 1100px) and (min-width: 600px) {
+@media (max-width: 1023px) and (min-width: 600px) {
   body.rp-mapfull-exp .export-bar { flex-direction: row; align-items: center; justify-content: center; }
   body.rp-mapfull-exp .eb-hint { order: 0; padding: 0 8px; flex: 0 1 auto; }
   body.rp-mapfull-exp .eb-row { flex: 0 0 auto; }
@@ -1483,7 +1483,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
   .pt-row.pts > .pt-num, .pt-row.pts > .pt-del { min-width: 44px; height: 44px; }
 }
 /* la poignée entre la carte et le panneau : 44 px de haut, son trait au centre (flex), inchangé */
-@media (pointer: coarse) and (max-width: 1100px) {
+@media (pointer: coarse) and (max-width: 1023px) {
   .app { grid-template-rows: auto 44px minmax(0, 1fr) !important; }
   .rp-split { height: 44px; }
 }
@@ -6871,7 +6871,7 @@ function createMap() {
 /* Jusqu'à 1 100 px de large (la page ne défile jamais), un champ du panneau qui prend le focus est amené en vue dans le panneau, y compris
    après le redimensionnement du viewport visuel (clavier virtuel) ; la hauteur de la carte pendant le clavier : voir spSync */
 function revealPanelField(el) {
-  if (!window.matchMedia || !window.matchMedia('(max-width: 1100px)').matches) return;
+  if (!window.matchMedia || !window.matchMedia('(max-width: 1023px)').matches) return;
   const go = () => { try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { /* ignore */ } };
   go();
   const vv = window.visualViewport;
@@ -9407,7 +9407,7 @@ const KEY_SPLIT = 'rp_split_v1';
 const KEY_SPLIT_LAND = 'rp_split_land_v1';
 const SP_MIN = 220, SP_MIN_LAND = 140, SP_MIN_F = 0.25, SP_MAX_F = 0.85, SP_DEF_F = 0.52, SP_STEP = 40, SP_DBL_MS = 350, SP_KB_PANEL = 100, SP_KB_MIN = 60;
 function spTopbar() { const a = document.getElementById('app'); return (a && a.getBoundingClientRect().top) || 60; }   /* le haut du contenu, lu sur le contenu : la barre (60 px) et, quand elle est là, la ligne de la mission d'HQ (--mp-top) */
-const SP_PORTRAIT_MQ = '(max-width: 1100px) and ((min-height: 600px) or (orientation: portrait))';
+const SP_PORTRAIT_MQ = '(max-width: 1023px) and ((min-height: 600px) or (orientation: portrait))';
 const SP = { view: null, hold: null, away: false, el: null, wrap: null, mq: null, port: null, h: null, hl: null, drag: null, raf: 0, want: 0, last: 0, full: {}, in: false, iw: 0 };
 
 function spLand() { return !SP.port.matches; }
@@ -9537,7 +9537,7 @@ function spInit() {
   SP.el = $('rp-split');
   SP.wrap = document.querySelector('.mapwrap');
   if (!SP.el || !SP.wrap) return;
-  SP.mq = window.matchMedia('(max-width: 1100px)');
+  SP.mq = window.matchMedia('(max-width: 1023px)');
   SP.in = SP.mq.matches;
   SP.port = window.matchMedia(SP_PORTRAIT_MQ);
   SP.iw = window.innerWidth;

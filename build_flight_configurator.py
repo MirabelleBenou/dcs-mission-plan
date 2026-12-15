@@ -1704,7 +1704,7 @@ body[data-theme] {
 .fc-tc .miz-btn-row { margin-top: 10px; }
 .fc-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .fc-cols > * { min-width: 0; }
-@media (min-width: 1100px) { .fc-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); } }
+@media (min-width: 1024px) { .fc-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); } }
 .fc-block { border: 1px solid var(--khaki); background: rgba(20,24,12,.5); }
 details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 #col-presets > .fc-block, #col-kb > .fc-block { margin-top: 16px; }
@@ -1832,7 +1832,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fc-ch label { font-family: var(--f-ui); font-weight: 500; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--khaki-light); }
 .fc-lo-sum { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(128,116,84,.45); }
 .fc-see { background: none; border: 0; padding: 6px 2px; min-height: 34px; font-family: var(--f-typewriter); font-size: 12px; color: var(--fc); text-decoration: underline; cursor: pointer; }
-@media (min-width: 1100px) { .fc-see { display: none; } }
+@media (min-width: 1024px) { .fc-see { display: none; } }
 .fc-lo-k { font-family: var(--f-stencil); font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
 .fc-lo-v { font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); flex: 1 1 160px; min-width: 0; word-break: break-word; }
 
@@ -1896,7 +1896,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 /* ---------- L'emport : la vue de face de Mission Tools (Loadout Editor), reprise ---------- */
 .fc-back { display: none; align-self: flex-start; min-height: 40px; padding: 0 4px; background: none; border: 0; font-family: var(--f-typewriter); font-size: 13px; color: var(--fc); text-decoration: underline; cursor: pointer; }
 .fc-back:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-@media (max-width: 1099px) { .fc-back { display: inline-flex; align-items: center; } }
+@media (max-width: 1023px) { .fc-back { display: inline-flex; align-items: center; } }
 .cmp-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; align-items: end; }
 .cmp-top > * { min-width: 0; }
 .cmp-acts { align-items: flex-end; }
@@ -6229,7 +6229,7 @@ const ACTIONS = {
   'kb-dg': c => kbAddDg(c.b),
   'kb-ac': () => kbAddAc(),
   'kb-file': () => document.getElementById('fc-in-kb').click(),
-  'see-cmp': c => { selectUnit(c.fi, c.ui); const b = document.getElementById('blk-cmp'); if (b && !b.open) b.open = true; if (b && window.innerWidth < 1100) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+  'see-cmp': c => { selectUnit(c.fi, c.ui); const b = document.getElementById('blk-cmp'); if (b && !b.open) b.open = true; if (b && window.innerWidth < 1024) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   'back-unit': () => backToUnit(),
   'cmp-save': () => startSavePreset(),
   'cmp-save-cancel': () => { UI.cmp.saving = false; renderRight(); },

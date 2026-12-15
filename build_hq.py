@@ -957,7 +957,7 @@ body {{
 .hq-right .dyn-panel > summary {{ margin: 0; padding: 0; border-bottom: 0; }}
 .hq-right > .ui-avert {{ margin: 0 0 14px; }}
 .hq-src .snap-header:first-child {{ padding-top: 0; }}
-@media (max-width: 1099px) {{
+@media (max-width: 1023px) {{
   .hq-page {{ flex-direction: column; align-items: stretch; gap: 14px; }}
   .hq-right {{ order: -1; flex: none; position: static; max-height: none; overflow: visible; width: 100%; }}
   .hq-left {{ flex: none; width: 100%; }}

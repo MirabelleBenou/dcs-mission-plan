@@ -31,7 +31,7 @@ _CSS = r"""
 /* la poignée entre la saisie et l'aperçu (cols_block.py) : au-delà de 1 100 px seulement ; en dessous elle n'existe pas, et aucune règle de la disposition ne change.
    La largeur de la saisie passe par --cols-l, posée sur .app par colsInit (toujours, avec la classe ui-cols : la grille d'avant reste celle de l'outil tant que colsInit n'a pas tourné) */
 .ui-vsplit { display: none; }
-@media (min-width: 1101px) {
+@media (min-width: 1024px) {
   .app.ui-cols { grid-template-columns: var(--cols-l) 12px minmax(0, 1fr); }
   .app.ui-cols > .ui-cols-l { grid-column: 1; grid-row: 1; }
   .app.ui-cols > .ui-cols-r { grid-column: 3; grid-row: 1; }
@@ -49,7 +49,7 @@ _CSS = r"""
 _JS = r"""
 /* La poignée entre la saisie (left) et l'aperçu ou la carte (right) de .app, au-delà de 1 100 px : voir l'en-tête de cols_block.py.
    La largeur voulue (C.want) est celle de la mémoire ; la largeur affichée (C.shown) est la voulue bornée entre def et (largeur de .app − 12 − 480). */
-const COLS_MQ = '(min-width: 1101px)', COLS_GRIP = 12, COLS_MIN_RIGHT = 480, COLS_STEP = 40, COLS_DBL_MS = 350;
+const COLS_MQ = '(min-width: 1024px)', COLS_GRIP = 12, COLS_MIN_RIGHT = 480, COLS_STEP = 40, COLS_DBL_MS = 350;
 
 /* La mémoire : un entier positif en texte décimal ; autre chose, la clé est retirée et def vaut */
 function colsRead(key) {

@@ -263,7 +263,7 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
   .rsd-sheet { bottom: 86px; }
 }
 /* sous 1 101 px, la barre d'onglets (48 px, fixe) occupe le bas : la barre de dessin et la fiche se posent au-dessus */
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .rsd-ui { position: fixed; left: 10px; right: 10px; bottom: 60px; }
   .rsd-sheet { position: fixed; bottom: 140px; }
   .rsd-sheet.mq-draft { bottom: 196px; }
@@ -2490,7 +2490,7 @@ body {{
 @@MESSAGES_CSS@@
 
 /* ======== RESPONSIVE — tablette <1100px ======== */
-@media (max-width: 1100px) {{
+@media (max-width: 1023px) {{
   .app {{
     grid-template-columns: 1fr;
     grid-template-rows: 1fr auto;
@@ -2542,7 +2542,7 @@ body {{
   .app[data-active-tab="preview"] .editor {{ display: none; }}
   .app[data-active-tab="preview"] .preview {{ min-height: calc(100vh - var(--mp-top, 60px) - 48px); order: 1; }}
 }}
-@media (min-width: 1101px) {{
+@media (min-width: 1024px) {{
   .tab-bar {{ display: none; }}
 }}
 

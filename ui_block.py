@@ -760,7 +760,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
    le toast se pose au-dessus (toastPlace). Les sections d'un onglet se montrent par les règles du module ; une section seule dans son onglet porte data-solo (uiTabsSolo) : ni en-tête, ni bordure, toujours ouverte ---- */
 .ui-tabbar { display: none; }
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .ui-tabbar {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
     box-sizing: border-box; height: calc(68px + env(safe-area-inset-bottom, 0px));

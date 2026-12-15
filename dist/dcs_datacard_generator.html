@@ -679,13 +679,13 @@ select[data-tbm-src] { display: none !important; }
 .dg-full-btn[aria-pressed="true"], .dg-full-btn[aria-pressed="true"]:hover { background: var(--amber); background-clip: padding-box; }
 .dg-full-btn svg { display: block; width: 18px; height: 18px; flex: none; }
 @media (pointer: coarse) { .dg-full-btn { width: 44px; height: 44px; } }
-@media (min-width: 1101px) {
+@media (min-width: 1024px) {
   #preview .dc-block, #preview .dc-head, #preview .dc-top { cursor: pointer; }
   .dg-full-btn { grid-column: 3; }
   body.dg-full .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
   body.dg-full #editor, body.dg-full .ui-vsplit { display: none; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   body:not([data-active-tab="preview"]) .dg-full-btn { display: none; }
   body.dg-full #tab-bar { display: none; }
   body.dg-full .app { bottom: 0; }
@@ -1045,7 +1045,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
    le toast se pose au-dessus (toastPlace). Les sections d'un onglet se montrent par les règles du module ; une section seule dans son onglet porte data-solo (uiTabsSolo) : ni en-tête, ni bordure, toujours ouverte ---- */
 .ui-tabbar { display: none; }
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .ui-tabbar {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
     box-sizing: border-box; height: calc(68px + env(safe-area-inset-bottom, 0px));
@@ -1545,7 +1545,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 .dc-lo-n { font: 400 15px/1.3 var(--dc-fm); color: var(--dc-hi); margin-top: 6px; }
 
 /* ============ TABLETTE ≤ 1100 px ============ */
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .tb-btn { padding: 0 8px; }
   .tb-select { max-width: 120px; padding: 0 26px 0 8px; text-overflow: ellipsis; overflow: hidden; }
 
@@ -1782,7 +1782,7 @@ body.mp-ml-on { --mp-top: 86px; }
 /* la poignée entre la saisie et l'aperçu (cols_block.py) : au-delà de 1 100 px seulement ; en dessous elle n'existe pas, et aucune règle de la disposition ne change.
    La largeur de la saisie passe par --cols-l, posée sur .app par colsInit (toujours, avec la classe ui-cols : la grille d'avant reste celle de l'outil tant que colsInit n'a pas tourné) */
 .ui-vsplit { display: none; }
-@media (min-width: 1101px) {
+@media (min-width: 1024px) {
   .app.ui-cols { grid-template-columns: var(--cols-l) 12px minmax(0, 1fr); }
   .app.ui-cols > .ui-cols-l { grid-column: 1; grid-row: 1; }
   .app.ui-cols > .ui-cols-r { grid-column: 3; grid-row: 1; }
@@ -2075,7 +2075,7 @@ const KEY_ROUTE = 'route_state_v1';
 const ROUTE_FORMAT = 'dcs-route-v1';
 const FT_M = 0.3048;
 const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east'];
-const MOBILE_BREAKPOINT = 1100;
+const MOBILE_BREAKPOINT = 1023;
 const PAGE_W = 1000;
 const PAGE_H = 1414;
 
@@ -4352,7 +4352,7 @@ function uiPrintAs(name, hide, last) {
 /* ===== COLONNES REDIMENSIONNABLES (colsInit) ===== */
 /* La poignée entre la saisie (left) et l'aperçu ou la carte (right) de .app, au-delà de 1 100 px : voir l'en-tête de cols_block.py.
    La largeur voulue (C.want) est celle de la mémoire ; la largeur affichée (C.shown) est la voulue bornée entre def et (largeur de .app − 12 − 480). */
-const COLS_MQ = '(min-width: 1101px)', COLS_GRIP = 12, COLS_MIN_RIGHT = 480, COLS_STEP = 40, COLS_DBL_MS = 350;
+const COLS_MQ = '(min-width: 1024px)', COLS_GRIP = 12, COLS_MIN_RIGHT = 480, COLS_STEP = 40, COLS_DBL_MS = 350;
 
 /* La mémoire : un entier positif en texte décimal ; autre chose, la clé est retirée et def vaut */
 function colsRead(key) {
@@ -12138,7 +12138,7 @@ Object.keys(LINKED_BUILDERS).forEach(id => {
 const DG_FOLDS = 'dg_folds_v1';
 const DG_FOLDS_TABS = 'dg_folds_tabs_v1';
 const DG_FOLD_DEF = { header: true, meta: false, mission: true, times: true, group: true, nav: true, refs: true, radio: true, fields: false, weather: true, fuel: false, threats: false };
-const DG_TABS = window.matchMedia('(max-width: 1100px)');
+const DG_TABS = window.matchMedia('(max-width: 1023px)');
 const DG_SOLO = [].concat.apply([], Object.keys(DG_TAB_SECTIONS).map(k => DG_TAB_SECTIONS[k].length === 1 ? DG_TAB_SECTIONS[k] : []));       /* les sections seules dans leur onglet */
 function dgFoldKey() { return DG_TABS.matches ? DG_FOLDS_TABS : DG_FOLDS; }
 function dgFoldOpen(id) {
@@ -12628,7 +12628,7 @@ function revealInScroller(bar, el) {
 
 function initScrollBar(bar) {
   if (!bar) return;
-  const mq = window.matchMedia('(max-width: 1100px)');
+  const mq = window.matchMedia('(max-width: 1023px)');
   const update = () => {
     const max = bar.scrollWidth - bar.clientWidth;
     bar.classList.toggle('fade-l', mq.matches && bar.scrollLeft > 1);

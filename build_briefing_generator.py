@@ -1039,12 +1039,12 @@ body {
 .bg-full-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .bg-full-btn svg { display: block; width: 18px; height: 18px; flex: none; }
 @media (pointer: coarse) { .bg-full-btn { width: 44px; height: 44px; } }
-@media (min-width: 1101px) {
+@media (min-width: 1024px) {
   .bg-full-btn { grid-column: 3; }
   body.bg-full .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
   body.bg-full #editor, body.bg-full .ui-vsplit { display: none; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   body:not([data-active-tab="preview"]) .bg-full-btn { display: none; }
   body.bg-full #tab-bar { display: none; }
   body.bg-full .app { bottom: 0; }
@@ -2584,7 +2584,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 .ttl-short { display: none; }
 
 /* ============ RESPONSIVE — TABLET / MOBILE ============ */
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .tb-btn { padding: 0 10px; }
 
   .app {
@@ -2620,7 +2620,7 @@ __TAB_SECTION_RULES__
    Comprime la toolbar pour qu'elle tienne sur les viewports 1100-1366px
    sans changer la bascule UX desktop ↔ tablette.
    Les boutons y sont en icône seule (seuil du texte plus haut). */
-@media (min-width: 1101px) and (max-width: 1366px) {
+@media (min-width: 1024px) and (max-width: 1366px) {
   .tb-btn { padding: 0 10px; }
 
   /* Le sélecteur de thème garde son libellé entier */
@@ -3379,7 +3379,7 @@ const STORAGE_KEY = 'briefing_state_v2';
 const KEY_WING     = 'wing_config_v1';
 const KEY_THEME    = 'theme_v1';
 const KEY_LANG     = 'lang_v1';  // Phase 9 — i18n FR/EN
-const MOBILE_BREAKPOINT = 1100;
+const MOBILE_BREAKPOINT = 1023;
 const IMG_MAX_WIDTH = 1600;
 const IMG_JPEG_QUALITY = 0.82;
 const IMG_RECOMPRESS_THRESHOLD = 800 * 1024;  // 800 Ko base64 : seuil de déclenchement recompression auto

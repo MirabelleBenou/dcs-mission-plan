@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+5` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+6` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -40,6 +40,14 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Easier on the eyes at night**
 - In every tool, fields and lists are dark with light text, in all four themes; the paper look stays for the documents.
 - The Briefing Generator's *Display* menu offers *Day* or *Night* for the briefing, like the Datacard Generator: at night the pages are dark with cream ink, and the PDF, the PNG pages and the kneeboard pages come out as you see them.
+
+**A calmer, clearer look**
+- Amber now marks only what you act on: *Save* is the one filled button of each bar, and the fold triangles, the active tab, the chosen options and the focus keep it; the other buttons, titles and labels are cream or light grey.
+- One typeface less on screen: the typewriter face stays in the documents; tool names, section titles and labels use Oswald, the stencil face is kept for large titles, and field labels are no longer forced into capitals.
+- The tool name at the start of the bar has a framed ▾ that opens the list of tools; on a phone, a short name (*Briefing*, *Route*, *Datacard*, *Flight*, *Recon*, *HQ*, *Manual*) replaces the B·G-style initials.
+- On a tablet held sideways, from 1024 px wide, every tool keeps its desktop layout: the Briefing Generator, the Datacard Generator and the Recon Station show the editor and the preview side by side, the Route Planner its list and the map; the bottom tabs start below 1024 px.
+- The home screen is lighter: one pin per card, no tape, clip or dotted frame, a single *Declassified* stamp next to the title, and the six pictures share the same colour grading. Each card's button reads *Open the tool*; the tool's colour stays on its initials only.
+- The Soviet theme uses a grey-beige paper instead of lemon yellow and army green instead of navy blue; the briefing's main band is brick, and the stamps are violet.
 
 ### Route Planner
 

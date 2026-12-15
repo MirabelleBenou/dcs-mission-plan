@@ -274,22 +274,22 @@ def test_the_handle_in_each_tool_at_1440(browser, lang):
 
 
 @needs_pw
-@pytest.mark.parametrize('key,shown', [('900', 708), ('700', 700)])
-def test_the_displayed_width_is_clamped_at_1200_and_the_key_is_left_alone(browser, key, shown):
-    pg = shell(browser, 1200, 800, keys={k: key for k in KEYS})
+@pytest.mark.parametrize('W,key,shown', [(1200, '900', 708), (1200, '700', 700), (1024, '900', 532)])
+def test_the_displayed_width_is_clamped_to_the_room_and_the_key_is_left_alone(browser, W, key, shown):
+    pg = shell(browser, W, 800, keys={k: key for k in KEYS})
     for tid in ('bg', 'dg', 'rp', 'rs'):
         fr = open_tool(pg, tid)
         s = settled(fr, tid)
         t = TOOLS[tid]
-        assert abs(s['app']['w'] - 1200) < 0.01 and abs(s['left']['w'] - shown) < 0.01 and abs(s['right']['w'] - (1200 - 12 - shown)) < 0.01
-        assert s['now'] == str(shown) and s['max'] == '708' and s['min'] == str(t['d']) and s['keys'] == [key] * len(KEYS)       # affiché borné, la clé intacte
+        assert abs(s['app']['w'] - W) < 0.01 and abs(s['left']['w'] - shown) < 0.01 and abs(s['right']['w'] - (W - 12 - shown)) < 0.01
+        assert s['now'] == str(shown) and s['max'] == str(W - 12 - 480) and s['min'] == str(t['d']) and s['keys'] == [key] * len(KEYS)       # affiché borné, la clé intacte
         back(pg)
     assert pg.errs == []
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,touch', [(1100, 800, False), (390, 844, True)])
-def test_nothing_changes_at_1100_and_below(browser, w, h, touch):
+@pytest.mark.parametrize('w,h,touch', [(1023, 800, False), (390, 844, True)])
+def test_nothing_changes_at_1023_and_below(browser, w, h, touch):
     pg = shell(browser, w, h, touch=touch, keys={k: '700' for k in KEYS})
     for tid in ('bg', 'dg', 'rp', 'rs'):
         fr = open_tool(pg, tid)
