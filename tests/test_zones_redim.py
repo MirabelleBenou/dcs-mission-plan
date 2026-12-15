@@ -376,7 +376,7 @@ def test_the_map_on_the_whole_window_at_1440(browser, lang):
     assert s1['full'] and s1['user'] and s1['panel'] == 'none' and s1['vsplit'] == 'none' and s1['pressed'] == 'true' and s1['title'] == FULL[lang][1]
     assert abs(s1['mapwrap'][0] - s1['app'][0]) < 0.01 and abs(s1['mapwrap'][1] - s1['app'][1]) < 0.01 and s1['map'][0] == round(s1['app'][0]) and s1['keys'] == keys0 and s1['exp'] is False
     assert s1['zoom'] == s0['zoom'] and px(fr, s0, s1) <= 1
-    assert fr.evaluate(BTN)['bg'] == fr.evaluate("() => { const e = document.createElement('i'); e.style.color = getComputedStyle(document.body).getPropertyValue('--amber'); document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }")     # pressé : fond ambre
+    assert fr.evaluate(BTN)['bg'] == fr.evaluate("() => { const e = document.createElement('i'); e.style.color = getComputedStyle(document.body).getPropertyValue('--mp-action'); document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }")     # pressé : fond ambre
     # Échap : le panneau revient
     pg.keyboard.press('Escape')
     wait_full(fr, False)

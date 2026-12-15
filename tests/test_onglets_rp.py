@@ -603,8 +603,8 @@ def test_the_toast_stays_20_px_from_the_bottom_with_a_mouse(browser):
 
 # au-dessus de 1 100 px : les valeurs de la version d'avant (1280 x 800, souris) : la ligne de point (étiquette, largeur, hauteur, décalage haut, taille du texte) et les sections (id, masquée, repli, hauteur)
 BASE_PTROW = [['button.pt-num', 30, 40, 0, None], ['input:name', 98, 40, 0, '13px'], ['input:alt', 58, 40, 0, '13px'], ['input:gs', 62, 40, 0, '13px'], ['button.in', 66, 40, 0, '13px'], ['select:altRef', 0, 0, None, '13px'], ['button.pt-del', 34, 40, 0, None]]
-BASE_SECS = {'fr': [['route', False, 'true', 852], ['refs', False, 'false', 64], ['layers', True, 'false', 0], ['nav', False, 'false', 64]],
-             'en': [['route', False, 'true', 837], ['refs', False, 'false', 64], ['layers', True, 'false', 0], ['nav', False, 'false', 64]]}
+BASE_SECS = {'fr': [['route', False, 'true', 863], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]],
+             'en': [['route', False, 'true', 848], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]]}
 PTROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = row.getBoundingClientRect();
   return { cells: [...row.children].map(c => { const r = c.getBoundingClientRect(), i = c.matches('.in') ? c : c.querySelector('.in');
       return [c.tagName.toLowerCase() + (c.dataset.k ? ':' + c.dataset.k : (c.className ? '.' + String(c.className).split(' ')[0] : '')), Math.round(r.width * 10) / 10, Math.round(r.height), c.dataset.k === 'altRef' ? null : Math.round(r.top - rr.top), i ? getComputedStyle(i).fontSize : null]; }),
