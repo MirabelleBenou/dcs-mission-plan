@@ -1738,10 +1738,9 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 .toolbar.tb-st4 #btn-display > span, .toolbar.tb-st4 #btn-display > .dsp-chev { display: none; }
 .toolbar.tb-st5 .tb-btn .tb-btn-label { display: none; }
 .toolbar.tb-st5 .tb-btn { padding: 0 10px; width: auto; }
-/* 6 les filets (.tb-sep, celui qui marque la fin du groupe des fichiers compris : « ⋯ » le lit toujours, par sa classe, non par son affichage) partent, et tout espace entre enfants vaut 4 px (écart, marge du ressort, marge de ◄) ; les boutons gardent 44 px, la marge intérieure de la barre ne change pas */
+/* 6 les filets (.tb-sep, celui qui marque la fin du groupe des fichiers compris : « ⋯ » le lit toujours, par sa classe, non par son affichage) partent, et l'écart entre enfants vaut 4 px (column-gap ; les marges de ◄ et du ressort restent celles de l'état complet) ; les boutons gardent 44 px, la marge intérieure de la barre ne change pas */
 .toolbar.tb-st6 .tb-sep, .toolbar.tb-st6 > .tb-sep.tb-files-end { display: none; }
 .toolbar.tb-st6 { column-gap: 4px !important; --fade-gap: 4px; }       /* le fondu des outils (::before, ::after) annule son propre écart : il suit celui de la barre */
-.toolbar.tb-st6 > :not(.tb-more-btn) { margin-left: 0 !important; margin-right: 0 !important; }
 .toolbar.tb-st7 .tb-brand-main, .toolbar.tb-st7 .tb-brand-sub { display: none; }
 .toolbar.tb-st7 .tb-brand-short { display: inline; }
 /* 8 « ⋯ » : si, les sept étapes prises, la barre déborde encore, un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers et Affichage part dans son menu, le dernier d'abord (data-mp-off : masqué, rien d'autre ne change : id, écouteurs et état restent ceux de l'élément) ;

@@ -480,7 +480,8 @@ def choisit_caucase(fr):
 
 RESSERRE = """() => { const bar = document.querySelector('.toolbar'), cs = getComputedStyle(bar), vis = e => getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
   const m = bar.querySelector('.tb-more-btn');
-  return { gap: cs.columnGap, seps: [...bar.querySelectorAll('.tb-sep')].filter(vis).length, more: !!m && vis(m) && !m.hasAttribute('data-mp-off'), theatre: (bar.querySelector('.tb-sel .tbm-lbl') || {}).textContent || '' }; }"""
+  const back = bar.querySelector('.mp-back-injected'), br = bar.querySelector('.tb-brand');
+  return { backGap: back && br ? br.getBoundingClientRect().left - back.getBoundingClientRect().right : null, gap: cs.columnGap, seps: [...bar.querySelectorAll('.tb-sep')].filter(vis).length, more: !!m && vis(m) && !m.hasAttribute('data-mp-off'), theatre: (bar.querySelector('.tb-sel .tbm-lbl') || {}).textContent || '' }; }"""
 
 
 @needs_pw
@@ -501,6 +502,7 @@ def test_bar_tightens_before_the_initials(browser):
                 assert not r['more'], (w, tid, b, r)
                 assert b['main'] and b['short'] is None, (w, tid, b, r)
                 assert r['seps'] == 0 and r['gap'] == '4px', (w, tid, b, r)
+                assert r['backGap'] is not None and r['backGap'] >= 11, (w, tid, r)             # « ◄ » garde sa marge de droite : la marque ne colle pas au bouton (12 px à l'état complet, à 1 px près)
             else:
                 assert b['short'] == SHORT['fr'][tid] and not b['main'], (w, tid, b, r)
         pg.context.close()
