@@ -521,6 +521,10 @@ select[data-tbm-src] { display: none !important; }
   line-height: 1;
 }
 .btn-remove-row:hover { background: var(--red-stamp); color: white; border-color: var(--red-stamp); }
+/* au doigt : la case « point » (zone de 44 px) et le bouton « ✕ » (44 px) ont chacun leur colonne, 4 px d'écart : leurs zones ne se recouvrent pas ; la case et le bouton gardent leur taille */
+@media (pointer: coarse) {
+  .cartouche-row { grid-template-columns: 32px 1fr 44px 44px; }
+}
 
 /* Checkbox point visible */
 .cartouche-point-toggle {
@@ -2520,8 +2524,9 @@ function uiSvSync() {
   document.body.classList.toggle('mp-svl-on', show);
   if (was !== show) window.dispatchEvent(new Event('resize'));       /* la ligne paraît ou s'efface (jamais à un simple changement d'état) : le contenu change de hauteur, les outils se remettent en page */
 }
-/* La phrase de l'état, dite par une région role="status" aria-live="polite" quand l'état (ou la phrase) change, jamais à chaque recalcul ; vide pour « vide ». Le mot et la ligne gardent leur aria-hidden */
+/* La phrase de l'état, dite par une région role="status" aria-live="polite" (hors du shell ; dans le shell, celle de l'accueil parle seule) quand l'état (ou la phrase) change, jamais à chaque recalcul ; vide pour « vide ». Le mot et la ligne gardent leur aria-hidden */
 function uiSvSay() {
+  if (document.documentElement.classList.contains('mp-in-shell')) return;       /* dans le shell, la région de l'accueil dit la phrase seule : l'outil ne crée pas la sienne */
   let r = document.getElementById('mp-sv-live');
   if (!r) {
     r = document.createElement('div'); r.id = 'mp-sv-live'; r.className = 'mp-sv-live'; r.setAttribute('role', 'status'); r.setAttribute('aria-live', 'polite');

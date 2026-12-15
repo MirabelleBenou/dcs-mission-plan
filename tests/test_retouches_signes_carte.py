@@ -223,42 +223,59 @@ def test_souris_ouvrir_un_outil_laisse_l_etat_vide_et_une_saisie_le_change(brows
 
 
 @needs_pw
-def test_souris_la_region_annoncee_dit_la_phrase_quand_l_etat_change(browser):
-    """une région role="status" aria-live="polite", masquée à l'œil (pas display:none), à l'accueil et dans chaque outil qui a l'état ; elle reçoit la phrase quand l'état change, jamais à chaque recalcul ; vide pour « vide » ;
-    le mot et la ligne gardent leur aria-hidden."""
+def test_souris_la_region_annoncee_dit_la_phrase_une_seule_fois_dans_le_shell(browser):
+    """Une région role="status" aria-live="polite", masquée à l'œil (pas display:none), sur l'accueil ; elle reçoit la phrase quand l'état change, jamais à chaque recalcul ; vide pour « vide » ;
+    dans le shell, l'outil affiché ne crée pas la sienne : une seule région non vide entre l'accueil et l'outil ; le mot et la ligne gardent leur aria-hidden."""
     pg = shell(browser, 1366, 820, exemples=False)
     region = "() => { const r = document.getElementById('mp-sv-live'); if (!r) return null; const cs = getComputedStyle(r), b = r.getBoundingClientRect(); return { role: r.getAttribute('role'), live: r.getAttribute('aria-live'), disp: cs.display, vis: cs.visibility, w: b.width, h: b.height, texte: r.textContent }; }"
+    statuts = "() => [...document.querySelectorAll('[role=status]')].filter(e => /sauvegard/i.test(e.textContent)).length"
     h = pg.evaluate(region)
     assert h and h['role'] == 'status' and h['live'] == 'polite' and h['disp'] != 'none' and h['vis'] != 'none' and h['w'] <= 1 and h['h'] <= 1 and h['texte'] == '', h
     fr = montre(pg, 'dg')
-    d = fr.evaluate(region)
-    assert d and d['role'] == 'status' and d['live'] == 'polite' and d['disp'] != 'none' and d['w'] <= 1 and d['h'] <= 1 and d['texte'] == '', d
+    assert fr.evaluate("() => document.documentElement.classList.contains('mp-in-shell')") is True
+    assert fr.evaluate(region) is None                                           # dans le shell, l'outil ne crée pas de région
     for sel in ('#btn-save .mp-sv-word', '.mp-sv-line'):
         assert fr.evaluate("(s) => { const e = document.querySelector(s); return !e || e.getAttribute('aria-hidden') === 'true'; }", sel)
     assert pg.evaluate("() => document.getElementById('mp-sv-hub').getAttribute('aria-hidden')") == 'true'
     exemple(pg, 'mc')
     attendre(pg, "SUITE.sv.st === 'n'", 'un Exemple : jamais sauvegardé', lu="SUITE.sv.st", delai=15000, polling=100)
-    attendre(fr, "document.getElementById('mp-sv-live').textContent === 'Jamais sauvegardé'", 'la phrase dans l\'outil', lu="document.getElementById('mp-sv-live').textContent", delai=15000, polling=100)
-    assert pg.evaluate("() => document.getElementById('mp-sv-live').textContent") == 'Jamais sauvegardé'
+    attendre(pg, "document.getElementById('mp-sv-live').textContent === 'Jamais sauvegardé'", 'la phrase à l\'accueil', lu="document.getElementById('mp-sv-live').textContent", delai=15000, polling=100)
+    attendre(fr, "(() => { const b = document.getElementById('btn-save') || document.getElementById('btn-json-export'), w = b && b.querySelector('.mp-sv-word'); return !!w && w.textContent === 'Jamais sauvegardé'; })()", 'la phrase dans l\'outil', delai=15000, polling=100)
+    assert pg.evaluate(statuts) + fr.evaluate(statuts) == 1 and fr.evaluate("() => !document.getElementById('mp-sv-live')")
     # jamais à chaque recalcul : cinq recalculs sans changement, aucune écriture dans la région
     pg.evaluate("() => { window.__muts = 0; new MutationObserver(m => { window.__muts += m.length; }).observe(document.getElementById('mp-sv-live'), { childList: true, characterData: true, subtree: true }); }")
-    fr.evaluate("() => { window.__muts = 0; new MutationObserver(m => { window.__muts += m.length; }).observe(document.getElementById('mp-sv-live'), { childList: true, characterData: true, subtree: true }); }")
     for _ in range(5):
         pg.evaluate("() => suiteSaveRecalc()")
         pg.wait_for_timeout(120)
-    assert pg.evaluate("() => window.__muts") == 0 and fr.evaluate("() => window.__muts") == 0
-    # un changement d'état : la nouvelle phrase, une seule fois
+    assert pg.evaluate("() => window.__muts") == 0
+    # un changement d'état : la nouvelle phrase, et toujours une seule région qui parle
     pg.evaluate("() => { localStorage.setItem('mp_work_saved_v1', JSON.stringify({ sig: '00000000:0', at: 1, dirtyAt: null })); suiteSaveRecalc(); }")
     attendre(pg, "SUITE.sv.st === 'u'", 'non sauvegardé', lu="SUITE.sv.st", delai=15000, polling=100)
-    attendre(fr, "document.getElementById('mp-sv-live').textContent.indexOf('Non sauvegardé') === 0", 'la phrase « Non sauvegardé… » dans l\'outil', lu="document.getElementById('mp-sv-live').textContent", delai=15000, polling=100)
-    assert pg.evaluate("() => document.getElementById('mp-sv-live').textContent").startswith('Non sauvegardé')
-    assert fr.evaluate("() => window.__muts") >= 1
+    attendre(pg, "document.getElementById('mp-sv-live').textContent.indexOf('Non sauvegardé') === 0", 'la phrase « Non sauvegardé… »', lu="document.getElementById('mp-sv-live').textContent", delai=15000, polling=100)
+    assert pg.evaluate("() => window.__muts") >= 1
+    assert pg.evaluate(statuts) + fr.evaluate(statuts) == 1
     # « vide » : la région est vide
     pg.evaluate("() => { SUITE_KEYS.forEach(k => localStorage.removeItem(k)); localStorage.removeItem('mp_work_saved_v1'); suiteSaveRecalc(); }")
     attendre(pg, "SUITE.sv.st === 'vide'", 'vide', lu="SUITE.sv.st", delai=15000, polling=100)
-    attendre(fr, "document.getElementById('mp-sv-live').textContent === ''", 'la région de l\'outil est vide', lu="document.getElementById('mp-sv-live').textContent", delai=15000, polling=100)
-    assert pg.evaluate("() => document.getElementById('mp-sv-live').textContent") == ''
+    attendre(pg, "document.getElementById('mp-sv-live').textContent === ''", 'la région est vide', lu="document.getElementById('mp-sv-live').textContent", delai=15000, polling=100)
     assert pg.errs == []
+
+
+@needs_pw
+def test_souris_un_outil_hors_du_shell_garde_sa_region(browser):
+    """Hors du shell (la classe mp-in-shell absente), l'outil crée sa région role="status" et y écrit la phrase une seule fois par changement."""
+    pg = shell(browser, 1366, 820, exemples=False)
+    fr = montre(pg, 'dg')
+    exemple(pg, 'mc')
+    attendre(pg, "SUITE.sv.st === 'n'", 'un Exemple : jamais sauvegardé', lu="SUITE.sv.st", delai=15000, polling=100)      # l'état que le shell pousse à l'outil est celui qu'on lui donne ensuite
+    fr.evaluate("() => document.documentElement.classList.remove('mp-in-shell')")
+    fr.evaluate("() => MP_SAVE_STATE('n', 'Jamais sauvegardé')")
+    assert fr.evaluate("() => { const r = document.getElementById('mp-sv-live'); return [r.getAttribute('role'), r.getAttribute('aria-live'), r.textContent]; }") == ['status', 'polite', 'Jamais sauvegardé']
+    fr.evaluate("() => { window.__m = 0; new MutationObserver(m => { window.__m += m.length; }).observe(document.getElementById('mp-sv-live'), { childList: true, characterData: true, subtree: true }); MP_SAVE_STATE('n', 'Jamais sauvegardé'); }")
+    assert fr.evaluate("() => window.__m") == 0
+    fr.evaluate("() => MP_SAVE_STATE('vide', '')")
+    assert fr.evaluate("() => document.getElementById('mp-sv-live').textContent") == ''
+    fr.evaluate("() => document.documentElement.classList.add('mp-in-shell')")
 
 
 @needs_pw
@@ -425,4 +442,59 @@ def test_souris_rien_ne_bouge_a_la_souris(browser):
     rp.wait_for_timeout(600)
     m = rp.evaluate("() => { const m = document.querySelector('.wp-icon'); if (!m) return null; const p = getComputedStyle(m, '::before'); return [Math.round(m.getBoundingClientRect().width), p.content, p.width]; }")
     assert m is not None and m[0] == 30 and m[1] in ('none', 'normal') and m[2] != '44px', m
+    assert pg.errs == []
+
+
+AUTRES = """() => { const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && e.checkVisibility({ checkVisibilityCSS: true, contentVisibilityAuto: true }); };
+  const zones = [];
+  document.querySelectorAll('input[type=checkbox], input[type=radio]').forEach(c => { const l = c.closest('label'); if (l && vis(l) && !zones.some(z => z.l === l)) zones.push({ l: l, c: c }); });      /* le libellé, même quand la case elle-même est invisible (la case « point » de Recon Station) */
+  const autres = [...document.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button], [role=tab], label')].filter(vis);
+  const mal = [];
+  zones.forEach(z => { const a = R(z.l);
+    autres.forEach(o => { if (o === z.l || z.l.contains(o) || o.contains(z.l) || o.closest('.ui-tabbar, .tab-bar, .toolbar')) return;       /* les barres fixes passent sur le contenu qui défile : pas une mise en page */ if (o.tagName === 'LABEL' && !o.querySelector('input[type=checkbox], input[type=radio]')) return;
+      const b = R(o); if (a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5) mal.push((z.c.id || z.c.className || z.c.name) + ' x ' + o.tagName.toLowerCase() + '.' + (o.id || o.className)); }); });
+  return { n: zones.length, mal: [...new Set(mal)] }; }"""
+
+
+@needs_pw
+def test_toucher_aucune_zone_de_case_ne_recouvre_un_autre_controle(browser):
+    """Au toucher (390 x 844, Exemples chargés), dans chaque outil qui a des cases : la zone de chaque case ou radio (son libellé) ne recouvre aucun autre contrôle (bouton, lien, champ, liste, résumé, onglet, autre libellé de case) ;
+    Recon Station : la case « point » et le bouton « ✕ » ont chacun leur zone de 44 px, la case et le bouton gardent leur taille, un toucher au bord droit de la zone prend la case."""
+    pg = shell(browser, 390, 844, touch=True)
+    echecs = []
+    vus = {}
+    for tid in ('bg', 'dg', 'fc', 'rs', 'hq'):
+        fr = montre(pg, tid)
+        onglets = fr.evaluate("() => [...document.querySelectorAll('.ui-tabbar [role=tab]')].filter(b => b.offsetWidth).map(b => b.dataset.tab)") or [None]
+        for onglet in onglets:
+            if onglet:
+                fr.evaluate("(t) => document.querySelector('.ui-tabbar [data-tab=\"' + t + '\"]').click()", onglet)
+                fr.wait_for_timeout(250)
+            ouvre_tout(fr)
+            if tid == 'rs':                                                   # les lignes du cartouche : de quoi mesurer la ligne case + ✕
+                fr.evaluate("() => { if (typeof STATE !== 'undefined' && STATE.cartouche && !STATE.cartouche.length) { STATE.cartouche.push({ label: 'A', point: true }, { label: 'B', point: false }); } if (typeof renderCartoucheEditor === 'function') renderCartoucheEditor(); }")
+                fr.wait_for_timeout(250)
+            r = fr.evaluate(AUTRES)
+            vus[tid] = vus.get(tid, 0) + r['n']
+            note(echecs, not r['mal'], '%s %s : zones qui recouvrent un autre contrôle %s' % (tid, onglet, r['mal'][:5]))
+    rp = rp_ouvert(pg)
+    for onglet in ('route', 'refs', 'layers', 'nav'):
+        rp.evaluate("(t) => document.querySelector('.ui-tabbar [data-tab=\"' + t + '\"]').click()", onglet)
+        rp.wait_for_timeout(250)
+        ouvre_tout(rp)
+        r = rp.evaluate(AUTRES)
+        vus['rp'] = vus.get('rp', 0) + r['n']
+        note(echecs, not r['mal'], 'rp %s : %s' % (onglet, r['mal'][:5]))
+    assert vus.get('bg') and vus.get('dg') and vus.get('fc') and vus.get('rs'), vus                         # chaque outil a montré au moins une case (HQ : %s, RP : %s)
+    # Recon Station : la ligne du cartouche
+    fr = montre(pg, 'rs')
+    ligne = fr.evaluate("""() => { const row = document.querySelector('.cartouche-row'); if (!row) return null; row.scrollIntoView({ block: 'center' }); const l = row.querySelector('.cartouche-point-toggle'), b = row.querySelector('.btn-remove-row'), m = row.querySelector('.point-marker');
+      const a = l.getBoundingClientRect(), c = b.getBoundingClientRect(), mk = m.getBoundingClientRect(), rr = row.getBoundingClientRect();
+      const e = document.elementFromPoint(a.right - 2, a.top + a.height / 2), f = document.elementFromPoint(c.left + 2, c.top + c.height / 2);
+      return { zone: [Math.round(a.width), Math.round(a.height)], bouton: [Math.round(c.width), Math.round(c.height)], marque: [Math.round(mk.width), Math.round(mk.height)], ecart: c.left - a.right, bord: !!e && l.contains(e), boutonBord: !!f && (f === b || b.contains(f)),
+        dans: c.right <= rr.right + 0.5, defile: document.documentElement.scrollWidth > innerWidth + 1 }; }""")
+    assert ligne is not None, 'aucune ligne de cartouche'
+    assert ligne['zone'] == [44, 44] and ligne['bouton'] == [44, 44] and ligne['marque'] == [28, 28] and ligne['ecart'] >= 0 and ligne['bord'] and ligne['boutonBord'] and ligne['dans'] and not ligne['defile'], ligne
+    assert not echecs, '\n'.join(echecs)
     assert pg.errs == []

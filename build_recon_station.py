@@ -2079,6 +2079,10 @@ body {{
   line-height: 1;
 }}
 .btn-remove-row:hover {{ background: var(--red-stamp); color: white; border-color: var(--red-stamp); }}
+/* au doigt : la case « point » (zone de 44 px) et le bouton « ✕ » (44 px) ont chacun leur colonne, 4 px d'écart : leurs zones ne se recouvrent pas ; la case et le bouton gardent leur taille */
+@media (pointer: coarse) {{
+  .cartouche-row {{ grid-template-columns: 32px 1fr 44px 44px; }}
+}}
 
 /* Checkbox point visible */
 .cartouche-point-toggle {{

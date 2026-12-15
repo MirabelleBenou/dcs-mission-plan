@@ -197,11 +197,14 @@ def lit(nom):
 
 def test_les_textes_et_les_sources():
     """Le numéro, le CHANGELOG, le paragraphe du Field Manual, les planches, les noms de thèmes, les textes d'indice, le point et le tampon disparus, les 14 px de l'interface."""
-    assert re.search(r'^DEV_BUILD = 4$', lit('version_block.py'), re.M)
+    version = lit('version_block.py')
+    build = int(re.search(r'^DEV_BUILD = (\d+)$', version, re.M).group(1))                       # le numéro se lit, il n'est pas figé
+    suite = re.search(r'^SUITE_VERSION = [\'"]([^\'"]+)[\'"]', version, re.M).group(1)
     log = lit('CHANGELOG.md')
     u = section_contenant(log, '**Easier to read**')
     t = u.split('### All tools\n', 1)[1].split('\n### ', 1)[0]
-    assert t.startswith('\n**Build number on the hosted version**\n- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+4` for this one; a downloaded release shows none.\n\n' + CHANGELOG_BLOC), t
+    ligne = '\n**Build number on the hosted version**\n- Between two releases, the bottom of the home screen shows the build number, `MP-V%s+%d` for this one; a downloaded release shows none.\n\n' % (suite, build)
+    assert t.startswith((ligne if build else '\n') + CHANGELOG_BLOC), t
     fm = lit('build_field_manual.py')
     assert fm.count(FM_FR) == 1 and fm.count(FM_EN) == 1 and 'point orange' not in fm and 'orange dot' not in fm
     pl = lit('fm_planches_block.py')
