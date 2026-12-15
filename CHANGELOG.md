@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+3` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+4` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -29,7 +29,20 @@ Between two releases, the hosted version shows its build number at the bottom of
 - In English, the home screen's footer, the package file names and an unlinked datacard's tag are in English, and the fourth theme is *Modern Eastern Bloc* everywhere; in French, the themes read *Cold War soviétique* and *Bloc de l'Est moderne*.
 - Without a wing set in HQ, the briefing's title reads *BRIEFING*, with no placeholder wing name; an operation name that already starts with "Operation" is no longer doubled.
 
+**Cleaner signs, easier to touch**
+- The ░ sign is gone from the tools' subtitles, section titles, briefing pages and stamps; where it joined two names, a middle dot (·) takes its place.
+- The bottom bar of the Briefing Generator, the Datacard Generator and the Route Planner uses line icons, like the top bar, instead of emoji.
+- With a finger, check boxes and the Route Planner's route and reference points answer over 44 px; what they look like does not change.
+- Opening a tool without entering anything no longer marks the work as *Never saved*.
+- Screen readers announce a change of the save state.
+- The last faint texts of the Soviet and Modern Eastern Bloc themes, in the Datacard Generator, the Flight Configurator and the Recon Station, now read at 4.5:1 or more.
+
 ### Route Planner
+
+**A clearer route on the map**
+- A new route starts with its leg boxes on *Minimal*; the routes you already have keep their setting.
+- The active route and its minute ticks have a cream outline, so they stand out on every background.
+- On the *Paper* and *Dark paper* backgrounds, which already print the town names, the towns layer keeps its dots and drops its names.
 
 **The DCS Battleground layer**
 - Opened from a Squadron Ready Room, the Route Planner shows the server's DCS Battleground drawings as a read-only layer: points, zones, routes with their point names, circles, lines, borders, recon reports and missions, each with its author.

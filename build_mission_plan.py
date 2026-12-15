@@ -1029,6 +1029,7 @@ select[data-tbm-src] {{ display: none !important; }}
     </div>
   </div>
   <div class="mp-sv-hub" id="mp-sv-hub" aria-hidden="true" hidden></div>
+  <div class="mp-sv-live" id="mp-sv-live" role="status" aria-live="polite"></div>
 
   <!-- ============ WALL ============ -->
   <div id="dir-wall" class="board">

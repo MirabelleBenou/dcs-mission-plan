@@ -46,6 +46,7 @@ from shell_only_block import build_block as build_shell_only_block
 import threats_block
 from relief_png_block import build_block as build_relief_png_block
 from brand_block import add_tab_icons as brand_tab_icons
+from tab_icons_block import add_tab_bar_icons
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
 SHELL_ONLY_TAG = '<script data-lang-key="lang_v1">\n' + build_shell_only_block() + '</script>\n'
 
@@ -549,7 +550,7 @@ button.ed-head { width: 100%; box-sizing: border-box; margin: 0; border: 0; bord
 .ed-head.ui-fold-head { flex-wrap: wrap; justify-content: flex-start; min-height: 44px; }
 .ed-head.ui-fold-head small { margin-left: auto; }
 .ed-section[data-open="false"] > .ed-body { display: none; }
-.ed-title::before { counter-increment: sec; content: counter(sec, decimal-leading-zero) ' \2591  '; }
+.ed-title::before { counter-increment: sec; content: counter(sec, decimal-leading-zero) ' '; }
 .ed-head small { font-family: var(--f-ui); font-weight: 500; color: var(--khaki-light); font-size: 11px; letter-spacing: 1px; }
 .ed-body { padding: 12px 14px; }
 .lbl { display: block; font-size: 11px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; font-weight: 700; margin: 0 0 6px; }
@@ -651,6 +652,7 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .rp-tick { position: absolute; top: -2.25px; height: 4.5px; transform-origin: 50% 50%; background: rgba(31,28,22,.45); }
 .rp-tick > i { position: absolute; left: 0; right: 0; top: 1px; height: 2.5px; background: var(--route); }
 .rp-tick.blk { background: rgba(240,232,214,.7); }
+.rp-tick:not(.blk) { filter: drop-shadow(0 0 1px #f0e8d6) drop-shadow(0 0 1px #f0e8d6); }      /* le cerne crème (le tracé Noir a déjà le sien) */
 .rp-tick.blk > i { background: #1f1c16; }
 .rp-tickn { display: inline-block; white-space: nowrap; transform: translate(-50%, -50%); font-family: var(--f-condensed); font-weight: 700; font-size: 12.5px; line-height: 1;
   color: var(--route); background: transparent;
@@ -688,6 +690,11 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .rf-dot span { transform: rotate(-45deg); font-family: var(--f-ui); font-weight: 700; font-size: 13px; line-height: 1; color: #f0e8d6; }
 .rf-dot.sel { background: var(--route); }
 .rf-icon .wp-name { left: 34px; top: 2px; }
+/* au doigt : le point de route (30 px) et le point de référence (24 px) répondent sur 44 × 44 px centrés, par une zone invisible (le toucher et le glisser y prennent le repère) ; le dessin ne change pas.
+   Les repères d'aérodrome (12 px) n'en ont pas : ils se recouvriraient et prendraient les touchers destinés à la carte */
+@media (pointer: coarse) {
+  .wp-icon::before, .rf-icon::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+}
 /* aérodromes : un rond (terrain à piste) ou un carré à « H » (hélistation), dessinés selon le zoom (classes de la couche) */
 .af-icon { display: none; box-sizing: border-box; background: #f0e8d6; border: 2.5px solid #1f1c16; }
 .af-icon::before { content: ''; position: absolute; left: -9px; top: -9px; right: -9px; bottom: -9px; }
@@ -1524,7 +1531,7 @@ __CSS__
   <div class="tb-brand">
     <span class="tb-brand-main">ROUTE PLANNER</span>
     <span class="tb-brand-short" data-i18n="app.short">R·P</span>
-    <span class="tb-brand-sub" data-i18n="tb.subtitle">░ NAVIGATION</span>
+    <span class="tb-brand-sub" data-i18n="tb.subtitle">NAVIGATION</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.open.tip" title="Ouvrir un travail, une route (JSON) ou un fichier du Route Tool de DCS" data-i18n-aria-label="tb.open.tip" aria-label="Ouvrir un travail, une route (JSON) ou un fichier du Route Tool de DCS">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
@@ -2441,7 +2448,7 @@ const I18N = {
     'ui.verb.removeall': 'Tout retirer',
     'app.title': 'Route Planner',
     'app.short': 'R·P',
-    'tb.subtitle': '░ NAVIGATION',
+    'tb.subtitle': 'NAVIGATION',
     'layer.dcs': 'Carte DCS',
     'bm.dcs': 'Carte DCS',
     'bm.topo': 'Topo',
@@ -3122,7 +3129,7 @@ const I18N = {
     'ui.verb.removeall': 'Remove all',
     'app.title': 'Route Planner',
     'app.short': 'R·P',
-    'tb.subtitle': '░ NAVIGATION',
+    'tb.subtitle': 'NAVIGATION',
     'layer.dcs': 'DCS map',
     'bm.dcs': 'DCS map',
     'bm.topo': 'Topo',
@@ -3875,7 +3882,7 @@ function defaultState() {
     format: FORMAT_ID, name: '', theatre: 'Caucasus',
     units: { distance: 'km', altitude: 'm' },
     navDisplay: { ref: 'true', decl: '', mode: 'calc', year: '', force: false },
-    groundSpeed: GS_DEFAULT, speedMargin: RTM_MARGIN_DEFAULT, legBoxes: 'full', turnBank: 0,
+    groundSpeed: GS_DEFAULT, speedMargin: RTM_MARGIN_DEFAULT, legBoxes: 'min', turnBank: 0,
     points: [],
     refs: [],
     ui: { layer: 'topo', grid: true, places: false, towns: true, airfields: true, trace: 'route', ticks: 'route' }
@@ -6596,14 +6603,19 @@ function twHits(r, rects) {
 /* Le rectangle de l'étiquette (le point et le nom, sans marge) autour de l'ancre (x, y) ; side : « r » (nom à droite) ou « l » */
 function twRect(x, y, w, side) {
   const half = TW_DOT / 2, hh = TW_H / 2;
+  if (w === 0) return { l: x - half, t: y - half, r: x + half, b: y + half };      /* sans nom (fond Papier) : la place est celle du point seul */
   return side === 'r' ? { l: x - half, t: y - hh, r: x + half + TW_GAP + w, b: y + hh }
                       : { l: x - half - TW_GAP - w, t: y - hh, r: x + half, b: y + hh };
 }
 function twGrow(r, m) { return { l: r.l - m, t: r.t - m, r: r.r + m, b: r.b + m }; }
 
 function twIcon(e, side, w) {
-  const half = TW_DOT / 2, hh = TW_H / 2, tot = TW_DOT + TW_GAP + w;
+  const half = TW_DOT / 2, hh = TW_H / 2, tot = w === 0 ? TW_DOT : TW_DOT + TW_GAP + w;
   const dotTop = (TW_H - TW_DOT) / 2;
+  if (w === 0) return L.divIcon({      /* le point seul, sans nom : la couche des villes sur un fond Papier */
+    className: 'tw-icon', iconSize: [0, 0], iconAnchor: [0, 0],
+    html: '<div class="tw tw-r" style="left:' + (-half) + 'px;top:' + (-hh) + 'px;width:' + tot + 'px;height:' + TW_H + 'px"><i class="tw-dot" style="left:0;top:' + dotTop + 'px"></i></div>'
+  });
   const nm = '<span class="tw-nm' + (e.caps ? ' tw-cap' : '') + '" style="left:' + (side === 'r' ? TW_DOT + TW_GAP : 0) + 'px;top:0;width:' + w + 'px;height:' + TW_H + 'px">' + esc(e.n) + '</span>';
   const dot = '<i class="tw-dot" style="left:' + (side === 'r' ? 0 : w + TW_GAP) + 'px;top:' + dotTop + 'px"></i>';
   return L.divIcon({
@@ -6616,6 +6628,8 @@ function twIcon(e, side, w) {
 /* Sous le fond « Carte de navigation (Flappie) » affiché (pas en repli), la carte porte déjà les noms de villes : la surcouche ne se
    dessine pas et le bouton « Villes » est grisé ; S.ui.towns ne change pas */
 function townsOnChart() { return displayLayer() === 'flappie'; }
+/* Sous un fond Papier affiché (pas en repli), la carte porte déjà les noms de villes : la couche des villes ne dessine que le point, sur la carte comme dans l'export de la bande */
+function townsNameless() { return isPaper(displayLayer()); }
 
 /* Recalculé au zoom et au déplacement, à toute modification de la route, des références ou d'une boîte de branche, au changement
    de théâtre et à l'interrupteur — jamais pendant un glisser */
@@ -6642,10 +6656,10 @@ function syncTowns() {
   /* 3 · les obstacles, 4 · le glouton : à droite, sinon à gauche, sinon rien */
   const obs = twObstacles();
   const mg = twMargin(map.getZoom());
-  const placed = [], res = [];
+  const placed = [], res = [], bare = townsNameless();
   order.forEach(c => {
     const a = map.layerPointToContainerPoint(map.latLngToLayerPoint([c.lat, c.lon]).round());
-    const wd = twWidth(c.n);
+    const wd = bare ? 0 : twWidth(c.n);
     const rr = twRect(a.x, a.y, wd, 'r'), rl = twRect(a.x, a.y, wd, 'l');
     let side = null, rect = null;
     if (!twHits(twGrow(rr, mg), obs) && !twHits(twGrow(rr, mg), placed)) { side = 'r'; rect = rr; }
@@ -6655,7 +6669,7 @@ function syncTowns() {
   });
   twInfo = { zoom: map.getZoom(), margin: mg, obstacles: obs, candidates: res };
   const shown = res.filter(x => x.side);
-  const sig = S.theatre + '|' + shown.map(x => x.c.i + x.side + x.w).join(',');
+  const sig = S.theatre + '|' + (bare ? 'p' : 'n') + '|' + shown.map(x => x.c.i + x.side + x.w).join(',');
   if (sig === twSig) return;
   twSig = sig;
   twLayer.clearLayers();
@@ -7089,11 +7103,11 @@ function drawRoute() {
   const tm = timing();
   const ll = pts.map(p => [p.lat, p.lon]);
   if (ll.length > 1) {
-    /* Tracé noir : la ligne #1f1c16 de 4 px sur un liseré papier de 8 px ; sinon le tracé de la couleur du thème */
+    /* Tracé noir : la ligne #1f1c16 de 4 px sur un liseré papier de 8 px ; sinon le tracé de la couleur du thème, sur un liseré crème de 9 px */
     const black = S.ui.trace === 'black';
     linePair = [
       L.polyline(ll, black ? { color: '#f0e8d6', weight: 8, opacity: 0.75, lineCap: 'round', lineJoin: 'round', interactive: false }
-                           : { color: '#1f1c16', weight: 9, opacity: 0.45, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeGroup),
+                           : { color: '#f0e8d6', weight: 9, opacity: 0.95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeGroup),
       L.polyline(ll, black ? { color: '#1f1c16', weight: 4, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }
                            : { color: routeColor(), weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeGroup)
     ];
@@ -13705,7 +13719,16 @@ function bndDrawPlaces(g, geo, obs) {
     if (d <= TW_NEAR_NM) near.push({ c: c, q: q, d: d }); else rest.push({ c: c, q: q });
   });
   near.sort((a, b) => (a.d - b.d) || (a.c.n < b.c.n ? -1 : a.c.n > b.c.n ? 1 : 0));
+  const bare = townsNameless();      /* sous un fond Papier : le point seul, sans nom, et la place est celle du point */
   near.concat(rest).forEach(x => {
+    if (bare) {
+      const rd = { l: x.q.x - 7, t: x.q.y - 7, r: x.q.x + 7, b: x.q.y + 7 };
+      if (!free(rd)) return;
+      g.fillStyle = BND_INK; g.strokeStyle = BND_PAPER; g.lineWidth = 2;
+      g.beginPath(); g.arc(x.q.x, x.q.y, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+      placed.push(rd);
+      return;
+    }
     const font = x.c.caps ? BND_PLACE_CAP : BND_PLACE_FONT, rr = rect(x.q, x.c.n, font, 'r'), rl = rect(x.q, x.c.n, font, 'l');
     const side = free(rr) ? 'r' : free(rl) ? 'l' : '';
     if (!side) return;
@@ -13726,7 +13749,7 @@ function bndDrawRoute(g, geo, sp, tm, placed) {
   g.lineCap = 'round'; g.lineJoin = 'round';
   if (pts.length > 1) {
     if (black) { line(pts, 14, 'rgba(240,232,214,.75)'); line(pts, 7, BND_INK); }
-    else { line(pts, 16, 'rgba(31,28,22,.45)'); line(pts, 9, col); }
+    else { line(pts, 16, 'rgba(240,232,214,.95)'); line(pts, 9, col); }
   }
   /* les virages, si le réglage est actif : l'arc (un liseré papier puis un pointillé de la couleur du tracé) et le point où commencer à tourner */
   if (S.turnBank !== 0 && pts.length > 2) {
@@ -14434,6 +14457,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     else:      # le profil s'ouvre seul : pas de garde du module seul
         html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
+    html = add_tab_bar_icons(html, 'rp')
     html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + threats_block.CSS + CONTRAST_CSS)
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
     html = html.replace('__LIB_LEAFLET_CSS__', A['lib_leaflet_css'])

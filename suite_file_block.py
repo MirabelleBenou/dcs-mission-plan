@@ -952,10 +952,40 @@ function suiteRefTake(keys, at) {
   suiteRefWrite({ sig: suiteSig(keys), at: at, dirtyAt: null });
   suiteSaveRecalc();
 }
+/* Une clé « vide par son contenu » : ce qu'un outil écrit à l'ouverture, sans que l'utilisateur ait rien saisi ni chargé (un jeu de vols sans vol, une route sans nom, sans point ni référence, la sélection seule du Flight Configurator, une datacard intacte, le théâtre).
+   Un test par clé, écrit ici une fois ; pas d'aléa (le rid d'une route n'y entre pas). Une clé sans test, ou dont le texte ne se lit pas, ou dont une forme est inattendue, compte comme du contenu. */
+const SUITE_DG_CARD_KEYS = ['meta', 'flight', 'units', 'mission', 'times', 'crew', 'nav', 'navDisplay', 'refs', 'radios', 'fields', 'weather', 'fuel', 'loadout', 'threats', 'notes'];
+function suiteTxt(v) { return typeof v === 'string' && v.trim() !== ''; }
+function suiteArr(v) { return Array.isArray(v) && v.length > 0; }
+function suiteDgCardEmpty(c) {
+  if (!c || typeof c !== 'object' || Object.keys(c).some(k => SUITE_DG_CARD_KEYS.indexOf(k) < 0)) return false;
+  const m = c.meta || {}, f = c.flight || {}, w = c.weather || {}, fu = c.fuel || {}, ms = c.mission || {};
+  return !(suiteTxt(m.docRef) || suiteTxt(m.operation) || suiteTxt(m.mission) || suiteTxt(m.date) || suiteTxt(m.time) || (m.classification !== undefined && m.classification !== 'confidential')
+    || suiteTxt(f.callsign) || suiteTxt(f.aircraft) || (f.count !== null && f.count !== undefined) || suiteTxt(f.task) || suiteTxt(f.threat)
+    || suiteTxt(ms.objective) || suiteArr(ms.execution) || (Array.isArray(c.times) && c.times.some(x => x && suiteTxt(x.value)))
+    || suiteArr(c.crew) || suiteArr(c.nav) || suiteArr(c.refs) || suiteArr(c.radios) || suiteArr(c.fields) || suiteArr(c.loadout) || suiteArr(c.threats)
+    || suiteTxt(w.metar) || suiteTxt(w.wind) || suiteTxt(w.visibility) || suiteTxt(w.qnh) || suiteTxt(w.clouds)
+    || suiteTxt(fu.amount) || suiteTxt(fu.weight) || suiteTxt(fu.joker) || suiteTxt(fu.bingo) || suiteTxt(c.notes));
+}
+function suiteRouteEmpty(r) { return !!r && typeof r === 'object' && !suiteTxt(r.name) && !suiteArr(r.points) && !suiteArr(r.refs); }
+const SUITE_EMPTY = {
+  flight_set_v1: o => Array.isArray(o.flights) && o.flights.length === 0,
+  route_set_v1: o => Array.isArray(o.routes) && o.routes.every(suiteRouteEmpty),
+  route_state_v1: o => suiteRouteEmpty(o),
+  fc_state_v1: o => Object.keys(o).every(k => k === 'v' || k === 'sel'),
+  datacard_state_v1: o => Array.isArray(o.cards) && o.cards.length <= 1 && o.cards.every(suiteDgCardEmpty),
+  mp_theatre_v1: o => true
+};
+function suiteKeyEmpty(k) {
+  const f = SUITE_EMPTY[k];
+  if (!f) return false;
+  try { const o = JSON.parse(suiteGet(k)); return !!o && typeof o === 'object' && !Array.isArray(o) && !!f(o); } catch (e) { return false; }
+}
 function suiteSaveState() {
-  if (!SUITE_KEYS.some(k => SUITE_SETTINGS.indexOf(k) < 0 && SUITE_LIBS.indexOf(k) < 0 && suiteGet(k) !== null)) return 'vide';
+  const live = SUITE_KEYS.filter(k => SUITE_SETTINGS.indexOf(k) < 0 && SUITE_LIBS.indexOf(k) < 0 && suiteGet(k) !== null);
+  if (!live.length) return 'vide';
   const ref = suiteRefRead();
-  if (!ref) return 'n';
+  if (!ref) return live.every(suiteKeyEmpty) ? 'vide' : 'n';
   if (suiteSig(suiteWorkKeys()) === ref.sig) {
     if (ref.dirtyAt !== null) { ref.dirtyAt = null; suiteRefWrite(ref); }
     return 's';
@@ -992,9 +1022,17 @@ function suiteSaveLine() {
   ln.textContent = phrase;
   ln.hidden = !(phrase !== '' && suiteSaveNarrow());
 }
+/* La région annoncée de l'accueil (#mp-sv-live, role="status" aria-live="polite", masquée à l'œil) : la phrase quand l'état ou la phrase change, jamais à chaque recalcul ; vide pour « vide » */
+function suiteSaySave() {
+  const r = document.getElementById('mp-sv-live'), key = SUITE.sv.st + '|' + suiteSavePhrase(SUITE.sv.st);
+  if (!r || SUITE.sv.said === key) return;
+  SUITE.sv.said = key;
+  r.textContent = suiteSavePhrase(SUITE.sv.st);
+}
 function suiteSavePaint() {
   const st = SUITE.sv.st, b = document.getElementById('btn-work-save');
   if (!b) return;
+  suiteSaySave();
   const base = t('work.save.tip'), phrase = suiteSavePhrase(st), tip = phrase ? phrase + ' — ' + base : base;
   if (b.title !== tip) b.title = tip;
   if (b.getAttribute('aria-label') !== tip) b.setAttribute('aria-label', tip);

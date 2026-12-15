@@ -36,7 +36,7 @@
 }
 @font-face {
   /* Roboto Mono Regular pour les 2 thèmes modernes
-     (subset latin, ~12 KB). Glyphes manquants du subset (░ ▮ ★ etc.)
+     (subset latin, ~12 KB). Glyphes manquants du subset (▮ ★ etc.)
      resolvent via fallback sur 'Courier New' / 'Courier' / monospace. */
   font-family: 'Roboto Mono';
   font-weight: 400;
@@ -168,7 +168,7 @@ body[data-theme="modern-east"] {
 /* Police de corps des thèmes modernes
    Roboto Mono remplace Special Elite (typewriter) sur les 2 thèmes modernes
    pour un rendu technique/digital. La stack de fallback couvre les glyphes
-   absents du subset latin (░ ▮ ★ etc. → fallback sur Courier/monospace). */
+   absents du subset latin (▮ ★ etc. → fallback sur Courier/monospace). */
 body[data-theme="modern-nato"],
 body[data-theme="modern-east"] {
   --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace;
@@ -1899,6 +1899,10 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
     grid-template-columns: 1fr 80px 60px 44px;
   }
 }
+/* Au doigt, au-delà de 600 px : la colonne de la case « aperçu » prend la zone de toucher de 44 px (la case garde ses 16 px) */
+@media (pointer: coarse) and (min-width: 601px) {
+  .ed-radio-item-row:not(.s-row) { grid-template-columns: 44px 1.5fr 1fr 70px 44px; }
+}
 .menace-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -2446,6 +2450,8 @@ body[data-theme="modern-east"] .stamp-classif::after {
   font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: .02em; color: #f0a24a; background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(185,173,140,.3);
 }
 .mp-sv-line[hidden] { display: none; }
+/* la région annoncée (role="status") : masquée à l'œil, jamais display:none, pour que le lecteur d'écran la lise */
+.mp-sv-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .mp-sv-line[data-st="s"] { color: #b9ad8c; }
 body.mp-ml-on .mp-sv-line { top: 86px; }
 body.mp-svl-on { --mp-top: 86px; }
@@ -2642,6 +2648,9 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 @media (pointer: coarse) {
   :where(:is(button, [role="button"], [role="tab"], .tbm-trigger, summary, select, textarea,
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not(.leaflet-marker-icon):not(.leaflet-container *)) { min-width: 44px; min-height: 44px; }
+  /* cases à cocher et boutons radio : la zone de toucher est le libellé qui les porte, 44 × 44 au moins ; la case garde sa taille (le dessin ne change pas). Un libellé en ligne devient une boîte en ligne qui centre sa case et son texte (:where : le module qui dit autre chose l'emporte) */
+  label:has(> input[type="checkbox"], > input[type="radio"]):not(.leaflet-container *) { min-width: 44px; min-height: 44px; box-sizing: border-box; align-content: center; }
+  :where(label:has(> input[type="checkbox"], > input[type="radio"]):not(.leaflet-container *)) { display: inline-flex; align-items: center; column-gap: .35em; }
   /* « Ouvrir » du Briefing Generator rend 3 px de son espacement à la marque de la barre, qui a 44 px (+ 4,5 px) : la barre garde les mêmes étapes de réduction (l'id l'emporte sur la feuille de l'outil, 10 px à gauche) */
   .toolbar #btn-load { padding-left: 7px; }
 }
@@ -2681,6 +2690,16 @@ body[data-theme="cw-soviet"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { c
 body[data-theme="modern-east"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
 body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
 body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
+/* Soviet et Modern Eastern Bloc : les derniers textes pâles (Datacard Generator : étiquette .snap-tag, nombre d'unités .rt-u, en-tête du tableau d'emport ; Flight Configurator : .rt-sub ; barre d'onglets du bas ; Recon Station : onglet inactif de sa barre)
+   à 4,5 : 1 au moins contre chaque arrêt du fond réel : la teinte et la saturation du texte ne bougent pas (HSL, luminosité seule). */
+body[data-theme="cw-soviet"] :is(.snap-tag, .rt-u, .rt-sub) { color: #809766; }
+body[data-theme="cw-soviet"] .lo-tab th { color: #809766; }
+body[data-theme="cw-soviet"] .ui-tabbar > [role="tab"]:not(.current) { color: #809766; }
+body[data-theme="cw-soviet"] .tab-btn:not(.active) { color: #809766; }
+body[data-theme="modern-east"] :is(.snap-tag, .rt-u, .rt-sub) { color: #86906c; }
+body[data-theme="modern-east"] .lo-tab th { color: #86906c; }
+body[data-theme="modern-east"] .ui-tabbar > [role="tab"]:not(.current) { color: #86906c; }
+body[data-theme="modern-east"] .tab-btn:not(.active) { color: #86906c; }
 /* Cold War NATO et Modern NATO : le même tampon, texte et bordure, éclairci en luminosité seule (la teinte ne bouge pas) jusqu'à 4,5 : 1 au moins contre chaque arrêt du fond de la barre ; ce sont les valeurs que le Recon Station, le Field Manual et HQ donnaient déjà au texte */
 body[data-theme="cw-nato"] .tb-classif { color: #d4847b; border-color: #d4847b; }
 body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #898989; }
@@ -2703,7 +2722,8 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
     background: transparent; border: 1px solid transparent; color: var(--khaki-light); cursor: pointer; transition: all .15s;
     font-family: var(--f-ui); font-weight: 700; font-size: 10px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
   }
-  .ui-tabbar > [role="tab"] .tab-ico { font-family: var(--f-stencil); font-weight: 700; font-size: 16px; line-height: 1; }
+  .ui-tabbar > [role="tab"] .tab-ico { display: flex; justify-content: center; align-items: center; height: 20px; line-height: 1; }
+  .ui-tabbar > [role="tab"] .tab-ico svg { display: block; flex: none; }
   .ui-tabbar > [role="tab"].current { background: var(--amber); color: var(--ink); border-color: var(--amber); }
   .ui-tabbar > [role="tab"]:active { transform: translateY(1px); }
   .ed-section[data-solo] { border: none; }
@@ -3323,7 +3343,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <div class="tb-brand">
     <span class="tb-brand-main">BRIEFING GENERATOR</span>
     <span class="tb-brand-short">B·G</span>
-    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">░ BRIEFING DE MISSION</span>
+    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">BRIEFING DE MISSION</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-load" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.load.tooltip" title="Ouvrir un travail ou un briefing" data-i18n-aria-label="toolbar.load.tooltip" aria-label="Ouvrir un travail ou un briefing">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
@@ -3430,7 +3450,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <aside class="editor" id="editor">
     <!-- 01 EN-TÊTE (les deux formats) : le même qu'au Datacard Generator -->
     <details class="ed-section" data-section="header">
-      <summary class="ui-fold-head"><span data-i18n="editor.header.summary">01 ░ EN-TÊTE</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.header.summary">01 EN-TÊTE</span></summary>
       <div class="ed-content">
         <div class="ed-field-row">
           <div class="ed-field"><label data-i18n="editor.meta.operation">Opération</label><input data-bind="meta.operation" type="text" placeholder="Nom de l'opération" data-i18n-placeholder="placeholder.operation"></div>
@@ -3445,7 +3465,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- S1 SITUATION (brief simplifié) -->
     <details class="ed-section" data-section="s-situation" data-fmt="simple">
-      <summary class="ui-fold-head"><span data-i18n="editor.simple.situation.summary">02 ░ SITUATION</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.simple.situation.summary">02 SITUATION</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="editor.sitac.points">Points de situation</label>
@@ -3474,7 +3494,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- S2 MISSION (brief simplifié) : objectifs + vols -->
     <details class="ed-section" data-section="s-mission" data-fmt="simple">
-      <summary class="ui-fold-head"><span data-i18n="editor.simple.mission.summary">03 ░ MISSION</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.simple.mission.summary">03 MISSION</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="editor.mission.objectives">Objectifs principaux</label>
@@ -3496,7 +3516,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- S3 COORDINATION (brief simplifié) : fréquences, terrains, METAR -->
     <details class="ed-section" data-section="s-coord" data-fmt="simple">
-      <summary class="ui-fold-head"><span data-i18n="editor.simple.coord.summary">04 ░ COORDINATION</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.simple.coord.summary">04 COORDINATION</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="simple.freq">Fréquences</label>
@@ -3521,7 +3541,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- S4 PHOTOS (brief simplifié) -->
     <details class="ed-section" data-section="s-photos" data-fmt="simple">
-      <summary class="ui-fold-head"><span data-i18n="editor.simple.photos.summary">05 ░ PHOTOS</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.simple.photos.summary">05 PHOTOS</span></summary>
       <div class="ed-content">
         <div class="ed-img-list" id="s-photos-list"></div>
         <button type="button" class="ed-btn-add" id="s-photo-add" data-i18n="editor.simple.addPhoto">+ Ajouter une photo</button>
@@ -3531,7 +3551,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 01 COVER -->
     <details class="ed-section" data-section="cover" data-fmt="full">
-      <summary class="ui-fold-head"><span class="ttl-long" data-i18n="editor.cover.summary">02 ░ OPÉRATION (COUVERTURE)</span><span class="ttl-short" data-i18n="editor.cover.summaryShort">02 ░ OPÉRATION</span></summary>
+      <summary class="ui-fold-head"><span class="ttl-long" data-i18n="editor.cover.summary">02 OPÉRATION (COUVERTURE)</span><span class="ttl-short" data-i18n="editor.cover.summaryShort">02 OPÉRATION</span></summary>
       <div class="ed-content">
         <div class="ed-field"><label data-i18n="editor.cover.title">Titre opération</label><input data-bind="cover.title" type="text" placeholder="Titre de l'opération" data-i18n-placeholder="placeholder.coverTitle"></div>
         <div class="ed-field"><label data-i18n="editor.cover.narrative">Récit / Contexte</label><textarea data-bind="cover.narrative" rows="6"></textarea></div>
@@ -3547,7 +3567,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 02 SITAC -->
     <details class="ed-section" data-section="sitac" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.sitac.summary">03 ░ SITAC</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.sitac.summary">03 SITAC</span></summary>
       <div class="ed-content">
         <div class="ed-field"><label data-i18n="editor.sitac.date">Date SITAC (affichée)</label><input data-bind="sitac.date" type="text" placeholder="Date affichée" data-i18n-placeholder="placeholder.sitacDate"></div>
         <div class="ed-field">
@@ -3581,7 +3601,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 03 MISSION -->
     <details class="ed-section" data-section="mission" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.mission.summary">04 ░ APERÇU MISSION</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.mission.summary">04 APERÇU MISSION</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="editor.mission.objectives">Objectifs principaux</label>
@@ -3612,7 +3632,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 04 RADIO PLAN -->
     <details class="ed-section" data-section="radio" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.radio.summary">05 ░ PLAN RADIO</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.radio.summary">05 PLAN RADIO</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="editor.radio.items">Items radio (max 6) — affichés sur la page 3</label>
@@ -3631,7 +3651,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 05 PHASES -->
     <details class="ed-section" data-section="phases" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.phases.summary">06 ░ MISSIONS</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.phases.summary">06 MISSIONS</span></summary>
       <div class="ed-content">
         <div class="phase-bar">
           <button type="button" id="phase-prev" data-i18n-title="editor.phases.prev" title="Mission précédente">◄</button>
@@ -3649,7 +3669,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 07 ÉQUIPAGE -->
     <details class="ed-section" data-section="roster" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.roster.summary">07 ░ ÉQUIPAGE</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.roster.summary">07 ÉQUIPAGE</span></summary>
       <div class="ed-content">
         <div class="ui-note" style="margin-bottom:10px;" data-i18n="editor.roster.help">
           Définissez les pilotes par groupe ou sous-groupe. Une page d'ordre de bataille sera générée après l'aperçu mission si au moins un pilote est renseigné.
@@ -3661,7 +3681,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 08 CHARTS (06 au brief simplifié) -->
     <details class="ed-section" data-section="charts">
-      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.charts.summarySimple">06 ░ CHARTS</span><span data-fmt="full" data-i18n="editor.charts.summary">08 ░ CHARTS</span></summary>
+      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.charts.summarySimple">06 CHARTS</span><span data-fmt="full" data-i18n="editor.charts.summary">08 CHARTS</span></summary>
       <div class="ed-content">
         <div id="charts-list"></div>
         <div class="chart-adds">
@@ -3673,7 +3693,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 09 ANNEXES -->
     <details class="ed-section" data-section="annexes" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.annexes.summary">09 ░ ANNEXES</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.annexes.summary">09 ANNEXES</span></summary>
       <div class="ed-content">
         <div id="annexes-list"></div>
         <button type="button" class="ed-btn-add" id="annexe-add" data-i18n="editor.annexes.add">+ Ajouter une annexe</button>
@@ -3682,7 +3702,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 10 WING — read-only consumer (édition dans HQ) -->
     <details class="ed-section" data-section="wing" data-fmt="full">
-      <summary class="ui-fold-head"><span class="ttl-long" data-i18n="editor.wing.summary">10 ░ CONFIGURATION WING</span><span class="ttl-short" data-i18n="editor.wing.summaryShort">10 ░ CONFIG WING</span></summary>
+      <summary class="ui-fold-head"><span class="ttl-long" data-i18n="editor.wing.summary">10 CONFIGURATION WING</span><span class="ttl-short" data-i18n="editor.wing.summaryShort">10 CONFIG WING</span></summary>
       <div class="ed-content">
 
         <!-- Informations wing courantes (read-only) -->
@@ -3695,7 +3715,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <!-- 11 META (dernière section ; 07 au brief simplifié) -->
     <details class="ed-section" data-section="meta">
-      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">07 ░ MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 ░ MÉTADONNÉES</span></summary>
+      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">07 MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 MÉTADONNÉES</span></summary>
       <div class="ed-content">
         <div class="ed-field"><label data-i18n="editor.meta.classification">Classification</label>
             <select data-bind="meta.classification">
@@ -3729,17 +3749,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <!-- ============ MOBILE TAB BAR ============ -->
 <nav class="tab-bar ui-tabbar" id="tab-bar" role="tablist" data-i18n-aria-label="tab.bar.aria" aria-label="Sections du briefing">
-  <button type="button" data-tab="header" role="tab" aria-selected="false"><span class="tab-ico">▤</span><span data-i18n="tab.header">En-tête</span></button>
-  <button type="button" data-tab="s-situation" data-fmt="simple" role="tab" aria-selected="false"><span class="tab-ico">▣</span><span data-i18n="tab.sitac">Sitac</span></button>
-  <button type="button" data-tab="sitac" data-fmt="full" role="tab" aria-selected="false"><span class="tab-ico">▣</span><span data-i18n="tab.sitac">Sitac</span></button>
-  <button type="button" data-tab="s-mission" data-fmt="simple" role="tab" aria-selected="false"><span class="tab-ico">✈</span><span data-i18n="tab.mission">Mission</span></button>
-  <button type="button" data-tab="mission" data-fmt="full" role="tab" aria-selected="false"><span class="tab-ico">✈</span><span data-i18n="tab.mission">Mission</span></button>
-  <button type="button" data-tab="s-coord" data-fmt="simple" role="tab" aria-selected="false"><span class="tab-ico">📻</span><span data-i18n="tab.coord">Coord.</span></button>
-  <button type="button" data-tab="radio" data-fmt="full" role="tab" aria-selected="false"><span class="tab-ico">📻</span><span data-i18n="tab.coord">Coord.</span></button>
-  <button type="button" data-tab="s-photos" data-fmt="simple" role="tab" aria-selected="false"><span class="tab-ico">🖼</span><span data-i18n="tab.simple.photos">Photos</span></button>
-  <button type="button" data-tab="annexes" data-fmt="full" role="tab" aria-selected="false"><span class="tab-ico">📎</span><span data-i18n="tab.annexes">Annexes</span></button>
-  <button type="button" data-tab="meta" role="tab" aria-selected="false"><span class="tab-ico">⚙</span><span data-i18n="tab.meta">Méta</span></button>
-  <button type="button" data-tab="preview" role="tab" aria-selected="false"><span class="tab-ico">◈</span><span data-i18n="tab.preview">Aperçu</span></button>
+  <button type="button" data-tab="header" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 11h6M9 15h6M9 19h3"/></svg></span><span data-i18n="tab.header">En-tête</span></button>
+  <button type="button" data-tab="s-situation" data-fmt="simple" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span><span data-i18n="tab.sitac">Sitac</span></button>
+  <button type="button" data-tab="sitac" data-fmt="full" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span><span data-i18n="tab.sitac">Sitac</span></button>
+  <button type="button" data-tab="s-mission" data-fmt="simple" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span><span data-i18n="tab.mission">Mission</span></button>
+  <button type="button" data-tab="mission" data-fmt="full" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span><span data-i18n="tab.mission">Mission</span></button>
+  <button type="button" data-tab="s-coord" data-fmt="simple" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v10"/><circle cx="12" cy="9" r="1.5"/><path d="M8.6 5.6a4.8 4.8 0 0 0 0 6.8M15.4 5.6a4.8 4.8 0 0 1 0 6.8M5.6 2.6a9 9 0 0 0 0 12.8M18.4 2.6a9 9 0 0 1 0 12.8"/></svg></span><span data-i18n="tab.coord">Coord.</span></button>
+  <button type="button" data-tab="radio" data-fmt="full" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v10"/><circle cx="12" cy="9" r="1.5"/><path d="M8.6 5.6a4.8 4.8 0 0 0 0 6.8M15.4 5.6a4.8 4.8 0 0 1 0 6.8M5.6 2.6a9 9 0 0 0 0 12.8M18.4 2.6a9 9 0 0 1 0 12.8"/></svg></span><span data-i18n="tab.coord">Coord.</span></button>
+  <button type="button" data-tab="s-photos" data-fmt="simple" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5-9 9"/></svg></span><span data-i18n="tab.simple.photos">Photos</span></button>
+  <button type="button" data-tab="annexes" data-fmt="full" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></span><span data-i18n="tab.annexes">Annexes</span></button>
+  <button type="button" data-tab="meta" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span data-i18n="tab.meta">Méta</span></button>
+  <button type="button" data-tab="preview" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span data-i18n="tab.preview">Aperçu</span></button>
 </nav>
 
 <!-- ============ EMBEDDED WING CONFIG (generic default) ============ -->
@@ -3748,11 +3768,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
    It contains the wing branding + squadrons + base64-encoded logos.
    A wing's own config is imported in HQ.
    See `wing_config.json` schema in DOCS for the full format. */
-const DEFAULT_WING_CONFIG = JSON.parse("{\"configSchemaVersion\": 1, \"wing\": {\"id\": \"MY-WING\", \"shortName\": \"MY WING\", \"fullName\": \"Mon Wing Virtuel\", \"appTitle\": \"G\u00c9N\u00c9RATEUR DE BRIEFING\", \"logo\": \"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNjAgMzYwIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjM2MCI+CjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE4MCIgcj0iMTc4IiBmaWxsPSIjQzlBNjRBIi8+CjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE4MCIgcj0iMTcxIiBmaWxsPSIjMUQyQjRFIi8+CjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE4MCIgcj0iMTI0IiBmaWxsPSIjMjYzODVGIiBzdHJva2U9IiNDOUE2NEEiIHN0cm9rZS13aWR0aD0iMyIvPgo8Y2lyY2xlIGN4PSIxODAiIGN5PSIxODAiIHI9IjExNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzlBNjRBIiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1kYXNoYXJyYXk9IjIgNSIgb3BhY2l0eT0iLjciLz4KPHBhdGggZmlsbD0iI0M5QTY0QSIgZD0iTTExMi4yMTYxNjc2NjkxMzYyIDYyLjQ2Mjg4Mzg3MTU1NTk2UTExMC4zMzYzNDQ1Mjk5NTU3NyA2My41NTY5MDg1MzU1MzgzOCAxMDguNjgxOTg2NzI3MDQxOTMgNjMuNTk2OTg5ODI3MTYwNTFRMTA3LjAyNzYyODkyNDEyODEgNjMuNjM3MDcxMTE4NzgyNjM2IDEwNS41Nzg5MTA4MDU0NTk3NiA2Mi42MTc5NzAzODE1NDMxNDVRMTA0LjEzMDE5MjY4Njc5MTQyIDYxLjU5ODg2OTY0NDMwMzY1NSAxMDIuNzc1NDUzODM4MDAxOTUgNTkuNTAxNjg3MDkzNDU1ODNMMTA1Ljk4NDQ5Nzc1NTcwOTE5IDU2LjgyODc5MDMyNTExMTM3UTEwNi43NjM5NzYxNDg3NDIyNyA1OC4wNTI4MzE3NjAxOTIxMiAxMDcuNDY1Njg3MTIxMDk0ODcgNTguNzY4NDk2NjMzNzc0N1ExMDguMTY3Mzk4MDkzNDQ3NDYgNTkuNDg0MTYxNTA3MzU3Mjg1IDEwOC44NDY3MDg5MTg2NjU3IDU5LjY0MjQ1MDE3NjM4MTA4UTEwOS41MjYwMTk3NDM4ODM5NCA1OS44MDA3Mzg4NDU0MDQ4OCAxMTAuMTc3NjkxNzY1NDY2NDggNTkuNDIxNDc2OTYxODkwOTc0UTExMC45Nzk3NDk2MzgxODM0NiA1OC45NTQ2OTMxMDUyNTg0NyAxMTAuOTc2MjQ5Mjc1Nzk1ODIgNTguMjg1NjU2NDg2MzMzMDVRMTEwLjk3Mjc0ODkxMzQwODE3IDU3LjYxNjYxOTg2NzQwNzYzNiAxMTAuNTkzNDg3MDI5ODk0MjYgNTYuOTY0OTQ3ODQ1ODI1MDlRMTA5Ljg0OTU1MDI1ODM4NjIyIDU1LjY4NjY2ODExMTE4MjQgMTA4LjczMjIyMzM1NDE1NTM3IDU1LjE3OTMzMDg1NzM5MzY2NlExMDcuNjE0ODk2NDQ5OTI0NSA1NC42NzE5OTM2MDM2MDQ5MjUgMTA2LjEwMTc3OTI2NTgzNjQ4IDU0LjM3ODIyMjYyNjExMTM1TDEwMi45MzE1MjY2NzcwMTE1IDUzLjc3MzgzNTcyNzYzNjA1UTEwMS4yNDkzMjY5NjM3NTIxNyA1My40Nzc4MDY4MDIxNzQwODYgOTkuODM0ODE4Mzg1OTE0ODQgNTIuNjkwNDQ5MzY1NDExOTM2UTk4LjQyMDMwOTgwODA3NzUzIDUxLjkwMzA5MTkyODY0OTc4NiA5Ny4zOTkyMjAxMjE2OTM5NCA1MC4xNDg1OTAzMzIwODEzOVE5NS45NDA1MjA1Njk3MTczOCA0Ny42NDIxNTk0Nzk4NDA4MyA5Ni42MjYzNzgzNTc5NzA2NSA0NS40NDc4Nzk3MzU5ODU4MzZROTcuMzEyMjM2MTQ2MjIzOTIgNDMuMjUzNTk5OTkyMTMwODQgOTkuODY4Nzk1NjE1NTA5MyA0MS43NjU3MjY0NDkxMTQ3NFExMDEuMzk3NzE4NDM1Mzc2MDUgNDAuODc1OTE5NzIyNDA5MDQgMTAyLjY2Njk2NjM3ODE0NTE4IDQwLjgwODMxMzA2NzU4NjI5UTEwMy45MzYyMTQzMjA5MTQzIDQwLjc0MDcwNjQxMjc2MzU0NCAxMDQuOTYzNzYxMzA0MDU4MTggNDEuMjY2NzQwMzQ0NTg5MTc0UTEwNS45OTEzMDgyODcyMDIwNiA0MS43OTI3NzQyNzY0MTQ4MDQgMTA2Ljc4MDU0MTIzMjY3MzI0IDQyLjY1ODgyNTAwMTEzMTgyUTEwNy41Njk3NzQxNzgxNDQ0MyA0My41MjQ4NzU3MjU4NDg4MyAxMDguMTg4Nzk1NjIwNDYwMSA0NC40NzMyMDk3NjcxODMxMkwxMDQuOTYxMDU1MDI0NzE1OTkgNDcuMDU2MzI2NjE0NDQwNTlRMTA0LjM3MTIwNzU3MzQzOTg1IDQ2LjE1ODEyMTE5MDE1MTEyIDEwMy44NDk5ODIzMTA1MzU1OCA0NS41MjE5NjIwMzEzNjI3MDVRMTAzLjMyODc1NzA0NzYzMTMxIDQ0Ljg4NTgwMjg3MjU3NDI5IDEwMi43NTY5OTY5NTQyNjI1OSA0NC42ODE2OTgzNzU3MzI2NFExMDIuMTg1MjM2ODYwODkzODcgNDQuNDc3NTkzODc4ODkwOTg1IDEwMS41MDg1MDA1MzA3ODg5MSA0NC44NzE0NDI3NTc5MjQ2NTVRMTAwLjc4MTYzNTU4MzYzOTE0IDQ1LjI5NDQ2NTYyNzk5Nzg2IDEwMC43NDQzNTU2NjgwMDA0MiA0Ni4wMzc1NjYxOTg1MDYzUTEwMC43MDcwNzU3NTIzNjE3IDQ2Ljc4MDY2Njc2OTAxNDc0IDEwMS4wODYzMzc2MzU4NzU2MiA0Ny40MzIzMzg3OTA1OTcyODVRMTAxLjcxMzU3ODQ0MzIyNTU0IDQ4LjUxMDEwNDA1NzA2MDczIDEwMi42MDM0NzQ4MzYyMDYgNDguOTE0OTI2MTI4NzkxNDZRMTAzLjQ5MzM3MTIyOTE4NjQ3IDQ5LjMxOTc0ODIwMDUyMjE4NCAxMDQuNzgzMTY3NTg0NTQxMjMgNDkuNTc1NzE5NjA4NTIyMzJMMTA3Ljg4ODcwNDU2MDgwMTYzIDUwLjE4NDIxNjE4OTUxNDc0UTEwOS44MDg4MTIwOTgzMTQwMSA1MC41NDMxMDg5OTI5OTI1NSAxMTEuNTQ3ODI0NjA2MjQ4NTcgNTEuNDI2ODE3MDg4MDM3MDI2UTExMy4yODY4MzcxMTQxODMxMyA1Mi4zMTA1MjUxODMwODE0OTUgMTE0LjQ5NzU1Nzc0MjMyMzY4IDU0LjM5MDg2Mjc5MDQ0MTE3UTExNS4zMjkwMTY0ODY5NTAzMiA1NS44MTk1MjgzNzYyMTgyOTQgMTE1LjM0ODM0NjI1OTI3NyA1Ny4zNTE3NDg0NTE3NjI4NlExMTUuMzY3Njc2MDMxNjAzNjYgNTguODgzOTY4NTI3MzA3NDI0IDExNC41ODE0NDc1Njg4MjU3MSA2MC4yMTM5MzU4NDA1NTkwNzRRMTEzLjc5NTIxOTEwNjA0Nzc1IDYxLjU0MzkwMzE1MzgxMDcyNCAxMTIuMjE2MTY3NjY5MTM2MiA2Mi40NjI4ODM4NzE1NTU5NlogTTEzNS4zMTc0NzkyNTQ4MzQxMyA1Ni4zNjUxODIxNTM4MjExN1ExMzQuNTc5NDUzMTI3MTMyOTIgNTYuMzIwODI2Mzc4MjA2NzQgMTMzLjUyMjMyNzIyMDg2MzczIDU2LjAzMDUyNjg0NjE4MDY2UTEzMi40NjUyMDEzMTQ1OTQ1NCA1NS43NDAyMjczMTQxNTQ1OSAxMzEuMzUzMDM5NjA4Njc0NjQgNTUuMjM3NTE3MDY5Njk0MzA2UTEzMC4yNDA4Nzc5MDI3NTQ3MyA1NC43MzQ4MDY4MjUyMzQwMyAxMjkuMzU0MTI0NjE3NDA2NSA1NC4wOTM1MTcwMjI2Mjk4MVExMjkuMjU3NTgzMTUwNzc1OCA1NC4xNjQwNjMwNzI5ODU1MiAxMjkuMTM2Njg4ODE5ODM3MzMgNTQuMjEzMjAzNzk2OTAxMDg0UTEyOS4wMTU3OTQ0ODg4OTg5IDU0LjI2MjM0NDUyMDgxNjY1IDEyOC44ODE0Njc0NTQ1MjI4NiA1NC4zMTY5NDUzMjUxNjcyNzVRMTI2LjQ5MDQ0NjI0MjYyOTE2IDU1LjI4ODgzOTY0MjYwODQxNiAxMjQuNzQzOTk5OTM3Mjc0MjIgNTQuOTk2OTk0OTg3ODQ4MlExMjIuOTk3NTUzNjMxOTE5MjkgNTQuNzA1MTUwMzMzMDg3OTg1IDEyMS43NDMzMzI0MDU0NTQ2MiA1My4zNTIzNjIyNDM1OTA4MDRRMTIwLjQ4OTExMTE3ODk4OTk0IDUxLjk5OTU3NDE1NDA5MzYxNSAxMTkuNTgyNzM3ODI2NzY5NTUgNDkuNzY5NzQ1MzgzNDUxMThMMTE2LjI4NDg0OTI0Mzk5MTc0IDQxLjY1NjM5MjUwNzEzNzcyNFExMTUuMzc4NDc1ODkxNzcxMzYgMzkuNDI2NTYzNzM2NDk1MjggMTE1LjMzODY1ODA1NTEyNjE5IDM3LjU5NTgwMTExMTI4MDA3UTExNS4yOTg4NDAyMTg0ODEwMyAzNS43NjUwMzg0ODYwNjQ4NiAxMTYuMzU3MzE2Mzg5MDE4MDggMzQuMzY0MzYyNTA3Njg2ODM1UTExNy40MTU3OTI1NTk1NTUxMyAzMi45NjM2ODY1MjkzMDg4MTYgMTE5LjgwNjgxMzc3MTQ0ODgzIDMxLjk5MTc5MjIxMTg2NzY3MlExMjIuMjI0NzAwMzkwMjE3NzMgMzEuMDA4OTc3NzMzNTU2NDA3IDEyMy45NzkxMTkzMTg1NzUyMSAzMS4yODE5Mjk2MDQ0NDM5NTNRMTI1LjczMzUzODI0NjkzMjY4IDMxLjU1NDg4MTQ3NTMzMTUgMTI2Ljk3NjgzOTMxMjUyNzIzIDMyLjg4MDgwNDE1Nzk1MzQ3UTEyOC4yMjAxNDAzNzgxMjE3OCAzNC4yMDY3MjY4NDA1NzU0NCAxMjkuMTI2NTEzNzMwMzQyMTcgMzYuNDM2NTU1NjExMjE3ODg0TDEzMi40MjQ0MDIzMTMxMTk5NyA0NC41NDk5MDg0ODc1MzEzNFExMzMuMDU3NzcxNjQzNTg3MjQgNDYuMTA4MTAyMDg2MjkzNTMgMTMzLjI4MzQ3MjM1MTg1ODM2IDQ3LjQ3MjAwNTE5NTEyNzExUTEzMy41MDkxNzMwNjAxMjk0OCA0OC44MzU5MDgzMDM5NjA2OSAxMzMuMjM1Njg4NzY0NzA4NyA1MC4wMTE0MTU5OTg2MDA4NFExMzIuOTYyMjA0NDY5Mjg3OSA1MS4xODY5MjM2OTMyNDA5OSAxMzIuMTA1OTkxNDExNjgyIDUyLjE2MTAzODI2NTU1MDIwNFExMzIuNjA4MTIzOTUzMjQxNSA1Mi4zOTUxOTE4NzA0OTE1MTYgMTMzLjEzNzEyMTkwMTY3NjE4IDUyLjYxODQyNTMxNDU2MjdRMTMzLjY2NjExOTg1MDExMDg3IDUyLjg0MTY1ODc1ODYzMzg5IDEzNC4xNzMyNzc0NzY4MDUzIDUzLjAxMTE2MTM4ODk1NDY2UTEzNC42ODA0MzUxMDM0OTk3NSA1My4xODA2NjQwMTkyNzU0MjYgMTM1LjExNzA0NjY3OTgzODUgNTMuMjUzNjI1MTgyOTY1NDg2Wk0xMjcuNTgxOTY4MzEwOTc3OTYgNTEuMTE5OTYxOTA3MDE3MjdRMTI4LjQ0MTY2MTMzMDk4NDcgNTAuNzcwNTE2NzU5MTczMjYgMTI4LjY4NjMwMDEwMTQ5NjAyIDUwLjIxNzE2NTk0NjQzMDg0UTEyOC45MzA5Mzg4NzIwMDczNSA0OS42NjM4MTUxMzM2ODg0MTYgMTI4Ljc5NzcyMTk2NTA2NTM0IDQ4Ljk1MTAxMTg2MDg5NTE0UTEyOC42NjQ1MDUwNTgxMjMzMiA0OC4yMzgyMDg1ODgxMDE4NyAxMjguMzU4NzQwNTUzNzU5ODIgNDcuNDg1OTc3MTk1NTk1OTg2TDEyNC4xNzYzMTg5NDA1MDE4NyAzNy4xOTY1MjYzNjIzOTA1MTRRMTIzLjg3MDU1NDQzNjEzODM2IDM2LjQ0NDI5NDk2OTg4NDYyIDEyMy40NzQxNDM1NDA4NzkzMSAzNS44NTQxMjYwMDkyMzAyMVExMjMuMDc3NzMyNjQ1NjIwMjYgMzUuMjYzOTU3MDQ4NTc1NzkgMTIyLjUxNjQwOTIwOTg3NTI5IDM1LjAzODIxMTA2MTkzNzEyUTEyMS45NTUwODU3NzQxMzAzMiAzNC44MTI0NjUwNzUyOTg0NTUgMTIxLjA5NTM5Mjc1NDEyMzYgMzUuMTYxOTEwMjIzMTQyNDZRMTIwLjI2MjU2NTE0MDk5MjA4IDM1LjUwMDQzNTIxMDExNjM0IDEyMC4wMTc5MjYzNzA0ODA3NSAzNi4wNTM3ODYwMjI4NTg3N1ExMTkuNzczMjg3NTk5OTY5NDEgMzYuNjA3MTM2ODM1NjAxMTk2IDExOS45MTQ0NzcxMjk5MTM5NiAzNy4zMDEwNDczMjQ1MjE4MDRRMTIwLjA1NTY2NjY1OTg1ODUzIDM3Ljk5NDk1NzgxMzQ0MjQwNCAxMjAuMzYxNDMxMTY0MjIyMDQgMzguNzQ3MTg5MjA1OTQ4MjlMMTI0LjU0Mzg1Mjc3NzQ3OTk4IDQ5LjAzNjY0MDAzOTE1Mzc3UTEyNC44NDk2MTcyODE4NDM0OSA0OS43ODg4NzE0MzE2NTk2NCAxMjUuMjM4MDU1NTU0MSA1MC4zOTc5MzMxNzYxODY3MjZRMTI1LjYyNjQ5MzgyNjM1NjUxIDUxLjAwNjk5NDkyMDcxMzgxNSAxMjYuMTg3ODE3MjYyMTAxNDggNTEuMjMyNzQwOTA3MzUyNDhRMTI2Ljc0OTE0MDY5Nzg0NjQ0IDUxLjQ1ODQ4Njg5Mzk5MTE1IDEyNy41ODE5NjgzMTA5Nzc5NiA1MS4xMTk5NjE5MDcwMTcyN1ogTTE0OC4xMDM1NDY5NzI4MDg4MyA0OC4xMjE0NTcyMjE4NjU3M1ExNDUuNTEwMzE3NjE3Njg4NjYgNDguNzQ4NjYxNzQzMzI4MTggMTQzLjg1ODAxNzE4NzkzNjUzIDQ4LjIwODQ1MjAyNDk0MDExNVExNDIuMjA1NzE2NzU4MTg0NCA0Ny42NjgyNDIzMDY1NTIwNiAxNDEuMjIyMjM5OTAxNTg2OCA0Ni4xMzA4NTY5Mzc2NDI1OVExNDAuMjM4NzYzMDQ0OTg5MTggNDQuNTkzNDcxNTY4NzMzMTIgMTM5LjY1OTI4MDYwNjY4MTQ4IDQyLjE5NzU1MzE0MjgwNjg3TDEzNS44ODI0MTg1OTcwMDU0NSAyNi41ODE4MDI0NjA4ODc0N0wxNDAuNDc2OTQ0NTE5NjY0MDQgMjUuNDcwNTU5NjY3NDI2ODM0TDE0NC40MTA2MDc2NTk3MDU2OCA0MS43MzQ2MTc2ODgxMjYyOFExNDQuNjE1MTMwODczMjI2MDYgNDIuNTgwMjM1OTU2MTAwMjUgMTQ0LjkzOTY3OTM4NjQ5MTgzIDQzLjM2Njk4ODQ2NjQ0NzA0UTE0NS4yNjQyMjc4OTk3NTc2IDQ0LjE1Mzc0MDk3Njc5MzgzIDE0NS44MjM4NDQ1OTk2NTYzOCA0NC41NTU0NDE2MTA1OTI2OTVRMTQ2LjM4MzQ2MTI5OTU1NTE3IDQ0Ljk1NzE0MjI0NDM5MTU1NSAxNDcuMjg1NDU0MTE4NzI3NCA0NC43Mzg5ODQxNDk5Njk4M1ExNDguMjE1NjM0MjEzNDk4NzYgNDQuNTE0MDA4NjE1MDk3NDQgMTQ4LjUyOTgyMzA1NzE3MzEgNDMuOTAwOTY3MzI3MzI3NTM1UTE0OC44NDQwMTE5MDA4NDc0NSA0My4yODc5MjYwMzk1NTc2MjUgMTQ4Ljc1OTA1NTIzMDE3NDI4IDQyLjQ0MzIyNTI4NTM4MDA2NlExNDguNjc0MDk4NTU5NTAxMTIgNDEuNTk4NTI0NTMxMjAyNTEgMTQ4LjQ2OTU3NTM0NTk4MDc2IDQwLjc1MjkwNjI2MzIyODU0TDE0NC41MzU5MTIyMDU5MzkxMyAyNC40ODg4NDgyNDI1MjkwOTVMMTQ5LjEzMDQzODEyODU5NzcyIDIzLjM3NzYwNTQ0OTA2ODQ1OEwxNTIuOTA3MzAwMTM4MjczNzQgMzguOTkzMzU2MTMwOTg3ODVRMTUzLjQ4Njc4MjU3NjU4MTQ1IDQxLjM4OTI3NDU1NjkxNDEyIDE1My4zMTQ1ODExMzM2MTQ2IDQzLjIwNjE3NDk4NDMwMTQxUTE1My4xNDIzNzk2OTA2NDc3NyA0NS4wMjMwNzU0MTE2ODg3MSAxNTEuOTE5NTc4MDA5Mjg4NCA0Ni4yNTg2NjQwNTYwNDZRMTUwLjY5Njc3NjMyNzkyOTAzIDQ3LjQ5NDI1MjcwMDQwMzI5IDE0OC4xMDM1NDY5NzI4MDg4MyA0OC4xMjE0NTcyMjE4NjU3M1ogTTE2MC4yNjUyODM2ODEwODk3IDQ1LjI0NzM5MDI0NDg5MzA4IDE2Mi42MjcwNzgxMTEwMTYzIDIxLjQzNzA1OTc5NjMwOTA1IDE2Ny45MTEzNDg4MTYwMTg5MSAyMC45NDY0MTUyMDM3MDU1MzQgMTc0LjU4NzY3ODU5NzM4MDk3IDQzLjkxNzU1NTcyMDY3ODA5IDE3MC4xNjk2ODE3Nzg0NDQzNiA0NC4zMjc3NjY3NzM1MTA1NCAxNjguODU1MDQ0Njg1OTM4ODggMzkuMjY1NjI3NDcxMjk3NjEgMTY1LjE1ODk0Mjc3MjA1NzI2IDM5LjYwODgxMDU3NDMyMDgzNSAxNjQuNzQxMDMyMDkyNDMwNzEgNDQuODMxODE2OTU2MDc1OVpNMTY1LjMyMTI4Njc5Nzg2MSAzNi42NTIxMzgzODgwMTMwODYgMTY4LjEyMjIzOTAyOTQ3NDQgMzYuMzkyMDY5OTQyNzUzMyAxNjUuODMwNTk5NDMyMDYxOTcgMjcuMDgxMDU5MzY2MjU5OTM2WiBNMTgwLjQ4NDA5MDcxODA2OTc1IDQzLjg0MzcyNjg1NjEzNTM1IDE4MS42OTU3MDU5MTE1NTAyIDIwLjM4NDk5NTI0ODg0NDA1MyAxODcuNDMwMDYyNTI2NjY1ODQgMjAuNjgxMTY3ODUxNjk0ODI3UTE5MC40MTMwODY0MjI0MDc4MiAyMC44MzUyMzc0MzgwMjYyOSAxOTIuMDM4NzI3NDkwMDUyMjggMjEuNjg4NzI0MTgwMjcxMTZRMTkzLjY2NDM2ODU1NzY5Njc1IDIyLjU0MjIxMDkyMjUxNjAzIDE5NC4yNzQ5MjgxODc1MDMzNSAyNC4yMTQ0Mjk1NjUwNTM2N1ExOTQuODg1NDg3ODE3MzA5OTUgMjUuODg2NjQ4MjA3NTkxMzEgMTk0Ljc1Mzg1NTU0OTM3NjI1IDI4LjQzNTI1MTE0NzY0MjcxTDE5NC4zMTI1ODgyODc1NTMxMyAzNi45Nzg4NjMyNzYyMjQxMDRRMTk0LjE3Nzk2NDM3NzE2NjQzIDM5LjU4NTM4OTAxMDM2NzU4NSAxOTMuMzk2MTMzMjE2OTIzMzcgNDEuMjI5MjUwMzI5NjAxMzdRMTkyLjYxNDMwMjA1NjY4MDM0IDQyLjg3MzExMTY0ODgzNTE1IDE5MC45MzY4NDgwMzk4NDk5IDQzLjU4NTAzNjE2ODMwMjg4NVExODkuMjU5Mzk0MDIzMDE5NDQgNDQuMjk2OTYwNjg3NzcwNjIgMTg2LjMzNDI5MjkyMTM2OTU1IDQ0LjE0NTg4Mjc0Mzg5MjE5NFpNMTg1LjQzNDc0MDY3MTcxNTgyIDQwLjc1OTk3NjY5ODIxNjU1IDE4Ni40NDgzODk1NjgzMjcxNyA0MC44MTIzMzA0NDExNDQ3MlExODcuNzgwNjEzODMyNDQ0OTQgNDAuODgxMTM4MjE3NTY0NTkgMTg4LjM2NzA1MDQ4MjYyNzIzIDQwLjQ5MDM2NjQ3NDMxNDE2UTE4OC45NTM0ODcxMzI4MDk1IDQwLjA5OTU5NDczMTA2MzcyIDE4OS4xNDA5MjUwMjI5OTU0OCAzOS4yODE2NzQwMjEzODQyMVExODkuMzI4MzYyOTEzMTgxNDggMzguNDYzNzUzMzExNzA0NzEgMTg5LjM5MTE4NzQwNDY5NTI3IDM3LjI0NzM3NDYzNTc3MTA4TDE4OS44OTA3OTE2OTQzNTI2MyAyNy41NzQyNjgwMjIzOTQxOFExODkuOTUzNjE2MTg1ODY2NDIgMjYuMzU3ODg5MzQ2NDYwNTU2IDE4OS44MDM1MTA1NDYzNDM0MyAyNS42MDk2NTA4ODM4MTQxOTdRMTg5LjY1MzQwNDkwNjgyMDQgMjQuODYxNDEyNDIxMTY3ODM4IDE4OS4xMDY2MDc1MTkxNDA4OCAyNC40ODQ3MDcxNDI2OTgyNVExODguNTU5ODEwMTMxNDYxMzUgMjQuMTA4MDAxODY0MjI4NjY1IDE4Ny4yODU1MDg2NjE0MzU2NCAyNC4wNDIxODU3MzAyNjE4MjhMMTg2LjMwMDgyMTE2MTg3MDM1IDIzLjk5MTMyNzgwODU2MDE4WiBNMjAwLjU0Njk1NjkwODU2Njk1IDQ1LjM5NTAwMzQyODM3MzgyNiAyMDUuMjI3MjQwODk0ODMzOCAyMi4zNzU5ODg2NDA0MjMxMDYgMjExLjE5NTEzMzYxNzYzNTg2IDIzLjU4OTM5NTU5OTgyNTYyNVEyMTMuNTI1NDUzNjMzMjA2MTggMjQuMDYzMjAyMTI2ODMwNDIgMjE1LjA4MTA0MjY1OTU2MzIgMjQuOTI2OTY1NTY3MjkxNzc3UTIxNi42MzY2MzE2ODU5MjAyIDI1Ljc5MDcyOTAwNzc1MzEzNiAyMTcuMjYwMjQzNTYwNTY5NDUgMjcuMzA4NDExMjgwMTAwMTZRMjE3Ljg4Mzg1NTQzNTIxODcyIDI4LjgyNjA5MzU1MjQ0NzE4MyAyMTcuNDA0MjcwNzc5ODM1ODMgMzEuMTg0ODMyMTA0NzkyNzU0UTIxNy4xMTUzNjQzNjA5MzA0NyAzMi42MDU3NTg5NDM1NTUxNDUgMjE2LjY1MTM0ODg1NTc4Mzc0IDMzLjY1MDc1ODUxODE4ODI3UTIxNi4xODczMzMzNTA2MzcgMzQuNjk1NzU4MDkyODIxNCAyMTUuNDExNjU4MTUxMTkzMTQgMzUuMzgxNDU2NjMwNzg2NjZRMjE0LjYzNTk4Mjk1MTc0OTI0IDM2LjA2NzE1NTE2ODc1MTkxIDIxMy40Mjk0MzE4MzUwODY3NSAzNi4zMjQ5MjMyODcxODQ5NDRMMjE0LjMyOTk0NzI0NDU2MjEzIDQ4LjE5NzM5NTY5MTc1NTg0TDIwOS41MjcyMTQ1Mjk1NDUyNiA0Ny4yMjA4OTE5OTU4NTU3MTZMMjA5LjAwNDg2MzcyNDIxMjU4IDM2LjI1MzkyMzA2MDE3NTc5NEwyMDcuMzU2NTg4NTkxMjQ4MiAzNS45MTg3OTE2MTQyNDU1OEwyMDUuMjM2MDE1NDc2NDgyODMgNDYuMzQ4Mzk0NjEwNzYxNTI0Wk0yMDcuOTIyODQ1MTcyMzAyNzEgMzMuMTMzNzc1MDEwMjcxMjkgMjA5LjI4NjkzNDkzNzUxNDYyIDMzLjQxMTEyNTE3MjQyMDQ0UTIxMC40MjM2NzY0MDg1MjQ1IDMzLjY0MjI1MDMwNzU0NDczIDIxMS4xNTI0MTg0MjMyNzA2IDMzLjQwNTcwNjI4MjE2Mjk3NFEyMTEuODgxMTYwNDM4MDE2NyAzMy4xNjkxNjIyNTY3ODEyMiAyMTIuMzA0MjU2OTM5NDAxNCAzMi40NzA5NjMyNTE4MjkxNzZRMjEyLjcyNzM1MzQ0MDc4NjEgMzEuNzcyNzY0MjQ2ODc3MTI0IDIxMi45NTI3MDA0NDc1MzIyNyAzMC42NjQ0NDEzMTI2NDI0NTZRMjEzLjI3NjI3NTYzNjcwNjMgMjkuMDczMDAzMjUzMjI4NTggMjEyLjg2NDE1MDQxOTk2Nzg3IDI4LjExNjIwNDc4NjYwNzU3NVEyMTIuNDUyMDI1MjAzMjI5NDUgMjcuMTU5NDA2MzE5OTg2NTY2IDIxMC44NjA1ODcxNDM4MTU1NiAyNi44MzU4MzExMzA4MTI1NThMMjA5LjI2OTE0OTA4NDQwMTcgMjYuNTEyMjU1OTQxNjM4NTUzWiBNMjI2LjQ4Mzg4NTMyNDkyNzIzIDUyLjUzMDA3MDE4NDc3MjU0UTIyNC4wNTkyNzAwMDgxNzk0IDUxLjY0NTMwOTQ0NTQ4MDk1IDIyMi45NjA3NTcwNTUyMTgxIDUwLjI1NjU5ODc4NzI4ODg5UTIyMS44NjIyNDQxMDIyNTY4IDQ4Ljg2Nzg4ODEyOTA5NjgyNiAyMjEuODQwNzc2OTA0MDY2MDUgNDcuMDIzMjYxOTcyMDExOTE2UTIyMS44MTkzMDk3MDU4NzUzIDQ1LjE3ODYzNTgxNDkyNzAwNiAyMjIuNjQ0NDIzNjUzNzU0IDQyLjkxNzQ3NzcxMDU0NDJMMjI1LjY0NjY0NTQ4ODIwNDExIDM0LjY5MDEzMTM1NDgzODA2NlEyMjYuNDcxNzU5NDM2MDgyOCAzMi40Mjg5NzMyNTA0NTUyNiAyMjcuNjcxMjUwNzY0Njc4NjMgMzEuMDQ1MzE5NDYzMzMwOTczUTIyOC44NzA3NDIwOTMyNzQ1IDI5LjY2MTY2NTY3NjIwNjY4OCAyMzAuNTk1NTQ2MzU2MDcxNDIgMjkuMzM0MDc1NjA0NTY2MDE3UTIzMi4zMjAzNTA2MTg4NjgzNiAyOS4wMDY0ODU1MzI5MjUzNDYgMjM0Ljc0NDk2NTkzNTYxNjE2IDI5Ljg5MTI0NjI3MjIxNjk0UTIzNy4xOTY4MjQxMjEwOTE1IDMwLjc4NTk0ODE0MzQxMDY5IDIzOC4zMTM5MjkwNzQzNjc2NSAzMi4xNjYwMDc5MzMxOTAwN1EyMzkuNDMxMDM0MDI3NjQzOCAzMy41NDYwNjc3MjI5Njk0NiAyMzkuNDYyNDQyMzU3NzM2NjggMzUuMzYzNDUxMDExMzI2ODdRMjM5LjQ5Mzg1MDY4NzgyOTYgMzcuMTgwODM0Mjk5Njg0MjggMjM4LjY2ODczNjczOTk1MDkgMzkuNDQxOTkyNDA0MDY3MDhMMjM1LjY2NjUxNDkwNTUwMDc4IDQ3LjY2OTMzODc1OTc3MzIxUTIzNC44NDE0MDA5NTc2MjIwOCA0OS45MzA0OTY4NjQxNTYwMiAyMzMuNjM2OTM5MDYzMDc1MTUgNTEuMzI3NzcyMDg1NjQ0MDZRMjMyLjQzMjQ3NzE2ODUyODI0IDUyLjcyNTA0NzMwNzEzMjA5NCAyMzAuNjg0MTEwMzM5NDY1NCA1My4wNzQ5MDk2ODE1NDkxOTRRMjI4LjkzNTc0MzUxMDQwMjU3IDUzLjQyNDc3MjA1NTk2NjI5NCAyMjYuNDgzODg1MzI0OTI3MjMgNTIuNTMwMDcwMTg0NzcyNTRaTTIyNy42NjY4ODAwMjEyODM0MiA0OS4yODgxNjg4MDYxOTk2UTIyOC41Mzg2NTE4MjA1NjM1MyA0OS42MDYyODUwMjcwNjg0OSAyMjkuMDkxNDQxMjY0MDU3MzIgNDkuMzYwMzgwNDA5MDUxOTdRMjI5LjY0NDIzMDcwNzU1MTEgNDkuMTE0NDc1NzkxMDM1NDYgMjMwLjAyNDAwMjc4Mjc5MTM0IDQ4LjQ5NjczMTE2NjcyMjM4NFEyMzAuNDAzNzc0ODU4MDMxNiA0Ny44Nzg5ODY1NDI0MDkzMSAyMzAuNjgyMTI2NTUxMjkxODcgNDcuMTE2MTg2MjE4MDM5MkwyMzQuNDg5NTgwMDY5ODE2MzggMzYuNjgyMTY3NDk1NDA1MjdRMjM0Ljc2NzkzMTc2MzA3NjY2IDM1LjkxOTM2NzE3MTAzNTE2IDIzNC44NzAzMDQ1ODUwOTA4MiAzNS4yMTU4MzI2NjIwNjQzMTVRMjM0Ljk3MjY3NzQwNzEwNDk1IDM0LjUxMjI5ODE1MzA5MzQ2IDIzNC43MDgxODA3ODg3NzM2MyAzMy45NjgxNTk1NzgwMTIzNlEyMzQuNDQzNjg0MTcwNDQyMjggMzMuNDI0MDIxMDAyOTMxMjcgMjMzLjU3MTkxMjM3MTE2MjE0IDMzLjEwNTkwNDc4MjA2MjM4UTIzMi43NTQ2MjYzMDkzMzcwMyAzMi44MDc2NzA4MjQ5OTc4IDIzMi4yMDE4MzY4NjU4NDMyNiAzMy4wNTM1NzU0NDMwMTQzMVEyMzEuNjQ5MDQ3NDIyMzQ5NSAzMy4yOTk0ODAwNjEwMzA4MiAyMzEuMjc0MjQ1OTEzMDYwMzMgMzMuOTAzNjAzMjUwOTgwMTVRMjMwLjg5OTQ0NDQwMzc3MTEzIDM0LjUwNzcyNjQ0MDkyOTQ3NCAyMzAuNjIxMDkyNzEwNTEwODUgMzUuMjcwNTI2NzY1Mjk5NThMMjI2LjgxMzYzOTE5MTk4NjM0IDQ1LjcwNDU0NTQ4NzkzMzUxUTIyNi41MzUyODc0OTg3MjYwNiA0Ni40NjczNDU4MTIzMDM2MSAyMjYuNDE0MzIyNjc2Mzk3MSA0Ny4xNzk1MzExODk2ODcxNFEyMjYuMjkzMzU3ODU0MDY4MTIgNDcuODkxNzE2NTY3MDcwNjc0IDIyNi41NTc4NTQ0NzIzOTk0NyA0OC40MzU4NTUxNDIxNTE3NjZRMjI2LjgyMjM1MTA5MDczMDggNDguOTc5OTkzNzE3MjMyODY1IDIyNy42NjY4ODAwMjEyODM0MiA0OS4yODgxNjg4MDYxOTk2WiBNMjM5LjIyNzg3MjUwNDg5Njc0IDU3LjQxNDEyNDczNDc2NTIyIDI1MC40MDkyMzM0NTc1NTg2IDM2Ljc1NjAyMDU4MDU1Mjc4NiAyNTMuMzQyMTc0MTcwODEwOTggMzguMzQzNDk3NzUyODQ0Mjg2IDI1Mi4xMDc1MTI5NjgwMTQ2MiA1MS41OTA4NjE4NTcyMzUzNyAyNTcuOTMyODYzOTgyODU4MiA0MC44MjgyNDQ2MzEyMTM1OCAyNjEuNDAxMzg1MTc0MTgyNzQgNDIuNzA1NjA4OTM5MzE0ODMgMjUwLjIyMDAyNDIyMTUyMDkgNjMuMzYzNzEzMDkzNTI3MjcgMjQ3LjQxNDYwMjY2OTcxNDI3IDYxLjg0NTI1NjY2Nzg1NzEzNiAyNDkuMDA4MTcxNzU0OTQxNzcgNDcuOTM0NzkyOTIzOTQ4MTIgMjQyLjgyMzkxMjg1NzY2NzA3IDU5LjM2MDUwOTc4OTQ4NzgzNloiLz4KPHBhdGggZmlsbD0iI0M5QTY0QSIgZD0iTTkyLjUyNzYyNzQzNTQ5NTU1IDMxMS43NDY5NzkzODkyMzEzIDEwNC42ODE4MDQxMzIwNjQ1NCAyOTEuNjQ1ODMyOTMzNjUzNyAxMDkuODkzMjEyNDcyMzk5NDggMjk0Ljc5NjkxNTc4MDkxMjM0UTExMS45MjgxNDMzNDgxNDkzIDI5Ni4wMjczMzg2MDY5ODQ3NiAxMTMuMTAyMjk3NDIwNjk4MzkgMjk3LjM2NDI0MDUxNTg0NTg0UTExNC4yNzY0NTE0OTMyNDc0OCAyOTguNzAxMTQyNDI0NzA2OSAxMTQuMzUyOTIwMzkyNzY4NCAzMDAuMzQwMTY3NjcwODIzUTExNC40MjkzODkyOTIyODkzMyAzMDEuOTc5MTkyOTE2OTM5MTYgMTEzLjE4Mzk2MTMwOTgwMTQgMzA0LjAzODk0MDAyMjg4MTFRMTEyLjQzMzcwMzQ4OTAyNTUzIDMwNS4yNzk3NTE1MzI0ODQ2IDExMS42NDUwNjcwMTAzOTU1MSAzMDYuMTA3NjMyNTY1MzQ3NDRRMTEwLjg1NjQzMDUzMTc2NTUgMzA2LjkzNTUxMzU5ODIxMDMgMTA5Ljg5NTIzNDYyNDc5MzcyIDMwNy4zMjAxNjUyOTU3NTA3UTEwOC45MzQwMzg3MTc4MjE5NSAzMDcuNzA0ODE2OTkzMjkxMSAxMDcuNzExMTE4MDgxMjY3MzkgMzA3LjU0MTQ5MTgwNjM1MTEzTDEwNC41NjM0OTkwNzg2NTAwMyAzMTkuMDI0NDgwMjUwNzU3MTZMMTAwLjM2OTU1NjE3NjE5MDAyIDMxNi40ODg2MDg4MTY1MzQ3NEwxMDMuNTY4NTM5MTcyODIyMjQgMzA1Ljk4NTU3Mjc4OTQwMTU0TDEwMi4xMjkxOTc4MjE2ODIxMSAzMDUuMTE1MjczNzE3MzAxNTNMOTYuNjIyMzA1NDE3MTg3MjggMzE0LjIyMjgzMDE5Nzc5MTZaTTEwMy41OTk3MDMxNTA0MDI4MiAzMDIuNjgzMjgzMTU4NDc4NTYgMTA0Ljc5MDg4MjE5OTYyMjIyIDMwMy40MDM1MzA2NjY0MjM0UTEwNS43ODM1MzE0MDczMDUwOCAzMDQuMDAzNzM2OTIzMDQ0MSAxMDYuNTQ5MzcxNzM1MTI0NDIgMzA0LjAyNjI0NDUyODEwNDAzUTEwNy4zMTUyMTIwNjI5NDM3OSAzMDQuMDQ4NzUyMTMzMTY0MDQgMTA3Ljk0ODYwMjg5NDc3OTY3IDMwMy41MzM2NzEwMTkwMjE1NFExMDguNTgxOTkzNzI2NjE1NTUgMzAzLjAxODU4OTkwNDg3OTEgMTA5LjE2NzE5NDgyNjgyMDcyIDMwMi4wNTA3NTY5MjczODgzUTExMC4wMDc0ODM1ODYwODk3IDMwMC42NjEwNDgwMzY2MzIzNCAxMDkuOTQxNDAyOTgxNDEwMDEgMjk5LjYyMTM2MzUzOTQ0ODFRMTA5Ljg3NTMyMjM3NjczMDMxIDI5OC41ODE2NzkwNDIyNjM5NCAxMDguNDg1NjEzNDg1OTc0MzEgMjk3Ljc0MTM5MDI4Mjk5NUwxMDcuMDk1OTA0NTk1MjE4MzQgMjk2LjkwMTEwMTUyMzcyNlogTTExMC4yNTU3NzgyOTIwNDg2NSAzMjEuODQ3NTg4MTQ0MjkwMDYgMTIwLjAwNDk0NDg5MTA0MDIgMzAwLjQ3NjI1NTY5NTc3MTQgMTI5LjMxODYyNDM0MDgyNjc0IDMwNC43MjQ5NjY1NzE2MjgxNiAxMjcuOTQ2NTE5NDEyMDc5NzggMzA3LjczMjc4MzczMTA0OTMgMTIyLjk4NjI1OTUzNTEzOTY0IDMwNS40NzAwMTQxOTk0MzE1NSAxMjAuMzk4NTE3NzgzNTU1NDYgMzExLjE0MjY1MTgyNDY1NTYgMTI0LjIyNDI1MDEzNTQ1MDc3IDMxMi44ODc4NzMwMDU5NTY2IDEyMi44NDAxMDkxOTg1NTY5MiAzMTUuOTIyMDc0NTI2NDI1MyAxMTkuMDE0Mzc2ODQ2NjYxNiAzMTQuMTc2ODUzMzQ1MTI0MzYgMTE1Ljk1NzIzMDc3NzM0ODIgMzIwLjg3ODQ4MTA1MTIwMzA0IDEyMC45NzAyNTkzNzYzODM0NSAzMjMuMTY1MzIyNTk5MTE0NjMgMTE5LjYyMjIyNjQ2MzkzMDI5IDMyNi4xMjAzNzEwMzY0NDA3WiBNMTI0LjAyNDUxMjIxMjQ2MjM4IDMyNy45MjcyNDQzODM2NzQwNiAxMzUuNjU3NDIwOTc5NTE1NTQgMzA3LjAxODI2NjgyMzM2NzIgMTQwLjcwMTIyMjUwNjI5MDQ2IDMwOC42Njg4MTY3Nzk3NDYzIDEzNy42OTUxNDM2NzMwMTA4IDMzMi40MDA4NjYxMjMzNjgyNSAxMzMuNDc4MTk0ODU1NTQzMjIgMzMxLjAyMDg5ODEyNzA1MTMgMTM0LjI4NDM1Njg2NjI0ODE3IDMyNS44NTMzNDI4MjM3Njc1NSAxMzAuNzU2NDUxOTczMjAzNDQgMzI0LjY5ODg1OTc5NDE2OTA0IDEyOC4yOTY1ODQ1NDM4ODM3NyAzMjkuMzI1MjUxMTc3MzI4NVpNMTMyLjA4MDgzNzU5MzM5OTY4IDMyMi4wNTA0MTMzMTk1MzE5NyAxMzQuNzU0MzI4MDIwMTYwMTYgMzIyLjkyNTI5NDk5MDM5OTYgMTM2LjM1MzE0NTI5Mjk2ODg2IDMxMy40NzA2NDk5MjQxODExNVogTTE0My40MDc4MjUyMDQxNTMzNCAzMzMuODQzMzU0NzYwNDg0MjYgMTQ3Ljg5MzY3NTgxOTQ5NjU0IDMxMC43ODU2NjA5NDEzNTI1NSAxNTMuNTMwMDAwOTc1Mjg0MjggMzExLjg4MjIwMjIwMjg4MDlRMTU2LjQ2MjAyODcwNzg0MDU1IDMxMi40NTI2MjUxODIzNjI4IDE1Ny45NTIwODA5OTU4NTcyIDMxMy41MjU0MjE4NDQ4MTg2NVExNTkuNDQyMTMzMjgzODczODMgMzE0LjU5ODIxODUwNzI3NDQ1IDE1OS44MTI0MjIyODYyMDk5NyAzMTYuMzM5NDc3OTA5MTg3MDVRMTYwLjE4MjcxMTI4ODU0NjEgMzE4LjA4MDczNzMxMTA5OTYgMTU5LjY5NTM1OTYxNjc1NTcyIDMyMC41ODU3NzA3MTM2NzE5M0wxNTguMDYxNjIzODk4ODIyMSAzMjguOTgzMzI1ODcwMDIyNFExNTcuNTYzMTk2MDUyNjcyODUgMzMxLjU0NTI5MTg0OTkyNTkgMTU2LjU1ODc5NjA2ODI5MTMgMzMzLjA2MzQyMjUwMDIyMzlRMTU1LjU1NDM5NjA4MzkwOTcyIDMzNC41ODE1NTMxNTA1MjE5IDE1My43OTM3NTMzNzY4NjkxMiAzMzUuMDUxNDc0MTYzMTg3NjZRMTUyLjAzMzExMDY2OTgyODUyIDMzNS41MjEzOTUxNzU4NTM0IDE0OS4xNTgwMTU1MTQ2MDM0NSAzMzQuOTYyMDQ4MzcwNzMwM1pNMTQ4Ljc0MTY0Mjg1OTYxMTYgMzMxLjQ4MzUxNTk0ODU0NzggMTQ5LjczNzk2Mjk2MjkwNzQgMzMxLjY3NzM0ODk5OTgyODFRMTUxLjA0NzQxMjI0MTUyNDc3IDMzMS45MzIxMDEwMTAwODIxNCAxNTEuNjgyODA3MTM0NjA1NyAzMzEuNjI3MzMyNTI0NDNRMTUyLjMxODIwMjAyNzY4NjYyIDMzMS4zMjI1NjQwMzg3Nzc5IDE1Mi42MTgzNjg5NTU2Mjg1IDMzMC41Mzg5NjUyNDc3MDU2UTE1Mi45MTg1MzU4ODM1NzA0MyAzMjkuNzU1MzY2NDU2NjMzMzQgMTUzLjE1MTEzNTU0NTEwNjc0IDMyOC41NTk3ODIzMzI2NzgzN0wxNTUuMDAwODU2NjYzMDM4MzggMzE5LjA1MjA0MTkxODM2OTc1UTE1NS4yMzM0NTYzMjQ1NzQ3IDMxNy44NTY0NTc3OTQ0MTQ4IDE1NS4xODk2NDY2NzEzMjM5NCAzMTcuMDk0NTY5ODY2Nzc1NzdRMTU1LjE0NTgzNzAxODA3MzIgMzE2LjMzMjY4MTkzOTEzNjc2IDE1NC42NTcyMDE0MzUyNDczMiAzMTUuODgzMDkzNzc1MTUwNjZRMTU0LjE2ODU2NTg1MjQyMTQ3IDMxNS40MzM1MDU2MTExNjQ1IDE1Mi45MTYwNDkxNTExMzUzIDMxNS4xODk4Mjk3NzUyNjkzTDE1MS45NDgxOTUzMzY1MDUwOCAzMTUuMDAxNTM0ODExMTY4NVogTTE2Ni4zMDc5NDE2ODE2ODU1NSAzMzcuNDIxODY2OTE1MDEyNCAxNjYuOTgxNzI0MjI2NzMxNzMgMzI4LjEzNzI4MzAyMTE1OTYgMTYzLjQzODE1ODUyMzYxMjggMzEzLjY2MTgzMzkwNTIzNjQ1IDE2Ny45MjEzNjg4MTUwMzcwNiAzMTMuOTg3MTgwNjE3MDE4OSAxNjkuODM5NTMzMjE4MjM2NTcgMzIyLjQxMzExNjcyNjU3MzYgMTcyLjc4MDU5MDI5MjE5MzcgMzE0LjMzOTgxNDQ3MjM3MDE2IDE3Ny4xMTkxODA4OTY3OTc4MSAzMTQuNjU0NjY2MTI4OTMzOCAxNzEuNTgwNjMwMjY3NjEyMSAzMjguNDcxMDI1Nzc3MTE3MDYgMTcwLjkwNjg0NzcyMjU2NTkgMzM3Ljc1NTYwOTY3MDk2OTlaIE0xOTEuNjgxNzgzNzU4NzM5NCAzMzcuNzA5Mjg0NjYxNTY5NzcgMTg4Ljk1Nzk1NTk0NTk3NCAzMTQuMzc3NzQyNDQ4MzY4MiAxOTUuMDA2ODc0Mjk3NTQ0NzggMzEzLjY3MTU2NDg2NzI4MDlRMTk3LjM2ODgzMjg5MTk2NzY2IDMxMy4zOTU4MTkzMzU2MTgyIDE5OS4xMTYwOTk2MDA2MjAwNiAzMTMuNzMxOTc5MzQwNDI5OVEyMDAuODYzMzY2MzA5MjcyNDYgMzE0LjA2ODEzOTM0NTI0MTYgMjAxLjkyODc1MzMzMDE1NjIgMzE1LjMxNjAxODI0MzkwNjJRMjAyLjk5NDE0MDM1MTAzOTkzIDMxNi41NjM4OTcxNDI1NzA4NSAyMDMuMjczMjQ4NjMzMDg4NzQgMzE4Ljk1NDY2MDExMDA5NjVRMjAzLjQ0MTM4NjE1MjM5NTI0IDMyMC4zOTQ4Nzg3NjUyMzIzNiAyMDMuMzI2MDE0ODcwODg4MTQgMzIxLjUzMjQzMDUwNzk2OTE0UTIwMy4yMTA2NDM1ODkzODEwNSAzMjIuNjY5OTgyMjUwNzA1ODYgMjAyLjY4NzE4Nzk1MzY3NzMyIDMyMy41NjMyMDYwMTc0MzUxUTIwMi4xNjM3MzIzMTc5NzM2IDMyNC40NTY0Mjk3ODQxNjQzNiAyMDEuMDk3NTI4NTIzNTMxODIgMzI1LjA3NzI1MTM5MTk2OTY0TDIwNS42NTE5MDQ3MTM1NTc2MyAzMzYuMDc4MzUwNzI0Mjk2N0wyMDAuNzgzOTY1NjU5MTk4MyAzMzYuNjQ2NjU1NTM5NTUyN0wxOTYuODcxMDI5NTY4OTM1NzcgMzI2LjM4ODE4NjM5Njc2NTI2TDE5NS4yMDAzNzU5Mjg5NzgxMyAzMjYuNTgzMjI1OTE5MTYwODRMMTk2LjQzNDUwNTMyMDY4NzkgMzM3LjE1NDQzMDg0Nzg1ODNaTTE5NC44NzA4MjYzOTExMzczNyAzMjMuNzYwMzk3MzU1MDk0NSAxOTYuMjUzNDM2MzAwMDY3ODIgMzIzLjU5ODk4NTMzNjU2MDJRMTk3LjQwNTYxMTIyNDE3NjU0IDMyMy40NjQ0NzUzMjExMTUgMTk4LjAyNDM5NjA1MDUxOTM2IDMyMy4wMTI2NzUyMTE4OTg3UTE5OC42NDMxODA4NzY4NjIxNyAzMjIuNTYwODc1MTAyNjgyMzYgMTk4LjgyNzcwOTUzNjEwNTU0IDMyMS43NjU2MTMwODY3OTIxUTE5OS4wMTIyMzgxOTUzNDg5NCAzMjAuOTcwMzUxMDcwOTAxOCAxOTguODgxMDkwOTMwMjg5ODcgMzE5Ljg0Njk4MDUxOTg5NTg1UTE5OC42OTI3NzY5MDg2NjY1NiAzMTguMjMzOTM1NjI2MTQzNjUgMTk4LjAwMzA4NjEyMzY3MDAyIDMxNy40NTMxNDMwMDI1MjkxNVExOTcuMzEzMzk1MzM4NjczNDQgMzE2LjY3MjM1MDM3ODkxNDYgMTk1LjcwMDM1MDQ0NDkyMTI0IDMxNi44NjA2NjQ0MDA1Mzc4N0wxOTQuMDg3MzA1NTUxMTY5MDQgMzE3LjA0ODk3ODQyMjE2MTE2WiBNMjE4LjMzMjMwOTU0MzgzMTAzIDMzMy42MDg0MDAzMTQwMzIwNVEyMTUuODI4MjE4NzgxNDEzMyAzMzQuMjMzNzcyNTY2MDM0MjUgMjE0LjE0MDMwMTU3MTE5MDk1IDMzMy42OTg4MTEzNjA0OTIxUTIxMi40NTIzODQzNjA5Njg1OCAzMzMuMTYzODUwMTU0OTQ5OTYgMjExLjQwMTI0MTc2Mzc5NDA4IDMzMS42NDc4NjY3MzE0MjQxUTIxMC4zNTAwOTkxNjY2MTk1NyAzMzAuMTMxODgzMzA3ODk4MiAyMDkuNzY2ODg2ODQxNzE4NjQgMzI3Ljc5NjYwNzY1MzA1OTJMMjA3LjY0NDgzNzE3NzYyMTI0IDMxOS4yOTk1ODA1NzE1OTY5UTIwNy4wNjE2MjQ4NTI3MjAzIDMxNi45NjQzMDQ5MTY3NTc5IDIwNy4yODAxMDg4ODk2NDQ2OCAzMTUuMTQ2MTg5OTY1NjA0MDRRMjA3LjQ5ODU5MjkyNjU2OTA1IDMxMy4zMjgwNzUwMTQ0NTAyIDIwOC43NDM4MzA5MDIyMjgwNyAzMTIuMDkwNDc3NTkwNDE1NzNRMjA5Ljk4OTA2ODg3Nzg4NzA2IDMxMC44NTI4ODAxNjYzODEzIDIxMi40OTMxNTk2NDAzMDQ3OCAzMTAuMjI3NTA3OTE0Mzc5MVEyMTUuMDI1Mzg2MjUzOTg1NiAzMDkuNTk1MTA5MDA3ODYgMjE2LjcyMzg1ODA2MjU4MTEgMzEwLjExMjQ4ODk2MDUxMjE3UTIxOC40MjIzMjk4NzExNzY1NyAzMTAuNjI5ODY4OTEzMTY0MzMgMjE5LjQ2NjQ0NTgxMzgzNDE4IDMxMi4xMTc3MTY0ODU0MjcxUTIyMC41MTA1NjE3NTY0OTE4MiAzMTMuNjA1NTY0MDU3Njg5ODMgMjIxLjA5Mzc3NDA4MTM5Mjc1IDMxNS45NDA4Mzk3MTI1Mjg4TDIyMy4yMTU4MjM3NDU0OTAxMyAzMjQuNDM3ODY2NzkzOTkxMTNRMjIzLjc5OTAzNjA3MDM5MTA4IDMyNi43NzMxNDI0NDg4MzAxMyAyMjMuNTg0MDY1MzYwNzI1MTYgMzI4LjYwNTMyNTMyNTYxNTZRMjIzLjM2OTA5NDY1MTA1OTI0IDMzMC40Mzc1MDgyMDI0MDEgMjIyLjExNjgxNTQwNDI4NTU1IDMzMS43MDY3NTQ4MDQ5NTdRMjIwLjg2NDUzNjE1NzUxMTg1IDMzMi45NzYwMDE0MDc1MTI5NyAyMTguMzMyMzA5NTQzODMxMDMgMzMzLjYwODQwMDMxNDAzMjA1Wk0yMTcuNDk2MTM3NjU2MzIyNDUgMzMwLjI2MDIzNDAxMzcyMDdRMjE4LjM5NjQ4NDg5Njc0MjMgMzMwLjAzNTM4MTA2OTE4MDYzIDIxOC43MTY2MzYxNzUxOTQzNyAzMjkuNTIyMDExNDA4MTEyMjNRMjE5LjAzNjc4NzQ1MzY0NjQgMzI5LjAwODY0MTc0NzA0MzggMjE5LjAwNTMxMzY3NDI5ODUgMzI4LjI4NDE4MDExODUxMjk1UTIxOC45NzM4Mzk4OTQ5NTA1NyAzMjcuNTU5NzE4NDg5OTgyMDYgMjE4Ljc3NzA5MzU2ODQ3Nzk3IDMyNi43NzE5MTQ2NTQ2MTQ3TDIxNi4wODU4ODQ4ODg1MTM0IDMxNS45OTU4ODM2MjA4Mzk2NlEyMTUuODg5MTM4NTYyMDQwNzggMzE1LjIwODA3OTc4NTQ3MjI1IDIxNS41Nzk4MTk1OTczMjAxIDMxNC41Njc5NTI2Mjc3NDE3NlEyMTUuMjcwNTAwNjMyNTk5NCAzMTMuOTI3ODI1NDcwMDExMjcgMjE0Ljc0NjU3NjM3MzE1Nzg2IDMxMy42MjUyNTU0NDQ0NDkyUTIxNC4yMjI2NTIxMTM3MTYzMiAzMTMuMzIyNjg1NDE4ODg3MTUgMjEzLjMyMjMwNDg3MzI5NjQ3IDMxMy41NDc1MzgzNjM0MjczUTIxMi40NzgyMjkzMzU0MDI4NiAzMTMuNzU4MzM3OTk4OTMzNjUgMjEyLjE1ODA3ODA1Njk1MDc5IDMxNC4yNzE3MDc2NjAwMDIxUTIxMS44Mzc5MjY3Nzg0OTg3NCAzMTQuNzg1MDc3MzIxMDcwNSAyMTEuODY1ODg3MjMwNTg4MiAzMTUuNDk1NDcxMDIzOTY5OFEyMTEuODkzODQ3NjgyNjc3NzIgMzE2LjIwNTg2NDcyNjg2OTA0IDIxMi4wOTA1OTQwMDkxNTAzMiAzMTYuOTkzNjY4NTYyMjM2NDVMMjE0Ljc4MTgwMjY4OTExNDg3IDMyNy43Njk2OTk1OTYwMTE1UTIxNC45Nzg1NDkwMTU1ODc0OCAzMjguNTU3NTAzNDMxMzc4ODUgMjE1LjI3NzMxMzM4MTkzNTA0IDMyOS4yMTUyMTE4NDE5OTkzNVEyMTUuNTc2MDc3NzQ4MjgyNjEgMzI5Ljg3MjkyMDI1MjYxOTg1IDIxNi4xMDAwMDIwMDc3MjQxOSAzMzAuMTc1NDkwMjc4MTgxOVEyMTYuNjIzOTI2MjY3MTY1NzMgMzMwLjQ3ODA2MDMwMzc0NCAyMTcuNDk2MTM3NjU2MzIyNDUgMzMwLjI2MDIzNDAxMzcyMDdaIE0yMzcuNjA4MjgyODM5ODQ3ODUgMzI3LjQ2NTkwMjMzMDgyMzg0UTIzNS4yMDQzODc4ODQxNzcyNyAzMjguNDA1NTAzMzMyMzY3MzUgMjMzLjQ2MjAzMDkyMDc1ODYgMzI4LjA5MDE2MTkxMTAwNTU3UTIzMS43MTk2NzM5NTczMzk5MiAzMjcuNzc0ODIwNDg5NjQzOCAyMzAuNDgzNzg3NDg0MzY4ODYgMzI2LjQwNTI2MTc1NTYyNVEyMjkuMjQ3OTAxMDExMzk3NzcgMzI1LjAzNTcwMzAyMTYwNjIgMjI4LjM3MTY0Mzg5NzU5ODggMzIyLjc5Mzg2ODQwMDAyNTc2TDIyNS4xODMzMzQ4ODExMjU0MyAzMTQuNjM2ODMxNTg0MTU0OFEyMjQuMzA3MDc3NzY3MzI2NDYgMzEyLjM5NDk5Njk2MjU3NDM0IDIyNC4yOTE5MjI0NTczNDM1NiAzMTAuNTYzODY0MDk4MzEyNlEyMjQuMjc2NzY3MTQ3MzYwNyAzMDguNzMyNzMxMjM0MDUwOSAyMjUuMzU0MDEzMjg5NDYyMDcgMzA3LjM0NjQzOTE0NzQ2NjA3UTIyNi40MzEyNTk0MzE1NjM0NiAzMDUuOTYwMTQ3MDYwODgxMyAyMjguODM1MTU0Mzg3MjM0MDQgMzA1LjAyMDU0NjA1OTMzNzhRMjMxLjI2NjA1OTM5ODU4NjMyIDMwNC4wNzAzODc3NDMxNzAzIDIzMy4wMTY2NDI3MzI1MzM4IDMwNC4zNjY5NDU0NzkzNzkyUTIzNC43NjcyMjYwNjY0ODEyNyAzMDQuNjYzNTAzMjE1NTg4MDQgMjM1Ljk5MjU1NTIyNDgyODI3IDMwNi4wMDYwNTE4OTM5MjUxM1EyMzcuMjE3ODg0MzgzMTc1MjMgMzA3LjM0ODYwMDU3MjI2MjE3IDIzOC4wOTQxNDE0OTY5NzQyIDMwOS41OTA0MzUxOTM4NDI2TDI0MS4yODI0NTA1MTM0NDc1NyAzMTcuNzQ3NDcyMDA5NzEzNjVRMjQyLjE1ODcwNzYyNzI0NjU0IDMxOS45ODkzMDY2MzEyOTQgMjQyLjE3OTE0MTU5NDU0MTQ4IDMyMS44MzM5NDQ1MjMzOTY2UTI0Mi4xOTk1NzU1NjE4MzY0IDMyMy42Nzg1ODI0MTU0OTkyIDI0MS4xMTkzODE3MDY1MTgyNSAzMjUuMDk3MTYzMjE1MDc3N1EyNDAuMDM5MTg3ODUxMjAwMTMgMzI2LjUxNTc0NDAxNDY1NjI2IDIzNy42MDgyODI4Mzk4NDc4NSAzMjcuNDY1OTAyMzMwODIzODRaTTIzNi4zNTE5NjIzOTk1ODE4NSAzMjQuMjUxNzA1NzA0NzAyNVEyMzcuMjE2Mjg0MTgxMzk2IDMyMy45MTM4NzE2MzY3MzE4IDIzNy40NjgzNTM5NTQ1NzIxNCAzMjMuMzYzODY2MTA5OTg2UTIzNy43MjA0MjM3Mjc3NDgzIDMyMi44MTM4NjA1ODMyNDAyIDIzNy41OTY4MTk3OTc4NjY3MSAzMjIuMDk5MzI3NjQ1OTE4NFEyMzcuNDczMjE1ODY3OTg1MTIgMzIxLjM4NDc5NDcwODU5NjUgMjM3LjE3NzYxMTA1ODUxMDc2IDMyMC42Mjg1MTMxNDk1MDkxTDIzMy4xMzQxNTk1NTc0ODY2IDMxMC4yODM2NjE4MjM0MjExUTIzMi44Mzg1NTQ3NDgwMTIyNiAzMDkuNTI3MzgwMjY0MzMzNyAyMzIuNDUwMTI4OTE4NjI1NzggMzA4LjkzMTkyNTUwMTA5MzUzUTIzMi4wNjE3MDMwODkyMzkzIDMwOC4zMzY0NzA3Mzc4NTMzNSAyMzEuNTAzNDcxMTkxOTY0NyAzMDguMTAzMTg0NjQ5ODMwMDRRMjMwLjk0NTIzOTI5NDY5MDEgMzA3Ljg2OTg5ODU2MTgwNjggMjMwLjA4MDkxNzUxMjg3NTk0IDMwOC4yMDc3MzI2Mjk3Nzc0N1EyMjkuMjcwNjE1ODQyNDI1MiAzMDguNTI0NDUyMDY4NDk5OTUgMjI5LjAxODU0NjA2OTI0OTA2IDMwOS4wNzQ0NTc1OTUyNDU3NVEyMjguNzY2NDc2Mjk2MDcyODggMzA5LjYyNDQ2MzEyMTk5MTU0IDIyOC44ODQ4MDE1Njg2NDI0NCAzMTAuMzI1NDkxMDMxNDcyNTVRMjI5LjAwMzEyNjg0MTIxMTk4IDMxMS4wMjY1MTg5NDA5NTM2IDIyOS4yOTg3MzE2NTA2ODYzNCAzMTEuNzgyODAwNTAwMDQxTDIzMy4zNDIxODMxNTE3MTA1MSAzMjIuMTI3NjUxODI2MTI5UTIzMy42Mzc3ODc5NjExODQ4NyAzMjIuODgzOTMzMzg1MjE2NDQgMjM0LjAxNzk4NzQyMDA0MjU0IDMyMy40OTgxNzE4MzM2MDk1UTIzNC4zOTgxODY4Nzg5MDAyMiAzMjQuMTEyNDEwMjgyMDAyNTQgMjM0Ljk1NjQxODc3NjE3NDgxIDMyNC4zNDU2OTYzNzAwMjU4NVEyMzUuNTE0NjUwNjczNDQ5NCAzMjQuNTc4OTgyNDU4MDQ5MSAyMzYuMzUxOTYyMzk5NTgxODUgMzI0LjI1MTcwNTcwNDcwMjVaIE0yNTAuMDAzODY4NDEzMjAxNiAzMjEuODk0MTI1NDE1NTI2NTYgMjM4Ljg2MTkxMjIyNjExNjAzIDMwMS4yMTA3NTY1MzMxMzU0IDI0My4yODc2MTMwNDc3Mjc5MiAyOTguNzI3MDUwMTgyMjE4NyAyNTMuMDY5MDA3NDkwNDY4NjQgMzEwLjIzMDgzNTgwOTM3MjkzIDI0OC41MjI1ODQ4NzY3MjAyMyAyOTUuNzg5MTgwMzg0Mjc3MiAyNTIuNzk2NTQ3Mzg0NDQ4MjcgMjkzLjM5MDYyOTY3OTY3NzY2IDI2NC42NDY2MTU3MDI5OTE3IDMxMy42NzY2MDU1NDU5MjIxIDI2MS42MTE4NDk0MjUzMTUwMyAzMTUuMzc5NzE4NDcyMjY1IDI1My40OTEzNDE0NDA1NDc5OCAzMDEuNjgwMTY2NjUyMjQ3ODYgMjU4LjY3ODI0MjAyMzU2MDg3IDMxNy4wMjYwNjA5Njc3Mjk4IDI1Ni4wNzM0MDA5Njg1NTUgMzE4LjQ4Nzg5OTU2Mjg0MDc3IDI0NS40OTM1OTkyNDk3NDkxNyAzMDYuMDM1NDg2NjAwMjU1ODcgMjUzLjA2MzkyNDQwOTg1ODk0IDMyMC4xNzY4MTk4ODE0NjQxNloiLz4KPHBhdGggZD0iTTMzLjAwLDE3MS4wMCBMMzUuMjMsMTc2LjkzIEw0MS41NiwxNzcuMjIgTDM2LjYxLDE4MS4xNyBMMzguMjksMTg3LjI4IEwzMy4wMCwxODMuODAgTDI3LjcxLDE4Ny4yOCBMMjkuMzksMTgxLjE3IEwyNC40NCwxNzcuMjIgTDMwLjc3LDE3Ni45MyBaIiBmaWxsPSIjQzlBNjRBIi8+CjxwYXRoIGQ9Ik0zMjcuMDAsMTcxLjAwIEwzMjkuMjMsMTc2LjkzIEwzMzUuNTYsMTc3LjIyIEwzMzAuNjEsMTgxLjE3IEwzMzIuMjksMTg3LjI4IEwzMjcuMDAsMTgzLjgwIEwzMjEuNzEsMTg3LjI4IEwzMjMuMzksMTgxLjE3IEwzMTguNDQsMTc3LjIyIEwzMjQuNzcsMTc2LjkzIFoiIGZpbGw9IiNDOUE2NEEiLz4KPGcgZmlsbD0iI0M5QTY0QSIgc3Ryb2tlPSIjOUM3RTJGIiBzdHJva2Utd2lkdGg9IjEiPjxwYXRoIGQ9Ik0xNTAuMCwxNzYuNSBRMTA1LjAsMTUzLjcgNjAuNywxNjEuNyBRMTA1LjQsMTc3LjQgMTUwLjAsMTg3LjggWiIvPjxwYXRoIGQ9Ik0xNTAuMCwxODYuNyBRMTEyLjAsMTc0LjYgNzQuMSwxODkuMCBRMTEyLjEsMTk0LjggMTUwLjAsMTk2LjIgWiIvPjxwYXRoIGQ9Ik0xNTAuMCwxOTYuOSBRMTIwLjQsMTkzLjAgOTAuNiwyMTAuNCBRMTIwLjMsMjA5LjIgMTUwLjAsMjA0LjYgWiIvPjxwYXRoIGQ9Ik0yMTAuMCwxNzYuNSBRMjU1LjAsMTUzLjcgMjk5LjMsMTYxLjcgUTI1NC42LDE3Ny40IDIxMC4wLDE4Ny44IFoiLz48cGF0aCBkPSJNMjEwLjAsMTg2LjcgUTI0OC4wLDE3NC42IDI4NS45LDE4OS4wIFEyNDcuOSwxOTQuOCAyMTAuMCwxOTYuMiBaIi8+PHBhdGggZD0iTTIxMC4wLDE5Ni45IFEyMzkuNiwxOTMuMCAyNjkuNCwyMTAuNCBRMjM5LjcsMjA5LjIgMjEwLjAsMjA0LjYgWiIvPjwvZz48cGF0aCBkPSJNMTgwLjAwLDEzMi4wMCBMMTg5Ljk5LDE2MC4yNSBMMjE5Ljk0LDE2MS4wMiBMMTk2LjE3LDE3OS4yNSBMMjA0LjY5LDIwNy45OCBMMTgwLjAwLDE5MS4wMCBMMTU1LjMxLDIwNy45OCBMMTYzLjgzLDE3OS4yNSBMMTQwLjA2LDE2MS4wMiBMMTcwLjAxLDE2MC4yNSBaIiBmaWxsPSIjQzlBNjRBIiBzdHJva2U9IiM5QzdFMkYiIHN0cm9rZS13aWR0aD0iMS41Ii8+PHBhdGggZD0iTTE4MC4wMCwxNTIuMDAgTDE4NS4yOSwxNjYuNzIgTDIwMC45MiwxNjcuMjAgTDE4OC41NiwxNzYuNzggTDE5Mi45MywxOTEuODAgTDE4MC4wMCwxODMuMDAgTDE2Ny4wNywxOTEuODAgTDE3MS40NCwxNzYuNzggTDE1OS4wOCwxNjcuMjAgTDE3NC43MSwxNjYuNzIgWiIgZmlsbD0iIzFEMkI0RSIvPjxwYXRoIGQ9Ik0xMzQsMjQ0IEwyMjYsMjQ0IiBzdHJva2U9IiNDOUE2NEEiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik0xNTAuMDAsMjU1LjAwIEwxNTEuNzYsMjU5LjU3IEwxNTYuNjYsMjU5Ljg0IEwxNTIuODUsMjYyLjkzIEwxNTQuMTEsMjY3LjY2IEwxNTAuMDAsMjY1LjAwIEwxNDUuODksMjY3LjY2IEwxNDcuMTUsMjYyLjkzIEwxNDMuMzQsMjU5Ljg0IEwxNDguMjQsMjU5LjU3IFogTTE4MC4wMCwyNTUuMDAgTDE4MS43NiwyNTkuNTcgTDE4Ni42NiwyNTkuODQgTDE4Mi44NSwyNjIuOTMgTDE4NC4xMSwyNjcuNjYgTDE4MC4wMCwyNjUuMDAgTDE3NS44OSwyNjcuNjYgTDE3Ny4xNSwyNjIuOTMgTDE3My4zNCwyNTkuODQgTDE3OC4yNCwyNTkuNTcgWiBNMjEwLjAwLDI1NS4wMCBMMjExLjc2LDI1OS41NyBMMjE2LjY2LDI1OS44NCBMMjEyLjg1LDI2Mi45MyBMMjE0LjExLDI2Ny42NiBMMjEwLjAwLDI2NS4wMCBMMjA1Ljg5LDI2Ny42NiBMMjA3LjE1LDI2Mi45MyBMMjAzLjM0LDI1OS44NCBMMjA4LjI0LDI1OS41NyBaIiBmaWxsPSIjQzlBNjRBIi8+Cjwvc3ZnPgo=\", \"hqStamp\": \"HQ \u2591 MY WING\"}, \"squadrons\": [{\"id\": \"SQN-01\", \"name\": \"1st Squadron\", \"nickname\": \"Demo\", \"callsign\": \"ALPHA\", \"aircraft\": [\"F-16C Viper\"], \"logo\": \"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjgiIHI9IjExNSIgZmlsbD0iI2Q0YzU5OCIvPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iMTE1IiBmaWxsPSJub25lIiBzdHJva2U9IiNhODk0NWUiIHN0cm9rZS13aWR0aD0iMTQiLz4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjgiIHI9IjkwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhODk0NWUiIHN0cm9rZS13aWR0aD0iNSIvPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iNzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E4OTQ1ZSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHRleHQgeD0iMTI4IiB5PSIxNTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiCiAgICAgICAgZm9udC1mYW1pbHk9IkFyaWFsIEJsYWNrLCBBcmlhbCwgc2Fucy1zZXJpZiIKICAgICAgICBmb250LXdlaWdodD0iOTAwIiBmb250LXNpemU9Ijg2IiBmaWxsPSIjMmEzMDM4IiBsZXR0ZXItc3BhY2luZz0iLTMiPjAxPC90ZXh0Pgo8L3N2Zz4=\"}]}");
+const DEFAULT_WING_CONFIG = JSON.parse("{\"configSchemaVersion\": 1, \"wing\": {\"id\": \"MY-WING\", \"shortName\": \"MY WING\", \"fullName\": \"Mon Wing Virtuel\", \"appTitle\": \"G\u00c9N\u00c9RATEUR DE BRIEFING\", \"logo\": \"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNjAgMzYwIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjM2MCI+CjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE4MCIgcj0iMTc4IiBmaWxsPSIjQzlBNjRBIi8+CjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE4MCIgcj0iMTcxIiBmaWxsPSIjMUQyQjRFIi8+CjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE4MCIgcj0iMTI0IiBmaWxsPSIjMjYzODVGIiBzdHJva2U9IiNDOUE2NEEiIHN0cm9rZS13aWR0aD0iMyIvPgo8Y2lyY2xlIGN4PSIxODAiIGN5PSIxODAiIHI9IjExNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzlBNjRBIiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1kYXNoYXJyYXk9IjIgNSIgb3BhY2l0eT0iLjciLz4KPHBhdGggZmlsbD0iI0M5QTY0QSIgZD0iTTExMi4yMTYxNjc2NjkxMzYyIDYyLjQ2Mjg4Mzg3MTU1NTk2UTExMC4zMzYzNDQ1Mjk5NTU3NyA2My41NTY5MDg1MzU1MzgzOCAxMDguNjgxOTg2NzI3MDQxOTMgNjMuNTk2OTg5ODI3MTYwNTFRMTA3LjAyNzYyODkyNDEyODEgNjMuNjM3MDcxMTE4NzgyNjM2IDEwNS41Nzg5MTA4MDU0NTk3NiA2Mi42MTc5NzAzODE1NDMxNDVRMTA0LjEzMDE5MjY4Njc5MTQyIDYxLjU5ODg2OTY0NDMwMzY1NSAxMDIuNzc1NDUzODM4MDAxOTUgNTkuNTAxNjg3MDkzNDU1ODNMMTA1Ljk4NDQ5Nzc1NTcwOTE5IDU2LjgyODc5MDMyNTExMTM3UTEwNi43NjM5NzYxNDg3NDIyNyA1OC4wNTI4MzE3NjAxOTIxMiAxMDcuNDY1Njg3MTIxMDk0ODcgNTguNzY4NDk2NjMzNzc0N1ExMDguMTY3Mzk4MDkzNDQ3NDYgNTkuNDg0MTYxNTA3MzU3Mjg1IDEwOC44NDY3MDg5MTg2NjU3IDU5LjY0MjQ1MDE3NjM4MTA4UTEwOS41MjYwMTk3NDM4ODM5NCA1OS44MDA3Mzg4NDU0MDQ4OCAxMTAuMTc3NjkxNzY1NDY2NDggNTkuNDIxNDc2OTYxODkwOTc0UTExMC45Nzk3NDk2MzgxODM0NiA1OC45NTQ2OTMxMDUyNTg0NyAxMTAuOTc2MjQ5Mjc1Nzk1ODIgNTguMjg1NjU2NDg2MzMzMDVRMTEwLjk3Mjc0ODkxMzQwODE3IDU3LjYxNjYxOTg2NzQwNzYzNiAxMTAuNTkzNDg3MDI5ODk0MjYgNTYuOTY0OTQ3ODQ1ODI1MDlRMTA5Ljg0OTU1MDI1ODM4NjIyIDU1LjY4NjY2ODExMTE4MjQgMTA4LjczMjIyMzM1NDE1NTM3IDU1LjE3OTMzMDg1NzM5MzY2NlExMDcuNjE0ODk2NDQ5OTI0NSA1NC42NzE5OTM2MDM2MDQ5MjUgMTA2LjEwMTc3OTI2NTgzNjQ4IDU0LjM3ODIyMjYyNjExMTM1TDEwMi45MzE1MjY2NzcwMTE1IDUzLjc3MzgzNTcyNzYzNjA1UTEwMS4yNDkzMjY5NjM3NTIxNyA1My40Nzc4MDY4MDIxNzQwODYgOTkuODM0ODE4Mzg1OTE0ODQgNTIuNjkwNDQ5MzY1NDExOTM2UTk4LjQyMDMwOTgwODA3NzUzIDUxLjkwMzA5MTkyODY0OTc4NiA5Ny4zOTkyMjAxMjE2OTM5NCA1MC4xNDg1OTAzMzIwODEzOVE5NS45NDA1MjA1Njk3MTczOCA0Ny42NDIxNTk0Nzk4NDA4MyA5Ni42MjYzNzgzNTc5NzA2NSA0NS40NDc4Nzk3MzU5ODU4MzZROTcuMzEyMjM2MTQ2MjIzOTIgNDMuMjUzNTk5OTkyMTMwODQgOTkuODY4Nzk1NjE1NTA5MyA0MS43NjU3MjY0NDkxMTQ3NFExMDEuMzk3NzE4NDM1Mzc2MDUgNDAuODc1OTE5NzIyNDA5MDQgMTAyLjY2Njk2NjM3ODE0NTE4IDQwLjgwODMxMzA2NzU4NjI5UTEwMy45MzYyMTQzMjA5MTQzIDQwLjc0MDcwNjQxMjc2MzU0NCAxMDQuOTYzNzYxMzA0MDU4MTggNDEuMjY2NzQwMzQ0NTg5MTc0UTEwNS45OTEzMDgyODcyMDIwNiA0MS43OTI3NzQyNzY0MTQ4MDQgMTA2Ljc4MDU0MTIzMjY3MzI0IDQyLjY1ODgyNTAwMTEzMTgyUTEwNy41Njk3NzQxNzgxNDQ0MyA0My41MjQ4NzU3MjU4NDg4MyAxMDguMTg4Nzk1NjIwNDYwMSA0NC40NzMyMDk3NjcxODMxMkwxMDQuOTYxMDU1MDI0NzE1OTkgNDcuMDU2MzI2NjE0NDQwNTlRMTA0LjM3MTIwNzU3MzQzOTg1IDQ2LjE1ODEyMTE5MDE1MTEyIDEwMy44NDk5ODIzMTA1MzU1OCA0NS41MjE5NjIwMzEzNjI3MDVRMTAzLjMyODc1NzA0NzYzMTMxIDQ0Ljg4NTgwMjg3MjU3NDI5IDEwMi43NTY5OTY5NTQyNjI1OSA0NC42ODE2OTgzNzU3MzI2NFExMDIuMTg1MjM2ODYwODkzODcgNDQuNDc3NTkzODc4ODkwOTg1IDEwMS41MDg1MDA1MzA3ODg5MSA0NC44NzE0NDI3NTc5MjQ2NTVRMTAwLjc4MTYzNTU4MzYzOTE0IDQ1LjI5NDQ2NTYyNzk5Nzg2IDEwMC43NDQzNTU2NjgwMDA0MiA0Ni4wMzc1NjYxOTg1MDYzUTEwMC43MDcwNzU3NTIzNjE3IDQ2Ljc4MDY2Njc2OTAxNDc0IDEwMS4wODYzMzc2MzU4NzU2MiA0Ny40MzIzMzg3OTA1OTcyODVRMTAxLjcxMzU3ODQ0MzIyNTU0IDQ4LjUxMDEwNDA1NzA2MDczIDEwMi42MDM0NzQ4MzYyMDYgNDguOTE0OTI2MTI4NzkxNDZRMTAzLjQ5MzM3MTIyOTE4NjQ3IDQ5LjMxOTc0ODIwMDUyMjE4NCAxMDQuNzgzMTY3NTg0NTQxMjMgNDkuNTc1NzE5NjA4NTIyMzJMMTA3Ljg4ODcwNDU2MDgwMTYzIDUwLjE4NDIxNjE4OTUxNDc0UTEwOS44MDg4MTIwOTgzMTQwMSA1MC41NDMxMDg5OTI5OTI1NSAxMTEuNTQ3ODI0NjA2MjQ4NTcgNTEuNDI2ODE3MDg4MDM3MDI2UTExMy4yODY4MzcxMTQxODMxMyA1Mi4zMTA1MjUxODMwODE0OTUgMTE0LjQ5NzU1Nzc0MjMyMzY4IDU0LjM5MDg2Mjc5MDQ0MTE3UTExNS4zMjkwMTY0ODY5NTAzMiA1NS44MTk1MjgzNzYyMTgyOTQgMTE1LjM0ODM0NjI1OTI3NyA1Ny4zNTE3NDg0NTE3NjI4NlExMTUuMzY3Njc2MDMxNjAzNjYgNTguODgzOTY4NTI3MzA3NDI0IDExNC41ODE0NDc1Njg4MjU3MSA2MC4yMTM5MzU4NDA1NTkwNzRRMTEzLjc5NTIxOTEwNjA0Nzc1IDYxLjU0MzkwMzE1MzgxMDcyNCAxMTIuMjE2MTY3NjY5MTM2MiA2Mi40NjI4ODM4NzE1NTU5NlogTTEzNS4zMTc0NzkyNTQ4MzQxMyA1Ni4zNjUxODIxNTM4MjExN1ExMzQuNTc5NDUzMTI3MTMyOTIgNTYuMzIwODI2Mzc4MjA2NzQgMTMzLjUyMjMyNzIyMDg2MzczIDU2LjAzMDUyNjg0NjE4MDY2UTEzMi40NjUyMDEzMTQ1OTQ1NCA1NS43NDAyMjczMTQxNTQ1OSAxMzEuMzUzMDM5NjA4Njc0NjQgNTUuMjM3NTE3MDY5Njk0MzA2UTEzMC4yNDA4Nzc5MDI3NTQ3MyA1NC43MzQ4MDY4MjUyMzQwMyAxMjkuMzU0MTI0NjE3NDA2NSA1NC4wOTM1MTcwMjI2Mjk4MVExMjkuMjU3NTgzMTUwNzc1OCA1NC4xNjQwNjMwNzI5ODU1MiAxMjkuMTM2Njg4ODE5ODM3MzMgNTQuMjEzMjAzNzk2OTAxMDg0UTEyOS4wMTU3OTQ0ODg4OTg5IDU0LjI2MjM0NDUyMDgxNjY1IDEyOC44ODE0Njc0NTQ1MjI4NiA1NC4zMTY5NDUzMjUxNjcyNzVRMTI2LjQ5MDQ0NjI0MjYyOTE2IDU1LjI4ODgzOTY0MjYwODQxNiAxMjQuNzQzOTk5OTM3Mjc0MjIgNTQuOTk2OTk0OTg3ODQ4MlExMjIuOTk3NTUzNjMxOTE5MjkgNTQuNzA1MTUwMzMzMDg3OTg1IDEyMS43NDMzMzI0MDU0NTQ2MiA1My4zNTIzNjIyNDM1OTA4MDRRMTIwLjQ4OTExMTE3ODk4OTk0IDUxLjk5OTU3NDE1NDA5MzYxNSAxMTkuNTgyNzM3ODI2NzY5NTUgNDkuNzY5NzQ1MzgzNDUxMThMMTE2LjI4NDg0OTI0Mzk5MTc0IDQxLjY1NjM5MjUwNzEzNzcyNFExMTUuMzc4NDc1ODkxNzcxMzYgMzkuNDI2NTYzNzM2NDk1MjggMTE1LjMzODY1ODA1NTEyNjE5IDM3LjU5NTgwMTExMTI4MDA3UTExNS4yOTg4NDAyMTg0ODEwMyAzNS43NjUwMzg0ODYwNjQ4NiAxMTYuMzU3MzE2Mzg5MDE4MDggMzQuMzY0MzYyNTA3Njg2ODM1UTExNy40MTU3OTI1NTk1NTUxMyAzMi45NjM2ODY1MjkzMDg4MTYgMTE5LjgwNjgxMzc3MTQ0ODgzIDMxLjk5MTc5MjIxMTg2NzY3MlExMjIuMjI0NzAwMzkwMjE3NzMgMzEuMDA4OTc3NzMzNTU2NDA3IDEyMy45NzkxMTkzMTg1NzUyMSAzMS4yODE5Mjk2MDQ0NDM5NTNRMTI1LjczMzUzODI0NjkzMjY4IDMxLjU1NDg4MTQ3NTMzMTUgMTI2Ljk3NjgzOTMxMjUyNzIzIDMyLjg4MDgwNDE1Nzk1MzQ3UTEyOC4yMjAxNDAzNzgxMjE3OCAzNC4yMDY3MjY4NDA1NzU0NCAxMjkuMTI2NTEzNzMwMzQyMTcgMzYuNDM2NTU1NjExMjE3ODg0TDEzMi40MjQ0MDIzMTMxMTk5NyA0NC41NDk5MDg0ODc1MzEzNFExMzMuMDU3NzcxNjQzNTg3MjQgNDYuMTA4MTAyMDg2MjkzNTMgMTMzLjI4MzQ3MjM1MTg1ODM2IDQ3LjQ3MjAwNTE5NTEyNzExUTEzMy41MDkxNzMwNjAxMjk0OCA0OC44MzU5MDgzMDM5NjA2OSAxMzMuMjM1Njg4NzY0NzA4NyA1MC4wMTE0MTU5OTg2MDA4NFExMzIuOTYyMjA0NDY5Mjg3OSA1MS4xODY5MjM2OTMyNDA5OSAxMzIuMTA1OTkxNDExNjgyIDUyLjE2MTAzODI2NTU1MDIwNFExMzIuNjA4MTIzOTUzMjQxNSA1Mi4zOTUxOTE4NzA0OTE1MTYgMTMzLjEzNzEyMTkwMTY3NjE4IDUyLjYxODQyNTMxNDU2MjdRMTMzLjY2NjExOTg1MDExMDg3IDUyLjg0MTY1ODc1ODYzMzg5IDEzNC4xNzMyNzc0NzY4MDUzIDUzLjAxMTE2MTM4ODk1NDY2UTEzNC42ODA0MzUxMDM0OTk3NSA1My4xODA2NjQwMTkyNzU0MjYgMTM1LjExNzA0NjY3OTgzODUgNTMuMjUzNjI1MTgyOTY1NDg2Wk0xMjcuNTgxOTY4MzEwOTc3OTYgNTEuMTE5OTYxOTA3MDE3MjdRMTI4LjQ0MTY2MTMzMDk4NDcgNTAuNzcwNTE2NzU5MTczMjYgMTI4LjY4NjMwMDEwMTQ5NjAyIDUwLjIxNzE2NTk0NjQzMDg0UTEyOC45MzA5Mzg4NzIwMDczNSA0OS42NjM4MTUxMzM2ODg0MTYgMTI4Ljc5NzcyMTk2NTA2NTM0IDQ4Ljk1MTAxMTg2MDg5NTE0UTEyOC42NjQ1MDUwNTgxMjMzMiA0OC4yMzgyMDg1ODgxMDE4NyAxMjguMzU4NzQwNTUzNzU5ODIgNDcuNDg1OTc3MTk1NTk1OTg2TDEyNC4xNzYzMTg5NDA1MDE4NyAzNy4xOTY1MjYzNjIzOTA1MTRRMTIzLjg3MDU1NDQzNjEzODM2IDM2LjQ0NDI5NDk2OTg4NDYyIDEyMy40NzQxNDM1NDA4NzkzMSAzNS44NTQxMjYwMDkyMzAyMVExMjMuMDc3NzMyNjQ1NjIwMjYgMzUuMjYzOTU3MDQ4NTc1NzkgMTIyLjUxNjQwOTIwOTg3NTI5IDM1LjAzODIxMTA2MTkzNzEyUTEyMS45NTUwODU3NzQxMzAzMiAzNC44MTI0NjUwNzUyOTg0NTUgMTIxLjA5NTM5Mjc1NDEyMzYgMzUuMTYxOTEwMjIzMTQyNDZRMTIwLjI2MjU2NTE0MDk5MjA4IDM1LjUwMDQzNTIxMDExNjM0IDEyMC4wMTc5MjYzNzA0ODA3NSAzNi4wNTM3ODYwMjI4NTg3N1ExMTkuNzczMjg3NTk5OTY5NDEgMzYuNjA3MTM2ODM1NjAxMTk2IDExOS45MTQ0NzcxMjk5MTM5NiAzNy4zMDEwNDczMjQ1MjE4MDRRMTIwLjA1NTY2NjY1OTg1ODUzIDM3Ljk5NDk1NzgxMzQ0MjQwNCAxMjAuMzYxNDMxMTY0MjIyMDQgMzguNzQ3MTg5MjA1OTQ4MjlMMTI0LjU0Mzg1Mjc3NzQ3OTk4IDQ5LjAzNjY0MDAzOTE1Mzc3UTEyNC44NDk2MTcyODE4NDM0OSA0OS43ODg4NzE0MzE2NTk2NCAxMjUuMjM4MDU1NTU0MSA1MC4zOTc5MzMxNzYxODY3MjZRMTI1LjYyNjQ5MzgyNjM1NjUxIDUxLjAwNjk5NDkyMDcxMzgxNSAxMjYuMTg3ODE3MjYyMTAxNDggNTEuMjMyNzQwOTA3MzUyNDhRMTI2Ljc0OTE0MDY5Nzg0NjQ0IDUxLjQ1ODQ4Njg5Mzk5MTE1IDEyNy41ODE5NjgzMTA5Nzc5NiA1MS4xMTk5NjE5MDcwMTcyN1ogTTE0OC4xMDM1NDY5NzI4MDg4MyA0OC4xMjE0NTcyMjE4NjU3M1ExNDUuNTEwMzE3NjE3Njg4NjYgNDguNzQ4NjYxNzQzMzI4MTggMTQzLjg1ODAxNzE4NzkzNjUzIDQ4LjIwODQ1MjAyNDk0MDExNVExNDIuMjA1NzE2NzU4MTg0NCA0Ny42NjgyNDIzMDY1NTIwNiAxNDEuMjIyMjM5OTAxNTg2OCA0Ni4xMzA4NTY5Mzc2NDI1OVExNDAuMjM4NzYzMDQ0OTg5MTggNDQuNTkzNDcxNTY4NzMzMTIgMTM5LjY1OTI4MDYwNjY4MTQ4IDQyLjE5NzU1MzE0MjgwNjg3TDEzNS44ODI0MTg1OTcwMDU0NSAyNi41ODE4MDI0NjA4ODc0N0wxNDAuNDc2OTQ0NTE5NjY0MDQgMjUuNDcwNTU5NjY3NDI2ODM0TDE0NC40MTA2MDc2NTk3MDU2OCA0MS43MzQ2MTc2ODgxMjYyOFExNDQuNjE1MTMwODczMjI2MDYgNDIuNTgwMjM1OTU2MTAwMjUgMTQ0LjkzOTY3OTM4NjQ5MTgzIDQzLjM2Njk4ODQ2NjQ0NzA0UTE0NS4yNjQyMjc4OTk3NTc2IDQ0LjE1Mzc0MDk3Njc5MzgzIDE0NS44MjM4NDQ1OTk2NTYzOCA0NC41NTU0NDE2MTA1OTI2OTVRMTQ2LjM4MzQ2MTI5OTU1NTE3IDQ0Ljk1NzE0MjI0NDM5MTU1NSAxNDcuMjg1NDU0MTE4NzI3NCA0NC43Mzg5ODQxNDk5Njk4M1ExNDguMjE1NjM0MjEzNDk4NzYgNDQuNTE0MDA4NjE1MDk3NDQgMTQ4LjUyOTgyMzA1NzE3MzEgNDMuOTAwOTY3MzI3MzI3NTM1UTE0OC44NDQwMTE5MDA4NDc0NSA0My4yODc5MjYwMzk1NTc2MjUgMTQ4Ljc1OTA1NTIzMDE3NDI4IDQyLjQ0MzIyNTI4NTM4MDA2NlExNDguNjc0MDk4NTU5NTAxMTIgNDEuNTk4NTI0NTMxMjAyNTEgMTQ4LjQ2OTU3NTM0NTk4MDc2IDQwLjc1MjkwNjI2MzIyODU0TDE0NC41MzU5MTIyMDU5MzkxMyAyNC40ODg4NDgyNDI1MjkwOTVMMTQ5LjEzMDQzODEyODU5NzcyIDIzLjM3NzYwNTQ0OTA2ODQ1OEwxNTIuOTA3MzAwMTM4MjczNzQgMzguOTkzMzU2MTMwOTg3ODVRMTUzLjQ4Njc4MjU3NjU4MTQ1IDQxLjM4OTI3NDU1NjkxNDEyIDE1My4zMTQ1ODExMzM2MTQ2IDQzLjIwNjE3NDk4NDMwMTQxUTE1My4xNDIzNzk2OTA2NDc3NyA0NS4wMjMwNzU0MTE2ODg3MSAxNTEuOTE5NTc4MDA5Mjg4NCA0Ni4yNTg2NjQwNTYwNDZRMTUwLjY5Njc3NjMyNzkyOTAzIDQ3LjQ5NDI1MjcwMDQwMzI5IDE0OC4xMDM1NDY5NzI4MDg4MyA0OC4xMjE0NTcyMjE4NjU3M1ogTTE2MC4yNjUyODM2ODEwODk3IDQ1LjI0NzM5MDI0NDg5MzA4IDE2Mi42MjcwNzgxMTEwMTYzIDIxLjQzNzA1OTc5NjMwOTA1IDE2Ny45MTEzNDg4MTYwMTg5MSAyMC45NDY0MTUyMDM3MDU1MzQgMTc0LjU4NzY3ODU5NzM4MDk3IDQzLjkxNzU1NTcyMDY3ODA5IDE3MC4xNjk2ODE3Nzg0NDQzNiA0NC4zMjc3NjY3NzM1MTA1NCAxNjguODU1MDQ0Njg1OTM4ODggMzkuMjY1NjI3NDcxMjk3NjEgMTY1LjE1ODk0Mjc3MjA1NzI2IDM5LjYwODgxMDU3NDMyMDgzNSAxNjQuNzQxMDMyMDkyNDMwNzEgNDQuODMxODE2OTU2MDc1OVpNMTY1LjMyMTI4Njc5Nzg2MSAzNi42NTIxMzgzODgwMTMwODYgMTY4LjEyMjIzOTAyOTQ3NDQgMzYuMzkyMDY5OTQyNzUzMyAxNjUuODMwNTk5NDMyMDYxOTcgMjcuMDgxMDU5MzY2MjU5OTM2WiBNMTgwLjQ4NDA5MDcxODA2OTc1IDQzLjg0MzcyNjg1NjEzNTM1IDE4MS42OTU3MDU5MTE1NTAyIDIwLjM4NDk5NTI0ODg0NDA1MyAxODcuNDMwMDYyNTI2NjY1ODQgMjAuNjgxMTY3ODUxNjk0ODI3UTE5MC40MTMwODY0MjI0MDc4MiAyMC44MzUyMzc0MzgwMjYyOSAxOTIuMDM4NzI3NDkwMDUyMjggMjEuNjg4NzI0MTgwMjcxMTZRMTkzLjY2NDM2ODU1NzY5Njc1IDIyLjU0MjIxMDkyMjUxNjAzIDE5NC4yNzQ5MjgxODc1MDMzNSAyNC4yMTQ0Mjk1NjUwNTM2N1ExOTQuODg1NDg3ODE3MzA5OTUgMjUuODg2NjQ4MjA3NTkxMzEgMTk0Ljc1Mzg1NTU0OTM3NjI1IDI4LjQzNTI1MTE0NzY0MjcxTDE5NC4zMTI1ODgyODc1NTMxMyAzNi45Nzg4NjMyNzYyMjQxMDRRMTk0LjE3Nzk2NDM3NzE2NjQzIDM5LjU4NTM4OTAxMDM2NzU4NSAxOTMuMzk2MTMzMjE2OTIzMzcgNDEuMjI5MjUwMzI5NjAxMzdRMTkyLjYxNDMwMjA1NjY4MDM0IDQyLjg3MzExMTY0ODgzNTE1IDE5MC45MzY4NDgwMzk4NDk5IDQzLjU4NTAzNjE2ODMwMjg4NVExODkuMjU5Mzk0MDIzMDE5NDQgNDQuMjk2OTYwNjg3NzcwNjIgMTg2LjMzNDI5MjkyMTM2OTU1IDQ0LjE0NTg4Mjc0Mzg5MjE5NFpNMTg1LjQzNDc0MDY3MTcxNTgyIDQwLjc1OTk3NjY5ODIxNjU1IDE4Ni40NDgzODk1NjgzMjcxNyA0MC44MTIzMzA0NDExNDQ3MlExODcuNzgwNjEzODMyNDQ0OTQgNDAuODgxMTM4MjE3NTY0NTkgMTg4LjM2NzA1MDQ4MjYyNzIzIDQwLjQ5MDM2NjQ3NDMxNDE2UTE4OC45NTM0ODcxMzI4MDk1IDQwLjA5OTU5NDczMTA2MzcyIDE4OS4xNDA5MjUwMjI5OTU0OCAzOS4yODE2NzQwMjEzODQyMVExODkuMzI4MzYyOTEzMTgxNDggMzguNDYzNzUzMzExNzA0NzEgMTg5LjM5MTE4NzQwNDY5NTI3IDM3LjI0NzM3NDYzNTc3MTA4TDE4OS44OTA3OTE2OTQzNTI2MyAyNy41NzQyNjgwMjIzOTQxOFExODkuOTUzNjE2MTg1ODY2NDIgMjYuMzU3ODg5MzQ2NDYwNTU2IDE4OS44MDM1MTA1NDYzNDM0MyAyNS42MDk2NTA4ODM4MTQxOTdRMTg5LjY1MzQwNDkwNjgyMDQgMjQuODYxNDEyNDIxMTY3ODM4IDE4OS4xMDY2MDc1MTkxNDA4OCAyNC40ODQ3MDcxNDI2OTgyNVExODguNTU5ODEwMTMxNDYxMzUgMjQuMTA4MDAxODY0MjI4NjY1IDE4Ny4yODU1MDg2NjE0MzU2NCAyNC4wNDIxODU3MzAyNjE4MjhMMTg2LjMwMDgyMTE2MTg3MDM1IDIzLjk5MTMyNzgwODU2MDE4WiBNMjAwLjU0Njk1NjkwODU2Njk1IDQ1LjM5NTAwMzQyODM3MzgyNiAyMDUuMjI3MjQwODk0ODMzOCAyMi4zNzU5ODg2NDA0MjMxMDYgMjExLjE5NTEzMzYxNzYzNTg2IDIzLjU4OTM5NTU5OTgyNTYyNVEyMTMuNTI1NDUzNjMzMjA2MTggMjQuMDYzMjAyMTI2ODMwNDIgMjE1LjA4MTA0MjY1OTU2MzIgMjQuOTI2OTY1NTY3MjkxNzc3UTIxNi42MzY2MzE2ODU5MjAyIDI1Ljc5MDcyOTAwNzc1MzEzNiAyMTcuMjYwMjQzNTYwNTY5NDUgMjcuMzA4NDExMjgwMTAwMTZRMjE3Ljg4Mzg1NTQzNTIxODcyIDI4LjgyNjA5MzU1MjQ0NzE4MyAyMTcuNDA0MjcwNzc5ODM1ODMgMzEuMTg0ODMyMTA0NzkyNzU0UTIxNy4xMTUzNjQzNjA5MzA0NyAzMi42MDU3NTg5NDM1NTUxNDUgMjE2LjY1MTM0ODg1NTc4Mzc0IDMzLjY1MDc1ODUxODE4ODI3UTIxNi4xODczMzMzNTA2MzcgMzQuNjk1NzU4MDkyODIxNCAyMTUuNDExNjU4MTUxMTkzMTQgMzUuMzgxNDU2NjMwNzg2NjZRMjE0LjYzNTk4Mjk1MTc0OTI0IDM2LjA2NzE1NTE2ODc1MTkxIDIxMy40Mjk0MzE4MzUwODY3NSAzNi4zMjQ5MjMyODcxODQ5NDRMMjE0LjMyOTk0NzI0NDU2MjEzIDQ4LjE5NzM5NTY5MTc1NTg0TDIwOS41MjcyMTQ1Mjk1NDUyNiA0Ny4yMjA4OTE5OTU4NTU3MTZMMjA5LjAwNDg2MzcyNDIxMjU4IDM2LjI1MzkyMzA2MDE3NTc5NEwyMDcuMzU2NTg4NTkxMjQ4MiAzNS45MTg3OTE2MTQyNDU1OEwyMDUuMjM2MDE1NDc2NDgyODMgNDYuMzQ4Mzk0NjEwNzYxNTI0Wk0yMDcuOTIyODQ1MTcyMzAyNzEgMzMuMTMzNzc1MDEwMjcxMjkgMjA5LjI4NjkzNDkzNzUxNDYyIDMzLjQxMTEyNTE3MjQyMDQ0UTIxMC40MjM2NzY0MDg1MjQ1IDMzLjY0MjI1MDMwNzU0NDczIDIxMS4xNTI0MTg0MjMyNzA2IDMzLjQwNTcwNjI4MjE2Mjk3NFEyMTEuODgxMTYwNDM4MDE2NyAzMy4xNjkxNjIyNTY3ODEyMiAyMTIuMzA0MjU2OTM5NDAxNCAzMi40NzA5NjMyNTE4MjkxNzZRMjEyLjcyNzM1MzQ0MDc4NjEgMzEuNzcyNzY0MjQ2ODc3MTI0IDIxMi45NTI3MDA0NDc1MzIyNyAzMC42NjQ0NDEzMTI2NDI0NTZRMjEzLjI3NjI3NTYzNjcwNjMgMjkuMDczMDAzMjUzMjI4NTggMjEyLjg2NDE1MDQxOTk2Nzg3IDI4LjExNjIwNDc4NjYwNzU3NVEyMTIuNDUyMDI1MjAzMjI5NDUgMjcuMTU5NDA2MzE5OTg2NTY2IDIxMC44NjA1ODcxNDM4MTU1NiAyNi44MzU4MzExMzA4MTI1NThMMjA5LjI2OTE0OTA4NDQwMTcgMjYuNTEyMjU1OTQxNjM4NTUzWiBNMjI2LjQ4Mzg4NTMyNDkyNzIzIDUyLjUzMDA3MDE4NDc3MjU0UTIyNC4wNTkyNzAwMDgxNzk0IDUxLjY0NTMwOTQ0NTQ4MDk1IDIyMi45NjA3NTcwNTUyMTgxIDUwLjI1NjU5ODc4NzI4ODg5UTIyMS44NjIyNDQxMDIyNTY4IDQ4Ljg2Nzg4ODEyOTA5NjgyNiAyMjEuODQwNzc2OTA0MDY2MDUgNDcuMDIzMjYxOTcyMDExOTE2UTIyMS44MTkzMDk3MDU4NzUzIDQ1LjE3ODYzNTgxNDkyNzAwNiAyMjIuNjQ0NDIzNjUzNzU0IDQyLjkxNzQ3NzcxMDU0NDJMMjI1LjY0NjY0NTQ4ODIwNDExIDM0LjY5MDEzMTM1NDgzODA2NlEyMjYuNDcxNzU5NDM2MDgyOCAzMi40Mjg5NzMyNTA0NTUyNiAyMjcuNjcxMjUwNzY0Njc4NjMgMzEuMDQ1MzE5NDYzMzMwOTczUTIyOC44NzA3NDIwOTMyNzQ1IDI5LjY2MTY2NTY3NjIwNjY4OCAyMzAuNTk1NTQ2MzU2MDcxNDIgMjkuMzM0MDc1NjA0NTY2MDE3UTIzMi4zMjAzNTA2MTg4NjgzNiAyOS4wMDY0ODU1MzI5MjUzNDYgMjM0Ljc0NDk2NTkzNTYxNjE2IDI5Ljg5MTI0NjI3MjIxNjk0UTIzNy4xOTY4MjQxMjEwOTE1IDMwLjc4NTk0ODE0MzQxMDY5IDIzOC4zMTM5MjkwNzQzNjc2NSAzMi4xNjYwMDc5MzMxOTAwN1EyMzkuNDMxMDM0MDI3NjQzOCAzMy41NDYwNjc3MjI5Njk0NiAyMzkuNDYyNDQyMzU3NzM2NjggMzUuMzYzNDUxMDExMzI2ODdRMjM5LjQ5Mzg1MDY4NzgyOTYgMzcuMTgwODM0Mjk5Njg0MjggMjM4LjY2ODczNjczOTk1MDkgMzkuNDQxOTkyNDA0MDY3MDhMMjM1LjY2NjUxNDkwNTUwMDc4IDQ3LjY2OTMzODc1OTc3MzIxUTIzNC44NDE0MDA5NTc2MjIwOCA0OS45MzA0OTY4NjQxNTYwMiAyMzMuNjM2OTM5MDYzMDc1MTUgNTEuMzI3NzcyMDg1NjQ0MDZRMjMyLjQzMjQ3NzE2ODUyODI0IDUyLjcyNTA0NzMwNzEzMjA5NCAyMzAuNjg0MTEwMzM5NDY1NCA1My4wNzQ5MDk2ODE1NDkxOTRRMjI4LjkzNTc0MzUxMDQwMjU3IDUzLjQyNDc3MjA1NTk2NjI5NCAyMjYuNDgzODg1MzI0OTI3MjMgNTIuNTMwMDcwMTg0NzcyNTRaTTIyNy42NjY4ODAwMjEyODM0MiA0OS4yODgxNjg4MDYxOTk2UTIyOC41Mzg2NTE4MjA1NjM1MyA0OS42MDYyODUwMjcwNjg0OSAyMjkuMDkxNDQxMjY0MDU3MzIgNDkuMzYwMzgwNDA5MDUxOTdRMjI5LjY0NDIzMDcwNzU1MTEgNDkuMTE0NDc1NzkxMDM1NDYgMjMwLjAyNDAwMjc4Mjc5MTM0IDQ4LjQ5NjczMTE2NjcyMjM4NFEyMzAuNDAzNzc0ODU4MDMxNiA0Ny44Nzg5ODY1NDI0MDkzMSAyMzAuNjgyMTI2NTUxMjkxODcgNDcuMTE2MTg2MjE4MDM5MkwyMzQuNDg5NTgwMDY5ODE2MzggMzYuNjgyMTY3NDk1NDA1MjdRMjM0Ljc2NzkzMTc2MzA3NjY2IDM1LjkxOTM2NzE3MTAzNTE2IDIzNC44NzAzMDQ1ODUwOTA4MiAzNS4yMTU4MzI2NjIwNjQzMTVRMjM0Ljk3MjY3NzQwNzEwNDk1IDM0LjUxMjI5ODE1MzA5MzQ2IDIzNC43MDgxODA3ODg3NzM2MyAzMy45NjgxNTk1NzgwMTIzNlEyMzQuNDQzNjg0MTcwNDQyMjggMzMuNDI0MDIxMDAyOTMxMjcgMjMzLjU3MTkxMjM3MTE2MjE0IDMzLjEwNTkwNDc4MjA2MjM4UTIzMi43NTQ2MjYzMDkzMzcwMyAzMi44MDc2NzA4MjQ5OTc4IDIzMi4yMDE4MzY4NjU4NDMyNiAzMy4wNTM1NzU0NDMwMTQzMVEyMzEuNjQ5MDQ3NDIyMzQ5NSAzMy4yOTk0ODAwNjEwMzA4MiAyMzEuMjc0MjQ1OTEzMDYwMzMgMzMuOTAzNjAzMjUwOTgwMTVRMjMwLjg5OTQ0NDQwMzc3MTEzIDM0LjUwNzcyNjQ0MDkyOTQ3NCAyMzAuNjIxMDkyNzEwNTEwODUgMzUuMjcwNTI2NzY1Mjk5NThMMjI2LjgxMzYzOTE5MTk4NjM0IDQ1LjcwNDU0NTQ4NzkzMzUxUTIyNi41MzUyODc0OTg3MjYwNiA0Ni40NjczNDU4MTIzMDM2MSAyMjYuNDE0MzIyNjc2Mzk3MSA0Ny4xNzk1MzExODk2ODcxNFEyMjYuMjkzMzU3ODU0MDY4MTIgNDcuODkxNzE2NTY3MDcwNjc0IDIyNi41NTc4NTQ0NzIzOTk0NyA0OC40MzU4NTUxNDIxNTE3NjZRMjI2LjgyMjM1MTA5MDczMDggNDguOTc5OTkzNzE3MjMyODY1IDIyNy42NjY4ODAwMjEyODM0MiA0OS4yODgxNjg4MDYxOTk2WiBNMjM5LjIyNzg3MjUwNDg5Njc0IDU3LjQxNDEyNDczNDc2NTIyIDI1MC40MDkyMzM0NTc1NTg2IDM2Ljc1NjAyMDU4MDU1Mjc4NiAyNTMuMzQyMTc0MTcwODEwOTggMzguMzQzNDk3NzUyODQ0Mjg2IDI1Mi4xMDc1MTI5NjgwMTQ2MiA1MS41OTA4NjE4NTcyMzUzNyAyNTcuOTMyODYzOTgyODU4MiA0MC44MjgyNDQ2MzEyMTM1OCAyNjEuNDAxMzg1MTc0MTgyNzQgNDIuNzA1NjA4OTM5MzE0ODMgMjUwLjIyMDAyNDIyMTUyMDkgNjMuMzYzNzEzMDkzNTI3MjcgMjQ3LjQxNDYwMjY2OTcxNDI3IDYxLjg0NTI1NjY2Nzg1NzEzNiAyNDkuMDA4MTcxNzU0OTQxNzcgNDcuOTM0NzkyOTIzOTQ4MTIgMjQyLjgyMzkxMjg1NzY2NzA3IDU5LjM2MDUwOTc4OTQ4NzgzNloiLz4KPHBhdGggZmlsbD0iI0M5QTY0QSIgZD0iTTkyLjUyNzYyNzQzNTQ5NTU1IDMxMS43NDY5NzkzODkyMzEzIDEwNC42ODE4MDQxMzIwNjQ1NCAyOTEuNjQ1ODMyOTMzNjUzNyAxMDkuODkzMjEyNDcyMzk5NDggMjk0Ljc5NjkxNTc4MDkxMjM0UTExMS45MjgxNDMzNDgxNDkzIDI5Ni4wMjczMzg2MDY5ODQ3NiAxMTMuMTAyMjk3NDIwNjk4MzkgMjk3LjM2NDI0MDUxNTg0NTg0UTExNC4yNzY0NTE0OTMyNDc0OCAyOTguNzAxMTQyNDI0NzA2OSAxMTQuMzUyOTIwMzkyNzY4NCAzMDAuMzQwMTY3NjcwODIzUTExNC40MjkzODkyOTIyODkzMyAzMDEuOTc5MTkyOTE2OTM5MTYgMTEzLjE4Mzk2MTMwOTgwMTQgMzA0LjAzODk0MDAyMjg4MTFRMTEyLjQzMzcwMzQ4OTAyNTUzIDMwNS4yNzk3NTE1MzI0ODQ2IDExMS42NDUwNjcwMTAzOTU1MSAzMDYuMTA3NjMyNTY1MzQ3NDRRMTEwLjg1NjQzMDUzMTc2NTUgMzA2LjkzNTUxMzU5ODIxMDMgMTA5Ljg5NTIzNDYyNDc5MzcyIDMwNy4zMjAxNjUyOTU3NTA3UTEwOC45MzQwMzg3MTc4MjE5NSAzMDcuNzA0ODE2OTkzMjkxMSAxMDcuNzExMTE4MDgxMjY3MzkgMzA3LjU0MTQ5MTgwNjM1MTEzTDEwNC41NjM0OTkwNzg2NTAwMyAzMTkuMDI0NDgwMjUwNzU3MTZMMTAwLjM2OTU1NjE3NjE5MDAyIDMxNi40ODg2MDg4MTY1MzQ3NEwxMDMuNTY4NTM5MTcyODIyMjQgMzA1Ljk4NTU3Mjc4OTQwMTU0TDEwMi4xMjkxOTc4MjE2ODIxMSAzMDUuMTE1MjczNzE3MzAxNTNMOTYuNjIyMzA1NDE3MTg3MjggMzE0LjIyMjgzMDE5Nzc5MTZaTTEwMy41OTk3MDMxNTA0MDI4MiAzMDIuNjgzMjgzMTU4NDc4NTYgMTA0Ljc5MDg4MjE5OTYyMjIyIDMwMy40MDM1MzA2NjY0MjM0UTEwNS43ODM1MzE0MDczMDUwOCAzMDQuMDAzNzM2OTIzMDQ0MSAxMDYuNTQ5MzcxNzM1MTI0NDIgMzA0LjAyNjI0NDUyODEwNDAzUTEwNy4zMTUyMTIwNjI5NDM3OSAzMDQuMDQ4NzUyMTMzMTY0MDQgMTA3Ljk0ODYwMjg5NDc3OTY3IDMwMy41MzM2NzEwMTkwMjE1NFExMDguNTgxOTkzNzI2NjE1NTUgMzAzLjAxODU4OTkwNDg3OTEgMTA5LjE2NzE5NDgyNjgyMDcyIDMwMi4wNTA3NTY5MjczODgzUTExMC4wMDc0ODM1ODYwODk3IDMwMC42NjEwNDgwMzY2MzIzNCAxMDkuOTQxNDAyOTgxNDEwMDEgMjk5LjYyMTM2MzUzOTQ0ODFRMTA5Ljg3NTMyMjM3NjczMDMxIDI5OC41ODE2NzkwNDIyNjM5NCAxMDguNDg1NjEzNDg1OTc0MzEgMjk3Ljc0MTM5MDI4Mjk5NUwxMDcuMDk1OTA0NTk1MjE4MzQgMjk2LjkwMTEwMTUyMzcyNlogTTExMC4yNTU3NzgyOTIwNDg2NSAzMjEuODQ3NTg4MTQ0MjkwMDYgMTIwLjAwNDk0NDg5MTA0MDIgMzAwLjQ3NjI1NTY5NTc3MTQgMTI5LjMxODYyNDM0MDgyNjc0IDMwNC43MjQ5NjY1NzE2MjgxNiAxMjcuOTQ2NTE5NDEyMDc5NzggMzA3LjczMjc4MzczMTA0OTMgMTIyLjk4NjI1OTUzNTEzOTY0IDMwNS40NzAwMTQxOTk0MzE1NSAxMjAuMzk4NTE3NzgzNTU1NDYgMzExLjE0MjY1MTgyNDY1NTYgMTI0LjIyNDI1MDEzNTQ1MDc3IDMxMi44ODc4NzMwMDU5NTY2IDEyMi44NDAxMDkxOTg1NTY5MiAzMTUuOTIyMDc0NTI2NDI1MyAxMTkuMDE0Mzc2ODQ2NjYxNiAzMTQuMTc2ODUzMzQ1MTI0MzYgMTE1Ljk1NzIzMDc3NzM0ODIgMzIwLjg3ODQ4MTA1MTIwMzA0IDEyMC45NzAyNTkzNzYzODM0NSAzMjMuMTY1MzIyNTk5MTE0NjMgMTE5LjYyMjIyNjQ2MzkzMDI5IDMyNi4xMjAzNzEwMzY0NDA3WiBNMTI0LjAyNDUxMjIxMjQ2MjM4IDMyNy45MjcyNDQzODM2NzQwNiAxMzUuNjU3NDIwOTc5NTE1NTQgMzA3LjAxODI2NjgyMzM2NzIgMTQwLjcwMTIyMjUwNjI5MDQ2IDMwOC42Njg4MTY3Nzk3NDYzIDEzNy42OTUxNDM2NzMwMTA4IDMzMi40MDA4NjYxMjMzNjgyNSAxMzMuNDc4MTk0ODU1NTQzMjIgMzMxLjAyMDg5ODEyNzA1MTMgMTM0LjI4NDM1Njg2NjI0ODE3IDMyNS44NTMzNDI4MjM3Njc1NSAxMzAuNzU2NDUxOTczMjAzNDQgMzI0LjY5ODg1OTc5NDE2OTA0IDEyOC4yOTY1ODQ1NDM4ODM3NyAzMjkuMzI1MjUxMTc3MzI4NVpNMTMyLjA4MDgzNzU5MzM5OTY4IDMyMi4wNTA0MTMzMTk1MzE5NyAxMzQuNzU0MzI4MDIwMTYwMTYgMzIyLjkyNTI5NDk5MDM5OTYgMTM2LjM1MzE0NTI5Mjk2ODg2IDMxMy40NzA2NDk5MjQxODExNVogTTE0My40MDc4MjUyMDQxNTMzNCAzMzMuODQzMzU0NzYwNDg0MjYgMTQ3Ljg5MzY3NTgxOTQ5NjU0IDMxMC43ODU2NjA5NDEzNTI1NSAxNTMuNTMwMDAwOTc1Mjg0MjggMzExLjg4MjIwMjIwMjg4MDlRMTU2LjQ2MjAyODcwNzg0MDU1IDMxMi40NTI2MjUxODIzNjI4IDE1Ny45NTIwODA5OTU4NTcyIDMxMy41MjU0MjE4NDQ4MTg2NVExNTkuNDQyMTMzMjgzODczODMgMzE0LjU5ODIxODUwNzI3NDQ1IDE1OS44MTI0MjIyODYyMDk5NyAzMTYuMzM5NDc3OTA5MTg3MDVRMTYwLjE4MjcxMTI4ODU0NjEgMzE4LjA4MDczNzMxMTA5OTYgMTU5LjY5NTM1OTYxNjc1NTcyIDMyMC41ODU3NzA3MTM2NzE5M0wxNTguMDYxNjIzODk4ODIyMSAzMjguOTgzMzI1ODcwMDIyNFExNTcuNTYzMTk2MDUyNjcyODUgMzMxLjU0NTI5MTg0OTkyNTkgMTU2LjU1ODc5NjA2ODI5MTMgMzMzLjA2MzQyMjUwMDIyMzlRMTU1LjU1NDM5NjA4MzkwOTcyIDMzNC41ODE1NTMxNTA1MjE5IDE1My43OTM3NTMzNzY4NjkxMiAzMzUuMDUxNDc0MTYzMTg3NjZRMTUyLjAzMzExMDY2OTgyODUyIDMzNS41MjEzOTUxNzU4NTM0IDE0OS4xNTgwMTU1MTQ2MDM0NSAzMzQuOTYyMDQ4MzcwNzMwM1pNMTQ4Ljc0MTY0Mjg1OTYxMTYgMzMxLjQ4MzUxNTk0ODU0NzggMTQ5LjczNzk2Mjk2MjkwNzQgMzMxLjY3NzM0ODk5OTgyODFRMTUxLjA0NzQxMjI0MTUyNDc3IDMzMS45MzIxMDEwMTAwODIxNCAxNTEuNjgyODA3MTM0NjA1NyAzMzEuNjI3MzMyNTI0NDNRMTUyLjMxODIwMjAyNzY4NjYyIDMzMS4zMjI1NjQwMzg3Nzc5IDE1Mi42MTgzNjg5NTU2Mjg1IDMzMC41Mzg5NjUyNDc3MDU2UTE1Mi45MTg1MzU4ODM1NzA0MyAzMjkuNzU1MzY2NDU2NjMzMzQgMTUzLjE1MTEzNTU0NTEwNjc0IDMyOC41NTk3ODIzMzI2NzgzN0wxNTUuMDAwODU2NjYzMDM4MzggMzE5LjA1MjA0MTkxODM2OTc1UTE1NS4yMzM0NTYzMjQ1NzQ3IDMxNy44NTY0NTc3OTQ0MTQ4IDE1NS4xODk2NDY2NzEzMjM5NCAzMTcuMDk0NTY5ODY2Nzc1NzdRMTU1LjE0NTgzNzAxODA3MzIgMzE2LjMzMjY4MTkzOTEzNjc2IDE1NC42NTcyMDE0MzUyNDczMiAzMTUuODgzMDkzNzc1MTUwNjZRMTU0LjE2ODU2NTg1MjQyMTQ3IDMxNS40MzM1MDU2MTExNjQ1IDE1Mi45MTYwNDkxNTExMzUzIDMxNS4xODk4Mjk3NzUyNjkzTDE1MS45NDgxOTUzMzY1MDUwOCAzMTUuMDAxNTM0ODExMTY4NVogTTE2Ni4zMDc5NDE2ODE2ODU1NSAzMzcuNDIxODY2OTE1MDEyNCAxNjYuOTgxNzI0MjI2NzMxNzMgMzI4LjEzNzI4MzAyMTE1OTYgMTYzLjQzODE1ODUyMzYxMjggMzEzLjY2MTgzMzkwNTIzNjQ1IDE2Ny45MjEzNjg4MTUwMzcwNiAzMTMuOTg3MTgwNjE3MDE4OSAxNjkuODM5NTMzMjE4MjM2NTcgMzIyLjQxMzExNjcyNjU3MzYgMTcyLjc4MDU5MDI5MjE5MzcgMzE0LjMzOTgxNDQ3MjM3MDE2IDE3Ny4xMTkxODA4OTY3OTc4MSAzMTQuNjU0NjY2MTI4OTMzOCAxNzEuNTgwNjMwMjY3NjEyMSAzMjguNDcxMDI1Nzc3MTE3MDYgMTcwLjkwNjg0NzcyMjU2NTkgMzM3Ljc1NTYwOTY3MDk2OTlaIE0xOTEuNjgxNzgzNzU4NzM5NCAzMzcuNzA5Mjg0NjYxNTY5NzcgMTg4Ljk1Nzk1NTk0NTk3NCAzMTQuMzc3NzQyNDQ4MzY4MiAxOTUuMDA2ODc0Mjk3NTQ0NzggMzEzLjY3MTU2NDg2NzI4MDlRMTk3LjM2ODgzMjg5MTk2NzY2IDMxMy4zOTU4MTkzMzU2MTgyIDE5OS4xMTYwOTk2MDA2MjAwNiAzMTMuNzMxOTc5MzQwNDI5OVEyMDAuODYzMzY2MzA5MjcyNDYgMzE0LjA2ODEzOTM0NTI0MTYgMjAxLjkyODc1MzMzMDE1NjIgMzE1LjMxNjAxODI0MzkwNjJRMjAyLjk5NDE0MDM1MTAzOTkzIDMxNi41NjM4OTcxNDI1NzA4NSAyMDMuMjczMjQ4NjMzMDg4NzQgMzE4Ljk1NDY2MDExMDA5NjVRMjAzLjQ0MTM4NjE1MjM5NTI0IDMyMC4zOTQ4Nzg3NjUyMzIzNiAyMDMuMzI2MDE0ODcwODg4MTQgMzIxLjUzMjQzMDUwNzk2OTE0UTIwMy4yMTA2NDM1ODkzODEwNSAzMjIuNjY5OTgyMjUwNzA1ODYgMjAyLjY4NzE4Nzk1MzY3NzMyIDMyMy41NjMyMDYwMTc0MzUxUTIwMi4xNjM3MzIzMTc5NzM2IDMyNC40NTY0Mjk3ODQxNjQzNiAyMDEuMDk3NTI4NTIzNTMxODIgMzI1LjA3NzI1MTM5MTk2OTY0TDIwNS42NTE5MDQ3MTM1NTc2MyAzMzYuMDc4MzUwNzI0Mjk2N0wyMDAuNzgzOTY1NjU5MTk4MyAzMzYuNjQ2NjU1NTM5NTUyN0wxOTYuODcxMDI5NTY4OTM1NzcgMzI2LjM4ODE4NjM5Njc2NTI2TDE5NS4yMDAzNzU5Mjg5NzgxMyAzMjYuNTgzMjI1OTE5MTYwODRMMTk2LjQzNDUwNTMyMDY4NzkgMzM3LjE1NDQzMDg0Nzg1ODNaTTE5NC44NzA4MjYzOTExMzczNyAzMjMuNzYwMzk3MzU1MDk0NSAxOTYuMjUzNDM2MzAwMDY3ODIgMzIzLjU5ODk4NTMzNjU2MDJRMTk3LjQwNTYxMTIyNDE3NjU0IDMyMy40NjQ0NzUzMjExMTUgMTk4LjAyNDM5NjA1MDUxOTM2IDMyMy4wMTI2NzUyMTE4OTg3UTE5OC42NDMxODA4NzY4NjIxNyAzMjIuNTYwODc1MTAyNjgyMzYgMTk4LjgyNzcwOTUzNjEwNTU0IDMyMS43NjU2MTMwODY3OTIxUTE5OS4wMTIyMzgxOTUzNDg5NCAzMjAuOTcwMzUxMDcwOTAxOCAxOTguODgxMDkwOTMwMjg5ODcgMzE5Ljg0Njk4MDUxOTg5NTg1UTE5OC42OTI3NzY5MDg2NjY1NiAzMTguMjMzOTM1NjI2MTQzNjUgMTk4LjAwMzA4NjEyMzY3MDAyIDMxNy40NTMxNDMwMDI1MjkxNVExOTcuMzEzMzk1MzM4NjczNDQgMzE2LjY3MjM1MDM3ODkxNDYgMTk1LjcwMDM1MDQ0NDkyMTI0IDMxNi44NjA2NjQ0MDA1Mzc4N0wxOTQuMDg3MzA1NTUxMTY5MDQgMzE3LjA0ODk3ODQyMjE2MTE2WiBNMjE4LjMzMjMwOTU0MzgzMTAzIDMzMy42MDg0MDAzMTQwMzIwNVEyMTUuODI4MjE4NzgxNDEzMyAzMzQuMjMzNzcyNTY2MDM0MjUgMjE0LjE0MDMwMTU3MTE5MDk1IDMzMy42OTg4MTEzNjA0OTIxUTIxMi40NTIzODQzNjA5Njg1OCAzMzMuMTYzODUwMTU0OTQ5OTYgMjExLjQwMTI0MTc2Mzc5NDA4IDMzMS42NDc4NjY3MzE0MjQxUTIxMC4zNTAwOTkxNjY2MTk1NyAzMzAuMTMxODgzMzA3ODk4MiAyMDkuNzY2ODg2ODQxNzE4NjQgMzI3Ljc5NjYwNzY1MzA1OTJMMjA3LjY0NDgzNzE3NzYyMTI0IDMxOS4yOTk1ODA1NzE1OTY5UTIwNy4wNjE2MjQ4NTI3MjAzIDMxNi45NjQzMDQ5MTY3NTc5IDIwNy4yODAxMDg4ODk2NDQ2OCAzMTUuMTQ2MTg5OTY1NjA0MDRRMjA3LjQ5ODU5MjkyNjU2OTA1IDMxMy4zMjgwNzUwMTQ0NTAyIDIwOC43NDM4MzA5MDIyMjgwNyAzMTIuMDkwNDc3NTkwNDE1NzNRMjA5Ljk4OTA2ODg3Nzg4NzA2IDMxMC44NTI4ODAxNjYzODEzIDIxMi40OTMxNTk2NDAzMDQ3OCAzMTAuMjI3NTA3OTE0Mzc5MVEyMTUuMDI1Mzg2MjUzOTg1NiAzMDkuNTk1MTA5MDA3ODYgMjE2LjcyMzg1ODA2MjU4MTEgMzEwLjExMjQ4ODk2MDUxMjE3UTIxOC40MjIzMjk4NzExNzY1NyAzMTAuNjI5ODY4OTEzMTY0MzMgMjE5LjQ2NjQ0NTgxMzgzNDE4IDMxMi4xMTc3MTY0ODU0MjcxUTIyMC41MTA1NjE3NTY0OTE4MiAzMTMuNjA1NTY0MDU3Njg5ODMgMjIxLjA5Mzc3NDA4MTM5Mjc1IDMxNS45NDA4Mzk3MTI1Mjg4TDIyMy4yMTU4MjM3NDU0OTAxMyAzMjQuNDM3ODY2NzkzOTkxMTNRMjIzLjc5OTAzNjA3MDM5MTA4IDMyNi43NzMxNDI0NDg4MzAxMyAyMjMuNTg0MDY1MzYwNzI1MTYgMzI4LjYwNTMyNTMyNTYxNTZRMjIzLjM2OTA5NDY1MTA1OTI0IDMzMC40Mzc1MDgyMDI0MDEgMjIyLjExNjgxNTQwNDI4NTU1IDMzMS43MDY3NTQ4MDQ5NTdRMjIwLjg2NDUzNjE1NzUxMTg1IDMzMi45NzYwMDE0MDc1MTI5NyAyMTguMzMyMzA5NTQzODMxMDMgMzMzLjYwODQwMDMxNDAzMjA1Wk0yMTcuNDk2MTM3NjU2MzIyNDUgMzMwLjI2MDIzNDAxMzcyMDdRMjE4LjM5NjQ4NDg5Njc0MjMgMzMwLjAzNTM4MTA2OTE4MDYzIDIxOC43MTY2MzYxNzUxOTQzNyAzMjkuNTIyMDExNDA4MTEyMjNRMjE5LjAzNjc4NzQ1MzY0NjQgMzI5LjAwODY0MTc0NzA0MzggMjE5LjAwNTMxMzY3NDI5ODUgMzI4LjI4NDE4MDExODUxMjk1UTIxOC45NzM4Mzk4OTQ5NTA1NyAzMjcuNTU5NzE4NDg5OTgyMDYgMjE4Ljc3NzA5MzU2ODQ3Nzk3IDMyNi43NzE5MTQ2NTQ2MTQ3TDIxNi4wODU4ODQ4ODg1MTM0IDMxNS45OTU4ODM2MjA4Mzk2NlEyMTUuODg5MTM4NTYyMDQwNzggMzE1LjIwODA3OTc4NTQ3MjI1IDIxNS41Nzk4MTk1OTczMjAxIDMxNC41Njc5NTI2Mjc3NDE3NlEyMTUuMjcwNTAwNjMyNTk5NCAzMTMuOTI3ODI1NDcwMDExMjcgMjE0Ljc0NjU3NjM3MzE1Nzg2IDMxMy42MjUyNTU0NDQ0NDkyUTIxNC4yMjI2NTIxMTM3MTYzMiAzMTMuMzIyNjg1NDE4ODg3MTUgMjEzLjMyMjMwNDg3MzI5NjQ3IDMxMy41NDc1MzgzNjM0MjczUTIxMi40NzgyMjkzMzU0MDI4NiAzMTMuNzU4MzM3OTk4OTMzNjUgMjEyLjE1ODA3ODA1Njk1MDc5IDMxNC4yNzE3MDc2NjAwMDIxUTIxMS44Mzc5MjY3Nzg0OTg3NCAzMTQuNzg1MDc3MzIxMDcwNSAyMTEuODY1ODg3MjMwNTg4MiAzMTUuNDk1NDcxMDIzOTY5OFEyMTEuODkzODQ3NjgyNjc3NzIgMzE2LjIwNTg2NDcyNjg2OTA0IDIxMi4wOTA1OTQwMDkxNTAzMiAzMTYuOTkzNjY4NTYyMjM2NDVMMjE0Ljc4MTgwMjY4OTExNDg3IDMyNy43Njk2OTk1OTYwMTE1UTIxNC45Nzg1NDkwMTU1ODc0OCAzMjguNTU3NTAzNDMxMzc4ODUgMjE1LjI3NzMxMzM4MTkzNTA0IDMyOS4yMTUyMTE4NDE5OTkzNVEyMTUuNTc2MDc3NzQ4MjgyNjEgMzI5Ljg3MjkyMDI1MjYxOTg1IDIxNi4xMDAwMDIwMDc3MjQxOSAzMzAuMTc1NDkwMjc4MTgxOVEyMTYuNjIzOTI2MjY3MTY1NzMgMzMwLjQ3ODA2MDMwMzc0NCAyMTcuNDk2MTM3NjU2MzIyNDUgMzMwLjI2MDIzNDAxMzcyMDdaIE0yMzcuNjA4MjgyODM5ODQ3ODUgMzI3LjQ2NTkwMjMzMDgyMzg0UTIzNS4yMDQzODc4ODQxNzcyNyAzMjguNDA1NTAzMzMyMzY3MzUgMjMzLjQ2MjAzMDkyMDc1ODYgMzI4LjA5MDE2MTkxMTAwNTU3UTIzMS43MTk2NzM5NTczMzk5MiAzMjcuNzc0ODIwNDg5NjQzOCAyMzAuNDgzNzg3NDg0MzY4ODYgMzI2LjQwNTI2MTc1NTYyNVEyMjkuMjQ3OTAxMDExMzk3NzcgMzI1LjAzNTcwMzAyMTYwNjIgMjI4LjM3MTY0Mzg5NzU5ODggMzIyLjc5Mzg2ODQwMDAyNTc2TDIyNS4xODMzMzQ4ODExMjU0MyAzMTQuNjM2ODMxNTg0MTU0OFEyMjQuMzA3MDc3NzY3MzI2NDYgMzEyLjM5NDk5Njk2MjU3NDM0IDIyNC4yOTE5MjI0NTczNDM1NiAzMTAuNTYzODY0MDk4MzEyNlEyMjQuMjc2NzY3MTQ3MzYwNyAzMDguNzMyNzMxMjM0MDUwOSAyMjUuMzU0MDEzMjg5NDYyMDcgMzA3LjM0NjQzOTE0NzQ2NjA3UTIyNi40MzEyNTk0MzE1NjM0NiAzMDUuOTYwMTQ3MDYwODgxMyAyMjguODM1MTU0Mzg3MjM0MDQgMzA1LjAyMDU0NjA1OTMzNzhRMjMxLjI2NjA1OTM5ODU4NjMyIDMwNC4wNzAzODc3NDMxNzAzIDIzMy4wMTY2NDI3MzI1MzM4IDMwNC4zNjY5NDU0NzkzNzkyUTIzNC43NjcyMjYwNjY0ODEyNyAzMDQuNjYzNTAzMjE1NTg4MDQgMjM1Ljk5MjU1NTIyNDgyODI3IDMwNi4wMDYwNTE4OTM5MjUxM1EyMzcuMjE3ODg0MzgzMTc1MjMgMzA3LjM0ODYwMDU3MjI2MjE3IDIzOC4wOTQxNDE0OTY5NzQyIDMwOS41OTA0MzUxOTM4NDI2TDI0MS4yODI0NTA1MTM0NDc1NyAzMTcuNzQ3NDcyMDA5NzEzNjVRMjQyLjE1ODcwNzYyNzI0NjU0IDMxOS45ODkzMDY2MzEyOTQgMjQyLjE3OTE0MTU5NDU0MTQ4IDMyMS44MzM5NDQ1MjMzOTY2UTI0Mi4xOTk1NzU1NjE4MzY0IDMyMy42Nzg1ODI0MTU0OTkyIDI0MS4xMTkzODE3MDY1MTgyNSAzMjUuMDk3MTYzMjE1MDc3N1EyNDAuMDM5MTg3ODUxMjAwMTMgMzI2LjUxNTc0NDAxNDY1NjI2IDIzNy42MDgyODI4Mzk4NDc4NSAzMjcuNDY1OTAyMzMwODIzODRaTTIzNi4zNTE5NjIzOTk1ODE4NSAzMjQuMjUxNzA1NzA0NzAyNVEyMzcuMjE2Mjg0MTgxMzk2IDMyMy45MTM4NzE2MzY3MzE4IDIzNy40NjgzNTM5NTQ1NzIxNCAzMjMuMzYzODY2MTA5OTg2UTIzNy43MjA0MjM3Mjc3NDgzIDMyMi44MTM4NjA1ODMyNDAyIDIzNy41OTY4MTk3OTc4NjY3MSAzMjIuMDk5MzI3NjQ1OTE4NFEyMzcuNDczMjE1ODY3OTg1MTIgMzIxLjM4NDc5NDcwODU5NjUgMjM3LjE3NzYxMTA1ODUxMDc2IDMyMC42Mjg1MTMxNDk1MDkxTDIzMy4xMzQxNTk1NTc0ODY2IDMxMC4yODM2NjE4MjM0MjExUTIzMi44Mzg1NTQ3NDgwMTIyNiAzMDkuNTI3MzgwMjY0MzMzNyAyMzIuNDUwMTI4OTE4NjI1NzggMzA4LjkzMTkyNTUwMTA5MzUzUTIzMi4wNjE3MDMwODkyMzkzIDMwOC4zMzY0NzA3Mzc4NTMzNSAyMzEuNTAzNDcxMTkxOTY0NyAzMDguMTAzMTg0NjQ5ODMwMDRRMjMwLjk0NTIzOTI5NDY5MDEgMzA3Ljg2OTg5ODU2MTgwNjggMjMwLjA4MDkxNzUxMjg3NTk0IDMwOC4yMDc3MzI2Mjk3Nzc0N1EyMjkuMjcwNjE1ODQyNDI1MiAzMDguNTI0NDUyMDY4NDk5OTUgMjI5LjAxODU0NjA2OTI0OTA2IDMwOS4wNzQ0NTc1OTUyNDU3NVEyMjguNzY2NDc2Mjk2MDcyODggMzA5LjYyNDQ2MzEyMTk5MTU0IDIyOC44ODQ4MDE1Njg2NDI0NCAzMTAuMzI1NDkxMDMxNDcyNTVRMjI5LjAwMzEyNjg0MTIxMTk4IDMxMS4wMjY1MTg5NDA5NTM2IDIyOS4yOTg3MzE2NTA2ODYzNCAzMTEuNzgyODAwNTAwMDQxTDIzMy4zNDIxODMxNTE3MTA1MSAzMjIuMTI3NjUxODI2MTI5UTIzMy42Mzc3ODc5NjExODQ4NyAzMjIuODgzOTMzMzg1MjE2NDQgMjM0LjAxNzk4NzQyMDA0MjU0IDMyMy40OTgxNzE4MzM2MDk1UTIzNC4zOTgxODY4Nzg5MDAyMiAzMjQuMTEyNDEwMjgyMDAyNTQgMjM0Ljk1NjQxODc3NjE3NDgxIDMyNC4zNDU2OTYzNzAwMjU4NVEyMzUuNTE0NjUwNjczNDQ5NCAzMjQuNTc4OTgyNDU4MDQ5MSAyMzYuMzUxOTYyMzk5NTgxODUgMzI0LjI1MTcwNTcwNDcwMjVaIE0yNTAuMDAzODY4NDEzMjAxNiAzMjEuODk0MTI1NDE1NTI2NTYgMjM4Ljg2MTkxMjIyNjExNjAzIDMwMS4yMTA3NTY1MzMxMzU0IDI0My4yODc2MTMwNDc3Mjc5MiAyOTguNzI3MDUwMTgyMjE4NyAyNTMuMDY5MDA3NDkwNDY4NjQgMzEwLjIzMDgzNTgwOTM3MjkzIDI0OC41MjI1ODQ4NzY3MjAyMyAyOTUuNzg5MTgwMzg0Mjc3MiAyNTIuNzk2NTQ3Mzg0NDQ4MjcgMjkzLjM5MDYyOTY3OTY3NzY2IDI2NC42NDY2MTU3MDI5OTE3IDMxMy42NzY2MDU1NDU5MjIxIDI2MS42MTE4NDk0MjUzMTUwMyAzMTUuMzc5NzE4NDcyMjY1IDI1My40OTEzNDE0NDA1NDc5OCAzMDEuNjgwMTY2NjUyMjQ3ODYgMjU4LjY3ODI0MjAyMzU2MDg3IDMxNy4wMjYwNjA5Njc3Mjk4IDI1Ni4wNzM0MDA5Njg1NTUgMzE4LjQ4Nzg5OTU2Mjg0MDc3IDI0NS40OTM1OTkyNDk3NDkxNyAzMDYuMDM1NDg2NjAwMjU1ODcgMjUzLjA2MzkyNDQwOTg1ODk0IDMyMC4xNzY4MTk4ODE0NjQxNloiLz4KPHBhdGggZD0iTTMzLjAwLDE3MS4wMCBMMzUuMjMsMTc2LjkzIEw0MS41NiwxNzcuMjIgTDM2LjYxLDE4MS4xNyBMMzguMjksMTg3LjI4IEwzMy4wMCwxODMuODAgTDI3LjcxLDE4Ny4yOCBMMjkuMzksMTgxLjE3IEwyNC40NCwxNzcuMjIgTDMwLjc3LDE3Ni45MyBaIiBmaWxsPSIjQzlBNjRBIi8+CjxwYXRoIGQ9Ik0zMjcuMDAsMTcxLjAwIEwzMjkuMjMsMTc2LjkzIEwzMzUuNTYsMTc3LjIyIEwzMzAuNjEsMTgxLjE3IEwzMzIuMjksMTg3LjI4IEwzMjcuMDAsMTgzLjgwIEwzMjEuNzEsMTg3LjI4IEwzMjMuMzksMTgxLjE3IEwzMTguNDQsMTc3LjIyIEwzMjQuNzcsMTc2LjkzIFoiIGZpbGw9IiNDOUE2NEEiLz4KPGcgZmlsbD0iI0M5QTY0QSIgc3Ryb2tlPSIjOUM3RTJGIiBzdHJva2Utd2lkdGg9IjEiPjxwYXRoIGQ9Ik0xNTAuMCwxNzYuNSBRMTA1LjAsMTUzLjcgNjAuNywxNjEuNyBRMTA1LjQsMTc3LjQgMTUwLjAsMTg3LjggWiIvPjxwYXRoIGQ9Ik0xNTAuMCwxODYuNyBRMTEyLjAsMTc0LjYgNzQuMSwxODkuMCBRMTEyLjEsMTk0LjggMTUwLjAsMTk2LjIgWiIvPjxwYXRoIGQ9Ik0xNTAuMCwxOTYuOSBRMTIwLjQsMTkzLjAgOTAuNiwyMTAuNCBRMTIwLjMsMjA5LjIgMTUwLjAsMjA0LjYgWiIvPjxwYXRoIGQ9Ik0yMTAuMCwxNzYuNSBRMjU1LjAsMTUzLjcgMjk5LjMsMTYxLjcgUTI1NC42LDE3Ny40IDIxMC4wLDE4Ny44IFoiLz48cGF0aCBkPSJNMjEwLjAsMTg2LjcgUTI0OC4wLDE3NC42IDI4NS45LDE4OS4wIFEyNDcuOSwxOTQuOCAyMTAuMCwxOTYuMiBaIi8+PHBhdGggZD0iTTIxMC4wLDE5Ni45IFEyMzkuNiwxOTMuMCAyNjkuNCwyMTAuNCBRMjM5LjcsMjA5LjIgMjEwLjAsMjA0LjYgWiIvPjwvZz48cGF0aCBkPSJNMTgwLjAwLDEzMi4wMCBMMTg5Ljk5LDE2MC4yNSBMMjE5Ljk0LDE2MS4wMiBMMTk2LjE3LDE3OS4yNSBMMjA0LjY5LDIwNy45OCBMMTgwLjAwLDE5MS4wMCBMMTU1LjMxLDIwNy45OCBMMTYzLjgzLDE3OS4yNSBMMTQwLjA2LDE2MS4wMiBMMTcwLjAxLDE2MC4yNSBaIiBmaWxsPSIjQzlBNjRBIiBzdHJva2U9IiM5QzdFMkYiIHN0cm9rZS13aWR0aD0iMS41Ii8+PHBhdGggZD0iTTE4MC4wMCwxNTIuMDAgTDE4NS4yOSwxNjYuNzIgTDIwMC45MiwxNjcuMjAgTDE4OC41NiwxNzYuNzggTDE5Mi45MywxOTEuODAgTDE4MC4wMCwxODMuMDAgTDE2Ny4wNywxOTEuODAgTDE3MS40NCwxNzYuNzggTDE1OS4wOCwxNjcuMjAgTDE3NC43MSwxNjYuNzIgWiIgZmlsbD0iIzFEMkI0RSIvPjxwYXRoIGQ9Ik0xMzQsMjQ0IEwyMjYsMjQ0IiBzdHJva2U9IiNDOUE2NEEiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik0xNTAuMDAsMjU1LjAwIEwxNTEuNzYsMjU5LjU3IEwxNTYuNjYsMjU5Ljg0IEwxNTIuODUsMjYyLjkzIEwxNTQuMTEsMjY3LjY2IEwxNTAuMDAsMjY1LjAwIEwxNDUuODksMjY3LjY2IEwxNDcuMTUsMjYyLjkzIEwxNDMuMzQsMjU5Ljg0IEwxNDguMjQsMjU5LjU3IFogTTE4MC4wMCwyNTUuMDAgTDE4MS43NiwyNTkuNTcgTDE4Ni42NiwyNTkuODQgTDE4Mi44NSwyNjIuOTMgTDE4NC4xMSwyNjcuNjYgTDE4MC4wMCwyNjUuMDAgTDE3NS44OSwyNjcuNjYgTDE3Ny4xNSwyNjIuOTMgTDE3My4zNCwyNTkuODQgTDE3OC4yNCwyNTkuNTcgWiBNMjEwLjAwLDI1NS4wMCBMMjExLjc2LDI1OS41NyBMMjE2LjY2LDI1OS44NCBMMjEyLjg1LDI2Mi45MyBMMjE0LjExLDI2Ny42NiBMMjEwLjAwLDI2NS4wMCBMMjA1Ljg5LDI2Ny42NiBMMjA3LjE1LDI2Mi45MyBMMjAzLjM0LDI1OS44NCBMMjA4LjI0LDI1OS41NyBaIiBmaWxsPSIjQzlBNjRBIi8+Cjwvc3ZnPgo=\", \"hqStamp\": \"HQ \u00b7 MY WING\"}, \"squadrons\": [{\"id\": \"SQN-01\", \"name\": \"1st Squadron\", \"nickname\": \"Demo\", \"callsign\": \"ALPHA\", \"aircraft\": [\"F-16C Viper\"], \"logo\": \"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjgiIHI9IjExNSIgZmlsbD0iI2Q0YzU5OCIvPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iMTE1IiBmaWxsPSJub25lIiBzdHJva2U9IiNhODk0NWUiIHN0cm9rZS13aWR0aD0iMTQiLz4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjgiIHI9IjkwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhODk0NWUiIHN0cm9rZS13aWR0aD0iNSIvPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iNzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E4OTQ1ZSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHRleHQgeD0iMTI4IiB5PSIxNTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiCiAgICAgICAgZm9udC1mYW1pbHk9IkFyaWFsIEJsYWNrLCBBcmlhbCwgc2Fucy1zZXJpZiIKICAgICAgICBmb250LXdlaWdodD0iOTAwIiBmb250LXNpemU9Ijg2IiBmaWxsPSIjMmEzMDM4IiBsZXR0ZXItc3BhY2luZz0iLTMiPjAxPC90ZXh0Pgo8L3N2Zz4=\"}]}");
 /* The former default "WG" logo: a wing.logo equal to it, byte for byte, is read as the new default (in memory only; storage is rewritten by HQ, on a gesture). */
 const LEGACY_WG_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjgiIHI9IjExNSIgZmlsbD0iI2Q0YzU5OCIvPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iMTE1IiBmaWxsPSJub25lIiBzdHJva2U9IiNhODk0NWUiIHN0cm9rZS13aWR0aD0iMTQiLz4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjgiIHI9IjkwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhODk0NWUiIHN0cm9rZS13aWR0aD0iNSIvPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iNzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E4OTQ1ZSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHRleHQgeD0iMTI4IiB5PSIxNTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiCiAgICAgICAgZm9udC1mYW1pbHk9IkFyaWFsIEJsYWNrLCBBcmlhbCwgc2Fucy1zZXJpZiIKICAgICAgICBmb250LXdlaWdodD0iOTAwIiBmb250LXNpemU9Ijg2IiBmaWxsPSIjMmEzMDM4IiBsZXR0ZXItc3BhY2luZz0iLTMiPldHPC90ZXh0Pgo8L3N2Zz4=";
+/* The former default cover stamp: a wing.hqStamp equal to it, byte for byte, is read as the new default (in memory only; a stamp the user typed keeps its text). */
+const LEGACY_HQ_STAMP = 'HQ \u2591 MY WING';
 function wingLegacyLogo(cfg) {
-  if (cfg && typeof cfg === 'object' && cfg.wing && typeof cfg.wing === 'object' && cfg.wing.logo === LEGACY_WG_LOGO) cfg.wing.logo = DEFAULT_WING_CONFIG.wing.logo;
+  if (cfg && typeof cfg === 'object' && cfg.wing && typeof cfg.wing === 'object') {
+    if (cfg.wing.logo === LEGACY_WG_LOGO) cfg.wing.logo = DEFAULT_WING_CONFIG.wing.logo;
+    if (cfg.wing.hqStamp === LEGACY_HQ_STAMP) cfg.wing.hqStamp = DEFAULT_WING_CONFIG.wing.hqStamp;
+  }
   return cfg;
 }
 </script>
@@ -3855,9 +3880,9 @@ const I18N = {
     'modal.export.png.checkAll':   'Tout cocher',
     'modal.export.png.uncheckAll': 'Tout décocher',
     // ── Section 00 META ──
-    'editor.header.summary':      '01 ░ EN-TÊTE',
-    'editor.meta.summary':        '11 ░ MÉTADONNÉES',
-    'editor.meta.summarySimple':  '07 ░ MÉTADONNÉES',
+    'editor.header.summary':      '01 EN-TÊTE',
+    'editor.meta.summary':        '11 MÉTADONNÉES',
+    'editor.meta.summarySimple':  '07 MÉTADONNÉES',
     'sum.pt.1': '{n} point', 'sum.pt.n': '{n} points',
     'sum.obj.1': '{n} objectif', 'sum.obj.n': '{n} objectifs',
     'sum.item.1': '{n} item', 'sum.item.n': '{n} items',
@@ -3874,13 +3899,13 @@ const I18N = {
     'editor.meta.docRef':         'Référence document',
     'editor.meta.help':           'Métadonnées présentes dans tous les pieds de page.',
     // ── Section 01 COVER ──
-    'editor.cover.summary':      '02 ░ OPÉRATION (COUVERTURE)',
-    'editor.cover.summaryShort': '02 ░ OPÉRATION',
+    'editor.cover.summary':      '02 OPÉRATION (COUVERTURE)',
+    'editor.cover.summaryShort': '02 OPÉRATION',
     'editor.cover.title':        'Titre opération',
     'editor.cover.narrative':    'Récit / Contexte',
     'editor.cover.map':          'Carte d\'opération (image)',
     // ── Section 02 SITAC ──
-    'editor.sitac.summary':  '03 ░ SITAC',
+    'editor.sitac.summary':  '03 SITAC',
     'editor.sitac.date':     'Date SITAC (affichée)',
     'editor.sitac.points':   'Points de situation',
     'editor.sitac.addPoint': '+ Ajouter un point',
@@ -3905,7 +3930,7 @@ const I18N = {
     'metar.hq.nowx': 'Pas de météo dans la mission d’HQ',
     'editor.sitac.map':      'Carte SITAC (image)',
     // ── Section 03 MISSION ──
-    'editor.mission.summary':      '04 ░ APERÇU MISSION',
+    'editor.mission.summary':      '04 APERÇU MISSION',
     'editor.mission.objectives':   'Objectifs principaux',
     'editor.mission.addObjective': '+ Ajouter un objectif',
     'editor.mission.farp':         'FARP & Aéroports',
@@ -3922,7 +3947,7 @@ const I18N = {
     'editor.mission.sam':          'Menaces — SAM',
     'editor.mission.threatsNote':  'Note menaces (libre)',
     // ── Section 04 RADIO ──
-    'editor.radio.summary':      '05 ░ PLAN RADIO',
+    'editor.radio.summary':      '05 PLAN RADIO',
     'editor.radio.items':        'Items radio — cochez jusqu\'à 6 pour l\'aperçu',
     'editor.radio.addItem':      '+ Ajouter un item',
     'editor.radio.help':         'Définissez ici les fréquences communes (ATC, MISSION, Groupes...). Vous les assignerez ensuite aux canaux radio par appareil ci-dessous.',
@@ -3946,7 +3971,7 @@ const I18N = {
     'editor.radio.freeFreqTooltip':   'Fréquence libre — tap pour passer en Item global',
     'editor.radio.globalItemTooltip': 'Item global — tap pour passer en Fréquence libre',
     // ── Section 05 PHASES ──
-    'editor.phases.summary': '06 ░ MISSIONS',
+    'editor.phases.summary': '06 MISSIONS',
     'editor.phases.prev':    'Mission précédente',
     'editor.phases.next':    'Mission suivante',
     'editor.phases.add':     'Ajouter une mission',
@@ -3982,7 +4007,7 @@ const I18N = {
     'editor.phases.addFirst':      'Touchez + pour ajouter une mission.',
     'editor.phases.indicatorLabel':'Mission',
     // ── Section 07 ROSTER ──
-    'editor.roster.summary':  '07 ░ ÉQUIPAGE',
+    'editor.roster.summary':  '07 ÉQUIPAGE',
     'editor.roster.help':     'Définissez les pilotes par groupe ou sous-groupe. Une page d\'ordre de bataille sera générée après l\'aperçu mission si au moins un pilote est renseigné.',
     'editor.roster.addGroup': '+ Ajouter un groupe',
     'editor.roster.noGroup':  'Aucun groupe. Toucher « + Ajouter un groupe ».',
@@ -3992,10 +4017,10 @@ const I18N = {
     'editor.roster.callsignPlaceholder': 'Indicatif',
     'editor.roster.pilotsLabel': 'Pilotes',
     // ── Section 08 CHARTS ──
-    'editor.charts.summary':       '08 ░ CHARTS',
+    'editor.charts.summary':       '08 CHARTS',
     'editor.charts.add':           '+ Ajouter une chart',
     'editor.charts.addAc':         '+ Charts…',
-    'editor.charts.summarySimple': '06 ░ CHARTS',
+    'editor.charts.summarySimple': '06 CHARTS',
     'ac.close':                    'Fermer',
     'ac.cancel':                   'Annuler',
     'ac.go.one':                   'Ajouter 1 chart',
@@ -4005,15 +4030,15 @@ const I18N = {
     'editor.charts.noChart':       'Aucune chart. Toucher « + Ajouter une chart ».',
     'editor.charts.airportLabel':  'Nom de l\'aéroport / chart',
     // ── Section 09 ANNEXES ──
-    'editor.annexes.summary':  '09 ░ ANNEXES',
+    'editor.annexes.summary':  '09 ANNEXES',
     'editor.annexes.add':      '+ Ajouter une annexe',
     'editor.annexes.noAnnex':      'Aucune annexe. Toucher « + Ajouter une annexe ».',
     'editor.annexes.titleLabel':    'Titre',
     'editor.annexes.captionLabel':  'Commentaire / légende',
     'editor.annexes.captionPlaceholder': 'Commentaire optionnel affiché sous l\'image',
     // ── Section 10 WING ──
-    'editor.wing.summary':      '10 ░ CONFIGURATION WING',
-    'editor.wing.summaryShort': '10 ░ CONFIG WING',
+    'editor.wing.summary':      '10 CONFIGURATION WING',
+    'editor.wing.summaryShort': '10 CONFIG WING',
     'editor.wing.hqHint':        '✦ Édition complète disponible dans HQ',
     'editor.wing.roWing':        'Wing actif',
     'editor.wing.roSquadrons':   'Escadrons enregistrés',
@@ -4083,7 +4108,7 @@ const I18N = {
     'editor.radio.addChannel':           '+ Canal',
     // Preview — strings oubliées
     'preview.theaterMap':                'CARTE THÉÂTRE',
-    'preview.radioAnnexHeader':          'ANNEXE ░ PLAN RADIO',
+    'preview.radioAnnexHeader':          'ANNEXE · PLAN RADIO',
     'preview.airportFallback':           'AÉROPORT',
     'preview.noMapProvided':             '◯ AUCUNE CARTE FOURNIE ◯',
     'preview.receivedOn':                'REÇU LE',
@@ -4131,9 +4156,9 @@ const I18N = {
     'preview.farpAirports':      'FARP & Aéroports',
     'preview.radioPlan':         'Plan Radio',
     'preview.threatsIdentified': 'Menaces Identifiées',
-    'preview.rosterPage':        'ÉQUIPAGE ░ ORDRE DE BATAILLE',
-    'preview.radioAnnex':        'ANNEXE ░ PLAN RADIO',
-    'preview.chartPage':         'CHART ░ AÉROPORT',
+    'preview.rosterPage':        'ÉQUIPAGE · ORDRE DE BATAILLE',
+    'preview.radioAnnex':        'ANNEXE · PLAN RADIO',
+    'preview.chartPage':         'CHART · AÉROPORT',
     'preview.objective':         '◆ Objectif',
     'preview.execution':         '◆ Exécution',
     'preview.flightPlan':        '◆ Plan de Vol',
@@ -4166,7 +4191,7 @@ const I18N = {
     'dsp.format.standard':        'Standard',
     'dsp.format.advanced':        'Avancé',
     'dsp.format.note':            'Standard : une page de mission et des pages de photos. Avancé : onze sections.',
-    'toolbar.subtitle':           '░ BRIEFING DE MISSION',
+    'toolbar.subtitle':           'BRIEFING DE MISSION',
     // ── Carte du Route Planner (v2.5.0) ──
     'rpmap.title':        'Placer la carte du Route Planner',
     'rpmap.titleRs':      'Placer la photo de la Recon Station',
@@ -4223,10 +4248,10 @@ const I18N = {
     'toast.storageFull':  '⚠ Mémoire du navigateur pleine : le briefing n\'est plus enregistré.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Heure (Z)',
-    'editor.simple.situation.summary': '02 ░ SITUATION',
-    'editor.simple.mission.summary':   '03 ░ MISSION',
-    'editor.simple.coord.summary':     '04 ░ COORDINATION',
-    'editor.simple.photos.summary':    '05 ░ PHOTOS',
+    'editor.simple.situation.summary': '02 SITUATION',
+    'editor.simple.mission.summary':   '03 MISSION',
+    'editor.simple.coord.summary':     '04 COORDINATION',
+    'editor.simple.photos.summary':    '05 PHOTOS',
     'editor.simple.flights':      'Groupes',
     'editor.simple.flightNum':    'GROUPE',
     'editor.simple.photoNum':     'PHOTO',
@@ -4269,7 +4294,7 @@ const I18N = {
     'simple.freq':                'Fréquences',
     'simple.airfields':           'Terrains',
     'simple.weather':             'Météo',
-    'simple.photosBanner':        'PHOTOS ░ RECONNAISSANCE',
+    'simple.photosBanner':        'PHOTOS · RECONNAISSANCE',
     'simple.photoLabel':          'PHOTO',
     'simple.noPhoto':             '◯ PHOTO MANQUANTE ◯',
     // ── Contrôle de la configuration d’escadre (validateWingConfig) ──
@@ -4348,9 +4373,9 @@ const I18N = {
     'modal.export.png.checkAll':   'Check all',
     'modal.export.png.uncheckAll': 'Uncheck all',
     // ── Section 00 META ──
-    'editor.header.summary':      '01 ░ HEADER',
-    'editor.meta.summary':        '11 ░ METADATA',
-    'editor.meta.summarySimple':  '07 ░ METADATA',
+    'editor.header.summary':      '01 HEADER',
+    'editor.meta.summary':        '11 METADATA',
+    'editor.meta.summarySimple':  '07 METADATA',
     'sum.pt.1': '{n} point', 'sum.pt.n': '{n} points',
     'sum.obj.1': '{n} objective', 'sum.obj.n': '{n} objectives',
     'sum.item.1': '{n} item', 'sum.item.n': '{n} items',
@@ -4367,13 +4392,13 @@ const I18N = {
     'editor.meta.docRef':         'Document reference',
     'editor.meta.help':           'Metadata shown in all page footers.',
     // ── Section 01 COVER ──
-    'editor.cover.summary':      '02 ░ OPERATION (COVER)',
-    'editor.cover.summaryShort': '02 ░ OPERATION',
+    'editor.cover.summary':      '02 OPERATION (COVER)',
+    'editor.cover.summaryShort': '02 OPERATION',
     'editor.cover.title':        'Operation title',
     'editor.cover.narrative':    'Narrative / Context',
     'editor.cover.map':          'Operation map (image)',
     // ── Section 02 SITAC ──
-    'editor.sitac.summary':  '03 ░ SITAC',
+    'editor.sitac.summary':  '03 SITAC',
     'editor.sitac.date':     'SITREP date (displayed)',
     'editor.sitac.points':   'SITREP points',
     'editor.sitac.addPoint': '+ Add point',
@@ -4398,7 +4423,7 @@ const I18N = {
     'metar.hq.nowx': 'No weather in the HQ mission',
     'editor.sitac.map':      'SITAC map (image)',
     // ── Section 03 MISSION ──
-    'editor.mission.summary':      '04 ░ MISSION OVERVIEW',
+    'editor.mission.summary':      '04 MISSION OVERVIEW',
     'editor.mission.objectives':   'Main objectives',
     'editor.mission.addObjective': '+ Add objective',
     'editor.mission.farp':         'FARP & Airfields',
@@ -4415,7 +4440,7 @@ const I18N = {
     'editor.mission.sam':          'Threats — SAM',
     'editor.mission.threatsNote':  'Threats note (free text)',
     // ── Section 04 RADIO ──
-    'editor.radio.summary':      '05 ░ RADIO PLAN',
+    'editor.radio.summary':      '05 RADIO PLAN',
     'editor.radio.items':        'Radio items — check up to 6 for the overview',
     'editor.radio.addItem':      '+ Add item',
     'editor.radio.help':         'Define shared frequencies here (ATC, MISSION, Groups...). Assign them to aircraft radio channels below.',
@@ -4439,7 +4464,7 @@ const I18N = {
     'editor.radio.freeFreqTooltip':   'Custom frequency — tap to switch to global item',
     'editor.radio.globalItemTooltip': 'Global item — tap to switch to custom frequency',
     // ── Section 05 PHASES ──
-    'editor.phases.summary': '06 ░ MISSIONS',
+    'editor.phases.summary': '06 MISSIONS',
     'editor.phases.prev':    'Previous mission',
     'editor.phases.next':    'Next mission',
     'editor.phases.add':     'Add mission',
@@ -4475,7 +4500,7 @@ const I18N = {
     'editor.phases.addFirst':      'Tap + to add a mission.',
     'editor.phases.indicatorLabel':'Mission',
     // ── Section 07 ROSTER ──
-    'editor.roster.summary':  '07 ░ CREW / ROSTER',
+    'editor.roster.summary':  '07 CREW / ROSTER',
     'editor.roster.help':     'Define pilots by group or sub-group. A battle order page will be generated after the mission overview if at least one pilot is listed.',
     'editor.roster.addGroup': '+ Add group',
     'editor.roster.noGroup':  'No groups. Tap « + Add group ».',
@@ -4485,10 +4510,10 @@ const I18N = {
     'editor.roster.callsignPlaceholder': 'Callsign',
     'editor.roster.pilotsLabel': 'Pilots',
     // ── Section 08 CHARTS ──
-    'editor.charts.summary':      '08 ░ CHARTS',
+    'editor.charts.summary':      '08 CHARTS',
     'editor.charts.add':          '+ Add chart',
     'editor.charts.addAc':        '+ Charts…',
-    'editor.charts.summarySimple': '06 ░ CHARTS',
+    'editor.charts.summarySimple': '06 CHARTS',
     'ac.close':                   'Close',
     'ac.cancel':                  'Cancel',
     'ac.go.one':                  'Add 1 chart',
@@ -4498,15 +4523,15 @@ const I18N = {
     'editor.charts.noChart':      'No charts. Tap « + Add chart ».',
     'editor.charts.airportLabel': 'Airfield / chart name',
     // ── Section 09 ANNEXES ──
-    'editor.annexes.summary':  '09 ░ ANNEXES',
+    'editor.annexes.summary':  '09 ANNEXES',
     'editor.annexes.add':      '+ Add annex',
     'editor.annexes.noAnnex':          'No annexes. Tap « + Add annex ».',
     'editor.annexes.titleLabel':        'Title',
     'editor.annexes.captionLabel':      'Caption / legend',
     'editor.annexes.captionPlaceholder': 'Optional caption shown below the image',
     // ── Section 10 WING ──
-    'editor.wing.summary':      '10 ░ WING CONFIGURATION',
-    'editor.wing.summaryShort': '10 ░ WING CONFIG',
+    'editor.wing.summary':      '10 WING CONFIGURATION',
+    'editor.wing.summaryShort': '10 WING CONFIG',
     'editor.wing.hqHint':        '✦ Full editing available in HQ',
     'editor.wing.roWing':        'Active wing',
     'editor.wing.roSquadrons':   'Registered squadrons',
@@ -4576,7 +4601,7 @@ const I18N = {
     'editor.radio.addChannel':           '+ Channel',
     // Preview
     'preview.theaterMap':                'THEATER MAP',
-    'preview.radioAnnexHeader':          'ANNEX ░ RADIO PLAN',
+    'preview.radioAnnexHeader':          'ANNEX · RADIO PLAN',
     'preview.airportFallback':           'AIRFIELD',
     'preview.noMapProvided':             '◯ NO MAP PROVIDED ◯',
     'preview.receivedOn':                'RECEIVED ON',
@@ -4624,9 +4649,9 @@ const I18N = {
     'preview.farpAirports':      'FARP & Airfields',
     'preview.radioPlan':         'Radio Plan',
     'preview.threatsIdentified': 'Identified Threats',
-    'preview.rosterPage':        'CREW ░ ORDER OF BATTLE',
-    'preview.radioAnnex':        'ANNEX ░ RADIO PLAN',
-    'preview.chartPage':         'CHART ░ AIRFIELD',
+    'preview.rosterPage':        'CREW · ORDER OF BATTLE',
+    'preview.radioAnnex':        'ANNEX · RADIO PLAN',
+    'preview.chartPage':         'CHART · AIRFIELD',
     'preview.objective':         '◆ OBJECTIVE',
     'preview.execution':         '◆ EXECUTION',
     'preview.flightPlan':        '◆ FLIGHT PLAN',
@@ -4659,7 +4684,7 @@ const I18N = {
     'dsp.format.standard':        'Standard',
     'dsp.format.advanced':        'Advanced',
     'dsp.format.note':            'Standard: one mission page plus photo pages. Advanced: eleven sections.',
-    'toolbar.subtitle':           '░ MISSION BRIEFING',
+    'toolbar.subtitle':           'MISSION BRIEFING',
     // ── Route Planner map (v2.5.0) ──
     'rpmap.title':        'Place the Route Planner map',
     'rpmap.titleRs':      'Place the Recon Station photo',
@@ -4716,10 +4741,10 @@ const I18N = {
     'toast.storageFull':  '⚠ Browser storage full: the briefing is no longer being saved.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Time (Z)',
-    'editor.simple.situation.summary': '02 ░ SITUATION',
-    'editor.simple.mission.summary':   '03 ░ MISSION',
-    'editor.simple.coord.summary':     '04 ░ COORDINATION',
-    'editor.simple.photos.summary':    '05 ░ PHOTOS',
+    'editor.simple.situation.summary': '02 SITUATION',
+    'editor.simple.mission.summary':   '03 MISSION',
+    'editor.simple.coord.summary':     '04 COORDINATION',
+    'editor.simple.photos.summary':    '05 PHOTOS',
     'editor.simple.flights':      'Groups',
     'editor.simple.flightNum':    'GROUP',
     'editor.simple.photoNum':     'PHOTO',
@@ -4762,7 +4787,7 @@ const I18N = {
     'simple.freq':                'Frequencies',
     'simple.airfields':           'Airfields',
     'simple.weather':             'Weather',
-    'simple.photosBanner':        'PHOTOS ░ RECONNAISSANCE',
+    'simple.photosBanner':        'PHOTOS · RECONNAISSANCE',
     'simple.photoLabel':          'PHOTO',
     'simple.noPhoto':             '◯ NO PHOTO ◯',
     // ── Wing configuration check (validateWingConfig) ──
@@ -5325,11 +5350,11 @@ function getMissionGroups() {
 
 /* Compute human-readable label from a missionGroup object or missionKey string.
    - shortLabel : for callsign prefix   (e.g. "Anton", "Duff", "Wolf")
-   - label      : group name            (e.g. "SQN-01 ░ ANTON", "WOLF ░ WOLF 1")
-   - fullLabel  : with aircraft         (e.g. "SQN-01 ░ ANTON — Mi-8")
+   - label      : group name            (e.g. "SQN-01 · ANTON", "WOLF · WOLF 1")
+   - fullLabel  : with aircraft         (e.g. "SQN-01 · ANTON — Mi-8")
    
    Both standard and guest use the same logic:
-     label = id [░ subgroup_or_callsign]
+     label = id [· subgroup_or_callsign]
    For guests, id = guest squadron name (e.g. "WOLF"), callsign = same.
    Subgroup optional for both types.
 */
@@ -5350,7 +5375,7 @@ function getRosterLabelParts(keyOrGroup) {
     // Standard: subgroup replaces callsign
     identifier = g.subgroup || (g.callsign !== g.id ? g.callsign : null);
   }
-  const label = g.id + (identifier ? ' ░ ' + identifier : '');
+  const label = g.id + (identifier ? ' · ' + identifier : '');
 
   // Short label for auto-callsign: subgroup if defined, else id
   const shortLabel = identifier || g.id;
@@ -7889,7 +7914,7 @@ function pageHeader(opts) {
       ${logoBox('p-header-logo', wingConfig.wing.logo, wingConfig.wing.shortName)}
       <div class="p-title">
         <div class="p-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
-        <h1${bgMk('wing', 'ed')}>${wingIsSet() ? escapeHtml(wingConfig.wing.shortName) + ' ░ BRIEFING' : 'BRIEFING'}</h1>
+        <h1${bgMk('wing', 'ed')}>${wingIsSet() ? escapeHtml(wingConfig.wing.shortName) + ' · BRIEFING' : 'BRIEFING'}</h1>
         <div class="p-sub">${pageSubtitle()}</div>
       </div>
       ${logoBox('p-header-logo', rightLogo, rightAlt)}
@@ -8050,9 +8075,9 @@ function simpleBannerText() {
   let s = lead ? '' : escapeHtml(t('simple.hdr.mission'));
   if (state.meta.mission) s += (lead ? '' : ' ') + bgSpan('meta.mission', 't', escapeHtml(state.meta.mission));
   const d = formatMissionDate(state.meta.date);
-  if (d) s += ' ░ ' + bgSpan('meta.date', 'ed', escapeHtml(d));
+  if (d) s += ' · ' + bgSpan('meta.date', 'ed', escapeHtml(d));
   const tz = fmtTimeZ(state.meta.time);
-  if (tz) s += ' ░ ' + bgSpan('meta.time', 'ed', escapeHtml(tz));
+  if (tz) s += ' · ' + bgSpan('meta.time', 'ed', escapeHtml(tz));
   return s;
 }
 
@@ -8133,7 +8158,7 @@ function buildSimplePages() {
   const airfields = (state.mission && Array.isArray(state.mission.farp)) ? renderAirfieldPreviewItems() : '';
   const metar = ((state.sitac && state.sitac.metar) || '').trim();
   const dash = v => escapeHtml(v || '—');
-  const contLabel = () => ' ░ ' + escapeHtml(t('simple.hdr.cont'));
+  const contLabel = () => ' · ' + escapeHtml(t('simple.hdr.cont'));
 
   // v2.4.0 — la page de mission est faite de blocs (rubrique + contenu) ; un bloc ne se coupe pas :
   // ceux qui ne tiennent plus passent sur une page « suite » (paginateBlocks).
@@ -8231,7 +8256,7 @@ function buildSimplePages() {
       tb.push({ tag: 'targets', html: `<div class="p-subsection"${bgMk('', 'ed', 's-mission')}>${t('preview.targets')}</div>${targetsTableHtml(tgList)}` });
     }
     // chaque page de la série nomme ce qu'elle porte (CARTE, MENACES, CIBLES), sans « SUITE »
-    paginateBlocks((cont, tags) => `<div class="p-section"${bgMk('', 'ed', tags.indexOf('threats') >= 0 ? 's-situation' : tags.indexOf('targets') >= 0 ? 's-mission' : 's-situation')}>${tags.map(g => escapeHtml(t('simple.hdr.' + g))).join(' ░ ')}</div>`, tb)
+    paginateBlocks((cont, tags) => `<div class="p-section"${bgMk('', 'ed', tags.indexOf('threats') >= 0 ? 's-situation' : tags.indexOf('targets') >= 0 ? 's-mission' : 's-situation')}>${tags.map(g => escapeHtml(t('simple.hdr.' + g))).join(' · ')}</div>`, tb)
       .forEach(body => pages.push({ body }));
   }
 
@@ -8281,14 +8306,14 @@ function buildPages() {
         ${(state.cover.narrative || '').split('\n').map(p => p.trim() ? `<p>${escapeHtml(p)}</p>` : '').join('')}
       </div>
       <div class="stamp-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
-      <div class="stamp-receipt">${t('preview.receivedOn')}<br>${coverDate ? bgSpan('meta.date', 'ed', escapeHtml(coverDate)) : ''}<br>${bgSpan('wing', 'ed', escapeHtml(wingIsSet() ? (wingConfig.wing.hqStamp || 'HQ ░ ' + wingConfig.wing.shortName) : 'HQ'))}</div>
+      <div class="stamp-receipt">${t('preview.receivedOn')}<br>${coverDate ? bgSpan('meta.date', 'ed', escapeHtml(coverDate)) : ''}<br>${bgSpan('wing', 'ed', escapeHtml(wingIsSet() ? (wingConfig.wing.hqStamp || 'HQ · ' + wingConfig.wing.shortName) : 'HQ'))}</div>
     `
   });
 
   // PAGE 2 — SITAC
   pages.push({
     body: `
-      <div class="p-section"${bgMk('', 'ed', 'sitac')}>SITAC ░ ${bgSpan('sitac.date', 't', escapeHtml(state.sitac.date || '—'))}</div>
+      <div class="p-section"${bgMk('', 'ed', 'sitac')}>SITAC · ${bgSpan('sitac.date', 't', escapeHtml(state.sitac.date || '—'))}</div>
       ${imgFrame(t('preview.sitacImgCaption'), state.sitac.mapImage, '', bgMk('sitac.mapImage', 'ed'))}
       <div class="p-subsection"${bgMk('', 'ed', 'sitac')}>${t('preview.sitrepPoints')}</div>
       <ul class="p-bullets">
@@ -8343,7 +8368,7 @@ function buildPages() {
               <div class="squadron-cell"${bgMk('phases.' + (e.phases[0] - 1), 'ed')}>
                 ${logoHtml}
                 <div class="squadron-info">
-                  <strong>${escapeHtml(info.id)} ░ ${escapeHtml(primaryName)}</strong>
+                  <strong>${escapeHtml(info.id)} · ${escapeHtml(primaryName)}</strong>
                   <div class="squadron-aircraft">${escapeHtml(gameAircraftName(info.aircraft))}</div>
                   <div class="squadron-phases">${e.phases.length > 1 ? t('preview.missionPlural') : t('preview.missionSingular')} ${e.phases.join(', ')}</div>
                 </div>
@@ -8375,7 +8400,7 @@ function buildPages() {
     `
   ];
   paginateBlocks(cont => `
-      <div class="p-section"${bgMk('', 'ed', 'mission')}>${t('preview.missionOverview')}${cont ? ' ░ ' + escapeHtml(t('simple.hdr.cont')) : ''}</div>
+      <div class="p-section"${bgMk('', 'ed', 'mission')}>${t('preview.missionOverview')}${cont ? ' · ' + escapeHtml(t('simple.hdr.cont')) : ''}</div>
 `, ovBlocks).forEach(body => pages.push({ body }));
 
   // PAGE ÉQUIPAGE — optionnelle, UN SEUL <table> par paire de groupes pour stabilité
@@ -8486,7 +8511,7 @@ function buildPages() {
       rightLogo: phaseRightLogo,
       rightAlt: phaseRightAlt,
       body: `
-        <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>MISSION ${i + 1} ░ ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))}</div>
+        <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>MISSION ${i + 1} · ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))}</div>
 
         ${squadronChip}
 
@@ -8549,7 +8574,7 @@ function buildPages() {
         rightLogo: phRightLogo,
         rightAlt: phRightAlt,
         body: `
-          <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>${escapeHtml(phaseLabel)} ░ ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))} ░ DOCUMENTS</div>
+          <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>${escapeHtml(phaseLabel)} · ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))} · DOCUMENTS</div>
           <div class="p-img-page-grid ${hasTwo ? 'stacked-two' : 'stacked-one'}">
             <div class="p-img-block"${bgMk('phases.' + i + '.images.' + ph.images.indexOf(img1), 'ed')}>
               ${img1.title ? `<div class="p-img-block-title"${imk(img1, 'title', 't')}>${escapeHtml(img1.title)}</div>` : ''}
@@ -8657,7 +8682,7 @@ function buildPages() {
         rightLogo: logoSrc,
         rightAlt: logoAlt,
         body: `
-          <div class="p-section"${bgMk('', 'ed', 'radio')}>${t('preview.radioAnnexHeader')} ░ ${escapeHtml(titleLabel)}</div>
+          <div class="p-section"${bgMk('', 'ed', 'radio')}>${t('preview.radioAnnexHeader')} · ${escapeHtml(titleLabel)}</div>
           ${bodyContent}
         `
       });
@@ -8708,7 +8733,7 @@ function buildPages() {
     if (annexe.img || annexe.title || annexe.caption) {
       pages.push({
         body: `
-          <div class="p-section"${bgMk('annexes.' + idx + '.title', 'ed')}>ANNEXE ░ ${bgSpan('annexes.' + idx + '.title', 't', escapeHtml(annexe.title || ('DOCUMENT ' + (idx + 1))))}</div>
+          <div class="p-section"${bgMk('annexes.' + idx + '.title', 'ed')}>ANNEXE · ${bgSpan('annexes.' + idx + '.title', 't', escapeHtml(annexe.title || ('DOCUMENT ' + (idx + 1))))}</div>
           ${imgFrame('ANNEXE', annexe.img, '', bgMk('annexes.' + idx + '.img', 'ed'))}
           ${annexe.caption ? `<div class="p-annexe-caption p-ml"${bgMk('annexes.' + idx + '.caption', 'm')}>${escapeHtml(annexe.caption)}</div>` : ''}
         `
@@ -8728,7 +8753,7 @@ function threatClass(lvl) {
 
 /* ============= PAGES « SUITE » (v2.4.0) =============
    Quand le contenu d'une page de mission dépasse la hauteur utile de la page A4 figée, les blocs qui ne
-   tiennent plus passent sur une page suivante (même bandeau + « ░ SUITE »), tant qu'il le faut. Un bloc ne se
+   tiennent plus passent sur une page suivante (même bandeau + « · SUITE »), tant qu'il le faut. Un bloc ne se
    coupe pas ; un bloc plus haut qu'une page reste seul (la détection « Contenu tronqué » le signale).
    La mesure se fait AVANT l'écriture de #preview, dans un conteneur hors de #preview qui a les styles d'une page
    (.page--for-png : mêmes marges que l'export PNG et l'impression, quelle que soit la largeur de l'écran), une fois
@@ -9340,12 +9365,12 @@ function bgeUnmark() {
   BGE.mark = null;
   bgeRemove([m.frame, m.btn]);
 }
-/* Le nom de la section de l'éditeur, sans son numéro (« 03 ░ SITAC » : « SITAC ») */
+/* Le nom de la section de l'éditeur, sans son numéro (« 03 SITAC » : « SITAC ») */
 function bgeSecName(sec) {
   const d = document.querySelector('#editor > details.ed-section[data-section="' + sec + '"]');
   let el = null;
   if (d) Array.prototype.forEach.call(d.querySelectorAll(':scope > summary > span'), s => { if (!el && !s.classList.contains('ttl-long') && (!s.dataset.fmt || s.dataset.fmt === bgFmt())) el = s; });
-  return el ? el.textContent.replace(/^\s*\d+\s*░\s*/, '').trim() : '';
+  return el ? el.textContent.replace(/^\s*\d+\s+/, '').trim() : '';
 }
 function bgeMark(a) {
   bgeUnmark();
@@ -9744,11 +9769,24 @@ function uiSvSync() {
   document.body.classList.toggle('mp-svl-on', show);
   if (was !== show) window.dispatchEvent(new Event('resize'));       /* la ligne paraît ou s'efface (jamais à un simple changement d'état) : le contenu change de hauteur, les outils se remettent en page */
 }
+/* La phrase de l'état, dite par une région role="status" aria-live="polite" quand l'état (ou la phrase) change, jamais à chaque recalcul ; vide pour « vide ». Le mot et la ligne gardent leur aria-hidden */
+function uiSvSay() {
+  let r = document.getElementById('mp-sv-live');
+  if (!r) {
+    r = document.createElement('div'); r.id = 'mp-sv-live'; r.className = 'mp-sv-live'; r.setAttribute('role', 'status'); r.setAttribute('aria-live', 'polite');
+    document.body.appendChild(r);
+  }
+  const txt = UISV.st !== 'vide' ? UISV.phrase : '', key = UISV.st + '|' + txt;
+  if (UISV.said === key) return;
+  UISV.said = key;
+  r.textContent = txt;
+}
 window.MP_SAVE_STATE = function (st, phrase) {
   const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
   if (!b) return;
   UISV.st = st; UISV.phrase = phrase && st !== 'vide' ? phrase : '';
   b.mpSave = UISV.phrase;
+  uiSvSay();
   const apply = () => {
     const pre = b.mpSave ? b.mpSave + ' — ' : '';
     ['title', 'aria-label'].forEach(a => {
@@ -10095,10 +10133,10 @@ function uiSwShown(brand) {
   const parts = [];
   Array.prototype.forEach.call(brand.children, c => {
     if (getComputedStyle(c).display === 'none') return;
-    const x = (c.textContent || '').replace(/░/g, ' ').replace(/\s+/g, ' ').trim();       /* « ░ » est un décor : le nom l'entend comme une espace */
+    const x = (c.textContent || '').replace(/\s+/g, ' ').trim();
     if (x) parts.push(x);
   });
-  return parts.length ? parts.join(' ') : (brand.children.length ? '' : (brand.textContent || '').replace(/░/g, ' ').replace(/\s+/g, ' ').trim());
+  return parts.length ? parts.join(' ') : (brand.children.length ? '' : (brand.textContent || '').replace(/\s+/g, ' ').trim());
 }
 function uiSwitchSet(cfg) {
   const bar = uiBarEl(), brand = bar ? bar.querySelector('.tb-brand') : null;

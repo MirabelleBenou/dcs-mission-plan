@@ -781,6 +781,8 @@ select[data-tbm-src] { display: none !important; }
   font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: .02em; color: #f0a24a; background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(185,173,140,.3);
 }
 .mp-sv-line[hidden] { display: none; }
+/* la région annoncée (role="status") : masquée à l'œil, jamais display:none, pour que le lecteur d'écran la lise */
+.mp-sv-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .mp-sv-line[data-st="s"] { color: #b9ad8c; }
 body.mp-ml-on .mp-sv-line { top: 86px; }
 body.mp-svl-on { --mp-top: 86px; }
@@ -977,6 +979,9 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 @media (pointer: coarse) {
   :where(:is(button, [role="button"], [role="tab"], .tbm-trigger, summary, select, textarea,
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not(.leaflet-marker-icon):not(.leaflet-container *)) { min-width: 44px; min-height: 44px; }
+  /* cases à cocher et boutons radio : la zone de toucher est le libellé qui les porte, 44 × 44 au moins ; la case garde sa taille (le dessin ne change pas). Un libellé en ligne devient une boîte en ligne qui centre sa case et son texte (:where : le module qui dit autre chose l'emporte) */
+  label:has(> input[type="checkbox"], > input[type="radio"]):not(.leaflet-container *) { min-width: 44px; min-height: 44px; box-sizing: border-box; align-content: center; }
+  :where(label:has(> input[type="checkbox"], > input[type="radio"]):not(.leaflet-container *)) { display: inline-flex; align-items: center; column-gap: .35em; }
   /* « Ouvrir » du Briefing Generator rend 3 px de son espacement à la marque de la barre, qui a 44 px (+ 4,5 px) : la barre garde les mêmes étapes de réduction (l'id l'emporte sur la feuille de l'outil, 10 px à gauche) */
   .toolbar #btn-load { padding-left: 7px; }
 }
@@ -1016,6 +1021,16 @@ body[data-theme="cw-soviet"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { c
 body[data-theme="modern-east"] :is(.tb-brand-sub, .ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
 body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
 body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
+/* Soviet et Modern Eastern Bloc : les derniers textes pâles (Datacard Generator : étiquette .snap-tag, nombre d'unités .rt-u, en-tête du tableau d'emport ; Flight Configurator : .rt-sub ; barre d'onglets du bas ; Recon Station : onglet inactif de sa barre)
+   à 4,5 : 1 au moins contre chaque arrêt du fond réel : la teinte et la saturation du texte ne bougent pas (HSL, luminosité seule). */
+body[data-theme="cw-soviet"] :is(.snap-tag, .rt-u, .rt-sub) { color: #809766; }
+body[data-theme="cw-soviet"] .lo-tab th { color: #809766; }
+body[data-theme="cw-soviet"] .ui-tabbar > [role="tab"]:not(.current) { color: #809766; }
+body[data-theme="cw-soviet"] .tab-btn:not(.active) { color: #809766; }
+body[data-theme="modern-east"] :is(.snap-tag, .rt-u, .rt-sub) { color: #86906c; }
+body[data-theme="modern-east"] .lo-tab th { color: #86906c; }
+body[data-theme="modern-east"] .ui-tabbar > [role="tab"]:not(.current) { color: #86906c; }
+body[data-theme="modern-east"] .tab-btn:not(.active) { color: #86906c; }
 /* Cold War NATO et Modern NATO : le même tampon, texte et bordure, éclairci en luminosité seule (la teinte ne bouge pas) jusqu'à 4,5 : 1 au moins contre chaque arrêt du fond de la barre ; ce sont les valeurs que le Recon Station, le Field Manual et HQ donnaient déjà au texte */
 body[data-theme="cw-nato"] .tb-classif { color: #d4847b; border-color: #d4847b; }
 body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #898989; }
@@ -1038,7 +1053,8 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
     background: transparent; border: 1px solid transparent; color: var(--khaki-light); cursor: pointer; transition: all .15s;
     font-family: var(--f-ui); font-weight: 700; font-size: 10px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
   }
-  .ui-tabbar > [role="tab"] .tab-ico { font-family: var(--f-stencil); font-weight: 700; font-size: 16px; line-height: 1; }
+  .ui-tabbar > [role="tab"] .tab-ico { display: flex; justify-content: center; align-items: center; height: 20px; line-height: 1; }
+  .ui-tabbar > [role="tab"] .tab-ico svg { display: block; flex: none; }
   .ui-tabbar > [role="tab"].current { background: var(--amber); color: var(--ink); border-color: var(--amber); }
   .ui-tabbar > [role="tab"]:active { transform: translateY(1px); }
   .ed-section[data-solo] { border: none; }
@@ -1885,7 +1901,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <div class="tb-brand">
     <span class="tb-brand-main">DATACARD GENERATOR</span>
     <span class="tb-brand-short" data-i18n="app.short">D·G</span>
-    <span class="tb-brand-sub" data-i18n="tb.subtitle">░ CARTES DE BORD</span>
+    <span class="tb-brand-sub" data-i18n="tb.subtitle">CARTES DE BORD</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-json-import" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.json.import.tip" title="Ouvrir un travail, une datacard ou importer" data-i18n-aria-label="tb.json.import.tip" aria-label="Ouvrir un travail, une datacard ou importer">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
@@ -2008,13 +2024,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <!-- ===== ONGLETS (tablette) ===== -->
 <nav class="tab-bar ui-tabbar" id="tab-bar" role="tablist" aria-label="Datacard Generator" data-i18n-aria-label="app.title">
-  <button type="button" data-tab="mission" role="tab" aria-selected="false"><span class="tab-ico">▣</span><span data-i18n="tab.mission">Mission</span></button>
-  <button type="button" data-tab="group" role="tab" aria-selected="false"><span class="tab-ico">✈</span><span data-i18n="tab.group">Groupe</span></button>
-  <button type="button" data-tab="nav" role="tab" aria-selected="false"><span class="tab-ico">🧭</span><span data-i18n="tab.nav">Nav.</span></button>
-  <button type="button" data-tab="radio" role="tab" aria-selected="false"><span class="tab-ico">📻</span><span data-i18n="tab.radio">Radio</span></button>
-  <button type="button" data-tab="weather" role="tab" aria-selected="false"><span class="tab-ico">☁</span><span data-i18n="tab.weather">Météo</span></button>
-  <button type="button" data-tab="meta" role="tab" aria-selected="false"><span class="tab-ico">⚙</span><span data-i18n="tab.meta">Méta</span></button>
-  <button type="button" data-tab="preview" role="tab" aria-selected="false"><span class="tab-ico">◈</span><span data-i18n="tab.preview">Aperçu</span></button>
+  <button type="button" data-tab="mission" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 11h6M9 15h6M9 19h3"/></svg></span><span data-i18n="tab.mission">Mission</span></button>
+  <button type="button" data-tab="group" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.9 0 1.4.8 1.4 2v4.6L21 14v1.8l-7.6-2.4v4.4l2.2 1.7V21L12 20l-3.6 1v-1.5l2.2-1.7v-4.4L3 15.8V14l7.6-4.4V5c0-1.2.5-2 1.4-2z"/></svg></span><span data-i18n="tab.group">Groupe</span></button>
+  <button type="button" data-tab="nav" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg></span><span data-i18n="tab.nav">Nav.</span></button>
+  <button type="button" data-tab="radio" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v10"/><circle cx="12" cy="9" r="1.5"/><path d="M8.6 5.6a4.8 4.8 0 0 0 0 6.8M15.4 5.6a4.8 4.8 0 0 1 0 6.8M5.6 2.6a9 9 0 0 0 0 12.8M18.4 2.6a9 9 0 0 1 0 12.8"/></svg></span><span data-i18n="tab.radio">Radio</span></button>
+  <button type="button" data-tab="weather" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a3.8 3.8 0 0 0 .3-7.6A6 6 0 0 0 6.2 10 4.3 4.3 0 0 0 7 18.5z"/></svg></span><span data-i18n="tab.weather">Météo</span></button>
+  <button type="button" data-tab="meta" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span data-i18n="tab.meta">Méta</span></button>
+  <button type="button" data-tab="preview" role="tab" aria-selected="false"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span data-i18n="tab.preview">Aperçu</span></button>
 </nav>
 
 <!-- ===== FENÊTRE : GROUPES (nouvelle datacard, rattacher, supprimer) ===== -->
@@ -2109,7 +2125,7 @@ const I18N = {
     'ui.verb.write': 'Écrire',
     'ui.verb.delete': 'Supprimer',
     'app.title': 'Datacard Generator',
-    'tb.subtitle': '░ CARTES DE BORD',
+    'tb.subtitle': 'CARTES DE BORD',
     'tb.mode.day': 'Jour',
     'tb.mode.night': 'Nuit',
     'tb.display': 'Affichage',
@@ -2677,7 +2693,7 @@ const I18N = {
     'ui.verb.write': 'Write',
     'ui.verb.delete': 'Delete',
     'app.title': 'Datacard Generator',
-    'tb.subtitle': '░ DATACARDS',
+    'tb.subtitle': 'DATACARDS',
     'tb.mode.day': 'Day',
     'tb.mode.night': 'Night',
     'tb.display': 'Display',
@@ -3387,11 +3403,24 @@ function uiSvSync() {
   document.body.classList.toggle('mp-svl-on', show);
   if (was !== show) window.dispatchEvent(new Event('resize'));       /* la ligne paraît ou s'efface (jamais à un simple changement d'état) : le contenu change de hauteur, les outils se remettent en page */
 }
+/* La phrase de l'état, dite par une région role="status" aria-live="polite" quand l'état (ou la phrase) change, jamais à chaque recalcul ; vide pour « vide ». Le mot et la ligne gardent leur aria-hidden */
+function uiSvSay() {
+  let r = document.getElementById('mp-sv-live');
+  if (!r) {
+    r = document.createElement('div'); r.id = 'mp-sv-live'; r.className = 'mp-sv-live'; r.setAttribute('role', 'status'); r.setAttribute('aria-live', 'polite');
+    document.body.appendChild(r);
+  }
+  const txt = UISV.st !== 'vide' ? UISV.phrase : '', key = UISV.st + '|' + txt;
+  if (UISV.said === key) return;
+  UISV.said = key;
+  r.textContent = txt;
+}
 window.MP_SAVE_STATE = function (st, phrase) {
   const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
   if (!b) return;
   UISV.st = st; UISV.phrase = phrase && st !== 'vide' ? phrase : '';
   b.mpSave = UISV.phrase;
+  uiSvSay();
   const apply = () => {
     const pre = b.mpSave ? b.mpSave + ' — ' : '';
     ['title', 'aria-label'].forEach(a => {
@@ -3738,10 +3767,10 @@ function uiSwShown(brand) {
   const parts = [];
   Array.prototype.forEach.call(brand.children, c => {
     if (getComputedStyle(c).display === 'none') return;
-    const x = (c.textContent || '').replace(/░/g, ' ').replace(/\s+/g, ' ').trim();       /* « ░ » est un décor : le nom l'entend comme une espace */
+    const x = (c.textContent || '').replace(/\s+/g, ' ').trim();
     if (x) parts.push(x);
   });
-  return parts.length ? parts.join(' ') : (brand.children.length ? '' : (brand.textContent || '').replace(/░/g, ' ').replace(/\s+/g, ' ').trim());
+  return parts.length ? parts.join(' ') : (brand.children.length ? '' : (brand.textContent || '').replace(/\s+/g, ' ').trim());
 }
 function uiSwitchSet(cfg) {
   const bar = uiBarEl(), brand = bar ? bar.querySelector('.tb-brand') : null;
@@ -12143,7 +12172,7 @@ function dgSectionSum(id, c) {
   return '';
 }
 function sectionHtml(id, idx, c) {
-  const title = pad2(idx + 1) + ' ░ ' + t('sec.' + id);
+  const title = pad2(idx + 1) + ' ' + t('sec.' + id);
   const sum = dgSectionSum(id, c);
   return '<details class="ed-section" data-section="' + id + '" data-fold="' + dgFoldOpen(id) + '"' + (dgFoldOpen(id) ? ' open' : '') + '>' +
     '<summary class="ui-fold-head" aria-expanded="' + dgFoldOpen(id) + '">' + esc(title) + (sum ? '<span class="ui-sum">' + esc(sum) + '</span>' : '') + '</summary><div class="ed-content">' +

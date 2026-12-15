@@ -2553,7 +2553,7 @@ body {{
   <div class="tb-brand">
     <span class="tb-brand-main">RECON STATION</span>
     <span class="tb-brand-short">R·S</span>
-    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">░ RENSEIGNEMENT</span>
+    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">RENSEIGNEMENT</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.open.tooltip" title="Ouvrir un travail ou une image" data-i18n-aria-label="toolbar.open.tooltip" aria-label="Ouvrir un travail ou une image">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
@@ -2868,7 +2868,7 @@ const I18N = {{
     'ui.split': 'Largeur des zones — glisser ; double-clic : largeur d’origine',
     'toolbar.theme.tooltip': 'Thème graphique',
     'toolbar.lang.tooltip': 'Passer en anglais',
-    'toolbar.subtitle': '░ RENSEIGNEMENT',
+    'toolbar.subtitle': 'RENSEIGNEMENT',
     'toolbar.open': 'Ouvrir',
     'toolbar.open.tooltip': 'Ouvrir un travail ou une image',
     'toolbar.save': 'Sauvegarder',
@@ -3031,7 +3031,7 @@ const I18N = {{
     'ui.split': 'Pane widths — drag; double-click: original width',
     'toolbar.theme.tooltip': 'Graphic theme',
     'toolbar.lang.tooltip': 'Switch to French',
-    'toolbar.subtitle': '░ INTELLIGENCE',
+    'toolbar.subtitle': 'INTELLIGENCE',
     'toolbar.open': 'Open',
     'toolbar.open.tooltip': 'Open a work file or an image',
     'toolbar.save': 'Save',

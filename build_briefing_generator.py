@@ -20,6 +20,7 @@ from mission_line_block import build_block as build_mission_line_block, build_cs
 from public_host_block import build_block as build_public_host_block
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
 import magvar_block
+from tab_icons_block import add_tab_bar_icons
 from brand_block import add_tab_icons as brand_tab_icons, INSIGNE_RR, LEGACY_WG_LOGO_DATAURL
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
 SHELL_ONLY_TAG = '<script data-lang-key="lang_v1">\n' + build_shell_only_block() + '</script>\n'
@@ -94,7 +95,7 @@ CSS = r"""
 }
 @font-face {
   /* Roboto Mono Regular pour les 2 thèmes modernes
-     (subset latin, ~12 KB). Glyphes manquants du subset (░ ▮ ★ etc.)
+     (subset latin, ~12 KB). Glyphes manquants du subset (▮ ★ etc.)
      resolvent via fallback sur 'Courier New' / 'Courier' / monospace. */
   font-family: 'Roboto Mono';
   font-weight: 400;
@@ -226,7 +227,7 @@ body[data-theme="modern-east"] {
 /* Police de corps des thèmes modernes
    Roboto Mono remplace Special Elite (typewriter) sur les 2 thèmes modernes
    pour un rendu technique/digital. La stack de fallback couvre les glyphes
-   absents du subset latin (░ ▮ ★ etc. → fallback sur Courier/monospace). */
+   absents du subset latin (▮ ★ etc. → fallback sur Courier/monospace). */
 body[data-theme="modern-nato"],
 body[data-theme="modern-east"] {
   --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace;
@@ -1891,6 +1892,10 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
     grid-template-columns: 1fr 80px 60px 44px;
   }
 }
+/* Au doigt, au-delà de 600 px : la colonne de la case « aperçu » prend la zone de toucher de 44 px (la case garde ses 16 px) */
+@media (pointer: coarse) and (min-width: 601px) {
+  .ed-radio-item-row:not(.s-row) { grid-template-columns: 44px 1.5fr 1fr 70px 44px; }
+}
 .menace-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -2878,7 +2883,7 @@ __CSS__
   <div class="tb-brand">
     <span class="tb-brand-main">BRIEFING GENERATOR</span>
     <span class="tb-brand-short">B·G</span>
-    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">░ BRIEFING DE MISSION</span>
+    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">BRIEFING DE MISSION</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-load" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.load.tooltip" title="Ouvrir un travail ou un briefing" data-i18n-aria-label="toolbar.load.tooltip" aria-label="Ouvrir un travail ou un briefing">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
@@ -2985,7 +2990,7 @@ __CSS__
   <aside class="editor" id="editor">
     <!-- 01 EN-TÊTE (les deux formats) : le même qu'au Datacard Generator -->
     <details class="ed-section" data-section="header">
-      <summary class="ui-fold-head"><span data-i18n="editor.header.summary">01 ░ EN-TÊTE</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.header.summary">01 EN-TÊTE</span></summary>
       <div class="ed-content">
         <div class="ed-field-row">
           <div class="ed-field"><label data-i18n="editor.meta.operation">Opération</label><input data-bind="meta.operation" type="text" placeholder="Nom de l'opération" data-i18n-placeholder="placeholder.operation"></div>
@@ -3000,7 +3005,7 @@ __CSS__
 
     <!-- S1 SITUATION (brief simplifié) -->
     <details class="ed-section" data-section="s-situation" data-fmt="simple">
-      <summary class="ui-fold-head"><span data-i18n="editor.simple.situation.summary">02 ░ SITUATION</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.simple.situation.summary">02 SITUATION</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="editor.sitac.points">Points de situation</label>
@@ -3029,7 +3034,7 @@ __CSS__
 
     <!-- S2 MISSION (brief simplifié) : objectifs + vols -->
     <details class="ed-section" data-section="s-mission" data-fmt="simple">
-      <summary class="ui-fold-head"><span data-i18n="editor.simple.mission.summary">03 ░ MISSION</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.simple.mission.summary">03 MISSION</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="editor.mission.objectives">Objectifs principaux</label>
@@ -3051,7 +3056,7 @@ __CSS__
 
     <!-- S3 COORDINATION (brief simplifié) : fréquences, terrains, METAR -->
     <details class="ed-section" data-section="s-coord" data-fmt="simple">
-      <summary class="ui-fold-head"><span data-i18n="editor.simple.coord.summary">04 ░ COORDINATION</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.simple.coord.summary">04 COORDINATION</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="simple.freq">Fréquences</label>
@@ -3076,7 +3081,7 @@ __CSS__
 
     <!-- S4 PHOTOS (brief simplifié) -->
     <details class="ed-section" data-section="s-photos" data-fmt="simple">
-      <summary class="ui-fold-head"><span data-i18n="editor.simple.photos.summary">05 ░ PHOTOS</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.simple.photos.summary">05 PHOTOS</span></summary>
       <div class="ed-content">
         <div class="ed-img-list" id="s-photos-list"></div>
         <button type="button" class="ed-btn-add" id="s-photo-add" data-i18n="editor.simple.addPhoto">+ Ajouter une photo</button>
@@ -3086,7 +3091,7 @@ __CSS__
 
     <!-- 01 COVER -->
     <details class="ed-section" data-section="cover" data-fmt="full">
-      <summary class="ui-fold-head"><span class="ttl-long" data-i18n="editor.cover.summary">02 ░ OPÉRATION (COUVERTURE)</span><span class="ttl-short" data-i18n="editor.cover.summaryShort">02 ░ OPÉRATION</span></summary>
+      <summary class="ui-fold-head"><span class="ttl-long" data-i18n="editor.cover.summary">02 OPÉRATION (COUVERTURE)</span><span class="ttl-short" data-i18n="editor.cover.summaryShort">02 OPÉRATION</span></summary>
       <div class="ed-content">
         <div class="ed-field"><label data-i18n="editor.cover.title">Titre opération</label><input data-bind="cover.title" type="text" placeholder="Titre de l'opération" data-i18n-placeholder="placeholder.coverTitle"></div>
         <div class="ed-field"><label data-i18n="editor.cover.narrative">Récit / Contexte</label><textarea data-bind="cover.narrative" rows="6"></textarea></div>
@@ -3102,7 +3107,7 @@ __CSS__
 
     <!-- 02 SITAC -->
     <details class="ed-section" data-section="sitac" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.sitac.summary">03 ░ SITAC</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.sitac.summary">03 SITAC</span></summary>
       <div class="ed-content">
         <div class="ed-field"><label data-i18n="editor.sitac.date">Date SITAC (affichée)</label><input data-bind="sitac.date" type="text" placeholder="Date affichée" data-i18n-placeholder="placeholder.sitacDate"></div>
         <div class="ed-field">
@@ -3136,7 +3141,7 @@ __CSS__
 
     <!-- 03 MISSION -->
     <details class="ed-section" data-section="mission" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.mission.summary">04 ░ APERÇU MISSION</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.mission.summary">04 APERÇU MISSION</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="editor.mission.objectives">Objectifs principaux</label>
@@ -3167,7 +3172,7 @@ __CSS__
 
     <!-- 04 RADIO PLAN -->
     <details class="ed-section" data-section="radio" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.radio.summary">05 ░ PLAN RADIO</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.radio.summary">05 PLAN RADIO</span></summary>
       <div class="ed-content">
         <div class="ed-field">
           <label data-i18n="editor.radio.items">Items radio (max 6) — affichés sur la page 3</label>
@@ -3186,7 +3191,7 @@ __CSS__
 
     <!-- 05 PHASES -->
     <details class="ed-section" data-section="phases" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.phases.summary">06 ░ MISSIONS</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.phases.summary">06 MISSIONS</span></summary>
       <div class="ed-content">
         <div class="phase-bar">
           <button type="button" id="phase-prev" data-i18n-title="editor.phases.prev" title="Mission précédente">◄</button>
@@ -3204,7 +3209,7 @@ __CSS__
 
     <!-- 07 ÉQUIPAGE -->
     <details class="ed-section" data-section="roster" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.roster.summary">07 ░ ÉQUIPAGE</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.roster.summary">07 ÉQUIPAGE</span></summary>
       <div class="ed-content">
         <div class="ui-note" style="margin-bottom:10px;" data-i18n="editor.roster.help">
           Définissez les pilotes par groupe ou sous-groupe. Une page d'ordre de bataille sera générée après l'aperçu mission si au moins un pilote est renseigné.
@@ -3216,7 +3221,7 @@ __CSS__
 
     <!-- 08 CHARTS (06 au brief simplifié) -->
     <details class="ed-section" data-section="charts">
-      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.charts.summarySimple">06 ░ CHARTS</span><span data-fmt="full" data-i18n="editor.charts.summary">08 ░ CHARTS</span></summary>
+      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.charts.summarySimple">06 CHARTS</span><span data-fmt="full" data-i18n="editor.charts.summary">08 CHARTS</span></summary>
       <div class="ed-content">
         <div id="charts-list"></div>
         <div class="chart-adds">
@@ -3228,7 +3233,7 @@ __CSS__
 
     <!-- 09 ANNEXES -->
     <details class="ed-section" data-section="annexes" data-fmt="full">
-      <summary class="ui-fold-head"><span data-i18n="editor.annexes.summary">09 ░ ANNEXES</span></summary>
+      <summary class="ui-fold-head"><span data-i18n="editor.annexes.summary">09 ANNEXES</span></summary>
       <div class="ed-content">
         <div id="annexes-list"></div>
         <button type="button" class="ed-btn-add" id="annexe-add" data-i18n="editor.annexes.add">+ Ajouter une annexe</button>
@@ -3237,7 +3242,7 @@ __CSS__
 
     <!-- 10 WING — read-only consumer (édition dans HQ) -->
     <details class="ed-section" data-section="wing" data-fmt="full">
-      <summary class="ui-fold-head"><span class="ttl-long" data-i18n="editor.wing.summary">10 ░ CONFIGURATION WING</span><span class="ttl-short" data-i18n="editor.wing.summaryShort">10 ░ CONFIG WING</span></summary>
+      <summary class="ui-fold-head"><span class="ttl-long" data-i18n="editor.wing.summary">10 CONFIGURATION WING</span><span class="ttl-short" data-i18n="editor.wing.summaryShort">10 CONFIG WING</span></summary>
       <div class="ed-content">
 
         <!-- Informations wing courantes (read-only) -->
@@ -3250,7 +3255,7 @@ __CSS__
 
     <!-- 11 META (dernière section ; 07 au brief simplifié) -->
     <details class="ed-section" data-section="meta">
-      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">07 ░ MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 ░ MÉTADONNÉES</span></summary>
+      <summary class="ui-fold-head"><span data-fmt="simple" data-i18n="editor.meta.summarySimple">07 MÉTADONNÉES</span><span data-fmt="full" data-i18n="editor.meta.summary">11 MÉTADONNÉES</span></summary>
       <div class="ed-content">
         <div class="ed-field"><label data-i18n="editor.meta.classification">Classification</label>
             <select data-bind="meta.classification">
@@ -3306,8 +3311,13 @@ __CSS__
 const DEFAULT_WING_CONFIG = JSON.parse(__DEFAULT_WING_CONFIG__);
 /* The former default "WG" logo: a wing.logo equal to it, byte for byte, is read as the new default (in memory only; storage is rewritten by HQ, on a gesture). */
 const LEGACY_WG_LOGO = __LEGACY_WG_LOGO__;
+/* The former default cover stamp: a wing.hqStamp equal to it, byte for byte, is read as the new default (in memory only; a stamp the user typed keeps its text). */
+const LEGACY_HQ_STAMP = 'HQ \u2591 MY WING';
 function wingLegacyLogo(cfg) {
-  if (cfg && typeof cfg === 'object' && cfg.wing && typeof cfg.wing === 'object' && cfg.wing.logo === LEGACY_WG_LOGO) cfg.wing.logo = DEFAULT_WING_CONFIG.wing.logo;
+  if (cfg && typeof cfg === 'object' && cfg.wing && typeof cfg.wing === 'object') {
+    if (cfg.wing.logo === LEGACY_WG_LOGO) cfg.wing.logo = DEFAULT_WING_CONFIG.wing.logo;
+    if (cfg.wing.hqStamp === LEGACY_HQ_STAMP) cfg.wing.hqStamp = DEFAULT_WING_CONFIG.wing.hqStamp;
+  }
   return cfg;
 }
 </script>
@@ -3410,9 +3420,9 @@ const I18N = {
     'modal.export.png.checkAll':   'Tout cocher',
     'modal.export.png.uncheckAll': 'Tout décocher',
     // ── Section 00 META ──
-    'editor.header.summary':      '01 ░ EN-TÊTE',
-    'editor.meta.summary':        '11 ░ MÉTADONNÉES',
-    'editor.meta.summarySimple':  '07 ░ MÉTADONNÉES',
+    'editor.header.summary':      '01 EN-TÊTE',
+    'editor.meta.summary':        '11 MÉTADONNÉES',
+    'editor.meta.summarySimple':  '07 MÉTADONNÉES',
     'sum.pt.1': '{n} point', 'sum.pt.n': '{n} points',
     'sum.obj.1': '{n} objectif', 'sum.obj.n': '{n} objectifs',
     'sum.item.1': '{n} item', 'sum.item.n': '{n} items',
@@ -3429,13 +3439,13 @@ const I18N = {
     'editor.meta.docRef':         'Référence document',
     'editor.meta.help':           'Métadonnées présentes dans tous les pieds de page.',
     // ── Section 01 COVER ──
-    'editor.cover.summary':      '02 ░ OPÉRATION (COUVERTURE)',
-    'editor.cover.summaryShort': '02 ░ OPÉRATION',
+    'editor.cover.summary':      '02 OPÉRATION (COUVERTURE)',
+    'editor.cover.summaryShort': '02 OPÉRATION',
     'editor.cover.title':        'Titre opération',
     'editor.cover.narrative':    'Récit / Contexte',
     'editor.cover.map':          'Carte d\'opération (image)',
     // ── Section 02 SITAC ──
-    'editor.sitac.summary':  '03 ░ SITAC',
+    'editor.sitac.summary':  '03 SITAC',
     'editor.sitac.date':     'Date SITAC (affichée)',
     'editor.sitac.points':   'Points de situation',
     'editor.sitac.addPoint': '+ Ajouter un point',
@@ -3460,7 +3470,7 @@ const I18N = {
     'metar.hq.nowx': 'Pas de météo dans la mission d’HQ',
     'editor.sitac.map':      'Carte SITAC (image)',
     // ── Section 03 MISSION ──
-    'editor.mission.summary':      '04 ░ APERÇU MISSION',
+    'editor.mission.summary':      '04 APERÇU MISSION',
     'editor.mission.objectives':   'Objectifs principaux',
     'editor.mission.addObjective': '+ Ajouter un objectif',
     'editor.mission.farp':         'FARP & Aéroports',
@@ -3477,7 +3487,7 @@ const I18N = {
     'editor.mission.sam':          'Menaces — SAM',
     'editor.mission.threatsNote':  'Note menaces (libre)',
     // ── Section 04 RADIO ──
-    'editor.radio.summary':      '05 ░ PLAN RADIO',
+    'editor.radio.summary':      '05 PLAN RADIO',
     'editor.radio.items':        'Items radio — cochez jusqu\'à 6 pour l\'aperçu',
     'editor.radio.addItem':      '+ Ajouter un item',
     'editor.radio.help':         'Définissez ici les fréquences communes (ATC, MISSION, Groupes...). Vous les assignerez ensuite aux canaux radio par appareil ci-dessous.',
@@ -3501,7 +3511,7 @@ const I18N = {
     'editor.radio.freeFreqTooltip':   'Fréquence libre — tap pour passer en Item global',
     'editor.radio.globalItemTooltip': 'Item global — tap pour passer en Fréquence libre',
     // ── Section 05 PHASES ──
-    'editor.phases.summary': '06 ░ MISSIONS',
+    'editor.phases.summary': '06 MISSIONS',
     'editor.phases.prev':    'Mission précédente',
     'editor.phases.next':    'Mission suivante',
     'editor.phases.add':     'Ajouter une mission',
@@ -3537,7 +3547,7 @@ const I18N = {
     'editor.phases.addFirst':      'Touchez + pour ajouter une mission.',
     'editor.phases.indicatorLabel':'Mission',
     // ── Section 07 ROSTER ──
-    'editor.roster.summary':  '07 ░ ÉQUIPAGE',
+    'editor.roster.summary':  '07 ÉQUIPAGE',
     'editor.roster.help':     'Définissez les pilotes par groupe ou sous-groupe. Une page d\'ordre de bataille sera générée après l\'aperçu mission si au moins un pilote est renseigné.',
     'editor.roster.addGroup': '+ Ajouter un groupe',
     'editor.roster.noGroup':  'Aucun groupe. Toucher « + Ajouter un groupe ».',
@@ -3547,10 +3557,10 @@ const I18N = {
     'editor.roster.callsignPlaceholder': 'Indicatif',
     'editor.roster.pilotsLabel': 'Pilotes',
     // ── Section 08 CHARTS ──
-    'editor.charts.summary':       '08 ░ CHARTS',
+    'editor.charts.summary':       '08 CHARTS',
     'editor.charts.add':           '+ Ajouter une chart',
     'editor.charts.addAc':         '+ Charts…',
-    'editor.charts.summarySimple': '06 ░ CHARTS',
+    'editor.charts.summarySimple': '06 CHARTS',
     'ac.close':                    'Fermer',
     'ac.cancel':                   'Annuler',
     'ac.go.one':                   'Ajouter 1 chart',
@@ -3560,15 +3570,15 @@ const I18N = {
     'editor.charts.noChart':       'Aucune chart. Toucher « + Ajouter une chart ».',
     'editor.charts.airportLabel':  'Nom de l\'aéroport / chart',
     // ── Section 09 ANNEXES ──
-    'editor.annexes.summary':  '09 ░ ANNEXES',
+    'editor.annexes.summary':  '09 ANNEXES',
     'editor.annexes.add':      '+ Ajouter une annexe',
     'editor.annexes.noAnnex':      'Aucune annexe. Toucher « + Ajouter une annexe ».',
     'editor.annexes.titleLabel':    'Titre',
     'editor.annexes.captionLabel':  'Commentaire / légende',
     'editor.annexes.captionPlaceholder': 'Commentaire optionnel affiché sous l\'image',
     // ── Section 10 WING ──
-    'editor.wing.summary':      '10 ░ CONFIGURATION WING',
-    'editor.wing.summaryShort': '10 ░ CONFIG WING',
+    'editor.wing.summary':      '10 CONFIGURATION WING',
+    'editor.wing.summaryShort': '10 CONFIG WING',
     'editor.wing.hqHint':        '✦ Édition complète disponible dans HQ',
     'editor.wing.roWing':        'Wing actif',
     'editor.wing.roSquadrons':   'Escadrons enregistrés',
@@ -3638,7 +3648,7 @@ const I18N = {
     'editor.radio.addChannel':           '+ Canal',
     // Preview — strings oubliées
     'preview.theaterMap':                'CARTE THÉÂTRE',
-    'preview.radioAnnexHeader':          'ANNEXE ░ PLAN RADIO',
+    'preview.radioAnnexHeader':          'ANNEXE · PLAN RADIO',
     'preview.airportFallback':           'AÉROPORT',
     'preview.noMapProvided':             '◯ AUCUNE CARTE FOURNIE ◯',
     'preview.receivedOn':                'REÇU LE',
@@ -3686,9 +3696,9 @@ const I18N = {
     'preview.farpAirports':      'FARP & Aéroports',
     'preview.radioPlan':         'Plan Radio',
     'preview.threatsIdentified': 'Menaces Identifiées',
-    'preview.rosterPage':        'ÉQUIPAGE ░ ORDRE DE BATAILLE',
-    'preview.radioAnnex':        'ANNEXE ░ PLAN RADIO',
-    'preview.chartPage':         'CHART ░ AÉROPORT',
+    'preview.rosterPage':        'ÉQUIPAGE · ORDRE DE BATAILLE',
+    'preview.radioAnnex':        'ANNEXE · PLAN RADIO',
+    'preview.chartPage':         'CHART · AÉROPORT',
     'preview.objective':         '◆ Objectif',
     'preview.execution':         '◆ Exécution',
     'preview.flightPlan':        '◆ Plan de Vol',
@@ -3721,7 +3731,7 @@ const I18N = {
     'dsp.format.standard':        'Standard',
     'dsp.format.advanced':        'Avancé',
     'dsp.format.note':            'Standard : une page de mission et des pages de photos. Avancé : onze sections.',
-    'toolbar.subtitle':           '░ BRIEFING DE MISSION',
+    'toolbar.subtitle':           'BRIEFING DE MISSION',
     // ── Carte du Route Planner (v2.5.0) ──
     'rpmap.title':        'Placer la carte du Route Planner',
     'rpmap.titleRs':      'Placer la photo de la Recon Station',
@@ -3778,10 +3788,10 @@ const I18N = {
     'toast.storageFull':  '⚠ Mémoire du navigateur pleine : le briefing n\'est plus enregistré.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Heure (Z)',
-    'editor.simple.situation.summary': '02 ░ SITUATION',
-    'editor.simple.mission.summary':   '03 ░ MISSION',
-    'editor.simple.coord.summary':     '04 ░ COORDINATION',
-    'editor.simple.photos.summary':    '05 ░ PHOTOS',
+    'editor.simple.situation.summary': '02 SITUATION',
+    'editor.simple.mission.summary':   '03 MISSION',
+    'editor.simple.coord.summary':     '04 COORDINATION',
+    'editor.simple.photos.summary':    '05 PHOTOS',
     'editor.simple.flights':      'Groupes',
     'editor.simple.flightNum':    'GROUPE',
     'editor.simple.photoNum':     'PHOTO',
@@ -3824,7 +3834,7 @@ const I18N = {
     'simple.freq':                'Fréquences',
     'simple.airfields':           'Terrains',
     'simple.weather':             'Météo',
-    'simple.photosBanner':        'PHOTOS ░ RECONNAISSANCE',
+    'simple.photosBanner':        'PHOTOS · RECONNAISSANCE',
     'simple.photoLabel':          'PHOTO',
     'simple.noPhoto':             '◯ PHOTO MANQUANTE ◯',
     // ── Contrôle de la configuration d’escadre (validateWingConfig) ──
@@ -3903,9 +3913,9 @@ const I18N = {
     'modal.export.png.checkAll':   'Check all',
     'modal.export.png.uncheckAll': 'Uncheck all',
     // ── Section 00 META ──
-    'editor.header.summary':      '01 ░ HEADER',
-    'editor.meta.summary':        '11 ░ METADATA',
-    'editor.meta.summarySimple':  '07 ░ METADATA',
+    'editor.header.summary':      '01 HEADER',
+    'editor.meta.summary':        '11 METADATA',
+    'editor.meta.summarySimple':  '07 METADATA',
     'sum.pt.1': '{n} point', 'sum.pt.n': '{n} points',
     'sum.obj.1': '{n} objective', 'sum.obj.n': '{n} objectives',
     'sum.item.1': '{n} item', 'sum.item.n': '{n} items',
@@ -3922,13 +3932,13 @@ const I18N = {
     'editor.meta.docRef':         'Document reference',
     'editor.meta.help':           'Metadata shown in all page footers.',
     // ── Section 01 COVER ──
-    'editor.cover.summary':      '02 ░ OPERATION (COVER)',
-    'editor.cover.summaryShort': '02 ░ OPERATION',
+    'editor.cover.summary':      '02 OPERATION (COVER)',
+    'editor.cover.summaryShort': '02 OPERATION',
     'editor.cover.title':        'Operation title',
     'editor.cover.narrative':    'Narrative / Context',
     'editor.cover.map':          'Operation map (image)',
     // ── Section 02 SITAC ──
-    'editor.sitac.summary':  '03 ░ SITAC',
+    'editor.sitac.summary':  '03 SITAC',
     'editor.sitac.date':     'SITREP date (displayed)',
     'editor.sitac.points':   'SITREP points',
     'editor.sitac.addPoint': '+ Add point',
@@ -3953,7 +3963,7 @@ const I18N = {
     'metar.hq.nowx': 'No weather in the HQ mission',
     'editor.sitac.map':      'SITAC map (image)',
     // ── Section 03 MISSION ──
-    'editor.mission.summary':      '04 ░ MISSION OVERVIEW',
+    'editor.mission.summary':      '04 MISSION OVERVIEW',
     'editor.mission.objectives':   'Main objectives',
     'editor.mission.addObjective': '+ Add objective',
     'editor.mission.farp':         'FARP & Airfields',
@@ -3970,7 +3980,7 @@ const I18N = {
     'editor.mission.sam':          'Threats — SAM',
     'editor.mission.threatsNote':  'Threats note (free text)',
     // ── Section 04 RADIO ──
-    'editor.radio.summary':      '05 ░ RADIO PLAN',
+    'editor.radio.summary':      '05 RADIO PLAN',
     'editor.radio.items':        'Radio items — check up to 6 for the overview',
     'editor.radio.addItem':      '+ Add item',
     'editor.radio.help':         'Define shared frequencies here (ATC, MISSION, Groups...). Assign them to aircraft radio channels below.',
@@ -3994,7 +4004,7 @@ const I18N = {
     'editor.radio.freeFreqTooltip':   'Custom frequency — tap to switch to global item',
     'editor.radio.globalItemTooltip': 'Global item — tap to switch to custom frequency',
     // ── Section 05 PHASES ──
-    'editor.phases.summary': '06 ░ MISSIONS',
+    'editor.phases.summary': '06 MISSIONS',
     'editor.phases.prev':    'Previous mission',
     'editor.phases.next':    'Next mission',
     'editor.phases.add':     'Add mission',
@@ -4030,7 +4040,7 @@ const I18N = {
     'editor.phases.addFirst':      'Tap + to add a mission.',
     'editor.phases.indicatorLabel':'Mission',
     // ── Section 07 ROSTER ──
-    'editor.roster.summary':  '07 ░ CREW / ROSTER',
+    'editor.roster.summary':  '07 CREW / ROSTER',
     'editor.roster.help':     'Define pilots by group or sub-group. A battle order page will be generated after the mission overview if at least one pilot is listed.',
     'editor.roster.addGroup': '+ Add group',
     'editor.roster.noGroup':  'No groups. Tap « + Add group ».',
@@ -4040,10 +4050,10 @@ const I18N = {
     'editor.roster.callsignPlaceholder': 'Callsign',
     'editor.roster.pilotsLabel': 'Pilots',
     // ── Section 08 CHARTS ──
-    'editor.charts.summary':      '08 ░ CHARTS',
+    'editor.charts.summary':      '08 CHARTS',
     'editor.charts.add':          '+ Add chart',
     'editor.charts.addAc':        '+ Charts…',
-    'editor.charts.summarySimple': '06 ░ CHARTS',
+    'editor.charts.summarySimple': '06 CHARTS',
     'ac.close':                   'Close',
     'ac.cancel':                  'Cancel',
     'ac.go.one':                  'Add 1 chart',
@@ -4053,15 +4063,15 @@ const I18N = {
     'editor.charts.noChart':      'No charts. Tap « + Add chart ».',
     'editor.charts.airportLabel': 'Airfield / chart name',
     // ── Section 09 ANNEXES ──
-    'editor.annexes.summary':  '09 ░ ANNEXES',
+    'editor.annexes.summary':  '09 ANNEXES',
     'editor.annexes.add':      '+ Add annex',
     'editor.annexes.noAnnex':          'No annexes. Tap « + Add annex ».',
     'editor.annexes.titleLabel':        'Title',
     'editor.annexes.captionLabel':      'Caption / legend',
     'editor.annexes.captionPlaceholder': 'Optional caption shown below the image',
     // ── Section 10 WING ──
-    'editor.wing.summary':      '10 ░ WING CONFIGURATION',
-    'editor.wing.summaryShort': '10 ░ WING CONFIG',
+    'editor.wing.summary':      '10 WING CONFIGURATION',
+    'editor.wing.summaryShort': '10 WING CONFIG',
     'editor.wing.hqHint':        '✦ Full editing available in HQ',
     'editor.wing.roWing':        'Active wing',
     'editor.wing.roSquadrons':   'Registered squadrons',
@@ -4131,7 +4141,7 @@ const I18N = {
     'editor.radio.addChannel':           '+ Channel',
     // Preview
     'preview.theaterMap':                'THEATER MAP',
-    'preview.radioAnnexHeader':          'ANNEX ░ RADIO PLAN',
+    'preview.radioAnnexHeader':          'ANNEX · RADIO PLAN',
     'preview.airportFallback':           'AIRFIELD',
     'preview.noMapProvided':             '◯ NO MAP PROVIDED ◯',
     'preview.receivedOn':                'RECEIVED ON',
@@ -4179,9 +4189,9 @@ const I18N = {
     'preview.farpAirports':      'FARP & Airfields',
     'preview.radioPlan':         'Radio Plan',
     'preview.threatsIdentified': 'Identified Threats',
-    'preview.rosterPage':        'CREW ░ ORDER OF BATTLE',
-    'preview.radioAnnex':        'ANNEX ░ RADIO PLAN',
-    'preview.chartPage':         'CHART ░ AIRFIELD',
+    'preview.rosterPage':        'CREW · ORDER OF BATTLE',
+    'preview.radioAnnex':        'ANNEX · RADIO PLAN',
+    'preview.chartPage':         'CHART · AIRFIELD',
     'preview.objective':         '◆ OBJECTIVE',
     'preview.execution':         '◆ EXECUTION',
     'preview.flightPlan':        '◆ FLIGHT PLAN',
@@ -4214,7 +4224,7 @@ const I18N = {
     'dsp.format.standard':        'Standard',
     'dsp.format.advanced':        'Advanced',
     'dsp.format.note':            'Standard: one mission page plus photo pages. Advanced: eleven sections.',
-    'toolbar.subtitle':           '░ MISSION BRIEFING',
+    'toolbar.subtitle':           'MISSION BRIEFING',
     // ── Route Planner map (v2.5.0) ──
     'rpmap.title':        'Place the Route Planner map',
     'rpmap.titleRs':      'Place the Recon Station photo',
@@ -4271,10 +4281,10 @@ const I18N = {
     'toast.storageFull':  '⚠ Browser storage full: the briefing is no longer being saved.',
     'tab.simple.photos':          'Photos',
     'editor.meta.time':           'Time (Z)',
-    'editor.simple.situation.summary': '02 ░ SITUATION',
-    'editor.simple.mission.summary':   '03 ░ MISSION',
-    'editor.simple.coord.summary':     '04 ░ COORDINATION',
-    'editor.simple.photos.summary':    '05 ░ PHOTOS',
+    'editor.simple.situation.summary': '02 SITUATION',
+    'editor.simple.mission.summary':   '03 MISSION',
+    'editor.simple.coord.summary':     '04 COORDINATION',
+    'editor.simple.photos.summary':    '05 PHOTOS',
     'editor.simple.flights':      'Groups',
     'editor.simple.flightNum':    'GROUP',
     'editor.simple.photoNum':     'PHOTO',
@@ -4317,7 +4327,7 @@ const I18N = {
     'simple.freq':                'Frequencies',
     'simple.airfields':           'Airfields',
     'simple.weather':             'Weather',
-    'simple.photosBanner':        'PHOTOS ░ RECONNAISSANCE',
+    'simple.photosBanner':        'PHOTOS · RECONNAISSANCE',
     'simple.photoLabel':          'PHOTO',
     'simple.noPhoto':             '◯ NO PHOTO ◯',
     // ── Wing configuration check (validateWingConfig) ──
@@ -4880,11 +4890,11 @@ function getMissionGroups() {
 
 /* Compute human-readable label from a missionGroup object or missionKey string.
    - shortLabel : for callsign prefix   (e.g. "Anton", "Duff", "Wolf")
-   - label      : group name            (e.g. "SQN-01 ░ ANTON", "WOLF ░ WOLF 1")
-   - fullLabel  : with aircraft         (e.g. "SQN-01 ░ ANTON — Mi-8")
+   - label      : group name            (e.g. "SQN-01 · ANTON", "WOLF · WOLF 1")
+   - fullLabel  : with aircraft         (e.g. "SQN-01 · ANTON — Mi-8")
    
    Both standard and guest use the same logic:
-     label = id [░ subgroup_or_callsign]
+     label = id [· subgroup_or_callsign]
    For guests, id = guest squadron name (e.g. "WOLF"), callsign = same.
    Subgroup optional for both types.
 */
@@ -4905,7 +4915,7 @@ function getRosterLabelParts(keyOrGroup) {
     // Standard: subgroup replaces callsign
     identifier = g.subgroup || (g.callsign !== g.id ? g.callsign : null);
   }
-  const label = g.id + (identifier ? ' ░ ' + identifier : '');
+  const label = g.id + (identifier ? ' · ' + identifier : '');
 
   // Short label for auto-callsign: subgroup if defined, else id
   const shortLabel = identifier || g.id;
@@ -7107,7 +7117,7 @@ function pageHeader(opts) {
       ${logoBox('p-header-logo', wingConfig.wing.logo, wingConfig.wing.shortName)}
       <div class="p-title">
         <div class="p-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
-        <h1${bgMk('wing', 'ed')}>${wingIsSet() ? escapeHtml(wingConfig.wing.shortName) + ' ░ BRIEFING' : 'BRIEFING'}</h1>
+        <h1${bgMk('wing', 'ed')}>${wingIsSet() ? escapeHtml(wingConfig.wing.shortName) + ' · BRIEFING' : 'BRIEFING'}</h1>
         <div class="p-sub">${pageSubtitle()}</div>
       </div>
       ${logoBox('p-header-logo', rightLogo, rightAlt)}
@@ -7268,9 +7278,9 @@ function simpleBannerText() {
   let s = lead ? '' : escapeHtml(t('simple.hdr.mission'));
   if (state.meta.mission) s += (lead ? '' : ' ') + bgSpan('meta.mission', 't', escapeHtml(state.meta.mission));
   const d = formatMissionDate(state.meta.date);
-  if (d) s += ' ░ ' + bgSpan('meta.date', 'ed', escapeHtml(d));
+  if (d) s += ' · ' + bgSpan('meta.date', 'ed', escapeHtml(d));
   const tz = fmtTimeZ(state.meta.time);
-  if (tz) s += ' ░ ' + bgSpan('meta.time', 'ed', escapeHtml(tz));
+  if (tz) s += ' · ' + bgSpan('meta.time', 'ed', escapeHtml(tz));
   return s;
 }
 
@@ -7351,7 +7361,7 @@ function buildSimplePages() {
   const airfields = (state.mission && Array.isArray(state.mission.farp)) ? renderAirfieldPreviewItems() : '';
   const metar = ((state.sitac && state.sitac.metar) || '').trim();
   const dash = v => escapeHtml(v || '—');
-  const contLabel = () => ' ░ ' + escapeHtml(t('simple.hdr.cont'));
+  const contLabel = () => ' · ' + escapeHtml(t('simple.hdr.cont'));
 
   // v2.4.0 — la page de mission est faite de blocs (rubrique + contenu) ; un bloc ne se coupe pas :
   // ceux qui ne tiennent plus passent sur une page « suite » (paginateBlocks).
@@ -7449,7 +7459,7 @@ function buildSimplePages() {
       tb.push({ tag: 'targets', html: `<div class="p-subsection"${bgMk('', 'ed', 's-mission')}>${t('preview.targets')}</div>${targetsTableHtml(tgList)}` });
     }
     // chaque page de la série nomme ce qu'elle porte (CARTE, MENACES, CIBLES), sans « SUITE »
-    paginateBlocks((cont, tags) => `<div class="p-section"${bgMk('', 'ed', tags.indexOf('threats') >= 0 ? 's-situation' : tags.indexOf('targets') >= 0 ? 's-mission' : 's-situation')}>${tags.map(g => escapeHtml(t('simple.hdr.' + g))).join(' ░ ')}</div>`, tb)
+    paginateBlocks((cont, tags) => `<div class="p-section"${bgMk('', 'ed', tags.indexOf('threats') >= 0 ? 's-situation' : tags.indexOf('targets') >= 0 ? 's-mission' : 's-situation')}>${tags.map(g => escapeHtml(t('simple.hdr.' + g))).join(' · ')}</div>`, tb)
       .forEach(body => pages.push({ body }));
   }
 
@@ -7499,14 +7509,14 @@ function buildPages() {
         ${(state.cover.narrative || '').split('\n').map(p => p.trim() ? `<p>${escapeHtml(p)}</p>` : '').join('')}
       </div>
       <div class="stamp-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
-      <div class="stamp-receipt">${t('preview.receivedOn')}<br>${coverDate ? bgSpan('meta.date', 'ed', escapeHtml(coverDate)) : ''}<br>${bgSpan('wing', 'ed', escapeHtml(wingIsSet() ? (wingConfig.wing.hqStamp || 'HQ ░ ' + wingConfig.wing.shortName) : 'HQ'))}</div>
+      <div class="stamp-receipt">${t('preview.receivedOn')}<br>${coverDate ? bgSpan('meta.date', 'ed', escapeHtml(coverDate)) : ''}<br>${bgSpan('wing', 'ed', escapeHtml(wingIsSet() ? (wingConfig.wing.hqStamp || 'HQ · ' + wingConfig.wing.shortName) : 'HQ'))}</div>
     `
   });
 
   // PAGE 2 — SITAC
   pages.push({
     body: `
-      <div class="p-section"${bgMk('', 'ed', 'sitac')}>SITAC ░ ${bgSpan('sitac.date', 't', escapeHtml(state.sitac.date || '—'))}</div>
+      <div class="p-section"${bgMk('', 'ed', 'sitac')}>SITAC · ${bgSpan('sitac.date', 't', escapeHtml(state.sitac.date || '—'))}</div>
       ${imgFrame(t('preview.sitacImgCaption'), state.sitac.mapImage, '', bgMk('sitac.mapImage', 'ed'))}
       <div class="p-subsection"${bgMk('', 'ed', 'sitac')}>${t('preview.sitrepPoints')}</div>
       <ul class="p-bullets">
@@ -7561,7 +7571,7 @@ function buildPages() {
               <div class="squadron-cell"${bgMk('phases.' + (e.phases[0] - 1), 'ed')}>
                 ${logoHtml}
                 <div class="squadron-info">
-                  <strong>${escapeHtml(info.id)} ░ ${escapeHtml(primaryName)}</strong>
+                  <strong>${escapeHtml(info.id)} · ${escapeHtml(primaryName)}</strong>
                   <div class="squadron-aircraft">${escapeHtml(gameAircraftName(info.aircraft))}</div>
                   <div class="squadron-phases">${e.phases.length > 1 ? t('preview.missionPlural') : t('preview.missionSingular')} ${e.phases.join(', ')}</div>
                 </div>
@@ -7593,7 +7603,7 @@ function buildPages() {
     `
   ];
   paginateBlocks(cont => `
-      <div class="p-section"${bgMk('', 'ed', 'mission')}>${t('preview.missionOverview')}${cont ? ' ░ ' + escapeHtml(t('simple.hdr.cont')) : ''}</div>
+      <div class="p-section"${bgMk('', 'ed', 'mission')}>${t('preview.missionOverview')}${cont ? ' · ' + escapeHtml(t('simple.hdr.cont')) : ''}</div>
 `, ovBlocks).forEach(body => pages.push({ body }));
 
   // PAGE ÉQUIPAGE — optionnelle, UN SEUL <table> par paire de groupes pour stabilité
@@ -7704,7 +7714,7 @@ function buildPages() {
       rightLogo: phaseRightLogo,
       rightAlt: phaseRightAlt,
       body: `
-        <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>MISSION ${i + 1} ░ ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))}</div>
+        <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>MISSION ${i + 1} · ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))}</div>
 
         ${squadronChip}
 
@@ -7767,7 +7777,7 @@ function buildPages() {
         rightLogo: phRightLogo,
         rightAlt: phRightAlt,
         body: `
-          <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>${escapeHtml(phaseLabel)} ░ ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))} ░ DOCUMENTS</div>
+          <div class="p-section"${bgMk('phases.' + i, 'ed', 'phases')}>${escapeHtml(phaseLabel)} · ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))} · DOCUMENTS</div>
           <div class="p-img-page-grid ${hasTwo ? 'stacked-two' : 'stacked-one'}">
             <div class="p-img-block"${bgMk('phases.' + i + '.images.' + ph.images.indexOf(img1), 'ed')}>
               ${img1.title ? `<div class="p-img-block-title"${imk(img1, 'title', 't')}>${escapeHtml(img1.title)}</div>` : ''}
@@ -7875,7 +7885,7 @@ function buildPages() {
         rightLogo: logoSrc,
         rightAlt: logoAlt,
         body: `
-          <div class="p-section"${bgMk('', 'ed', 'radio')}>${t('preview.radioAnnexHeader')} ░ ${escapeHtml(titleLabel)}</div>
+          <div class="p-section"${bgMk('', 'ed', 'radio')}>${t('preview.radioAnnexHeader')} · ${escapeHtml(titleLabel)}</div>
           ${bodyContent}
         `
       });
@@ -7926,7 +7936,7 @@ function buildPages() {
     if (annexe.img || annexe.title || annexe.caption) {
       pages.push({
         body: `
-          <div class="p-section"${bgMk('annexes.' + idx + '.title', 'ed')}>ANNEXE ░ ${bgSpan('annexes.' + idx + '.title', 't', escapeHtml(annexe.title || ('DOCUMENT ' + (idx + 1))))}</div>
+          <div class="p-section"${bgMk('annexes.' + idx + '.title', 'ed')}>ANNEXE · ${bgSpan('annexes.' + idx + '.title', 't', escapeHtml(annexe.title || ('DOCUMENT ' + (idx + 1))))}</div>
           ${imgFrame('ANNEXE', annexe.img, '', bgMk('annexes.' + idx + '.img', 'ed'))}
           ${annexe.caption ? `<div class="p-annexe-caption p-ml"${bgMk('annexes.' + idx + '.caption', 'm')}>${escapeHtml(annexe.caption)}</div>` : ''}
         `
@@ -7946,7 +7956,7 @@ function threatClass(lvl) {
 
 /* ============= PAGES « SUITE » (v2.4.0) =============
    Quand le contenu d'une page de mission dépasse la hauteur utile de la page A4 figée, les blocs qui ne
-   tiennent plus passent sur une page suivante (même bandeau + « ░ SUITE »), tant qu'il le faut. Un bloc ne se
+   tiennent plus passent sur une page suivante (même bandeau + « · SUITE »), tant qu'il le faut. Un bloc ne se
    coupe pas ; un bloc plus haut qu'une page reste seul (la détection « Contenu tronqué » le signale).
    La mesure se fait AVANT l'écriture de #preview, dans un conteneur hors de #preview qui a les styles d'une page
    (.page--for-png : mêmes marges que l'export PNG et l'impression, quelle que soit la largeur de l'écran), une fois
@@ -8558,12 +8568,12 @@ function bgeUnmark() {
   BGE.mark = null;
   bgeRemove([m.frame, m.btn]);
 }
-/* Le nom de la section de l'éditeur, sans son numéro (« 03 ░ SITAC » : « SITAC ») */
+/* Le nom de la section de l'éditeur, sans son numéro (« 03 SITAC » : « SITAC ») */
 function bgeSecName(sec) {
   const d = document.querySelector('#editor > details.ed-section[data-section="' + sec + '"]');
   let el = null;
   if (d) Array.prototype.forEach.call(d.querySelectorAll(':scope > summary > span'), s => { if (!el && !s.classList.contains('ttl-long') && (!s.dataset.fmt || s.dataset.fmt === bgFmt())) el = s; });
-  return el ? el.textContent.replace(/^\s*\d+\s*░\s*/, '').trim() : '';
+  return el ? el.textContent.replace(/^\s*\d+\s+/, '').trim() : '';
 }
 function bgeMark(a) {
   bgeUnmark();
@@ -10710,7 +10720,7 @@ def build_default_wing_config(A):
             "fullName": "Mon Wing Virtuel",
             "appTitle": "GÉNÉRATEUR DE BRIEFING",
             "logo": _GENERIC_WING_LOGO_DATAURL,
-            "hqStamp": "HQ ░ MY WING",
+            "hqStamp": "HQ · MY WING",
         },
         "squadrons": [
             {
@@ -11015,6 +11025,7 @@ if "Math.round(num(clouds.base, 457.2) / 0.3048)" in HTML:
     print("  [FAIL] la base des nuages ne se range plus en pieds")
     raise SystemExit(1)
 HTML = brand_tab_icons(HTML)
+HTML = add_tab_bar_icons(HTML, 'bg')
 os.makedirs(os.path.join(HERE, 'dist'), exist_ok=True)
 output_path = os.path.join(HERE, 'dist', 'dcs_briefing_generator.html')
 with open(output_path, 'w', encoding='utf-8') as f:

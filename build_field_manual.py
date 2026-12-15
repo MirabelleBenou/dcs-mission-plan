@@ -2069,7 +2069,7 @@ kbd {{
   <div class="tb-brand">
     <span class="tb-brand-main">FIELD MANUAL</span>
     <span class="tb-brand-short">F·M</span>
-    <span class="tb-brand-sub" data-i18n="brand.sub">░ MANUEL OPÉRATIONNEL</span>
+    <span class="tb-brand-sub" data-i18n="brand.sub">MANUEL OPÉRATIONNEL</span>
   </div>
   <div class="tb-sep" aria-hidden="true"></div>
   <button type="button" id="btn-index" class="tb-btn" onclick="navigate('index')" data-i18n-title="nav.index.tip" title="Retour à l’index du manuel" data-i18n-aria-label="nav.index.tip" aria-label="Retour à l’index du manuel">
@@ -2236,7 +2236,7 @@ kbd {{
 var I18N = {{
   fr: {{
     'brand.name':       'Field Manual',
-    'brand.sub':        '░ MANUEL OPÉRATIONNEL',
+    'brand.sub':        'MANUEL OPÉRATIONNEL',
     'index.start.name': 'Par où commencer',
     'index.start.aria': '0 — Par où commencer',
     'index.start.desc': "Suite, rôles, gestes",
@@ -2279,7 +2279,7 @@ var I18N = {{
   }},
   en: {{
     'brand.name':       'Field Manual',
-    'brand.sub':        '░ OPERATIONAL MANUAL',
+    'brand.sub':        'OPERATIONAL MANUAL',
     'index.start.name': 'Where to start',
     'index.start.aria': '0 — Where to start',
     'index.start.desc': 'Suite, roles, gestures',

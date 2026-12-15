@@ -37,6 +37,7 @@ from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_blo
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
+from tab_icons_block import add_tab_bar_icons
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
 SHELL_ONLY_TAG = '<script data-lang-key="lang_v1">\n' + build_shell_only_block() + '</script>\n'
 
@@ -1509,7 +1510,7 @@ __CSS__
   <div class="tb-brand">
     <span class="tb-brand-main">DATACARD GENERATOR</span>
     <span class="tb-brand-short" data-i18n="app.short">D·G</span>
-    <span class="tb-brand-sub" data-i18n="tb.subtitle">░ CARTES DE BORD</span>
+    <span class="tb-brand-sub" data-i18n="tb.subtitle">CARTES DE BORD</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-json-import" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.json.import.tip" title="Ouvrir un travail, une datacard ou importer" data-i18n-aria-label="tb.json.import.tip" aria-label="Ouvrir un travail, une datacard ou importer">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
@@ -1726,7 +1727,7 @@ const I18N = {
     'ui.verb.write': 'Écrire',
     'ui.verb.delete': 'Supprimer',
     'app.title': 'Datacard Generator',
-    'tb.subtitle': '░ CARTES DE BORD',
+    'tb.subtitle': 'CARTES DE BORD',
     'tb.mode.day': 'Jour',
     'tb.mode.night': 'Nuit',
     'tb.display': 'Affichage',
@@ -2294,7 +2295,7 @@ const I18N = {
     'ui.verb.write': 'Write',
     'ui.verb.delete': 'Delete',
     'app.title': 'Datacard Generator',
-    'tb.subtitle': '░ DATACARDS',
+    'tb.subtitle': 'DATACARDS',
     'tb.mode.day': 'Day',
     'tb.mode.night': 'Night',
     'tb.display': 'Display',
@@ -7740,7 +7741,7 @@ function dgSectionSum(id, c) {
   return '';
 }
 function sectionHtml(id, idx, c) {
-  const title = pad2(idx + 1) + ' ░ ' + t('sec.' + id);
+  const title = pad2(idx + 1) + ' ' + t('sec.' + id);
   const sum = dgSectionSum(id, c);
   return '<details class="ed-section" data-section="' + id + '" data-fold="' + dgFoldOpen(id) + '"' + (dgFoldOpen(id) ? ' open' : '') + '>' +
     '<summary class="ui-fold-head" aria-expanded="' + dgFoldOpen(id) + '">' + esc(title) + (sum ? '<span class="ui-sum">' + esc(sum) + '</span>' : '') + '</summary><div class="ed-content">' +
@@ -9473,6 +9474,7 @@ def build():
     js = js.replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@DISS_BLOCK@@\n', build_diss_block())
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
+    html = add_tab_bar_icons(html, 'dg')
     html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + CONTRAST_CSS)
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])

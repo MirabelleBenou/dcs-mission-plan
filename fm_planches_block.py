@@ -23,6 +23,7 @@ import os
 import re
 
 from fm_schemas_block import sv_text, sv_box, sv_defs, _n, _esc, fr_typo
+from tab_icons_block import tab_icon_group
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -342,7 +343,7 @@ def _q(t):
 
 
 _EXTRA = re.compile(r'^(?:\s+[A-Za-z_:][\w:.-]*="[^"<>]*")+$')
-_WORDS = re.compile(r'[\s░·]+')
+_WORDS = re.compile(r'[\s·]+')
 _NORM = re.compile(r'[\W_]+')
 
 
@@ -1462,7 +1463,7 @@ def _dg_wide(P):
     for key, dk in _DG_SECTIONS:
         n = [k for k, _d in _DG_SECTIONS].index(key) + 1
         body.append(f'<rect x="{_n(E0 + 8)}" y="{_n(y)}" width="{_n(E1 - E0 - 16)}" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/>')
-        body.append(P.text(E0 + 14, y + 10.5, 8, D('%02d ░ ' % n), L('dg', dk), anchor='start'))
+        body.append(P.text(E0 + 14, y + 10.5, 8, D('%02d ' % n), L('dg', dk), anchor='start'))
         body.append(fold_icon(E1 - 8 - 18, y + 2))
         pos[key] = y
         y += 15
@@ -1566,14 +1567,14 @@ def _dg_tall(P):
     TT = PT + 176
     TX0, TX1 = 24, 336       # la barre d'onglets est plus large que le panneau : chaque libellé tient dans sa cellule avec 2 unités au moins de chaque côté
     o.append(sv_box(TX0, TT, TX1 - TX0, 40))
-    tabs = (('▣', 'tab.mission', False), ('✈', 'tab.group', True), ('⌖', 'tab.nav', False), ('☎', 'tab.radio', False), ('☁', 'tab.weather', False), ('⚙', 'tab.meta', False), ('◈', 'tab.preview', False))
+    tabs = (('doc', 'tab.mission', False), ('avion', 'tab.group', True), ('compas', 'tab.nav', False), ('radio', 'tab.radio', False), ('nuage', 'tab.weather', False), ('reglages', 'tab.meta', False), ('oeil', 'tab.preview', False))
     widths = [(TX1 - TX0) / len(tabs)] * len(tabs)
     tx, navx = TX0, None
     for (g, key, cur), tw in zip(tabs, widths):
         cx = tx + tw / 2
         if cur:
             o.append(f'<rect x="{_n(tx + 2)}" y="{_n(TT + 3)}" width="{_n(tw - 4)}" height="34" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>')
-        o.append(P.text(cx, TT + 16, 9, D(g)))
+        o.append(tab_icon_group(g, cx, TT + 4, 14))
         o.append(P.text(cx, TT + 31, 8, L('dg', key)))
         if key == 'tab.nav':
             navx = cx
@@ -1778,12 +1779,12 @@ def _rp_map(P, x0, y0, x1, y1, scale=1.0, narrow=False):
 
 
 def _rp_section_closed(P, x, y, w, n, key):
-    return [_rp_rect(x, y, w, 22, op=.7), _rp_chev_closed(x + 9, y + 8), P.text(x + 20, y + 14.5, 8.5, D('%02d ░ ' % n), L('rp', key), anchor='start'),
+    return [_rp_rect(x, y, w, 22, op=.7), _rp_chev_closed(x + 9, y + 8), P.text(x + 20, y + 14.5, 8.5, D('%02d ' % n), L('rp', key), anchor='start'),
             fold_icon(x + w - 18, y + 6)]
 
 
 def _rp_route_head(P, x, y, w):
-    o = [chev(x + 8, y + 9), P.text(x + 20, y + 14.5, 8.5, D('01 ░ '), L('rp', 'sec.route'), anchor='start'),
+    o = [chev(x + 8, y + 9), P.text(x + 20, y + 14.5, 8.5, D('01 '), L('rp', 'sec.route'), anchor='start'),
          P.text(x + w - 28, y + 14.5, 8, L('rp', 'sec.points', args={'n': '6'}), anchor='end', op=.7), fold_icon(x + w - 18, y + 6),
          f'<line x1="{_n(x)}" y1="{_n(y + 22)}" x2="{_n(x + w)}" y2="{_n(y + 22)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>']
     return o
@@ -1964,13 +1965,13 @@ def _rp_tall(P):
     o.append(f'<path d="M{X0},{_n(TT)} V{PT} H{X1} V{_n(TT)}" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".8"/>')
     # ── la barre d'onglets : quatre onglets de même largeur, pictogramme au-dessus, Route courant ──
     o.append(sv_box(X0, TT, w, 40))
-    tabs = (('⟿', 'tab.route', True), ('◆', 'tab.refs', False), ('▧', 'tab.layers', False), ('⌖', 'tab.nav', False))
+    tabs = (('route', 'tab.route', True), ('losange', 'tab.refs', False), ('calques', 'tab.layers', False), ('compas', 'tab.nav', False))
     tw, tx = w / len(tabs), X0
     for g, key, cur in tabs:
         cx = tx + tw / 2
         if cur:
             o.append(f'<rect x="{_n(tx + 2)}" y="{_n(TT + 3)}" width="{_n(tw - 4)}" height="34" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>')
-        o.append(P.text(cx, TT + 16, 9, D(g)))
+        o.append(tab_icon_group(g, cx, TT + 4, 14))
         o.append(P.text(cx, TT + 31, 8, L('rp', key)))
         tx += tw
     PE = TT + 40
@@ -2116,7 +2117,7 @@ def _bg_page(P, x, y, w, h):
     o.append(_bars(x + w / 2 - 34, cy + 38, 68, 1))
     cy += 50
     o.append(f'<rect class="sv-pill" x="{_n(ix)}" y="{_n(cy)}" width="{_n(iw)}" height="14" rx="1.5"/>')
-    o.append(P.text(x + w / 2, cy + 10, 8, L('bg', 'simple.hdr.mission'), D(' M3 ░ 22/03/1989 ░ 08:00Z'), cls='sv-pill-t'))
+    o.append(P.text(x + w / 2, cy + 10, 8, L('bg', 'simple.hdr.mission'), D(' M3 · 22/03/1989 · 08:00Z'), cls='sv-pill-t'))
     cy += 22
     for key, n in (('simple.situation', 3), ('simple.mission', 2)):
         o.append(f'<rect x="{_n(ix)}" y="{_n(cy)}" width="{_n(iw)}" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>')
@@ -2208,15 +2209,15 @@ def _bg_tall(P):
     # la barre d'onglets : sept onglets de même largeur, pictogramme au-dessus
     TT = 260
     o.append(sv_box(X0, TT, w, 40))
-    tabs = (('▤', 'tab.header', True), ('▣', 'tab.sitac', False), ('✈', 'tab.mission', False), ('☎', 'tab.coord', False),
-            ('▨', 'tab.simple.photos', False), ('⚙', 'tab.meta', False), ('◈', 'tab.preview', False))
+    tabs = (('doc', 'tab.header', True), ('carte', 'tab.sitac', False), ('cible', 'tab.mission', False), ('radio', 'tab.coord', False),
+            ('photo', 'tab.simple.photos', False), ('reglages', 'tab.meta', False), ('oeil', 'tab.preview', False))
     widths = [w / len(tabs)] * len(tabs)
     tx, cxs = X0, {}
     for (g, key, cur), tw in zip(tabs, widths):
         cx = tx + tw / 2
         if cur:
             o.append(f'<rect x="{_n(tx + 1.5)}" y="{_n(TT + 3)}" width="{_n(tw - 3)}" height="34" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>')
-        o.append(P.text(cx, TT + 16, 9, D(g)))
+        o.append(tab_icon_group(g, cx, TT + 4, 14))
         o.append(P.text(cx, TT + 31, 8, L('bg', key)))
         cxs[key] = cx
         tx += tw

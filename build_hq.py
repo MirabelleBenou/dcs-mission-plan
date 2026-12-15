@@ -103,7 +103,7 @@ def build_default_wing_config():
             "fullName": "Mon Wing Virtuel",
             "appTitle": "HQ",
             "logo": _GENERIC_WING_LOGO_DATAURL,
-            "hqStamp": "HQ \u2591 MY WING",
+            "hqStamp": "HQ \u00b7 MY WING",
         },
         "squadrons": [
             {
@@ -176,7 +176,7 @@ def build_example_wing_config(lang):
                          else "Task Force Kestrel \u2014 Escadre composite d\u2019h\u00e9licopt\u00e8res"),
             "appTitle": "HQ",
             "logo": _EXAMPLE_LOGO_WING,
-            "hqStamp": "HQ \u2591 TF KESTREL",
+            "hqStamp": "HQ \u00b7 TF KESTREL",
         },
         "squadrons": [
             {"id": "SQN-01",
@@ -1147,7 +1147,7 @@ body[data-theme] {{
   <div class="tb-brand">
     <span class="tb-brand-main" data-i18n="toolbar.title">HQ</span>
     <span class="tb-brand-short">H·Q</span>
-    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">\u2591 POSTE DE COMMANDEMENT</span>
+    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">POSTE DE COMMANDEMENT</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
@@ -1373,8 +1373,13 @@ body[data-theme] {{
 const DEFAULT_WING_CONFIG = JSON.parse({_default_wing_config_js});
 /* L'ancien logo « WG » par défaut du Wing : un wing.logo égal à l'octet à cette URL se lit comme le nouveau défaut (en mémoire seulement ; le stockage n'est réécrit que par un geste). */
 const LEGACY_WG_LOGO = {_legacy_wg_logo_js};
+/* L'ancien tampon par défaut : un wing.hqStamp égal à l'octet à ce texte se lit comme le nouveau défaut (en mémoire seulement ; un tampon saisi garde son texte). */
+const LEGACY_HQ_STAMP = 'HQ \u2591 MY WING';
 function wingLegacyLogo(cfg) {{
-  if (cfg && typeof cfg === 'object' && cfg.wing && typeof cfg.wing === 'object' && cfg.wing.logo === LEGACY_WG_LOGO) cfg.wing.logo = DEFAULT_WING_CONFIG.wing.logo;
+  if (cfg && typeof cfg === 'object' && cfg.wing && typeof cfg.wing === 'object') {{
+    if (cfg.wing.logo === LEGACY_WG_LOGO) cfg.wing.logo = DEFAULT_WING_CONFIG.wing.logo;
+    if (cfg.wing.hqStamp === LEGACY_HQ_STAMP) cfg.wing.hqStamp = DEFAULT_WING_CONFIG.wing.hqStamp;
+  }}
   return cfg;
 }}
 </script>
@@ -1405,7 +1410,7 @@ const I18N = {{
     'ui.fname': 'Nom du fichier',
     'ui.export': 'Exporter',
     'toolbar.title':            'HQ',
-    'toolbar.subtitle':         '\u2591 POSTE DE COMMANDEMENT',
+    'toolbar.subtitle':         'POSTE DE COMMANDEMENT',
     'toolbar.lang.tooltip':     'Passer en anglais',
     'toolbar.theme.tooltip':    'Th\u00e8me graphique',
     'toolbar.example':          'Exemple',
@@ -1902,7 +1907,7 @@ const I18N = {{
     'ui.fname': 'File name',
     'ui.export': 'Export',
     'toolbar.title':            'HQ',
-    'toolbar.subtitle':         '\u2591 COMMAND POST',
+    'toolbar.subtitle':         'COMMAND POST',
     'toolbar.lang.tooltip':     'Switch to French',
     'toolbar.theme.tooltip':    'Graphic theme',
     'toolbar.example':          'Example',

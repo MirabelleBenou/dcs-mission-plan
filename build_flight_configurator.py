@@ -435,7 +435,7 @@ I18N_FR = {
     'ui.pages': 'Pages',
     'ui.fname': 'Nom du fichier',
     'ui.export': 'Exporter',
-    'toolbar.subtitle': '░ PAQUET DE VOL',
+    'toolbar.subtitle': 'PAQUET DE VOL',
     'toolbar.theme.tooltip': 'Thème graphique',
     'toolbar.lang.tooltip': 'Passer en anglais',
 
@@ -910,7 +910,7 @@ I18N_EN = {
     'ui.pages': 'Pages',
     'ui.fname': 'File name',
     'ui.export': 'Export',
-    'toolbar.subtitle': '░ FLIGHT PACKAGE',
+    'toolbar.subtitle': 'FLIGHT PACKAGE',
     'toolbar.theme.tooltip': 'Graphic theme',
     'toolbar.lang.tooltip': 'Switch to French',
 
@@ -2093,7 +2093,7 @@ BODY = r"""
   <div class="tb-brand">
     <span class="tb-brand-main">FLIGHT CONFIGURATOR</span>
     <span class="tb-brand-short">F·C</span>
-    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">░ PAQUET DE VOL</span>
+    <span class="tb-brand-sub" data-i18n="toolbar.subtitle">PAQUET DE VOL</span>
   </div>
   @@FILES@@
   <div class="tb-sep tb-files-end" aria-hidden="true"></div>
