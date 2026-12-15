@@ -452,7 +452,7 @@ body {
 .tbm-trigger.tbm-field.tbm-narrow::after { right: 8px; }
 .ed-field .tbm-trigger.tbm-field:focus-visible,
 .ed-field .tbm-trigger.tbm-field.tbm-trigger-open {
- border-left-color: var(--red-stamp); background-color: var(--paper-light); box-shadow: 0 0 0 1px var(--amber);
+ border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber);
   border-top-color: var(--khaki) !important; border-right-color: var(--khaki) !important; border-bottom-color: var(--khaki) !important;
 }
 
@@ -2789,6 +2789,8 @@ __TAB_SECTION_RULES__
 @N@ .squadron-chip { background: #2a2b22; border-color: #c9a45a; }
 @N@ .squadron-cell .squadron-info strong { color: #c9a45a; }
 @N@ .stamp-receipt { background: rgba(255,255,255,.06); }
+@N@ .stamp-classif { background: rgba(255,255,255,.05); }
+@N@ .stamp-classif::after { color: #b3a789; }
 /* la saisie sur place de l'aperçu, en nuit : les couleurs de nuit de la saisie sur place du Datacard Generator */
 .bge-box.night { border-color: #c9a45a; }
 .bge-box.night .bge-pen { color: #c9a45a; }
@@ -10234,10 +10236,10 @@ function bgDisplayOpen(btn) {
     rows: '.dsp-seg .tb-btn',
     cls: 'dsp-bg',
     click: e => {
+      const md = e.target.closest ? e.target.closest('button[data-mode]') : null;      // avant le format : le body porte lui-même data-format, que closest('[data-format]') trouverait en dernier recours
+      if (md) { setMode(md.getAttribute('data-mode')); return; }
       const b = e.target.closest ? e.target.closest('[data-format]') : null;
-      if (b) { setFormat(b.getAttribute('data-format')); return; }
-      const md = e.target.closest ? e.target.closest('[data-mode]') : null;
-      if (md) setMode(md.getAttribute('data-mode'));
+      if (b) setFormat(b.getAttribute('data-format'));
     }
   });
   bgDispSync();
