@@ -26,6 +26,8 @@ BLOCK_BEGIN = '/* ===== INTERFACE COMMUNE (fenêtre, confirmation, repli, notes)
 BLOCK_END = '/* ===== FIN DE L\'INTERFACE COMMUNE ===== */'
 CSS_BEGIN = '/* ===== INTERFACE COMMUNE : feuille ===== */'
 CSS_END = '/* ===== FIN DE LA FEUILLE DE L\'INTERFACE COMMUNE ===== */'
+CHARTE_BEGIN = '/* ===== CHARTE v3 : feuille ===== */'
+CHARTE_END = '/* ===== FIN DE LA FEUILLE DE LA CHARTE v3 ===== */'
 TBM_BEGIN = '/* ===== LISTES AU THÈME DE L\'INTERFACE (tbm*) ===== */'
 TBM_END = '/* ===== FIN DES LISTES AU THÈME DE L\'INTERFACE ===== */'
 TBM_CSS_BEGIN = '/* ===== LISTES AU THÈME DE L\'INTERFACE : feuille ===== */'
@@ -541,21 +543,19 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 _CSS = r"""
 :root { --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; }
 
-/* ---- l'état de sauvegarde en mots : sous le nom du bouton qui sauvegarde le travail (l'accueil le pose aussi sur le sien), Oswald 500, 11 px, sans capitales ; « jamais » et « non sauvegardé » en #f0a24a, « sauvegardé » en #b9ad8c (4,5 : 1 au moins dans les quatre thèmes).
+/* ---- l'état de sauvegarde en mots : sous le nom du bouton qui sauvegarde le travail (l'accueil le pose aussi sur le sien), Oswald 500, 11 px, sans capitales, au texte secondaire (--mp-text-2) ; sur le plein de Sauvegarder, au texte de l'action (--mp-on-action).
    Quand le bouton n'a plus son nom (étape 5 de la barre, donc toute la mise en page téléphone), la même phrase s'écrit sur une ligne de 26 px sous la barre (et sous la ligne de la mission d'HQ, s'il y en a une) et le contenu descend d'autant (--mp-top) ; « vide » : ni mot ni ligne ---- */
 .mp-sv-col { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; line-height: 1.05; }
-.mp-sv-word { font-family: var(--f-ui); font-weight: 500; font-size: 11px; line-height: 1.15; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: #f0a24a; }
-.mp-sv-word[data-st="s"] { color: #b9ad8c; }
+.mp-sv-word { font-family: var(--f-ui); font-weight: 500; font-size: 11px; line-height: 1.15; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: var(--mp-text-2); }
 .mp-sv-word[hidden] { display: none; }
 .toolbar.tb-st5 .mp-sv-col { display: none; }
 .mp-sv-line {
   position: fixed; top: 60px; left: 0; right: 0; z-index: 899; box-sizing: border-box; height: 26px; margin: 0; padding: 0 14px; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
-  font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: .02em; color: #f0a24a; background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(185,173,140,.3);
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: .02em; color: var(--mp-text-2); background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(185,173,140,.3);
 }
 .mp-sv-line[hidden] { display: none; }
 /* la région annoncée (role="status") : masquée à l'œil, jamais display:none, pour que le lecteur d'écran la lise */
 .mp-sv-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-.mp-sv-line[data-st="s"] { color: #b9ad8c; }
 body.mp-ml-on .mp-sv-line { top: 86px; }
 body.mp-svl-on { --mp-top: 86px; }
 body.mp-svl-on.mp-ml-on { --mp-top: 112px; }
@@ -615,7 +615,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 .ui-fold-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; min-height: 44px; box-sizing: border-box; cursor: pointer; list-style: none; user-select: none; }
 .ui-fold-head::-webkit-details-marker { display: none; }
 .ui-fold-head::before {
-  content: ''; flex: none; width: 0; height: 0; margin: 0 14px 0 0; border-left: 7px solid var(--mp-accent, var(--amber));
+  content: ''; flex: none; width: 0; height: 0; margin: 0 14px 0 0; border-left: 7px solid var(--mp-action);
   border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .2s;
 }
 details[open] > .ui-fold-head::before, .ui-fold-head[aria-expanded="true"]::before { transform: rotate(90deg); }
@@ -631,7 +631,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-foldic {
   position: absolute; top: 0; right: 0; bottom: 0; z-index: 1; width: 44px; min-width: 44px; min-height: 44px; box-sizing: border-box; margin: 0; padding: 0;
   display: flex; align-items: center; justify-content: center; background: none; border: 0; border-left: 1px solid var(--khaki); border-radius: 0;
-  color: var(--mp-accent, var(--amber)); cursor: pointer; text-transform: none; letter-spacing: 0;
+  color: var(--mp-text-2); cursor: pointer; text-transform: none; letter-spacing: 0;
 }
 .ui-foldic:hover { background: rgba(255,255,255,.06); }
 .ui-foldic:focus-visible { outline: 2px solid var(--amber); outline-offset: -3px; }
@@ -639,7 +639,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 
 /* ---- boutons segmentés et champs de la fenêtre d'export ---- */
 .ui-field { margin: 0 0 14px; }
-.ui-lbl { display: block; margin: 0 0 5px; font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--amber); }
+.ui-lbl { display: block; margin: 0 0 5px; font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; text-transform: none; color: var(--mp-text-2); }
 .ui-seg { display: flex; flex-wrap: wrap; margin: 0 0 6px; }
 .ui-seg-btn {
   box-sizing: border-box; min-height: 44px; min-width: 56px; padding: 0 16px; margin: 0 -1px 0 0; font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
@@ -663,7 +663,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 /* ---- le focus visible (la même règle dans toute la suite) : un contour plein de 2 px à la couleur --amber, décalé de 2 px ; le focus à la souris ne change pas ---- */
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible,
 a[href]:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible {
-  outline: 2px solid var(--amber); outline-offset: 2px;
+  outline: 2px solid var(--mp-action); outline-offset: 2px;
 }
 
 /* ---- la barre : 60 px, des cibles de 44 px au moins, le texte des boutons en Oswald 700, le drapeau en Roboto Mono 400 ---- */
@@ -708,15 +708,14 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 /* Les champs de saisie sont sombres, à texte clair, dans les quatre thèmes : le papier sert aux documents, pas à la saisie. Trois jetons par thème (fond, texte, indice) ; un outil ouvert sans thème posé prend ceux de cw-nato.
    :where() garde la spécificité à zéro : le repli sur :root ne l'emporte jamais sur le jeton du thème posé sur le body. Le chevron des listes (.tbm-field) se dessine en --mp-field-hint. */
 :where(:root), :where(body[data-theme="cw-nato"]) { --mp-field-bg: #17140d; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
-:where(body[data-theme="cw-soviet"]) { --mp-field-bg: #0c1222; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
+:where(body[data-theme="cw-soviet"]) { --mp-field-bg: #14150f; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
 :where(body[data-theme="modern-nato"]) { --mp-field-bg: #0f1216; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
 :where(body[data-theme="modern-east"]) { --mp-field-bg: #15110c; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; }
+@@TOKENS_CSS@@
 :where(input, textarea)::placeholder { color: var(--mp-field-hint); opacity: 1; }
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
-:where(body[data-theme="cw-nato"]) .ui-lbl { color: #c49037; }
 :where(body[data-theme="cw-nato"]) .toast-action { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .toolbar .tb-select:not(:hover):not(:focus-visible) { color: #c49037; }   /* le libellé de la liste de thème, hors de la suite (au repos ; le survol garde sa couleur) */
 /* au focus clavier, le libellé de la liste de thème (fond de survol) prend une couleur qui tient 4,5 : 1 dans les quatre thèmes */
 .toolbar .tb-select:focus-visible, .toolbar .tb-sel:focus-visible { color: var(--paper-light); }
 /* le bouton « Remise à zéro » du HQ et du BG : une seule couleur par thème (la plus claire des deux anciennes), la même dans les deux outils ; :not(:hover) pour que le survol garde la sienne */
@@ -726,8 +725,6 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 :where(body[data-theme="modern-east"]) .wing-action-reset:not(:hover) { color: #aa7373; }
 :where(body[data-theme="cw-nato"]) .ui-note { color: #ab9e78; }
 :where(body[data-theme="cw-nato"]) .ui-sum { color: #cbc2aa; }
-:where(body[data-theme="cw-nato"]) .ui-panel > h2 { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .ui-title { color: #c49037; }
 :where(body[data-theme="cw-soviet"]) .ui-note { color: #95a08a; }
 :where(body[data-theme="cw-soviet"]) .ui-ext { color: #879279; }
 :where(body[data-theme="cw-soviet"]) .ui-sum { color: #9fa995; }
@@ -776,7 +773,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   }
   .ui-tabbar > [role="tab"] .tab-ico { display: flex; justify-content: center; align-items: center; height: 20px; line-height: 1; }
   .ui-tabbar > [role="tab"] .tab-ico svg { display: block; flex: none; }
-  .ui-tabbar > [role="tab"].current { background: var(--amber); color: var(--ink); border-color: var(--amber); }
+  .ui-tabbar > [role="tab"].current { background: var(--mp-action); color: var(--mp-on-action); border-color: var(--mp-action); }
   .ui-tabbar > [role="tab"]:active { transform: translateY(1px); }
   .ed-section[data-solo] { border: none; }
   .ed-section[data-solo] > summary { display: none; }
@@ -2041,6 +2038,83 @@ function tbmScrolled(e) {
 """
 
 
+_TOKENS_CSS = r"""/* L'ambre à l'action (charte v3) : cinq jetons, les mêmes dans les quatre thèmes, à côté de ceux des champs. --mp-action : l'action principale (Sauvegarder plein), l'onglet actif, l'état choisi, le focus,
+   le triangle de repli ; --mp-on-action : le texte et l'icône posés sur l'action ; --mp-text, --mp-text-2 : le texte de l'interface (titres, boutons) et son texte secondaire (libellés, aides) ;
+   --mp-line : le filet des boutons au trait et des « Ajouter », la bordure des champs du thème. Le reste de l'interface n'a plus d'ambre (voir build_charte_css). */
+:where(:root), :where(body[data-theme="cw-nato"]), :where(body[data-theme="cw-soviet"]), :where(body[data-theme="modern-nato"]), :where(body[data-theme="modern-east"]) {
+  --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki, #3a4a2e);
+}
+"""
+
+_CHARTE_CSS = r"""
+/* ---- la charte v3 : l'ambre à l'action, une police en moins, le nom de l'outil et son ▾ encadré ----
+   Une feuille commune aux six outils (et au Field Manual pour la marque), posée EN DERNIER dans la feuille de chaque module : à poids égal, elle l'emporte sur les règles du module.
+   Hors des documents (aperçu, pages, datacard, fiche, planches), l'ambre n'est plus une couleur d'usage : dans la barre, les panneaux, les fenêtres, les listes et les onglets, --amber vaut le texte
+   de l'interface, et les règles du module qui s'en servent (libellés de titre, bordures, valeurs) s'en trouvent calmées d'un coup ; les états choisis, eux, reprennent l'ambre d'action (--mp-action).
+   Ce que l'ambre garde : Sauvegarder (plein), l'onglet actif, l'état choisi (segment, case outil, rangée, liste), le focus, le triangle de repli ; restent comme ils sont les avertissements (C13),
+   le toast, les puces d'état et les marques posées sur un objet du document. Les polices : Special Elite sort de l'interface (elle reste aux documents), Stardos Stencil n'y garde que les textes de 22 px et plus. */
+.toolbar, .ui-tabbar, .tab-bar, .ui-modal, .tbm-panel, .mp-sv-line, .mp-ml, .editor, .panel, .rt-modal, .fmnav-panel, .zm-bar {
+  --amber: var(--mp-text); --f-stencil: var(--f-ui); --f-typewriter: var(--f-ui); font-family: var(--f-ui);
+}
+:is(.on, .active, .sel, .current, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-expanded="true"]) :where(*) { --amber: var(--mp-text); }       /* ce que contient un état choisi (la carte d'une unité, une rangée) garde le texte de l'interface */
+:is(.on, .active, .sel, .current, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-expanded="true"]):not(summary, .ui-fold-head, .tb-brand, .tb-more-btn, .ui-modal, .ui-panel, .toolbar) { --amber: var(--mp-action); }
+.toast { --f-stencil: var(--f-ui); --f-typewriter: var(--f-ui); font-family: var(--f-ui); }
+
+/* ---- la barre ---- */
+body .toolbar .tb-btn, body .toolbar .mp-back-injected, body .toolbar .tb-lang-btn, body .toolbar .tbm-trigger.tb-select, body .toolbar .tbm-trigger.tb-sel {
+  color: var(--mp-text); border-color: var(--mp-line); background-color: transparent;
+}
+body .toolbar .tb-btn svg { color: var(--mp-text-2); }
+body .toolbar .tb-btn:hover, body .toolbar .tb-btn:focus-visible, body .toolbar .tbm-trigger:hover, body .toolbar .tbm-trigger:focus-visible { background-color: var(--olive); border-color: var(--mp-text-2); color: var(--mp-text); }
+body .toolbar .tb-btn:focus-visible, body .toolbar .tbm-trigger:focus-visible { border-color: var(--mp-action); }
+body .toolbar .tb-btn[aria-expanded="true"], body .toolbar .tbm-trigger-open { border-color: var(--mp-action) !important; }
+body .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--mp-action); border-color: var(--mp-action); color: var(--mp-on-action); }
+body .toolbar :is(#btn-save, #btn-json-export):hover, body .toolbar :is(#btn-save, #btn-json-export):focus-visible { background-color: color-mix(in srgb, var(--mp-action) 86%, #fff); border-color: var(--mp-action); color: var(--mp-on-action); }
+body .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--mp-on-action); }
+body .toolbar .tb-btn.danger { color: var(--mp-text); }
+body .toolbar .tb-btn.danger:hover { background-color: var(--rust); border-color: var(--red-faded); color: var(--paper-light); }
+.toolbar .tb-sep { background: var(--mp-line); }
+/* l'état de sauvegarde : sur le plein de l'action de Sauvegarder, au texte de l'action */
+body .toolbar :is(#btn-save, #btn-json-export) .mp-sv-word { color: var(--mp-on-action); }
+/* la marque : le nom de l'outil en Oswald, crème ; son sous-titre au texte secondaire ; le « ▾ » en case */
+body .toolbar .tb-brand-main { font-family: var(--f-ui); font-weight: 500; font-size: 16px; letter-spacing: .06em; color: var(--mp-text); }
+body .toolbar .tb-brand-short { font-family: var(--f-ui); font-weight: 500; font-size: 16px; letter-spacing: .02em; text-transform: none; color: var(--mp-text); margin-right: 0; }
+body .toolbar .tb-brand-sub { color: var(--mp-text-2); }
+body .toolbar .tb-brand.tb-switch { padding-right: 32px; margin-right: 0; }
+body .toolbar .tb-brand.tb-switch::after {
+  right: 0; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid var(--mp-line); border-radius: 3px; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 500; color: var(--mp-text);
+}
+body .toolbar .tb-brand.tb-switch:hover::after, body .toolbar .tb-brand.tb-switch[aria-expanded="true"]::after { border-color: var(--mp-action); color: var(--mp-action); }
+body .toolbar .tb-brand.tb-switch:focus-visible { outline-color: var(--mp-action); }
+/* à l'étape 8, la dernière, la marque se serre : le nom court à 14 px, la case ▾ à 4 px du nom, et les boutons à chevron reprennent leurs marges d'icône (les 44 px de cible restent) */
+body .toolbar.tb-st8 .tb-brand-short { font-size: 14px; letter-spacing: 0; }
+body .toolbar.tb-st8 .tb-brand.tb-switch { padding-right: 28px; }
+body .toolbar.tb-st8 .tb-btn:has(.dsp-chev):not(#_) { padding-left: 6px; padding-right: 6px; }
+body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.toolbar .tb-classif { font-family: var(--f-ui); }
+
+/* ---- les titres et les libellés ---- */
+.ui-fold-head, .ui-fold-head > span:first-child { font-family: var(--f-ui); font-weight: 500; font-size: 15px; letter-spacing: .06em; color: var(--mp-text); }
+.ui-fold-head::before { border-left-color: var(--mp-action); }
+:is(.ui-lbl, .ed-field label, .fc-set .ed-field label, .fc-ch label, label.lbl, div.lbl, .lbl, .ed-label, .logo-mode-label) { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; text-transform: none; color: var(--mp-text-2); }
+:is(.ed-field label, .lbl, .ed-label)::before { display: none; }
+/* les champs : le filet du thème, sans liseré d'ambre à gauche ; l'ambre d'action au focus */
+body :is(input, textarea, select, .tbm-field, .in, .ui-in):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]):not(.leaflet-container *) { border-left: 1px solid var(--mp-line); }
+body :is(input, textarea, select, .tbm-field, .in, .ui-in):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]):focus { border-color: var(--mp-action); box-shadow: none; }
+
+/* ---- les boutons « Ajouter » : un filet pointillé neutre, le texte crème ---- */
+body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, #btn-add-ellipse, #btn-add-poly, #btn-add-rect, #btn-add-cartouche) { border-color: var(--mp-line); color: var(--mp-text); }
+
+/* ---- la barre d'onglets du bas ---- */
+.ui-tabbar > [role="tab"], .tab-bar .tab-btn { font-family: var(--f-ui); }
+
+/* ---- les fenêtres ---- */
+.ui-panel > h2, .ui-title { font-family: var(--f-ui); font-weight: 500; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--mp-text); }
+.ui-btn.primary { border-color: var(--mp-action); color: var(--mp-action); }
+"""
+
+
 def build_bar_css():
     """La part « séquence » de la feuille (classes tb-st1 à tb-st6) : celle de la feuille du bloc, et celle du Field Manual, qui n'a pas le bloc."""
     return _BAR_CSS
@@ -2058,7 +2132,17 @@ def build_block():
 
 def build_css():
     """La feuille du bloc, délimitée par ses deux commentaires, terminée par un saut de ligne."""
-    return CSS_BEGIN + _CSS.replace('@@BAR_CSS@@\n', _BAR_CSS) + CSS_END + '\n'
+    return CSS_BEGIN + _CSS.replace('@@BAR_CSS@@\n', _BAR_CSS).replace('@@TOKENS_CSS@@\n', _TOKENS_CSS) + CSS_END + '\n'
+
+
+def build_tokens_css():
+    """Les jetons de la charte v3 (--mp-action, --mp-on-action, --mp-text, --mp-text-2, --mp-line) : ceux de la feuille du bloc, pour le Field Manual, qui n'a pas la feuille."""
+    return _TOKENS_CSS
+
+
+def build_charte_css():
+    """La feuille de la charte v3 (l'ambre à l'action, une police en moins, la marque et son ▾ encadré), délimitée, terminée par un saut de ligne : posée en dernier dans la feuille de chaque module."""
+    return CHARTE_BEGIN + _CHARTE_CSS + CHARTE_END + '\n'
 
 
 def build_tbm_css():

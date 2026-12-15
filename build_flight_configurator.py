@@ -34,7 +34,7 @@ from import_block import build_block as build_import_block, build_css as build_i
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 from suite_file_block import build_presets_merge
@@ -44,22 +44,10 @@ SHELL_ONLY_TAG = '<script data-lang-key="lang_v1">\n' + build_shell_only_block()
 CONTRAST_CSS = r"""
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
-:where(body[data-theme="cw-nato"]) .tb-brand-short { color: #d5865c; }
-:where(body[data-theme="cw-nato"]) .tb-sel { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-display { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-open { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .fc-bh { color: #dcbe8a; }
 :where(body[data-theme="cw-nato"]) .pk-x { color: #ab9e78; }
-:where(body[data-theme="cw-nato"]) .ed-field label { color: #c79641; }
-:where(body[data-theme="cw-nato"]) .fc-sub > summary { color: #c79641; }
 :where(body[data-theme="cw-nato"]) .fc-sub .fc-sum { color: #ab9e78; }
-:where(body[data-theme="cw-nato"]) .fc-lo-k { color: #c79641; }
-:where(body[data-theme="cw-soviet"]) .fc-bh { color: #cc9f52; }
 :where(body[data-theme="cw-soviet"]) .pk-x { color: #95a08a; }
-:where(body[data-theme="cw-soviet"]) .ed-field label { color: #c6943d; }
-:where(body[data-theme="cw-soviet"]) .fc-sub > summary { color: #c6943d; }
 :where(body[data-theme="cw-soviet"]) .fc-sub .fc-sum { color: #95a08a; }
-:where(body[data-theme="cw-soviet"]) .fc-lo-k { color: #c6943d; }
 :where(body[data-theme="cw-soviet"]) .tb-label { color: #879279; }
 :where(body[data-theme="cw-soviet"]) .fc-route.none { color: #788569; }
 :where(body[data-theme="cw-soviet"]) .fc-post .fc-sum { color: #8f9a83; }
@@ -70,21 +58,13 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-soviet"]) .cmp-row > .sn { color: #79866b; }
 :where(body[data-theme="cw-soviet"]) .cmp-sub { color: #79866b; }
 :where(body[data-theme="cw-soviet"]) .cmp-tot { color: #79866b; }
-:where(body[data-theme="modern-nato"]) .fc-bh { color: #c38f35; }
 :where(body[data-theme="modern-nato"]) .pk-x { color: #8e9ca7; }
-:where(body[data-theme="modern-nato"]) .ed-field label { color: #c49037; }
-:where(body[data-theme="modern-nato"]) .fc-sub > summary { color: #c49037; }
 :where(body[data-theme="modern-nato"]) .fc-sub .fc-sum { color: #8e9ca7; }
-:where(body[data-theme="modern-nato"]) .fc-lo-k { color: #c49037; }
 :where(body[data-theme="modern-nato"]) .fc-post .fc-sum { color: #8695a1; }
 :where(body[data-theme="modern-nato"]) .fc-band { color: #8695a1; }
 :where(body[data-theme="modern-nato"]) .fc-ch label { color: #8695a1; }
-:where(body[data-theme="modern-east"]) .fc-bh { color: #c6943d; }
 :where(body[data-theme="modern-east"]) .pk-x { color: #989e8a; }
-:where(body[data-theme="modern-east"]) .ed-field label { color: #c6943d; }
-:where(body[data-theme="modern-east"]) .fc-sub > summary { color: #c6943d; }
 :where(body[data-theme="modern-east"]) .fc-sub .fc-sum { color: #989e8a; }
-:where(body[data-theme="modern-east"]) .fc-lo-k { color: #c6943d; }
 :where(body[data-theme="modern-east"]) .tb-label { color: #888e78; }
 :where(body[data-theme="modern-east"]) .fc-route.none { color: #7a8269; }
 :where(body[data-theme="modern-east"]) .fc-post .fc-sum { color: #929884; }
@@ -436,6 +416,7 @@ I18N_FR = {
     'ui.fname': 'Nom du fichier',
     'ui.export': 'Exporter',
     'toolbar.subtitle': 'PAQUET DE VOL',
+    'app.short': 'Vol',
     'toolbar.theme.tooltip': 'Thème graphique',
     'toolbar.lang.tooltip': 'Passer en anglais',
 
@@ -911,6 +892,7 @@ I18N_EN = {
     'ui.fname': 'File name',
     'ui.export': 'Export',
     'toolbar.subtitle': 'FLIGHT PACKAGE',
+    'app.short': 'Flight',
     'toolbar.theme.tooltip': 'Graphic theme',
     'toolbar.lang.tooltip': 'Switch to French',
 
@@ -1391,12 +1373,12 @@ body[data-theme="cw-nato"] {
   --red-stamp: #a83524; --red-faded: #c4574a;
 }
 body[data-theme="cw-soviet"] {
-  --paper: #d8c479; --paper-light: #e8d690; --paper-dark: #b8a64a;
+  --paper: #d9cfb0; --paper-light: #e6ddc4; --paper-dark: #b5aa88;
   --ink: #1f1c16; --ink-faded: #463f30;
-  --olive: #2a3a5a; --olive-dark: #1a2540; --olive-deep: #0e1830;
+  --olive: #2f3a26; --olive-dark: #222b1b; --olive-deep: #151b10;
   --khaki: #3a4a2e; --khaki-light: #5a6a48;
-  --rust: #5e1414;
-  --red-stamp: #841e1e; --red-faded: #a04040;
+  --rust: #6b2a20;
+  --red-stamp: #4a2a85; --red-faded: #6e5296;
 }
 body[data-theme="modern-nato"] {
   --paper: #e8e3d8; --paper-light: #f0ece2; --paper-dark: #c8c0b0;
@@ -1508,8 +1490,9 @@ body {
 .fc-lo-line:empty { display: none; }
 
 /* ---------- les menus « Affichage » et « Ouvrir » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; « Affichage » règle les unités, comme au Datacard Generator ---------- */
-#btn-display, #btn-open { position: relative; color: var(--amber); border-color: var(--amber-dark); padding-right: 12px; }
-#btn-display:hover, #btn-display:focus-visible, #btn-display.dsp-open, #btn-open:hover, #btn-open:focus-visible, #btn-open.dsp-open { border-color: var(--amber); }
+#btn-display, #btn-open { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-display:hover, #btn-display:focus-visible, #btn-open:hover, #btn-open:focus-visible { border-color: var(--mp-text-2); }
+#btn-display.dsp-open, #btn-open.dsp-open { border-color: var(--mp-action); }
 #btn-display .dsp-chev, #btn-open .dsp-chev { width: 10px; height: 6px; }
 #btn-display.dsp-open .dsp-chev, #btn-open.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
@@ -1782,7 +1765,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fc-flight.folded .fc-fhead { margin-bottom: 0; }
 .fc-fold { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; flex: 0 1 auto; padding: 0 4px 0 0; background: none; border: 0; cursor: pointer; text-align: left; color: inherit; }
 .fc-fold:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.fc-chev { flex: none; width: 0; height: 0; border-left: 7px solid var(--mp-accent); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .2s; margin: 0 4px; }
+.fc-chev { flex: none; width: 0; height: 0; border-left: 7px solid var(--mp-action); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .2s; margin: 0 4px; }
 .fc-fold[aria-expanded="true"] .fc-chev { transform: rotate(90deg); }
 .fc-ftitle { font-family: var(--f-stencil); font-size: 13px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; word-break: break-word; min-width: 0; }
 /* replié, l'en-tête garde le titre et le résumé du vol sur une ligne (les pastilles de l'appareil et du nombre d'unités passent dans le résumé) */
@@ -2091,7 +2074,7 @@ BODY = r"""
 <header class="toolbar" role="toolbar" aria-label="Flight Configurator">
   <div class="tb-brand">
     <span class="tb-brand-main">FLIGHT CONFIGURATOR</span>
-    <span class="tb-brand-short">F·C</span>
+    <span class="tb-brand-short" data-i18n="app.short">Vol</span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">PAQUET DE VOL</span>
   </div>
   @@FILES@@
@@ -6635,7 +6618,7 @@ def build_html():
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
-            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + '\n</style>\n'
+            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + '\n</style>\n'
             '<!-- JSZip v3.10.1 — embarqué pour lire un paquet .zip -->\n<script>' + A['lib_jszip'] + '</script>\n</head>\n'
             + BODY.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1) + '\n<script>\n' + js + '\n</script>\n' + pdfjs_html() + '</body>\n</html>\n')
 

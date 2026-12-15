@@ -10,7 +10,7 @@ from version_block import SUITE_VERSION
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, verify as ui_verify, verify_bar as ui_verify_bar
 
 CONTRAST_CSS = r"""
 /* MP-20 begin */
@@ -18,18 +18,14 @@ CONTRAST_CSS = r"""
 /* garde-fou : une accolade fermante isolée, plus haut dans cette feuille (héritée), avale la première règle qui la suit */
 .mp-parse-guard { }
 :where(body[data-theme="cw-nato"]) .tb-classif { color: #d4847b; }
-:where(body[data-theme="cw-nato"]) .ed-section > summary { color: #dcbe8a; }
 :where(body[data-theme="cw-nato"]) .wing-size-counter { color: #aea692; }
 :where(body[data-theme="cw-soviet"]) .tb-classif { color: #be7d7d; }
-:where(body[data-theme="cw-soviet"]) .ed-section > summary { color: #cc9f52; }
 :where(body[data-theme="cw-soviet"]) .wing-size-counter { color: #a0a89b; }
 :where(body[data-theme="cw-soviet"]) .wing-legend { color: #79866b; }
 :where(body[data-theme="cw-soviet"]) .wing-sq-toggle { color: #788569; }
 :where(body[data-theme="modern-nato"]) .tb-classif { color: #898989; }
-:where(body[data-theme="modern-nato"]) .ed-section > summary { color: #c38f35; }
 :where(body[data-theme="modern-nato"]) .wing-size-counter { color: #9ca5ae; }
 :where(body[data-theme="modern-east"]) .tb-classif { color: #bd7979; }
-:where(body[data-theme="modern-east"]) .ed-section > summary { color: #c6943d; }
 :where(body[data-theme="modern-east"]) .wing-size-counter { color: #a3a79a; }
 :where(body[data-theme="modern-east"]) .wing-legend { color: #7d846c; }
 :where(body[data-theme="modern-east"]) .wing-sq-toggle { color: #7a8269; }
@@ -72,7 +68,7 @@ def _kraft_variant(b64svg, bg_color, grain_color):
     return base64.b64encode(svg_str.encode('utf-8')).decode('ascii')
 
 KRAFT_NATO  = _kraft_variant(A['KRAFT_SVG'], '#d6c7a3', '#ccbe99')
-KRAFT_SOV   = _kraft_variant(A['KRAFT_SVG'], '#d4c075', '#c8b060')
+KRAFT_SOV   = _kraft_variant(A['KRAFT_SVG'], '#d5cbab', '#c8ba8c')
 KRAFT_MNATO = _kraft_variant(A['KRAFT_SVG'], '#e4dfd2', '#d8d4c8')
 KRAFT_MEAST = _kraft_variant(A['KRAFT_SVG'], '#c8c1b2', '#bcb5a6')
 
@@ -361,12 +357,12 @@ body[data-theme="cw-nato"] {{
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_NATO}');
 }}
 body[data-theme="cw-soviet"] {{
-  --paper: #d8c479; --paper-light: #e8d690; --paper-dark: #b8a64a;
+  --paper: #d9cfb0; --paper-light: #e6ddc4; --paper-dark: #b5aa88;
   --ink: #1f1c16; --ink-faded: #463f30;
-  --olive: #2a3a5a; --olive-dark: #1a2540; --olive-deep: #0e1830;
+  --olive: #2f3a26; --olive-dark: #222b1b; --olive-deep: #151b10;
   --khaki: #3a4a2e; --khaki-light: #5a6a48;
-  --rust: #5e1414;
-  --red-stamp: #841e1e; --red-faded: #a04040;
+  --rust: #6b2a20;
+  --red-stamp: #4a2a85; --red-faded: #6e5296;
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_SOV}');
 }}
 body[data-theme="modern-nato"] {{
@@ -1137,7 +1133,7 @@ body[data-theme] {{
   .wing-actions {{ flex-direction: column; }}
   .wing-action-btn {{ min-width: unset; }}
 }}
-{CONTRAST_CSS}</style>
+{CONTRAST_CSS}{build_charte_css()}</style>
 </head>
 <body data-theme="cw-nato">
 
@@ -1145,7 +1141,7 @@ body[data-theme] {{
 <header class="toolbar" role="toolbar" aria-label="HQ">
   <div class="tb-brand">
     <span class="tb-brand-main" data-i18n="toolbar.title">HQ</span>
-    <span class="tb-brand-short">H·Q</span>
+    <span class="tb-brand-short" data-i18n="app.short">HQ</span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">POSTE DE COMMANDEMENT</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open">
@@ -1410,6 +1406,7 @@ const I18N = {{
     'ui.export': 'Exporter',
     'toolbar.title':            'HQ',
     'toolbar.subtitle':         'POSTE DE COMMANDEMENT',
+    'app.short':                'HQ',
     'toolbar.lang.tooltip':     'Passer en anglais',
     'toolbar.theme.tooltip':    'Th\u00e8me graphique',
     'toolbar.example':          'Exemple',
@@ -1907,6 +1904,7 @@ const I18N = {{
     'ui.export': 'Export',
     'toolbar.title':            'HQ',
     'toolbar.subtitle':         'COMMAND POST',
+    'app.short':                'HQ',
     'toolbar.lang.tooltip':     'Switch to French',
     'toolbar.theme.tooltip':    'Graphic theme',
     'toolbar.example':          'Example',

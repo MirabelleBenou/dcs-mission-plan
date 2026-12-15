@@ -358,8 +358,6 @@ D_EXCEPTIONS = {
     ('hq', 'red'): 'le même, par mot (K1) : valeur brute de coalition affichée par l’outil',
     # le nom de la mission d'exemple, STEPPE WIND, est une donnée ; « wind » est aussi un libellé de météo du dictionnaire du DG
     ('dg', 'wind'): 'mot du nom de la mission d’exemple STEPPE WIND, pas le libellé de la météo',
-    # le sigle court de la barre téléphone est écrit en dur dans l'outil (build_hq.py, tb-brand-short), hors dictionnaire ; sa norme tombe sur « HQ »
-    ('hq', 'H·Q'): 'sigle écrit en dur dans l’outil, non traduit',
     # valeur d'exemple de la ligne Paillettes : le reste du gabarit « {0} % » une fois l'argument retiré
     ('fc', '0'): 'nombre d’exemple, égal au résidu du gabarit lo.pct',
     # la boîte Kneeboard (lot mp-kneeboard) : le numéro d'une page est écrit par l'outil (pad2), hors dictionnaire ; il égale le résidu « _01 » des gabarits kb.dest.*
@@ -722,7 +720,7 @@ def _hq_wide(P):
     o.append(P.text(X0 + 10, 62, 9, L('hq', 'toolbar.title'), ls=1, anchor='start'))
     o.append(_brand_chev(P, X0 + 27))
     bx = {}
-    x = X0 + 32
+    x = X0 + 42
     for key, w, parts in (('open', 62, [L('hq', 'tb.open')]), ('save', 82, [L('hq', 'tb.save')]),
                           ('undo', 16, [D('↺')]), ('pk', 70, [L('hq', 'tb.pk')]), ('sep', 0, None),
                           ('wing', 40, [L('hq', 'tb.wing')]), ('ex', 48, [L('hq', 'toolbar.example')]), ('clr', 46, [L('hq', 'tb.clear')])):
@@ -800,10 +798,10 @@ def _hq_tall(P):
     # la barre : flèche, sigle, six icônes (dans l'ordre de l'écran : « Wing » après Paquets de vol)
     o.append(sv_box(X0, 62, X1 - X0, 30))
     o.append(P.text(X0 + 10, 81, 8.5, D('◄'), anchor='start'))
-    o.append(P.text(X0 + 34, 81, 8.5, D('H·Q')))
-    o.append(_brand_chev(P, X0 + 44.5, 81))
+    o.append(P.text(X0 + 24, 81, 8.5, L('hq', 'app.short'), anchor='start'))
+    o.append(_brand_chev(P, X0 + 38, 81))
     ic = {}
-    x = X0 + 52
+    x = X0 + 54
     for key, glyph in (('open', '▭'), ('save', '▣'), ('pk', '◫'), ('wing', '⛉'), ('ex', '▤'), ('clr', '⌫')):
         o.append(P.btn(x, 67, 26, 20))
         o.append(P.text(x + 13, 81, 9, D(glyph)))
@@ -916,15 +914,16 @@ def build_plate_hq():
 # ═════════════════════════════════════════════════════════════════════════════════
 
 def _brand_chev(P, x, y=62):
-    """Le « ▾ » de la marque de la barre (la liste des outils s'ouvre par la marque) : un petit signe de plus, aux mêmes couleurs que les boutons."""
-    return P.text(x, y, 6.5, D('▾'), anchor='start', op=.8)
+    """Le « ▾ » de la marque de la barre (la liste des outils s'ouvre par la marque) : une petite case encadrée de 12 px, comme celle de l'écran, aux mêmes couleurs que les boutons."""
+    return (f'<rect x="{_n(x)}" y="{_n(y - 9)}" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>'
+            + P.text(x + 6, y - .2, 6.5, D('▾'), op=.9))
 
 
 def _toolbar_wide(P, X0, X1, tool, sub_key, buttons):
     """La barre du haut de la variante large : cadre, sous-titre de l'outil, boutons. Renvoie (SVG, {clé: (x, largeur)})."""
     o = [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L(tool, sub_key), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 96))
-    bx, x = {}, X0 + 104
+    bx, x = {}, X0 + 112
     for key, w, parts in buttons:
         o.append(P.btn(x, 49, w, 18, parts))
         bx[key] = (x, w)
@@ -1541,10 +1540,10 @@ def _dg_tall(P):
     w = X1 - X0
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.text(X0 + 10, 81, 8.5, D('◄'), anchor='start'))
-    o.append(P.text(X0 + 34, 81, 8.5, L('dg', 'app.short')))
-    o.append(_brand_chev(P, X0 + 44.5, 81))
+    o.append(P.text(X0 + 22, 81, 8.5, L('dg', 'app.short'), anchor='start'))
+    o.append(_brand_chev(P, X0 + 60, 81))
     ic = {}
-    x = X0 + 52
+    x = X0 + 76
     for key, glyph in (('open', '▭'), ('save', '▣'), ('export', '⇪'), ('display', '◐'), ('clear', '⌫')):
         o.append(P.btn(x, 67, 26, 20))
         o.append(P.text(x + 13, 81, 9, D(glyph)))
@@ -1805,7 +1804,7 @@ def _rp_wide(P):
     # ── la barre du haut ────────────────────────────────────────────────────────
     o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('rp', 'tb.subtitle'), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 74))
-    bx, x = {}, X0 + 84
+    bx, x = {}, X0 + 92
     for key, w, parts in (('open', 50, [L('rp', 'tb.open', add='▾')]), ('save', 60, [L('rp', 'tb.save')]),
                           ('export', 52, [L('rp', 'tb.export', add='▾')]), ('display', 58, [L('rp', 'tb.display', add='▾')])):
         o.append(P.btn(x, 49, w, 18, parts))
@@ -1926,9 +1925,9 @@ def _rp_tall(P):
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.btn(X0 + 4, 66, 20, 22, [D('◄')]))
     o.append(P.text(X0 + 30, 81, 8.5, L('rp', 'app.short'), anchor='start', extra=' font-weight="700"'))
-    o.append(_brand_chev(P, X0 + 52.5, 81))
+    o.append(_brand_chev(P, X0 + 56, 81))
     bx = {}
-    x = X0 + 62
+    x = X0 + 72
     for key, bw, ico, chv in (('open', 28, _rp_ico_folder, True), ('save', 22, _rp_ico_disk, False), ('export', 28, _rp_ico_export, True), ('display', 22, _rp_ico_eye, False)):
         o.append(P.btn(x, 66, bw, 22))
         o.append(ico(x + (9 if chv else bw / 2), 77))
@@ -2147,7 +2146,7 @@ def _bg_wide(P):
     X0, X1 = 110, 610
     o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('bg', 'toolbar.subtitle'), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 114))
-    bx, x = {}, X0 + 122
+    bx, x = {}, X0 + 130
     for key, w, parts in (('open', 56, [L('bg', 'toolbar.load', add='▾')]), ('save', 68, [L('bg', 'toolbar.save')]), ('export', 54, [L('bg', 'toolbar.export')]),
                           ('display', 66, [L('bg', 'toolbar.display', add='▾')]), ('clear', 48, [L('bg', 'toolbar.reset')])):
         o.append(P.btn(x, 49, w, 18, parts))
@@ -2190,9 +2189,9 @@ def _bg_tall(P):
     w = X1 - X0
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.btn(X0 + 4, 66, 20, 22, [D('◄')]))
-    o.append(P.text(X0 + 30, 81, 8.5, D('B·G'), anchor='start', extra=' font-weight="700"'))
-    o.append(_brand_chev(P, X0 + 53, 81))
-    bx, x = {}, X0 + 62
+    o.append(P.text(X0 + 30, 81, 8.5, L('bg', 'app.short'), anchor='start', extra=' font-weight="700"'))
+    o.append(_brand_chev(P, X0 + 70, 81))
+    bx, x = {}, X0 + 88
     for key, bw, ico, chv in (('open', 30, _rp_ico_folder, True), ('save', 24, _rp_ico_disk, False), ('export', 24, _rp_ico_export, False),
                               ('display', 24, _rp_ico_eye, False), ('clear', 24, _ico_trash, False)):
         o.append(P.btn(x, 66, bw, 22))
@@ -2387,7 +2386,7 @@ def _rs_wide(P):
     X0, X1 = 110, 610
     o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('rs', 'toolbar.subtitle'), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 96))
-    bx, x = {}, X0 + 104
+    bx, x = {}, X0 + 112
     for key, w, parts in (('open', 56, [L('rs', 'toolbar.open', add='▾')]), ('save', 68, [L('rs', 'toolbar.save')]), ('export', 62, [L('rs', 'toolbar.export', add='▾')]),
                           ('clear', 48, [L('rs', 'toolbar.reset')])):
         o.append(P.btn(x, 49, w, 18, parts))
@@ -2422,8 +2421,8 @@ def _rs_tall(P):
     w = X1 - X0
     o.append(sv_box(X0, 62, w, 30))
     o.append(P.btn(X0 + 4, 66, 20, 22, [D('◄')]))
-    o.append(P.text(X0 + 30, 81, 8.5, D('R·S'), anchor='start', extra=' font-weight="700"'))
-    o.append(_brand_chev(P, X0 + 53, 81))
+    o.append(P.text(X0 + 30, 81, 8.5, L('rs', 'app.short'), anchor='start', extra=' font-weight="700"'))
+    o.append(_brand_chev(P, X0 + 58, 81))
     bx, x = {}, X0 + 112
     for key, bw, ico, chv in (('open', 30, _rp_ico_folder, True), ('save', 24, _rp_ico_disk, False), ('export', 24, _rp_ico_export, False), ('clear', 24, _ico_trash, False)):
         o.append(P.btn(x, 66, bw, 22))

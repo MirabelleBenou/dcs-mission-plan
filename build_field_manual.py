@@ -11,7 +11,7 @@ import tempfile
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 from version_block import SUITE_VERSION
-from ui_block import build_bar_css, build_bar_js, build_tbm_css
+from ui_block import build_bar_css, build_bar_js, build_tbm_css, build_tokens_css, build_charte_css
 import threats_block
 THREATS = threats_block.load()
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
@@ -120,7 +120,7 @@ def _kraft_variant(b64svg, bg_color, grain_color):
 
 KRAFT_RAW   = A.get('KRAFT_SVG', '')
 KRAFT_NATO  = _kraft_variant(KRAFT_RAW, '#d6c7a3', '#ccbe99')
-KRAFT_SOV   = _kraft_variant(KRAFT_RAW, '#d4c075', '#c8b060')
+KRAFT_SOV   = _kraft_variant(KRAFT_RAW, '#d5cbab', '#c8ba8c')
 KRAFT_MNATO = _kraft_variant(KRAFT_RAW, '#e4dfd2', '#d8d4c8')
 KRAFT_MEAST = _kraft_variant(KRAFT_RAW, '#c8c1b2', '#bcb5a6')
 
@@ -971,13 +971,13 @@ PAGES_SRC['start'] = [
     ('h', "La fenêtre d’import commune", "The common import window"),
     ('p', ['Le Route Planner (Importer des routes…), le Datacard Generator (menu … des cartes › Importer des groupes) et le Flight Configurator (Importer des groupes…) ouvrent la même fenêtre. On choisit une source : la mission d’HQ, le briefing en cours ou un fichier (paquet de vol, ancien fichier de briefing). On coche les groupes et, pour chacun, ce qu’il apporte : route, radios, emport, livrée. Un groupe de même nom et coalition est complété, sinon créé ; les routes d’un autre théâtre ne sont pas importées, et un appareil inconnu arrive sans type, à choisir.'], ['The Route Planner (Import routes…), the Datacard Generator (cards … menu › Import groups) and the Flight Configurator (Import groups…) open the same window. You pick a source: the HQ mission, the current briefing or a file (flight package, old briefing file). You tick the groups and, for each, what it brings: route, radios, loadout, livery. A group with the same name and coalition is completed, otherwise it is created; routes from another theatre are not imported, and an unknown aircraft arrives without a type, to be chosen.']),
     ('h', "La barre du haut", "The top bar"),
-    ('p', ['La barre est la même dans les six outils : les boutons de fichier juste après le sigle, puis les réglages. Quand la place manque, les boutons **perdent leur texte par étapes**, Affichage d’abord, et gardent leur icône et leur info-bulle ; au téléphone ou à la tablette, tous sont des icônes. Quand elle ne tient toujours pas, au téléphone, les réglages qui suivent les boutons de fichier et Affichage passent dans « ⋯ », au bout à droite, en commençant par le dernier. L’icône à droite de l’en-tête d’une section **replie ou déplie toutes les sections**, dans les six outils ; au téléphone ou à la tablette, l’éditeur du BG et du DG passe en onglets.', 'Sous la barre du BG, du RP, du DG et du FC, la **ligne de mission d’HQ** dit quel .miz est ouvert dans HQ, sa date et son heure, et ce que l’outil en prend. Au RP, au DG et au FC, elle passe en rouge, « Non utilisée ici : autre théâtre », quand la mission n’est pas celle du théâtre de l’outil ; au BG, jamais.'], ['The bar is the same in all six tools: the file buttons right after the abbreviation, then the settings. When room runs out, the buttons **lose their text in stages**, Display first, and keep their icon and tooltip; on a phone or tablet, all of them are icons. When it still does not fit, on a phone, the settings after the file buttons and Display move into “⋯”, at the right end, starting with the last one. The icon at the right of a section header **folds or unfolds all the sections**, in all six tools; on a phone or tablet, the BG and DG editor switches to tabs.', 'Under the bar of the BG, RP, DG and FC, the **HQ mission line** says which .miz is open in HQ, its date and time, and what the tool takes from it. In the RP, DG and FC it turns red, “Not used here: other theatre”, when the mission is not on the tool’s theatre; in the BG, never.']),
+    ('p', ['La barre est la même dans les six outils : les boutons de fichier juste après le nom de l’outil, puis les réglages. Quand la place manque, les boutons **perdent leur texte par étapes**, Affichage d’abord, et gardent leur icône et leur info-bulle ; au téléphone ou à la tablette, tous sont des icônes. Quand elle ne tient toujours pas, au téléphone, les réglages qui suivent les boutons de fichier et Affichage passent dans « ⋯ », au bout à droite, en commençant par le dernier. L’icône à droite de l’en-tête d’une section **replie ou déplie toutes les sections**, dans les six outils ; sous 1 024 px (téléphone, tablette en portrait), l’éditeur du BG et du DG passe en onglets.', 'Sous la barre du BG, du RP, du DG et du FC, la **ligne de mission d’HQ** dit quel .miz est ouvert dans HQ, sa date et son heure, et ce que l’outil en prend. Au RP, au DG et au FC, elle passe en rouge, « Non utilisée ici : autre théâtre », quand la mission n’est pas celle du théâtre de l’outil ; au BG, jamais.'], ['The bar is the same in all six tools: the file buttons right after the tool’s name, then the settings. When room runs out, the buttons **lose their text in stages**, Display first, and keep their icon and tooltip; on a phone or tablet, all of them are icons. When it still does not fit, on a phone, the settings after the file buttons and Display move into “⋯”, at the right end, starting with the last one. The icon at the right of a section header **folds or unfolds all the sections**, in all six tools; below 1,024 px (phone, tablet held upright), the BG and DG editor switches to tabs.', 'Under the bar of the BG, RP, DG and FC, the **HQ mission line** says which .miz is open in HQ, its date and time, and what the tool takes from it. In the RP, DG and FC it turns red, “Not used here: other theatre”, when the mission is not on the tool’s theatre; in the BG, never.']),
     ('p',
      ["Au téléphone, le geste retour ferme un niveau à la fois : d’abord le menu ou la fenêtre ouverts, puis l’outil, qui ramène à l’accueil de la suite ; depuis l’accueil seulement, il quitte Mission Plan. Tant qu’une mission d’HQ est ouverte, le navigateur demande avant de quitter ou de recharger la page."],
      ["On a phone, the back gesture closes one level at a time: first the open menu or window, then the tool, which takes you back to the suite’s home screen; only from the home screen does it leave Mission Plan. While an HQ mission is open, the browser asks before leaving or reloading the page."]),
     ('p',
-     ["Le nom de l’outil, ou son sigle, au début de la barre, ouvre la liste des outils (▾), dans l’ordre de l’accueil, l’outil ouvert marqué : un toucher de plus ouvre un autre outil, qui garde son travail. En tête de la liste, **◄ Mission Plan** ramène à l’accueil."],
-     ["The tool’s name, or its abbreviation, at the start of the bar opens the list of tools (▾), in the home screen’s order, the open tool marked: one more touch opens another tool, which keeps its work. At the top of the list, **◄ Mission Plan** goes back to the home screen."]),
+     ["Le nom de l’outil, ou son nom court au téléphone, au début de la barre, ouvre la liste des outils par son ▾ encadré, dans l’ordre de l’accueil, l’outil ouvert marqué : un toucher de plus ouvre un autre outil, qui garde son travail. En tête de la liste, **◄ Mission Plan** ramène à l’accueil."],
+     ["The tool’s name, or its short name on a phone, at the start of the bar opens the list of tools with its framed ▾, in the home screen’s order, the open tool marked: one more touch opens another tool, which keeps its work. At the top of the list, **◄ Mission Plan** goes back to the home screen."]),
     ('h', "Lire ce manuel au téléphone", "Reading this manual on a phone"),
     ('p',
      ["**Index** et **Sommaire**, dans la barre, restent à portée de main : Index ramène à la page d’entrée du manuel, Sommaire ouvre la liste de ses pages et de leurs sections, et un toucher y mène. En bas de chaque chapitre, le précédent et le suivant. **◄ Mission Plan** quitte le manuel."],
@@ -1314,12 +1314,12 @@ body[data-theme="cw-nato"] {{
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_NATO}');
 }}
 body[data-theme="cw-soviet"] {{
-  --paper: #d8c479; --paper-light: #e8d690; --paper-dark: #b8a64a;
+  --paper: #d9cfb0; --paper-light: #e6ddc4; --paper-dark: #b5aa88;
   --ink: #1f1c16; --ink-faded: #463f30;
-  --olive: #2a3a5a; --olive-dark: #1a2540; --olive-deep: #0e1830;
+  --olive: #2f3a26; --olive-dark: #222b1b; --olive-deep: #151b10;
   --khaki: #3a4a2e; --khaki-light: #5a6a48;
-  --red-stamp: #841e1e; --red-faded: #a04040;
-  --rust: #5e1414;
+  --red-stamp: #4a2a85; --red-faded: #6e5296;
+  --rust: #6b2a20;
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_SOV}');
 }}
 body[data-theme="modern-nato"] {{
@@ -2060,7 +2060,7 @@ kbd {{
 /* Exception écrite à R295, pour le contenu des pages du manuel seulement : `strong`, `b` et le reste du contenu gardent le gras du rendu d'origine
    (700 demandé sur Special Elite, qui n'a que sa face 400 : gras synthétisé par le navigateur). La barre et l'interface du manuel restent dans la règle. */
 {FM_EXTRA_CSS}
-{CONTRAST_CSS}</style>
+{build_tokens_css()}{CONTRAST_CSS}{build_charte_css()}</style>
 </head>
 <body data-theme="cw-nato">
 
@@ -2068,7 +2068,7 @@ kbd {{
 <header class="toolbar">
   <div class="tb-brand">
     <span class="tb-brand-main">FIELD MANUAL</span>
-    <span class="tb-brand-short">F·M</span>
+    <span class="tb-brand-short" data-i18n="app.short">Manuel</span>
     <span class="tb-brand-sub" data-i18n="brand.sub">MANUEL OPÉRATIONNEL</span>
   </div>
   <div class="tb-sep" aria-hidden="true"></div>
@@ -2237,6 +2237,7 @@ var I18N = {{
   fr: {{
     'brand.name':       'Field Manual',
     'brand.sub':        'MANUEL OPÉRATIONNEL',
+    'app.short':        'Manuel',
     'index.start.name': 'Par où commencer',
     'index.start.aria': '0 — Par où commencer',
     'index.start.desc': "Suite, rôles, gestes",
@@ -2280,6 +2281,7 @@ var I18N = {{
   en: {{
     'brand.name':       'Field Manual',
     'brand.sub':        'OPERATIONAL MANUAL',
+    'app.short':        'Manual',
     'index.start.name': 'Where to start',
     'index.start.aria': '0 — Where to start',
     'index.start.desc': 'Suite, roles, gestures',

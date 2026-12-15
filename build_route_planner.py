@@ -40,7 +40,7 @@ from aircraft_types_block import build_block as build_aircraft_types_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 import threats_block
@@ -53,19 +53,9 @@ SHELL_ONLY_TAG = '<script data-lang-key="lang_v1">\n' + build_shell_only_block()
 CONTRAST_CSS = r"""
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
-:where(body[data-theme="cw-nato"]) .tb-sel { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .rs-pick .tbm-trigger { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-display { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-open { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-export-menu { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .ed-head { color: #c99a48; }
 :where(body[data-theme="cw-nato"]) .ed-head small { color: #aea17c; }
 :where(body[data-theme="cw-nato"]) .rs-groups { color: #ab9d76; }
 :where(body[data-theme="cw-nato"]) .tb-btn.on { color: #efe8d5; }
-:where(body[data-theme="cw-nato"]) .ui-modal .rt-lbl { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .bnd-total { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .lbl { color: #c49037; }
-:where(body[data-theme="cw-soviet"]) .ed-head { color: #c89744; }
 :where(body[data-theme="cw-soviet"]) .ed-head small { color: #99a38e; }
 :where(body[data-theme="cw-soviet"]) .rs-groups { color: #95a08a; }
 :where(body[data-theme="cw-soviet"]) .tb-btn.on { color: #f2e8c0; }
@@ -75,10 +65,8 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-soviet"]) .pt-del { color: #79866b; }
 :where(body[data-theme="cw-soviet"]) .ui-modal .rt-note { color: #879279; }
 :where(body[data-theme="cw-soviet"]) #bnd-modal .rt-n { color: #879279; }
-:where(body[data-theme="modern-nato"]) .ed-head { color: #c6953f; }
 :where(body[data-theme="modern-nato"]) .ed-head small { color: #929fab; }
 :where(body[data-theme="modern-nato"]) .rs-groups { color: #8e9ca7; }
-:where(body[data-theme="modern-east"]) .ed-head { color: #c89744; }
 :where(body[data-theme="modern-east"]) .ed-head small { color: #9da28f; }
 :where(body[data-theme="modern-east"]) .rs-groups { color: #989e8a; }
 :where(body[data-theme="modern-east"]) .tb-btn.on { color: #ece8e0; }
@@ -305,20 +293,20 @@ body, body[data-theme="cw-nato"] {
   --red-faded:    #c4574a;
 }
 body[data-theme="cw-soviet"] {
-  --paper:        #d8c479;
-  --paper-light:  #e8d690;
-  --paper-dark:   #b8a64a;
-  --paper-edge:   #8a7a30;
+  --paper:        #d9cfb0;
+  --paper-light:  #e6ddc4;
+  --paper-dark:   #b5aa88;
+  --paper-edge:   #8a8060;
   --ink:          #1f1c16;
   --ink-faded:    #463f30;
-  --olive:        #2a3a5a;
-  --olive-dark:   #1a2540;
-  --olive-deep:   #0e1830;
+  --olive:        #2f3a26;
+  --olive-dark:   #222b1b;
+  --olive-deep:   #151b10;
   --khaki:        #3a4a2e;
   --khaki-light:  #5a6a48;
-  --rust:         #5e1414;
-  --red-stamp:    #841e1e;
-  --red-faded:    #a04040;
+  --rust:         #6b2a20;
+  --red-stamp:    #4a2a85;
+  --red-faded:    #6e5296;
 }
 body[data-theme="modern-nato"] {
   --paper:        #e8e3d8;
@@ -974,13 +962,14 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dsp-seg .tb-btn + .tb-btn { border-left: none; }
 
 /* ---------- le menu « Affichage » (lot rp-v1.12.1) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
-#btn-display, #btn-open, #btn-export-menu { position: relative; color: var(--amber); border-color: var(--amber-dark); padding-right: 12px; }
+#btn-display, #btn-open, #btn-export-menu { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
 /* au doigt, à l'étape 8 (tout ce qui peut partir est parti) : la marque de la barre a 44 px, les boutons à chevron lui rendent leur espacement (2 px à gauche, 3 px à droite) ; aucune cible sous 44 px */
 @media (pointer: coarse) {
   .toolbar.tb-st8 .tb-btn { padding-left: 8px; }
   .toolbar.tb-st8 #btn-display, .toolbar.tb-st8 #btn-open, .toolbar.tb-st8 #btn-export-menu { padding-right: 9px; }
 }
-#btn-display:hover, #btn-display:focus-visible, #btn-display.dsp-open, #btn-open:hover, #btn-open:focus-visible, #btn-open.dsp-open, #btn-export-menu:hover, #btn-export-menu:focus-visible, #btn-export-menu.dsp-open { border-color: var(--amber); }
+#btn-display:hover, #btn-display:focus-visible, #btn-open:hover, #btn-open:focus-visible, #btn-export-menu:hover, #btn-export-menu:focus-visible { border-color: var(--mp-text-2); }
+#btn-display.dsp-open, #btn-open.dsp-open, #btn-export-menu.dsp-open { border-color: var(--mp-action); }
 #btn-display .dsp-chev, #btn-open .dsp-chev, #btn-export-menu .dsp-chev { width: 10px; height: 6px; }
 #btn-display.dsp-open .dsp-chev, #btn-open.dsp-open .dsp-chev, #btn-export-menu.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
@@ -1530,7 +1519,7 @@ __CSS__
 <header class="toolbar" role="toolbar" aria-label="Route Planner" data-i18n-aria-label="app.title">
   <div class="tb-brand">
     <span class="tb-brand-main">ROUTE PLANNER</span>
-    <span class="tb-brand-short" data-i18n="app.short">R·P</span>
+    <span class="tb-brand-short" data-i18n="app.short">Route</span>
     <span class="tb-brand-sub" data-i18n="tb.subtitle">NAVIGATION</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.open.tip" title="Ouvrir un travail, une route (JSON) ou un fichier du Route Tool de DCS" data-i18n-aria-label="tb.open.tip" aria-label="Ouvrir un travail, une route (JSON) ou un fichier du Route Tool de DCS">
@@ -2447,7 +2436,7 @@ const I18N = {
     'ui.verb.remove': 'Retirer',
     'ui.verb.removeall': 'Tout retirer',
     'app.title': 'Route Planner',
-    'app.short': 'R·P',
+    'app.short': 'Route',
     'tb.subtitle': 'NAVIGATION',
     'layer.dcs': 'Carte DCS',
     'bm.dcs': 'Carte DCS',
@@ -3128,7 +3117,7 @@ const I18N = {
     'ui.verb.remove': 'Remove',
     'ui.verb.removeall': 'Remove all',
     'app.title': 'Route Planner',
-    'app.short': 'R·P',
+    'app.short': 'Route',
     'tb.subtitle': 'NAVIGATION',
     'layer.dcs': 'DCS map',
     'bm.dcs': 'DCS map',
@@ -14501,7 +14490,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
         html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'rp')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + threats_block.CSS + CONTRAST_CSS)
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css())
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
     html = html.replace('__LIB_LEAFLET_CSS__', A['lib_leaflet_css'])
     html = html.replace('__LIB_LEAFLET__', lib)

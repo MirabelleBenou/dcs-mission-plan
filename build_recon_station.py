@@ -8,7 +8,7 @@ import re
 
 from version_block import SUITE_VERSION
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
@@ -19,9 +19,7 @@ CONTRAST_CSS = r"""
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
 :where(body[data-theme="cw-nato"]) .tb-brand-short { color: #d47db1; }
-:where(body[data-theme="cw-nato"]) #btn-open, :where(body[data-theme="cw-nato"]) #btn-export { color: #c49037; }
 :where(body[data-theme="cw-nato"]) .tb-classif { color: #d4847b; }
-:where(body[data-theme="cw-nato"]) .ed-section > summary { color: #dcbe8a; }
 :where(body[data-theme="cw-nato"]) .drop-zone.has-image { color: #7f936f; }
 :where(body[data-theme="cw-nato"]) .img-credit { color: #a69e87; }
 :where(body[data-theme="cw-nato"]) .logo-mode button.active { color: #dcbe8a; }
@@ -29,15 +27,12 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-nato"]) .cartouche-point-toggle input:checked + .point-marker { color: #f36262; }
 :where(body[data-theme="cw-nato"]) .btn-remove-row { color: #d4847b; }
 :where(body[data-theme="cw-nato"]) .amorce-toggle input:checked + .amorce-marker { color: #c28d30; }
-:where(body[data-theme="cw-nato"]) .btn-add-row { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .shapes-toolbox button { color: #c49037; }
 :where(body[data-theme="cw-nato"]) .btn-add-inset { color: #8d9f7f; }
 :where(body[data-theme="cw-nato"]) .inset-num { color: #849775; }
 :where(body[data-theme="cw-nato"]) .inset-color-group button.active { color: #c79641; }
 :where(body[data-theme="cw-nato"]) .dr-tool.on { color: #efe8d5; }
 :where(body[data-theme="cw-soviet"]) .tb-brand-short { color: #cf6ea8; }
 :where(body[data-theme="cw-soviet"]) .tb-classif { color: #be7d7d; }
-:where(body[data-theme="cw-soviet"]) .ed-section > summary { color: #cc9f52; }
 :where(body[data-theme="cw-soviet"]) .drop-zone.has-image { color: #798f69; }
 :where(body[data-theme="cw-soviet"]) .img-credit { color: #959d8e; }
 :where(body[data-theme="cw-soviet"]) .logo-mode button.active { color: #cc9f52; }
@@ -58,7 +53,6 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-soviet"]) .inset-color-group button { color: #879279; }
 :where(body[data-theme="modern-nato"]) .tb-brand-short { color: #cd66a3; }
 :where(body[data-theme="modern-nato"]) .tb-classif { color: #898989; }
-:where(body[data-theme="modern-nato"]) .ed-section > summary { color: #c38f35; }
 :where(body[data-theme="modern-nato"]) .drop-zone.has-image { color: #768c65; }
 :where(body[data-theme="modern-nato"]) .img-credit { color: #8f99a3; }
 :where(body[data-theme="modern-nato"]) .logo-mode button.active { color: #c38f35; }
@@ -70,7 +64,6 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="modern-nato"]) .inset-color-group button.active { color: #c28d30; }
 :where(body[data-theme="modern-east"]) .tb-brand-short { color: #ce69a5; }
 :where(body[data-theme="modern-east"]) .tb-classif { color: #bd7979; }
-:where(body[data-theme="modern-east"]) .ed-section > summary { color: #c6943d; }
 :where(body[data-theme="modern-east"]) .drop-zone.has-image { color: #768c65; }
 :where(body[data-theme="modern-east"]) .img-credit { color: #969b8c; }
 :where(body[data-theme="modern-east"]) .logo-mode button.active { color: #c6943d; }
@@ -129,7 +122,7 @@ def _kraft_variant(b64svg, bg_color, grain_color):
     return base64.b64encode(svg_str.encode('utf-8')).decode('ascii')
 
 KRAFT_NATO  = _kraft_variant(A['KRAFT_SVG'], '#d6c7a3', '#ccbe99')
-KRAFT_SOV   = _kraft_variant(A['KRAFT_SVG'], '#d4c075', '#c8b060')
+KRAFT_SOV   = _kraft_variant(A['KRAFT_SVG'], '#d5cbab', '#c8ba8c')
 KRAFT_MNATO = _kraft_variant(A['KRAFT_SVG'], '#e4dfd2', '#d8d4c8')
 KRAFT_MEAST = _kraft_variant(A['KRAFT_SVG'], '#c8c1b2', '#bcb5a6')
 
@@ -1450,8 +1443,9 @@ RSD_I18N_EN = r'''    // Touch annotations (lot mp-rs-v1.1.0)
 # ---------- HTML ----------
 RS_MENU_CSS = r"""
 /* ---------- le menu « Ouvrir » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; même composant qu'au Datacard Generator ---------- */
-#btn-open, #btn-export { position: relative; color: var(--amber); border-color: var(--amber-dark); padding-right: 12px; }
-#btn-open:hover, #btn-open:focus-visible, #btn-open.dsp-open, #btn-export:hover:not(:disabled), #btn-export:focus-visible, #btn-export.dsp-open { border-color: var(--amber); }
+#btn-open, #btn-export { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-open:hover, #btn-open:focus-visible, #btn-export:hover:not(:disabled), #btn-export:focus-visible { border-color: var(--mp-text-2); }
+#btn-open.dsp-open, #btn-export.dsp-open { border-color: var(--mp-action); }
 #btn-open .dsp-chev, #btn-export .dsp-chev { width: 10px; height: 6px; }
 #btn-open.dsp-open .dsp-chev, #btn-export.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-panel { max-height: min(80vh, 600px); min-width: 260px; padding-bottom: 6px; }
@@ -1696,12 +1690,12 @@ body[data-theme="cw-nato"] {{
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_NATO}');
 }}
 body[data-theme="cw-soviet"] {{
-  --paper: #d8c479; --paper-light: #e8d690; --paper-dark: #b8a64a;
+  --paper: #d9cfb0; --paper-light: #e6ddc4; --paper-dark: #b5aa88;
   --ink: #1f1c16; --ink-faded: #463f30;
-  --olive: #2a3a5a; --olive-dark: #1a2540; --olive-deep: #0e1830;
+  --olive: #2f3a26; --olive-dark: #222b1b; --olive-deep: #151b10;
   --khaki: #3a4a2e; --khaki-light: #5a6a48;
-  --red-stamp: #841e1e; --red-faded: #a04040;
-  --rust: #5e1414;
+  --red-stamp: #4a2a85; --red-faded: #6e5296;
+  --rust: #6b2a20;
   --kraft-bg: url('data:image/svg+xml;base64,{KRAFT_SOV}');
 }}
 body[data-theme="modern-nato"] {{
@@ -2548,7 +2542,7 @@ body {{
 
 {RSD_CSS}
 {RS_MENU_CSS}
-{CONTRAST_CSS}</style>
+{CONTRAST_CSS}{build_charte_css()}</style>
 </head>
 <body data-theme="cw-nato">
 
@@ -2556,7 +2550,7 @@ body {{
 <header class="toolbar" role="toolbar" aria-label="Recon Station">
   <div class="tb-brand">
     <span class="tb-brand-main">RECON STATION</span>
-    <span class="tb-brand-short">R·S</span>
+    <span class="tb-brand-short" data-i18n="app.short">Recon</span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">RENSEIGNEMENT</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.open.tooltip" title="Ouvrir un travail ou une image" data-i18n-aria-label="toolbar.open.tooltip" aria-label="Ouvrir un travail ou une image">
@@ -2873,6 +2867,7 @@ const I18N = {{
     'toolbar.theme.tooltip': 'Thème graphique',
     'toolbar.lang.tooltip': 'Passer en anglais',
     'toolbar.subtitle': 'RENSEIGNEMENT',
+    'app.short': 'Recon',
     'toolbar.open': 'Ouvrir',
     'toolbar.open.tooltip': 'Ouvrir un travail ou une image',
     'toolbar.save': 'Sauvegarder',
@@ -3036,6 +3031,7 @@ const I18N = {{
     'toolbar.theme.tooltip': 'Graphic theme',
     'toolbar.lang.tooltip': 'Switch to French',
     'toolbar.subtitle': 'INTELLIGENCE',
+    'app.short': 'Recon',
     'toolbar.open': 'Open',
     'toolbar.open.tooltip': 'Open a work file or an image',
     'toolbar.save': 'Save',

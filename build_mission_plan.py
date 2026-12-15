@@ -41,29 +41,26 @@ import group_store_block
 CONTRAST_CSS = r"""
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
-:where(body[data-theme="cw-nato"]) .classif { color: #c88075; }
 :where(body[data-theme="cw-nato"]) .bigstamp { color: #d7a29a; }
 :where(body[data-theme="cw-nato"]) .pver { color: #40392c; }
 :where(body[data-theme="cw-nato"]) .pdesc { color: #40392c; }
 :where(body[data-theme="cw-nato"]) .pstatus { color: #373d24; }
 :where(body[data-theme="cw-nato"]) .foot { color: #f1ece3; }
-:where(body[data-theme="cw-soviet"]) .classif { color: #ba8181; }
-:where(body[data-theme="cw-soviet"]) .bigstamp { color: #cda3a3; }
+:where(body[data-theme="cw-soviet"]) .bigstamp { color: #b9a8e6; }
 :where(body[data-theme="cw-soviet"]) .pver { color: #3c3629; }
 :where(body[data-theme="cw-soviet"]) .pdesc { color: #3c3629; }
-:where(body[data-theme="cw-soviet"]) .pstatus { color: #273654; }
+:where(body[data-theme="cw-soviet"]) .pstatus { color: #2f3a26; }
 :where(body[data-theme="cw-soviet"]) .foot { color: #f1ebd5; }
 :where(body[data-theme="modern-nato"]) .foot { color: #e8ebed; }
 [data-theme="modern-nato"] .bigstamp { color: #e8ebed; }
 :where(body[data-theme="modern-east"]) .foot { color: #edebe7; }
-[data-theme="modern-east"] .classif { color: #ae847c; }
 [data-theme="modern-east"] .bigstamp { color: #f1eae9; }
 /* MP-20 end */
 """
 
 LANDING_CSS = r"""
 /* ===== Deux cadres selon le rôle : Mission Commander, Flight Leader (sans numéro) ===== */
-.mp-grp{position:relative; border:2px dashed color-mix(in srgb, var(--accent) 55%, transparent); border-radius:8px; padding:34px 18px 22px; background:rgba(0,0,0,.18);}
+.mp-grp{position:relative; padding:34px 0 22px;}
 .mp-tab{position:absolute; top:-15px; left:22px; z-index:7; display:flex; gap:10px; align-items:baseline; background:var(--paper); color:var(--ink);
   border:1px solid var(--paper-edge); padding:5px 14px; border-radius:4px; box-shadow:0 6px 14px rgba(0,0,0,.45); transform:rotate(-1deg);}
 .mp-tab b{font-family:var(--f-sten); font-size:20px; letter-spacing:.04em;}
@@ -71,17 +68,21 @@ LANDING_CSS = r"""
 /* ===== La barre du haut : Ouvrir…, Sauvegarder, Exemple ▾, Field Manual (icône et texte ; l'icône seule sous 760 px) ===== */
 .mp-sep{width:1px; align-self:stretch; background:var(--line); margin:0 2px;}
 .mp-railbtn{display:inline-flex; align-items:center; justify-content:center; gap:7px; box-sizing:border-box; min-width:44px; min-height:44px; padding:7px 12px;
-  font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--amber); background:rgba(0,0,0,.3);
-  border:1px solid var(--line); border-radius:4px; cursor:pointer;}
-.mp-railbtn:hover{border-color:var(--amber);}
-.mp-railbtn svg{flex:none;}
+  font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mp-text); background:transparent;
+  border:1px solid var(--mp-line); border-radius:4px; cursor:pointer;}
+.mp-railbtn:hover{border-color:var(--mp-text-2);}
+.mp-railbtn svg{flex:none; color:var(--mp-text-2);}
+/* Sauvegarder : l'action principale, le seul bouton plein de la barre */
+#btn-work-save{background:var(--mp-action); border-color:var(--mp-action); color:var(--mp-on-action);}
+#btn-work-save:hover{background:color-mix(in srgb, var(--mp-action) 86%, #fff); border-color:var(--mp-action);}
+#btn-work-save svg, #btn-work-save .mp-sv-word{color:var(--mp-on-action);}
 #btn-example .mp-chev{width:10px; height:6px;}
-#btn-example[aria-expanded="true"]{border-color:var(--amber);}
+#btn-example[aria-expanded="true"]{border-color:var(--mp-action);}
 #btn-example[aria-expanded="true"] .mp-chev{transform:rotate(180deg);}
 /* Le menu Exemple ▾ : le composant des listes de la barre (tbm-panel), deux lignes aux libellés entiers (à l'étroit, ils passent à la ligne) */
 .tbm-panel.mp-ex-panel{max-width:min(560px, calc(100vw - 16px)); outline:none;}
 .mp-ex-panel .tbm-opt{white-space:normal; line-height:1.3; padding-top:8px; padding-bottom:8px;}
-.mp-ex-panel .tbm-opt:focus-visible{background:rgba(255,255,255,.06); color:color-mix(in srgb, var(--amber) 55%, #fff);}
+.mp-ex-panel .tbm-opt:focus-visible{background:rgba(255,255,255,.06); color:color-mix(in srgb, var(--mp-action) 55%, #fff);}
 .rail .theme-sel{min-height:44px;}
 .rail .flag{width:44px; height:44px;}
 /* La barre se réduit comme celle des outils : la séquence de ui_block.py (uiBarFit, build_bar_js) pose tb-st1 à tb-st8 sur .ctrl quand il manque de place ;
@@ -91,20 +92,19 @@ LANDING_CSS = r"""
 .rail .ctrl > *{flex:none;}
 .rail .mp-railbtn{white-space:nowrap;}
 .rail .ctrl [data-mp-off]{display:none !important;}
-.rail .ctrl.tb-st1 .classif{display:none;}
 .rail .ctrl.tb-st5 .mp-railbtn span{display:none;}
 .rail .ctrl.tb-st5 .mp-railbtn{padding:7px 9px;}
 .rail .ctrl.tb-st8{column-gap:2px;}
 .rail .ctrl.tb-st8 > *{margin-left:0 !important; margin-right:0 !important;}
 .rail .tb-more-btn{box-sizing:border-box; width:44px; min-width:44px; height:44px; padding:0; margin-left:auto; display:inline-flex; align-items:center; justify-content:center;
-  font-family:var(--f-ui); font-weight:500; font-size:22px; line-height:1; letter-spacing:0; color:var(--amber); background:rgba(0,0,0,.3); border:1px solid var(--line); border-radius:4px; cursor:pointer;}
-.rail .tb-more-btn:hover, .rail .tb-more-btn[aria-expanded="true"]{border-color:var(--amber);}
+  font-family:var(--f-ui); font-weight:500; font-size:22px; line-height:1; letter-spacing:0; color:var(--mp-text); background:transparent; border:1px solid var(--mp-line); border-radius:4px; cursor:pointer;}
+.rail .tb-more-btn:hover{border-color:var(--mp-text-2);}
+.rail .tb-more-btn[aria-expanded="true"]{border-color:var(--mp-action);}
 @media(max-width:760px){
   .rail{padding:11px 12px; gap:10px;}
   .rail .spacer{display:none;}
   .rail .ctrl{flex:1 1 100%; min-width:0;}
   .rail .ctrl .flag{margin-left:auto;}
-  .rail .classif{display:none;}
   .mp-railbtn span{display:none;}
   .mp-railbtn{padding:7px 9px;}
 }
@@ -719,19 +719,19 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
   --f-mono:'Roboto Mono','Courier New',monospace;
   --a-hq:#4FB286; --a-bg:#c0892a; --a-rp:#7ac97a; --a-dg:#8fb0c0; --a-rs:#c95a9c; --a-fc:#d0784a; --a-fm:#7E8FA6;
 }}
-[data-theme="cw-nato"]{{ --paper:#d8c9a5; --paper-edge:#8a7a52; --ink:#1f1c16; --ink-2:#463f30;
+[data-theme="cw-nato"]{{ --khaki:#807454; --paper:#d8c9a5; --paper-edge:#8a7a52; --ink:#1f1c16; --ink-2:#463f30;
   --accent:#a98a4e; --olive:#4a5230; --stamp:#a83524; --rust:#7a3a20;
   --board:#2a2417; --board-2:#1a1610; --lamp:rgba(255,228,168,.22);
   --line:rgba(192,137,42,.30); --grain:.08; --scan:0; --rot:-2.6deg; --rad:2px; }}
-[data-theme="cw-soviet"]{{ --paper:#d8c479; --paper-edge:#8a7a30; --ink:#1f1c16; --ink-2:#463f30;
-  --accent:#c9b35c; --olive:#2a3a5a; --stamp:#841e1e; --rust:#5e1414;
+[data-theme="cw-soviet"]{{ --khaki:#3a4a2e; --paper:#d9cfb0; --paper-edge:#8a8060; --ink:#1f1c16; --ink-2:#463f30;
+  --accent:#b3a789; --olive:#2f3a26; --stamp:#4a2a85; --rust:#6b2a20;
   --board:#231d12; --board-2:#15110a; --lamp:rgba(255,224,150,.20);
-  --line:rgba(232,214,144,.28); --grain:.09; --scan:0; --rot:-4deg; --rad:1px; }}
-[data-theme="modern-nato"]{{ --paper:#e8e3d8; --paper-edge:#948c7c; --ink:#15181c; --ink-2:#3a4048;
+  --line:rgba(217,207,176,.26); --grain:.09; --scan:0; --rot:-4deg; --rad:1px; }}
+[data-theme="modern-nato"]{{ --khaki:#5c6b7a; --paper:#e8e3d8; --paper-edge:#948c7c; --ink:#15181c; --ink-2:#3a4048;
   --accent:#7a8a98; --olive:#2a3038; --stamp:#1a1a1a; --rust:#2a2a2a;
   --board:#10141a; --board-2:#080b0f; --lamp:rgba(170,200,225,.14);
   --line:rgba(122,138,152,.30); --grain:.03; --scan:.06; --rot:-.8deg; --rad:6px; }}
-[data-theme="modern-east"]{{ --paper:#cdc6b8; --paper-edge:#7a7466; --ink:#1a1610; --ink-2:#3d3024;
+[data-theme="modern-east"]{{ --khaki:#4a5238; --paper:#cdc6b8; --paper-edge:#7a7466; --ink:#1a1610; --ink-2:#3d3024;
   --accent:#8a7c5e; --olive:#3d3024; --stamp:#7a2424; --rust:#5a1a1a;
   --board:#16110b; --board-2:#0c0805; --lamp:rgba(220,190,150,.14);
   --line:rgba(160,120,80,.26); --grain:.05; --scan:.04; --rot:-1.4deg; --rad:4px; }}
@@ -739,7 +739,7 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
 *{{box-sizing:border-box;margin:0;padding:0;}}
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible,
 a[href]:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible {{
-  outline: 2px solid var(--amber); outline-offset: 2px;
+  outline: 2px solid var(--mp-action); outline-offset: 2px;
 }}
 html,body{{height:100%; overscroll-behavior-y:none;}}
 body{{font-family:var(--f-body); background:var(--board-2); color:var(--paper); min-height:100vh; overflow-x:hidden; transition:background .5s ease;}}
@@ -750,7 +750,7 @@ body{{font-family:var(--f-body); background:var(--board-2); color:var(--paper); 
   position:relative; z-index:6; background:linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,.18)); backdrop-filter:blur(2px);}}
 .plate{{display:flex; align-items:baseline; gap:9px; padding:5px 11px; border:1px solid var(--line); border-radius:var(--rad);
   background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.3));}}
-.plate .mark{{font-family:var(--f-sten); font-size:16px; letter-spacing:.05em; color:var(--amber);}}
+.plate .mark{{font-family:var(--f-ui); font-weight:500; font-size:16px; letter-spacing:.06em; color:var(--mp-text);}}
 .plate .sub{{font-family:var(--f-mono); font-size:10px; letter-spacing:.24em; color:var(--accent); text-transform:uppercase;}}
 .plate .mp-plate-picto{{vertical-align:-6px; margin-right:10px;}}
 .rail .spacer{{flex:1;}}
@@ -760,8 +760,8 @@ body{{font-family:var(--f-body); background:var(--board-2); color:var(--paper); 
   color:var(--accent); border:none; padding:7px 13px; cursor:pointer;}}
 .seg button + button{{border-left:1px solid var(--line);}}
 .seg button.on{{background:var(--amber); color:#15120c;}}
-.theme-sel{{font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.05em; text-transform:uppercase; background:rgba(0,0,0,.45);
-  color:var(--amber); border:1px solid var(--line); padding:7px 11px; border-radius:var(--rad); cursor:pointer; outline:none;}}
+.theme-sel{{font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.05em; text-transform:uppercase; background:transparent;
+  color:var(--mp-text); border:1px solid var(--mp-line); padding:7px 11px; border-radius:var(--rad); cursor:pointer; outline:none;}}
 
 /* ---------- Liste du thème au thème de la landing (lot mp-ui-listes) ----------
    Le <select> reste dans la page, masqué ; un bouton de mêmes classes prend sa place (voir initToolbarMenus). */
@@ -773,12 +773,12 @@ select[data-tbm-src] {{ display: none !important; }}
 .tbm-trigger::after {{ content: ''; position: absolute; right: 3px; top: 50%; width: 10px; height: 6px; margin-top: -3px; pointer-events: none;
   background: currentColor; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='black' stroke-width='2'/></svg>") center / 10px 6px no-repeat;
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='black' stroke-width='2'/></svg>") center / 10px 6px no-repeat; }}
-.tbm-trigger-open {{ border-color: var(--amber) !important; }}
+.tbm-trigger-open {{ border-color: var(--mp-action) !important; }}
 .tbm-panel {{
   position: fixed; z-index: 5000; min-width: 180px; max-width: min(340px, calc(100vw - 16px));
   max-height: min(62vh, 440px); overflow-y: auto; overscroll-behavior: contain;
   background: linear-gradient(180deg, var(--board) 0%, var(--board-2) 100%);
-  border: 1px solid var(--line); border-top: 3px solid var(--amber); border-radius: var(--rad);
+  border: 1px solid var(--line); border-top: 3px solid var(--mp-text-2); border-radius: var(--rad);
   box-shadow: 0 12px 28px rgba(0,0,0,.55), 0 2px 0 rgba(0,0,0,.35);
   padding: 4px 0; margin: 0; list-style: none; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
   transform-origin: top left; animation: tbm-in .12s ease-out;
@@ -806,10 +806,8 @@ select[data-tbm-src] {{ display: none !important; }}
 @media (prefers-reduced-motion: reduce) {{ .tbm-panel {{ animation: none; }} }}
 @media print {{ .tbm-panel {{ display: none; }} }}
 
-.flag{{font-size:16px; background:rgba(0,0,0,.45); border:1px solid var(--line); width:38px; height:34px; border-radius:var(--rad); cursor:pointer; color:var(--amber); display:inline-flex; align-items:center; justify-content:center; padding:0;}}
+.flag{{font-size:16px; background:transparent; border:1px solid var(--mp-line); width:38px; height:34px; border-radius:var(--rad); cursor:pointer; color:var(--mp-text); display:inline-flex; align-items:center; justify-content:center; padding:0;}}
 .flag svg{{display:block;}}
-.classif{{font-family:var(--f-mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--stamp);
-  border:1px solid var(--stamp); padding:5px 9px; border-radius:var(--rad); opacity:.85;}}
 
 .atmos{{position:fixed; inset:0; z-index:0; pointer-events:none;}}
 .atmos .grain{{position:absolute; inset:0; opacity:var(--grain); mix-blend-mode:overlay;
@@ -850,7 +848,7 @@ select[data-tbm-src] {{ display: none !important; }}
 .note{{display:flex; border:1px solid var(--line); border-radius:var(--rad); overflow:hidden; background:rgba(0,0,0,.32); transform:rotate(.6deg);}}
 .note .cell{{padding:8px 13px; border-right:1px solid var(--line);}} .note .cell:last-child{{border-right:none;}}
 .note .k{{font-family:var(--f-mono); font-size:10px; letter-spacing:.18em; color:var(--accent); text-transform:uppercase; display:block;}}
-.note .v{{font-family:var(--f-ui); font-weight:500; font-size:13px; color:var(--amber);}}
+.note .v{{font-family:var(--f-ui); font-weight:500; font-size:13px; color:var(--mp-text);}}
 
 .wall-stage{{position:relative; z-index:1; max-width:1200px; margin:0 auto; width:100%; display:flex; flex-direction:column; gap:36px;}}
 .active-row{{display:grid; grid-template-columns:1fr 1fr 1fr; gap:26px;}}
@@ -872,15 +870,17 @@ select[data-tbm-src] {{ display: none !important; }}
 [data-theme^="modern"] .print::before{{opacity:.35;}}
 .pin{{position:absolute; width:15px; height:15px; border-radius:50%; z-index:6;
   background:radial-gradient(circle at 35% 30%, #ff8f7e, var(--stamp)); box-shadow:0 4px 7px rgba(0,0,0,.55), inset 0 -2px 3px rgba(0,0,0,.35);}}
-.pin.tl{{top:-7px; left:18px;}} .pin.tr{{top:-7px; right:18px;}}
-.tape{{position:absolute; top:-12px; left:50%; transform:translateX(-50%) rotate(-3deg); width:118px; height:25px; z-index:5;
-  background:linear-gradient(180deg, rgba(230,225,200,.55), rgba(200,195,170,.42)); border:1px solid rgba(255,255,255,.22); box-shadow:0 2px 5px rgba(0,0,0,.3);}}
+.pin.tl{{top:-7px; left:calc(50% - 7px);}}
 .shot{{position:relative; border-radius:1px; overflow:hidden; background:var(--board-2) center/cover no-repeat;}}
+/* les six images sont étalonnées ensemble : un seul filtre, les images ne changent pas */
+.print .shot{{filter:sepia(.32) saturate(.62) contrast(1.06) brightness(.94);}}
 .shot .tagchip{{position:absolute; top:9px; left:9px; font-family:var(--f-mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase;
   color:#f3ecd9; background:rgba(0,0,0,.6); padding:3px 8px; border:1px solid rgba(255,255,255,.18);}}
 .caption{{padding:11px 8px 13px; color:var(--ink);}}
 .cap-row{{display:flex; align-items:center; gap:9px;}}
-.logo{{font-family:var(--f-mono); font-weight:400; font-size:12px; color:#15120c; padding:4px 7px; border-radius:3px; letter-spacing:.05em;}}
+/* le sigle de l'outil : au trait, à l'encre de l'outil (4,5 : 1 sur le papier de la fiche dans les quatre thèmes) */
+#card-hq{{--tool-ink:#275a42;}} #card-bg{{--tool-ink:#6e460b;}} #card-rs{{--tool-ink:#6b3263;}} #card-rp{{--tool-ink:#2a5561;}} #card-dg{{--tool-ink:#34475f;}} #card-fc{{--tool-ink:#7d3818;}}
+.logo{{font-family:var(--f-mono); font-weight:400; font-size:12px; color:var(--tool-ink); background:none; border:1.5px solid var(--tool-ink); padding:3px 6px; border-radius:0; letter-spacing:.05em;}}
 .ptitle{{font-family:var(--f-ui); font-size:16px; font-weight:700; color:var(--ink);}}
 .pver{{margin-left:auto; font-family:var(--f-mono); font-size:10px; color:var(--ink-2); border:1px solid var(--paper-edge); padding:1px 6px; border-radius:2px;}}
 .pdesc{{font-family:var(--f-body); font-weight:500; font-size:13px; color:var(--ink-2); line-height:1.4; margin-top:6px;
@@ -916,8 +916,9 @@ select[data-tbm-src] {{ display: none !important; }}
 .active-row .print[id="card-rp"]:hover{{transform:rotate(-0.2deg) translateY(-7px);}}
 .active-row .print[id="card-rs"]:hover{{transform:rotate(-0.4deg) translateY(-7px);}}
 .active-row .print[id="card-fc"]:hover{{transform:rotate(-0.4deg) translateY(-7px);}}
-.cta{{margin:0 8px 10px; display:inline-block; font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
-  color:#15120c; background:var(--card-accent); border:1px solid var(--paper-edge); padding:6px 12px; border-radius:var(--rad);}}
+.cta{{margin:0 8px 10px; display:inline-flex; align-items:center; gap:8px; box-sizing:border-box; min-height:40px; font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--paper); background:var(--ink); border:0; box-shadow:none; padding:0 14px; border-radius:0;}}
+@media (pointer:coarse){{ .cta{{min-height:44px;}} }}
 .print.active:hover .cta{{filter:brightness(1.12);}}
 
 /* sealed (à venir) — plus petites, voilées + tampon */
@@ -930,39 +931,18 @@ select[data-tbm-src] {{ display: none !important; }}
 .print.sealed .caption{{padding:9px 8px 11px;}}
 .print.sealed .ptitle{{font-size:16px; color:var(--ink-2);}}
 
-.bigstamp{{position:absolute; top:14px; right:30px; z-index:5; transform:rotate(var(--rot)); font-family:var(--f-disp); color:var(--stamp);
+.bigstamp{{position:absolute; top:18px; right:0; z-index:5; transform:rotate(var(--rot)); font-family:var(--f-disp); color:var(--stamp);
   border:3px double var(--stamp); padding:9px 17px; font-size:16px; letter-spacing:.16em; text-transform:uppercase; opacity:.7; background:rgba(0,0,0,.14); border-radius:var(--rad);}}
-[data-theme="modern-nato"] .classif,[data-theme="modern-nato"] .bigstamp{{color:#8e9aa6; border-color:#5f6b76;}}
-[data-theme="modern-east"] .classif,[data-theme="modern-east"] .bigstamp{{color:#a4756c; border-color:#79554e;}}
+[data-theme="modern-nato"] .bigstamp{{color:#8e9aa6; border-color:#5f6b76;}}
+[data-theme="modern-east"] .bigstamp{{color:#a4756c; border-color:#79554e;}}
 [data-theme="modern-nato"] .bigstamp,[data-theme="modern-east"] .bigstamp{{opacity:.5;}}
 /* L'état de sauvegarde en mots : sous le nom de « Sauvegarder » (.mp-sv-col et .mp-sv-word, la feuille commune de ui_block.py) ; quand le bouton n'a plus son nom (étape 5 de la barre, ou téléphone), sur une ligne sous la barre */
 .mp-sv-hub{{display:flex; align-items:center; box-sizing:border-box; height:26px; padding:0 22px; overflow:hidden; white-space:nowrap; font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.02em;
-  color:#f0a24a; background:rgba(0,0,0,.25); border-bottom:1px solid rgba(185,173,140,.3);}}
+  color:var(--mp-text-2); background:rgba(0,0,0,.25); border-bottom:1px solid rgba(185,173,140,.3);}}
 .mp-sv-hub[hidden]{{display:none;}}
-.mp-sv-hub[data-st="s"]{{color:#b9ad8c;}}
 @media(max-width:760px){{ .mp-sv-hub{{padding:0 12px;}} }}
 .soviet-star{{position:absolute; top:18px; left:30px; width:58px; height:58px; z-index:5; opacity:0; transition:opacity .4s;}}
 [data-theme="cw-soviet"] .soviet-star{{opacity:.55;}}
-
-/* ── Déco diégétique du panneau (objets posés/épinglés, pas d'abstrait) ── */
-.props{{position:absolute; inset:0; z-index:0; pointer-events:none;}}
-.props .tape-label{{position:absolute; left:30px; bottom:70px; transform:rotate(-4deg);
-  font-family:var(--f-mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:rgba(22,16,10,.74);
-  padding:8px 18px; background:linear-gradient(180deg, rgba(228,221,193,.46), rgba(198,191,163,.34)); box-shadow:0 2px 6px rgba(0,0,0,.32);}}
-.props .tape-label::before,.props .tape-label::after{{content:''; position:absolute; top:0; bottom:0; width:8px; background:inherit; opacity:.85;}}
-.props .tape-label::before{{left:-8px; clip-path:polygon(0 16%,100% 0,100% 100%,0 84%);}}
-.props .tape-label::after{{right:-8px; clip-path:polygon(0 0,100% 16%,100% 84%,0 100%);}}
-.props .imprint{{position:absolute; right:64px; bottom:118px; transform:rotate(-13deg); opacity:.17;
-  font-family:var(--f-disp); font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--stamp);
-  border:2px double var(--stamp); padding:8px 14px; border-radius:2px;}}
-[data-theme="modern-nato"] .props .imprint{{color:#8e9aa6; border-color:#5f6b76;}}
-[data-theme="modern-east"] .props .imprint{{color:#a4756c; border-color:#79554e;}}
-.props .pin.s1{{position:absolute; top:96px; right:74px;}}
-.props .pin.s2{{position:absolute; bottom:62px; left:228px;}}
-.props .clip{{position:absolute; right:128px; top:118px; width:13px; height:32px; transform:rotate(26deg);
-  border:2px solid #b9bcc0; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,.45);}}
-.props .clip::before{{content:''; position:absolute; left:2px; right:2px; top:3px; bottom:7px; border:2px solid #a9acb0; border-bottom:none; border-radius:6px 6px 0 0;}}
-@media(max-width:1024px){{ .props{{display:none;}} }}
 
 /* ===== CRÉDIT (l'attribution de la licence, à l'accueil seulement) ===== */
 #credits{{margin-top:24px; padding:0 24px 14px; text-align:center; font-family:var(--f-mono); font-size:11px; line-height:1.55; color:var(--accent); position:relative; z-index:6;
@@ -975,7 +955,7 @@ select[data-tbm-src] {{ display: none !important; }}
 /* ===== PIED ===== */
 .foot{{padding:13px 24px; border-top:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; position:relative; z-index:6;
   font-family:var(--f-mono); font-size:10px; letter-spacing:.16em; color:var(--accent); text-transform:uppercase;}}
-.foot .dot{{opacity:.5;}} .foot .right{{margin-left:auto; color:var(--amber);}}
+.foot .dot{{opacity:.5;}} .foot .right{{margin-left:auto; color:var(--mp-text-2);}}
 
 /* Animations — translate, jamais transform (cf. DESIGN §6.1) */
 .reveal{{opacity:0; translate:0 12px; animation:rise .65s cubic-bezier(.2,.7,.2,1) forwards;}}
@@ -989,7 +969,7 @@ select[data-tbm-src] {{ display: none !important; }}
 #module-view iframe{{width:100%; height:100%; border:none; display:block;}}
 #module-loading{{position:fixed; inset:0; z-index:201; background:rgba(10,8,6,.92);
   display:flex; align-items:center; justify-content:center;
-  font-family:var(--f-mono); font-size:13px; letter-spacing:.18em; color:var(--amber); text-transform:uppercase;}}
+  font-family:var(--f-mono); font-size:13px; letter-spacing:.18em; color:var(--mp-text-2); text-transform:uppercase;}}
 #module-loading.hidden{{display:none;}}
 #module-loading[data-err]{{flex-direction:column; gap:22px; padding:24px; text-align:center; text-transform:none; letter-spacing:.02em; font-size:15px; line-height:1.5;}}
 #module-loading[data-err] p{{margin:0; max-width:34em;}}
@@ -1025,7 +1005,6 @@ select[data-tbm-src] {{ display: none !important; }}
         <option value="modern-east" data-i18n="theme.moderneast">Bloc de l’Est moderne</option>
       </select>
       <button class="flag tb-lang-btn" id="flag-btn" title="Passer en anglais" aria-label="Passer en anglais"><svg viewBox="0 0 20 14" width="22" height="15" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.8"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.6"/><rect x="8" width="4" height="14" fill="#fff"/><rect y="5" width="20" height="4" fill="#fff"/><rect x="9" width="2" height="14" fill="#C8102E"/><rect y="6" width="20" height="2" fill="#C8102E"/></svg></button>
-      <span class="classif" id="classif">Classified // Eyes Only</span>
     </div>
   </div>
   <div class="mp-sv-hub" id="mp-sv-hub" aria-hidden="true" hidden></div>
@@ -1035,22 +1014,13 @@ select[data-tbm-src] {{ display: none !important; }}
   <div id="dir-wall" class="board">
     <svg class="soviet-star" viewBox="0 0 100 100"><polygon points="50,4 61,38 97,38 68,60 79,95 50,73 21,95 32,60 3,38 39,38" fill="var(--stamp)" stroke="var(--amber)" stroke-width="1.5"/></svg>
 
-    <div class="props">
-      <div class="tape-label">OPS · 06.2026</div>
-      <div class="imprint">Nº 047 — 06.26</div>
-      <span class="pin s1"></span>
-      <span class="pin s2"></span>
-      <span class="clip"></span>
-    </div>
-
-    <div class="bigstamp" id="bigstamp">Declassified</div>
-
     <div class="wall-head">
       <div class="tab reveal d2">
         <div class="ribbon" data-i18n="ribbon">// Suite de préparation opérationnelle</div>
         <h1>MISSION <span class="x">PLAN</span></h1>
         <img id="mp-crest" src="{INSIGNE_MP}" alt="Mission Plan" data-source="mp">
       </div>
+      <div class="bigstamp" id="bigstamp">Declassified</div>
     </div>
 
     <div class="wall-stage">
@@ -1063,45 +1033,45 @@ select[data-tbm-src] {{ display: none !important; }}
         <div class="mp-tab"><b>Mission Commander</b><small data-i18n="grp.mc.sub">prépare la mission</small></div>
         <div class="active-row">
           <div class="print active reveal d1" id="card-hq" style="--card-accent:var(--a-hq)" tabindex="0" role="button" aria-label="HQ">
-            <span class="tape"></span><span class="pin tl"></span><span class="pin tr"></span>
+            <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
               <div class="cap-row">
-                <span class="logo" style="background:var(--a-hq)">H·Q</span>
+                <span class="logo">H·Q</span>
                 <span class="ptitle">HQ</span>
               </div>
               <div class="pdesc" data-i18n="hq.desc">Poste de commandement — configuration Wing, identité escadrons, logos partagés avec tous les modules.</div>
               <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
             </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir le dossier</span>
+            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
           </div>
 
           <div class="print active reveal d2" id="card-bg" style="--card-accent:var(--a-bg)" tabindex="0" role="button" aria-label="Briefing Generator">
-            <span class="tape"></span><span class="pin tl"></span><span class="pin tr"></span>
+            <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
               <div class="cap-row">
-                <span class="logo" style="background:var(--a-bg)">B·G</span>
+                <span class="logo">B·G</span>
                 <span class="ptitle">Briefing Generator</span>
               </div>
               <div class="pdesc" data-i18n="bg.desc">Briefings complets — SITAC, plan radio, aérodromes, charts, annexes — export PDF prêt à partager.</div>
               <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
             </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir le dossier</span>
+            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
           </div>
 
           <div class="print active reveal d3" id="card-rs" style="--card-accent:var(--a-rs)" tabindex="0" role="button" aria-label="Recon Station">
-            <span class="tape"></span><span class="pin tl"></span><span class="pin tr"></span>
+            <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
               <div class="cap-row">
-                <span class="logo" style="background:var(--a-rs)">R·S</span>
+                <span class="logo">R·S</span>
                 <span class="ptitle">Recon Station</span>
               </div>
               <div class="pdesc" data-i18n="rs.desc">Transforme une capture en photo d'analyse de reconnaissance — niveaux de gris, annotations au doigt, export PNG pleine résolution.</div>
               <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
             </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir le dossier</span>
+            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
           </div>
         </div>
       </div>
@@ -1110,45 +1080,45 @@ select[data-tbm-src] {{ display: none !important; }}
         <div class="mp-tab"><b>Flight Leader</b><small data-i18n="grp.fl.sub">prépare son vol</small></div>
         <div class="active-row">
           <div class="print active reveal d4" id="card-rp" style="--card-accent:var(--a-rp)" tabindex="0" role="button" aria-label="Route Planner">
-            <span class="tape"></span><span class="pin tl"></span><span class="pin tr"></span>
+            <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
               <div class="cap-row">
-                <span class="logo" style="background:var(--a-rp)">R·P</span>
+                <span class="logo">R·P</span>
                 <span class="ptitle">Route Planner</span>
               </div>
               <div class="pdesc" data-i18n="rp.desc">Tracé de route sur carte — carte DCS, topographique ou satellite, grille MGRS, villes et aérodromes, recherche ; points de référence ; caps, distances, vitesse sol et minutage ; calques CombatFlite et dessin au doigt (zones, FLOT, couloirs, orbites, boîtes) ; MGRS et DMS, envoyés à la datacard ; import et export du Route Tool de DCS.</div>
               <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
             </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir le dossier</span>
+            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
           </div>
 
           <div class="print active reveal d5" id="card-dg" style="--card-accent:var(--a-dg)" tabindex="0" role="button" aria-label="Datacard Generator">
-            <span class="tape"></span><span class="pin tl"></span><span class="pin tr"></span>
+            <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
               <div class="cap-row">
-                <span class="logo" style="background:var(--a-dg)">D·G</span>
+                <span class="logo">D·G</span>
                 <span class="ptitle">Datacard Generator</span>
               </div>
               <div class="pdesc" data-i18n="dg.desc">Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, day et night, export PNG et PDF.</div>
               <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
             </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir le dossier</span>
+            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
           </div>
 
           <div class="print active reveal d6" id="card-fc" style="--card-accent:var(--a-fc)" tabindex="0" role="button" aria-label="Flight Configurator">
-            <span class="tape"></span><span class="pin tl"></span><span class="pin tr"></span>
+            <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
               <div class="cap-row">
-                <span class="logo" style="background:var(--a-fc)">F·C</span>
+                <span class="logo">F·C</span>
                 <span class="ptitle">Flight Configurator</span>
               </div>
               <div class="pdesc" data-i18n="fc.desc">Assemble un groupe — identité, radios, emport composé sur la vue de face ou tiré de mes presets, livrée — et l'exporte en paquet de vol que HQ applique à une mission.</div>
               <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
             </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir le dossier</span>
+            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
           </div>
         </div>
       </div>
@@ -1192,10 +1162,10 @@ select[data-tbm-src] {{ display: none !important; }}
   var KEY_THEME = 'theme_v1';
 
   var THEMES = {{
-    'cw-nato':    {{label:'Cold War OTAN',       stamp:'Declassified', classif:'Classified // Eyes Only'}},
-    'cw-soviet':  {{label:'Cold War soviétique', stamp:'Секретно',     classif:'Совершенно секретно'}},
-    'modern-nato':{{label:'OTAN moderne',        stamp:'Restricted',   classif:'Restricted // NoForn'}},
-    'modern-east':{{label:"Bloc de l’Est moderne",    stamp:'MZ-7 // Restr',classif:'MZ-7 // Restricted'}}
+    'cw-nato':    {{label:'Cold War OTAN',       stamp:'Declassified'}},
+    'cw-soviet':  {{label:'Cold War soviétique', stamp:'Секретно'}},
+    'modern-nato':{{label:'OTAN moderne',        stamp:'Restricted'}},
+    'modern-east':{{label:"Bloc de l’Est moderne",    stamp:'MZ-7 // Restr'}}
   }};
 
   var I18N = {{
@@ -1268,7 +1238,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'credits.rest': ' (LGPL-3.0-or-later) · vues de face : Goldwolf, DCS Reference Guide, avec son autorisation',
       'credits.threats': 'Menaces : lues dans DCS World et pydcs ; plafond du Flak 38 : Goldwolf, DCS Threats Guide ; comparées au DCS SAM Threat Guide de [107th] Whiskey 188 et au DCS Threats Guide de Goldwolf',
       'credits.fonts': 'Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : ',
-      cta: '▶ Ouvrir le dossier',
+      cta: '▶ Ouvrir l’outil',
       soon: 'À venir',
       loading: 'Chargement',
       oldBrowser: 'Ce navigateur est trop ancien pour Mission Plan : il faut Safari ou iOS 16.4, Chrome ou Edge 80, Firefox 113, ou plus récent.',
@@ -1351,7 +1321,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'credits.rest': ' (LGPL-3.0-or-later) · front views: Goldwolf, DCS Reference Guide, used with permission',
       'credits.threats': "Threats: read from DCS World and pydcs; Flak 38 ceiling: Goldwolf, DCS Threats Guide; compared with [107th] Whiskey 188's DCS SAM Threat Guide and Goldwolf's DCS Threats Guide",
       'credits.fonts': 'Fonts: Oswald, Stardos Stencil, Caveat, Roboto Mono (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences: ',
-      cta: '▶ Open the file',
+      cta: '▶ Open the tool',
       soon: 'Coming soon',
       loading: 'Loading',
       oldBrowser: 'This browser is too old for Mission Plan: it needs Safari or iOS 16.4, Chrome or Edge 80, Firefox 113, or later.',
@@ -1399,7 +1369,6 @@ select[data-tbm-src] {{ display: none !important; }}
     var d = THEMES[val];
     document.body.setAttribute('data-theme', val);
     document.getElementById('bigstamp').textContent = d.stamp;
-    document.getElementById('classif').textContent  = d.classif;
     document.getElementById('theme-sel').value = val;
     document.getElementById('foot-info').textContent = (function() {{ var k = 'theme.' + val.replace('-', ''), x = t(k); return x !== k ? x : d.label; }})();
     /* i18n soon labels */
@@ -1427,7 +1396,7 @@ select[data-tbm-src] {{ display: none !important; }}
     document.querySelectorAll('[data-i18n-aria]').forEach(function(el) {{
       el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
     }});
-    /* Sync bigstamp / classif via thème actuel */
+    /* Sync bigstamp via thème actuel */
     var cur = document.body.getAttribute('data-theme') || 'cw-nato';
     setTheme(cur);
     /* Bouton chargement */
@@ -1666,9 +1635,9 @@ select[data-tbm-src] {{ display: none !important; }}
         var back = doc.createElement('button');
         back.className = 'mp-back-injected';
         back.textContent = t('back');
-        back.style.cssText = 'font-family:"Roboto Mono",monospace;font-weight:400;font-size:11px;cursor:pointer;color:#d9a54a;'
-          + 'background:transparent;border:1px solid #c0892a;border-radius:3px;padding:4px 10px;'
-          + 'margin-right:12px;letter-spacing:.03em;min-height:44px;box-sizing:border-box;flex-shrink:0;';
+        back.style.cssText = 'font-family:Oswald,"Arial Narrow",sans-serif;font-weight:500;font-size:12px;cursor:pointer;color:var(--mp-text,#e6dcc4);'
+          + 'background:transparent;border:1px solid var(--mp-line,#3a4a2e);border-radius:3px;padding:4px 10px;text-transform:uppercase;'
+          + 'margin-right:12px;letter-spacing:.06em;min-height:44px;box-sizing:border-box;flex-shrink:0;';
         back.addEventListener('click', goHub);
         toolbar.insertBefore(back, toolbar.firstChild);
         /* La barre des outils dans le shell : un seul style pour tous les outils (défilement de la barre, bouton retour
@@ -1702,8 +1671,8 @@ select[data-tbm-src] {{ display: none !important; }}
             st.textContent =
               '.mp-wing-stamp{{display:inline-flex;align-items:center;gap:10px;'
             + 'margin-right:12px;padding-right:12px;border-right:1px solid #807454;'
-            + "font-family:'Stardos Stencil','Impact','Arial Narrow Bold',sans-serif;"
-            + 'font-weight:700;letter-spacing:2px;font-size:16px;color:var(--paper,#e8e3d8);'
+            + "font-family:Oswald,'Arial Narrow',sans-serif;"
+            + 'font-weight:500;letter-spacing:.06em;font-size:16px;color:var(--mp-text,#e6dcc4);'
             + 'white-space:nowrap;flex-shrink:0;}}'
             + '.mp-wing-stamp::before{{content:"";display:inline-block;width:8px;height:8px;'
             + 'border-radius:50%;background:' + acc + ';box-shadow:0 0 8px ' + acc + ';'
@@ -2231,7 +2200,7 @@ function tbmScrolled(e) {{
         document.getElementById('theme-sel').value = storedTheme;
       }}
     }} catch(e) {{}}
-    /* Appliquer thème courant (stamp, classif, foot-info) */
+    /* Appliquer thème courant (stamp, foot-info) */
     var cur = document.body.getAttribute('data-theme') || 'cw-nato';
     setTheme(cur);
     applyI18n();

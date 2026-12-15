@@ -33,7 +33,7 @@ from aircraft_types_block import build_block as build_aircraft_types_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
@@ -44,23 +44,14 @@ SHELL_ONLY_TAG = '<script data-lang-key="lang_v1">\n' + build_shell_only_block()
 CONTRAST_CSS = r"""
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
-:where(body[data-theme="cw-nato"]) .tb-sel { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-display { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-json-import { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .pk-trig { color: #c49037; }
 :where(body[data-theme="cw-nato"]) .cr-tag.linked { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .bi-block h3 { color: #c49037; }
 :where(body[data-theme="cw-nato"]) .cr-tag.free { color: #cbc2aa; }
-:where(body[data-theme="cw-nato"]) .ed-section > summary { color: #dcbe8a; }
 :where(body[data-theme="cw-soviet"]) .cr-tag.free { color: #9fa995; }
-:where(body[data-theme="cw-soviet"]) .ed-section > summary { color: #cc9f52; }
 :where(body[data-theme="cw-soviet"]) .tb-label { color: #879279; }
 :where(body[data-theme="cw-soviet"]) .nav-route .nr-k { color: #7b886d; }
 :where(body[data-theme="cw-soviet"]) .nav-route .nr-sub { color: #7b886d; }
 :where(body[data-theme="modern-nato"]) .cr-tag.free { color: #8d9aa6; }
-:where(body[data-theme="modern-nato"]) .ed-section > summary { color: #c38f35; }
 :where(body[data-theme="modern-east"]) .cr-tag.free { color: #9a9f8c; }
-:where(body[data-theme="modern-east"]) .ed-section > summary { color: #c6943d; }
 :where(body[data-theme="modern-east"]) .tb-label { color: #888e78; }
 :where(body[data-theme="modern-east"]) .nav-route .nr-k { color: #7f866e; }
 :where(body[data-theme="modern-east"]) .nav-route .nr-sub { color: #7f866e; }
@@ -285,20 +276,20 @@ body, body[data-theme="cw-nato"] {
   --red-faded:    #c4574a;
 }
 body[data-theme="cw-soviet"] {
-  --paper:        #d8c479;
-  --paper-light:  #e8d690;
-  --paper-dark:   #b8a64a;
-  --paper-edge:   #8a7a30;
+  --paper:        #d9cfb0;
+  --paper-light:  #e6ddc4;
+  --paper-dark:   #b5aa88;
+  --paper-edge:   #8a8060;
   --ink:          #1f1c16;
   --ink-faded:    #463f30;
-  --olive:        #2a3a5a;
-  --olive-dark:   #1a2540;
-  --olive-deep:   #0e1830;
+  --olive:        #2f3a26;
+  --olive-dark:   #222b1b;
+  --olive-deep:   #151b10;
   --khaki:        #3a4a2e;
   --khaki-light:  #5a6a48;
-  --rust:         #5e1414;
-  --red-stamp:    #841e1e;
-  --red-faded:    #a04040;
+  --rust:         #6b2a20;
+  --red-stamp:    #4a2a85;
+  --red-faded:    #6e5296;
 }
 body[data-theme="modern-nato"] {
   --paper:        #e8e3d8;
@@ -463,8 +454,9 @@ body {
 .tb-sel option { background: var(--olive-dark); color: var(--paper); font-weight: 500; }
 
 /* ---------- les menus « Affichage » et « Ouvrir » (lot mp-ui-disposition ; le menu « Unités » du lot mp-theatre-unique y est entré) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
-#btn-display, #btn-json-import { position: relative; color: var(--amber); border-color: var(--amber-dark); padding-right: 12px; }
-#btn-display:hover, #btn-display:focus-visible, #btn-display.dsp-open, #btn-json-import:hover, #btn-json-import:focus-visible, #btn-json-import.dsp-open { border-color: var(--amber); }
+#btn-display, #btn-json-import { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-display:hover, #btn-display:focus-visible, #btn-json-import:hover, #btn-json-import:focus-visible { border-color: var(--mp-text-2); }
+#btn-display.dsp-open, #btn-json-import.dsp-open { border-color: var(--mp-action); }
 #btn-display .dsp-chev, #btn-json-import .dsp-chev { width: 10px; height: 6px; }
 #btn-display.dsp-open .dsp-chev, #btn-json-import.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
@@ -1508,7 +1500,7 @@ __CSS__
 <header class="toolbar" role="toolbar" aria-label="Datacard Generator" data-i18n-aria-label="app.title">
   <div class="tb-brand">
     <span class="tb-brand-main">DATACARD GENERATOR</span>
-    <span class="tb-brand-short" data-i18n="app.short">D·G</span>
+    <span class="tb-brand-short" data-i18n="app.short">Datacard</span>
     <span class="tb-brand-sub" data-i18n="tb.subtitle">CARTES DE BORD</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-json-import" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.json.import.tip" title="Ouvrir un travail, une datacard ou importer" data-i18n-aria-label="tb.json.import.tip" aria-label="Ouvrir un travail, une datacard ou importer">
@@ -1732,7 +1724,7 @@ const I18N = {
     'tb.display': 'Affichage',
     'tb.display.tip': 'Version de la datacard et unités',
     'dsp.g.card': 'Datacard',
-    'app.short': 'D·G',
+    'app.short': 'Datacard',
     'tb.json.import': 'Ouvrir',
     'tb.json.import.tip': 'Ouvrir un travail, une datacard ou importer',
     'work.open': 'Ouvrir un travail…',
@@ -2300,7 +2292,7 @@ const I18N = {
     'tb.display': 'Display',
     'tb.display.tip': 'Datacard version and units',
     'dsp.g.card': 'Datacard',
-    'app.short': 'D·G',
+    'app.short': 'Datacard',
     'tb.json.import': 'Open',
     'tb.json.import.tip': 'Open a work file, a datacard or import',
     'work.open': 'Open a work file…',
@@ -9474,7 +9466,7 @@ def build():
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'dg')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + CONTRAST_CSS)
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + CONTRAST_CSS + build_charte_css())
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])

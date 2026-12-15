@@ -13,7 +13,7 @@ from aircraft_types_block import build_block as build_aircraft_types_block
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, verify as ui_verify, verify_bar as ui_verify_bar
 from shell_only_block import build_block as build_shell_only_block
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
@@ -28,16 +28,10 @@ SHELL_ONLY_TAG = '<script data-lang-key="lang_v1">\n' + build_shell_only_block()
 CONTRAST_CSS = r"""
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
-:where(body[data-theme="cw-nato"]) .tb-brand-short { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-display { color: #c49037; }
-:where(body[data-theme="cw-nato"]) #btn-load { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .ed-section > summary { color: #dcbe8a; }
 :where(body[data-theme="cw-nato"]) .ed-phase-card .phase-num { color: #eee8d8; }
-:where(body[data-theme="cw-nato"]) .phase-indicator { color: #c49037; }
 :where(body[data-theme="cw-nato"]) .phase-bar button.danger { color: #e6b7b1; }
 :where(body[data-theme="cw-nato"]) .ed-label-hint { color: #aea692; }
 :where(body[data-theme="cw-nato"]) .ed-btn-subtask-add { color: #898f78; }
-:where(body[data-theme="cw-soviet"]) .ed-section > summary { color: #cc9f52; }
 :where(body[data-theme="cw-soviet"]) .ed-phase-card .phase-num { color: #f0e8cb; }
 :where(body[data-theme="cw-soviet"]) .phase-bar button.danger { color: #cd9a9a; }
 :where(body[data-theme="cw-soviet"]) .ed-label-hint { color: #9da597; }
@@ -45,12 +39,10 @@ CONTRAST_CSS = r"""
 :where(body[data-theme="cw-soviet"]) .phase-empty { color: #7e8b70; }
 :where(body[data-theme="cw-soviet"]) .ed-btn-move { color: #879279; }
 :where(body[data-theme="cw-soviet"]) .wing-ro-meta { color: #7b886d; }
-:where(body[data-theme="modern-nato"]) .ed-section > summary { color: #c38f35; }
 :where(body[data-theme="modern-nato"]) .ed-phase-card .phase-num { color: #ece8df; }
 :where(body[data-theme="modern-nato"]) .phase-bar button.danger { color: #9a9a9a; }
 :where(body[data-theme="modern-nato"]) .ed-label-hint { color: #97a0aa; }
 :where(body[data-theme="modern-nato"]) .ed-btn-subtask-add { color: #81858a; }
-:where(body[data-theme="modern-east"]) .ed-section > summary { color: #c6943d; }
 :where(body[data-theme="modern-east"]) .ed-phase-card .phase-num { color: #ebe8e2; }
 :where(body[data-theme="modern-east"]) .phase-bar button.danger { color: #c78e8e; }
 :where(body[data-theme="modern-east"]) .ed-label-hint { color: #9da294; }
@@ -166,23 +158,26 @@ body[data-theme="cw-nato"] {
 
 /* --- Thème : Cold War soviétique --- */
 body[data-theme="cw-soviet"] {
-  --paper:        #d8c479;  /* ocre chaud */
-  --paper-light:  #e8d690;
-  --paper-dark:   #b8a64a;
-  --paper-edge:   #8a7a30;
-  --page-bg:      #d4c075;
+  --paper:        #d9cfb0;  /* ocre chaud */
+  --paper-light:  #e6ddc4;
+  --paper-dark:   #b5aa88;
+  --paper-edge:   #8a8060;
+  --page-bg:      #d5cbab;
   --ink:          #1f1c16;
   --ink-faded:    #463f30;
-  --olive:        #2a3a5a;  /* bleu nuit (accent secondaire) */
-  --olive-dark:   #1a2540;
-  --olive-deep:   #0e1830;
+  --olive:        #2f3a26;  /* bleu nuit (accent secondaire) */
+  --olive-dark:   #222b1b;
+  --olive-deep:   #151b10;
   --khaki:        #3a4a2e;  /* vert armée russe (accent principal) */
   --khaki-light:  #5a6a48;
-  --rust:         #5e1414;
-  --red-stamp:    #841e1e;  /* rouge bordeaux */
-  --red-faded:    #a04040;
+  --rust:         #6b2a20;
+  --red-stamp:    #4a2a85;  /* rouge bordeaux */
+  --red-faded:    #6e5296;
   --kraft-bg: url('data:image/svg+xml;base64,__KRAFT_SVG_SOVIET__');
 }
+/* Soviet : le vert armée sombre est celui de l'interface ; dans les pages du document (aperçu, pages, clones d'export), la brique prend la place du bleu nuit d'avant, sur les seuls bandeaux (« MISSION … ») ;
+   les bandeaux de section restent --khaki */
+body[data-theme="cw-soviet"] #preview, body[data-theme="cw-soviet"] .page { --olive: #6b2a20; --olive-dark: #4e1d16; --olive-deep: #33130e; }
 
 /* --- Thème : OTAN moderne --- */
 body[data-theme="modern-nato"] {
@@ -484,8 +479,9 @@ body {
 .tb-lang-btn:active { transform: translateY(1px); }
 
 /* Le menu « Affichage » (lot mp-ui-disposition-b) : le format du brief, Standard ou Avancé, en un bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; même composant qu'au Route Planner et au Datacard Generator */
-#btn-display, #btn-load { position: relative; color: var(--amber); border-color: var(--amber-dark); padding-right: 12px; }
-#btn-display:hover, #btn-display:focus-visible, #btn-display.dsp-open, #btn-load:hover, #btn-load:focus-visible, #btn-load.dsp-open { border-color: var(--amber); }
+#btn-display, #btn-load { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-display:hover, #btn-display:focus-visible, #btn-load:hover, #btn-load:focus-visible { border-color: var(--mp-text-2); }
+#btn-display.dsp-open, #btn-load.dsp-open { border-color: var(--mp-action); }
 #btn-display .dsp-chev, #btn-load .dsp-chev { width: 10px; height: 6px; }
 #btn-display.dsp-open .dsp-chev, #btn-load.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
@@ -2199,7 +2195,7 @@ body[data-theme="cw-soviet"] .stamp-classif {
   margin: 24px auto 8px auto;
   border: 3px solid var(--red-stamp);
   width: 180px;
-  color: #e8d690;
+  color: #e6ddc4;
   -webkit-text-stroke: 1.5px #1a1610;
   paint-order: stroke fill;
   font-weight: 400;
@@ -2926,7 +2922,7 @@ __CSS__
   <span class="mp-wing-stamp" hidden><span class="mp-wing-stamp-label">MY WING</span></span>
   <div class="tb-brand">
     <span class="tb-brand-main">BRIEFING GENERATOR</span>
-    <span class="tb-brand-short">B·G</span>
+    <span class="tb-brand-short" data-i18n="app.short">Briefing</span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">BRIEFING DE MISSION</span>
   </div>
   <button type="button" class="tb-btn tb-file" id="btn-load" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.load.tooltip" title="Ouvrir un travail ou un briefing" data-i18n-aria-label="toolbar.load.tooltip" aria-label="Ouvrir un travail ou un briefing">
@@ -3779,6 +3775,7 @@ const I18N = {
     'dsp.mode.day':               'Jour',
     'dsp.mode.night':             'Nuit',
     'toolbar.subtitle':           'BRIEFING DE MISSION',
+    'app.short':                  'Briefing',
     // ── Carte du Route Planner (v2.5.0) ──
     'rpmap.title':        'Placer la carte du Route Planner',
     'rpmap.titleRs':      'Placer la photo de la Recon Station',
@@ -4275,6 +4272,7 @@ const I18N = {
     'dsp.mode.day':               'Day',
     'dsp.mode.night':             'Night',
     'toolbar.subtitle':           'MISSION BRIEFING',
+    'app.short':                  'Briefing',
     // ── Route Planner map (v2.5.0) ──
     'rpmap.title':        'Place the Route Planner map',
     'rpmap.titleRs':      'Place the Recon Station photo',
@@ -10858,7 +10856,7 @@ def build_hq_date_block():
     return '/* La date d\'une mission d\'HQ (magvar_block.py : magDecYear, magRouteDate, tels quels) */\n' + '\n'.join(out) + '\n'
 
 HTML = HTML.replace('<body data-theme="cw-nato" data-format="simple">\n', '<body data-theme="cw-nato" data-format="simple">\n' + SHELL_ONLY_TAG, 1)
-HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS)
+HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css())
 HTML = HTML.replace('@@BG_TABS@@', json.dumps({k: [[t, ss] for t, ss in v] for k, v in BG_TABS.items()}, separators=(',', ':')))
 # ── ALIAS DES APPAREILS DU PLAN RADIO ──────────────────────
 # Les alias tapés (les surnoms) priment ; s'y ajoutent, pour chacun des 60 types non WWII, le nom que la suite affiche (data/aircraft_names.json)
@@ -11031,7 +11029,7 @@ _kraft_svg_str = base64.b64decode(A['KRAFT_SVG']).decode('utf-8')
 
 _kraft_themes = {
     'NATO':         ('#d6c7a3', '#ccbe99'),  # cw-nato (original — preservé)
-    'SOVIET':       ('#d4c075', '#cab76b'),  # cw-soviet — ocre chaud
+    'SOVIET':       ('#d5cbab', '#cbc29c'),  # cw-soviet — ocre chaud
     'MODERN_NATO':  ('#e4dfd2', '#dad6c8'),  # modern-nato — blanc cassé
     'MODERN_EAST':  ('#c8c1b2', '#beb8a8'),  # modern-east — papier grisé
 }
