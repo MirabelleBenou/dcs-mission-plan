@@ -108,7 +108,7 @@ def test_r1_les_trois_polices_se_chargent(browser):
 
 @needs_pw
 @pytest.mark.parametrize('th', NEUFS)
-def test_r2_les_palettes_de_la_greffe(browser, th):
+def test_r2_les_palettes_des_deux_themes(browser, th):
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, list(OUTILS))
     theme(pg, frs, th)
