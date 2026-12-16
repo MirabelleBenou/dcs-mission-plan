@@ -10,7 +10,7 @@ from version_block import SUITE_VERSION
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, verify as ui_verify, verify_bar as ui_verify_bar
 
 CONTRAST_CSS = r"""
 /* MP-20 begin */
@@ -1163,7 +1163,20 @@ body[data-theme] {{
   .wing-actions {{ flex-direction: column; }}
   .wing-action-btn {{ min-width: unset; }}
 }}
-{CONTRAST_CSS}{build_charte_css()}</style>
+{CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}
+/* ============ SALLE DES CARTES : le HQ, la liste des groupes en lignes à filet ============ */
+body[data-theme^="cartes-"] :is(.hq-groups, .pk-fwrap, .pk-flt) {{ background: transparent !important; border: 0 !important; box-shadow: none !important; }}
+body[data-theme^="cartes-"] .hq-left {{ border-right: 1px solid var(--c-filet); }}
+body[data-theme^="cartes-"] .snap-header {{ font: 700 15px/1.2 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; border-bottom: 1px solid var(--c-filet) !important; padding: 14px 0 10px !important; }}
+body[data-theme^="cartes-"] .snap-flight {{ background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; }}
+body[data-theme^="cartes-"] .snap-flight-header :is(span, b, strong) {{ text-transform: none !important; letter-spacing: 0 !important; font-family: 'B612', sans-serif !important; }}
+body[data-theme^="cartes-"] .snap-flight-header :is(.snap-tag, .tag, [class*="badge"], [class*="chip"]), body[data-theme^="cartes-"] .snap-flight-header span:not(:first-child) {{ background: transparent !important; border: 1px solid var(--c-filet) !important; color: var(--c-tx2) !important; border-radius: 2px !important; font-size: 12px !important; }}
+body[data-theme^="cartes-"] .hq-acts .miz-btn.primary {{ text-transform: none !important; letter-spacing: 0 !important; font-family: 'B612', sans-serif !important; border-radius: 4px !important; }}
+body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:not(:disabled) {{ background: var(--c-prim-bg) !important; color: var(--c-prim-fg) !important; border-color: var(--c-prim-bg) !important; }}
+body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:disabled {{ background: transparent !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; opacity: .7; }}
+body[data-theme^="cartes-"] .snap-metar {{ font-family: 'B612 Mono', monospace !important; background: var(--c-surf2) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; }}
+body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) {{ font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--c-tx2) !important; }}
+</style>
 </head>
 <body data-theme="cw-nato">
 

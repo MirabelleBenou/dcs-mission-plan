@@ -33,7 +33,7 @@ from aircraft_types_block import build_block as build_aircraft_types_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
@@ -1490,6 +1490,58 @@ __TAB_SECTION_RULES__
   }
 }
 """
+
+# Salle des cartes : la datacard (.dc-page, l'aperçu et les pages d'export) dans la structure de la page du BG, sous cartes-nuit et cartes-jour seulement ; sous les quatre autres thèmes, rien de ce qui suit ne s'applique.
+# Les deux palettes de page (nuit : marine, jour : blanc de carte) sont posées sur les jetons --dc-* de chaque mode ; blocs sans cadre, titre sur une bande, étiquettes au trait, tableaux à filets.
+CARTES_DG_CSS = r"""
+/* ============ SALLE DES CARTES : l'éditeur ============ */
+body[data-theme^="cartes-"] .editor .sh { background: transparent !important; color: var(--c-tx2) !important; border: 1px solid var(--c-filet) !important; border-radius: 2px !important; }       /* la pastille « FC » d'un champ repris du paquet : une étiquette au trait */
+/* ============ SALLE DES CARTES : la datacard ============ */
+body[data-theme^="cartes-"] .dc-page[data-mode="night"], body[data-theme^="cartes-"] .dc-psheet[data-mode="night"] {
+  --dc-pg: #0f192c; --dc-ink: #e9e4d6; --dc-blk: transparent; --dc-bd: #2a3d5e; --dc-bh-bg: transparent; --dc-bh-fg: #e9e4d6;
+  --dc-band-bg: transparent; --dc-band-fg: #a9b4c6; --dc-alt: #16243d; --dc-acc: #d4af55; --dc-hi: #ff7a6b; --dc-mod: #e0a43c; --dc-lo: #7fcf9a;
+  --dc-dot: #2a3d5e; --dc-metar: #16243d; --dc-muted: #a9b4c6; --dc-pill-fg: #0d1626; --dc-rule: #2a3d5e; --dc-sep: rgba(169,180,198,.22); }
+body[data-theme^="cartes-"] .dc-page:not([data-mode="night"]), body[data-theme^="cartes-"] .dc-psheet:not([data-mode="night"]) {
+  --dc-pg: #fbfaf6; --dc-ink: #14213d; --dc-blk: transparent; --dc-bd: #cfcabb; --dc-bh-bg: transparent; --dc-bh-fg: #14213d;
+  --dc-band-bg: transparent; --dc-band-fg: #4a5670; --dc-alt: #eef0f3; --dc-acc: #7d5f0e; --dc-hi: #b3261e; --dc-mod: #8a4503; --dc-lo: #2a6b45;
+  --dc-dot: #cfcabb; --dc-metar: #eef0f3; --dc-muted: #4a5670; --dc-pill-fg: #fbfaf6; --dc-rule: #cfcabb; --dc-sep: rgba(20,33,61,.14); }
+body[data-theme^="cartes-"] .dc-page { --dc-fo: 'Barlow Condensed', 'Arial Narrow', sans-serif; --dc-fm: 'B612', Arial, sans-serif; --dc-fs: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; }
+/* le haut et le pied : la classification en étiquette au trait rouge, la référence et la page au texte secondaire ; le pied en une ligne sur un filet */
+body[data-theme^="cartes-"] .dc-page :is(.dc-top, .dc-foot) { background: transparent; font: 400 13px/32px 'B612 Mono', monospace; letter-spacing: 0; text-transform: none; }
+body[data-theme^="cartes-"] .dc-page .dc-top > span:first-child { color: var(--dc-hi); border: 1px solid var(--dc-hi); border-radius: 2px; padding: 0 8px; font: 700 12px/22px 'B612', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+body[data-theme^="cartes-"] .dc-page .dc-foot { justify-content: flex-start; gap: 0; border-top: 1px solid var(--dc-rule); }
+body[data-theme^="cartes-"] .dc-page .dc-foot > span + span::before { content: '·'; margin: 0 10px; color: var(--dc-muted); }
+/* l'en-tête : un double filet, l'indicatif et « Datacard » en Barlow Condensed, la menace en étiquette au trait */
+body[data-theme^="cartes-"] .dc-page .dc-head { border-bottom: 3px double var(--dc-rule); }
+body[data-theme^="cartes-"] .dc-page .dc-cs { font: 600 84px/.9 'Barlow Condensed', sans-serif; letter-spacing: 0; }
+body[data-theme^="cartes-"] .dc-page .dc-head2 .dc-cs { font-size: 48px; }
+body[data-theme^="cartes-"] .dc-page :is(.dc-sub, .dc-op) { font: 400 18px/1.3 'B612', sans-serif; letter-spacing: 0; text-transform: none; color: var(--dc-muted); }
+body[data-theme^="cartes-"] .dc-page .dc-ttl { font: 600 34px/1 'Barlow Condensed', sans-serif; letter-spacing: 0; text-transform: none; }
+body[data-theme^="cartes-"] .dc-page .dc-dt { font: 700 20px/1.3 'B612', sans-serif; }
+body[data-theme^="cartes-"] .dc-page .dc-pill { background: transparent; border: 1.5px solid currentColor; border-radius: 2px; font: 700 14px/1.2 'B612', sans-serif; letter-spacing: .06em; padding: 4px 10px; }
+body[data-theme^="cartes-"] .dc-page .dc-pill.thr-high { color: var(--dc-hi); }
+body[data-theme^="cartes-"] .dc-page .dc-pill.thr-moderate { color: var(--dc-mod); }
+body[data-theme^="cartes-"] .dc-page .dc-pill.thr-low { color: var(--dc-lo); }
+/* les blocs : ni cadre ni fond ; le titre sur une bande, une pastille or à gauche */
+body[data-theme^="cartes-"] .dc-page .dc-block { border: 0; background: transparent; padding: 0; }
+body[data-theme^="cartes-"] .dc-page .dc-bh { display: flex; align-items: center; gap: 10px; background: var(--dc-alt); color: var(--dc-ink); margin: 4px 0 6px 0; padding: 6px 10px; border-radius: 2px;
+  font: 700 15px/1.2 'B612', sans-serif; letter-spacing: 0; text-transform: none; }
+body[data-theme^="cartes-"] .dc-page .dc-bh::before { content: ''; flex: none; width: 10px; height: 10px; border: 2px solid var(--dc-acc); border-radius: 50%; }
+/* les tableaux : des filets, plus de rangées alternées ; les libellés au texte secondaire, les valeurs en gras */
+body[data-theme^="cartes-"] .dc-page .dc-tab th { font: 400 13px/1 'B612', sans-serif; letter-spacing: 0; text-transform: none; opacity: 1; color: var(--dc-muted); border-bottom: 1px solid var(--dc-muted); }
+body[data-theme^="cartes-"] .dc-page .dc-tab td { border-bottom: 1px solid var(--dc-rule); }
+body[data-theme^="cartes-"] .dc-page .dc-tab tbody tr td { background: transparent; }
+body[data-theme^="cartes-"] .dc-page :is(.dc-tl, .dc-wgrid .wl, .dc-fp .fl, .dc-radio tr.rsep td, .dc-rname) { font-family: 'B612', sans-serif; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--dc-muted); }
+body[data-theme^="cartes-"] .dc-page :is(.dc-trow, .dc-wgrid .wp, .dc-fp) { border-bottom: 1px solid var(--dc-rule); }
+body[data-theme^="cartes-"] .dc-page :is(.dc-tv, .dc-wgrid .wv, .dc-fp .fv) { font-weight: 700; }
+body[data-theme^="cartes-"] .dc-page :is(.dc-radio td.us, .dc-fields td.ro, .dc-bcn td.ro) { text-transform: none; letter-spacing: 0; }
+body[data-theme^="cartes-"] .dc-page .dc-metar { font-family: 'B612 Mono', monospace; border-radius: 3px; }
+body[data-theme^="cartes-"] .dc-page :is(.dc-obj, .dc-steps li) { font-family: 'B612', sans-serif; font-size: 17px; letter-spacing: 0; }
+body[data-theme^="cartes-"] .dc-page .dc-chip { border-width: 1.5px; border-radius: 2px; }
+@media screen { body[data-theme^="cartes-"] :is(.preview-wrap, #preview) { background-color: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
+body[data-theme^="cartes-"] .dc-sheet { box-shadow: 0 16px 40px rgba(0,0,0,.35); outline: 1px solid var(--c-filet); }
+"""
+
 
 # Les sept onglets de la barre du bas sous 1 024 px, et les sections que chacun montre (l'ordre de l'éditeur : en-tête, groupe et équipage, mission, horaires, navigation, références, radio, terrains, météo, carburant et emport, menaces et notes, méta).
 # Une seule source : les règles d'affichage ci-dessous et le script (DG_TAB_SECTIONS) en sont tirés.
@@ -3350,7 +3402,10 @@ function newCard() {
   };
 }
 
-function newDoc() { return { format: FORMAT_ID, mode: 'day', cards: [newCard()] }; }
+/* Le mode de la datacard (Jour | Nuit) : doc.mode vaut 'night', 'day' ou rien ; rien = le défaut du thème (la nuit sous Salle des cartes · nuit, le jour sous les cinq autres). Un document neuf n'en a pas. */
+function newDoc() { return { format: FORMAT_ID, cards: [newCard()] }; }
+function dgThemeMode() { return document.body.getAttribute('data-theme') === 'cartes-nuit' ? 'night' : 'day'; }
+function dgMode() { return doc.mode === 'night' || doc.mode === 'day' ? doc.mode : dgThemeMode(); }
 
 function normClassif(v, fallback) {
   const s = str(v);
@@ -3521,9 +3576,9 @@ function dgCanonCard(c) {
 function dgCanonDoc(d) { return Object.assign(uiCopy(d), { cards: d.cards.map(dgCanonCard) }); }
 
 function normalizeDoc(src) {
-  const d = { format: FORMAT_ID, mode: 'day', cards: [] };
+  const d = { format: FORMAT_ID, cards: [] };
   if (src && typeof src === 'object') {
-    if (src.mode === 'night') d.mode = 'night';
+    if (src.mode === 'night' || src.mode === 'day') d.mode = src.mode;
     if (Array.isArray(src.cards)) d.cards = src.cards.map(normalizeCard);
     if (dgTheatreOk(src.theatre)) d.theatre = src.theatre;       /* le théâtre du document ; absent tant qu'aucun n'a été choisi ou pris */
   }
@@ -5180,7 +5235,7 @@ function dgBoxesOf(c, model) {
       });
       if (ch.length) posts.push({ name: p.name, ch: ch });
     });
-    if (posts.length) out.push({ title: t('rt.title', { type: dgTypeLabel(m.type).toUpperCase() }), posts: posts });
+    if (posts.length) out.push({ title: uiCartes() ? dgBt('rt.title', { type: dgTypeLabel(m.type) }) : t('rt.title', { type: dgTypeLabel(m.type).toUpperCase() }), posts: posts });       /* Salle des cartes : le type d'appareil tel que l'outil le nomme */
   });
   return out;
 }
@@ -5844,6 +5899,19 @@ function altCell(r, c, isRef) {
   return esc(r.altitude) + (r.pid && (isRef ? DG_ALTREFR[r.pid] : DG_ALTREF[dgAltKey(c, r.pid)]) === 'AGL' ? ' <span class="alr">AGL</span>' : '');
 }
 
+/* Le titre d'un bloc de la datacard : sous Salle des cartes, en casse de phrase par segment (« Navigation · Cap vrai », « Radio — Mi-24P »), calculée sur le texte du dictionnaire avant que les valeurs n'y entrent
+   (« DÉCL. {d}° {h} » : le E ou le W d'une déclinaison reste en capitale) ; sous les quatre autres thèmes, le texte du dictionnaire tel qu'il est */
+const DG_KEEP_CAPS = ['DISS', 'VAR', 'KM', 'MGRS', 'UHF', 'VHF', 'FM', 'AM', 'ATC', 'DCS', 'METAR', 'HQ', 'SITAC'];
+function dgSentence(s) {
+  return String(s).split(/(\s[·—]\s)/).map((seg, k) => k % 2 ? seg : seg.toLowerCase().replace(/[^\s()\/-]+/g, w => /\d/.test(w) || DG_KEEP_CAPS.indexOf(w.replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase()) !== -1 ? w.toUpperCase() : w).replace(/^(\s*)([^\s{])/, (m, sp, c) => sp + c.toUpperCase())).join('');
+}
+function dgBt(key, vars) {
+  if (!uiCartes()) return t(key, vars);
+  const dict = I18N[CURRENT_LANG] || I18N.fr;
+  let s = dgSentence(key in dict ? dict[key] : (key in I18N.fr ? I18N.fr[key] : key));
+  if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(String(vars[k])); });
+  return s;
+}
 function blockHtml(name, title, bodyHtml, bodyClass) {
   return '<section class="dc-block" data-block="' + name + '"><h3 class="dc-bh">' + esc(title) + '</h3>' +
     '<div class="' + (bodyClass || 'dc-bb') + '">' + bodyHtml + '</div></section>';
@@ -5859,7 +5927,7 @@ function blkMission(c) {
     b += '<ol class="dc-steps">' + steps.map((s, i) =>
       '<li><span class="n">' + (i + 1) + '.</span><span class="x">' + esc(s) + '</span></li>').join('') + '</ol>';
   }
-  return blockHtml('mission', t('dc.b.mission'), b);
+  return blockHtml('mission', dgBt('dc.b.mission'), b);
 }
 
 function blkTimes(c) {
@@ -5868,7 +5936,7 @@ function blkTimes(c) {
   if (!rows.length) return '';
   const b = '<div class="dc-times">' + rows.map(r =>
     '<div class="dc-trow"><span class="dc-tl">' + esc(r.x.label) + '</span><span class="dc-tv">' + (dgTimeRed(rt, r.k) ? dgRedCell(r.v) : dgTimeAmb(rt, r.k) ? dgAmbCell(r.v) : esc(r.v)) + '</span></div>').join('') + '</div>';
-  return blockHtml('times', t('dc.b.times'), b);
+  return blockHtml('times', dgBt('dc.b.times'), b);
 }
 
 function crewHead(withCrew) {
@@ -5889,7 +5957,7 @@ function blkCrew(c) {
     '<tr><td class="nm">' + esc(r.callsign || r.dflt || '') + '</td><td class="m">' + esc(r.pilot) + '</td>' +
     (withCrew ? '<td class="m">' + esc(gameAircraftName(r.type)) + '</td>' : '') +
     '<td class="m">' + esc(r.board) + '</td></tr>').join('');
-  return blockHtml('crew', t('dc.b.crew'),
+  return blockHtml('crew', dgBt('dc.b.crew'),
     '<table class="dc-tab dc-crew"><colgroup>' + cols + '</colgroup><thead><tr>' + h + '</tr></thead><tbody>' + body + '</tbody></table>', 'dc-bbt');
 }
 
@@ -5965,17 +6033,17 @@ function blkNav(c) {
   const legs = navLegs(c);
   const shown = [];
   c.nav.forEach((r, i) => { if (anyText(r, NAV_KEYS)) shown.push({ r: r, g: legs[i] }); });
-  let title = t('dc.b.nav'), head, body;
+  let title = dgBt('dc.b.nav'), head, body;
   if (mode === 'course' || mode === 'diss') {
     const calcAny = shown.some(x => x.g.calc);
     const nv = navVar(c);
     if (calcAny) {
-      if (!nv) title = t('dc.b.nav.true');
-      else if (!nv.calc) title = t('dc.b.nav.mag', { d: fmtDecl(nv.decl), h: nv.decl >= 0 ? 'E' : 'W' });
+      if (!nv) title = dgBt('dc.b.nav.true');
+      else if (!nv.calc) title = dgBt('dc.b.nav.mag', { d: fmtDecl(nv.decl), h: nv.decl >= 0 ? 'E' : 'W' });
       else {
         const vs = shown.filter(x => x.g.calc).map(x => x.g.calc.v);
         const a = fmtVar(Math.min.apply(null, vs)), b = fmtVar(Math.max.apply(null, vs)), yr = String(Math.floor(nv.y));
-        title = a === b ? t('dc.b.nav.calc1', { a: yr, v: a }) : t('dc.b.nav.calc', { a: yr, min: a, max: b });
+        title = a === b ? dgBt('dc.b.nav.calc1', { a: yr, v: a }) : dgBt('dc.b.nav.calc', { a: yr, min: a, max: b });
       }
     }
     const hc = calcAny ? t(nv ? 'dc.h.course.m' : 'dc.h.course.t') : t('dc.h.course');
@@ -5984,7 +6052,7 @@ function blkNav(c) {
     if (mode === 'diss') {
       const pos = shown.map(x => x.g.pt || x.g.est), kind = dgDiss(c).kind, d0 = pos[0] ? dgDissD0(c, pos[0]) : null;
       dv = dissRows(dgTheatre(), pos, dissRot(kind, d0), CURRENT_LANG);
-      title += ' · ' + t('dc.b.nav.diss.' + kind + (d0 == null ? '0' : ''), { d: d0 == null ? '' : fmtVar(d0) });
+      title += ' · ' + dgBt('dc.b.nav.diss.' + kind + (d0 == null ? '0' : ''), { d: d0 == null ? '' : fmtVar(d0) });
     }
     body = shown.map((x, i) => {
       const r = x.r, k = x.g.calc;
@@ -6040,7 +6108,7 @@ function blkRefs(c) {
       '<td class="m r">' + altCell(r, c, true) + '</td>' +
       '<td class="nt">' + esc(r.note) + '</td></tr>';
   }).join('');
-  return blockHtml('refs', t('dc.b.refs'), refsTable(mode, head, body), 'dc-bbt');
+  return blockHtml('refs', dgBt('dc.b.refs'), refsTable(mode, head, body), 'dc-bbt');
 }
 
 /* Bloc « Balises — terrains » (lot mp-dg) : calculé, pleine largeur, après les points de référence ; il n'existe que si un terrain de la carte a des balises connues, sans lignes à compléter */
@@ -6050,7 +6118,7 @@ function blkBeacons(c) {
   const body = ls.map(l =>
     '<tr><td class="ro">' + esc(l.role) + '</td><td class="nm">' + esc(l.name) + '</td><td class="m">' + esc(l.type) + '</td>' +
     '<td class="bc">' + (hasText(l.cs) ? esc(l.cs) : '—') + '</td><td class="m">' + esc(l.value) + '</td><td class="m">' + (hasText(l.rwy) ? esc(l.rwy) : '—') + '</td></tr>').join('');
-  return blockHtml('beacons', t('dc.b.beacons'),
+  return blockHtml('beacons', dgBt('dc.b.beacons'),
     '<table class="dc-tab dc-bcn"><colgroup><col style="width:62px"><col style="width:214px"><col style="width:200px"><col style="width:140px"><col style="width:196px"><col></colgroup>' +
     '<thead><tr><th></th><th>' + esc(t('dc.h.bfield')) + '</th><th>' + esc(t('dc.h.btype')) + '</th><th>' + esc(t('dc.h.bcs')) + '</th><th>' + esc(t('dc.h.bfreq')) + '</th><th>' + esc(t('dc.h.brwy')) + '</th></tr></thead>' +
     '<tbody>' + body + '</tbody></table>', 'dc-bbt');
@@ -6091,7 +6159,7 @@ function blkRadio(c) {
   if (c.gsId) return boxHtml;
   const radios = dgRadioOwn(c);
   if (!radios.length) return boxHtml;
-  return boxHtml + blockHtml('radio', t('dc.b.radio'), radioTable(radios), 'dc-bbt');
+  return boxHtml + blockHtml('radio', dgBt('dc.b.radio'), radioTable(radios), 'dc-bbt');
 }
 
 /* Les postes de la page Radios : chacun avec son en-tête, ses canaux sur 3 colonnes (lecture colonne par colonne : 1-7, 8-14, 15-20) */
@@ -6116,7 +6184,7 @@ function blkRadioPage(c) {
   }).join('');
   /* une seule ligne d'en-têtes pour toute la page, au-dessus des trois colonnes */
   const heads = '<div class="dc-rcols dc-rheads">' + [0, 1, 2].map(() => '<table class="dc-tab dc-radio dc-radio3">' + colg + head + '</table>').join('') + '</div>';
-  return blockHtml('radio', t('dc.b.radio'), heads + body, 'dc-bbt');
+  return blockHtml('radio', dgBt('dc.b.radio'), heads + body, 'dc-bbt');
 }
 
 /* La piste au rendu : une coupure possible après chaque virgule (<wbr>, jamais dans la valeur gardée), jamais dans « 23L/05R » */
@@ -6129,7 +6197,7 @@ function blkFields(c) {
   const body = rows.map(f =>
     '<tr><td class="ro">' + (f.role ? esc(t('dc.role.' + f.role)) : '') + '</td><td class="m">' + dash(f.icao) + '</td>' +
     '<td class="nm">' + esc(f.name) + '</td><td class="m">' + rwyHtml(f.runway) + '</td><td class="m">' + freqHtml(f.frequency) + '</td></tr>').join('');
-  return blockHtml('fields', t('dc.b.fields'),
+  return blockHtml('fields', dgBt('dc.b.fields'),
     '<table class="dc-tab dc-fields"><colgroup><col style="width:56px"><col style="width:76px"><col><col style="width:54px"><col style="width:104px"></colgroup>' +
     '<thead><tr><th></th><th>' + esc(t('dc.h.icao')) + '</th><th>' + esc(t('dc.h.name')) + '</th><th>' + esc(t('dc.h.rwy')) + '</th><th>' + esc(t('dc.h.freq')) + '</th></tr></thead>' +
     '<tbody>' + body + '</tbody></table>', 'dc-bbt');
@@ -6151,7 +6219,7 @@ function blkWeather(c) {
     if (hasText(w.qnh) || hasText(w.clouds)) cells += pair(vals[2]) + pair(vals[3]);
     b += '<div class="dc-wgrid">' + cells + '</div>';
   }
-  return blockHtml('weather', t('dc.b.weather'), b);
+  return blockHtml('weather', dgBt('dc.b.weather'), b);
 }
 
 function blkFuel(c) {
@@ -6177,7 +6245,7 @@ function blkFuel(c) {
     b += fcLoad || '<ul class="dc-load">' + load.map(l => '<li><span class="bl">▪</span><span class="lx">' + esc(l) + '</span></li>').join('') + '</ul>';
   }
   b += '</div>';
-  const title = [rows.length ? t('dc.b.fuel') : '', load.length ? t('dc.b.loadout') : ''].filter(Boolean).join(' · ');
+  const title = [rows.length ? dgBt('dc.b.fuel') : '', load.length ? dgBt('dc.b.loadout') : ''].filter(Boolean).join(' · ');
   return blockHtml('fuel', title, b);
 }
 
@@ -6188,7 +6256,7 @@ function blkThreats(c) {
   let b = '';
   if (th.length) b += '<div class="dc-chips">' + th.map(x => '<span class="dc-chip">' + esc(x) + '</span>').join('') + '</div>';
   if (notes) b += '<div class="dc-notes">' + esc(notes) + '</div>';
-  const title = [th.length ? t('dc.b.threats') : '', notes ? t('dc.b.notes') : ''].filter(Boolean).join(' · ');
+  const title = [th.length ? dgBt('dc.b.threats') : '', notes ? dgBt('dc.b.notes') : ''].filter(Boolean).join(' · ');
   return blockHtml('threats', title, b);
 }
 
@@ -6204,19 +6272,19 @@ function blankRows(n, cells) {
 function blkMissionBlank(c) {
   let b = '<p class="dc-obj dc-bl"></p><ol class="dc-steps">';
   for (let i = 1; i <= BLANK_ROWS.steps; i++) b += '<li class="dc-bl"><span class="n">' + i + '.</span><span class="x"></span></li>';
-  return blockHtml('mission', t('dc.b.mission'), b + '</ol>');
+  return blockHtml('mission', dgBt('dc.b.mission'), b + '</ol>');
 }
 
 function blkTimesBlank(c) {
   const rows = c.times.filter(x => hasText(x.label));
   const b = '<div class="dc-times">' + rows.map(x =>
     '<div class="dc-trow dc-bl"><span class="dc-tl">' + esc(x.label) + '</span><span class="dc-tv"></span></div>').join('') + '</div>';
-  return blockHtml('times', t('dc.b.times'), b);
+  return blockHtml('times', dgBt('dc.b.times'), b);
 }
 
 function blkCrewBlank(c) {
   const hd = crewHead(true);
-  return blockHtml('crew', t('dc.b.crew'),
+  return blockHtml('crew', dgBt('dc.b.crew'),
     '<table class="dc-tab dc-crew"><colgroup>' + hd.cols + '</colgroup><thead><tr>' + hd.h + '</tr></thead><tbody>' +
     blankRows(BLANK_ROWS.crew, ['nm', 'm', 'm', 'm']) + '</tbody></table>', 'dc-bbt');
 }
@@ -6225,24 +6293,24 @@ function blkNavBlank(c) {
   const mode = dgNavMode(c);
   const head = navHead(c, mode, t('dc.h.course'));
   const cells = mode === 'course' ? ['m ix', 'nm', 'm r', 'm r', 'm r', 'm r', 'nt'] : mode === 'diss' ? ['m ix', 'nm', 'm r', 'm r', 'm r', 'm r', 'm r', 'm r', 'nt'] : ['m ix', 'nm', 'm cc', 'm r', 'm r', 'nt'];
-  return blockHtml('nav', t('dc.b.nav'), navTable(mode, head, blankRows(BLANK_ROWS.nav, cells)), 'dc-bbt');
+  return blockHtml('nav', dgBt('dc.b.nav'), navTable(mode, head, blankRows(BLANK_ROWS.nav, cells)), 'dc-bbt');
 }
 
 function blkRefsBlank(c) {
   const mode = c.navDisplay.mode === 'dms' ? 'dms' : 'mgrs';
-  return blockHtml('refs', t('dc.b.refs'), refsTable(mode, refsHead(c, mode), blankRows(BLANK_ROWS.refs, ['m ix', 'nm', 'm cc', 'm r', 'nt'])), 'dc-bbt');
+  return blockHtml('refs', dgBt('dc.b.refs'), refsTable(mode, refsHead(c, mode), blankRows(BLANK_ROWS.refs, ['m ix', 'nm', 'm cc', 'm r', 'nt'])), 'dc-bbt');
 }
 
 function blkRadioBlank(c) {
   const ch = [];
   for (let i = 0; i < BLANK_ROWS.radio; i++) ch.push({ blank: true, channel: '', label: '', frequency: '', modulation: '' });
-  return blockHtml('radio', t('dc.b.radio'), radioTable([{ name: '', ch: ch }]), 'dc-bbt');
+  return blockHtml('radio', dgBt('dc.b.radio'), radioTable([{ name: '', ch: ch }]), 'dc-bbt');
 }
 
 function blkFieldsBlank(c) {
   const body = ['dep', 'arr', 'alt'].map(r =>
     '<tr class="dc-bl"><td class="ro">' + esc(t('dc.role.' + r)) + '</td><td class="m"></td><td class="nm"></td><td class="m"></td><td class="m"></td></tr>').join('');
-  return blockHtml('fields', t('dc.b.fields'),
+  return blockHtml('fields', dgBt('dc.b.fields'),
     '<table class="dc-tab dc-fields dc-blank"><colgroup><col style="width:56px"><col style="width:76px"><col><col style="width:54px"><col style="width:104px"></colgroup>' +
     '<thead><tr><th></th><th>' + esc(t('dc.h.icao')) + '</th><th>' + esc(t('dc.h.name')) + '</th><th>' + esc(t('dc.h.rwy')) + '</th><th>' + esc(t('dc.h.freq')) + '</th></tr></thead>' +
     '<tbody>' + body + '</tbody></table>', 'dc-bbt');
@@ -6251,20 +6319,20 @@ function blkFieldsBlank(c) {
 function blkWeatherBlank(c) {
   const b = '<div class="dc-wgrid">' + ['dc.w.wind', 'dc.w.vis', 'dc.w.qnh', 'dc.w.clouds'].map(k =>
     '<div class="wp dc-bl"><span class="wl">' + esc(t(k)) + '</span><span class="wv"></span></div>').join('') + '</div>';
-  return blockHtml('weather', t('dc.b.weather'), b);
+  return blockHtml('weather', dgBt('dc.b.weather'), b);
 }
 
 function blkFuelBlank(c) {
   let b = '<div class="dc-fuelwrap dc-fblank"><div class="dc-fuel">' + ['dc.fuelqty', 'dc.weight', 'dc.joker', 'dc.bingo'].map(k =>
     '<div class="dc-fp dc-bl"><span class="fl">' + esc(t(k)) + '</span><span class="fv"></span></div>').join('') + '</div><ul class="dc-load">';
   for (let i = 0; i < BLANK_ROWS.loadout; i++) b += '<li class="dc-bl"><span class="lx"></span></li>';
-  return blockHtml('fuel', t('dc.b.fuel') + ' · ' + t('dc.b.loadout'), b + '</ul></div>');
+  return blockHtml('fuel', dgBt('dc.b.fuel') + ' · ' + dgBt('dc.b.loadout'), b + '</ul></div>');
 }
 
 function blkThreatsBlank(c) {
   let b = '';
   for (let i = 0; i < BLANK_ROWS.notes; i++) b += '<div class="dc-notes dc-bl"></div>';
-  return blockHtml('threats', t('dc.b.threats') + ' · ' + t('dc.b.notes'), b);
+  return blockHtml('threats', dgBt('dc.b.threats') + ' · ' + dgBt('dc.b.notes'), b);
 }
 
 function rowHtml(cls, cells) {
@@ -6288,11 +6356,17 @@ function groupText(c) {
 function fmtTimeZ(v) { const s = String(v === undefined || v === null ? '' : v).trim(); return /^([01]?\d|2[0-3]):[0-5]\d$/.test(s) ? s + 'Z' : s; }
 function headMain(c) {
   const f = c.flight, m = c.meta;
+  const cartes = uiCartes();       /* Salle des cartes : la tâche telle que le dictionnaire la donne, l'opération et la mission en casse de titre si elles sont saisies toutes en capitales, sinon telles que tapées */
   const sub = [
     groupText(c),
-    f.task.trim().toUpperCase()
+    cartes ? f.task.trim() : f.task.trim().toUpperCase()
   ].filter(hasText).join(' · ');
-  const op = [hasText(m.operation) ? t('dc.operation', { op: m.operation.trim() }) : '', m.mission.trim()].filter(hasText).join(' · ');
+  let opTxt = '';
+  if (hasText(m.operation)) {
+    if (cartes) { const tp = t('dc.operation', { op: '\u0001' }).split('\u0001'); opTxt = uiTitleCase(tp[0]) + uiUserCase(m.operation.trim()) + tp.slice(1).join(''); }
+    else opTxt = t('dc.operation', { op: m.operation.trim() });
+  }
+  const op = [opTxt, cartes ? uiUserCase(m.mission.trim()) : m.mission.trim()].filter(hasText).join(' · ');
   const dt = [fmtDate(m.date).trim(), fmtTimeZ(m.time)].filter(hasText).join(' · ');
   let r = '<div class="dc-ttl">' + esc(t('dc.title')) + '</div>';
   if (op) r += '<div class="dc-op">' + esc(op) + '</div>';
@@ -6393,7 +6467,7 @@ function dgMeasurable() { return document.getElementById('measure-root').getBoun
 function planCard(c) {
   if (!dgMeasurable()) return { split: false, overflow: false, overflow2: false, p2: 'navrefs', radioPage: false, overflowR: false, unmeasured: true };       /* plan provisoire : ni alerte ni cache ; l'aperçu se refait quand le cadre redevient visible */
   const bcn = dgBeaconLines(c).length > 0;       /* les balises dépendent du théâtre, qui n'est pas dans la carte : il entre dans la clé d'une carte qui en a (sans balises, la clé d'avant) */
-  const key = CURRENT_LANG + '|' + JSON.stringify(c) + (bcn ? '|' + dgTheatre() : '');
+  const key = CURRENT_LANG + '|' + JSON.stringify(c) + (bcn ? '|' + dgTheatre() : '') + (uiCartes() ? '|cartes' : '');
   if (layoutCache.has(key)) return layoutCache.get(key);
   let plan = planBase(c, false);
   plan.radioPage = false; plan.overflowR = false;
@@ -6452,7 +6526,7 @@ function cardPagesOf(c, mode) {
 function renderPreview() {
   dgeBeforeRedraw();
   const c = curCard();
-  const res = cardPages(c, doc.mode);
+  const res = cardPages(c, dgMode());
   DG_UI.needLayout = !!res.plan.unmeasured;
   document.getElementById('preview').innerHTML = res.pages.map(h => '<div class="dc-sheet">' + h + '</div>').join('');
   const warn = document.getElementById('dc-warn');
@@ -7772,8 +7846,17 @@ function dgSectionSum(id, c) {
   if (id === 'threats') return cnt(c.threats.map(v).filter(Boolean), 'sum.threat.1', 'sum.threat.n');
   return '';
 }
+/* Le titre d'une section de l'éditeur : « 03 Mission » ; sous Salle des cartes, sans le numéro, en casse de phrase (calculé à l'affichage : les dictionnaires ne changent pas) */
+function dgSecTitle(id, idx) { return uiCartes() ? uiPanelTitle(t('sec.' + id)) : pad2(idx + 1) + ' ' + t('sec.' + id); }
+/* Au changement de thème : les titres déjà posés prennent leur forme du nouveau thème, sans redessiner l'éditeur */
+function dgTitlesSync() {
+  document.querySelectorAll('#ed-sections > details.ed-section').forEach(d => {
+    const id = d.dataset.section, sp = d.querySelector(':scope > summary > span:first-child'), i = SECTION_IDS.indexOf(id);
+    if (sp && i >= 0) sp.textContent = dgSecTitle(id, i);
+  });
+}
 function sectionHtml(id, idx, c) {
-  const title = pad2(idx + 1) + ' ' + t('sec.' + id);
+  const title = dgSecTitle(id, idx);
   const sum = dgSectionSum(id, c);
   return '<details class="ed-section" data-section="' + id + '" data-fold="' + dgFoldOpen(id) + '"' + (dgFoldOpen(id) ? ' open' : '') + '>' +
     '<summary class="ui-fold-head" aria-expanded="' + dgFoldOpen(id) + '"><span>' + esc(title) + '</span>' + (sum ? '<span class="ui-sum">' + esc(sum) + '</span>' : '') + '</summary><div class="ed-content">' +
@@ -8281,7 +8364,7 @@ function setLang(lang) {
 
 function setMode(m) {
   if (m !== 'day' && m !== 'night') return;
-  doc.mode = m;
+  if (m === dgThemeMode()) delete doc.mode; else doc.mode = m;       /* le choix s'écrit seulement quand il diffère du défaut du thème : sinon le document n'a pas de mode */
   persistState();
   updateModeSeg();
   renderPreview();
@@ -8820,7 +8903,7 @@ function allExportPages() {
   DGT.plain = true;
   try {
     doc.cards.forEach((c, ci) => {
-      const res = cardPages(c, doc.mode);
+      const res = cardPages(c, dgMode());
       const cs = slug(c.flight.callsign) || ('carte' + (ci + 1));
       res.pages.forEach((html, pi) => out.push({ html, card: ci, page: pi + 1, pages: res.pages.length, cs }));
     });
@@ -9011,7 +9094,7 @@ window.MP_KB_PAGES = async function (req) {
   const all = allExportPages(), items = req && Array.isArray(req.items) ? req.items : [];
   const csOf = c => str(c.flight.callsign).trim();
   const idxOf = it => (typeof it.card === 'string' ? doc.cards.findIndex(c => c.gsId === it.card) : (Number.isInteger(it.card) && doc.cards[it.card] ? it.card : -1));
-  if (op === 'list') return { mode: doc.mode, cards: doc.cards.map((c, ci) => ({ ref: c.gsId ? c.gsId : ci, gsId: c.gsId || '', cs: csOf(c), label: csOf(c) || '#' + (ci + 1), n: all.filter(p => p.card === ci).length })) };
+  if (op === 'list') return { mode: dgMode(), cards: doc.cards.map((c, ci) => ({ ref: c.gsId ? c.gsId : ci, gsId: c.gsId || '', cs: csOf(c), label: csOf(c) || '#' + (ci + 1), n: all.filter(p => p.card === ci).length })) };
   if (op === 'red') return { red: items.map(it => { const ci = idxOf(it); return ci >= 0 ? dgRedNames([{ card: ci }]) : []; }) };
   if (op === 'render') {
     const pngs = [], res = [];
@@ -9031,7 +9114,7 @@ window.MP_KB_PAGES = async function (req) {
 /* ============= EXPORT PDF : impression, une feuille A4 par page ============= */
 function fillPrintRoot() {
   const root = document.getElementById('print-root'), only = DGX.print;
-  root.innerHTML = allExportPages().filter((p, i) => !only || only.indexOf(i) >= 0).map(p => '<div class="dc-psheet" data-mode="' + doc.mode + '">' + p.html + '</div>').join('');
+  root.innerHTML = allExportPages().filter((p, i) => !only || only.indexOf(i) >= 0).map(p => '<div class="dc-psheet" data-mode="' + dgMode() + '">' + p.html + '</div>').join('');
 }
 function clearPrintRoot() { document.getElementById('print-root').innerHTML = ''; DGX.print = null; }
 
@@ -9293,10 +9376,10 @@ function dgDispMark(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-
 /* Le point ambre : Nuit, ou des unités autres que kg, km et m ; le panneau ouvert suit */
 function dgDispSync() {
   const dot = document.getElementById('dsp-dot');
-  if (dot) dot.hidden = !(doc.mode === 'night' || Object.keys(UNITS_DEFAULT).some(k => dgU[k] !== UNITS_DEFAULT[k]));
+  if (dot) dot.hidden = !(dgMode() !== dgThemeMode() || Object.keys(UNITS_DEFAULT).some(k => dgU[k] !== UNITS_DEFAULT[k]));
   const m = MN.cur;
   if (!m || m.btn.id !== 'btn-display') return;
-  m.panel.querySelectorAll('[data-mode]').forEach(b => dgDispMark(b, b.getAttribute('data-mode') === doc.mode));
+  m.panel.querySelectorAll('[data-mode]').forEach(b => dgDispMark(b, b.getAttribute('data-mode') === dgMode()));
   m.panel.querySelectorAll('[data-un]').forEach(b => dgDispMark(b, dgU[b.getAttribute('data-g')] === b.getAttribute('data-un')));
 }
 
@@ -9474,6 +9557,13 @@ function init() {
   colsInit({ app: document.getElementById('app'), left: document.getElementById('editor'), right: document.getElementById('preview-wrap'), key: 'dg_cols_v1', def: 460, onWidth: dgColsWidth });       /* la poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py) : l'échelle de l'aperçu suit la place */
   setActiveTab(TAB_IDS[0]);
   renderAll();
+  /* Salle des cartes : un changement de thème qui touche l'un des deux thèmes refait les titres du panneau, le mode par défaut de la page et sa structure. Le shell pose l'attribut lui-même, sans passer par applyTheme. */
+  uiThemeWatch((now, was) => {
+    if (!/^cartes-/.test(now) && !/^cartes-/.test(was)) return;
+    dgTitlesSync();
+    renderPreview();
+    dgDispSync();
+  });
   dcuMark(null); DCU.ready = true;
   mlSetup({ lang: () => CURRENT_LANG, read: dgMissionLine, theatreName: id => DG_THEATRES.indexOf(id) >= 0 ? t('th.' + id) : String(id), importDetail: true });       /* la ligne de la mission d'HQ (bloc commun) : ce que le module en prend */
   /* Les polices embarquées mesurent autrement que les polices de repli : refaire le découpage une fois chargées. */
@@ -9481,7 +9571,11 @@ function init() {
     Promise.all([
       document.fonts.load("500 20px 'Oswald'"),
       document.fonts.load("700 20px 'Stardos Stencil'"),
-      document.fonts.load("400 20px 'Roboto Mono'")
+      document.fonts.load("400 20px 'Roboto Mono'"),
+      document.fonts.load("600 20px 'Barlow Condensed'"),       /* Salle des cartes : la datacard et son panneau */
+      document.fonts.load("400 20px 'B612'"),
+      document.fonts.load("700 20px 'B612'"),
+      document.fonts.load("400 20px 'B612 Mono'")
     ]).then(() => document.fonts.ready).then(() => { layoutCache.clear(); renderPreview(); }).catch(() => {});
   }
 }
@@ -9511,7 +9605,7 @@ def build():
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'dg')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + CONTRAST_CSS + build_charte_css() + cartes_doc_css(['.dc-page']))
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS)
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])

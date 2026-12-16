@@ -1733,9 +1733,46 @@ body[data-theme="cartes-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { col
 body[data-theme^="cartes-"] .ui-seg-btn[aria-pressed="true"] { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
 body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
 /* ===== FIN DE LA FEUILLE DE LA CHARTE v3 ===== */
+/* ============ SALLE DES CARTES (cartes-nuit, cartes-jour) : le panneau sans cadres, le même dans les six outils ============ */
+/* le panneau : un filet entre les sections, des champs à filet bas, une croix sans cadre */
+body[data-theme^="cartes-"] :is(.editor, .panel) { background: var(--c-surf) !important; color: var(--c-tx) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(details.ed-section, .ed-section) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { background: transparent !important; border: 0 !important; min-height: 52px !important; padding: 0 18px !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head::before { border-left-color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > span:first-child { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { border-left: 0 !important; color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ed-body, .ed-section-body, details > div) { padding-left: 18px !important; padding-right: 18px !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger) { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important;
+  border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; font-variant-numeric: tabular-nums; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus { border-bottom-color: var(--c-or) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ed-btn-icon { border: 0 !important; background: none !important; color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(label, .ed-label, .ui-lbl, .ed-label-hint) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important;
+  font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload) { background: var(--c-surf2) !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(p, small, .ui-note, .ed-hint) { color: var(--c-tx2) !important; }
+/* ---- le panneau des cinq autres outils : ce que la règle commune ne dit pas ---- */
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) { background-image: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head.ui-fa-on { padding-right: 56px !important; }       /* la place de l'icône « Tout replier » : le résumé à droite ne passe pas dessous */
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box { background: transparent !important; border: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum) { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { background: transparent !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) select { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) select:focus { border-bottom-color: var(--c-or) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(legend, th) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .miz-btn:not(.ed-btn-icon):not(.ui-foldic):not([aria-pressed="true"]):not(.primary) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
 /* ---- Salle des cartes : les documents gardent la palette de document de Cold War OTAN ---- */
 body[data-theme^="cartes-"] :is(#preview-panel) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; }
 
+/* Salle des cartes : la zone de l'image au fond de l'interface, la barre des outils de dessin au cadre de l'interface ; l'image, ses annotations, leurs couleurs et l'export gardent la palette de document (posée sur #preview-panel) */
+body[data-theme^="cartes-"] #preview-panel { background: var(--c-fond); }
+body[data-theme^="cartes-"] #preview-panel .dr-bar { background: var(--c-surf); border: 1px solid var(--c-filet); border-radius: 6px; box-shadow: none; }
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool { color: var(--c-tx); border-color: var(--c-filet); }
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool.on { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel small { color: var(--c-tx2); }
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel span { color: var(--c-tx); }
 body[data-theme^="cartes-"] #preview-panel .dr-tool.on { color: #efe8d5; }
 body[data-theme^="cartes-"] .img-credit { color: var(--c-tx2); }</style>
 </head>
@@ -2677,6 +2714,37 @@ function uiKeyOk(k) { return k !== '__proto__' && k !== 'constructor' && k !== '
 /* Copie propre d'un objet lu (fichier, stockage, .miz, message) : clé par clé, sans les clés qui changent un prototype ; Object.assign(uiCopy(x), extras) remplace Object.assign({}, x, extras) */
 function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (uiKeyOk(k)) r[k] = o[k]; }); return r; }
 
+/* ---- Salle des cartes (cartes-nuit, cartes-jour) : la casse des textes, calculée à l'affichage ; sous les quatre autres thèmes, aucun de ces textes ne change ---- */
+/* Les sigles que la casse de titre garde en capitales */
+const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
+function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
+/* Casse de titre : chaque mot à capitale, le reste en minuscules, sauf les sigles de la liste */
+function uiTitleCase(s) {
+  return String(s).toLowerCase().replace(/(^|[\s(\/·-])([^\s)\/·-]+)/g, (m, sep, w) => {
+    const bare = w.replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase();
+    return sep + (UI_KEEP_CAPS.indexOf(bare) !== -1 ? w.toUpperCase() : w.replace(/^([^A-Za-zÀ-ÿ0-9]*)([a-zà-ÿ])/, (mm, lead, c) => lead + c.toUpperCase()));       /* la première lettre du mot, après un guillemet ou une parenthèse qui l'ouvre */
+  });
+}
+/* La casse d'une valeur saisie : toute en capitales, elle passe en casse de titre ; avec une minuscule, elle s'écrit telle que tapée */
+function uiUserCase(v) { const s = String(v === undefined || v === null ? '' : v); return s === s.toUpperCase() ? uiTitleCase(s) : s; }
+/* Le titre d'une section du panneau, sans son numéro ni ses capitales (« 03 SITAC » → « SITAC », « 05 PLAN RADIO » → « Plan radio ») ; les dictionnaires ne changent pas */
+function uiPanelTitle(s) {
+  const m = /^\s*\d\d\s+(.*)$/.exec(s), r = (m ? m[1] : s).toLowerCase()
+    .replace(/[^\s()\/·-]+/g, w => UI_KEEP_CAPS.indexOf(w.replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase()) !== -1 ? w.toUpperCase() : w);
+  return r.charAt(0).toUpperCase() + r.slice(1);
+}
+/* Un changement de thème (le shell pose l'attribut lui-même, sans passer par applyTheme) : fn(thème, thème d'avant) ; rien si le thème n'a pas changé */
+function uiThemeWatch(fn) {
+  let seen = document.body.getAttribute('data-theme');
+  new MutationObserver(() => {
+    const now = document.body.getAttribute('data-theme'), was = seen;
+    if (now === was) return;
+    seen = now;
+    fn(now, was);
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+}
+if (document.body) uiThemeWatch(uiFoldIconsPlace); else document.addEventListener('DOMContentLoaded', () => uiThemeWatch(uiFoldIconsPlace));
+
 /* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
    elle précède aussi son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois). Le mot et la ligne sont cachés au lecteur d'écran : le nom accessible dit déjà la phrase ---- */
 const UISV = { st: 'vide', phrase: '', line: null, hold: false };
@@ -3441,6 +3509,15 @@ function uiFoldAll(heads, cfg) {
     b.style.bottom = bot === '0px' ? '' : '-' + bot;
   });
 }
+/* L'icône « Tout replier » reprend la hauteur de son en-tête, filets compris : à chaque changement de thème (les en-têtes de Salle des cartes n'ont plus de filet), elle est reposée sur le filet d'aujourd'hui */
+function uiFoldIconsPlace() {
+  document.querySelectorAll('.ui-foldic').forEach(b => {
+    if (!b.parentNode || b.parentNode === document.body) return;
+    const cs = getComputedStyle(b.parentNode), top = cs.borderTopWidth, bot = cs.borderBottomWidth;
+    b.style.top = top === '0px' ? '' : '-' + top;
+    b.style.bottom = bot === '0px' ? '' : '-' + bot;
+  });
+}
 function uiJoin(parts) { return parts.filter(p => p !== undefined && p !== null && String(p).trim() !== '').map(p => String(p).trim()).join(' · '); }
 
 /* ---- la barre d'onglets du bas : l'onglet courant (classe current, aria-selected sur lui seul), la section seule d'un onglet (data-solo), le toast au-dessus de la barre ---- */
@@ -3852,6 +3929,7 @@ function applyI18nStatic() {
     if (dzOn && el.id === 'drop-zone-text') return;
     el.textContent = t(el.dataset.i18n);
   });
+  if (uiCartes()) document.querySelectorAll('summary.ui-fold-head > [data-i18n]:first-child').forEach(el => { el.textContent = uiPanelTitle(el.textContent); });       // Salle des cartes : le titre d'une section sans ses capitales, calculé à l'affichage (les dictionnaires ne changent pas)
   document.querySelectorAll('[data-i18n-title]').forEach(el => {
     el.title = t(el.dataset.i18nTitle);
   });
@@ -7531,6 +7609,7 @@ function rsFoldInit() {
 async function init() {
   loadTheme();
   loadLang();
+  uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) applyI18nStatic(); });       // Salle des cartes : le shell pose le thème lui-même ; les titres du panneau prennent leur forme
   TBM.cfg = { others: () => mnClose(false), trig: MENU_TRIG };       // ce que ce module ajoute à la liste commune : le menu « Ouvrir » se ferme avec elle
   initToolbarMenus([['theme-select', () => t('toolbar.theme.tooltip')]]);   // les listes de la barre au thème de l'interface
   mnBind();   // le menu « Ouvrir », « Sauvegarder » et Ctrl+S

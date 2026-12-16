@@ -40,7 +40,7 @@ from aircraft_types_block import build_block as build_aircraft_types_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 import threats_block
@@ -14531,7 +14531,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
         html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'rp')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip']))
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip']))
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
     html = html.replace('__LIB_LEAFLET_CSS__', A['lib_leaflet_css'])
     html = html.replace('__LIB_LEAFLET__', lib)

@@ -310,6 +310,16 @@ def read_suite_examples():
                 raise SystemExit(f"[ERREUR] samples/example_work_{lang}.json illisible ({exc}) — build arrêté")
         if isinstance(out[lang], dict) and 'version' in out[lang]:
             out[lang]['version'] = SUITE_VERSION    # le fichier d'exemple porte le numéro de la suite (le champ « version » d'un fichier de travail)
+        # La datacard de l'exemple n'a pas de mode : il suit le thème (la nuit sous Salle des cartes · nuit, le jour ailleurs). Le fichier garde son « mode » ; l'exemple posé dans le shell ne le porte pas.
+        keys = out[lang].get('keys') if isinstance(out[lang], dict) else None
+        if isinstance(keys, dict) and isinstance(keys.get('datacard_state_v1'), str):
+            try:
+                dc = json.loads(keys['datacard_state_v1'])
+            except ValueError:
+                dc = None
+            if isinstance(dc, dict) and dc.get('mode') == 'day' and json.dumps(dc, separators=(',', ':'), ensure_ascii=False) == keys['datacard_state_v1']:
+                del dc['mode']
+                keys['datacard_state_v1'] = json.dumps(dc, separators=(',', ':'), ensure_ascii=False)
     return out
 
 

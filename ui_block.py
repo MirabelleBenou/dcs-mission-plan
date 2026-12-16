@@ -796,6 +796,37 @@ function uiKeyOk(k) { return k !== '__proto__' && k !== 'constructor' && k !== '
 /* Copie propre d'un objet lu (fichier, stockage, .miz, message) : clé par clé, sans les clés qui changent un prototype ; Object.assign(uiCopy(x), extras) remplace Object.assign({}, x, extras) */
 function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (uiKeyOk(k)) r[k] = o[k]; }); return r; }
 
+/* ---- Salle des cartes (cartes-nuit, cartes-jour) : la casse des textes, calculée à l'affichage ; sous les quatre autres thèmes, aucun de ces textes ne change ---- */
+/* Les sigles que la casse de titre garde en capitales */
+const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
+function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
+/* Casse de titre : chaque mot à capitale, le reste en minuscules, sauf les sigles de la liste */
+function uiTitleCase(s) {
+  return String(s).toLowerCase().replace(/(^|[\s(\/·-])([^\s)\/·-]+)/g, (m, sep, w) => {
+    const bare = w.replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase();
+    return sep + (UI_KEEP_CAPS.indexOf(bare) !== -1 ? w.toUpperCase() : w.replace(/^([^A-Za-zÀ-ÿ0-9]*)([a-zà-ÿ])/, (mm, lead, c) => lead + c.toUpperCase()));       /* la première lettre du mot, après un guillemet ou une parenthèse qui l'ouvre */
+  });
+}
+/* La casse d'une valeur saisie : toute en capitales, elle passe en casse de titre ; avec une minuscule, elle s'écrit telle que tapée */
+function uiUserCase(v) { const s = String(v === undefined || v === null ? '' : v); return s === s.toUpperCase() ? uiTitleCase(s) : s; }
+/* Le titre d'une section du panneau, sans son numéro ni ses capitales (« 03 SITAC » → « SITAC », « 05 PLAN RADIO » → « Plan radio ») ; les dictionnaires ne changent pas */
+function uiPanelTitle(s) {
+  const m = /^\s*\d\d\s+(.*)$/.exec(s), r = (m ? m[1] : s).toLowerCase()
+    .replace(/[^\s()\/·-]+/g, w => UI_KEEP_CAPS.indexOf(w.replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase()) !== -1 ? w.toUpperCase() : w);
+  return r.charAt(0).toUpperCase() + r.slice(1);
+}
+/* Un changement de thème (le shell pose l'attribut lui-même, sans passer par applyTheme) : fn(thème, thème d'avant) ; rien si le thème n'a pas changé */
+function uiThemeWatch(fn) {
+  let seen = document.body.getAttribute('data-theme');
+  new MutationObserver(() => {
+    const now = document.body.getAttribute('data-theme'), was = seen;
+    if (now === was) return;
+    seen = now;
+    fn(now, was);
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+}
+if (document.body) uiThemeWatch(uiFoldIconsPlace); else document.addEventListener('DOMContentLoaded', () => uiThemeWatch(uiFoldIconsPlace));
+
 /* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
    elle précède aussi son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois). Le mot et la ligne sont cachés au lecteur d'écran : le nom accessible dit déjà la phrase ---- */
 const UISV = { st: 'vide', phrase: '', line: null, hold: false };
@@ -1114,6 +1145,15 @@ function uiFoldAll(heads, cfg) {
     h.classList.add('ui-fa-on');
     const cs = getComputedStyle(host);       /* l'icône a la hauteur de l'en-tête, filets compris : un filet sous l'en-tête passe derrière elle */
     const top = cs.borderTopWidth, bot = cs.borderBottomWidth;
+    b.style.top = top === '0px' ? '' : '-' + top;
+    b.style.bottom = bot === '0px' ? '' : '-' + bot;
+  });
+}
+/* L'icône « Tout replier » reprend la hauteur de son en-tête, filets compris : à chaque changement de thème (les en-têtes de Salle des cartes n'ont plus de filet), elle est reposée sur le filet d'aujourd'hui */
+function uiFoldIconsPlace() {
+  document.querySelectorAll('.ui-foldic').forEach(b => {
+    if (!b.parentNode || b.parentNode === document.body) return;
+    const cs = getComputedStyle(b.parentNode), top = cs.borderTopWidth, bot = cs.borderBottomWidth;
     b.style.top = top === '0px' ? '' : '-' + top;
     b.style.bottom = bot === '0px' ? '' : '-' + bot;
   });
@@ -2113,6 +2153,50 @@ def cartes_tokens_css():
     return ('/* ---- Salle des cartes (cartes-nuit, cartes-jour) : les palettes, puis les jetons du dist tirés d\'elles ; ni kraft, ni grain, ni balayage, ni rotation ---- */\n'
             + cartes_palette_css()
             + ''.join('body[data-theme="%s"] {\n%s}\n' % (th, _CARTES_TOKENS) for th in CARTES_THEMES))
+
+
+# Le panneau des six outils sous Salle des cartes : écrit une fois, lu par les six builds (le Field Manual ne le prend pas). Posé après la feuille de la charte : un filet entre les sections, des titres en B612 gras sans numéro
+# ni capitales, des champs à filet bas, des boutons au trait. Les règles propres à un outil (colonnes du FC, image du RS, liste du HQ) sont dans le build de l'outil.
+_CARTES_PANEL_CSS = r"""/* ============ SALLE DES CARTES (cartes-nuit, cartes-jour) : le panneau sans cadres, le même dans les six outils ============ */
+/* le panneau : un filet entre les sections, des champs à filet bas, une croix sans cadre */
+body[data-theme^="cartes-"] :is(.editor, .panel) { background: var(--c-surf) !important; color: var(--c-tx) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(details.ed-section, .ed-section) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { background: transparent !important; border: 0 !important; min-height: 52px !important; padding: 0 18px !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head::before { border-left-color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > span:first-child { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { border-left: 0 !important; color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ed-body, .ed-section-body, details > div) { padding-left: 18px !important; padding-right: 18px !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger) { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important;
+  border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; font-variant-numeric: tabular-nums; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus { border-bottom-color: var(--c-or) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ed-btn-icon { border: 0 !important; background: none !important; color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(label, .ed-label, .ui-lbl, .ed-label-hint) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important;
+  font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload) { background: var(--c-surf2) !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(p, small, .ui-note, .ed-hint) { color: var(--c-tx2) !important; }
+"""
+
+# Ce que le panneau des cinq autres outils (DG, FC, RS, RP, HQ) ajoute à la règle commune : le résumé d'une section et ses compteurs, la tête du Route Planner (.ui-fa-box, sans son numéro), les listes natives, les en-têtes
+# de tableau, les boutons .miz-btn. Le BG ne la prend pas : sa règle d'aujourd'hui ne change d'aucune valeur calculée.
+_CARTES_PANEL_PLUS_CSS = r"""/* ---- le panneau des cinq autres outils : ce que la règle commune ne dit pas ---- */
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) { background-image: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head.ui-fa-on { padding-right: 56px !important; }       /* la place de l'icône « Tout replier » : le résumé à droite ne passe pas dessous */
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box { background: transparent !important; border: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum) { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { background: transparent !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) select { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) select:focus { border-bottom-color: var(--c-or) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(legend, th) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .miz-btn:not(.ed-btn-icon):not(.ui-foldic):not([aria-pressed="true"]):not(.primary) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+"""
+
+
+def cartes_panel_css(plus=True):
+    """La règle du panneau sous Salle des cartes : une seule écriture, lue par les six outils ; plus=True ajoute ce que les cinq autres outils lui ajoutent (le BG ne le prend pas)."""
+    return _CARTES_PANEL_CSS + (_CARTES_PANEL_PLUS_CSS if plus else '')
 
 
 _TOKENS_CSS = r"""/* L'ambre à l'action (charte v3) : cinq jetons, les mêmes dans les quatre thèmes, à côté de ceux des champs. --mp-action : l'action principale (Sauvegarder plein), l'onglet actif, l'état choisi, le focus,

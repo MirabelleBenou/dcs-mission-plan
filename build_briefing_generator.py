@@ -13,7 +13,7 @@ from aircraft_types_block import build_block as build_aircraft_types_block
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_page_vars, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_page_vars, verify as ui_verify, verify_bar as ui_verify_bar
 from shell_only_block import build_block as build_shell_only_block
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
@@ -4516,12 +4516,8 @@ function initLang() {
 // Support : elements classiques + <option data-i18n> (textContent seul, value= inchangée)
 // Étape B ajoutera les attributs dans le HTML — dès maintenant la fonction
 // est fonctionnelle, elle ne fait juste rien si aucun attribut n'est présent.
-/* Salle des cartes : le titre d'une section du panneau, sans son numéro ni ses capitales (« 03 SITAC » → « SITAC », « 05 PLAN RADIO » → « Plan radio ») ; calculé à l'affichage, les dictionnaires ne changent pas */
-function bgPanelTitle(s) {
-  const m = /^\s*\d\d\s+(.*)$/.exec(s), r = (m ? m[1] : s).toLowerCase()
-    .replace(/[^\s()\/·-]+/g, w => BG_KEEP_CAPS.indexOf(w.replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase()) !== -1 ? w.toUpperCase() : w);
-  return r.charAt(0).toUpperCase() + r.slice(1);
-}
+/* Salle des cartes : le titre d'une section du panneau, sans son numéro ni ses capitales (« 03 SITAC » → « SITAC », « 05 PLAN RADIO » → « Plan radio ») : le calcul est commun aux six outils (ui_block.py, uiPanelTitle) ; calculé à l'affichage, les dictionnaires ne changent pas */
+function bgPanelTitle(s) { return uiPanelTitle(s); }
 function applyI18nStatic() {
   // textContent (éléments courants + <option>)
   document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -7227,18 +7223,10 @@ function bgStripMarks(root) {
 function bgLive(arr) { return (arr || []).map((v, i) => ({ v: v, i: i })).filter(x => x.v); }
 
 /* ---- Salle des cartes : la page de briefing (sous cartes-nuit et cartes-jour seulement ; sous les quatre autres thèmes, rien de ce qui suit ne change la page d'un octet) ---- */
-/* Les mots que la casse de titre garde en capitales (les mêmes que pour les titres du panneau) */
-const BG_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
-/* Casse de titre : chaque mot à capitale, le reste en minuscules, sauf les mots de la liste */
-function bgTitleCase(s) {
-  return String(s).toLowerCase().replace(/(^|[\s(\/·-])([^\s)\/·-]+)/g, (m, sep, w) => {
-    const bare = w.replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase();
-    return sep + (BG_KEEP_CAPS.indexOf(bare) !== -1 ? w.toUpperCase() : w.replace(/^([^A-Za-zÀ-ÿ0-9]*)([a-zà-ÿ])/, (mm, lead, c) => lead + c.toUpperCase()));       /* la première lettre du mot, après un guillemet ou une parenthèse qui l'ouvre */
-  });
-}
-/* La casse d'une valeur saisie (opération, mission, titre de phase, de couverture ou d'annexe, libellé radio…) : toute en capitales, elle passe en casse de titre ; avec une minuscule, elle s'écrit telle que tapée.
-   Le nom court du wing ne passe jamais ici : il s'écrit toujours tel que tapé. Elle se calcule sur le texte brut, avant l'échappement. */
-function bgUserCase(v) { const s = String(v === undefined || v === null ? '' : v); return s === s.toUpperCase() ? bgTitleCase(s) : s; }
+/* La casse de titre et celle d'une valeur saisie (opération, mission, titre de phase, de couverture ou d'annexe, libellé radio…) : le calcul est commun (ui_block.py, uiTitleCase et uiUserCase, avec la liste des sigles gardés en capitales UI_KEEP_CAPS).
+   Une valeur toute en capitales passe en casse de titre ; avec une minuscule, elle s'écrit telle que tapée. Le nom court du wing ne passe jamais ici : il s'écrit toujours tel que tapé. Elle se calcule sur le texte brut, avant l'échappement. */
+function bgTitleCase(s) { return uiTitleCase(s); }
+function bgUserCase(v) { return uiUserCase(v); }
 /* Un texte de la suite (dictionnaire, mot écrit en capitales dans le code) : en casse de titre sous Salle des cartes, tel quel ailleurs ; une valeur saisie : bgUserCase sous Salle des cartes, telle quelle ailleurs.
    La casse se pose valeur par valeur, jamais sur le HTML d'une section. */
 function bgD(s) { return bgCartes() ? bgTitleCase(s) : s; }
@@ -11060,23 +11048,8 @@ def build_hq_date_block():
 HTML = HTML.replace('<body data-theme="cw-nato" data-format="simple">\n', '<body data-theme="cw-nato" data-format="simple">\n' + SHELL_ONLY_TAG, 1)
 CARTES_BG_CSS = r"""
 /* ============ SALLE DES CARTES (cartes-nuit, cartes-jour) : le panneau sans cadres, puis la page de briefing ============ */
-/* le panneau : un filet entre les sections, des champs à filet bas, une croix sans cadre */
-body[data-theme^="cartes-"] .editor { background: var(--c-surf) !important; color: var(--c-tx) !important; border-right: 1px solid var(--c-filet) !important; padding-bottom: 80px !important; }
-body[data-theme^="cartes-"] .editor :is(details.ed-section, .ed-section) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
-body[data-theme^="cartes-"] .editor .ui-fold-head { background: transparent !important; border: 0 !important; min-height: 52px !important; padding: 0 18px !important; }
-body[data-theme^="cartes-"] .editor .ui-fold-head::before { border-left-color: var(--c-tx2) !important; }
-body[data-theme^="cartes-"] .editor .ui-fold-head > span:first-child { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
-body[data-theme^="cartes-"] .editor .ui-foldic { border-left: 0 !important; color: var(--c-tx2) !important; }
-body[data-theme^="cartes-"] .editor :is(.ed-body, .ed-section-body, details > div) { padding-left: 18px !important; padding-right: 18px !important; }
-body[data-theme^="cartes-"] .editor :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger) { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important;
-  border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; font-variant-numeric: tabular-nums; }
-body[data-theme^="cartes-"] .editor :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus { border-bottom-color: var(--c-or) !important; }
-body[data-theme^="cartes-"] .editor .ed-btn-icon { border: 0 !important; background: none !important; color: var(--c-tx2) !important; }
-body[data-theme^="cartes-"] .editor :is(label, .ed-label, .ui-lbl, .ed-label-hint) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="cartes-"] .editor :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important;
-  font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="cartes-"] .editor :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload) { background: var(--c-surf2) !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; }
-body[data-theme^="cartes-"] .editor :is(p, small, .ui-note, .ed-hint) { color: var(--c-tx2) !important; }
+/* le panneau : la règle commune aux six outils (ui_block.py, cartes_panel_css) ; ici, ce que seul le BG porte : le filet à droite et la place sous la dernière section */
+body[data-theme^="cartes-"] .editor { border-right: 1px solid var(--c-filet) !important; padding-bottom: 80px !important; }
 @media screen { body[data-theme^="cartes-"] :is(.preview-wrap, .preview, .app, .preview-pane, main) { background-color: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
 
 /* la page prend les couleurs de son mode (nuit : marine, jour : blanc de carte), pas celles de l'interface */
@@ -11146,7 +11119,7 @@ body[data-theme^="cartes-"] .page .stamp-classif::before, body[data-theme^="cart
 
 CARTES_BG_CSS = CARTES_BG_CSS.replace('@@PAGE_DAY@@', cartes_page_vars('day')).replace('@@PAGE_NIGHT@@', cartes_page_vars('night'))
 
-HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css() + CARTES_BG_CSS)
+HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css(plus=False) + CARTES_BG_CSS)
 HTML = HTML.replace('@@BG_TABS@@', json.dumps({k: [[t, ss] for t, ss in v] for k, v in BG_TABS.items()}, separators=(',', ':')))
 # ── ALIAS DES APPAREILS DU PLAN RADIO ──────────────────────
 # Les alias tapés (les surnoms) priment ; s'y ajoutent, pour chacun des 60 types non WWII, le nom que la suite affiche (data/aircraft_names.json)

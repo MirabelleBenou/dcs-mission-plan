@@ -34,7 +34,7 @@ from import_block import build_block as build_import_block, build_css as build_i
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 from suite_file_block import build_presets_merge
@@ -3638,9 +3638,19 @@ function boxSum(id) {
   const n = mineCount();
   return n ? tf(n === 1 ? 'sum.presets.one' : 'sum.presets.many', n) : '';
 }
+/* Le titre d'une boîte : celui du dictionnaire ; sous Salle des cartes, en casse de phrase (« Groupes », « Emport »), calculé à l'affichage : le dictionnaire ne change pas */
+const BOX_TITLE_KEY = { groups: 'sec.flights', route: 'sec.route', cmp: 'sec.cmp', kb: 'sec.kb', pr: 'sec.presets' };
+function boxTitle(id, title) { return uiCartes() ? uiPanelTitle(title) : title; }
+/* Au changement de thème : les titres déjà posés prennent leur forme du nouveau thème, sans redessiner les colonnes */
+function boxTitlesSync() {
+  document.querySelectorAll('details.fc-block[data-box] > summary.fc-bh').forEach(h => {
+    const key = BOX_TITLE_KEY[h.parentNode.dataset.box], n = h.firstChild;
+    if (key && n && n.nodeType === 3) n.textContent = boxTitle(h.parentNode.dataset.box, t(key));
+  });
+}
 function boxHtml(id, title, extra, inner) {
   const open = boxOpen(id), sum = open ? '' : boxSum(id);
-  return `<details class="fc-block" id="${BOX_ID[id]}" data-box="${id}" data-fold="${open}"${open ? ' open' : ''}><summary class="fc-bh ui-fold-head" aria-expanded="${open}">${esc(title)}${extra}${sum ? `<span class="ui-sum">${esc(sum)}</span>` : ''}</summary>
+  return `<details class="fc-block" id="${BOX_ID[id]}" data-box="${id}" data-fold="${open}"${open ? ' open' : ''}><summary class="fc-bh ui-fold-head" aria-expanded="${open}">${esc(boxTitle(id, title))}${extra}${sum ? `<span class="ui-sum">${esc(sum)}</span>` : ''}</summary>
     <div class="fc-bc">${inner}</div></details>`;
 }
 function boxEls() { return Array.prototype.slice.call(document.querySelectorAll('#col-left details.fc-block, #col-right details.fc-block')); }
@@ -6554,6 +6564,7 @@ function init() {
   const taken = routeSync();      // à l'ouverture : les routes liées reprennent ce que le Route Planner a changé depuis
   if (taken.changed) writeState();
   renderAll();
+  uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) boxTitlesSync(); });       // Salle des cartes : le shell pose le thème lui-même, sans redessiner
   if (taken.changed) showToast(taken.toast, 4500);
   mlSetup({ lang: () => CURRENT_LANG, read: fcMissionLine, theatreName: theatreName, livery: true });       // la ligne de la mission d'HQ (bloc commun) : ce que le module en prend
   window.addEventListener('pagehide', flushWork);
@@ -6595,6 +6606,23 @@ def tables_js():
     return out
 
 
+# Salle des cartes : le Flight Configurator. Les deux colonnes deviennent deux listes à filets (groupes, route, kneeboard, emport) ; une unité : un filet de 3 px à gauche, l'unité choisie un filet or sur un fond or à 6 % ;
+# les têtes de boîte en B612 gras, en casse de phrase (le titre, voir fcBoxTitle) ; plus de filet à la couleur de l'outil sur les champs. La fiche de la route (.rt-paper) et les vignettes gardent la palette de document.
+CARTES_FC_CSS = r"""
+/* ============ SALLE DES CARTES : le Flight Configurator ============ */
+body[data-theme^="cartes-"] .fc-cols { gap: 28px; }
+body[data-theme^="cartes-"] .editor :is(.fc-block, .fc-flight, .fc-post) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
+body[data-theme^="cartes-"] .editor .fc-block > summary.fc-bh { background: transparent !important; background-image: none !important; border: 0 !important; }
+body[data-theme^="cartes-"] .editor :is(.fc-bh, .fc-utitle, .fc-ptop) { font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 15px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--c-tx) !important; }
+body[data-theme^="cartes-"] .editor .fc-bh * { text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] .editor :is(.fc-count, .fc-sum, .fc-band) { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] .editor .fc-unit { background: transparent !important; border: 0 !important; border-left: 3px solid var(--c-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
+body[data-theme^="cartes-"] .editor .fc-unit.sel { border-left-color: var(--c-or) !important; background: color-mix(in srgb, var(--c-or) 6%, transparent) !important; }
+body[data-theme^="cartes-"] .editor :is(.fc-ch input, .fc-set input, .fc-sel.tbm-trigger):focus { box-shadow: none !important; }
+"""
+
+
+
 def app_js():
     """Le script du module : les textes (JSON) sont posés dans JS_APP."""
     return JS_APP.replace('@@I18N@@', json.dumps({'fr': I18N_FR, 'en': I18N_EN}, ensure_ascii=False, indent=1))
@@ -6633,7 +6661,7 @@ def build_html():
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
-            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + cartes_doc_css(['.rt-paper', '.rt-mini', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st']) + '\n</style>\n'
+            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_FC_CSS + cartes_doc_css(['.rt-paper', '.rt-mini', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st']) + '\n</style>\n'
             '<!-- JSZip v3.10.1 — embarqué pour lire un paquet .zip -->\n<script>' + A['lib_jszip'] + '</script>\n</head>\n'
             + BODY.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1) + '\n<script>\n' + js + '\n</script>\n' + pdfjs_html() + '</body>\n</html>\n')
 

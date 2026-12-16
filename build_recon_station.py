@@ -8,7 +8,7 @@ import re
 
 from version_block import SUITE_VERSION
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
@@ -2572,7 +2572,14 @@ body {{
 
 {RSD_CSS}
 {RS_MENU_CSS}
-{CONTRAST_CSS}{build_charte_css()}{cartes_doc_css(['#preview-panel'])}
+{CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}{cartes_doc_css(['#preview-panel'])}
+/* Salle des cartes : la zone de l'image au fond de l'interface, la barre des outils de dessin au cadre de l'interface ; l'image, ses annotations, leurs couleurs et l'export gardent la palette de document (posée sur #preview-panel) */
+body[data-theme^="cartes-"] #preview-panel {{ background: var(--c-fond); }}
+body[data-theme^="cartes-"] #preview-panel .dr-bar {{ background: var(--c-surf); border: 1px solid var(--c-filet); border-radius: 6px; box-shadow: none; }}
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool {{ color: var(--c-tx); border-color: var(--c-filet); }}
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool.on {{ background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }}
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel small {{ color: var(--c-tx2); }}
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel span {{ color: var(--c-tx); }}
 body[data-theme^="cartes-"] #preview-panel .dr-tool.on {{ color: #efe8d5; }}
 body[data-theme^="cartes-"] .img-credit {{ color: var(--c-tx2); }}</style>
 </head>
@@ -3361,6 +3368,7 @@ function applyI18nStatic() {{
     if (dzOn && el.id === 'drop-zone-text') return;
     el.textContent = t(el.dataset.i18n);
   }});
+  if (uiCartes()) document.querySelectorAll('summary.ui-fold-head > [data-i18n]:first-child').forEach(el => {{ el.textContent = uiPanelTitle(el.textContent); }});       // Salle des cartes : le titre d'une section sans ses capitales, calculé à l'affichage (les dictionnaires ne changent pas)
   document.querySelectorAll('[data-i18n-title]').forEach(el => {{
     el.title = t(el.dataset.i18nTitle);
   }});
@@ -5207,6 +5215,7 @@ function rsFoldInit() {{
 async function init() {{
   loadTheme();
   loadLang();
+  uiThemeWatch((now, was) => {{ if (/^cartes-/.test(now) || /^cartes-/.test(was)) applyI18nStatic(); }});       // Salle des cartes : le shell pose le thème lui-même ; les titres du panneau prennent leur forme
   TBM.cfg = {{ others: () => mnClose(false), trig: MENU_TRIG }};       // ce que ce module ajoute à la liste commune : le menu « Ouvrir » se ferme avec elle
   initToolbarMenus([['theme-select', () => t('toolbar.theme.tooltip')]]);   // les listes de la barre au thème de l'interface
   mnBind();   // le menu « Ouvrir », « Sauvegarder » et Ctrl+S
