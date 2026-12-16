@@ -335,6 +335,36 @@ HTML = f"""<!DOCTYPE html>
   font-display: swap;
   src: url('data:font/woff2;base64,{A["OSWALD_700"]}') format('woff2');
 }}
+@font-face {{
+  font-family: 'B612';
+  font-weight: 400;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{A["B612_400"]}') format('woff2');
+}}
+@font-face {{
+  font-family: 'B612';
+  font-weight: 700;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{A["B612_700"]}') format('woff2');
+}}
+@font-face {{
+  font-family: 'B612 Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{A["B612_MONO_400"]}') format('woff2');
+}}
+@font-face {{
+  font-family: 'Barlow Condensed';
+  font-weight: 500;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{A["BARLOW_COND_500"]}') format('woff2');
+}}
+@font-face {{
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{A["BARLOW_COND_600"]}') format('woff2');
+}}
 
 :root {{
   --mp-accent: #4FB286;

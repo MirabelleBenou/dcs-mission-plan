@@ -6570,6 +6570,11 @@ FONTS = """
 @font-face { font-family: 'Stardos Stencil'; font-weight: 700; font-display: swap; src: url('data:font/woff2;base64,@@STARDOS_700@@') format('woff2'); }
 @font-face { font-family: 'Oswald'; font-weight: 500; font-display: swap; src: url('data:font/woff2;base64,@@OSWALD_500@@') format('woff2'); }
 @font-face { font-family: 'Oswald'; font-weight: 700; font-display: swap; src: url('data:font/woff2;base64,@@OSWALD_700@@') format('woff2'); }
+@font-face { font-family: 'B612'; font-weight: 400; font-display: swap; src: url('data:font/woff2;base64,@@B612_400@@') format('woff2'); }
+@font-face { font-family: 'B612'; font-weight: 700; font-display: swap; src: url('data:font/woff2;base64,@@B612_700@@') format('woff2'); }
+@font-face { font-family: 'B612 Mono'; font-weight: 400; font-display: swap; src: url('data:font/woff2;base64,@@B612_MONO_400@@') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 500; font-display: swap; src: url('data:font/woff2;base64,@@BARLOW_COND_500@@') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url('data:font/woff2;base64,@@BARLOW_COND_600@@') format('woff2'); }
 """
 
 
@@ -6611,7 +6616,12 @@ def build_html():
                   .replace('@@STARDOS_400@@', A['STARDOS_400'])
                   .replace('@@STARDOS_700@@', A['STARDOS_700'])
                   .replace('@@OSWALD_500@@', A['OSWALD_500'])
-                  .replace('@@OSWALD_700@@', A['OSWALD_700']))
+                  .replace('@@OSWALD_700@@', A['OSWALD_700'])
+                  .replace('@@B612_400@@', A['B612_400'])
+                  .replace('@@B612_700@@', A['B612_700'])
+                  .replace('@@B612_MONO_400@@', A['B612_MONO_400'])
+                  .replace('@@BARLOW_COND_500@@', A['BARLOW_COND_500'])
+                  .replace('@@BARLOW_COND_600@@', A['BARLOW_COND_600']))
     js = (build_radio_block() + '\n' + build_radio_bands_block() + '\n' + build_aircraft_types_block() + '\n' + tables_js() + '\n' + build_payload_block() + '\n' + build_payload_rules_block() + '\n' + PAD2_JS + '\n' + COORD_BLOCK + READNUM_BLOCK + build_magvar_block() + '\n' + build_projection_block() + '\n'
           + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_presets_merge() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
@@ -6745,7 +6755,8 @@ def check(html):
        and 'cpLoad(md, () => KB.md === md, kbModalRender)' in fn_body('kbAddAc') and 'await cpBlob(md.th, p)' in fn_body('kbAddAc') and 'fetch(' not in fn_body('kbAddAc'),
        'second accès au réseau : les pages de DCS Airfield Charts du kneeboard, par le bloc commun (cpIndex à l\'ouverture de « + Charts… », cpBlob pour chaque page ajoutée), sous PUBLIC_TILES + « fiches/ »')
     ok(JS_APP.count('fpPlanFor(') == 2 and 'fpPlanFor(rTh(), b.id)' in fn_body('fpPlanOpen') and JS_APP.count('fpPlanIndex(') == 2 and 'fpPlanIndex(th).then' in fn_body('fpPlanFor'), "les plans ne sont demandés que par l'ouverture d'un plan (fpPlanOpen → fpPlanFor → fpPlanIndex)")
-    ok(not re.search(r'font-weight:\s*(600|800|900|bold)|font:\s*(600|800|900|bold)\b', own), 'aucune graisse sans sa face (R295)')
+    own_w = re.sub(r"font:\s*600\b[^;}]*'Barlow Condensed'", '', re.sub(r'@font-face\s*\{[^}]*\}', '', own))       # les déclarations des faces ne sont pas des emplois ; Barlow Condensed a sa face 600 (Salle des cartes)
+    ok(not re.search(r'font-weight:\s*(600|800|900|bold)|font:\s*(600|800|900|bold)\b', own_w), 'aucune graisse sans sa face (R295)')
     ok('/* ===== POSTES RADIO (COMME AU COCKPIT) ===== */' in html and '/* ===== EMPORT (PRESETS ET PAYLOAD) ===== */' in html, 'blocs partagés présents')
     for label, blk in (('bandes et postes non pré-réglés', build_radio_bands_block()), ('déclinaison', build_magvar_block()), ('projections', build_projection_block()), ('points de paquet', build_route_pack_block()), ('théâtre d\'une route', build_route_theatre_block()), ('groupes partagés', build_group_store_block()), ('fusion des presets (celle du shell)', build_presets_merge()),
                        ('import commun (script)', build_import_block()), ('import commun (feuille)', build_import_css()), ('import commun (fenêtre)', build_import_html()),

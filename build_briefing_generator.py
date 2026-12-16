@@ -109,6 +109,36 @@ CSS = r"""
   font-display: swap;
   src: url('data:font/woff2;base64,__OSWALD_700__') format('woff2');
 }
+@font-face {
+  font-family: 'B612';
+  font-weight: 400;
+  font-display: swap;
+  src: url('data:font/woff2;base64,__B612_400__') format('woff2');
+}
+@font-face {
+  font-family: 'B612';
+  font-weight: 700;
+  font-display: swap;
+  src: url('data:font/woff2;base64,__B612_700__') format('woff2');
+}
+@font-face {
+  font-family: 'B612 Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('data:font/woff2;base64,__B612_MONO_400__') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 500;
+  font-display: swap;
+  src: url('data:font/woff2;base64,__BARLOW_COND_500__') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('data:font/woff2;base64,__BARLOW_COND_600__') format('woff2');
+}
 
 :root {
   --mp-accent: #c0892a;
@@ -2878,6 +2908,11 @@ CSS = CSS.replace('__SPECIAL_ELITE__', A['SPECIAL_ELITE'])
 CSS = CSS.replace('__ROBOTO_MONO_400__', A['ROBOTO_MONO_400'])
 CSS = CSS.replace('__OSWALD_500__', A['OSWALD_500'])  # 2c
 CSS = CSS.replace('__OSWALD_700__', A['OSWALD_700'])
+CSS = CSS.replace('__B612_400__', A['B612_400'])
+CSS = CSS.replace('__B612_700__', A['B612_700'])
+CSS = CSS.replace('__B612_MONO_400__', A['B612_MONO_400'])
+CSS = CSS.replace('__BARLOW_COND_500__', A['BARLOW_COND_500'])
+CSS = CSS.replace('__BARLOW_COND_600__', A['BARLOW_COND_600'])
 
 # ════════════════════════════════════════════════════════════════════
 # Bloc HTML (ex-build_html.py) — CSS déjà en mémoire, pas de lecture fichier

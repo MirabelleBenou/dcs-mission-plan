@@ -1,6 +1,6 @@
 # Fonts embedded in DCS Mission Plan
 
-The five fonts below are embedded as base64 in every tool and in the offline file; their licences require that the licence text accompany them, so the texts are kept in this folder.
+The eight fonts below are embedded as base64 in every tool and in the offline file; their licences require that the licence text accompany them, so the texts are kept in this folder.
 
 | Font | Copyright | Licence | File |
 |---|---|---|---|
@@ -8,6 +8,9 @@ The five fonts below are embedded as base64 in every tool and in the offline fil
 | Stardos Stencil | Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk), | SIL Open Font License 1.1 | [OFL-StardosStencil.txt](OFL-StardosStencil.txt) |
 | Caveat | Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat) | SIL Open Font License 1.1 | [OFL-Caveat.txt](OFL-Caveat.txt) |
 | Roboto Mono | Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono) | SIL Open Font License 1.1 | [OFL-RobotoMono.txt](OFL-RobotoMono.txt) |
+| B612 | Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612) | SIL Open Font License 1.1 | [OFL-B612.txt](OFL-B612.txt) |
+| B612 Mono | Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612) | SIL Open Font License 1.1 | [OFL-B612Mono.txt](OFL-B612Mono.txt) |
+| Barlow Condensed | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | SIL Open Font License 1.1 | [OFL-BarlowCondensed.txt](OFL-BarlowCondensed.txt) |
 | Special Elite | Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. | Apache License 2.0 | [Apache-2.0-SpecialElite.txt](Apache-2.0-SpecialElite.txt) |
 
 The Apache licence file of Special Elite carries no copyright line; the one shown for it is taken from the font itself (name table, ID 0).

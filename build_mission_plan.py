@@ -119,7 +119,7 @@ LANDING_CSS = r"""
 OUT_FILE = 'dist/dcs_mission_plan.html'
 
 # Le poids du shell écrit ne dépasse pas ce budget (octets) : au-delà, le build s'arrête. Le relever est une décision.
-SHELL_BUDGET = 8_000_000
+SHELL_BUDGET = 9_200_000
 
 # status : 'active' = module embarqué ; 'soon' = carte voilée uniquement
 # Ordre des modules actifs = ordre des cartes de la landing, en deux cadres : Mission Commander (hq, bg, rs) puis Flight Leader (rp, dg, fc).
@@ -146,7 +146,7 @@ FOOT_VERSION = (f'<span id="foot-version" data-dev-build>MP-V{SUITE_VERSION}+{DE
 # Les polices : celles de la suite, embarquées (octets d'assets.json) ; la page n'appelle aucune police distante
 with open(os.path.join(SCRIPT_DIR, 'assets.json')) as _f:
     A = json.load(_f)
-for _k in ('OSWALD_500', 'OSWALD_700', 'STARDOS_400', 'STARDOS_700', 'ROBOTO_MONO_400'):
+for _k in ('OSWALD_500', 'OSWALD_700', 'STARDOS_400', 'STARDOS_700', 'ROBOTO_MONO_400', 'B612_400', 'B612_700', 'B612_MONO_400', 'BARLOW_COND_500', 'BARLOW_COND_600'):
     if not A.get(_k):
         raise SystemExit(f"[ERREUR] Entrée manquante : {_k} dans assets.json")
 
@@ -707,6 +707,11 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
 @font-face{{ font-family:'Stardos Stencil'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["STARDOS_400"]}') format('woff2'); }}
 @font-face{{ font-family:'Stardos Stencil'; font-weight:700; font-display:swap; src:url('data:font/woff2;base64,{A["STARDOS_700"]}') format('woff2'); }}
 @font-face{{ font-family:'Roboto Mono'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["ROBOTO_MONO_400"]}') format('woff2'); }}
+@font-face{{ font-family:'B612'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["B612_400"]}') format('woff2'); }}
+@font-face{{ font-family:'B612'; font-weight:700; font-display:swap; src:url('data:font/woff2;base64,{A["B612_700"]}') format('woff2'); }}
+@font-face{{ font-family:'B612 Mono'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["B612_MONO_400"]}') format('woff2'); }}
+@font-face{{ font-family:'Barlow Condensed'; font-weight:500; font-display:swap; src:url('data:font/woff2;base64,{A["BARLOW_COND_500"]}') format('woff2'); }}
+@font-face{{ font-family:'Barlow Condensed'; font-weight:600; font-display:swap; src:url('data:font/woff2;base64,{A["BARLOW_COND_600"]}') format('woff2'); }}
 :root{{
   --paper:#d8c9a5; --paper-edge:#8a7a52; --ink:#1f1c16; --ink-2:#463f30;
   --accent:#a98a4e; --olive:#4a5230; --stamp:#a83524; --amber:#c0892a;
@@ -1131,7 +1136,7 @@ select[data-tbm-src] {{ display: none !important; }}
     <p>Based on Mission Plan by MirabelleBenou and the 4th VEAW virtual wing — <a href="https://github.com/MirabelleBenou/dcs-mission-plan" target="_blank" rel="noopener">github.com/MirabelleBenou/dcs-mission-plan</a> · <a href="https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0-or-later</a></p>
     <p><span data-i18n="credits.data">Données des appareils et des terrains : </span><a href="https://github.com/pydcs/dcs" target="_blank" rel="noopener">pydcs</a><span data-i18n="credits.rest"> (LGPL-3.0-or-later) · vues de face : Goldwolf, DCS Reference Guide, avec son autorisation</span></p>
     <p data-i18n="credits.threats">Menaces : lues dans DCS World et pydcs ; plafond du Flak 38 : Goldwolf, DCS Threats Guide ; comparées au DCS SAM Threat Guide de [107th] Whiskey 188 et au DCS Threats Guide de Goldwolf</p>
-    <p><span data-i18n="credits.fonts">Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : </span><a href="https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/fonts/LICENSES.md" target="_blank" rel="noopener">fonts/LICENSES.md</a></p>
+    <p><span data-i18n="credits.fonts">Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : </span><a href="https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/fonts/LICENSES.md" target="_blank" rel="noopener">fonts/LICENSES.md</a></p>
   </div>
 
   <div class="foot">
@@ -1237,7 +1242,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'credits.data': 'Données des appareils et des terrains : ',
       'credits.rest': ' (LGPL-3.0-or-later) · vues de face : Goldwolf, DCS Reference Guide, avec son autorisation',
       'credits.threats': 'Menaces : lues dans DCS World et pydcs ; plafond du Flak 38 : Goldwolf, DCS Threats Guide ; comparées au DCS SAM Threat Guide de [107th] Whiskey 188 et au DCS Threats Guide de Goldwolf',
-      'credits.fonts': 'Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : ',
+      'credits.fonts': 'Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : ',
       cta: '▶ Ouvrir l’outil',
       soon: 'À venir',
       loading: 'Chargement',
@@ -1320,7 +1325,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'credits.data': 'Aircraft and airfield data: ',
       'credits.rest': ' (LGPL-3.0-or-later) · front views: Goldwolf, DCS Reference Guide, used with permission',
       'credits.threats': "Threats: read from DCS World and pydcs; Flak 38 ceiling: Goldwolf, DCS Threats Guide; compared with [107th] Whiskey 188's DCS SAM Threat Guide and Goldwolf's DCS Threats Guide",
-      'credits.fonts': 'Fonts: Oswald, Stardos Stencil, Caveat, Roboto Mono (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences: ',
+      'credits.fonts': 'Fonts: Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences: ',
       cta: '▶ Open the tool',
       soon: 'Coming soon',
       loading: 'Loading',

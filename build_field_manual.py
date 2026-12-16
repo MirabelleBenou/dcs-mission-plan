@@ -130,6 +130,11 @@ STARDOS_700_B64   = b64_font('STARDOS_700')
 OSWALD_500_B64    = b64_font('OSWALD_500')
 OSWALD_700_B64    = b64_font('OSWALD_700')
 ROBOTO_MONO_400_B64 = b64_font('ROBOTO_MONO_400')
+B612_400_B64 = b64_font('B612_400')
+B612_700_B64 = b64_font('B612_700')
+B612_MONO_400_B64 = b64_font('B612_MONO_400')
+BARLOW_COND_500_B64 = b64_font('BARLOW_COND_500')
+BARLOW_COND_600_B64 = b64_font('BARLOW_COND_600')
 
 def font_face_css():
     """Génère les @font-face. Fallback CDN si base64 absent."""
@@ -185,6 +190,51 @@ def font_face_css():
   font-weight: 400;
   font-display: swap;
   src: url('data:font/woff2;base64,{ROBOTO_MONO_400_B64}') format('woff2');
+}}""")
+
+    # Salle des cartes : B612 400 (le thème n'a pas de face distante)
+    if B612_400_B64:
+        parts.append(f"""@font-face {{
+  font-family: 'B612';
+  font-weight: 400;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{B612_400_B64}') format('woff2');
+}}""")
+
+    # Salle des cartes : B612 700 (le thème n'a pas de face distante)
+    if B612_700_B64:
+        parts.append(f"""@font-face {{
+  font-family: 'B612';
+  font-weight: 700;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{B612_700_B64}') format('woff2');
+}}""")
+
+    # Salle des cartes : B612 Mono 400 (le thème n'a pas de face distante)
+    if B612_MONO_400_B64:
+        parts.append(f"""@font-face {{
+  font-family: 'B612 Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{B612_MONO_400_B64}') format('woff2');
+}}""")
+
+    # Salle des cartes : Barlow Condensed 500 (le thème n'a pas de face distante)
+    if BARLOW_COND_500_B64:
+        parts.append(f"""@font-face {{
+  font-family: 'Barlow Condensed';
+  font-weight: 500;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{BARLOW_COND_500_B64}') format('woff2');
+}}""")
+
+    # Salle des cartes : Barlow Condensed 600 (le thème n'a pas de face distante)
+    if BARLOW_COND_600_B64:
+        parts.append(f"""@font-face {{
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('data:font/woff2;base64,{BARLOW_COND_600_B64}') format('woff2');
 }}""")
     return '\n'.join(parts)
 
