@@ -57,11 +57,11 @@ def pose_theme(pg, th):
     pg.wait_for_timeout(300)
 
 
-# ---------------------------------------------------------------- R1
+# ---------------------------------------------------------------- Les deux thèmes : les options, le thème transmis, les polices
 
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
-def test_r1_deux_options_a_la_fin(browser, lang):
+def test_deux_options_a_la_fin(browser, lang):
     """Les deux options, dans l'ordre, à la fin des listes du shell et des six outils, en français et en anglais ; le défaut reste Cold War OTAN."""
     pg = shell(browser, 1366, 820, lang=lang)
     frs = ouvre(pg, list(OUTILS))
@@ -78,7 +78,7 @@ def test_r1_deux_options_a_la_fin(browser, lang):
 
 
 @needs_pw
-def test_r1_le_theme_du_shell_passe_a_l_outil_et_l_inconnu_retombe(browser):
+def test_le_theme_du_shell_passe_a_l_outil_et_l_inconnu_retombe(browser):
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'dg'])
     for th in NEUFS:
@@ -94,7 +94,7 @@ def test_r1_le_theme_du_shell_passe_a_l_outil_et_l_inconnu_retombe(browser):
 
 
 @needs_pw
-def test_r1_les_trois_polices_se_chargent(browser):
+def test_les_trois_polices_se_chargent(browser):
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg'])
     theme(pg, frs, 'cartes-nuit')
@@ -104,11 +104,11 @@ def test_r1_les_trois_polices_se_chargent(browser):
         assert r == [True] * 5, r
 
 
-# ---------------------------------------------------------------- R2
+# ---------------------------------------------------------------- Les palettes et les jetons
 
 @needs_pw
 @pytest.mark.parametrize('th', NEUFS)
-def test_r2_les_palettes_des_deux_themes(browser, th):
+def test_les_palettes_des_deux_themes(browser, th):
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, list(OUTILS))
     theme(pg, frs, th)
@@ -136,7 +136,7 @@ LIT_OUTIL = """() => { const g = (s, p) => { const e = document.querySelector(s)
 
 
 @needs_pw
-def test_r2_cold_war_otan_ne_bouge_pas(browser):
+def test_cold_war_otan_ne_bouge_pas(browser):
     """Sous Cold War OTAN, les couleurs et polices calculées de l'accueil, de la barre et du panneau sont celles de la base."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'dg', 'rp'])
@@ -146,7 +146,7 @@ def test_r2_cold_war_otan_ne_bouge_pas(browser):
         assert frs[tid].evaluate(LIT_OUTIL) == BASE_NATO['outil'], tid
 
 
-# ---------------------------------------------------------------- R3
+# ---------------------------------------------------------------- L'accueil
 
 CACHES = ".atmos, .soviet-star, .pin, .tape, .props, #bigstamp, .print .shot, .print .logo"
 
@@ -154,7 +154,7 @@ CACHES = ".atmos, .soviet-star, .pin, .tape, .props, #bigstamp, .print .shot, .p
 @needs_pw
 @pytest.mark.parametrize('w,h,touch', TAILLES)
 @pytest.mark.parametrize('th', NEUFS)
-def test_r3_accueil(browser, th, w, h, touch):
+def test_accueil(browser, th, w, h, touch):
     pg = shell(browser, w, h, touch=touch, seed={'theme_v1': th})
     pg.wait_for_timeout(800)
     assert pg.evaluate("() => document.body.getAttribute('data-theme')") == th
@@ -181,14 +181,14 @@ def test_r3_accueil(browser, th, w, h, touch):
     assert pg.evaluate("() => document.querySelector('.wall-head h1').textContent") == 'Mission Plan'
 
 
-# ---------------------------------------------------------------- R4
+# ---------------------------------------------------------------- Les titres du panneau du Briefing Generator
 
 TITRES = "() => [...document.querySelectorAll('.ed-section > summary')].filter(e => e.checkVisibility()).map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
 
 
 @needs_pw
 @pytest.mark.parametrize('lang,premier,radio', [('fr', 'En-tête', 'Plan radio'), ('en', 'Header', 'Radio plan')])
-def test_r4_titres_du_panneau(browser, lang, premier, radio):
+def test_titres_du_panneau(browser, lang, premier, radio):
     pg, fr = ouvre_bg(browser, lang=lang)
     fr.evaluate("() => setFormat('full')")
     theme(pg, {'bg': fr}, 'cartes-nuit')
@@ -206,7 +206,7 @@ def test_r4_titres_du_panneau(browser, lang, premier, radio):
     attendre(fr, "document.querySelector('.ed-section > summary').textContent.trim().indexOf(arg) === 0", 'titre dans l\'autre langue', arg=autre, delai=15000)
 
 
-# ---------------------------------------------------------------- R5
+# ---------------------------------------------------------------- La page de briefing
 
 PAGE_JS = """async ([fmt, groupes]) => { setFormat(fmt);
   await new Promise(r => { const t = setInterval(() => { if (document.querySelectorAll('#preview .page').length >= 1 && !previewTimer) { clearInterval(t); r(); } }, 100); });
@@ -222,7 +222,7 @@ PAGE_JS = """async ([fmt, groupes]) => { setFormat(fmt);
 
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
-def test_r5_la_page_simple_et_complete(browser, lang):
+def test_la_page_simple_et_complete(browser, lang):
     pg, fr = ouvre_bg(browser, lang=lang)
     theme(pg, {'bg': fr}, 'cartes-nuit')
     attendre(fr, "document.querySelectorAll('#preview .p-dmeta').length >= 1 && !previewTimer", 'la page refaite', delai=30000)
@@ -231,19 +231,23 @@ def test_r5_la_page_simple_et_complete(browser, lang):
     for fmt in ('simple', 'full'):
         d = fr.evaluate(PAGE_JS, [fmt, groupes])
         assert d['pages'] >= 2 and d['logos'] == [1] * d['pages'], (fmt, d['logos'])
-        assert d['h1'][0] in ('Briefing',) or d['h1'][0][:1].isupper(), d['h1']
+        titre = fr.evaluate("() => (wingIsSet() ? wingConfig.wing.shortName + ' · ' : '') + 'Briefing'")
+        assert set(d['h1']) == {titre}, (d['h1'], titre)
         assert d['sub'][0].startswith('Opération Steppe Wind · Mission M3' if lang == 'fr' else 'Operation Steppe Wind · Mission M3'), d['sub']
         assert d['dt'] == (['Opération', 'Mission', 'Date', 'Heure'] if lang == 'fr' else ['Operation', 'Mission', 'Date', 'Time']), d['dt']
         assert d['classif'] == d['pages']
-        # A2 : le grand bandeau du nom de la mission n'est pas rendu ; la section « Aperçu mission » reste (format complet)
+        # le grand bandeau du nom de la mission n'est pas rendu ; la section « Aperçu Mission » reste (format complet)
         assert not any(s.upper().startswith('MISSION M3') for s in d['secs']), d['secs']
         if fmt == 'full':
             assert ('aperçu mission' if lang == 'fr' else 'mission overview') in [x.lower() for x in d['secs']], d['secs']
         assert d['foot'][0].startswith('DOC ') and d['foot'][0].endswith(page + str(d['pages'])), d['foot'][0]
+        # les fréquences (3 colonnes) et les aérodromes (4 colonnes), sans ligne d'en-tête, dans les deux formats
+        for classe, colonnes in (('radio-summary', 3), ('p-airfields', 4)):
+            tab = [(t['cols'], t['thead']) for t in d['tables'] if t['c'] == classe]
+            assert tab and set(tab) == {(colonnes, 0)}, (fmt, classe, tab)
         if fmt == 'simple':
             assert groupes in d['subs'] and d['subs'].index(groupes) < d['subs'].index('Fréquences' if lang == 'fr' else 'Frequencies'), d['subs']
-            cols = {t['c']: (t['cols'], t['thead']) for t in d['tables']}
-            assert cols['radio-summary'] == (3, 0) and cols['p-airfields'] == (4, 0) and cols['p-flights'][1] == 1, cols
+            assert [t['thead'] for t in d['tables'] if t['c'] == 'p-flights'] == [1], d['tables']
             assert ('Aérodromes' if lang == 'fr' else 'Airfields') in d['subs'] and 'Terrains' not in d['subs'], d['subs']
             assert d['metarRight'] is True
     # les autres thèmes : l'ancien bandeau MISSION et l'ancienne mise en page
@@ -253,8 +257,107 @@ def test_r5_la_page_simple_et_complete(browser, lang):
     assert any(s.upper().startswith('MISSION') for s in d['secs']), d['secs']
 
 
+# La casse de la page : les textes de la suite en casse de titre ; ce que l'utilisateur a tapé reste tel quel, sauf une valeur toute en capitales (casse de titre) ; le nom court du wing toujours tel que tapé
+CASSE_POSE = """() => { state.meta.operation = 'STEPPE WIND'; state.meta.mission = 'M3'; wingConfig.wing.shortName = 'ALPHA WING';
+  state.phases[0].title = 'Frappe sur le site SAM'; state.phases[1].title = 'DÉFENSE POLIS';
+  state.annexes = [{ title: 'Carte IP/VP', caption: '', img: '' }, { title: '"STEPPE" PLAN', caption: '', img: '' }];
+  state.cover.title = 'FRAPPE SUR SITE'; state.radioPlan.items[2].label = 'GROUPE UN'; state.radioPlan.items[4].label = 'Tactique FM'; schedulePreview(); }"""
+CASSE_LIT = """() => { const q = (s) => [...document.querySelectorAll('#preview ' + s)];
+  const marques = (e) => e.querySelectorAll('[data-bgk]').length;
+  return { h1: [...new Set(q('.p-header h1').map(e => e.textContent))], sub: q('.p-sub').map(e => e.textContent)[0], subMarques: q('.p-sub').map(marques),
+    secs: q('.p-section').map(e => e.textContent.trim()), reseaux: q('.radio-summary .rs-net > span').map(e => e.textContent),
+    droite: q('.p-dmeta dd').slice(0, 2).map(e => [e.textContent, (e.querySelector('[data-bgp]') || {}).dataset ? e.querySelector('[data-bgp]').dataset.bgp : null]),
+    imbriques: q('.rs-net [data-bgk] [data-bgk]').length, tdMarque: q('.rs-net').filter(e => e.hasAttribute('data-bgk')).length }; }"""
+
+
 @needs_pw
-def test_r9_innerhtml_cold_war_otan_egal_a_la_base(browser):
+def test_la_casse_des_valeurs_saisies(browser):
+    pg, fr = ouvre_bg(browser)
+    theme(pg, {'bg': fr}, 'cartes-nuit')
+    fr.evaluate(CASSE_POSE)
+    fr.evaluate("() => setFormat('full')")
+    attendre(fr, "document.querySelectorAll('#preview .page').length >= 4 && !previewTimer && !!document.querySelector('#preview .p-dmeta')", 'le format complet refait', delai=30000)
+    fr.wait_for_timeout(500)
+    d = fr.evaluate(CASSE_LIT)
+    assert d['h1'] == ['ALPHA WING · Briefing'], d['h1']                                       # le nom court du wing, tel que tapé
+    assert d['sub'] == 'Opération Steppe Wind · Mission M3', d['sub']                          # une valeur toute en capitales : casse de titre
+    for attendu in ('Mission 1 · Frappe sur le site SAM',                                      # une valeur avec minuscules : telle que tapée, sigle compris
+                    'Mission 2 · Défense Polis', 'Annexe · Carte IP/VP', 'Annexe · "Steppe" Plan', 'Frappe Sur Site', 'Aperçu Mission'):
+        assert attendu in d['secs'], (attendu, d['secs'])
+    assert {'ATC', 'Mission', 'Groupe Un', 'Groupe 2', 'Tactique FM'} <= set(d['reseaux']), d['reseaux']
+    # le sous-titre ne porte pas de repère de saisie ; le bloc de droite garde le sien et la valeur telle que tapée
+    assert d['subMarques'] and set(d['subMarques']) == {0}, d['subMarques']
+    assert d['droite'] == [['STEPPE WIND', 'meta.operation'], ['M3', 'meta.mission']], d['droite']
+    # le libellé du réseau a son repère à lui : ni cellule marquée, ni repères imbriqués
+    assert d['imbriques'] == 0 and d['tdMarque'] == 0, d
+    # sous Cold War OTAN, la mise en capitales d'aujourd'hui
+    pose_theme(pg, 'cw-nato')
+    attendre(fr, "document.querySelectorAll('#preview .p-dmeta').length === 0 && !previewTimer", 'la page ancienne', delai=30000)
+    secs = fr.evaluate("() => [...document.querySelectorAll('#preview .p-section')].map(e => e.textContent.trim())")
+    assert 'MISSION 1 · FRAPPE SUR LE SITE SAM' in secs and 'ANNEXE · Carte IP/VP' in secs, secs
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+def test_la_saisie_sur_place_prend_les_blocs_neufs(browser):
+    """Le bloc de droite de l'en-tête, le tableau des aérodromes et le pied d'une ligne sont des blocs de saisie : la boîte prend le bloc."""
+    pg, fr = ouvre_bg(browser)
+    theme(pg, {'bg': fr}, 'cartes-nuit')
+    attendre(fr, "!!document.querySelector('#preview .p-dmeta') && !previewTimer", 'la page refaite', delai=30000)
+    r = fr.evaluate("""() => { const pris = (sel, marque) => { const a = document.querySelector('#preview ' + sel + ' ' + marque); const b = a && bgeBlock(a.closest('[data-bgk]')); return b ? b.className + '|' + b.tagName.toLowerCase() : null; };
+      return [pris('.p-dmeta', '[data-bgk]'), pris('table.p-airfields', '[data-bgk]'), pris('.p-foot1', '[data-bgk]')]; }""")
+    assert r == ['p-dmeta|dl', 'p-airfields|table', 'p-foot1|span'], r
+
+
+def fonds(fr):
+    return fr.evaluate("""() => { const g = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).backgroundColor : null; };
+      return { body: g('body'), wrap: g('.preview-wrap'), page: g('#preview .page') }; }""")
+
+
+@needs_pw
+@pytest.mark.parametrize('th', NEUFS)
+def test_l_impression_garde_son_blanc(browser, th):
+    """Le fond de l'interface ne bat pas le blanc de l'impression (Briefing Generator et Datacard Generator) ; la page imprimée garde les couleurs de son mode."""
+    pg, fr = ouvre_bg(browser)
+    frs = ouvre(pg, ['dg'])
+    theme(pg, {'bg': fr, 'dg': frs['dg']}, th)
+    bg = montre(pg, 'bg')
+    attendre(bg, APERCU_PRET, 'la page', delai=30000)
+    ecran = fonds(bg)
+    assert ecran['body'] == rgb(PAL[th]['fond']) and ecran['wrap'] == rgb(PAL[th]['fond']), ecran
+    pg.emulate_media(media='print')
+    try:
+        imp = fonds(bg)
+        assert imp['body'] == 'rgb(255, 255, 255)' and imp['wrap'] == 'rgb(255, 255, 255)', imp
+        assert imp['page'] == rgb(PAL[th]['pg']), imp                                             # la page garde les couleurs de son mode (nuit : marine, jour : blanc de carte)
+        assert bg.evaluate("() => getComputedStyle(document.querySelector('#preview .page')).boxShadow") == 'none'
+        dg = montre(pg, 'dg')
+        assert dg.evaluate("() => getComputedStyle(document.body).backgroundColor") == 'rgb(255, 255, 255)'
+    finally:
+        pg.emulate_media(media='screen')
+
+
+TYPES_PANNEAU = """() => { const o = {}; for (const e of document.querySelectorAll('.editor input')) { const t = e.getAttribute('type') || 'text'; const cs = getComputedStyle(e);
+  (o[t] = o[t] || []).push([cs.backgroundColor, cs.borderBottomStyle + ' ' + cs.borderBottomWidth, cs.borderRadius]); } return o; }"""
+
+
+@needs_pw
+def test_les_cases_et_les_selecteurs_du_panneau_gardent_leur_forme(browser):
+    """Une case, un bouton radio, le sélecteur de couleur, le curseur et le choix de fichier ne prennent pas le champ à filet bas du panneau ; un champ de texte le prend."""
+    pg, fr = ouvre_bg(browser)
+    theme(pg, {'bg': fr}, 'cartes-nuit')
+    fr.evaluate("() => setFormat('full')")
+    fr.wait_for_timeout(600)
+    t = fr.evaluate(TYPES_PANNEAU)
+    MESURES.append({'quoi': 'types de champs du panneau (nombre)', 'types': {k: len(v) for k, v in t.items()}})
+    assert 'text' in t and all(v[0] == rgb(NUIT['surf2']) and v[1] == 'solid 2px' for v in t['text']), t.get('text')
+    for k in ('checkbox', 'radio', 'color', 'range', 'file'):
+        for fond, bord, _ in t.get(k, []):
+            assert fond != rgb(NUIT['surf2']) and bord != 'solid 2px', (k, fond, bord)
+
+
+@needs_pw
+def test_innerhtml_cold_war_otan_egal_a_la_base(browser):
     """Sous Cold War OTAN, l'innerHTML de #preview du BG (deux formats) et du DG est celui de la base, comme avant le lot."""
     pg, fr = ouvre_bg(browser)
     ouvre(pg, ['dg'])
@@ -270,7 +373,7 @@ def test_r9_innerhtml_cold_war_otan_egal_a_la_base(browser):
     assert empreinte(dg.evaluate("() => document.getElementById('preview').innerHTML")) == BASE_JOUR['dg']
 
 
-# A5 : toute couleur de la page est une couleur de la page de son mode
+# toute couleur de la page est une couleur de la page de son mode (jamais la nuit des autres thèmes, ni le papier de Cold War OTAN)
 COULEURS_JS = """() => { const hex = (s) => { const m = s.match(/rgba?\\(([^)]*)\\)/); if (!m) return null; const p = m[1].split(',').map(Number); if (p.length > 3 && p[3] < 1) return null; return '#' + p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); };
   const out = {}; for (const e of document.querySelectorAll('#preview .page *')) { if (e.closest('svg, img, .threat-chip') || !e.checkVisibility()) continue; const cs = getComputedStyle(e);
     const note = (k, v) => { if (v) (out[k + ' ' + v] = out[k + ' ' + v] || []).push(e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]); };
@@ -282,7 +385,7 @@ COULEURS_JS = """() => { const hex = (s) => { const m = s.match(/rgba?\\(([^)]*)
 @needs_pw
 @pytest.mark.parametrize('th', NEUFS)
 @pytest.mark.parametrize('mode', ['night', 'day'])
-def test_r5_format_complet_les_couleurs_de_la_page_du_mode(browser, th, mode):
+def test_format_complet_les_couleurs_de_la_page_du_mode(browser, th, mode):
     pg, fr = ouvre_bg(browser)
     theme(pg, {'bg': fr}, th)
     fr.evaluate("(m) => { setFormat('full'); setMode(m); }", mode)
@@ -297,7 +400,7 @@ def test_r5_format_complet_les_couleurs_de_la_page_du_mode(browser, th, mode):
     assert hors == {}, hors
 
 
-# ---------------------------------------------------------------- R6
+# ---------------------------------------------------------------- Le mode de la page
 
 def clique_mode(fr, mode):
     if not fr.evaluate("() => !!document.querySelector('.dsp-panel') && document.querySelector('.dsp-panel').checkVisibility()"):
@@ -313,7 +416,7 @@ def etat(fr):
 
 @needs_pw
 @pytest.mark.parametrize('th,defaut,autre', [('cartes-nuit', 'night', 'day'), ('cartes-jour', 'day', 'night'), ('cw-nato', 'day', 'night')])
-def test_r6_le_mode(browser, th, defaut, autre):
+def test_le_mode(browser, th, defaut, autre):
     pg, fr = ouvre_bg(browser)
     theme(pg, {'bg': fr}, th)
     attendre(fr, APERCU_PRET, 'la page', delai=30000)
@@ -341,8 +444,8 @@ def json_etat(fr):
 
 @needs_pw
 @pytest.mark.parametrize('th,mode', [('cartes-nuit', None), ('cartes-nuit', 'day'), ('cartes-jour', 'night')])
-def test_r6_le_clone_d_export(browser, th, mode):
-    """Le clone d'export porte la structure de R5 et les couleurs du mode (nuit si bgIsNight())."""
+def test_le_clone_d_export(browser, th, mode):
+    """Le clone d'export porte la structure de la page et les couleurs du mode (nuit si bgIsNight())."""
     pg, fr = ouvre_bg(browser)
     theme(pg, {'bg': fr}, th)
     if mode:
@@ -360,11 +463,11 @@ def test_r6_le_clone_d_export(browser, th, mode):
     assert c['dmeta'] == 4 and c['logos'] == 1 and 'page 1 sur' in c['foot'], c
 
 
-# ---------------------------------------------------------------- R7
+# ---------------------------------------------------------------- Les autres outils
 
 @needs_pw
 @pytest.mark.parametrize('th', NEUFS)
-def test_r7_les_autres_outils(browser, th):
+def test_les_autres_outils(browser, th):
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['dg', 'rp', 'fc', 'rs', 'hq', 'bg'])
     theme(pg, frs, th)
@@ -383,12 +486,15 @@ def test_r7_les_autres_outils(browser, th):
     attendre(dg, "document.querySelectorAll('#preview .dc-page').length >= 1", 'la datacard', delai=30000)
     v = dg.evaluate("() => { const cs = getComputedStyle(document.querySelector('#preview .dc-page')); return ['--paper', '--ink', '--olive', '--amber'].map(k => cs.getPropertyValue(k).trim().toLowerCase()); }")
     assert v == ['#d8c9a5', '#1f1c16', '#4a5230', '#c0892a'], v
-    fc = frs['fc'].evaluate("() => { const e = document.querySelector('#rt-paper'); if (!e) return null; return getComputedStyle(e).getPropertyValue('--paper-light').trim().toLowerCase(); }")
-    assert fc in (None, '#e3d6b5'), fc
+    fr = montre(pg, 'fc')
+    fr.evaluate("() => document.querySelector('.fc-flight .fc-route .fc-see').click()")        # la route de l'exemple : la fiche s'ouvre
+    attendre(fr, "!!document.querySelector('#rt-paper')", 'la fiche de la route', delai=15000)
+    fc = fr.evaluate("() => getComputedStyle(document.querySelector('#rt-paper')).getPropertyValue('--paper-light').trim().toLowerCase()")
+    assert fc == '#e3d6b5', fc
 
 
 @needs_pw
-def test_r7_l_avertissement_sous_le_jour(browser):
+def test_l_avertissement_sous_le_jour(browser):
     """Le texte d'un avertissement prend #8a4503 sous cartes-jour (4,5 : 1 au moins sur fond, surface et surface 2) ; sous cartes-nuit et Cold War OTAN, il ne change pas."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['fc'])
@@ -406,7 +512,7 @@ def test_r7_l_avertissement_sous_le_jour(browser):
     assert fr.evaluate(mk)[1] == 'rgb(232, 128, 106)'
 
 
-# ---------------------------------------------------------------- R8
+# ---------------------------------------------------------------- Lisibilité
 
 PAIRES = (('tx', 'fond'), ('tx', 'surf'), ('tx', 'surf2'), ('tx2', 'fond'), ('tx2', 'surf'), ('tx2', 'surf2'), ('prim_fg', 'prim_bg'), ('fg_or', 'surf'), ('mag', 'surf'), ('rouge', 'surf'),
           ('pg_ink', 'pg'), ('pg_ink', 'pg_head'), ('pg_ink2', 'pg'), ('pg_ink2', 'pg_head'), ('rouge', 'pg'))
@@ -416,7 +522,7 @@ CLES = {'fond': '--c-fond', 'surf': '--c-surf', 'surf2': '--c-surf2', 'tx': '--c
 
 @needs_pw
 @pytest.mark.parametrize('th', NEUFS)
-def test_r8_lisibilite_accueil_et_bg(browser, th):
+def test_lisibilite_accueil_et_bg(browser, th):
     pa = shell(browser, 1366, 820, seed={'theme_v1': th})
     pa.wait_for_timeout(800)
     pg, fr = ouvre_bg(browser)
@@ -440,7 +546,7 @@ def test_r8_lisibilite_accueil_et_bg(browser, th):
 
 
 @needs_pw
-def test_r8_cibles_au_toucher_et_focus(browser):
+def test_cibles_au_toucher_et_focus(browser):
     pg = shell(browser, 390, 844, touch=True, seed={'theme_v1': 'cartes-nuit'})
     pg.wait_for_timeout(800)
     h = pg.evaluate("() => [...document.querySelectorAll('.print .cta, #theme-sel, .tbm-trigger')].filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().height))")

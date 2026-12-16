@@ -1705,7 +1705,7 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
 .ui-btn.primary { border-color: var(--mp-action); color: var(--mp-action); }
 
 /* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
-body[data-theme^="cartes-"] { background: var(--c-fond) !important; }
+@media screen { body[data-theme^="cartes-"] { background: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
 body[data-theme^="cartes-"] .toolbar { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"] .toolbar .tb-brand-short { color: var(--c-tx) !important; font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }

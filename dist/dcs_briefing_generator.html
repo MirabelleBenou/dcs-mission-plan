@@ -3452,7 +3452,7 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
 .ui-btn.primary { border-color: var(--mp-action); color: var(--mp-action); }
 
 /* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
-body[data-theme^="cartes-"] { background: var(--c-fond) !important; }
+@media screen { body[data-theme^="cartes-"] { background: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
 body[data-theme^="cartes-"] .toolbar { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"] .toolbar .tb-brand-short { color: var(--c-tx) !important; font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
@@ -3484,16 +3484,16 @@ body[data-theme^="cartes-"] .editor .ui-fold-head::before { border-left-color: v
 body[data-theme^="cartes-"] .editor .ui-fold-head > span:first-child { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] .editor .ui-foldic { border-left: 0 !important; color: var(--c-tx2) !important; }
 body[data-theme^="cartes-"] .editor :is(.ed-body, .ed-section-body, details > div) { padding-left: 18px !important; padding-right: 18px !important; }
-body[data-theme^="cartes-"] .editor :is(input, textarea, .tbm-trigger) { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important;
+body[data-theme^="cartes-"] .editor :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger) { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important;
   border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; font-variant-numeric: tabular-nums; }
-body[data-theme^="cartes-"] .editor :is(input, textarea, .tbm-trigger):focus { border-bottom-color: var(--c-or) !important; }
+body[data-theme^="cartes-"] .editor :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus { border-bottom-color: var(--c-or) !important; }
 body[data-theme^="cartes-"] .editor .ed-btn-icon { border: 0 !important; background: none !important; color: var(--c-tx2) !important; }
 body[data-theme^="cartes-"] .editor :is(label, .ed-label, .ui-lbl, .ed-label-hint) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-theme^="cartes-"] .editor :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important;
   font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-theme^="cartes-"] .editor :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload) { background: var(--c-surf2) !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; }
 body[data-theme^="cartes-"] .editor :is(p, small, .ui-note, .ed-hint) { color: var(--c-tx2) !important; }
-body[data-theme^="cartes-"] :is(.preview-wrap, .preview, .app, .preview-pane, main) { background-color: var(--c-fond) !important; }
+@media screen { body[data-theme^="cartes-"] :is(.preview-wrap, .preview, .app, .preview-pane, main) { background-color: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
 
 /* la page prend les couleurs de son mode (nuit : marine, jour : blanc de carte), pas celles de l'interface */
 body[data-theme^="cartes-"] #preview:not([data-mode="night"]) .page, body[data-theme^="cartes-"] .page:not([data-mode="night"]) { --c-pg: #fbfaf6; --c-pg-ink: #14213d; --c-pg-ink2: #4a5670; --c-pg-rule: #cfcabb; --c-pg-head: #eef0f3; --c-pg-or: #7d5f0e; --c-rouge: #b3261e;
@@ -3539,7 +3539,7 @@ body[data-theme^="cartes-"] .page .metar-line { font: 400 13px/1.4 'B612 Mono', 
 body[data-theme^="cartes-"] .page .metar-line::before { content: none !important; }
 body[data-theme^="cartes-"] .page .p-footer { display: flex !important; justify-content: flex-start !important; border-top: 0 !important; font: 400 11px/1 'B612 Mono', monospace !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--c-pg-ink2) !important; }
 
-/* les autres blocs de la page (format complet, annexes, équipage) : les couleurs de la page de leur mode, jamais celles d'avant (la nuit de C24, le papier de Cold War OTAN) */
+/* les autres blocs de la page (format complet, annexes, équipage) : les couleurs de la page de leur mode, jamais celles d'avant (la nuit des autres thèmes, le papier de Cold War OTAN) */
 body[data-theme^="cartes-"] .page .phase-title { font: 600 20px/1.1 'Barlow Condensed', sans-serif !important; letter-spacing: 0 !important; color: var(--c-pg-ink) !important; border-bottom: 1px solid var(--c-pg-rule) !important; }
 body[data-theme^="cartes-"] .page :is(.phase-num-tag, .squadron-chip .sq-id) { background: var(--c-pg-head) !important; color: var(--c-pg-or) !important; }
 body[data-theme^="cartes-"] .page .phase-block { background: transparent !important; border-left: 3px solid var(--c-pg-or) !important; }
@@ -3557,6 +3557,7 @@ body[data-theme^="cartes-"] .page .menace-cell strong { color: var(--c-rouge) !i
 body[data-theme^="cartes-"] .page .stamp-receipt { background: var(--c-pg-head) !important; color: var(--c-pg-ink2) !important; border-color: var(--c-pg-ink2) !important; }
 body[data-theme^="cartes-"] .page .stamp-classif { background: transparent !important; color: var(--c-rouge) !important; border-color: var(--c-rouge) !important; }
 body[data-theme^="cartes-"] .page .stamp-classif::before, body[data-theme^="cartes-"] .page .stamp-classif::after { color: var(--c-pg-ink2) !important; }
+@media print { body[data-theme^="cartes-"] .page { box-shadow: none !important; } }       /* l'ombre de l'aperçu ne s'imprime pas */
 
 </style>
 <!-- html2canvas v1.4.1 — embarqué pour export PNG kneeboard -->
@@ -8254,18 +8255,22 @@ const BG_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', '
 function bgTitleCase(s) {
   return String(s).toLowerCase().replace(/(^|[\s(\/·-])([^\s)\/·-]+)/g, (m, sep, w) => {
     const bare = w.replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase();
-    return sep + (BG_KEEP_CAPS.indexOf(bare) !== -1 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1));
+    return sep + (BG_KEEP_CAPS.indexOf(bare) !== -1 ? w.toUpperCase() : w.replace(/^([^A-Za-zÀ-ÿ0-9]*)([a-zà-ÿ])/, (mm, lead, c) => lead + c.toUpperCase()));       /* la première lettre du mot, après un guillemet ou une parenthèse qui l'ouvre */
   });
 }
-/* La même casse sur un morceau de HTML : seul le texte (hors balises) change, les repères des valeurs restent */
-function bgTitleHtml(html) {
-  return String(html).split(/(<[^>]*>)/).map(part => part.charAt(0) === '<' ? part : bgTitleCase(part)).join('');
-}
-/* Un bandeau de section : sous Salle des cartes, en casse de titre ; le grand bandeau qui porte le nom de la mission (ban : celui de l'en-tête du format simple) n'y est pas rendu, l'en-tête à trois colonnes le dit ; ailleurs, tel quel */
+/* La casse d'une valeur saisie (opération, mission, titre de phase, de couverture ou d'annexe, libellé radio…) : toute en capitales, elle passe en casse de titre ; avec une minuscule, elle s'écrit telle que tapée.
+   Le nom court du wing ne passe jamais ici : il s'écrit toujours tel que tapé. Elle se calcule sur le texte brut, avant l'échappement. */
+function bgUserCase(v) { const s = String(v === undefined || v === null ? '' : v); return s === s.toUpperCase() ? bgTitleCase(s) : s; }
+/* Un texte de la suite (dictionnaire, mot écrit en capitales dans le code) : en casse de titre sous Salle des cartes, tel quel ailleurs ; une valeur saisie : bgUserCase sous Salle des cartes, telle quelle ailleurs.
+   La casse se pose valeur par valeur, jamais sur le HTML d'une section. */
+function bgD(s) { return bgCartes() ? bgTitleCase(s) : s; }
+/* Le titre d'une phase : en capitales aujourd'hui ; sous Salle des cartes, la casse de la valeur saisie */
+function bgPhaseTitle(ph) { return bgCartes() ? bgUserCase(ph.title || '') : (ph.title || '').toUpperCase(); }
+function bgV(v) { return bgCartes() ? bgUserCase(v) : v; }
+/* Un bandeau de section : le grand bandeau qui porte le nom de la mission (ban : celui de l'en-tête du format simple) n'est pas rendu sous Salle des cartes, l'en-tête à trois colonnes le dit ; ailleurs, tel quel */
 function pSection(mk, inner, ban) {
-  if (!bgCartes()) return `<div class="p-section"${mk}>${inner}</div>`;
-  if (ban) return '';
-  return `<div class="p-section"${mk}>${bgTitleHtml(inner)}</div>`;
+  if (bgCartes() && ban) return '';
+  return `<div class="p-section"${mk}>${inner}</div>`;
 }
 /* La date de l'en-tête et du pied : « 22 MAR 1989 », « 22/03/1989 » */
 function bgDateShort() {
@@ -8310,8 +8315,8 @@ function pageHeader(opts) {
       ${logoBox('p-header-logo', wingConfig.wing.logo, wingConfig.wing.shortName)}
       <div class="p-title">
         <div class="p-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
-        <h1${bgMk('wing', 'ed')}>${escapeHtml(bgTitleCase(wingIsSet() ? wingConfig.wing.shortName + ' · BRIEFING' : 'BRIEFING'))}</h1>
-        <div class="p-sub">${[op ? escapeHtml(bgPre(bgTitleCase(t('simple.hdr.operation')), op, 'operation')) + bgSpan('meta.operation', 't', escapeHtml(bgTitleCase(op))) : '', mi ? escapeHtml(bgPre(t('simple.mission'), mi, 'mission')) + bgSpan('meta.mission', 't', escapeHtml(mi)) : ''].filter(Boolean).join(' · ')}</div>
+        <h1${bgMk('wing', 'ed')}>${escapeHtml((wingIsSet() ? wingConfig.wing.shortName + ' · ' : '') + 'Briefing')}</h1>
+        <div class="p-sub">${[op ? escapeHtml(bgPre(bgTitleCase(t('simple.hdr.operation')), op, 'operation') + bgUserCase(op)) : '', mi ? escapeHtml(bgPre(t('simple.mission'), mi, 'mission') + bgUserCase(mi)) : ''].filter(Boolean).join(' · ')}</div>
       </div>
       <dl class="p-dmeta">
         <dt>${word('simple.hdr.operation')}</dt><dd>${mval('meta.operation', op)}</dd>
@@ -8390,7 +8395,7 @@ function cartesRadioTable(items) {
     const at = 'radioPlan.items.' + state.radioPlan.items.indexOf(it);
     const radio = String(it.radio == null ? '' : it.radio).trim(), ch = String(it.channel == null ? '' : it.channel).trim();
     const cr = [bgSpan(at + '.radio', 't', escapeHtml(radio)), (/^\d+$/.test(ch) ? 'CH ' : '') + bgSpan(at + '.channel', 't', escapeHtml(ch))].filter(Boolean).join(' \u00B7 ');
-    return '<tr><td class="rs-net"' + bgMk(at + '.label', 't') + '>' + escapeHtml(bgTitleCase(it.label || '—')) + (cr ? ' <span class="radio-cr">' + cr + '</span>' : '') + '</td>'
+    return '<tr><td class="rs-net"><span' + bgMk(at + '.label', 't') + '>' + escapeHtml(bgUserCase(it.label || '—')) + '</span>' + (cr ? ' <span class="radio-cr">' + cr + '</span>' : '') + '</td>'
       + '<td class="rs-m"><span class="radio-freq"' + bgMk(at + '.frequency', 't') + '>' + escapeHtml(it.frequency || '—') + '</span></td>'
       + '<td class="rs-m"><span class="radio-mod"' + (it.modulation ? bgMk(at + '.modulation', 'ed') : '') + '>' + escapeHtml(it.modulation || '') + '</span></td></tr>';
   }).join('') + '</table>';
@@ -8702,14 +8707,14 @@ function buildSimplePages() {
       tb.push({ tag: 'targets', html: `<div class="p-subsection"${bgMk('', 'ed', 's-mission')}>${t('preview.targets')}</div>${targetsTableHtml(tgList)}` });
     }
     // chaque page de la série nomme ce qu'elle porte (CARTE, MENACES, CIBLES), sans « SUITE »
-    paginateBlocks((cont, tags) => `${pSection(bgMk('', 'ed', tags.indexOf('threats') >= 0 ? 's-situation' : tags.indexOf('targets') >= 0 ? 's-mission' : 's-situation'), `${tags.map(g => escapeHtml(t('simple.hdr.' + g))).join(' · ')}`)}`, tb)
+    paginateBlocks((cont, tags) => `${pSection(bgMk('', 'ed', tags.indexOf('threats') >= 0 ? 's-situation' : tags.indexOf('targets') >= 0 ? 's-mission' : 's-situation'), `${tags.map(g => escapeHtml(bgD(t('simple.hdr.' + g)))).join(' · ')}`)}`, tb)
       .forEach(body => pages.push({ body }));
   }
 
   const photos = (state.photos || []).filter(p => p && (p.img || p.title || p.caption));
   for (let k = 0; k < photos.length; k += 2) {
     pages.push({
-      body: `${pSection(bgMk('', 'ed', 's-photos'), `${t('simple.photosBanner')}`)}` +
+      body: `${pSection(bgMk('', 'ed', 's-photos'), `${bgD(t('simple.photosBanner'))}`)}` +
         photos.slice(k, k + 2).map((p, j) => simplePhotoBlock(p, k + j + 1, bgMk('photos.' + (state.photos || []).indexOf(p), 'ed'))).join('')
     });
   }
@@ -8724,7 +8729,7 @@ function chartPages() {
     if (chart.img || chart.name) {
       pages.push({
         body: `
-          ${pSection(bgMk('charts.' + idx, 'ed', 'charts'), `${t('preview.chartPage')} ${idx + 1}`)}
+          ${pSection(bgMk('charts.' + idx, 'ed', 'charts'), `${bgD(t('preview.chartPage'))} ${idx + 1}`)}
           <div class="p-subsection"${bgMk('charts.' + idx + '.name', 't')}>${escapeHtml(chart.name || t('preview.airportFallback'))}</div>
           ${imgFrame('CHART OPS', chart.img, '', bgMk('charts.' + idx + '.img', 'ed'))}
         `
@@ -8741,8 +8746,8 @@ function buildPages() {
   // le titre de l'opération (section 02 de l'éditeur), rempli, s'imprime seul dans le bandeau, en capitales ; vide : le bandeau « OPÉRATION <code> »
   const coverTitle = String(state.cover.title == null ? '' : state.cover.title).trim();
   const coverBanner = coverTitle
-    ? `${pSection(bgMk('cover.title', 't'), `${escapeHtml(coverTitle.toUpperCase())}`)}`
-    : `${pSection(bgMk('', 'ed', 'cover'), `${escapeHtml(bgPre(t('simple.hdr.operation'), state.meta.operation, 'operation'))}${bgSpan('meta.operation', 't', escapeHtml(state.meta.operation))}`)}`;
+    ? `${pSection(bgMk('cover.title', 't'), `${escapeHtml(bgCartes() ? bgUserCase(coverTitle) : coverTitle.toUpperCase())}`)}`
+    : `${pSection(bgMk('', 'ed', 'cover'), `${escapeHtml(bgPre(bgD(t('simple.hdr.operation')), state.meta.operation, 'operation'))}${bgSpan('meta.operation', 't', escapeHtml(bgV(state.meta.operation)))}`)}`;
   const coverDate = formatMissionDate(state.meta.date);
   pages.push({
     body: `
@@ -8846,7 +8851,7 @@ function buildPages() {
     `
   ];
   paginateBlocks(cont => `
-      ${pSection(bgMk('', 'ed', 'mission'), `${t('preview.missionOverview')}${cont ? ' · ' + escapeHtml(t('simple.hdr.cont')) : ''}`)}
+      ${pSection(bgMk('', 'ed', 'mission'), `${bgD(t('preview.missionOverview'))}${cont ? ' · ' + escapeHtml(bgD(t('simple.hdr.cont'))) : ''}`)}
 `, ovBlocks).forEach(body => pages.push({ body }));
 
   // PAGE ÉQUIPAGE — optionnelle, UN SEUL <table> par paire de groupes pour stabilité
@@ -8911,7 +8916,7 @@ function buildPages() {
       };
 
       // Build all mega-tables (one per pair)
-      let body = pSection(bgMk('', 'ed', 'roster'), t('preview.rosterPage'));
+      let body = pSection(bgMk('', 'ed', 'roster'), bgD(t('preview.rosterPage')));
       body += '<div class="roster-tables">';
       for (let i = 0; i < activeGroups.length; i += 2) {
         body += renderPair(activeGroups[i], activeGroups[i + 1]);
@@ -8957,7 +8962,7 @@ function buildPages() {
       rightLogo: phaseRightLogo,
       rightAlt: phaseRightAlt,
       body: `
-        ${pSection(bgMk('phases.' + i, 'ed', 'phases'), `MISSION ${i + 1} · ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))}`)}
+        ${pSection(bgMk('phases.' + i, 'ed', 'phases'), `${bgD('MISSION')} ${i + 1} · ${bgSpan('phases.' + i + '.title', 't', escapeHtml(bgPhaseTitle(ph)))}`)}
 
         ${squadronChip}
 
@@ -9020,7 +9025,7 @@ function buildPages() {
         rightLogo: phRightLogo,
         rightAlt: phRightAlt,
         body: `
-          ${pSection(bgMk('phases.' + i, 'ed', 'phases'), `${escapeHtml(phaseLabel)} · ${bgSpan('phases.' + i + '.title', 't', escapeHtml((ph.title || '').toUpperCase()))} · DOCUMENTS`)}
+          ${pSection(bgMk('phases.' + i, 'ed', 'phases'), `${escapeHtml(bgD(phaseLabel))} · ${bgSpan('phases.' + i + '.title', 't', escapeHtml(bgPhaseTitle(ph)))} · ${bgD('DOCUMENTS')}`)}
           <div class="p-img-page-grid ${hasTwo ? 'stacked-two' : 'stacked-one'}">
             <div class="p-img-block"${bgMk('phases.' + i + '.images.' + ph.images.indexOf(img1), 'ed')}>
               ${img1.title ? `<div class="p-img-block-title"${imk(img1, 'title', 't')}>${escapeHtml(img1.title)}</div>` : ''}
@@ -9128,7 +9133,7 @@ function buildPages() {
         rightLogo: logoSrc,
         rightAlt: logoAlt,
         body: `
-          ${pSection(bgMk('', 'ed', 'radio'), `${t('preview.radioAnnexHeader')} · ${escapeHtml(titleLabel)}`)}
+          ${pSection(bgMk('', 'ed', 'radio'), `${bgD(t('preview.radioAnnexHeader'))} · ${escapeHtml(bgV(titleLabel))}`)}
           ${bodyContent}
         `
       });
@@ -9152,7 +9157,7 @@ function buildPages() {
         const ap2 = ungroupedPlans[i + 1];
         pages.push({
           body: `
-            ${pSection(bgMk('', 'ed', 'radio'), `${t('preview.radioAnnex')}`)}
+            ${pSection(bgMk('', 'ed', 'radio'), `${bgD(t('preview.radioAnnex'))}`)}
             <div class="p-2col">
               <div>
                 <div class="p-subsection"${bgMk('', 'ed', 'radio')}>${escapeHtml(gameAircraftName(ap1.aircraft) || t('editor.phases.aircraftSigle'))}</div>
@@ -9179,7 +9184,7 @@ function buildPages() {
     if (annexe.img || annexe.title || annexe.caption) {
       pages.push({
         body: `
-          ${pSection(bgMk('annexes.' + idx + '.title', 'ed'), `ANNEXE · ${bgSpan('annexes.' + idx + '.title', 't', escapeHtml(annexe.title || ('DOCUMENT ' + (idx + 1))))}`)}
+          ${pSection(bgMk('annexes.' + idx + '.title', 'ed'), `${bgD('ANNEXE')} · ${bgSpan('annexes.' + idx + '.title', 't', escapeHtml(annexe.title ? bgV(annexe.title) : bgD('DOCUMENT ' + (idx + 1))))}`)}
           ${imgFrame('ANNEXE', annexe.img, '', bgMk('annexes.' + idx + '.img', 'ed'))}
           ${annexe.caption ? `<div class="p-annexe-caption p-ml"${bgMk('annexes.' + idx + '.caption', 'm')}>${escapeHtml(annexe.caption)}</div>` : ''}
         `
@@ -9442,7 +9447,7 @@ function bgFullBind() {
 const BGE = { hov: null, hovEl: null, mp: null, raf: 0, ed: null, mark: null, flash: null, flashBox: null, pend: null, skip: 0, tap: null, after: null };
 const BGE_TABS = window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)');
 /* Le bloc qu'entoure la saisie (le cadre ambre) ou que marque le téléphone : le plus proche de ces contenants */
-const BGE_BLOCK = '.phase-block, .p-body, ul.p-bullets, .menace-cell, .phase-title, .p-section, .metar-line, .squadron-cell, .squadron-chip, .p-imgframe, .roster-mega, .p-targets, .radio-summary, .p-flights, .p-photo, .p-img-block, .radio-block, .doc-meta, .p-sub, .p-footer, .p-classif, .txt-small, .p-annexe-caption, .stamp-classif, .stamp-receipt, .p-subsection[data-bgp]';       /* .p-subsection[data-bgp] : le nom d'une chart (les autres titres de bloc n'ont pas de chemin) */
+const BGE_BLOCK = '.phase-block, .p-body, ul.p-bullets, .menace-cell, .phase-title, .p-section, .metar-line, .squadron-cell, .squadron-chip, .p-imgframe, .roster-mega, .p-targets, .radio-summary, .p-flights, .p-photo, .p-img-block, .radio-block, .doc-meta, .p-sub, .p-footer, .p-classif, .txt-small, .p-annexe-caption, .stamp-classif, .stamp-receipt, .p-dmeta, table.p-airfields, .p-foot1, .p-subsection[data-bgp]';       /* .p-subsection[data-bgp] : le nom d'une chart (les autres titres de bloc n'ont pas de chemin) */
 function bgeWrap() { return document.getElementById('preview-wrap'); }
 /* Le rectangle d'un élément dans la zone défilante de l'aperçu (px de l'écran, défilement compris) */
 function bgeRect(el) {

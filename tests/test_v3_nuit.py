@@ -403,7 +403,7 @@ def test_nuit_la_lecture(browser, valeur, nuit):
     seed = {STATE_KEY: briefing_json(valeur)}
     pg, fr = ouvre_bg(browser, seed=seed)
     e = etat_nuit(fr)
-    garde = nuit or valeur == 'day'                                # 'day' se garde à la lecture comme 'night' (R6 a) ; toute autre valeur disparaît
+    garde = nuit or valeur == 'day'                                # 'day' se garde à la lecture comme 'night' ; toute autre valeur disparaît
     assert (e['attr'] == 'night') is nuit and (e['mode'] == 'night') is nuit and e['has'] is garde, e
     assert (e['mode'] == 'day') is (valeur == 'day'), e
     assert (e['bg'] == PAGE_NUIT) is nuit

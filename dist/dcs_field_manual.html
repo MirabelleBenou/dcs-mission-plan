@@ -1309,7 +1309,7 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
 .ui-btn.primary { border-color: var(--mp-action); color: var(--mp-action); }
 
 /* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
-body[data-theme^="cartes-"] { background: var(--c-fond) !important; }
+@media screen { body[data-theme^="cartes-"] { background: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
 body[data-theme^="cartes-"] .toolbar { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"] .toolbar .tb-brand-short { color: var(--c-tx) !important; font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
@@ -1332,9 +1332,11 @@ body[data-theme^="cartes-"] .ui-seg-btn[aria-pressed="true"] { background: var(-
 body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
 /* ===== FIN DE LA FEUILLE DE LA CHARTE v3 ===== */
 /* ---- Salle des cartes : les documents gardent la palette de document de Cold War OTAN ---- */
-body[data-theme^="cartes-"] :is(.fm-schema, .zm-box, .fm-hero-img, .cover-img-box) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Special Elite', 'Courier New', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; }
+body[data-theme^="cartes-"] :is(.fm-schema, .fm-plate, .zm-box, .fm-hero-img, .cover-img-box, .fm-hero-caption, .xb) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Special Elite', 'Courier New', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; }
 
 body[data-theme^="cartes-"] #fm-root { background: var(--c-fond); --ink: var(--c-tx); --ink-faded: var(--c-tx2); }   /* la lecture du manuel prend l'interface ; ses planches gardent la palette de document */
+body[data-theme^="cartes-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) { color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
+body[data-theme^="cartes-"] .fm-plaque { background: var(--c-surf); }   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
 body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var(--c-tx2); }
 </style>
 </head>

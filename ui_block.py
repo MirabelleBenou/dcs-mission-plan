@@ -2074,7 +2074,7 @@ _CARTES_TOKENS = r"""  --paper: var(--c-tx); --paper-light: var(--c-tx); --paper
 """
 
 
-# Les documents (datacard du DG, fiche du FC, page de RS, carte et fiche de navigation du RP, planches du FM) gardent la palette de document de Cold War OTAN sous les deux thèmes (jusqu'au lot 2) :
+# Les documents (datacard du DG, fiche du FC, page de RS, carte et fiche de navigation du RP, planches du FM) gardent la palette de document de Cold War OTAN sous les deux thèmes (pour l'instant) :
 # ces jetons sont posés sur le conteneur du document, qui l'emporte sur ceux de l'interface hérités du corps de page.
 _CARTES_DOC = ("--paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; "
                "--olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; "
@@ -2126,7 +2126,7 @@ _TOKENS_CSS = r"""/* L'ambre à l'action (charte v3) : cinq jetons, les mêmes d
 
 _CARTES_UI_CSS = r"""
 /* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
-body[data-theme^="cartes-"] { background: var(--c-fond) !important; }
+@media screen { body[data-theme^="cartes-"] { background: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
 body[data-theme^="cartes-"] .toolbar { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"] .toolbar .tb-brand-short { color: var(--c-tx) !important; font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }

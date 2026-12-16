@@ -2108,8 +2108,10 @@ kbd {{
 /* Exception écrite à R295, pour le contenu des pages du manuel seulement : `strong`, `b` et le reste du contenu gardent le gras du rendu d'origine
    (700 demandé sur Special Elite, qui n'a que sa face 400 : gras synthétisé par le navigateur). La barre et l'interface du manuel restent dans la règle. */
 {FM_EXTRA_CSS}
-{build_tokens_css()}{CONTRAST_CSS}{build_charte_css()}{cartes_doc_css(['.fm-schema', '.zm-box', '.fm-hero-img', '.cover-img-box'], "'Special Elite', 'Courier New', monospace")}
+{build_tokens_css()}{CONTRAST_CSS}{build_charte_css()}{cartes_doc_css(['.fm-schema', '.fm-plate', '.zm-box', '.fm-hero-img', '.cover-img-box', '.fm-hero-caption', '.xb'], "'Special Elite', 'Courier New', monospace")}
 body[data-theme^="cartes-"] #fm-root {{ background: var(--c-fond); --ink: var(--c-tx); --ink-faded: var(--c-tx2); }}   /* la lecture du manuel prend l'interface ; ses planches gardent la palette de document */
+body[data-theme^="cartes-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) {{ color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }}   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
+body[data-theme^="cartes-"] .fm-plaque {{ background: var(--c-surf); }}   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
 body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) {{ color: var(--c-tx2); }}
 </style>
 </head>
