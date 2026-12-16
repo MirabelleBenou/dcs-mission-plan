@@ -60,7 +60,7 @@ THEME_VARS = {
 }
 # Salle des cartes : les deux thèmes tirent leurs jetons de leurs variables --c-* (ui_block.py, cartes_tokens_css) ; la fenêtre du nom et le toast, posés dans la page du shell, portent les mêmes variables
 _CARTES_VARS = {'--amber': 'var(--c-or)', '--amber-dark': 'var(--c-filet)', '--green-radar': 'var(--c-bleu)', '--khaki': 'var(--c-filet)', '--khaki-light': 'var(--c-tx2)', '--mp-warn': '#e8806a', '--mp-sig-orange': '#e07a12',
-                '--mp-sig-orange-line': '#a95604', '--mp-sig-red': '#c0392b', '--olive': 'var(--c-surf2)', '--olive-dark': 'var(--c-surf)', '--paper': 'var(--c-pg)', '--paper-light': 'var(--c-pg)',
+                '--mp-sig-orange-line': '#a95604', '--mp-sig-red': '#c0392b', '--olive': 'var(--c-surf2)', '--olive-dark': 'var(--c-surf)', '--paper': 'var(--c-tx)', '--paper-light': 'var(--c-tx)',
                 '--f-ui': "'B612', Arial, sans-serif", '--f-stencil': "'Barlow Condensed', 'Arial Narrow', sans-serif"}
 THEME_VARS['cartes-nuit'] = dict(_CARTES_VARS)
 THEME_VARS['cartes-jour'] = dict(_CARTES_VARS)

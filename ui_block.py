@@ -2058,8 +2058,8 @@ CARTES_PALETTES = {
 }
 # les variables de la page de briefing : la page prend les couleurs de son mode (nuit : celles de la nuit, jour : celles du jour), pas celles de l'interface
 CARTES_PAGE_KEYS = ('--c-pg', '--c-pg-ink', '--c-pg-ink2', '--c-pg-rule', '--c-pg-head', '--c-pg-or', '--c-rouge')
-_CARTES_TOKENS = r"""  --paper: var(--c-pg); --paper-light: var(--c-pg); --paper-dark: var(--c-pg-head); --paper-edge: var(--c-pg-rule); --page-bg: var(--c-pg);
-  --ink: var(--c-pg-ink); --ink-faded: var(--c-pg-ink2);
+_CARTES_TOKENS = r"""  --paper: var(--c-tx); --paper-light: var(--c-tx); --paper-dark: var(--c-tx2); --paper-edge: var(--c-filet); --page-bg: var(--c-pg);
+  --ink: var(--c-fond); --ink-faded: var(--c-surf2);
   --olive: var(--c-surf2); --olive-dark: var(--c-surf); --olive-deep: var(--c-fond);
   --khaki: var(--c-filet); --khaki-light: var(--c-tx2); --rust: var(--c-rouge); --red-stamp: var(--c-rouge); --red-faded: var(--c-rouge);
   --amber-dark: var(--c-filet); --green-radar: var(--c-bleu); --kraft-bg: none;
@@ -2072,6 +2072,21 @@ _CARTES_TOKENS = r"""  --paper: var(--c-pg); --paper-light: var(--c-pg); --paper
   --f-disp: 'B612 Mono', monospace; --f-sten: 'Barlow Condensed', sans-serif; --f-body: 'B612', sans-serif; --ink-2: var(--c-tx2);
   color: var(--c-tx);
 """
+
+
+# Les documents (datacard du DG, fiche du FC, page de RS, carte et fiche de navigation du RP, planches du FM) gardent la palette de document de Cold War OTAN sous les deux thèmes (jusqu'au lot 2) :
+# ces jetons sont posés sur le conteneur du document, qui l'emporte sur ceux de l'interface hérités du corps de page.
+_CARTES_DOC = ("--paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; "
+               "--olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; "
+               "--amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; "
+               "--f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; "
+               "--f-typewriter: %s; --f-mono: 'Roboto Mono', 'Courier New', monospace;")
+
+
+def cartes_doc_css(selectors, typewriter="'Roboto Mono', 'Courier New', 'Courier', monospace"):
+    """Les jetons de document de Cold War OTAN posés, sous les deux thèmes Salle des cartes, sur les conteneurs de documents `selectors`."""
+    return ('/* ---- Salle des cartes : les documents gardent la palette de document de Cold War OTAN ---- */\n'
+            'body[data-theme^="cartes-"] :is(%s) { %s }\n' % (', '.join(selectors), _CARTES_DOC % typewriter))
 
 
 def cartes_palette_css():
@@ -2124,6 +2139,11 @@ body[data-theme^="cartes-"] .toolbar .tb-sep { background: var(--c-filet) !impor
 body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) { background: var(--c-surf) !important; border-top: 1px solid var(--c-filet) !important; }
 body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--c-tx2) !important; background: transparent !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--c-tx) !important; box-shadow: inset 0 3px 0 var(--c-or) !important; background: transparent !important; }
+:where(body[data-theme^="cartes-"]) :is(.ed-section, .fc-block, .pack-bar, .shape-row) { background-color: var(--c-surf); }      /* les cadres des panneaux : le fond de surface, au lieu du voile sombre des quatre thèmes (illisible sous le jour) */
+:where(body[data-theme="cartes-jour"]) :is(.miz-btn, .ui-seg-btn) { background-color: transparent; }
+:where(body[data-theme="cartes-jour"]) :is(.li, .nav-route, .rt-box, .lo-grp, .fc-flight, .fc-post, .fc-unit, .ed-img-zone, .ed-img-card) { background-color: rgba(20, 33, 61, .05); }
+body[data-theme^="cartes-"] :is(.ui-fold-head, button.ed-head, summary.ed-head) { background-image: none; background-color: var(--c-surf2); }      /* l'entête de section : le fond de surface 2, au lieu du dégradé d'olive */
+body[data-theme^="cartes-"] .ui-seg-btn[aria-pressed="true"] { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
 body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
 """
 

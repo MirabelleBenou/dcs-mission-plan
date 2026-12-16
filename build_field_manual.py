@@ -11,7 +11,7 @@ import tempfile
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 from version_block import SUITE_VERSION
-from ui_block import build_bar_css, build_bar_js, build_tbm_css, build_tokens_css, build_charte_css
+from ui_block import build_bar_css, build_bar_js, build_tbm_css, build_tokens_css, build_charte_css, cartes_doc_css
 import threats_block
 THREATS = threats_block.load()
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
@@ -2108,7 +2108,10 @@ kbd {{
 /* Exception écrite à R295, pour le contenu des pages du manuel seulement : `strong`, `b` et le reste du contenu gardent le gras du rendu d'origine
    (700 demandé sur Special Elite, qui n'a que sa face 400 : gras synthétisé par le navigateur). La barre et l'interface du manuel restent dans la règle. */
 {FM_EXTRA_CSS}
-{build_tokens_css()}{CONTRAST_CSS}{build_charte_css()}</style>
+{build_tokens_css()}{CONTRAST_CSS}{build_charte_css()}{cartes_doc_css(['.fm-schema', '.zm-box', '.fm-hero-img', '.cover-img-box'], "'Special Elite', 'Courier New', monospace")}
+body[data-theme^="cartes-"] #fm-root {{ background: var(--c-fond); --ink: var(--c-tx); --ink-faded: var(--c-tx2); }}   /* la lecture du manuel prend l'interface ; ses planches gardent la palette de document */
+body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) {{ color: var(--c-tx2); }}
+</style>
 </head>
 <body data-theme="cw-nato">
 
