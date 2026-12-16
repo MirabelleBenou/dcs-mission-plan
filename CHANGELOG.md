@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+7` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+8` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -51,9 +51,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **A new theme: Chart room**
 - Two new entries in the theme list, *Chart room · night* and *Chart room · day*: a navy or chart-white interface on a map grid, set in B612 and Barlow Condensed.
-- In this theme, the home screen shows each tool with a line pictogram, and the Briefing Generator's panel drops its frames and section numbers.
+- In this theme, the home screen shows each tool with a line pictogram, and every tool's panel drops its frames and section numbers.
 - The briefing page follows the theme: a three-column header with the date and time, the flights titled, frequencies and airfields in tables, the weather under the airfields and a one-line footer. It takes the interface's colour by default; *Display › Day | Night* still changes it, and the export follows *Display*.
-- The other tools take the theme's colours and typefaces.
+- The datacard follows the theme too: no box frames, each title on a light band with a gold dot, the classification as a tag and a one-line footer. Like the briefing page, it takes the interface's colour by default; *Display › Day | Night* still changes it, and the export follows *Display*.
+- In the briefing's radio annex, squadron and group names read as you typed them.
+- Maps and route sheets keep their paper look for now.
 
 ### Route Planner
 

@@ -11106,6 +11106,7 @@ body[data-theme^="cartes-"] .page .radio-channel-table .ch-num { background: var
 body[data-theme^="cartes-"] .page .p-imgframe { border-color: var(--c-pg-rule) !important; }
 body[data-theme^="cartes-"] .page .p-imgframe::before, body[data-theme^="cartes-"] .page .p-imglab, body[data-theme^="cartes-"] .page .p-imgframe.empty::after { background: var(--c-pg) !important; color: var(--c-pg-ink2) !important; }
 body[data-theme^="cartes-"] .page :is(.rmt-group-name, .squadron-cell .squadron-info strong) { color: var(--c-pg-or) !important; }
+body[data-theme^="cartes-"] .page :is(.rmt-group-name, .squadron-chip .sq-id) { text-transform: none !important; letter-spacing: 0 !important; }       /* le nom d'un groupe et l'identifiant d'une escadrille de l'annexe radio : tels que tapés */
 body[data-theme^="cartes-"] .page .squadron-chip { background: var(--c-pg) !important; border-color: var(--c-pg-rule) !important; }
 body[data-theme^="cartes-"] .page .squadron-chip .sq-cs { color: var(--c-rouge) !important; border-right-color: var(--c-pg-rule) !important; }
 body[data-theme^="cartes-"] .page .squadron-chip .sq-ac { color: var(--c-pg-ink2) !important; }
