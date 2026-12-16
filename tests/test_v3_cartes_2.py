@@ -782,7 +782,7 @@ def test_r6_contraste_des_panneaux(browser, tmp_path, th):
     echecs = []
     for tid in OUTILS5:
         fr = montre(pg, tid)
-        fr.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = true; })")
+        fr.evaluate("() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); document.querySelectorAll('.ed-section').forEach(d => d.setAttribute('data-open', 'true')); }")
         fr.wait_for_timeout(300)
         r = fr.evaluate(TEXTES_JS)
         MESURES.append({'ou': tid, 'theme': th, 'quoi': 'panneau, texte le plus faible', 'ratio': round(r['pire'], 2), 'qui': r['qui'], 'n': r['n']})
