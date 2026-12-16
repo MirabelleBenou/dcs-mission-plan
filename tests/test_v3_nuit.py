@@ -403,7 +403,9 @@ def test_nuit_la_lecture(browser, valeur, nuit):
     seed = {STATE_KEY: briefing_json(valeur)}
     pg, fr = ouvre_bg(browser, seed=seed)
     e = etat_nuit(fr)
-    assert (e['attr'] == 'night') is nuit and (e['mode'] == 'night') is nuit and e['has'] is nuit, e
+    garde = nuit or valeur == 'day'                                # 'day' se garde à la lecture comme 'night' (R6 a) ; toute autre valeur disparaît
+    assert (e['attr'] == 'night') is nuit and (e['mode'] == 'night') is nuit and e['has'] is garde, e
+    assert (e['mode'] == 'day') is (valeur == 'day'), e
     assert (e['bg'] == PAGE_NUIT) is nuit
     # un ancien fichier de briefing : loadJsonFile
     pg, fr = ouvre_bg(browser)
@@ -412,7 +414,7 @@ def test_nuit_la_lecture(browser, valeur, nuit):
         attendre(fr, "state.meta.operation === 'NUIT' && !previewTimer", 'le briefing relu', delai=30000)
         fr.wait_for_timeout(300)
         e = etat_nuit(fr)
-        assert (e['attr'] == 'night') is attendu and e['has'] is attendu, (valeur, contenu[:60], e)
+        assert (e['attr'] == 'night') is attendu and e['has'] is (attendu or contenu == briefing_json('day')), (valeur, contenu[:60], e)
         fr.evaluate("() => { state = structuredClone(DEFAULTS); renderEditorBindings(); schedulePreview(); }")
         attendre(fr, "state.meta.operation === '' && !previewTimer", 'remis à zéro', delai=30000)
         fr.wait_for_timeout(200)

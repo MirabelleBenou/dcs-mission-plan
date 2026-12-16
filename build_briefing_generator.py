@@ -3918,9 +3918,7 @@ const I18N = {
     'simple.airfields':           'Terrains',
     'simple.weather':             'Météo',
     /* Salle des cartes : la page de briefing (en-tête, groupes, aérodromes, pied) */
-    'pg.date':                  'Date',
     'pg.time':                  'Heure',
-    'pg.flights':               'Groupes',
     'pg.airfields':             'Aérodromes',
     'pg.page':                  'page {i} sur {n}',
     'pg.m1':                    'JAN',
@@ -4435,9 +4433,7 @@ const I18N = {
     'simple.airfields':           'Airfields',
     'simple.weather':             'Weather',
     /* Salle des cartes : la page de briefing (en-tête, groupes, aérodromes, pied) */
-    'pg.date':                  'Date',
     'pg.time':                  'Time',
-    'pg.flights':               'Flights',
     'pg.airfields':             'Airfields',
     'pg.page':                  'page {i} of {n}',
     'pg.m1':                    'JAN',
@@ -7244,10 +7240,10 @@ function bgTitleCase(s) {
 function bgTitleHtml(html) {
   return String(html).split(/(<[^>]*>)/).map(part => part.charAt(0) === '<' ? part : bgTitleCase(part)).join('');
 }
-/* Un bandeau de section : sous Salle des cartes, en casse de titre, et sans bandeau « MISSION … » ; ailleurs, tel quel */
-function pSection(mk, inner) {
+/* Un bandeau de section : sous Salle des cartes, en casse de titre ; le grand bandeau qui porte le nom de la mission (ban : celui de l'en-tête du format simple) n'y est pas rendu, l'en-tête à trois colonnes le dit ; ailleurs, tel quel */
+function pSection(mk, inner, ban) {
   if (!bgCartes()) return `<div class="p-section"${mk}>${inner}</div>`;
-  if (/^MISSION(\s|$)/.test(String(inner).replace(/<[^>]*>/g, '').trim())) return '';
+  if (ban) return '';
   return `<div class="p-section"${mk}>${bgTitleHtml(inner)}</div>`;
 }
 /* La date de l'en-tête et du pied : « 22 MAR 1989 », « 22/03/1989 » */
@@ -7299,7 +7295,7 @@ function pageHeader(opts) {
       <dl class="p-dmeta">
         <dt>${word('simple.hdr.operation')}</dt><dd>${mval('meta.operation', op)}</dd>
         <dt>${escapeHtml(t('simple.mission'))}</dt><dd>${mval('meta.mission', mi)}</dd>
-        <dt>${escapeHtml(t('pg.date'))}</dt><dd>${dt ? bgSpan('meta.date', 'ed', escapeHtml(dt)) : ''}</dd>
+        <dt>${escapeHtml(t('editor.meta.date'))}</dt><dd>${dt ? bgSpan('meta.date', 'ed', escapeHtml(dt)) : ''}</dd>
         <dt>${escapeHtml(t('pg.time'))}</dt><dd>${tz ? bgSpan('meta.time', 'ed', escapeHtml(tz)) : ''}</dd>
       </dl>
     </header>
@@ -7597,7 +7593,7 @@ function buildSimplePages() {
       b += `<ul class="p-bullets">${objectives.map(o => `<li class="p-ml"${bgMk('mission.objectives.' + o.i, 'm')}>${escapeHtml(o.v)}</li>`).join('')}</ul>`;
     }
     if (rows.length) {
-      if (bgCartes()) b += `<div class="p-subsection">${escapeHtml(t('pg.flights'))}</div>`;       /* Salle des cartes : « Groupes » titre le tableau des vols */
+      if (bgCartes()) b += `<div class="p-subsection">${escapeHtml(t('editor.simple.flights'))}</div>`;       /* Salle des cartes : « Groupes » titre le tableau des vols */
       b += `<table class="p-flights">
         <thead><tr>
           <th class="c-vol">${t('simple.th.flight')}</th>
@@ -7660,7 +7656,7 @@ function buildSimplePages() {
   }
 
   const bannerText = simpleBannerText();
-  paginateBlocks(cont => `${pSection(bgMk('', 'ed', 'header'), `${bannerText}${cont ? contLabel() : ''}`)}`, blocks)
+  paginateBlocks(cont => `${pSection(bgMk('', 'ed', 'header'), `${bannerText}${cont ? contLabel() : ''}`, true)}`, blocks)
     .forEach(body => pages.push({ body }));
 
   // v2.4.0 — page « carte, menaces, cibles » : seulement si l'un des trois est présent
@@ -11082,10 +11078,10 @@ body[data-theme^="cartes-"] :is(.preview-wrap, .preview, .app, .preview-pane, ma
 /* la page prend les couleurs de son mode (nuit : marine, jour : blanc de carte), pas celles de l'interface */
 body[data-theme^="cartes-"] #preview:not([data-mode="night"]) .page, body[data-theme^="cartes-"] .page:not([data-mode="night"]) { @@PAGE_DAY@@
   --paper: var(--c-pg); --paper-light: var(--c-pg); --paper-dark: var(--c-pg-head); --paper-edge: var(--c-pg-rule); --page-bg: var(--c-pg); --ink: var(--c-pg-ink); --ink-faded: var(--c-pg-ink2);
-  --rust: var(--c-rouge); --red-stamp: var(--c-rouge); --red-faded: var(--c-rouge); }
+  --rust: var(--c-rouge); --red-stamp: var(--c-rouge); --red-faded: var(--c-rouge); --olive: var(--c-pg-or); --olive-dark: var(--c-pg-ink); --amber: var(--c-pg-or); --amber-dark: var(--c-pg-or); --khaki: var(--c-pg-rule); --khaki-light: var(--c-pg-ink2); }
 body[data-theme^="cartes-"] #preview[data-mode="night"] .page, body[data-theme^="cartes-"] .page[data-mode="night"] { @@PAGE_NIGHT@@
   --paper: var(--c-pg); --paper-light: var(--c-pg); --paper-dark: var(--c-pg-head); --paper-edge: var(--c-pg-rule); --page-bg: var(--c-pg); --ink: var(--c-pg-ink); --ink-faded: var(--c-pg-ink2);
-  --rust: var(--c-rouge); --red-stamp: var(--c-rouge); --red-faded: var(--c-rouge); }
+  --rust: var(--c-rouge); --red-stamp: var(--c-rouge); --red-faded: var(--c-rouge); --olive: var(--c-pg-or); --olive-dark: var(--c-pg-ink); --amber: var(--c-pg-or); --amber-dark: var(--c-pg-or); --khaki: var(--c-pg-rule); --khaki-light: var(--c-pg-ink2); }
 body[data-theme^="cartes-"] .page { background: var(--c-pg) !important; background-image: none !important; color: var(--c-pg-ink) !important; border: 1px solid var(--c-pg-rule) !important; box-shadow: 0 16px 40px rgba(0,0,0,.35) !important; font-family: 'B612', sans-serif !important; }
 body[data-theme^="cartes-"] .page--for-png { border: 0 !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] .page::before, body[data-theme^="cartes-"] .page::after { display: none !important; }
@@ -11122,6 +11118,25 @@ body[data-theme^="cartes-"] .page .p-2col { display: grid !important; grid-templ
 body[data-theme^="cartes-"] .page .metar-line { font: 400 13px/1.4 'B612 Mono', monospace !important; padding: 10px 12px !important; background: var(--c-pg-head) !important; color: var(--c-pg-ink) !important; border: 0 !important; border-radius: 3px; margin-top: 6px; }
 body[data-theme^="cartes-"] .page .metar-line::before { content: none !important; }
 body[data-theme^="cartes-"] .page .p-footer { display: flex !important; justify-content: flex-start !important; border-top: 0 !important; font: 400 11px/1 'B612 Mono', monospace !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--c-pg-ink2) !important; }
+
+/* les autres blocs de la page (format complet, annexes, équipage) : les couleurs de la page de leur mode, jamais celles d'avant (la nuit de C24, le papier de Cold War OTAN) */
+body[data-theme^="cartes-"] .page .phase-title { font: 600 20px/1.1 'Barlow Condensed', sans-serif !important; letter-spacing: 0 !important; color: var(--c-pg-ink) !important; border-bottom: 1px solid var(--c-pg-rule) !important; }
+body[data-theme^="cartes-"] .page :is(.phase-num-tag, .squadron-chip .sq-id) { background: var(--c-pg-head) !important; color: var(--c-pg-or) !important; }
+body[data-theme^="cartes-"] .page .phase-block { background: transparent !important; border-left: 3px solid var(--c-pg-or) !important; }
+body[data-theme^="cartes-"] .page .phase-block-label { color: var(--c-rouge) !important; }
+body[data-theme^="cartes-"] .page .radio-block-name { background: var(--c-pg-head) !important; color: var(--c-pg-ink) !important; border-left: 3px solid var(--c-rouge) !important; border-bottom: 1px solid var(--c-pg-rule) !important; }
+body[data-theme^="cartes-"] .page .radio-channel-table .ch-num { background: var(--c-pg-head) !important; }
+body[data-theme^="cartes-"] .page .p-imgframe { border-color: var(--c-pg-rule) !important; }
+body[data-theme^="cartes-"] .page .p-imgframe::before, body[data-theme^="cartes-"] .page .p-imglab, body[data-theme^="cartes-"] .page .p-imgframe.empty::after { background: var(--c-pg) !important; color: var(--c-pg-ink2) !important; }
+body[data-theme^="cartes-"] .page :is(.rmt-group-name, .squadron-cell .squadron-info strong) { color: var(--c-pg-or) !important; }
+body[data-theme^="cartes-"] .page .squadron-chip { background: var(--c-pg) !important; border-color: var(--c-pg-rule) !important; }
+body[data-theme^="cartes-"] .page .squadron-chip .sq-cs { color: var(--c-rouge) !important; border-right-color: var(--c-pg-rule) !important; }
+body[data-theme^="cartes-"] .page .squadron-chip .sq-ac { color: var(--c-pg-ink2) !important; }
+body[data-theme^="cartes-"] .page .menace-cell { background: var(--c-pg-head) !important; border-color: var(--c-pg-rule) !important; border-left-color: var(--c-rouge) !important; }
+body[data-theme^="cartes-"] .page .menace-cell strong { color: var(--c-rouge) !important; }
+body[data-theme^="cartes-"] .page .stamp-receipt { background: var(--c-pg-head) !important; color: var(--c-pg-ink2) !important; border-color: var(--c-pg-ink2) !important; }
+body[data-theme^="cartes-"] .page .stamp-classif { background: transparent !important; color: var(--c-rouge) !important; border-color: var(--c-rouge) !important; }
+body[data-theme^="cartes-"] .page .stamp-classif::before, body[data-theme^="cartes-"] .page .stamp-classif::after { color: var(--c-pg-ink2) !important; }
 """
 
 CARTES_BG_CSS = CARTES_BG_CSS.replace('@@PAGE_DAY@@', cartes_page_vars('day')).replace('@@PAGE_NIGHT@@', cartes_page_vars('night'))

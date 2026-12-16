@@ -1980,6 +1980,8 @@ body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [
 :where(body[data-theme="cartes-jour"]) :is(.miz-btn, .ui-seg-btn) { background-color: transparent; }
 :where(body[data-theme="cartes-jour"]) :is(.li, .nav-route, .rt-box, .lo-grp, .fc-flight, .fc-post, .fc-unit, .ed-img-zone, .ed-img-card) { background-color: rgba(20, 33, 61, .05); }
 body[data-theme^="cartes-"] :is(.ui-fold-head, button.ed-head, summary.ed-head) { background-image: none; background-color: var(--c-surf2); }      /* l'entête de section : le fond de surface 2, au lieu du dégradé d'olive */
+/* l'avertissement (C13, C13 bis) sous le jour : le texte prend une teinte plus sombre de la même couleur (#8a4503, 5,73 : 1 au plus bas sur --c-fond) ; une pastille, un trait ou un fond gardent --mp-warn */
+body[data-theme="cartes-jour"] :is(.ui-avert, .rc-msg, .fc-msg, .fc-flag, .cmp-over, .cmp-oneof, .cmp-rule, .kb-s.warn, .pk-absent, .pk-stt.pk-why, .pk-why, .pk-chint.pk-why, .pk-rep .w, .cr-flag, .ed-field input.bad, .fc-ch input.bad, .tbm-opt.mn-danger:not(:hover, :focus-visible, .active)) { color: #8a4503 !important; }
 body[data-theme^="cartes-"] .ui-seg-btn[aria-pressed="true"] { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
 body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
 /* ===== FIN DE LA FEUILLE DE LA CHARTE v3 ===== */
