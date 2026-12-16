@@ -841,6 +841,21 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   [data-theme^="cartes-"] .print .ptitle { font-size: 16px !important; }
   [data-theme^="cartes-"] .print .cta { white-space: nowrap; padding: 0 12px !important; font-size: 13px !important; }
 }
+/* Les colonnes de la rangée rétrécissent sous le contenu des cartes : jamais une carte hors de la fenêtre. */
+[data-theme^="cartes-"] .active-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { [data-theme^="cartes-"] .active-row { grid-template-columns: minmax(0, 1fr); } }
+/* Chaque carte est son propre conteneur : quand sa largeur ne suffit pas à « pictogramme · pastille · bouton » sur une ligne, le bouton passe sous la pastille.
+   Seuils, sur la largeur utile de la carte, dans la langue la plus longue : 72 + 18 + 92 + 18 + 141 = 341 px ; sous 760 px, 52 + 14 + 89 + 14 + 125 = 294 px.
+   Quand la colonne du texte est elle-même plus étroite que le bouton (141 px en français, 146 en anglais ; 125 et 130 sous 760 px), le bouton prend toute la largeur utile. */
+[data-theme^="cartes-"] .active-row .print { container-type: inline-size; grid-template-rows: auto auto auto 1fr; }
+@media not all and (max-width: 760px) {
+  @container (max-width: 340px) { [data-theme^="cartes-"] .print .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
+  @container (max-width: 237px) { [data-theme^="cartes-"] .print .cta { grid-column: 1 / -1; } }
+}
+@media (max-width: 760px) {
+  @container (max-width: 293px) { [data-theme^="cartes-"] .print .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
+  @container (max-width: 191px) { [data-theme^="cartes-"] .print .cta { grid-column: 1 / -1; } }
+}
 </style>
 </head>
 <body data-theme="cw-nato">
@@ -1008,7 +1023,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 
   <div class="foot">
     <span>DCS Mission Plan</span><span class="dot">·</span>
-    <span id="foot-version" data-dev-build>MP-V2.4.0+8</span><span class="dot">·</span>
+    <span id="foot-version" data-dev-build>MP-V2.4.0+9</span><span class="dot">·</span>
     <span>Open source · AGPL-3.0</span><span class="dot">·</span>
     <span id="foot-info">Cold War OTAN</span>
     <span class="right" id="foot-right">Mission Plan</span>
