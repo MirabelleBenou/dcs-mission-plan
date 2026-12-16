@@ -20,7 +20,7 @@ needs_pw = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent'
 SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 ORDER = ['hq', 'bg', 'rs', 'rp', 'dg', 'fc', 'fm']
 NAME = {'hq': 'HQ', 'bg': 'Briefing Generator', 'rs': 'Recon Station', 'rp': 'Route Planner', 'dg': 'Datacard Generator', 'fc': 'Flight Configurator', 'fm': 'Field Manual'}
-LIST = ['◄ Mission Plan', 'Mission Commander', 'HQ', 'Briefing Generator', 'Recon Station', 'Flight Leader', 'Route Planner', 'Datacard Generator', 'Flight Configurator', '', 'Field Manual']
+LIST = ['◄ Mission Plan', 'Mission Commander', 'HQ', 'Briefing Generator', 'Recon Station', 'Flight Leader', 'Route Planner', 'Datacard Generator', 'Flight Configurator', 'Documentation', 'Field Manual']
 # les étapes de la barre prises à 1 280 × 800 à la souris, avant le lot (le chevron ne doit en ajouter aucune) : le plus haut numéro d'étape pris par outil
 BASE_STEPS_1280 = {'hq': 1, 'bg': 1, 'rs': 0, 'rp': 1, 'dg': 1, 'fc': 1, 'fm': 0}
 
@@ -160,7 +160,7 @@ def test_the_mark_is_a_button_and_the_list_fits_without_scrolling(browser):
                      cur: lis.filter(li => li.getAttribute('aria-current') === 'page').map(li => li.textContent), marks: lis.filter(li => li.querySelector('.tbm-mark')).length,
                      groups: lis.filter(li => li.classList.contains('tbm-group')).length } }""")
         assert r['ex'] == 'true' and r['inside'] and r['scroll'][0] <= r['scroll'][1], (tid, r)
-        assert r['texts'] == LIST and set(r['h']) == {44} and r['cur'] == [NAME[tid]] and r['marks'] == 1 and r['groups'] == 2, (tid, r)
+        assert r['texts'] == LIST and set(r['h']) == {44} and r['cur'] == [NAME[tid]] and r['marks'] == 1 and r['groups'] == 3, (tid, r)
         fr.locator('.toolbar .tb-brand').tap()
         panel(fr, False)
         assert not fr.evaluate("() => !!document.querySelector('.tb-sw-panel')")

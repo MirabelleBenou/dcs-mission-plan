@@ -1357,6 +1357,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'back.tip': 'Retour à l’accueil de Mission Plan',
       'switch.name': 'Changer d’outil',
       'switch.suffix': ', changer d’outil',
+      'switch.docs': 'Documentation',
       'theme.cwnato': 'Cold War OTAN',
       'theme.cwsoviet': 'Cold War soviétique',
       'theme.modernnato': 'OTAN moderne',
@@ -1442,6 +1443,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'back.tip': 'Back to the Mission Plan home',
       'switch.name': 'Switch tool',
       'switch.suffix': ', switch tool',
+      'switch.docs': 'Documentation',
       'theme.cwnato': 'Cold War NATO',
       'theme.cwsoviet': 'Cold War Soviet',
       'theme.modernnato': 'Modern NATO',
@@ -1657,16 +1659,16 @@ select[data-tbm-src] {{ display: none !important; }}
      défilement de la barre, au redimensionnement, aux changements de la barre (langue de l'outil) et au changement de
      langue du shell. */
   /* La liste des outils que donne le shell à la marque de la barre (uiSwitchSet, ui_block.py) : « ◄ Mission Plan », puis les outils dans l'ordre de MODULES, groupés comme les cadres de l'accueil (le titre de
-     chaque cadre est lu sur le mur), un filet et ceux qui n'ont pas de carte (le Field Manual) ; le carré de chaque ligne est à l'accent de l'outil (--a-<id>) ; cur = l'outil dont c'est la barre. */
+     chaque cadre est lu sur le mur), puis un titre « Documentation » pour ceux qui n'ont pas de carte (le Field Manual) ; le carré de chaque ligne est à l'accent de l'outil (--a-<id>) ; cur = l'outil dont c'est la barre. */
   var SWITCH_NAMES = {{ fm: 'Field Manual' }};
   function switchCfg(cur) {{
-    var items = [{{ kind: 'back', text: t('back'), run: goHub }}], root = getComputedStyle(document.documentElement), grp = null, sep = false;
+    var items = [{{ kind: 'back', text: t('back'), run: goHub }}], root = getComputedStyle(document.documentElement), grp = null, docs = false;
     Object.keys(MODULE_HTML).forEach(function(mid) {{
       if (!MODULE_HTML[mid]) return;
       var card = document.getElementById('card-' + mid), box = card && card.closest ? card.closest('.mp-grp') : null;
       var head = box ? box.querySelector('.mp-tab b') : null, ttl = card ? card.querySelector('.ptitle') : null;
       if (box && head && head.textContent !== grp) {{ grp = head.textContent; items.push({{ kind: 'group', text: grp }}); }}
-      if (!box && !sep) {{ sep = true; items.push({{ kind: 'sep' }}); }}
+      if (!box && !docs) {{ docs = true; items.push({{ kind: 'group', text: t('switch.docs') }}); }}
       items.push({{
         kind: 'tool', text: (ttl ? ttl.textContent : SWITCH_NAMES[mid] || mid.toUpperCase()).trim(),
         color: (root.getPropertyValue('--a-' + mid) || '').trim() || '#c0892a', current: mid === cur,

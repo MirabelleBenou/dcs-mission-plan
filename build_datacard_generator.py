@@ -6440,19 +6440,23 @@ function overflowsHtml(html) {
 }
 
 /* Découpage d'une carte, toujours décidé à la mesure du rendu. plan.split : deux pages ; plan.p2 : ce que porte la page 2
-   (« refs » : les seules références ; « navrefs » : la navigation puis les références, ou la navigation seule sans référence).
+   (« refs » : les seules références ; « navrefs » : la navigation puis les références, ou la navigation seule sans référence) ;
+   plan.noRefs : une seule page, sans le bloc des références, qui sont vides et ne tiennent pas en page 1.
    nr : la page 1 sans le bloc Radio. */
 function planBase(c, nr) {
   const plan = { split: false, overflow: false, overflow2: false, p2: 'navrefs' };
   /* La navigation et les points de référence sont toujours présents (vides : leurs titres et leurs lignes à remplir). Une navigation qui a une donnée
-     ne part jamais en page 2 à cause de références : le cas 2 d'avant vaut même si les références sont vides. */
+     ne part jamais en page 2 à cause de références ; des références vides, elles, ne font pas de page 2 à elles seules (cas 2 sans donnée : elles s'effacent). */
   const dataNav = navRows(c).length > 0;
   /* 1 · tout tient en page 1 (navigation puis références) ; 2 · (navigation avec une donnée) la page 1 avec la navigation seule tient : les références,
-     vides ou non, passent seules en page 2 ; 3 · page 1 sans navigation ni références, page 2 avec la navigation puis les références */
+     passent seules en page 2 si elles ont une donnée, sinon elles s'effacent (une seule page) ; 3 · page 1 sans navigation ni références, page 2 avec la navigation puis les références */
   if (overflowsHtml(pageHtml(c, 'day', 1, 1, 'main', true, true, nr))) {
     plan.split = true;
-    if (dataNav && !overflowsHtml(pageHtml(c, 'day', 1, 2, 'main', true, false, nr))) plan.p2 = 'refs';
-    else {
+    if (dataNav && !overflowsHtml(pageHtml(c, 'day', 1, 2, 'main', true, false, nr))) {
+      /* des références vides ne font jamais une page à elles seules : une page, la navigation sans leur bloc (plan.noRefs) */
+      if (refRows(c).length) plan.p2 = 'refs';
+      else { plan.split = false; plan.noRefs = true; }
+    } else {
       plan.overflow = overflowsHtml(pageHtml(c, 'day', 1, 2, 'main', false, false, nr));
       plan.overflow2 = overflowsHtml(pageHtml(c, 'day', 2, 2, 'nav', true, true));   /* page 2 : la navigation puis les références */
     }
@@ -6491,7 +6495,7 @@ function planCard(c) {
    plan.overflowB : la page des seules balises déborde. Sans bloc des balises, le plan reste celui d'avant, sans ces clés. */
 function planBeacons(c, plan) {
   const nr = plan.radioPage;
-  if (!plan.split) plan.bcn = overflowsHtml(pageHtml(c, 'day', 1, 1, 'main', true, true, nr, true)) ? 'own' : 'p1';
+  if (!plan.split) plan.bcn = overflowsHtml(pageHtml(c, 'day', 1, 1, 'main', true, !plan.noRefs, nr, true)) ? 'own' : 'p1';
   else {
     const nav = plan.p2 !== 'refs';
     plan.bcn = overflowsHtml(pageHtml(c, 'day', 2, 2, 'nav', nav, true, false, true)) && !overflowsHtml(pageHtml(c, 'day', 2, 2, 'nav', nav, true, false, false)) ? 'own' : 'p2';
@@ -6516,7 +6520,7 @@ function cardPagesOf(c, mode) {
     ? (plan.p2 === 'refs'
       ? [pageHtml(c, mode, 1, N, 'main', true, false, nr), pageHtml(c, mode, 2, N, 'nav', false, true, false, b2)]
       : [pageHtml(c, mode, 1, N, 'main', false, false, nr), pageHtml(c, mode, 2, N, 'nav', true, true, false, b2)])
-    : [pageHtml(c, mode, 1, N, 'main', true, true, nr, b1)];
+    : [pageHtml(c, mode, 1, N, 'main', true, !plan.noRefs, nr, b1)];
   if (bo) pages.push(pageHtml(c, mode, pages.length + 1, N, 'bcn', false, false));
   if (rp) pages.push(pageHtml(c, mode, N, N, 'radios', false, false));
   return { plan, pages };

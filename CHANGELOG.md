@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+9` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+10` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -58,12 +58,18 @@ Between two releases, the hosted version shows its build number at the bottom of
 - In the briefing's radio annex, squadron and group names read as you typed them.
 - Maps and route sheets keep their paper look for now.
 
+**The tool list**
+- In the list that opens from a tool's name, the Field Manual has a heading of its own, *Documentation*, and no longer looks like a Flight Leader tool.
+
 ### Briefing Generator
 
 **Typing in the preview needs a mouse**
 - Typing straight into the preview now needs a mouse or a trackpad. On a touch screen, touching a text of the preview opens it in the editor, so the on-screen keyboard no longer hides the preview.
 
 ### Datacard Generator
+
+**No page for empty reference points**
+- A datacard without reference points no longer gets a page 2 for their empty box alone: when page 1 is full, the empty box is left out.
 
 **Typing in the datacard needs a mouse**
 - Typing straight into the datacard now needs a mouse or a trackpad. On a touch screen, touching a value of the datacard opens it in the editor, so the on-screen keyboard no longer hides the datacard.
