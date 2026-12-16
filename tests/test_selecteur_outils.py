@@ -18,9 +18,9 @@ except ImportError:
 needs_pw = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent')
 
 SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
-ORDER = ['hq', 'bg', 'rs', 'rp', 'dg', 'fc', 'fm']
+ORDER = ['rs', 'bg', 'hq', 'fc', 'rp', 'dg', 'fm']
 NAME = {'hq': 'HQ', 'bg': 'Briefing Generator', 'rs': 'Recon Station', 'rp': 'Route Planner', 'dg': 'Datacard Generator', 'fc': 'Flight Configurator', 'fm': 'Field Manual'}
-LIST = ['◄ Mission Plan', 'Mission Commander', 'HQ', 'Briefing Generator', 'Recon Station', 'Flight Leader', 'Route Planner', 'Datacard Generator', 'Flight Configurator', 'Documentation', 'Field Manual']
+LIST = ['◄ Mission Plan', 'Mission Commander', 'Recon Station', 'Briefing Generator', 'HQ', 'Flight Leader', 'Flight Configurator', 'Route Planner', 'Datacard Generator', 'Documentation', 'Field Manual']
 # les étapes de la barre prises à 1 280 × 800 à la souris, avant le lot (le chevron ne doit en ajouter aucune) : le plus haut numéro d'étape pris par outil
 BASE_STEPS_1280 = {'hq': 1, 'bg': 1, 'rs': 0, 'rp': 1, 'dg': 1, 'fc': 1, 'fm': 0}
 

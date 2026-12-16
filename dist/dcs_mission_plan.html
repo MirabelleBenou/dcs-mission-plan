@@ -3379,20 +3379,20 @@ function trameFreq(r) { return !!r && typeof r === 'object' && Object.keys(r).so
 function trameFlightDone(o) { return Array.isArray(o.flights) && o.flights.some(f => !!f && Array.isArray(f.units) && f.units.some(u => !!u && typeof u.type === 'string' && u.type !== '' && (trameLoadout(u.loadout) || trameFreq(u.radios)))); }
 /* La déduction d'une clé, mémorisée tant que son texte ne change pas (le briefing pèse lourd : il n'est relu que s'il a changé) */
 const TRAME_MEMO = {};
-function trameDeduce(key, fn) {
-  const raw = suiteGet(key), m = TRAME_MEMO[key];
+function trameDeduce(key, fn, id) {
+  const raw = suiteGet(key), mk = id || key, m = TRAME_MEMO[mk];
   if (m && m.raw === raw) return m.v;
   let v = false;
   if (raw !== null) { try { const o = JSON.parse(raw); v = !!o && typeof o === 'object' && !Array.isArray(o) && !!fn(o); } catch (e) { v = false; } }
-  TRAME_MEMO[key] = { raw: raw, v: v };
+  TRAME_MEMO[mk] = { raw: raw, v: v };
   return v;
 }
 /* La déduction de l'étape n du rôle : vrai, faux, ou null quand l'étape ne se déduit pas (un geste la marque) */
 function trameDeduced(role, n) {
-  if (role === 'mc' && n === 1) return trameDeduce('briefing_state_v2', o => Array.isArray(o.photos) && o.photos.some(p => !!p && typeof p.img === 'string' && p.img !== ''));
-  if (role === 'mc' && n === 2) return trameDeduce('briefing_state_v2', o => trameBgText(o));
-  if (role === 'fl' && n === 1) return trameDeduce('flight_set_v1', trameFlightDone);
-  if (role === 'fl' && n === 2) return trameDeduce('route_set_v1', o => Array.isArray(o.routes) && o.routes.some(r => !!r && Array.isArray(r.points) && r.points.length >= 2));
+  if (role === 'mc' && n === 1) return trameDeduce('briefing_state_v2', o => Array.isArray(o.photos) && o.photos.some(p => !!p && typeof p.img === 'string' && p.img !== ''), 'mc1');
+  if (role === 'mc' && n === 2) return trameDeduce('briefing_state_v2', o => trameBgText(o), 'mc2');
+  if (role === 'fl' && n === 1) return trameDeduce('flight_set_v1', trameFlightDone, 'fl1');
+  if (role === 'fl' && n === 2) return trameDeduce('route_set_v1', o => Array.isArray(o.routes) && o.routes.some(r => !!r && Array.isArray(r.points) && r.points.length >= 2), 'fl2');
   return null;
 }
 /* Les marques d'un rôle, lues au stockage : { "<n>": booléen } (une clé illisible ou une valeur qui n'est pas un booléen ne marque rien) */
@@ -3537,9 +3537,11 @@ window.MP_MIZ_OPEN_FILE = async function (file) {
       w.showToast = function (m, o) { return MIZ.fwd ? showToast(m, o) : orig.apply(this, arguments); };
       w.__mpToast = true;
     }
-    if (w.MP_HQ.dirty() > 0) { openModule('hq'); await w.hqOpenFile(file); return true; }
+    /* le fichier est recréé dans la fenêtre de HQ : JSZip y reconnaît les ArrayBuffer de sa propre fenêtre, pas ceux d'une autre */
+    const mine = new w.File([file], file.name, { type: file.type, lastModified: file.lastModified });
+    if (w.MP_HQ.dirty() > 0) { openModule('hq'); await w.hqOpenFile(mine); return true; }
     MIZ.fwd = true;
-    await w.handleFile(file);
+    await w.handleFile(mine);
     return true;
   } catch (e) {
     console.warn('[M·P] ouverture du .miz : ' + e);
