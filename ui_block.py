@@ -1151,6 +1151,7 @@ function uiFoldAll(heads, cfg) {
 }
 /* L'icône « Tout replier » reprend la hauteur de son en-tête, filets compris : à chaque changement de thème (les en-têtes de Salle des cartes n'ont plus de filet), elle est reposée sur le filet d'aujourd'hui */
 function uiFoldIconsPlace() {
+  if (window.UI_KEEP_FOLD_ICONS) return;       /* un outil dont le panneau ne bouge pas (le Briefing Generator) garde ses icônes comme elles étaient */
   document.querySelectorAll('.ui-foldic').forEach(b => {
     if (!b.parentNode || b.parentNode === document.body) return;
     const cs = getComputedStyle(b.parentNode), top = cs.borderTopWidth, bot = cs.borderBottomWidth;
@@ -2185,7 +2186,9 @@ body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head.ui-fa-on { paddin
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box { background: transparent !important; border: 0 !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { font: 700 15px/1.2 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }       /* un titre écrit en texte nu dans la tête (Flight Configurator) */
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum) { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > :is(.ui-sum, small, .fc-count, .fc-sum):first-child { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; }       /* le résumé placé le premier : il n'est pas le titre */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { background: transparent !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) select { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) select:focus { border-bottom-color: var(--c-or) !important; }

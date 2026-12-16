@@ -4518,6 +4518,8 @@ function initLang() {
 // est fonctionnelle, elle ne fait juste rien si aucun attribut n'est présent.
 /* Salle des cartes : le titre d'une section du panneau, sans son numéro ni ses capitales (« 03 SITAC » → « SITAC », « 05 PLAN RADIO » → « Plan radio ») : le calcul est commun aux six outils (ui_block.py, uiPanelTitle) ; calculé à l'affichage, les dictionnaires ne changent pas */
 function bgPanelTitle(s) { return uiPanelTitle(s); }
+/* le panneau du Briefing Generator ne change pas : ses icônes « Tout replier » ne sont pas reposées au changement de thème (ui_block.py, uiFoldIconsPlace) */
+window.UI_KEEP_FOLD_ICONS = true;
 function applyI18nStatic() {
   // textContent (éléments courants + <option>)
   document.querySelectorAll('[data-i18n]').forEach(el => {

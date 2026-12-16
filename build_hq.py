@@ -1175,6 +1175,7 @@ body[data-theme^="cartes-"] .hq-acts .miz-btn.primary {{ text-transform: none !i
 body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:not(:disabled) {{ background: var(--c-prim-bg) !important; color: var(--c-prim-fg) !important; border-color: var(--c-prim-bg) !important; }}
 body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:disabled {{ background: transparent !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; opacity: .7; }}
 body[data-theme^="cartes-"] .snap-metar {{ font-family: 'B612 Mono', monospace !important; background: var(--c-surf2) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; }}
+body[data-theme^="cartes-"] .snap-fingerprint {{ color: var(--c-tx2) !important; opacity: 1 !important; }}
 body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) {{ font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--c-tx2) !important; }}
 </style>
 </head>

@@ -2581,7 +2581,10 @@ body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool.on {{ background: va
 body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel small {{ color: var(--c-tx2); }}
 body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel span {{ color: var(--c-tx); }}
 body[data-theme^="cartes-"] #preview-panel .dr-tool.on {{ color: #efe8d5; }}
-body[data-theme^="cartes-"] .img-credit {{ color: var(--c-tx2); }}</style>
+body[data-theme^="cartes-"] .img-credit {{ color: var(--c-tx2); }}
+body[data-theme^="cartes-"] .logo-thumb-none {{ color: var(--c-tx2); }}
+body[data-theme^="cartes-"] .point-marker {{ color: var(--c-tx2); border-color: var(--c-filet); background: transparent; }}
+body[data-theme^="cartes-"] .cartouche-point-toggle input:checked + .point-marker {{ color: var(--c-rouge); border-color: var(--c-rouge); background: transparent; }}</style>
 </head>
 <body data-theme="cw-nato">
 

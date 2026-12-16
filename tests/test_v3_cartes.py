@@ -481,11 +481,11 @@ def test_les_autres_outils(browser, th):
         if c is not None:
             classif[tid] = c
     assert classif and set(classif.values()) == {rgb(p['rouge'])}, classif
-    # les documents gardent la palette de Cold War OTAN
+    # la datacard prend ses jetons --dc-* du mode du thème (nuit sous cartes-nuit, jour sous cartes-jour) ; la fiche de la route du FC garde la palette de document de Cold War OTAN
     dg = frs['dg']
     attendre(dg, "document.querySelectorAll('#preview .dc-page').length >= 1", 'la datacard', delai=30000)
-    v = dg.evaluate("() => { const cs = getComputedStyle(document.querySelector('#preview .dc-page')); return ['--paper', '--ink', '--olive', '--amber'].map(k => cs.getPropertyValue(k).trim().toLowerCase()); }")
-    assert v == ['#d8c9a5', '#1f1c16', '#4a5230', '#c0892a'], v
+    v = dg.evaluate("() => { const cs = getComputedStyle(document.querySelector('#preview .dc-page')); return ['--dc-pg', '--dc-ink', '--dc-alt', '--dc-acc'].map(k => cs.getPropertyValue(k).trim().toLowerCase()); }")
+    assert v == {'cartes-nuit': ['#0f192c', '#e9e4d6', '#16243d', '#d4af55'], 'cartes-jour': ['#fbfaf6', '#14213d', '#eef0f3', '#7d5f0e']}[th], v
     fr = montre(pg, 'fc')
     fr.evaluate("() => document.querySelector('.fc-flight .fc-route .fc-see').click()")        # la route de l'exemple : la fiche s'ouvre
     attendre(fr, "!!document.querySelector('#rt-paper')", 'la fiche de la route', delai=15000)
