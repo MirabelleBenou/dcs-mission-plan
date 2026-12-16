@@ -825,7 +825,9 @@ function uiThemeWatch(fn) {
     fn(now, was);
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
 }
-if (document.body) uiThemeWatch(uiFoldIconsPlace); else document.addEventListener('DOMContentLoaded', () => uiThemeWatch(uiFoldIconsPlace));
+/* les icônes « Tout replier » ne sont reposées que si un des deux thèmes (celui qu'on quitte, celui qu'on prend) est de Salle des cartes : entre les quatre autres, rien ne bouge */
+function uiFoldIconsWatch() { uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) uiFoldIconsPlace(); }); }
+if (document.body) uiFoldIconsWatch(); else document.addEventListener('DOMContentLoaded', uiFoldIconsWatch);
 
 /* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
    elle précède aussi son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois). Le mot et la ligne sont cachés au lecteur d'écran : le nom accessible dit déjà la phrase ---- */
@@ -2167,15 +2169,15 @@ body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head::before { border-
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > span:first-child { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { border-left: 0 !important; color: var(--c-tx2) !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ed-body, .ed-section-body, details > div) { padding-left: 18px !important; padding-right: 18px !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger) { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important;
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger)@Z@ { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important;
   border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; font-variant-numeric: tabular-nums; }
-body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus { border-bottom-color: var(--c-or) !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) .ed-btn-icon { border: 0 !important; background: none !important; color: var(--c-tx2) !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) :is(label, .ed-label, .ui-lbl, .ed-label-hint) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important;
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus@Z@ { border-bottom-color: var(--c-or) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ed-btn-icon@Z@ { border: 0 !important; background: none !important; color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(label, .ed-label, .ui-lbl, .ed-label-hint)@Z@ { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic)@Z@@B@ { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important;
   font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload) { background: var(--c-surf2) !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) :is(p, small, .ui-note, .ed-hint) { color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload)@Z@ { background: var(--c-surf2) !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(p, small, .ui-note, .ed-hint)@Z@ { color: var(--c-tx2) !important; }
 """
 
 # Ce que le panneau des cinq autres outils (DG, FC, RS, RP, HQ) ajoute à la règle commune : le résumé d'une section et ses compteurs, la tête du Route Planner (.ui-fa-box, sans son numéro), les listes natives, les en-têtes
@@ -2187,19 +2189,30 @@ body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box { background: transp
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { font: 700 15px/1.2 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }       /* un titre écrit en texte nu dans la tête (Flight Configurator) */
-body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum) { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum)@Z@ { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > :is(.ui-sum, small, .fc-count, .fc-sum):first-child { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; }       /* le résumé placé le premier : il n'est pas le titre */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { background: transparent !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) select { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) select:focus { border-bottom-color: var(--c-or) !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) :is(legend, th) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) .miz-btn:not(.ed-btn-icon):not(.ui-foldic):not([aria-pressed="true"]):not(.primary) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) select@Z@ { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; border-radius: 4px 4px 0 0 !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) select:focus@Z@ { border-bottom-color: var(--c-or) !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(legend, th)@Z@ { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+/* un bouton choisi ou principal garde les couleurs que la charte lui donne (la règle commune ne le met pas au trait) ; il prend la forme des autres : coins, B612, sans capitales */
+body[data-theme^="cartes-"] :is(.editor, .panel) :is(button, .ed-btn):where([aria-pressed="true"], .on, .active, .primary):not(.ed-btn-icon):not(.ui-foldic)@Z@ { border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
 """
 
 
+# Les zones qui gardent leur palette de document, sans que le panneau les atteigne : la fiche de navigation du Route Planner (dans son panneau) et les fiches, vignettes et comparaison du Flight Configurator (dans son éditeur).
+# Exclues par :where() : aucune spécificité en plus.
+CARTES_PANEL_ZONES = '.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st'
+# Les états que la règle des boutons ne met pas au trait : le bouton choisi et le bouton principal gardent ce que la charte leur donne
+CARTES_PANEL_ETATS = '[aria-pressed="true"], .on, .active, .primary'
+
+
 def cartes_panel_css(plus=True):
-    """La règle du panneau sous Salle des cartes : une seule écriture, lue par les six outils ; plus=True ajoute ce que les cinq autres outils lui ajoutent (le BG ne le prend pas)."""
-    return _CARTES_PANEL_CSS + (_CARTES_PANEL_PLUS_CSS if plus else '')
+    """La règle du panneau sous Salle des cartes : une seule écriture, lue par les six outils ; plus=True ajoute ce que les cinq autres outils lui ajoutent (le BG ne le prend pas) et laisse les zones de document
+    (CARTES_PANEL_ZONES) et les boutons choisis ou principaux (CARTES_PANEL_ETATS) comme ils étaient ; plus=False rend au BG sa règle d'avant, au caractère près."""
+    z = ':not(:where(%s), :where(%s) *)' % (CARTES_PANEL_ZONES, CARTES_PANEL_ZONES) if plus else ''
+    b = ':not(:where(%s))' % CARTES_PANEL_ETATS if plus else ''
+    return (_CARTES_PANEL_CSS + (_CARTES_PANEL_PLUS_CSS if plus else '')).replace('@Z@', z).replace('@B@', b)
 
 
 _TOKENS_CSS = r"""/* L'ambre à l'action (charte v3) : cinq jetons, les mêmes dans les quatre thèmes, à côté de ceux des champs. --mp-action : l'action principale (Sauvegarder plein), l'onglet actif, l'état choisi, le focus,

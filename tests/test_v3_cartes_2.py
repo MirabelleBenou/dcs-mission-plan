@@ -33,7 +33,7 @@ OUTILS5 = ('dg', 'fc', 'rs', 'rp', 'hq')
 # le premier titre de section de chaque outil
 TITRE = {'dg': 'summary.ui-fold-head > span:first-child', 'rs': 'summary.ui-fold-head > span:first-child', 'hq': 'summary.ui-fold-head > span:first-child', 'fc': 'summary.fc-bh', 'rp': '.ed-title'}
 
-# Les valeurs calculées du panneau du Briefing Generator dans la base (MP-V2.4.0+7), sous chacun des deux thèmes : la règle du panneau, déplacée dans ui_block.py, ne les change pas.
+# Les valeurs calculées du panneau du Briefing Generator dans la base du lot, sous chacun des deux thèmes : la règle du panneau, déplacée dans ui_block.py, ne les change pas.
 BG_PANNEAU = {
   'cartes-nuit': [
     '.editor | backgroundColor = rgb(19, 32, 54)',
@@ -192,7 +192,7 @@ CHAMP_JS = """() => { document.querySelectorAll('.editor details, .panel details
   if (!e) return null; const c = getComputedStyle(e), r = { bg: c.backgroundColor, bb: c.borderBottomWidth, bc: c.borderBottomColor, bt: c.borderTopWidth, bl: c.borderLeftWidth, br: c.borderRightWidth, h: Math.round(e.getBoundingClientRect().height), ff: c.fontFamily };
   e.focus(); r.focus = getComputedStyle(e).borderBottomColor; return r; }"""
 # Le contraste des textes visibles d'un outil (le panneau et ce qui l'entoure, hors documents et cartes), le plus bas
-TEXTES_JS = """() => { let pire = 99, qui = null, n = 0; const skip = '.rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st, .leaflet-container, #preview, #preview-panel, .sheet, .cf-popup, svg, script, style, .toolbar, .mp-back-injected, [hidden], .toast, #toast';
+TEXTES_JS = """() => { let pire = 99, qui = null, n = 0; const skip = '.rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st, .leaflet-container, #preview, .cf-popup, svg, script, style, .toolbar, .mp-back-injected, [hidden], .toast, #toast';
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd;
   while ((nd = w.nextNode())) { if (!nd.nodeValue.trim()) continue; const e = nd.parentElement; if (!e || e.closest(skip) || !e.getClientRects().length) continue; const cs = getComputedStyle(e);
     if (cs.visibility === 'hidden' || cs.opacity === '0' || e.closest(':disabled, [disabled], [aria-disabled="true"]')) continue; const r = window.__contraste(e); n++; if (r.ratio < pire) { pire = r.ratio; qui = (e.className || e.tagName) + ' « ' + nd.nodeValue.trim().slice(0, 24) + ' » ' + r.fg + ' sur ' + r.fond; } }
@@ -346,7 +346,7 @@ def test_r1_telephone_cibles_et_debordement(browser, tmp_path, th):
 @needs_pw
 @pytest.mark.parametrize('th', NEUFS)
 def test_r1_le_panneau_du_bg_garde_ses_valeurs(browser, th):
-    """La règle du panneau, déplacée une fois dans ui_block.py et étendue à .panel, ne change aucune valeur calculée du panneau du Briefing Generator (la base MP-V2.4.0+7)."""
+    """La règle du panneau, déplacée une fois dans ui_block.py et étendue à .panel, ne change aucune valeur calculée du panneau du Briefing Generator (la base du lot)."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg'])
     theme(pg, frs, th)
@@ -354,6 +354,122 @@ def test_r1_le_panneau_du_bg_garde_ses_valeurs(browser, th):
     fr.wait_for_timeout(500)
     vu = fr.evaluate(BG_PANNEAU_JS)
     assert vu == BG_PANNEAU[th], [(a, b) for a, b in zip(vu, BG_PANNEAU[th]) if a != b]
+
+
+# Les boutons choisis (aria-pressed, .on, .active) et principaux (.primary) des cinq outils gardent ce que la charte leur donne ; les autres, au trait. Le BG garde sa règle : tous ses boutons au trait, choisis compris.
+BOUTON_JS = """(sel) => { const e = [...document.querySelectorAll(sel)].find(x => !x.disabled); if (!e) return null; const c = getComputedStyle(e), r = window.__contraste(e);
+  return { bg: c.backgroundColor, color: c.color, bc: c.borderTopColor, ratio: r.ratio, ff: c.fontFamily.split(',')[0], tt: c.textTransform, ls: c.letterSpacing, rad: c.borderTopLeftRadius, vis: e.getClientRects().length > 0 }; }"""
+AUTRES_JS = """(p) => { document.querySelectorAll('.editor details, .panel details').forEach(d => { d.open = true; }); const zones = p.zones, bad = []; let n = 0;
+  [...document.querySelectorAll(':is(.editor, .panel) :is(button, .ed-btn)')].forEach(b => { if (b.matches(p.etats + ', .ed-btn-icon, .ui-foldic, .ui-fold-head, :disabled, [disabled]') || b.closest(zones)) return; n++; const c = getComputedStyle(b);
+    if ((c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') || c.borderTopColor !== p.filet || c.textTransform !== 'none') bad.push([b.tagName + '.' + b.className + (b.id ? '#' + b.id : ''), c.backgroundColor, c.borderTopColor, c.textTransform]); });
+  return { n: n, bad: bad.slice(0, 6) }; }"""
+ETATS = '[aria-pressed="true"], .on, .active, .primary'
+ZONES = '.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st'
+
+
+@needs_pw
+@pytest.mark.parametrize('th', NEUFS)
+def test_a3_les_boutons_choisis_et_principaux_gardent_leur_etat(browser, tmp_path, th):
+    """Sous les deux thèmes, dans le DG, le FC, le RS et le RP : un bouton choisi (segment du DG, case outil du RP, bouton actif du RS) garde son fond plein et lit 4,5 : 1 ; un bouton principal (FC, RP) garde le trait que la charte lui donne
+    (bordure à la couleur du texte, qui lit 4,5 : 1) ; tous deux ont la forme des autres (coins de 4 px, B612, sans capitales) ; les autres boutons restent au trait (fond transparent, filet --c-filet, sans capitales) ; le BG, lui, aplatit tous les siens."""
+    pg, frs = ouvre_cinq(browser, tmp_path)
+    theme(pg, frs, th)
+    p = PAL[th]
+    echecs = []
+    def plein(tid, sel, quoi, trait=False):
+        fr = montre(pg, tid)
+        fr.evaluate("() => { document.querySelectorAll('.editor details, .panel details').forEach(d => { d.open = true; }); document.querySelectorAll('.ed-section').forEach(d => d.setAttribute('data-open', 'true')); }")
+        fr.wait_for_timeout(200)
+        r = fr.evaluate(BOUTON_JS, sel)
+        if r is None:
+            echecs.append('%s : %s absent (%s)' % (tid, quoi, sel))
+            return
+        MESURES.append({'ou': tid, 'theme': th, 'quoi': 'bouton ' + quoi, 'ratio': r['ratio']})
+        if r['ratio'] < 4.5:
+            echecs.append('%s %s : %s : 1 (< 4,5)' % (tid, quoi, r['ratio']))
+        if trait and (r['bc'] != r['color'] or r['bc'] == rgb(p['filet'])):
+            echecs.append('%s %s : le trait %r devait être celui de la charte (couleur du texte %s)' % (tid, quoi, r['bc'], r['color']))
+        if not trait and r['bg'] in ('rgba(0, 0, 0, 0)', 'transparent'):
+            echecs.append('%s %s : fond transparent' % (tid, quoi))
+        if (r['ff'], r['tt'], r['ls'], r['rad']) != ('B612', 'none', 'normal', '4px'):
+            echecs.append('%s %s : la forme %r' % (tid, quoi, (r['ff'], r['tt'], r['ls'], r['rad'])))
+    plein('dg', '.editor .ui-seg-btn[aria-pressed="true"]', 'segment choisi')
+    plein('rp', '.panel .tb-btn[aria-pressed="true"]', 'bouton choisi')
+    plein('rp', '#btn-add-wp', 'bouton principal', trait=True)
+    plein('rs', '.editor button.active', 'bouton actif')
+    plein('fc', '.editor .miz-btn.primary', 'bouton principal', trait=True)
+    for tid in OUTILS5:
+        fr = montre(pg, tid)
+        r = fr.evaluate(AUTRES_JS, {'etats': ETATS, 'zones': ZONES, 'filet': rgb(p['filet'])})
+        if r['n'] == 0 or r['bad']:
+            echecs.append('%s : les autres boutons (%d) %r' % (tid, r['n'], r['bad']))
+    assert not echecs, '\n'.join(echecs)
+
+
+@needs_pw
+@pytest.mark.parametrize('th', NEUFS)
+def test_a3_le_bg_aplatit_ses_boutons_comme_avant(browser, th):
+    """La règle du BG reste la sienne : ses boutons choisis ou principaux sont au trait comme les autres (fond transparent, texte --c-tx, filet --c-filet)."""
+    pg = shell(browser, 1366, 820)
+    frs = ouvre(pg, ['bg'])
+    theme(pg, frs, th)
+    fr = frs['bg']
+    fr.wait_for_timeout(400)
+    r = fr.evaluate("""() => { const host = document.querySelector('.editor details.ed-section'); host.open = true; const out = [];
+      ['aria-pressed', 'on', 'active', 'primary'].forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'x'; if (k === 'aria-pressed') b.setAttribute(k, 'true'); else b.className = k; host.appendChild(b);
+        const c = getComputedStyle(b); out.push([k, c.backgroundColor, c.color, c.borderTopColor]); b.remove(); });
+      return out; }""")
+    assert r == [[k, 'rgba(0, 0, 0, 0)', rgb(PAL[th]['tx']), rgb(PAL[th]['filet'])] for k in ('aria-pressed', 'on', 'active', 'primary')], r
+
+
+# ---------------------------------------------------------------- A2, A5 : le texte d'attente du RS, les étiquettes du HQ
+@needs_pw
+@pytest.mark.parametrize('th', NEUFS)
+def test_a2_le_texte_d_attente_de_l_image_du_rs(browser, th):
+    """« Importer une image pour commencer » (.preview-placeholder) lit 4,5 : 1 sur le fond de la zone, sous les deux thèmes (--c-tx2) ; l'image elle-même n'a pas de texte à lire."""
+    pg = shell(browser, 1366, 820)
+    frs = ouvre(pg, ['rs'])
+    theme(pg, frs, th)
+    fr = montre(pg, 'rs')
+    fr.wait_for_timeout(300)
+    r = fr.evaluate("() => { const e = document.querySelector('#preview-placeholder'); if (!e) return null; e.hidden = false; if (!e.getClientRects().length) return null; const c = getComputedStyle(e), q = window.__contraste(e); return { color: c.color, ratio: q.ratio, fond: q.fond }; }")
+    assert r is not None, "le texte d'attente n'est pas affiché"
+    assert r['ratio'] >= 4.5, r
+    assert r['color'] == rgb(PAL[th]['tx2']), r
+    MESURES.append({'ou': 'rs', 'theme': th, 'quoi': "texte d'attente de l'image", 'ratio': r['ratio'], 'fond': r['fond']})
+
+
+@needs_pw
+@pytest.mark.parametrize('th', NEUFS)
+def test_a5_les_etiquettes_du_hq_sont_les_seules_au_trait(browser, tmp_path, th):
+    """Dans l'en-tête d'un groupe du HQ, seules les étiquettes (.snap-flight-tag) sont au trait --c-filet ; le nom du groupe et le « · chaud » du panneau Dynamic Spawn (.snap-meta) ne sont pas encadrés."""
+    pg, frs = ouvre_cinq(browser, tmp_path)
+    theme(pg, frs, th)
+    fr = montre(pg, 'hq')
+    fr.wait_for_timeout(300)
+    r = fr.evaluate("""() => { const h = document.createElement('div'); h.className = 'snap-flight-header'; h.innerHTML = '<span class="dyn-name">Groupe</span> <span class="snap-flight-tag">Mi-24P</span> <span class="snap-meta">· chaud</span>';
+      document.querySelector('.snap-flight').appendChild(h); const f = (e) => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderTopColor, c.backgroundColor, c.color]; };
+      const out = { nom: f(h.children[0]), tag: f(h.children[1]), meta: f(h.children[2]), vrai: [...document.querySelectorAll('.snap-flight-header .snap-flight-tag')].slice(0, 3).map(f) }; h.remove(); return out; }""")
+    p = PAL[th]
+    assert r['tag'][:2] == ['1px', rgb(p['filet'])] and r['tag'][3] == rgb(p['tx2']), r['tag']
+    assert r['nom'][0] == '0px' and r['meta'][0] == '0px', (r['nom'], r['meta'])
+    assert r['vrai'] and all(x[:2] == ['1px', rgb(p['filet'])] for x in r['vrai']), r['vrai']
+
+
+# ---------------------------------------------------------------- A4 : les icônes « Tout replier »
+@needs_pw
+def test_a4_les_icones_ne_sont_reposees_que_pour_salle_des_cartes(browser):
+    """Les icônes « Tout replier » ne sont reposées qu'au changement de thème dont un des deux thèmes (celui qu'on quitte, celui qu'on prend) est de Salle des cartes : rien entre deux des quatre thèmes d'avant."""
+    pg = shell(browser, 1366, 820)
+    frs = ouvre(pg, ['dg'])
+    fr = frs['dg']
+    fr.evaluate("() => { window.__fold = 0; const o = window.uiFoldIconsPlace; window.uiFoldIconsPlace = function () { window.__fold++; return o.apply(this, arguments); }; }")
+    suite = [('cw-nato', 0), ('cw-soviet', 0), ('modern-nato', 0), ('modern-east', 0), ('cartes-nuit', 1), ('cartes-jour', 2), ('cw-nato', 3), ('modern-nato', 3)]
+    for th, attendu in suite:
+        theme(pg, frs, th)
+        fr.wait_for_timeout(200)
+        assert fr.evaluate("() => window.__fold") == attendu, (th, attendu)
+    assert pg.errs == []
 
 
 # ---------------------------------------------------------------- R2 : la datacard
@@ -587,11 +703,80 @@ def test_r5_les_cartes_gardent_la_palette_de_cold_war_otan(browser, tmp_path, th
     assert v == ['#d8c9a5', '#1f1c16', '#4a5230', '#c0892a'], v
 
 
+# Les valeurs de la fiche de navigation du RP (.sheet, dans le panneau) et de ses descendants dans la base du lot, sous les deux thèmes : des invariants de la règle « les cartes ne changent pas », pas un fait du lot
+SHEET_JS = """() => { const f = (e) => { const c = getComputedStyle(e); return [c.color, c.fontFamily.split(',')[0], c.fontWeight, c.fontSize, c.textTransform, c.letterSpacing, c.backgroundColor, c.borderTopColor, c.borderTopLeftRadius]; };
+  const q = (s) => document.querySelector(s); return { th: f(q('.sheet th')), top: f(q('.sheet .sheet-top')), diss: f(q('.sheet .sheet-diss')), sub: f(q('.sheet .sheet-top.sub')), tm: f(q('.sheet .tm-t')), sheet: f(q('.sheet')), inPanel: !!q('.sheet').closest('.panel') }; }"""
+SHEET_BASE = {
+    'th': ['rgb(31, 28, 22)', 'Oswald', '700', '10px', 'uppercase', '1.2px', 'rgba(0, 0, 0, 0)', 'rgb(31, 28, 22)', '0px'],
+    'top': ['rgb(240, 232, 214)', 'B612', '700', '11px', 'none', '2px', 'rgb(31, 28, 22)', 'rgb(240, 232, 214)', '0px'],
+}
+FC_ZONES_JS = """() => { const f = (e) => { const c = getComputedStyle(e); return [c.color, c.fontFamily.split(',')[0], c.fontWeight, c.fontSize, c.textTransform, c.letterSpacing, c.backgroundColor]; };
+  const out = {}; ['.rt-paper', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st'].forEach(s => { const e = document.querySelector(s); out[s] = e ? f(e) : null; }); return out; }"""
+# couleur, police, graisse, taille, capitales, espacement, fond : les zones de document du FC dans la base du lot, sous chacun des deux thèmes
+FC_ZONES_BASE = {
+    'cartes-nuit': {
+        '.rt-paper': ["rgb(233, 228, 214)", "B612", "400", "13px", "none", "normal", "rgb(227, 214, 181)"],
+        '.rt-thumb': ["rgb(233, 228, 214)", "B612", "400", "12px", "none", "normal", "rgb(227, 214, 181)"],
+        '.kb-mini': ["rgb(169, 180, 198)", "B612", "400", "12px", "none", "normal", "rgb(227, 214, 181)"],
+        '.cmp-view': ["rgb(233, 228, 214)", "B612", "400", "13px", "none", "normal", "rgb(31, 31, 31)"],
+        '.cmp-credit': ["rgb(168, 154, 114)", "\"Roboto Mono\"", "400", "10px", "none", "normal", "rgb(31, 31, 31)"],
+        '.cmp-strip': ["rgb(233, 228, 214)", "B612", "400", "13px", "none", "normal", "rgb(21, 26, 31)"],
+        '.cmp-st': ["rgb(233, 228, 214)", "B612", "400", "13px", "none", "normal", "rgb(31, 31, 31)"],
+    },
+    'cartes-jour': {
+        '.rt-paper': ["rgb(20, 33, 61)", "B612", "400", "13px", "none", "normal", "rgb(227, 214, 181)"],
+        '.rt-thumb': ["rgb(20, 33, 61)", "B612", "400", "12px", "none", "normal", "rgb(227, 214, 181)"],
+        '.kb-mini': ["rgb(74, 86, 112)", "B612", "400", "12px", "none", "normal", "rgb(227, 214, 181)"],
+        '.cmp-view': ["rgb(20, 33, 61)", "B612", "400", "13px", "none", "normal", "rgb(31, 31, 31)"],
+        '.cmp-credit': ["rgb(168, 154, 114)", "\"Roboto Mono\"", "400", "10px", "none", "normal", "rgb(31, 31, 31)"],
+        '.cmp-strip': ["rgb(20, 33, 61)", "B612", "400", "13px", "none", "normal", "rgb(21, 26, 31)"],
+        '.cmp-st': ["rgb(20, 33, 61)", "B612", "400", "13px", "none", "normal", "rgb(31, 31, 31)"],
+    },
+}
+
+
+@needs_pw
+@pytest.mark.parametrize('th', NEUFS)
+def test_r5_la_fiche_de_navigation_du_rp_garde_les_valeurs_de_la_base(browser, th):
+    """La fiche de navigation (.sheet) est dans le panneau du RP : sous les deux thèmes, ses titres (th, .sheet-top) et ses boutons de temps gardent les valeurs calculées de la base (papier de Cold War OTAN : B612 ou Oswald,
+    capitales, espacement, couleur d'encre) ; la règle du panneau ne les atteint pas."""
+    pg = shell(browser, 1366, 820)
+    frs = ouvre(pg, ['rp'])
+    theme(pg, frs, th)
+    fr = montre(pg, 'rp')
+    attendre(fr, "!!document.querySelector('.sheet th')", 'la fiche de navigation', delai=30000)
+    v = fr.evaluate(SHEET_JS)
+    assert v['inPanel'] is True
+    for k, base in SHEET_BASE.items():
+        assert v[k] == base, (k, v[k], base)
+    assert v['diss'][:7] == v['top'][:7] and v['sub'][:7] == v['top'][:7]       # les trois bandes de titre : même encre, même police, même fond (le trait seul diffère)
+    assert v['tm'][:2] == ['rgb(70, 63, 48)', '"Roboto Mono"'] and v['tm'][4] == 'none' and v['tm'][8] == '0px', v['tm']
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('th', NEUFS)
+def test_r5_les_zones_de_document_du_fc_sont_hors_du_panneau(browser, th):
+    """Les fiches, vignettes et comparaison du FC sont dans son éditeur : sous Salle des cartes (nuit, jour), leurs valeurs calculées (encre, police, fond de papier) sont celles de la base du lot."""
+    pg = shell(browser, 1366, 820)
+    frs = ouvre(pg, ['fc'])
+    fr = frs['fc']
+    fr.evaluate("() => document.querySelector('.fc-flight .fc-route .fc-see').click()")
+    attendre(fr, "!!document.querySelector('#rt-paper')", 'la fiche de la route', delai=15000)
+    theme(pg, frs, th)
+    fr.wait_for_timeout(400)
+    assert fr.evaluate("() => !!document.querySelector('#rt-paper').closest('.editor')")
+    v = fr.evaluate(FC_ZONES_JS)
+    assert v == {k: list(x) for k, x in FC_ZONES_BASE[th].items()}, v
+    assert pg.errs == []
+
+
 # ---------------------------------------------------------------- R6 : le contraste
 @needs_pw
 @pytest.mark.parametrize('th', NEUFS)
 def test_r6_contraste_des_panneaux(browser, tmp_path, th):
-    """4,5 : 1 au moins pour chaque texte visible du panneau des cinq outils (hors contrôles inactifs, documents et cartes) ; le plus bas de chaque outil est consigné."""
+    """4,5 : 1 au moins pour chaque texte visible du panneau des cinq outils (hors contrôles inactifs, documents et cartes : la fiche de navigation du RP se mesure sur son papier, le texte d'attente de l'image du RS sur son fond) ;
+    le plus bas de chaque outil est consigné."""
     pg, frs = ouvre_cinq(browser, tmp_path)
     theme(pg, frs, th)
     echecs = []

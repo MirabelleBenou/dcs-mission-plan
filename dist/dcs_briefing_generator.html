@@ -10240,7 +10240,9 @@ function uiThemeWatch(fn) {
     fn(now, was);
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
 }
-if (document.body) uiThemeWatch(uiFoldIconsPlace); else document.addEventListener('DOMContentLoaded', () => uiThemeWatch(uiFoldIconsPlace));
+/* les icônes « Tout replier » ne sont reposées que si un des deux thèmes (celui qu'on quitte, celui qu'on prend) est de Salle des cartes : entre les quatre autres, rien ne bouge */
+function uiFoldIconsWatch() { uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) uiFoldIconsPlace(); }); }
+if (document.body) uiFoldIconsWatch(); else document.addEventListener('DOMContentLoaded', uiFoldIconsWatch);
 
 /* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
    elle précède aussi son infobulle et son nom accessible (le texte d'origine est gardé dans data-mp-t0, jamais préfixé deux fois). Le mot et la ligne sont cachés au lecteur d'écran : le nom accessible dit déjà la phrase ---- */
