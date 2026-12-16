@@ -3933,7 +3933,7 @@ function handleFile(file) {{
     showToast(t('toast.mizNotMiz'), {{ type: 'err' }});
     return;
   }}
-  loadMiz(file);
+  return loadMiz(file);       // la promesse du chargement : le shell de la suite l'attend (ouverture du .miz depuis son accueil)
 }}
 
 async function loadMiz(file) {{
@@ -7737,6 +7737,7 @@ async function hqSaveRun(name) {{
     retokenizeSafety(ctx.missionText);                                     // la vérification d'aujourd'hui, sur le texte final
     const blob = await rebuildMizHQ(ctx.missionText, ctx.otherFilesMap);
     shareOrDownload(blob, name + '.miz', 'application/octet-stream', 'HQ', pkDownload);
+    try {{ if (window.parent !== window && typeof window.parent.MP_TRAME_MARK === 'function') window.parent.MP_TRAME_MARK('mc', 3); }} catch (e) {{ /* hors de la suite : rien à dire */ }}       // la trame de l'accueil : un .miz est écrit, l'étape 3 du Mission Commander est faite
     _HQ_DIRTY = 0;
     hqSetPoint();                                                          // le point de retour d'« Annuler les modifications » : le fichier qui vient d'être sauvegardé
     persistSnapshot();                                                     // mission_snapshot_v1 décrit un fichier qui existe sur le disque
@@ -7927,6 +7928,11 @@ function init() {{
   initHqShell();            // la barre, les deux fenêtres, le dépôt, Ctrl+S, la sortie de la page
   hqFoldInit();
   hqChrome();
+  // Ce que le shell de la suite lit : les modifications pas encore sauvegardées, le nom de la mission ouverte (le bouton « Ouvrir un .miz… » de l'accueil). Posé en dernier : sa présence dit que HQ a démarré.
+  window.MP_HQ = {{
+    dirty: () => _HQ_DIRTY,
+    name: () => (HQ_SNAPSHOT && HQ_SNAPSHOT.sourceMission && HQ_SNAPSHOT.sourceMission.filename) || _mizFilename || ''
+  }};
 }}
 
 init();

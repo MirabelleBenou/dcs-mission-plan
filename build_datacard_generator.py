@@ -8962,6 +8962,8 @@ function openExportModal() {
   if (pngBtn) pngBtn.textContent = t('ex.png.label');       /* la taille des pages PNG, annoncée à côté de « PNG » */
 }
 function closeExportModal() { uiExportClose(); }
+/* La trame de l'accueil de la suite : une datacard exportée (PNG ou PDF) fait l'étape 3 du Flight Leader ; hors de la suite, rien */
+function dgTrameDone() { try { if (window.parent !== window && typeof window.parent.MP_TRAME_MARK === 'function') window.parent.MP_TRAME_MARK('fl', 3); } catch (e) { /* hors de la suite : rien à dire */ } }
 async function dgExportGo(o) {
   if (!(await dgExportRedOk(o))) return;       /* une heure verrouillée qui n'est pas tenue : on demande avant d'exporter ; « Annuler » n'exporte pas */
   if (o.fmt === 'kb') { executeKbSend(o.page); return; }
@@ -8970,6 +8972,7 @@ async function dgExportGo(o) {
     DGX.print = o.page === 'all' ? null : dgPickedIdx();       /* la liste des pages choisies (index dans allExportPages), lue avant que la fenêtre ne se ferme */
     uiExportClose();
     uiPrintAs(o.name, []);
+    dgTrameDone();
     return;
   }
   executePngExport(o.page, o.name);
@@ -9031,6 +9034,7 @@ async function executePngExport(page, name) {
       const blob = await renderPageToPng(sel[0].html);
       closeExportModal();
       fallbackDownload(blob, fileName + '.png', t('toast.pngOne'));
+      dgTrameDone();
     } else {
       const zip = new JSZip();
       for (let i = 0; i < sel.length; i++) {
@@ -9042,6 +9046,7 @@ async function executePngExport(page, name) {
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       closeExportModal();
       fallbackDownload(zipBlob, fileName + '.zip', t('toast.pngMany', { n: sel.length }));
+      dgTrameDone();
     }
   } catch (err) {
     console.error('[Export PNG]', err);

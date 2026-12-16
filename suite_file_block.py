@@ -97,7 +97,7 @@ _JS = r"""
 const SUITE_FORMAT = 'dcs-mission-plan-work-v1';
 /* Les clés que le fichier de travail porte, que « Ouvrir » remplace et que « Restaurer » rend. fc_presets_v1 (« Mes presets » d'emport du Flight Configurator) n'est PAS une clé de contenu : c'est une bibliothèque personnelle (SUITE_LIBS), comme bg_templates_v1 ;
    elle part dans le fichier et s'y ajoute à la vôtre à l'ouverture, mais reste hors de GS_CONTENT_KEYS (group_store_block.py) et des groupes ci-dessous : ni Exemple, ni Tout effacer, ni Effacer n'y touchent. */
-const SUITE_KEYS = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2', 'recon_state_v1', 'bg_templates_v1', 'fc_presets_v1'];
+const SUITE_KEYS = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2', 'recon_state_v1', 'trame_mc_v1', 'trame_fl_v1', 'bg_templates_v1', 'fc_presets_v1'];
 /* Les réglages (unités, cap) : un fichier qui les porte les écrit ; un fichier qui ne les porte pas les laisse tels qu'ils sont au stockage (ils ne sont ni retirés, ni photographiés pour « Restaurer »). */
 const SUITE_SETTINGS = ['mp_units_v1', 'mp_nav_v1'];
 /* Les bibliothèques personnelles qui voyagent dans le fichier et ne sont jamais retirées : une clé que le fichier ne porte pas reste telle quelle ; celle qu'il porte est fusionnée à la vôtre (SUITE_LIB_MERGE). Aucun groupe de l'exemple ne les porte, GS_CONTENT_KEYS non plus. */
@@ -108,12 +108,12 @@ const SUITE_OLD_BRIEFING_KEY = 'khr26_briefing_state_v2', SUITE_BRIEFING_KEY = '
 /* Qui montre une clé illisible, pour le toast d'ouverture : l'outil, ou 'settings' pour les réglages communs (unités, cap) ; le théâtre commun est dit au Route Planner ; l'ordre des outils est celui de l'accueil.
    flight_set_v1_illisible n'y est pas : c'est, par construction, la copie d'une fiche qui ne se lit pas. */
 const SUITE_KEY_TOOL = { fc_state_v1: 'fc', flight_set_v1: 'fc', route_set_v1: 'rp', route_state_v1: 'rp', route_layers_v1: 'rp', datacard_state_v1: 'dg', mp_theatre_v1: 'rp', mp_units_v1: 'settings', mp_nav_v1: 'settings', briefing_state_v2: 'bg', recon_state_v1: 'rs', bg_templates_v1: 'bg', fc_presets_v1: 'fc' };
-const SUITE_TOOL_ORDER = ['bg', 'rs', 'rp', 'dg', 'fc'];
+const SUITE_TOOL_ORDER = ['rs', 'bg', 'fc', 'rp', 'dg'];
 const SUITE_TOOL_NAME = { bg: 'Briefing Generator', rs: 'Recon Station', rp: 'Route Planner', dg: 'Datacard Generator', fc: 'Flight Configurator' };
 /* Les deux groupes de l'exemple : leurs outils et leurs clés. mp_units_v1 et mp_nav_v1 (des réglages) ne sont d'aucun groupe : un exemple ne les écrit ni ne les retire ; les clés de SUITE_LIBS non plus. Le build vérifie que les deux listes de clés sont disjointes et que leur union avec SUITE_SETTINGS et SUITE_LIBS est SUITE_KEYS, sans recouvrement. */
 const SUITE_GROUPS = {
-  mc: { tools: ['bg', 'rs'], keys: ['briefing_state_v2', 'recon_state_v1'] },
-  fl: { tools: ['rp', 'dg', 'fc'], keys: ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1'] }
+  mc: { tools: ['bg', 'rs'], keys: ['briefing_state_v2', 'recon_state_v1', 'trame_mc_v1'] },
+  fl: { tools: ['rp', 'dg', 'fc'], keys: ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'trame_fl_v1'] }
 };
 /* Les outils dont l'iframe est retirée quand le travail est remplacé (ils lisent les clés ci-dessus) ; HQ et le Field Manual n'en lisent aucune : ils restent (le .miz d'HQ reste chargé) */
 const SUITE_DROP = ['bg', 'dg', 'rp', 'fc', 'rs'];
@@ -752,6 +752,7 @@ async function suiteShareGo() {
   if (r === null) { showToast(suiteShareNet(null), { type: 'err' }); return; }
   if (r.status === 200 || r.status === 201) {
     if (tok === SUITE.shareTok) suiteModalClose();
+    trameMark('fl', 4);       /* le vol est remis : l'étape 4 du Flight Leader est faite */
     showToast(t('share.done').replace('{0}', o.title).replace('{1}', suiteShareSize(bytes)));
     return;
   }
@@ -801,6 +802,7 @@ function suiteReplace(next, tools, keys, give) {
   const ok = suiteWriteAll(next, ks);
   if (!ok) { suiteWriteAll(snap, ks); suiteWriteAll(snap, ks); }
   if (was && drop.indexOf(was) >= 0) openModule(was);
+  trameRefresh();       /* les étapes faites suivent le travail remplacé (ouverture, exemple, « Restaurer ») */
   return { ok: ok, snap: snap, mem: mem };
 }
 /* La restauration en attente, si son toast est encore à l'écran */
@@ -980,7 +982,9 @@ const SUITE_EMPTY = {
   route_state_v1: o => suiteRouteEmpty(o),
   fc_state_v1: o => Object.keys(o).every(k => k === 'v' || k === 'sel'),
   datacard_state_v1: o => Array.isArray(o.cards) && o.cards.length <= 1 && o.cards.every(suiteDgCardEmpty),
-  mp_theatre_v1: o => true
+  mp_theatre_v1: o => true,
+  trame_mc_v1: o => !o.marks || typeof o.marks !== 'object' || Object.keys(o.marks).length === 0,       /* une trame sans geste ne dit rien */
+  trame_fl_v1: o => !o.marks || typeof o.marks !== 'object' || Object.keys(o.marks).length === 0
 };
 function suiteKeyEmpty(k) {
   const f = SUITE_EMPTY[k];
@@ -1081,6 +1085,7 @@ function suiteSaveRecalc() {
   sv.last = SUITE_KEYS.map(suiteGet);
   sv.st = suiteSaveState();
   suiteSaveRefresh();
+  trameRefresh();       /* chaque écriture des clés du travail relit la trame (évènement storage, relecture de 2 s, démarrage) */
 }
 function suiteSaveSoon() {
   clearTimeout(SUITE.sv.tm);
@@ -1095,6 +1100,207 @@ function suiteSaveInit() {
     if (cur.some((v, i) => v !== last[i])) suiteSaveRecalc();
   }, 2000);
 }
+/* ---- la trame par rôle (lot mp-retex-lde-trame) : les étapes de chaque rôle, numérotées, faites ou à faire ; l'étape suivante ; l'avancement sur l'onglet du rôle ----
+   Mission Commander : 1 Recon Station (facultative), 2 Briefing Generator, 3 HQ. Flight Leader : 1 Flight Configurator, 2 Route Planner, 3 Datacard Generator, 4 la remise du vol (une bande, sans outil à elle).
+   « Fait » se DÉDUIT du travail quand il se lit (1, 2 du MC ; 1, 2 du FL), ou se MARQUE par un geste de l'outil (le .miz écrit par HQ, une datacard exportée, un paquet de vol exporté ou partagé : window.MP_TRAME_MARK) ; il se coche et se décoche à la main.
+   Gardé dans deux clés du travail, trame_mc_v1 et trame_fl_v1 : { format: 1, marks: { "<n>": true | false } } ; une clé sans marque n'existe pas. Pour une étape déduite, une marque ne vaut que si elle DIFFÈRE de la déduction
+   (cochée à la main alors que le travail ne le dit pas, décochée alors qu'il le dit) : tant que la déduction garde sa valeur, la marque l'emporte ; dès que la déduction prend la valeur de la marque, la marque est retirée
+   (une route effacée rend l'étape 2 du FL à « à faire », même cochée à la main). Pour une étape marquée par un geste, la marque est vraie, ou absente. */
+const TRAME = {
+  mc: { n: 3, opt: [1], tools: { 1: 'rs', 2: 'bg', 3: 'hq' } },
+  fl: { n: 4, opt: [], tools: { 1: 'fc', 2: 'rp', 3: 'dg' } }
+};
+const TRAME_KEYS = { mc: 'trame_mc_v1', fl: 'trame_fl_v1' };
+const TRAME_ETATS = ['fait', 'suivante', 'afaire', 'option'], TRAME_ICO = { fait: '✓', afaire: '○', suivante: '▶', option: '◇' };
+/* MC 2 : ce que BG compte pour une saisie : une chaîne non vide, hors images (data:), parmi tout le briefing sauf les clés que le briefing vide porte déjà ou qui ne sont pas du texte tapé
+   (meta.format, meta.classification, meta.mode, threatLevel, les images) et les photos (celles de l'étape 1) */
+const TRAME_BG_SKIP = ['format', 'classification', 'mode', 'threatLevel', 'mapImage', 'img', 'image', 'images', 'photos'];
+function trameBgText(v) {
+  if (typeof v === 'string') return v.trim() !== '' && v.indexOf('data:') !== 0;
+  if (Array.isArray(v)) return v.some(trameBgText);
+  if (v && typeof v === 'object') return Object.keys(v).some(k => TRAME_BG_SKIP.indexOf(k) < 0 && trameBgText(v[k]));
+  return false;
+}
+/* FL 1 : un vol dont une unité a son appareil et un emport (au moins un CLSID) ou une fréquence (au moins une radio, un canal non vide) */
+function trameLoadout(l) { const p = l && typeof l === 'object' ? l.pylons : null; return !!p && typeof p === 'object' && Object.keys(p).some(i => !!p[i] && typeof p[i] === 'object' && typeof p[i].CLSID === 'string' && p[i].CLSID !== ''); }
+function trameFreq(r) { return !!r && typeof r === 'object' && Object.keys(r).some(i => !!r[i] && typeof r[i] === 'object' && Object.keys(r[i]).some(c => typeof r[i][c] === 'string' && r[i][c].trim() !== '')); }
+function trameFlightDone(o) { return Array.isArray(o.flights) && o.flights.some(f => !!f && Array.isArray(f.units) && f.units.some(u => !!u && typeof u.type === 'string' && u.type !== '' && (trameLoadout(u.loadout) || trameFreq(u.radios)))); }
+/* La déduction d'une clé, mémorisée tant que son texte ne change pas (le briefing pèse lourd : il n'est relu que s'il a changé) */
+const TRAME_MEMO = {};
+function trameDeduce(key, fn) {
+  const raw = suiteGet(key), m = TRAME_MEMO[key];
+  if (m && m.raw === raw) return m.v;
+  let v = false;
+  if (raw !== null) { try { const o = JSON.parse(raw); v = !!o && typeof o === 'object' && !Array.isArray(o) && !!fn(o); } catch (e) { v = false; } }
+  TRAME_MEMO[key] = { raw: raw, v: v };
+  return v;
+}
+/* La déduction de l'étape n du rôle : vrai, faux, ou null quand l'étape ne se déduit pas (un geste la marque) */
+function trameDeduced(role, n) {
+  if (role === 'mc' && n === 1) return trameDeduce('briefing_state_v2', o => Array.isArray(o.photos) && o.photos.some(p => !!p && typeof p.img === 'string' && p.img !== ''));
+  if (role === 'mc' && n === 2) return trameDeduce('briefing_state_v2', o => trameBgText(o));
+  if (role === 'fl' && n === 1) return trameDeduce('flight_set_v1', trameFlightDone);
+  if (role === 'fl' && n === 2) return trameDeduce('route_set_v1', o => Array.isArray(o.routes) && o.routes.some(r => !!r && Array.isArray(r.points) && r.points.length >= 2));
+  return null;
+}
+/* Les marques d'un rôle, lues au stockage : { "<n>": booléen } (une clé illisible ou une valeur qui n'est pas un booléen ne marque rien) */
+function trameMarks(role) {
+  const out = {};
+  let o = null;
+  try { o = JSON.parse(suiteGet(TRAME_KEYS[role])); } catch (e) { o = null; }
+  const mk = o && typeof o === 'object' && !Array.isArray(o) && o.marks && typeof o.marks === 'object' && !Array.isArray(o.marks) ? o.marks : {};
+  Object.keys(mk).forEach(k => { const n = Number(k); if (n >= 1 && n <= TRAME[role].n && String(n) === k && typeof mk[k] === 'boolean') out[k] = mk[k]; });
+  return out;
+}
+function trameWrite(role, marks) {
+  try {
+    if (Object.keys(marks).length === 0) localStorage.removeItem(TRAME_KEYS[role]);
+    else localStorage.setItem(TRAME_KEYS[role], JSON.stringify({ format: 1, marks: marks }));
+  } catch (e) { return false; }
+  return true;
+}
+function trameDone(role, n, marks) {
+  const d = trameDeduced(role, n), m = marks[String(n)];
+  if (d === null) return m === true;
+  return m === undefined || m === d ? d : m;
+}
+/* Les étapes d'un rôle : [{ n, done, etat }], l'étape suivante (la première ni faite ni facultative, 0 si aucune), le nombre d'étapes faites parmi les obligatoires et leur nombre */
+function trameSteps(role) {
+  const T = TRAME[role], marks = trameMarks(role), steps = [];
+  let clean = false, next = 0, nDone = 0, nReq = 0;
+  for (let n = 1; n <= T.n; n++) {
+    const d = trameDeduced(role, n);
+    if (d !== null && marks[String(n)] === d) { delete marks[String(n)]; clean = true; }       /* la déduction a rejoint la marque : la marque est devenue inutile */
+    steps.push({ n: n, done: trameDone(role, n, marks) });
+  }
+  if (clean) trameWrite(role, marks);
+  steps.forEach(st => {
+    const opt = T.opt.indexOf(st.n) >= 0;
+    if (!opt) { nReq++; if (st.done) nDone++; }
+    if (!next && !st.done && !opt) next = st.n;
+  });
+  steps.forEach(st => { st.etat = st.done ? 'fait' : (st.n === next ? 'suivante' : (T.opt.indexOf(st.n) >= 0 ? 'option' : 'afaire')); });
+  return { steps: steps, next: next, nDone: nDone, nReq: nReq };
+}
+/* Un geste d'un outil : l'étape n du rôle est faite (window.MP_TRAME_MARK('fl', 3) depuis le cadre de l'outil) */
+function trameMark(role, n) {
+  if (!TRAME[role] || !(n >= 1 && n <= TRAME[role].n) || trameDeduced(role, n) !== null) return false;
+  const marks = trameMarks(role);
+  if (marks[String(n)] === true) return true;
+  marks[String(n)] = true;
+  const ok = trameWrite(role, marks);
+  trameRefresh();
+  suiteSaveSoon();
+  return ok;
+}
+window.MP_TRAME_MARK = trameMark;
+/* Cocher ou décocher à la main : l'étape prend la valeur contraire de ce qu'elle montre ; la marque n'est gardée que si elle diffère de la déduction (étape déduite) ou si elle est vraie (étape à geste) */
+function trameToggle(role, n) {
+  const marks = trameMarks(role), want = !trameDone(role, n, marks), d = trameDeduced(role, n);
+  if (d === null ? !want : want === d) delete marks[String(n)]; else marks[String(n)] = want;
+  trameWrite(role, marks);
+  trameRefresh();
+  suiteSaveSoon();
+}
+function trameSet(el, prop, val) { if (el && el[prop] !== val) el[prop] = val; }
+function trameAttr(el, name, val) { if (el && el.getAttribute(name) !== val) el.setAttribute(name, val); }
+/* Le rendu de l'accueil : data-etat et classe de chaque étape, sa ligne « Étape N · … », son état (le bouton à bascule), le bouton de la fiche, la bande du FL, l'avancement sur l'onglet de chaque rôle */
+function trameRefresh() {
+  ['mc', 'fl'].forEach(role => {
+    const r = trameSteps(role);
+    r.steps.forEach(st => {
+      const card = role === 'fl' && st.n === 4 ? document.getElementById('tr-band-fl') : document.getElementById('card-' + TRAME[role].tools[st.n]);
+      if (!card) return;
+      TRAME_ETATS.forEach(e => card.classList.toggle('tr-' + e, e === st.etat));
+      trameAttr(card, 'data-etat', st.etat);
+      const what = t('tr.' + role + '.' + st.n), quoi = t('tr.step').replace('{0}', st.n) + ' · ' + what;
+      trameSet(card.querySelector('.tr-quoi'), 'textContent', quoi);
+      const b = card.querySelector('.tr-etat');
+      if (b) {
+        trameAttr(b, 'aria-pressed', st.done ? 'true' : 'false');
+        trameSet(b.querySelector('.tr-ico'), 'textContent', TRAME_ICO[st.etat]);
+        trameSet(b.querySelector('.tr-txt'), 'textContent', t('tr.st.' + st.etat));
+        trameAttr(b, 'title', t(st.done ? 'tr.tip.untick' : 'tr.tip.tick'));
+        trameAttr(b, 'data-n', String(st.n)); trameAttr(b, 'data-role', role);
+      }
+      if (card.classList.contains('print')) trameSet(card.querySelector('.cta'), 'textContent', st.etat === 'suivante' ? t('tr.cta.start').replace('{0}', st.n) : t('cta'));
+      else { trameSet(card.querySelector('.tr-band-txt'), 'textContent', t('tr.band.txt')); trameSet(card.querySelector('.tr-band-cta'), 'textContent', t('tr.band.cta')); }
+    });
+    trameSet(document.getElementById('tr-prog-' + role), 'textContent', r.nDone === r.nReq ? t('tr.ready') : t('tr.prog').replace('{0}', r.nDone).replace('{1}', r.nReq));
+  });
+}
+function trameBind() {
+  document.querySelectorAll('.tr-etat').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    trameToggle(b.getAttribute('data-role'), Number(b.getAttribute('data-n')));
+  }));
+  const band = document.getElementById('tr-band-cta');
+  if (band) band.addEventListener('click', () => openModule('fc'));
+  trameRefresh();
+}
+
+/* ---- le .miz de DCS, ouvert depuis la barre de l'accueil ----
+   Le fichier part à HQ SANS l'afficher : le cadre de HQ est créé caché s'il n'existe pas (mpMakeFrame), attendu prêt (MP_HQ posé en fin de démarrage de HQ), puis HQ lit le fichier par son chemin habituel (handleFile).
+   Si HQ a des modifications non sauvegardées (MP_HQ.dirty() > 0), HQ s'affiche et reçoit le fichier par hqOpenFile : sa question « perdre les modifications ? » paraît comme à l'ordinaire. Pendant l'ouverture, les toasts de HQ caché
+   (chargement, erreur) passent par ceux du shell : ils se voient depuis l'accueil. La mission n'est gardée qu'en mémoire de HQ : le bouton montre le nom du fichier ouvert (sans « .miz », 18 caractères au plus, puis « … »)
+   et revient à « Ouvrir un .miz… » quand la mission est retirée ou la page rechargée. Les autres outils la voient par mission_snapshot_v1, que HQ écrit, comme quand on l'ouvre dans HQ. */
+const MIZ = { busy: false, fwd: false, waitMs: 20000 };
+function mizHq() {
+  const f = iframes.hq;
+  try { return f && f.mpState === 'ready' && f.contentWindow && f.contentWindow.MP_HQ && typeof f.contentWindow.handleFile === 'function' ? f.contentWindow : null; } catch (e) { return null; }
+}
+async function mizWait() {
+  const t0 = Date.now();
+  for (;;) {
+    const w = mizHq();
+    if (w) return w;
+    if (!iframes.hq || Date.now() - t0 > MIZ.waitMs) return null;
+    await new Promise(r => setTimeout(r, 100));
+  }
+}
+function mizName() {
+  const w = mizHq();
+  let name = '';
+  if (w) { try { name = String(w.MP_HQ.name() || ''); } catch (e) { name = ''; } }
+  return name.replace(/\.miz$/i, '');
+}
+function mizSync() {
+  const b = document.getElementById('btn-miz-open'), l = document.getElementById('btn-miz-label');
+  if (!b || !l) return;
+  const name = mizName(), tip = name === '' ? t('miz.tip') : name + ' — ' + t('miz.change');
+  trameSet(l, 'textContent', name === '' ? t('miz.btn') : (name.length > 18 ? name.slice(0, 18) + '…' : name));
+  trameAttr(b, 'title', tip);
+  trameAttr(b, 'aria-label', tip);
+  if (name === '') b.removeAttribute('data-miz'); else trameAttr(b, 'data-miz', name);
+}
+window.MP_MIZ_OPEN_FILE = async function (file) {
+  if (MIZ.busy || !file) return false;
+  MIZ.busy = true;
+  try {
+    if (!iframes.hq) mpMakeFrame('hq', true);
+    const w = await mizWait();
+    if (!w) { showToast(t('miz.err.hq'), { type: 'err' }); return false; }
+    if (!w.__mpToast) {
+      const orig = w.showToast;
+      w.showToast = function (m, o) { return MIZ.fwd ? showToast(m, o) : orig.apply(this, arguments); };
+      w.__mpToast = true;
+    }
+    if (w.MP_HQ.dirty() > 0) { openModule('hq'); await w.hqOpenFile(file); return true; }
+    MIZ.fwd = true;
+    await w.handleFile(file);
+    return true;
+  } catch (e) {
+    console.warn('[M·P] ouverture du .miz : ' + e);
+    return false;
+  } finally { MIZ.fwd = false; MIZ.busy = false; mizSync(); }
+};
+window.MP_MIZ_OPEN = function () {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.miz';
+  inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) window.MP_MIZ_OPEN_FILE(f); });
+  inp.click();
+};
 """
 
 _HTML = r"""<div class="ui-modal" id="mp-work-modal" hidden role="dialog" aria-labelledby="mp-work-title" aria-modal="true">

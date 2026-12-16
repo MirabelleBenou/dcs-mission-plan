@@ -113,6 +113,53 @@ LANDING_CSS = r"""
   .mp-tab b{font-size:16px; white-space:nowrap;}
   .mp-tab small{font-size:10px;}
 }
+
+/* ===== La trame par rôle (lot mp-retex-lde-trame) : numéro, ce que fait l'étape, état fait / à faire / suivante / si besoin, tampon, bande du retour du vol, avancement sur l'onglet ===== */
+.print .tr-num, .tr-band .tr-num{position:absolute; top:-13px; left:-13px; z-index:8; width:40px; height:40px; border-radius:50%; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center; font-family:var(--f-sten); font-size:24px; line-height:1;
+  color:var(--ink); background:var(--paper); border:2px solid var(--ink); box-shadow:0 4px 9px rgba(0,0,0,.5);}
+.tr-quoi{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2); margin:0 0 7px;}
+/* la ligne d'état est un bouton (aria-pressed) : il bascule « fait » sans ouvrir l'outil ; son aspect reste celui de l'ancien état, une ligne de texte */
+button.tr-etat{appearance:none; -webkit-appearance:none; background:none; border:0; padding:0; margin:8px 0 0; text-align:left; cursor:pointer; border-radius:2px;}
+button.tr-etat:hover .tr-txt{text-decoration:underline;}
+button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
+@media (pointer:coarse){ button.tr-etat{min-height:44px;} }
+.tr-etat{font-weight:700;}
+.tr-etat .tr-ico{display:inline-block; width:12px; text-align:center;}
+.tr-fait .tr-etat{color:var(--olive);}
+.tr-afaire .tr-etat, .tr-option .tr-etat{color:var(--ink-2);}
+.tr-suivante .tr-etat{color:var(--ink);}
+.tr-suivante .tr-etat .tr-ico{color:var(--mp-sig-orange-line, var(--mp-sig-orange));}
+.tr-suivante .tr-num{background:var(--mp-action);}
+/* l'étape suivante : la seule fiche encadrée et au bouton plein, à la couleur de l'action (comme Sauvegarder dans la barre) */
+.print.tr-suivante{outline:3px solid var(--mp-action); outline-offset:3px;}
+.tr-suivante .cta{background:var(--mp-action) !important; color:var(--ink) !important; font-weight:700;}
+/* une étape faite : le tampon sur la photo, la légende estompée */
+.tr-tampon{display:none; position:absolute; right:12px; bottom:12px; z-index:3; transform:rotate(-8deg); font-family:var(--f-sten); font-size:22px;
+  letter-spacing:.14em; text-transform:uppercase; color:#cfe0b4; border:3px double #cfe0b4; padding:2px 12px 0; background:rgba(40,52,28,.55);}
+.print.tr-fait .tr-tampon{display:block;}
+.print.tr-fait .pdesc, .print.tr-fait .cta{opacity:.8;}
+/* l'avancement, sur l'onglet du rôle, après le sous-titre */
+.mp-tab .tr-prog{margin-left:6px; padding-left:10px; border-left:1px solid var(--paper-edge); color:var(--ink); font-weight:700;}
+/* la bande du retour du vol (étape 4 du Flight Leader), sous les fiches : une bande de papier */
+.tr-band{position:relative; display:flex; align-items:center; gap:18px; margin:30px 6px 0; padding:14px 18px 14px 40px;
+  background:linear-gradient(158deg, color-mix(in srgb,var(--paper) 96%, #fff 4%), color-mix(in srgb,var(--paper) 82%, #1a1208 18%));
+  border:1px solid var(--paper-edge); box-shadow:0 12px 26px rgba(0,0,0,.5); color:var(--ink); transform:rotate(-.4deg);}
+.tr-band.tr-suivante{outline:3px solid var(--mp-action); outline-offset:3px;}
+.tr-band .tr-r-txt{flex:1; min-width:0;}
+.tr-band .tr-quoi{margin:0 0 4px;}
+.tr-band p{margin:0; font-family:var(--f-ui); font-size:13.5px; line-height:1.4;}
+.tr-band .tr-r-act{display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:none;}
+.tr-band button.tr-etat{margin:0;}
+.tr-band .cta{margin:0; cursor:pointer;}
+.tr-band .tr-etat.pstatus{margin-top:0;}
+@media (max-width:760px){
+  .tr-band{flex-direction:column; align-items:stretch; gap:10px; padding:16px 14px 14px 30px; margin:26px 0 0;}
+  .tr-band .tr-r-act{flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;}
+  .tr-band .tr-etat{white-space:nowrap;}
+  .mp-tab .tr-prog{margin-left:0; padding-left:0; border-left:0;}
+  .print .tr-num, .tr-band .tr-num{width:34px; height:34px; font-size:20px; top:-11px; left:-9px;}
+}
 """
 
 # Salle des cartes (cartes-nuit, cartes-jour) : l'accueil. Le balisage est écrit une fois dans la page (.ct-*), caché par la feuille sous les quatre autres thèmes et montré sous ces deux-là.
@@ -166,6 +213,19 @@ CARTES_CSS = r"""
 [data-theme^="cartes-"] .print .pstatus .dot { background: var(--c-ok) !important; box-shadow: none !important; }
 [data-theme^="cartes-"] .print .cta { grid-column: 3; grid-row: 3; position: static !important; margin: 0 !important; min-height: 44px; display: inline-flex !important; align-items: center; padding: 0 16px !important;
   background: transparent !important; color: var(--c-or) !important; border: 1px solid var(--c-or) !important; border-radius: 4px !important; box-shadow: none !important; font: 700 14px/1 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; white-space: nowrap; filter: none !important; }
+
+/* La trame sous la Salle des cartes : le rendu du thème principal, sans soin propre (les fiches n'ont pas de photo : ni tampon, ni ligne « Étape N · … » ; le numéro, l'état et l'avancement restent) */
+[data-theme^="cartes-"] .print .tr-quoi, [data-theme^="cartes-"] .print .tr-tampon { display: none !important; }
+[data-theme^="cartes-"] .print .tr-num, [data-theme^="cartes-"] .tr-band .tr-num { background: var(--c-surf2, var(--c-surf)); color: var(--c-tx); border-color: var(--c-tx2); font-family: 'Barlow Condensed', sans-serif; box-shadow: none; }
+[data-theme^="cartes-"] .tr-suivante .tr-num { background: var(--c-or); color: var(--c-fond); border-color: var(--c-or); }
+[data-theme^="cartes-"] .print.tr-suivante { outline-color: var(--c-or); }
+[data-theme^="cartes-"] .tr-band { background: var(--c-surf); color: var(--c-tx); border: 1px solid var(--c-filet); border-radius: 6px; box-shadow: none; transform: none; font-family: 'B612', sans-serif; }
+[data-theme^="cartes-"] .tr-band.tr-suivante { outline-color: var(--c-or); }
+[data-theme^="cartes-"] .tr-band .tr-quoi, [data-theme^="cartes-"] .tr-band p { font-family: 'B612', sans-serif; color: var(--c-tx2); letter-spacing: 0; text-transform: none; }
+[data-theme^="cartes-"] .tr-band .cta { background: transparent !important; color: var(--c-or) !important; border: 1px solid var(--c-or); border-radius: 4px; font: 700 14px/1 'B612', sans-serif; text-transform: none; letter-spacing: 0; padding: 0 16px; min-height: 44px; }
+[data-theme^="cartes-"] .print.tr-suivante .cta { background: var(--c-or) !important; color: var(--c-fond) !important; }
+[data-theme^="cartes-"] .tr-etat, [data-theme^="cartes-"] .tr-suivante .tr-etat, [data-theme^="cartes-"] .tr-fait .tr-etat { color: var(--c-tx2); }
+[data-theme^="cartes-"] .mp-tab .tr-prog { color: var(--c-tx); border-left-color: var(--c-filet); letter-spacing: 0; text-transform: none; }
 [data-theme^="cartes-"] :is(.foot, #credits) { color: var(--c-tx2); }
 [data-theme^="cartes-"] #credits .mp-signature { color: var(--c-or); }
 @media (max-width: 760px) {
@@ -206,16 +266,16 @@ OUT_FILE = 'dist/dcs_mission_plan.html'
 SHELL_BUDGET = 9_200_000
 
 # status : 'active' = module embarqué ; 'soon' = carte voilée uniquement
-# Ordre des modules actifs = ordre des cartes de la landing, en deux cadres : Mission Commander (hq, bg, rs) puis Flight Leader (rp, dg, fc).
+# Ordre des modules actifs = ordre des cartes de la landing, en deux cadres selon la trame de chaque rôle : Mission Commander (rs, bg, hq) puis Flight Leader (fc, rp, dg).
 # RÈGLE : Field Manual reste TOUJOURS le dernier module actif (il s'ouvre dans le shell, par la barre du haut) et n'a pas de carte :
 # 'tile': None. Tout module activé plus tard s'insère avant lui, dans le cadre de son rôle.
 MODULES = [
-    {'id': 'hq', 'status': 'active', 'src': 'dist/dcs_hq.html',                        'tile': 'tiles/hq.webp'},
-    {'id': 'bg', 'status': 'active', 'src': 'dist/dcs_briefing_generator.html',       'tile': 'tiles/bg.webp'},
     {'id': 'rs', 'status': 'active', 'src': 'dist/dcs_recon_station.html',             'tile': 'tiles/rs.webp'},
+    {'id': 'bg', 'status': 'active', 'src': 'dist/dcs_briefing_generator.html',       'tile': 'tiles/bg.webp'},
+    {'id': 'hq', 'status': 'active', 'src': 'dist/dcs_hq.html',                        'tile': 'tiles/hq.webp'},
+    {'id': 'fc', 'status': 'active', 'src': 'dist/dcs_flight_configurator.html',       'tile': 'tiles/fc.webp'},
     {'id': 'rp', 'status': 'active', 'src': 'dist/dcs_route_planner.html',             'tile': 'tiles/rp.webp'},
     {'id': 'dg', 'status': 'active', 'src': 'dist/dcs_datacard_generator.html',        'tile': 'tiles/kg.webp'},
-    {'id': 'fc', 'status': 'active', 'src': 'dist/dcs_flight_configurator.html',       'tile': 'tiles/fc.webp'},
     {'id': 'fm', 'status': 'active', 'src': 'dist/dcs_field_manual.html',              'tile': None},
 ]
 
@@ -1093,6 +1153,7 @@ select[data-tbm-src] {{ display: none !important; }}
     <div class="spacer"></div>
     <div class="ctrl">
       <button type="button" class="mp-railbtn tb-file" id="btn-work-open" data-i18n-title="work.open.tip" data-i18n-aria="work.open.tip" title="Ouvrir un travail de Mission Plan (JSON)" aria-label="Ouvrir un travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-i18n="work.open.btn">Ouvrir…</span></button>
+      <button type="button" class="mp-railbtn tb-file" id="btn-miz-open" title="Ouvrir la mission de DCS (.miz)" aria-label="Ouvrir la mission de DCS (.miz)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span id="btn-miz-label">Ouvrir un .miz…</span></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-example" aria-haspopup="menu" aria-expanded="false" data-i18n-title="ex.tip" data-i18n-aria="ex.tip" title="Charger l’exemple STEPPE WIND" aria-label="Charger l’exemple STEPPE WIND"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span data-i18n="ex.btn">Exemple</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
       <span class="mp-sep tb-files-end" aria-hidden="true"></span>
@@ -1128,106 +1189,128 @@ select[data-tbm-src] {{ display: none !important; }}
 
     <div class="wall-stage">
 
-      <!-- Modules actifs : dossiers ouverts, traitement identique, en deux cadres selon le rôle (aucun numéro).
-           Mission Commander : HQ · Briefing Generator · Recon Station. Flight Leader : Route Planner · Datacard Generator · Flight Configurator.
+      <!-- Modules actifs : dossiers ouverts, traitement identique, en deux cadres selon le rôle, chaque rôle suivant une trame numérotée (la trame, ses états et son avancement : suite_file_block.py, trameRefresh).
+           Mission Commander : 1 Recon Station (facultative) · 2 Briefing Generator · 3 HQ (le .miz s'ouvre depuis le bouton « Ouvrir un .miz… » de la barre du haut).
+           Flight Leader : 1 Flight Configurator · 2 Route Planner · 3 Datacard Generator · 4 la bande « Remettre le vol au Mission Commander ».
+           Chaque étape porte data-trame (mc|fl), data-step (1…4) et data-etat (fait|suivante|afaire|option) : une fiche sur .print, la bande sur .tr-band.
            Le Field Manual n'a pas de carte : il s'ouvre par la barre du haut.
-           RÈGLE : un module activé plus tard s'insère dans le cadre de son rôle (et dans MODULES, avant le Field Manual). -->
+           RÈGLE : un module activé plus tard s'insère dans le cadre de son rôle, à son rang dans la trame (et dans MODULES, avant le Field Manual). -->
       <div class="mp-grp" id="grp-mc">
-        <div class="mp-tab"><b>Mission Commander</b><small data-i18n="grp.mc.sub">prépare la mission</small></div>
+        <div class="mp-tab"><b>Mission Commander</b><small data-i18n="grp.mc.sub">prépare la mission</small><small class="tr-prog" id="tr-prog-mc"></small></div>
         <div class="active-row">
-          <div class="print active reveal d1" id="card-hq" style="--card-accent:var(--a-hq)" tabindex="0" role="button" aria-label="HQ">
-            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3.5"/><path d="M6 4h11l-2.5 3.5L17 11H6"/><path d="M3 21h8"/></svg></div>
-            <span class="pin tl"></span>
-            <div class="shot"></div>
-            <div class="caption">
-              <div class="cap-row">
-                <span class="logo">H·Q</span>
-                <span class="ptitle">HQ</span>
-              </div>
-              <div class="pdesc" data-i18n="hq.desc">Poste de commandement — configuration Wing, identité escadrons, logos partagés avec tous les modules.</div>
-              <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
-            </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
-          </div>
-
-          <div class="print active reveal d2" id="card-bg" style="--card-accent:var(--a-bg)" tabindex="0" role="button" aria-label="Briefing Generator">
-            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h9l4 4V21.5H6z"/><path d="M15 2.5v4h4"/><path d="M9 11h7M9 14.5h7M9 18h4.5"/></svg></div>
-            <span class="pin tl"></span>
-            <div class="shot"></div>
-            <div class="caption">
-              <div class="cap-row">
-                <span class="logo">B·G</span>
-                <span class="ptitle">Briefing Generator</span>
-              </div>
-              <div class="pdesc" data-i18n="bg.desc">Briefings complets — SITAC, plan radio, aérodromes, charts, annexes — export PDF prêt à partager.</div>
-              <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
-            </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
-          </div>
-
-          <div class="print active reveal d3" id="card-rs" style="--card-accent:var(--a-rs)" tabindex="0" role="button" aria-label="Recon Station">
+          <div class="print active reveal d1" id="card-rs" style="--card-accent:var(--a-rs)" tabindex="0" role="group" data-trame="mc" data-step="1" data-etat="option" aria-label="Recon Station">
             <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="11"/><circle cx="15" cy="15" r="4"/><path d="m18 18 3.5 3.5"/></svg></div>
             <span class="pin tl"></span>
-            <div class="shot"></div>
+            <span class="tr-num" aria-hidden="true">1</span>
+            <div class="shot"><span class="tr-tampon" aria-hidden="true" data-i18n="tr.stamp">Fait</span></div>
             <div class="caption">
+              <div class="tr-quoi"></div>
               <div class="cap-row">
                 <span class="logo">R·S</span>
                 <span class="ptitle">Recon Station</span>
               </div>
               <div class="pdesc" data-i18n="rs.desc">Transforme une capture en photo d'analyse de reconnaissance — niveaux de gris, annotations au doigt, export PNG pleine résolution.</div>
-              <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
+              <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
+            <span class="cta">▶ Ouvrir l’outil</span>
+          </div>
+
+          <div class="print active reveal d2" id="card-bg" style="--card-accent:var(--a-bg)" tabindex="0" role="group" data-trame="mc" data-step="2" data-etat="suivante" aria-label="Briefing Generator">
+            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h9l4 4V21.5H6z"/><path d="M15 2.5v4h4"/><path d="M9 11h7M9 14.5h7M9 18h4.5"/></svg></div>
+            <span class="pin tl"></span>
+            <span class="tr-num" aria-hidden="true">2</span>
+            <div class="shot"><span class="tr-tampon" aria-hidden="true" data-i18n="tr.stamp">Fait</span></div>
+            <div class="caption">
+              <div class="tr-quoi"></div>
+              <div class="cap-row">
+                <span class="logo">B·G</span>
+                <span class="ptitle">Briefing Generator</span>
+              </div>
+              <div class="pdesc" data-i18n="bg.desc">Briefings complets — SITAC, plan radio, aérodromes, charts, annexes — export PDF prêt à partager.</div>
+              <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
+            </div>
+            <span class="cta">▶ Ouvrir l’outil</span>
+          </div>
+
+          <div class="print active reveal d3" id="card-hq" style="--card-accent:var(--a-hq)" tabindex="0" role="group" data-trame="mc" data-step="3" data-etat="afaire" aria-label="HQ">
+            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3.5"/><path d="M6 4h11l-2.5 3.5L17 11H6"/><path d="M3 21h8"/></svg></div>
+            <span class="pin tl"></span>
+            <span class="tr-num" aria-hidden="true">3</span>
+            <div class="shot"><span class="tr-tampon" aria-hidden="true" data-i18n="tr.stamp">Fait</span></div>
+            <div class="caption">
+              <div class="tr-quoi"></div>
+              <div class="cap-row">
+                <span class="logo">H·Q</span>
+                <span class="ptitle">HQ</span>
+              </div>
+              <div class="pdesc" data-i18n="hq.desc">Poste de commandement — configuration Wing, identité escadrons, logos partagés avec tous les modules.</div>
+              <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
+            </div>
+            <span class="cta">▶ Ouvrir l’outil</span>
           </div>
         </div>
       </div>
 
       <div class="mp-grp" id="grp-fl">
-        <div class="mp-tab"><b>Flight Leader</b><small data-i18n="grp.fl.sub">prépare son vol</small></div>
+        <div class="mp-tab"><b>Flight Leader</b><small data-i18n="grp.fl.sub">prépare son vol</small><small class="tr-prog" id="tr-prog-fl"></small></div>
         <div class="active-row">
-          <div class="print active reveal d4" id="card-rp" style="--card-accent:var(--a-rp)" tabindex="0" role="button" aria-label="Route Planner">
-            <div class="ct-sym route" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2"/><circle cx="12" cy="7" r="2"/><circle cx="19.5" cy="14" r="2"/><path d="m6.2 16.3 4.6-7.6M13.6 8.4l4.5 4.2"/></svg></div>
-            <span class="pin tl"></span>
-            <div class="shot"></div>
-            <div class="caption">
-              <div class="cap-row">
-                <span class="logo">R·P</span>
-                <span class="ptitle">Route Planner</span>
-              </div>
-              <div class="pdesc" data-i18n="rp.desc">Tracé de route sur carte — carte DCS, topographique ou satellite, grille MGRS, villes et aérodromes, recherche ; points de référence ; caps, distances, vitesse sol et minutage ; calques CombatFlite et dessin au doigt (zones, FLOT, couloirs, orbites, boîtes) ; MGRS et DMS, envoyés à la datacard ; import et export du Route Tool de DCS.</div>
-              <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
-            </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
-          </div>
-
-          <div class="print active reveal d5" id="card-dg" style="--card-accent:var(--a-dg)" tabindex="0" role="button" aria-label="Datacard Generator">
-            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V2.5h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/></svg></div>
-            <span class="pin tl"></span>
-            <div class="shot"></div>
-            <div class="caption">
-              <div class="cap-row">
-                <span class="logo">D·G</span>
-                <span class="ptitle">Datacard Generator</span>
-              </div>
-              <div class="pdesc" data-i18n="dg.desc">Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, day et night, export PNG et PDF.</div>
-              <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
-            </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
-          </div>
-
-          <div class="print active reveal d6" id="card-fc" style="--card-accent:var(--a-fc)" tabindex="0" role="button" aria-label="Flight Configurator">
+          <div class="print active reveal d4" id="card-fc" style="--card-accent:var(--a-fc)" tabindex="0" role="group" data-trame="fl" data-step="1" data-etat="suivante" aria-label="Flight Configurator">
             <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19M4 12.5l8-3.5 8 3.5M8.5 20.5 12 19l3.5 1.5"/></svg></div>
             <span class="pin tl"></span>
-            <div class="shot"></div>
+            <span class="tr-num" aria-hidden="true">1</span>
+            <div class="shot"><span class="tr-tampon" aria-hidden="true" data-i18n="tr.stamp">Fait</span></div>
             <div class="caption">
+              <div class="tr-quoi"></div>
               <div class="cap-row">
                 <span class="logo">F·C</span>
                 <span class="ptitle">Flight Configurator</span>
               </div>
               <div class="pdesc" data-i18n="fc.desc">Assemble un groupe — identité, radios, emport composé sur la vue de face ou tiré de mes presets, livrée — et l'exporte en paquet de vol que HQ applique à une mission.</div>
-              <div class="pstatus"><span class="dot"></span> <span data-i18n="status.op">Opérationnel</span></div>
+              <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
-            <span class="cta" data-i18n="cta">▶ Ouvrir l’outil</span>
+            <span class="cta">▶ Ouvrir l’outil</span>
+          </div>
+
+          <div class="print active reveal d5" id="card-rp" style="--card-accent:var(--a-rp)" tabindex="0" role="group" data-trame="fl" data-step="2" data-etat="afaire" aria-label="Route Planner">
+            <div class="ct-sym route" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2"/><circle cx="12" cy="7" r="2"/><circle cx="19.5" cy="14" r="2"/><path d="m6.2 16.3 4.6-7.6M13.6 8.4l4.5 4.2"/></svg></div>
+            <span class="pin tl"></span>
+            <span class="tr-num" aria-hidden="true">2</span>
+            <div class="shot"><span class="tr-tampon" aria-hidden="true" data-i18n="tr.stamp">Fait</span></div>
+            <div class="caption">
+              <div class="tr-quoi"></div>
+              <div class="cap-row">
+                <span class="logo">R·P</span>
+                <span class="ptitle">Route Planner</span>
+              </div>
+              <div class="pdesc" data-i18n="rp.desc">Tracé de route sur carte — carte DCS, topographique ou satellite, grille MGRS, villes et aérodromes, recherche ; points de référence ; caps, distances, vitesse sol et minutage ; calques CombatFlite et dessin au doigt (zones, FLOT, couloirs, orbites, boîtes) ; MGRS et DMS, envoyés à la datacard ; import et export du Route Tool de DCS.</div>
+              <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
+            </div>
+            <span class="cta">▶ Ouvrir l’outil</span>
+          </div>
+
+          <div class="print active reveal d6" id="card-dg" style="--card-accent:var(--a-dg)" tabindex="0" role="group" data-trame="fl" data-step="3" data-etat="afaire" aria-label="Datacard Generator">
+            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V2.5h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/></svg></div>
+            <span class="pin tl"></span>
+            <span class="tr-num" aria-hidden="true">3</span>
+            <div class="shot"><span class="tr-tampon" aria-hidden="true" data-i18n="tr.stamp">Fait</span></div>
+            <div class="caption">
+              <div class="tr-quoi"></div>
+              <div class="cap-row">
+                <span class="logo">D·G</span>
+                <span class="ptitle">Datacard Generator</span>
+              </div>
+              <div class="pdesc" data-i18n="dg.desc">Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, day et night, export PNG et PDF.</div>
+              <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
+            </div>
+            <span class="cta">▶ Ouvrir l’outil</span>
+          </div>
+        </div>
+        <div class="tr-band" id="tr-band-fl" data-trame="fl" data-step="4" data-etat="afaire">
+          <span class="tr-num" aria-hidden="true">4</span>
+          <div class="tr-r-txt"><div class="tr-quoi"></div><p class="tr-band-txt"></p></div>
+          <div class="tr-r-act">
+            <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
+            <button type="button" class="cta tr-band-cta" id="tr-band-cta"></button>
           </div>
         </div>
       </div>
@@ -1284,6 +1367,34 @@ select[data-tbm-src] {{ display: none !important; }}
       ribbon: '// Suite de préparation opérationnelle',
       'grp.mc.sub': 'prépare la mission',
       'grp.fl.sub': 'prépare son vol',
+      'tr.stamp': 'Fait',
+      'tr.word': 'Étape ',
+      'tr.step': 'Étape {{0}}',
+      'tr.mc.1': 'Préparer les photos (si besoin)',
+      'tr.mc.2': 'Rédiger le briefing',
+      'tr.mc.3': 'Écrire le .miz final',
+      'tr.fl.1': 'Configurer le vol',
+      'tr.fl.2': 'Tracer la route',
+      'tr.fl.3': 'Sortir la datacard',
+      'tr.fl.4': 'Remettre le vol au Mission Commander',
+      'tr.fl.4.short': 'Remettre le vol',
+      'tr.st.fait': 'Fait',
+      'tr.st.afaire': 'À faire',
+      'tr.st.suivante': 'Étape suivante',
+      'tr.st.option': 'Si besoin',
+      'tr.tip.tick': 'Cocher : marquer cette étape comme faite',
+      'tr.tip.untick': 'Décocher : remettre cette étape à faire',
+      'tr.cta.start': '▶ Commencer l’étape {{0}}',
+      'tr.prog': '{{0}} / {{1}} faites',
+      'tr.ready': 'prêt',
+      'tr.band.txt': 'Dans le Flight Configurator, Exporter le paquet de vol ; ou, depuis la Ready Room, Partager avec la mission.',
+      'tr.band.cta': '▶ Ouvrir Flight Configurator',
+      'tr.bar.tip': 'Étape suivante du {{0}} : {{1}} · {{2}}',
+      'tr.bar.role': '{{0}} · étape {{1}} / {{2}}',
+      'miz.btn': 'Ouvrir un .miz…',
+      'miz.tip': 'Ouvrir la mission de DCS (.miz) : ses groupes, sa date, son heure et sa météo servent ensuite à tous les outils',
+      'miz.change': 'Changer de mission…',
+      'miz.err.hq': '⚠ HQ ne répond pas : le .miz n’a pas été ouvert.',
       'ex.btn': 'Exemple',
       'ex.tip': "Charger l’exemple STEPPE WIND",
       'ex.mc': 'Mission Commander — Briefing Generator, Recon Station',
@@ -1343,7 +1454,6 @@ select[data-tbm-src] {{ display: none !important; }}
       'dg.desc': "Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, day et night, export PNG et PDF.",
       'fc.desc': "Assemble un groupe — identité, radios, emport composé sur la vue de face ou tiré de mes presets, livrée — et l'exporte en paquet de vol que HQ applique à une mission.",
       'rp.desc': 'Tracé de route sur carte — carte DCS, topographique ou satellite, grille MGRS, villes et aérodromes, recherche ; points de référence ; caps, distances, vitesse sol et minutage ; calques CombatFlite et dessin au doigt (zones, FLOT, couloirs, orbites, boîtes) ; MGRS et DMS, envoyés à la datacard ; import et export du Route Tool de DCS.',
-      'status.op': 'Opérationnel',
       'crest.wingAlt': 'Emblème de l\u2019escadre',
       'credits.data': 'Données des appareils et des terrains : ',
       'credits.rest': ' (LGPL-3.0-or-later) · vues de face : Goldwolf, DCS Reference Guide, avec son autorisation',
@@ -1370,6 +1480,34 @@ select[data-tbm-src] {{ display: none !important; }}
       ribbon: '// Operational planning suite',
       'grp.mc.sub': 'prepares the mission',
       'grp.fl.sub': 'prepares the flight',
+      'tr.stamp': 'Done',
+      'tr.word': 'Step ',
+      'tr.step': 'Step {{0}}',
+      'tr.mc.1': 'Prepare the photos (if needed)',
+      'tr.mc.2': 'Write the briefing',
+      'tr.mc.3': 'Write the final .miz',
+      'tr.fl.1': 'Configure the flight',
+      'tr.fl.2': 'Plot the route',
+      'tr.fl.3': 'Issue the datacard',
+      'tr.fl.4': 'Hand the flight to the Mission Commander',
+      'tr.fl.4.short': 'Hand over the flight',
+      'tr.st.fait': 'Done',
+      'tr.st.afaire': 'To do',
+      'tr.st.suivante': 'Next step',
+      'tr.st.option': 'If needed',
+      'tr.tip.tick': 'Tick: mark this step as done',
+      'tr.tip.untick': 'Untick: put this step back to to do',
+      'tr.cta.start': '▶ Start step {{0}}',
+      'tr.prog': '{{0}} / {{1}} done',
+      'tr.ready': 'ready',
+      'tr.band.txt': 'In the Flight Configurator, Export the flight package; or, from the Ready Room, Share with the mission.',
+      'tr.band.cta': '▶ Open Flight Configurator',
+      'tr.bar.tip': 'Next step of the {{0}}: {{1}} · {{2}}',
+      'tr.bar.role': '{{0}} · step {{1}} / {{2}}',
+      'miz.btn': 'Open a .miz…',
+      'miz.tip': 'Open the DCS mission (.miz): its groups, date, time and weather then serve every tool',
+      'miz.change': 'Change mission…',
+      'miz.err.hq': '⚠ HQ does not answer: the .miz was not opened.',
       'ex.btn': 'Example',
       'ex.tip': 'Load the STEPPE WIND example',
       'ex.mc': 'Mission Commander — Briefing Generator, Recon Station',
@@ -1429,7 +1567,6 @@ select[data-tbm-src] {{ display: none !important; }}
       'dg.desc': 'One-page flight datacards for the kneeboard — from scratch or from a briefing, day and night, PNG and PDF export.',
       'fc.desc': "Assembles a group — identity, radios, loadout built on the front view or started from my presets, livery — and exports it as a flight package that HQ applies to a mission.",
       'rp.desc': 'Lay a route on a map — DCS, topographic or satellite, MGRS grid, towns and airfields, search; reference points; headings, distances, ground speed and minute marks; CombatFlite layers and touch drawing (zones, FLOT, corridors, orbits, boxes); MGRS and DMS, sent to the datacard; DCS Route Tool import and export.',
-      'status.op': 'Operational',
       'crest.wingAlt': 'Wing emblem',
       'credits.data': 'Aircraft and airfield data: ',
       'credits.rest': ' (LGPL-3.0-or-later) · front views: Goldwolf, DCS Reference Guide, used with permission',
@@ -1530,6 +1667,7 @@ select[data-tbm-src] {{ display: none !important; }}
     if (loadEl) {{ if (loadEl.hasAttribute('data-err')) renderLoadError(); else loadEl.textContent = t('loading') + '…'; }}
     mpCrestRefresh();
     if (typeof suiteSaveRefresh === 'function') suiteSaveRefresh();       /* l'indicateur de sauvegarde suit la langue : ses textes, l'infobulle de « Sauvegarder » */
+    if (typeof trameRefresh === 'function') {{ trameRefresh(); mizSync(); }}       /* la trame et le bouton du .miz suivent la langue */
   }}
 
   /* ── L'écusson de l'accueil ─────────────────────────────────────
@@ -1678,6 +1816,42 @@ select[data-tbm-src] {{ display: none !important; }}
     return {{ name: t('switch.name'), suffix: t('switch.suffix'), items: items }};       /* name : l'infobulle ; suffix : ce qui suit le texte affiché de la marque dans son nom accessible (uiSwitchSet) */
   }}
 
+  /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5) : « Étape N · <outil> ▶ » juste après la marque et son ▾, avant le premier bouton de fichier, vers l'étape qui suit celle de l'outil dans la trame de son rôle
+     (RS → BG → HQ ; FC → RP → DG → « Remettre le vol », qui ouvre le FC) ; sous le nom de l'outil, une ligne « <Rôle> · étape K / N » (une .tb-brand-sub : elle part avec le sous-titre, à l'étape 7 de la séquence C5).
+     Le libellé est une suite de quatre morceaux de texte dont la feuille masque ce qui ne tient pas (jamais de JS : la séquence de réduction de la barre, uiBarFit, mesure l'état complet à chaque fois) :
+     « Étape · 3 · Datacard Generator · ▶ » entier ; à l'étape 5, « Étape 3 ▶ » ; au téléphone (sous 760 px), « 3 ▶ ». Le bouton est avant le groupe des fichiers : « ⋯ » ne le prend jamais. HQ, dernière étape, n'a que la ligne du rôle ; le Field Manual, hors trame, rien. */
+  var TRAME_BAR = {{ rs: ['mc', 1, 'bg'], bg: ['mc', 2, 'hq'], hq: ['mc', 3, null], fc: ['fl', 1, 'rp'], rp: ['fl', 2, 'dg'], dg: ['fl', 3, 'fc'] }};
+  var TRAME_BAR_N = {{ mc: 3, fl: 4 }};
+  function mpTrameBar(id, doc, toolbar) {{
+    var info = TRAME_BAR[id], brand = info ? toolbar.querySelector('.tb-brand') : null;
+    if (!info || !brand) return;
+    var role = info[0], k = info[1], next = info[2], n = TRAME_BAR_N[role], head = document.querySelector('#grp-' + role + ' .mp-tab b'), roleName = head ? head.textContent.trim() : role;       /* le nom du rôle est celui du cadre de l'accueil (le même dans les deux langues) */
+    var line = brand.querySelector('.mp-trame-role');
+    if (!line) {{ line = doc.createElement('span'); line.className = 'tb-brand-sub mp-trame-role'; brand.appendChild(line); }}
+    var lt = t('tr.bar.role').replace('{0}', roleName).replace('{1}', k).replace('{2}', n);
+    if (line.textContent !== lt) line.textContent = lt;
+    var btn = toolbar.querySelector('.mp-step-btn');
+    if (!next) {{ if (btn) btn.remove(); return; }}
+    var nk = next === 'fc' ? 4 : TRAME_BAR[next][1];
+    var card = document.getElementById('card-' + next), ttl = card ? card.querySelector('.ptitle') : null;
+    var what = next === 'fc' ? t('tr.fl.4.short') : (ttl ? ttl.textContent : next.toUpperCase()).trim();
+    var nextRole = next === 'fc' ? 'fl' : TRAME_BAR[next][0];
+    if (!btn) {{
+      btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tb-btn mp-step-btn';
+      brand.after(btn);
+      btn.addEventListener('click', function() {{ openModule(next); }});
+      ['mp-st-w', 'mp-st-n', 'mp-st-b', 'mp-st-ar'].forEach(function(c) {{ var sp = doc.createElement('span'); sp.className = c; btn.appendChild(sp); }});
+    }} else if (btn.previousElementSibling !== brand) {{ brand.after(btn); }}
+    var parts = [t('tr.word'), String(nk), ' · ' + what, ' ▶'], cls = ['.mp-st-w', '.mp-st-n', '.mp-st-b', '.mp-st-ar'];
+    cls.forEach(function(c, i) {{ var el = btn.querySelector(c); if (el.textContent !== parts[i]) el.textContent = parts[i]; }});
+    var tip = t('tr.bar.tip').replace('{0}', roleName).replace('{1}', nk).replace('{2}', t('tr.' + nextRole + '.' + nk));
+    var aria = parts[0] + parts[1] + parts[2];
+    if (btn.title !== tip) btn.title = tip;
+    if (btn.getAttribute('aria-label') !== aria) btn.setAttribute('aria-label', aria);
+  }}
+
   function mpBindToolbar(iframe, toolbar, back) {{
     var doc = iframe.contentDocument, win = iframe.contentWindow, queued = false;
     function sync() {{
@@ -1694,6 +1868,7 @@ select[data-tbm-src] {{ display: none !important; }}
         if (back.getAttribute('aria-label') !== name) back.setAttribute('aria-label', name);
         var tip = t('back.tip');
         if (back.title !== tip) back.title = tip;
+        mpTrameBar(iframe.id.replace(/^iframe-/, ''), doc, toolbar);         /* l'étape suivante de la trame, dans la barre (avant la liste : la marque garde son nom accessible) */
         if (typeof win.uiSwitchSet === 'function') win.uiSwitchSet(switchCfg(iframe.id.replace(/^iframe-/, '')));      /* la marque de la barre ouvre la liste des outils */
         var g = win.getComputedStyle(toolbar).columnGap;
         g = (g && g !== 'normal') ? g : '0px';
@@ -1778,7 +1953,11 @@ select[data-tbm-src] {{ display: none !important; }}
             + '.toolbar.mp-fade-r::after{{content:"";position:sticky;right:0;flex:0 0 28px;width:28px;align-self:stretch;'
             + 'margin-left:calc(-28px - var(--mp-fade-gap,0px));pointer-events:none;opacity:1;z-index:2;background:inherit;'
             + '-webkit-mask-image:linear-gradient(270deg,#000,transparent);mask-image:linear-gradient(270deg,#000,transparent);}}'
+            + '.toolbar .mp-step-btn{{flex:none;white-space:nowrap;color:var(--amber);border-color:var(--amber);background:transparent;}}'
+            + '.toolbar .mp-step-btn:hover,.toolbar .mp-step-btn:focus-visible{{background:var(--olive);color:var(--amber);border-color:var(--amber);}}'
+            + '.toolbar.tb-st5 .mp-step-btn .mp-st-b{{display:none;}}'
             + '@media (max-width:759px){{'
+            + '.toolbar .mp-step-btn .mp-st-w,.toolbar .mp-step-btn .mp-st-b{{display:none;}}'
             + '.mp-wing-stamp{{display:none !important;}}'
             + '.toolbar .mp-back-injected{{box-sizing:border-box !important;width:44px !important;min-width:44px !important;'
             + 'height:44px !important;min-height:44px !important;padding:0 !important;font-size:13px !important;'
@@ -1977,6 +2156,7 @@ select[data-tbm-src] {{ display: none !important; }}
       var storedLang = localStorage.getItem(KEY_LANG);
       if (storedLang && storedLang !== CURRENT_LANG) setLang(storedLang);
     }} catch(e) {{}}
+    trameRefresh(); mizSync();                                          /* le travail a pu changer dans l'outil quitté : les étapes faites et la mission ouverte sont relues */
     navSync();                                                          /* « ◄ » consomme l'entrée de l'outil (et celle du niveau 2 s'il y en avait une) */
   }}
 
@@ -2339,13 +2519,16 @@ function tbmScrolled(e) {{
     /* Clics cartes : les six cartes des deux cadres (le Field Manual n'a pas de carte : sa touche est dans la barre) */
     ['hq', 'bg', 'rs', 'rp', 'dg', 'fc'].forEach(function(id) {{
       var card = document.getElementById('card-' + id);
-      card.addEventListener('click', function() {{ openModule(id); }});
+      card.addEventListener('click', function(e) {{ if (e.target.closest && e.target.closest('.tr-etat')) return; openModule(id); }});       /* le bouton d'état coche l'étape : il n'ouvre pas l'outil */
       card.addEventListener('keydown', function(e) {{
+        if (e.target !== card) return;                                  /* Entrée sur le bouton d'état est celle du bouton, pas celle de la fiche */
         if (e.key === 'Enter' || e.key === ' ') {{ e.preventDefault(); openModule(id); }}
       }});
     }});
     /* La barre du haut : le fichier de travail de la suite (Ouvrir…, Sauvegarder) et le Field Manual */
     document.getElementById('btn-work-open').addEventListener('click', function() {{ if (window.MP_WORK_OPEN) window.MP_WORK_OPEN(); }});
+    document.getElementById('btn-miz-open').addEventListener('click', function() {{ if (window.MP_MIZ_OPEN) window.MP_MIZ_OPEN(); }});       /* le .miz de DCS, ouvert dans HQ sans l'afficher */
+    trameBind();                                         /* la trame de l'accueil : les boutons d'état, la bande du Flight Leader, un premier rendu */
     document.getElementById('btn-work-save').addEventListener('click', function() {{ if (window.MP_WORK_SAVE) window.MP_WORK_SAVE(); }});
     document.getElementById('btn-fm').addEventListener('click', function() {{ openModule('fm'); }});
     /* Exemple ▾ : le menu à deux lignes, une par groupe */
@@ -2366,6 +2549,7 @@ function tbmScrolled(e) {{
       if (e.key === KEY_THEME && e.newValue && THEMES[e.newValue]) {{ setTheme(e.newValue); }}
       else if (e.key === 'wing_config_v1') {{ refreshWingStamps(); }}
       if (e.key === 'wing_config_v1' || e.key === null) mpCrestRefresh();
+      if (e.key === 'mission_snapshot_v1' || e.key === null) mizSync();       /* une mission ouverte, changée ou retirée dans HQ : le bouton de l'accueil la suit */
     }});
 
     /* Le toast relit la barre basse de l'outil ouvert à son affichage */
@@ -2409,7 +2593,7 @@ def main():
         if found:
             raise SystemExit(f"[ERREUR] La garde du module seul figure dans le shell lui-même ({what}) — build arrêté")
     print('  [OK] Garde du module seul absente du shell lui-même')
-    # Le fichier de travail : SUITE_KEYS contient toutes les clés de GS_CONTENT_KEYS (group_store_block.py), dans son ordre, puis celles du briefing et de Recon Station, puis SUITE_LIBS (les bibliothèques personnelles)
+    # Le fichier de travail : SUITE_KEYS contient toutes les clés de GS_CONTENT_KEYS (group_store_block.py), dans son ordre, puis celles du briefing, de Recon Station et des deux trames, puis SUITE_LIBS (les bibliothèques personnelles)
     gs = re.search(r"const GS_CONTENT_KEYS = \[([^\]]*)\];", group_store_block.build_block())
     sk = re.search(r"const SUITE_KEYS = \[([^\]]*)\];", shell_text)
     if not gs or not sk:
@@ -2425,11 +2609,12 @@ def main():
     missing = [k for k in gs_keys if k not in suite_keys]
     if missing:
         raise SystemExit(f"[ERREUR] SUITE_KEYS ne contient pas toutes les clés de GS_CONTENT_KEYS (manque : {missing}) — build arrêté")
-    if suite_keys[:len(gs_keys)] != gs_keys or len(suite_keys) != len(gs_keys) + 2 + len(suite_libs) or suite_keys[len(gs_keys):len(gs_keys) + 2] != ['briefing_state_v2', 'recon_state_v1'] or suite_keys[len(gs_keys) + 2:] != suite_libs:
-        raise SystemExit("[ERREUR] SUITE_KEYS n'est pas GS_CONTENT_KEYS (dans son ordre) suivi des clés du briefing et de Recon Station, puis de SUITE_LIBS — build arrêté")
+    own_keys = ['briefing_state_v2', 'recon_state_v1', 'trame_mc_v1', 'trame_fl_v1']
+    if suite_keys[:len(gs_keys)] != gs_keys or len(suite_keys) != len(gs_keys) + len(own_keys) + len(suite_libs) or suite_keys[len(gs_keys):len(gs_keys) + len(own_keys)] != own_keys or suite_keys[len(gs_keys) + len(own_keys):] != suite_libs:
+        raise SystemExit("[ERREUR] SUITE_KEYS n'est pas GS_CONTENT_KEYS (dans son ordre) suivi des clés du briefing, de Recon Station et des deux trames, puis de SUITE_LIBS — build arrêté")
     if not suite_libs or set(suite_libs) & set(gs_keys):
         raise SystemExit("[ERREUR] SUITE_LIBS est vide, ou l'une de ses clés est dans GS_CONTENT_KEYS — build arrêté")
-    print(f'  [OK] SUITE_KEYS = les {len(gs_keys)} clés de GS_CONTENT_KEYS (dans son ordre) + briefing + Recon Station + les {len(suite_libs)} de SUITE_LIBS')
+    print(f'  [OK] SUITE_KEYS = les {len(gs_keys)} clés de GS_CONTENT_KEYS (dans son ordre) + briefing + Recon Station + les deux trames + les {len(suite_libs)} de SUITE_LIBS')
     # Les groupes de l'exemple : listes de clés disjointes, leur union avec les deux réglages est exactement SUITE_KEYS ; les outils des groupes sont ceux de EX_TOOLS
     sg = re.search(r"const SUITE_GROUPS = \{(.*?)\n\};", shell_text, re.S)
     if not sg:
@@ -2447,6 +2632,8 @@ def main():
     parts = groups['mc']['keys'] + groups['fl']['keys'] + suite_settings + suite_libs
     if len(parts) != len(set(parts)) or set(parts) != set(suite_keys) or len(parts) != len(suite_keys):
         raise SystemExit("[ERREUR] SUITE_GROUPS : l'union des deux groupes, de SUITE_SETTINGS et de SUITE_LIBS n'est pas exactement SUITE_KEYS, sans recouvrement — build arrêté")
+    if 'trame_mc_v1' not in groups['mc']['keys'] or 'trame_fl_v1' not in groups['fl']['keys'] or 'trame_mc_v1' in groups['fl']['keys'] or 'trame_fl_v1' in groups['mc']['keys']:
+        raise SystemExit("[ERREUR] SUITE_GROUPS : trame_mc_v1 doit être dans le groupe mc et trame_fl_v1 dans le groupe fl — build arrêté")
     check_suite_examples(suite_examples, {g: groups[g]['keys'] for g in groups})
     print('  [OK] groupes de l\'exemple : clés disjointes, union avec SUITE_SETTINGS et SUITE_LIBS = SUITE_KEYS, sans recouvrement ; fichiers d\'exemple : format, Syria, mêmes clés FR et EN, chaque clé dans un groupe, valeurs JSON')
     # Les presets d'emport (fc_presets_v1) sont une bibliothèque personnelle (SUITE_LIBS) : dans le fichier de travail et fusionnés à l'ouverture, mais ni dans GS_CONTENT_KEYS, ni dans un groupe, ni dans un fichier d'exemple ;

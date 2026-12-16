@@ -5468,12 +5468,14 @@ async function kbExport(name) {
     const text = JSON.stringify(pkg, null, 1), tail = kbMissingText(missing);
     if (!written) {       // toutes les pages manquent : le .json d'aujourd'hui
       shareOrDownload(new Blob([text], { type: 'application/json' }), name + '.json', 'application/json', 'Flight Configurator', fcDownload);
+      fcTrameDone();
       showToast(tf('export.done', name + '.json') + tail, { type: 'ok' });
       return;
     }
     zip.file('package.json', text);
     const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' });
     shareOrDownload(blob, name + '.zip', 'application/zip', 'Flight Configurator', fcDownload);
+    fcTrameDone();
     showToast(tf('export.done', name + '.zip') + tail, { type: 'ok', ms: missing ? 6000 : undefined });
   } catch (e) {
     console.warn('[FC] export du kneeboard :', e);
@@ -5890,6 +5892,8 @@ function fcImported(res) {
 
 
 // ---------- 6. Fichiers : Ouvrir, Sauvegarder, Exporter, Effacer ----------
+// La trame de l'accueil de la suite : un paquet de vol exporté fait l'étape 4 du Flight Leader ; hors de la suite, rien
+function fcTrameDone() { try { if (window.parent !== window && typeof window.parent.MP_TRAME_MARK === 'function') window.parent.MP_TRAME_MARK('fl', 4); } catch (e) { /* hors de la suite : rien à dire */ } }
 function fcDownload(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -6111,6 +6115,7 @@ function exportFile() {
       if (kbCount().n) { kbExport(name); return; }
       const text = JSON.stringify(buildPackage(), null, 1);
       shareOrDownload(new Blob([text], { type: 'application/json' }), name + '.json', 'application/json', 'Flight Configurator', fcDownload);
+      fcTrameDone();
       showToast(tf('export.done', name + '.json'), { type: 'ok' });
     }
   });
