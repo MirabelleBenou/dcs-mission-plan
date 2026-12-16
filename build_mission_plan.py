@@ -33,7 +33,7 @@ from version_block import SUITE_VERSION, DEV_BUILD
 from brand_block import add_tab_icons as brand_tab_icons, INSIGNE_MP, INSIGNE_RR, PICTO
 from shell_only_block import build_block as build_shell_only_block, BLOCK_BEGIN as SHELL_ONLY_BEGIN, BLOCK_END as SHELL_ONLY_END
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_css as build_ui_css, build_bar_js, fingerprint as ui_fingerprint
+from ui_block import build_css as build_ui_css, build_bar_js, fingerprint as ui_fingerprint, CARTES_THEMES
 BAR_JS_TEXT = build_bar_js()
 from suite_file_block import build_presets_merge, build_block as build_suite_file_block, build_html as build_suite_file_html, build_css as build_suite_file_css, THEME_VARS as SUITE_THEME_VARS
 import group_store_block
@@ -114,6 +114,75 @@ LANDING_CSS = r"""
   .mp-tab small{font-size:10px;}
 }
 """
+
+# Salle des cartes (cartes-nuit, cartes-jour) : l'accueil. Le balisage est écrit une fois dans la page (.ct-*), caché par la feuille sous les quatre autres thèmes et montré sous ces deux-là.
+CARTES_CSS = r"""
+/* ===== SALLE DES CARTES : l'accueil ===== */
+.ct-ticks, .ct-route, .ct-sym { display: none; }
+[data-theme^="cartes-"] .atmos, [data-theme^="cartes-"] .soviet-star, [data-theme^="cartes-"] .print .pin, [data-theme^="cartes-"] .print .tape, [data-theme^="cartes-"] .props, [data-theme^="cartes-"] #bigstamp,
+[data-theme^="cartes-"] .print .shot, [data-theme^="cartes-"] .print .logo { display: none !important; }
+[data-theme^="cartes-"] .print::before, [data-theme^="cartes-"] .print::after, [data-theme^="cartes-"] .board::before, [data-theme^="cartes-"] .board::after { display: none !important; }
+[data-theme^="cartes-"] .board, [data-theme^="cartes-"] .app, [data-theme^="cartes-"] #landing {
+  background-color: var(--c-fond) !important; background-position: -1px -1px !important; background-size: 32px 32px, 32px 32px, 160px 160px, 160px 160px !important;
+  background-image: linear-gradient(var(--c-grille) 1px, transparent 1px), linear-gradient(90deg, var(--c-grille) 1px, transparent 1px),
+    linear-gradient(var(--c-grille2) 1px, transparent 1px), linear-gradient(90deg, var(--c-grille2) 1px, transparent 1px) !important; color: var(--c-tx); }
+[data-theme^="cartes-"] .board { position: relative; }
+[data-theme^="cartes-"] .rail { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; backdrop-filter: none; }
+[data-theme^="cartes-"] .rail .plate { background: none !important; border: 0 !important; }
+[data-theme^="cartes-"] .rail .plate .mark { color: var(--c-tx) !important; font: 700 16px/1 'B612', sans-serif !important; letter-spacing: 0 !important; }
+[data-theme^="cartes-"] .rail :is(button, select) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background: transparent !important; border-radius: 4px !important;
+  font: 400 14px/1 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+[data-theme^="cartes-"] .rail :is(button, select) svg { color: var(--c-tx2); }
+[data-theme^="cartes-"] .rail #btn-work-save { background: var(--c-prim-bg) !important; color: var(--c-prim-fg) !important; border-color: var(--c-prim-bg) !important; font-weight: 700 !important; }
+[data-theme^="cartes-"] .rail #btn-work-save svg, [data-theme^="cartes-"] .rail #btn-work-save .mp-sv-word { color: var(--c-prim-fg) !important; }
+[data-theme^="cartes-"] .rail .mp-sep { background: var(--c-filet) !important; }
+[data-theme^="cartes-"] .mp-sv-hub { background: var(--c-surf); color: var(--c-tx2); border-bottom-color: var(--c-filet); }
+[data-theme^="cartes-"] .ct-ticks { display: block; position: absolute; inset: 0; pointer-events: none; font: 400 11px/1 'B612 Mono', monospace; color: var(--c-tx2); z-index: 0; }
+[data-theme^="cartes-"] .ct-ticks span { position: absolute; }
+[data-theme^="cartes-"] .wall-head { position: relative; min-height: 300px; padding-top: 40px; }
+[data-theme^="cartes-"] .ct-route { display: block; position: absolute; inset: 0 -40px 0 0; pointer-events: none; z-index: 0; }
+[data-theme^="cartes-"] .ct-route svg { width: 100%; height: 100%; }
+[data-theme^="cartes-"] .wall-head .tab { position: relative; z-index: 1; background: none !important; transform: none !important; box-shadow: none !important; border: 0 !important;
+  display: grid !important; grid-template-columns: 168px auto; grid-template-rows: auto auto; column-gap: 30px; align-items: center; justify-content: start; padding: 0 !important; }
+[data-theme^="cartes-"] .wall-head #mp-crest { position: static !important; transform: none !important; filter: none !important; grid-column: 1; grid-row: 1 / span 2; width: 168px !important; height: 168px !important; }
+[data-theme^="cartes-"] .wall-head .tab h1 { grid-column: 2; grid-row: 1; align-self: end; margin: 0; font: 600 104px/.9 'Barlow Condensed', sans-serif !important; letter-spacing: -.005em !important; color: var(--c-tx) !important; text-shadow: none !important; }
+[data-theme^="cartes-"] .wall-head .tab .ribbon { grid-column: 2; grid-row: 2; align-self: start; margin-top: 12px; padding-right: 0 !important; font: 400 18px/1.4 'B612', sans-serif !important; color: var(--c-tx2) !important; letter-spacing: 0 !important; text-transform: none !important; }
+[data-theme^="cartes-"] .mp-grp { background: none !important; border: 0 !important; padding-top: 0 !important; }
+[data-theme^="cartes-"] .mp-tab { position: static !important; display: flex !important; flex-direction: row !important; align-items: baseline; flex-wrap: wrap; column-gap: 14px; row-gap: 4px;
+  background: none !important; color: var(--c-tx) !important; transform: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; margin: 0 0 14px !important; }
+[data-theme^="cartes-"] .mp-tab b { font: 600 30px/1 'Barlow Condensed', sans-serif !important; letter-spacing: 0 !important; }
+[data-theme^="cartes-"] .mp-tab small { font: 400 15px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; letter-spacing: 0 !important; text-transform: none !important; }
+[data-theme^="cartes-"] .print { display: grid !important; grid-template-columns: 72px 1fr auto; grid-template-rows: auto auto auto; column-gap: 18px; row-gap: 0; padding: 20px !important; align-items: start;
+  background: var(--c-surf) !important; transform: none !important; border: 1px solid var(--c-filet) !important; border-radius: 6px !important; box-shadow: none !important; }
+[data-theme^="cartes-"] .active-row .print:hover { transform: none !important; box-shadow: 0 0 0 2px var(--c-or) !important; }
+[data-theme^="cartes-"] .print .caption { display: contents !important; }
+[data-theme^="cartes-"] .print .ct-sym { grid-column: 1; grid-row: 1 / span 3; width: 72px; height: 72px; display: grid; place-items: center; border: 1.5px solid var(--c-tx2); border-radius: 50%; color: var(--c-tx); }
+[data-theme^="cartes-"] .print .ct-sym.route { color: var(--c-mag); border-color: var(--c-mag); }
+[data-theme^="cartes-"] .print .cap-row { grid-column: 2 / span 2; grid-row: 1; margin: 2px 0 6px !important; }
+[data-theme^="cartes-"] .print .ptitle { font: 700 18px/1.2 'B612', sans-serif !important; color: var(--c-tx) !important; }
+[data-theme^="cartes-"] .print .pdesc { grid-column: 2 / span 2; grid-row: 2; margin: 0 0 16px !important; font: 400 13px/1.5 'B612', sans-serif !important; color: var(--c-tx2) !important;
+  display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[data-theme^="cartes-"] .print .pstatus { grid-column: 2; grid-row: 3; align-self: center; margin: 0 !important; font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+[data-theme^="cartes-"] .print .pstatus .dot { background: var(--c-ok) !important; box-shadow: none !important; }
+[data-theme^="cartes-"] .print .cta { grid-column: 3; grid-row: 3; position: static !important; margin: 0 !important; min-height: 44px; display: inline-flex !important; align-items: center; padding: 0 16px !important;
+  background: transparent !important; color: var(--c-or) !important; border: 1px solid var(--c-or) !important; border-radius: 4px !important; box-shadow: none !important; font: 700 14px/1 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; white-space: nowrap; filter: none !important; }
+[data-theme^="cartes-"] :is(.foot, #credits) { color: var(--c-tx2); }
+[data-theme^="cartes-"] #credits .mp-signature { color: var(--c-or); }
+@media (max-width: 760px) {
+  [data-theme^="cartes-"] .ct-route, [data-theme^="cartes-"] .ct-ticks { display: none; }
+  [data-theme^="cartes-"] .wall-head { min-height: 0; padding-top: 24px; }
+  [data-theme^="cartes-"] .wall-head .tab { grid-template-columns: 78px auto; column-gap: 16px; }
+  [data-theme^="cartes-"] .wall-head #mp-crest { width: 78px !important; height: 78px !important; }
+  [data-theme^="cartes-"] .wall-head .tab h1 { font-size: 52px !important; }
+  [data-theme^="cartes-"] .wall-head .tab .ribbon { font-size: 14px !important; margin-top: 6px; }
+  [data-theme^="cartes-"] .mp-tab b { font-size: 24px !important; } [data-theme^="cartes-"] .mp-tab small { font-size: 13px !important; }
+  [data-theme^="cartes-"] .print { grid-template-columns: 52px 1fr auto; column-gap: 14px; padding: 14px !important; }
+  [data-theme^="cartes-"] .print .ct-sym { width: 52px; height: 52px; } [data-theme^="cartes-"] .print .ct-sym svg { width: 26px; height: 26px; }
+  [data-theme^="cartes-"] .print .ptitle { font-size: 16px !important; }
+  [data-theme^="cartes-"] .print .cta { white-space: nowrap; padding: 0 12px !important; font-size: 13px !important; }
+}
+"""
+
 
 # ── Configuration ──────────────────────────────────────────────────────────────
 OUT_FILE = 'dist/dcs_mission_plan.html'
@@ -207,13 +276,13 @@ def check_suite_colors():
             for var, val in vs.items():
                 if var in ('--f-ui', '--f-stencil'):
                     pat = re.escape(var) + r'\s*:\s*' + re.escape(val)
-                elif len({SUITE_THEME_VARS[x][var] for x in SUITE_THEME_VARS}) == 1:
+                elif len({SUITE_THEME_VARS[x][var] for x in SUITE_THEME_VARS if x not in CARTES_THEMES}) == 1 and (th not in CARTES_THEMES or val == SUITE_THEME_VARS['cw-nato'][var]):
                     pat = r'(?::root|html)\s*\{[^}]*?' + re.escape(var) + r'\s*:\s*' + re.escape(val) + r'\s*[;}]'
                 else:
                     pat = r'\[data-theme="' + th + r'"\]\s*\{[^}]*?' + re.escape(var) + r'\s*:\s*' + re.escape(val) + r'\s*[;}]'
                 if not re.search(pat, html, re.I):
                     raise SystemExit(f"[ERREUR] {mod['src']} : {var} n'a pas la valeur {val} au thème {th} (la fenêtre du nom et le toast du shell l'ont) — build arrêté")
-    print('  [OK] couleurs de la fenêtre du nom et du toast : celles des six outils, aux quatre thèmes')
+    print('  [OK] couleurs de la fenêtre du nom et du toast : celles des six outils, aux six thèmes')
 
 
 # Les textes de l'exemple de l'accueil : une seule table, la même en FR et en EN ; le shell en porte les libellés, le build les compare à celle-ci (les cinq outils n'ont plus de menu Exemple)
@@ -984,7 +1053,7 @@ select[data-tbm-src] {{ display: none !important; }}
 @media(max-width:768px){{
   .bigstamp,.soviet-star{{display:none;}}
 }}
-{MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}</style>
+{MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}{CARTES_CSS}</style>
 </head>
 <body data-theme="cw-nato">
 
@@ -1008,6 +1077,8 @@ select[data-tbm-src] {{ display: none !important; }}
         <option value="cw-soviet" data-i18n="theme.cwsoviet">Cold War soviétique</option>
         <option value="modern-nato" data-i18n="theme.modernnato">OTAN moderne</option>
         <option value="modern-east" data-i18n="theme.moderneast">Bloc de l’Est moderne</option>
+        <option value="cartes-nuit" data-i18n="theme.cartesnuit">Salle des cartes · nuit</option>
+        <option value="cartes-jour" data-i18n="theme.cartesjour">Salle des cartes · jour</option>
       </select>
       <button class="flag tb-lang-btn" id="flag-btn" title="Passer en anglais" aria-label="Passer en anglais"><svg viewBox="0 0 20 14" width="22" height="15" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.8"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.6"/><rect x="8" width="4" height="14" fill="#fff"/><rect y="5" width="20" height="4" fill="#fff"/><rect x="9" width="2" height="14" fill="#C8102E"/><rect y="6" width="20" height="2" fill="#C8102E"/></svg></button>
     </div>
@@ -1017,9 +1088,11 @@ select[data-tbm-src] {{ display: none !important; }}
 
   <!-- ============ WALL ============ -->
   <div id="dir-wall" class="board">
+    <div class="ct-ticks" aria-hidden="true"><span style="top:6px;left:14%">32°20′E</span><span style="top:6px;left:36%">32°40′E</span><span style="top:6px;left:58%">33°00′E</span><span style="top:6px;left:80%">33°20′E</span><span style="left:8px;top:180px">35°00′N</span><span style="left:8px;top:560px">34°50′N</span><span style="left:8px;top:940px">34°40′N</span></div>
     <svg class="soviet-star" viewBox="0 0 100 100"><polygon points="50,4 61,38 97,38 68,60 79,95 50,73 21,95 32,60 3,38 39,38" fill="var(--stamp)" stroke="var(--amber)" stroke-width="1.5"/></svg>
 
     <div class="wall-head">
+      <div class="ct-route" aria-hidden="true"><svg viewBox="0 0 1440 330" preserveAspectRatio="xMaxYMid meet"><g fill="none" stroke="var(--c-mag)" stroke-width="3" stroke-linecap="round"><path d="M1380 280 L1180 220 L1050 90 L880 60"/></g><g stroke="var(--c-mag)" stroke-width="2"><path d="M1327 256l-5 16M1275 241l-5 16M1223 225l-5 16M1153 186l12-12M1125 158l12-12M1097 130l12-12M1000 74l-3 16M940 66l-3 16"/></g><g fill="var(--c-fond)" stroke="var(--c-mag)" stroke-width="3"><circle cx="1380" cy="280" r="11"/><circle cx="1180" cy="220" r="11"/><circle cx="1050" cy="90" r="11"/><circle cx="880" cy="60" r="11"/></g><g font-family="B612" font-size="13" fill="var(--c-tx2)"><text x="1300" y="312">AKROTIRI</text><text x="1160" y="252">WP1</text><text x="1068" y="112">POLIS</text><text x="840" y="40">IP</text><text x="1228" y="208" fill="var(--c-mag)">289° · 30.1 km</text><text x="1130" y="130" fill="var(--c-mag)">336° · 47.1 km</text></g><g transform="translate(1290 30)" stroke="var(--c-tx2)" fill="none" opacity=".55"><circle r="58" cx="58" cy="58"/><circle r="44" cx="58" cy="58" stroke-dasharray="2 6"/><path d="M58 0v116M0 58h116" stroke-width=".8"/><path d="M58 8l7 50-7 6-7-6z" fill="var(--c-tx2)"/></g><text x="1341" y="22" font-family="B612" font-size="12" fill="var(--c-tx2)">N</text></svg></div>
       <div class="tab reveal d2">
         <div class="ribbon" data-i18n="ribbon">// Suite de préparation opérationnelle</div>
         <h1>MISSION <span class="x">PLAN</span></h1>
@@ -1038,6 +1111,7 @@ select[data-tbm-src] {{ display: none !important; }}
         <div class="mp-tab"><b>Mission Commander</b><small data-i18n="grp.mc.sub">prépare la mission</small></div>
         <div class="active-row">
           <div class="print active reveal d1" id="card-hq" style="--card-accent:var(--a-hq)" tabindex="0" role="button" aria-label="HQ">
+            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3.5"/><path d="M6 4h11l-2.5 3.5L17 11H6"/><path d="M3 21h8"/></svg></div>
             <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
@@ -1052,6 +1126,7 @@ select[data-tbm-src] {{ display: none !important; }}
           </div>
 
           <div class="print active reveal d2" id="card-bg" style="--card-accent:var(--a-bg)" tabindex="0" role="button" aria-label="Briefing Generator">
+            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h9l4 4V21.5H6z"/><path d="M15 2.5v4h4"/><path d="M9 11h7M9 14.5h7M9 18h4.5"/></svg></div>
             <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
@@ -1066,6 +1141,7 @@ select[data-tbm-src] {{ display: none !important; }}
           </div>
 
           <div class="print active reveal d3" id="card-rs" style="--card-accent:var(--a-rs)" tabindex="0" role="button" aria-label="Recon Station">
+            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="11"/><circle cx="15" cy="15" r="4"/><path d="m18 18 3.5 3.5"/></svg></div>
             <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
@@ -1085,6 +1161,7 @@ select[data-tbm-src] {{ display: none !important; }}
         <div class="mp-tab"><b>Flight Leader</b><small data-i18n="grp.fl.sub">prépare son vol</small></div>
         <div class="active-row">
           <div class="print active reveal d4" id="card-rp" style="--card-accent:var(--a-rp)" tabindex="0" role="button" aria-label="Route Planner">
+            <div class="ct-sym route" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2"/><circle cx="12" cy="7" r="2"/><circle cx="19.5" cy="14" r="2"/><path d="m6.2 16.3 4.6-7.6M13.6 8.4l4.5 4.2"/></svg></div>
             <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
@@ -1099,6 +1176,7 @@ select[data-tbm-src] {{ display: none !important; }}
           </div>
 
           <div class="print active reveal d5" id="card-dg" style="--card-accent:var(--a-dg)" tabindex="0" role="button" aria-label="Datacard Generator">
+            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 4V2.5h6V4M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/></svg></div>
             <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
@@ -1113,6 +1191,7 @@ select[data-tbm-src] {{ display: none !important; }}
           </div>
 
           <div class="print active reveal d6" id="card-fc" style="--card-accent:var(--a-fc)" tabindex="0" role="button" aria-label="Flight Configurator">
+            <div class="ct-sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19M4 12.5l8-3.5 8 3.5M8.5 20.5 12 19l3.5 1.5"/></svg></div>
             <span class="pin tl"></span>
             <div class="shot"></div>
             <div class="caption">
@@ -1170,7 +1249,9 @@ select[data-tbm-src] {{ display: none !important; }}
     'cw-nato':    {{label:'Cold War OTAN',       stamp:'Declassified'}},
     'cw-soviet':  {{label:'Cold War soviétique', stamp:'Секретно'}},
     'modern-nato':{{label:'OTAN moderne',        stamp:'Restricted'}},
-    'modern-east':{{label:"Bloc de l’Est moderne",    stamp:'MZ-7 // Restr'}}
+    'modern-east':{{label:"Bloc de l’Est moderne",    stamp:'MZ-7 // Restr'}},
+    'cartes-nuit':{{label:'Salle des cartes · nuit', stamp:'Declassified'}},
+    'cartes-jour':{{label:'Salle des cartes · jour', stamp:'Declassified'}}
   }};
 
   var I18N = {{
@@ -1255,6 +1336,8 @@ select[data-tbm-src] {{ display: none !important; }}
       'theme.cwsoviet': 'Cold War soviétique',
       'theme.modernnato': 'OTAN moderne',
       'theme.moderneast': "Bloc de l’Est moderne",
+      'theme.cartesnuit': "Salle des cartes · nuit",
+      'theme.cartesjour': "Salle des cartes · jour",
       'theme.sel': 'Thème'
     }},
     en: {{
@@ -1338,6 +1421,8 @@ select[data-tbm-src] {{ display: none !important; }}
       'theme.cwsoviet': 'Cold War Soviet',
       'theme.modernnato': 'Modern NATO',
       'theme.moderneast': 'Modern Eastern Bloc',
+      'theme.cartesnuit': 'Chart room · night',
+      'theme.cartesjour': 'Chart room · day',
       'theme.sel': 'Theme'
     }}
   }};
@@ -1369,10 +1454,19 @@ select[data-tbm-src] {{ display: none !important; }}
       }} catch(e) {{}}
     }});
   }}
+  /* Salle des cartes : le titre « Mission Plan » en casse normale et le ruban sans « // » de tête ; sous les quatre autres thèmes, le titre en capitales et le ruban avec ses « // », comme avant (les dictionnaires ne changent pas) */
+  function mpHeadText(val) {{
+    var cartes = val.indexOf('cartes-') === 0;
+    var h1 = document.querySelector('.wall-head .tab h1'), rb = document.querySelector('.wall-head .tab .ribbon');
+    var want = cartes ? 'Mission Plan' : 'MISSION <span class="x">PLAN</span>';
+    if (h1 && h1.innerHTML !== want) h1.innerHTML = want;
+    if (rb) {{ var tx = t('ribbon'); tx = cartes ? tx.replace(/^ *[/][/] */, '') : tx; if (rb.textContent !== tx) rb.textContent = tx; }}
+  }}
   function setTheme(val) {{
     if (!THEMES[val]) return;
     var d = THEMES[val];
     document.body.setAttribute('data-theme', val);
+    mpHeadText(val);
     document.getElementById('bigstamp').textContent = d.stamp;
     document.getElementById('theme-sel').value = val;
     document.getElementById('foot-info').textContent = (function() {{ var k = 'theme.' + val.replace('-', ''), x = t(k); return x !== k ? x : d.label; }})();

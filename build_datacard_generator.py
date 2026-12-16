@@ -1572,6 +1572,8 @@ __CSS__
     <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
+    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
+    <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">COCKPIT COPY // DO NOT REMOVE</div>
@@ -1696,7 +1698,7 @@ const FORMAT_ID = 'dcs-datacard-v1';
 const KEY_ROUTE = 'route_state_v1';
 const ROUTE_FORMAT = 'dcs-route-v1';
 const FT_M = 0.3048;
-const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east'];
+const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'];
 const MOBILE_BREAKPOINT = 1023;
 const PAGE_W = 1000;
 const PAGE_H = 1414;
@@ -1788,6 +1790,8 @@ const I18N = {
     'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
     'theme.modern-east': "Bloc de l’Est moderne",
+    'theme.cartes-nuit': "Salle des cartes · nuit",
+    'theme.cartes-jour': "Salle des cartes · jour",
     'modal.close': 'Fermer',
     'ex.title': 'Exporter la datacard',
     'ex.note.pdf': 'Impression système',
@@ -2356,6 +2360,8 @@ const I18N = {
     'theme.cw-soviet': 'Cold War Soviet',
     'theme.modern-nato': 'Modern NATO',
     'theme.modern-east': 'Modern Eastern Bloc',
+    'theme.cartes-nuit': 'Chart room · night',
+    'theme.cartes-jour': 'Chart room · day',
     'modal.close': 'Close',
     'ex.title': 'Export the datacard',
     'ex.note.pdf': 'System print',

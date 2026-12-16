@@ -2040,12 +2040,91 @@ function tbmScrolled(e) {
 """
 
 
+# ---- Salle des cartes : deux thèmes (cartes-nuit, cartes-jour), une seule feuille en variables --c-* ----
+# Les palettes : la nuit (marine) et le jour (blanc de carte). Les jetons du dist (papier, encre, olive, khaki, polices, --mp-*, accueil) en sont tirés : écrits ici une fois, lus par les huit builds
+# (le shell et les six outils par build_css(), le Field Manual par build_tokens_css()). Sous ces deux thèmes, ni kraft, ni grain, ni balayage, ni rotation ; coins de 6 px.
+CARTES_THEMES = ('cartes-nuit', 'cartes-jour')
+CARTES_PALETTES = {
+    'cartes-nuit': (
+        ('--c-fond', '#0d1626'), ('--c-surf', '#132036'), ('--c-surf2', '#1a2a45'), ('--c-filet', '#2a3d5e'), ('--c-tx', '#e9e4d6'), ('--c-tx2', '#a9b4c6'),
+        ('--c-or', '#d4af55'), ('--c-prim-bg', '#d4af55'), ('--c-prim-fg', '#0d1626'), ('--c-mag', '#f07cc4'), ('--c-bleu', '#79aef5'), ('--c-rouge', '#ff7a6b'), ('--c-ok', '#7fcf9a'),
+        ('--c-grille', 'rgba(121,174,245,.075)'), ('--c-grille2', 'rgba(121,174,245,.16)'),
+        ('--c-pg', '#0f192c'), ('--c-pg-ink', '#e9e4d6'), ('--c-pg-ink2', '#a9b4c6'), ('--c-pg-rule', '#2a3d5e'), ('--c-pg-head', '#16243d'), ('--c-pg-or', '#d4af55')),
+    'cartes-jour': (
+        ('--c-fond', '#e9e6dc'), ('--c-surf', '#f6f4ee'), ('--c-surf2', '#ece8de'), ('--c-filet', '#c9c4b5'), ('--c-tx', '#14213d'), ('--c-tx2', '#4a5670'),
+        ('--c-or', '#7d5f0e'), ('--c-prim-bg', '#14213d'), ('--c-prim-fg', '#f6f4ee'), ('--c-mag', '#a3236f'), ('--c-bleu', '#1d5aa6'), ('--c-rouge', '#b3261e'), ('--c-ok', '#2a6b45'),
+        ('--c-grille', 'rgba(20,33,61,.06)'), ('--c-grille2', 'rgba(20,33,61,.14)'),
+        ('--c-pg', '#fbfaf6'), ('--c-pg-ink', '#14213d'), ('--c-pg-ink2', '#4a5670'), ('--c-pg-rule', '#cfcabb'), ('--c-pg-head', '#eef0f3'), ('--c-pg-or', '#7d5f0e')),
+}
+# les variables de la page de briefing : la page prend les couleurs de son mode (nuit : celles de la nuit, jour : celles du jour), pas celles de l'interface
+CARTES_PAGE_KEYS = ('--c-pg', '--c-pg-ink', '--c-pg-ink2', '--c-pg-rule', '--c-pg-head', '--c-pg-or', '--c-rouge')
+_CARTES_TOKENS = r"""  --paper: var(--c-pg); --paper-light: var(--c-pg); --paper-dark: var(--c-pg-head); --paper-edge: var(--c-pg-rule); --page-bg: var(--c-pg);
+  --ink: var(--c-pg-ink); --ink-faded: var(--c-pg-ink2);
+  --olive: var(--c-surf2); --olive-dark: var(--c-surf); --olive-deep: var(--c-fond);
+  --khaki: var(--c-filet); --khaki-light: var(--c-tx2); --rust: var(--c-rouge); --red-stamp: var(--c-rouge); --red-faded: var(--c-rouge);
+  --amber-dark: var(--c-filet); --green-radar: var(--c-bleu); --kraft-bg: none;
+  --f-stencil: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-typewriter: 'B612', Arial, sans-serif; --f-field: 'B612', Arial, sans-serif;
+  --f-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-ui: 'B612', Arial, sans-serif; --f-mono: 'B612 Mono', ui-monospace, monospace;
+  --mp-action: var(--c-prim-bg); --mp-on-action: var(--c-prim-fg); --mp-text: var(--c-tx); --mp-text-2: var(--c-tx2); --mp-line: var(--c-filet);
+  --mp-field-bg: var(--c-surf2); --mp-field-fg: var(--c-tx); --mp-field-hint: var(--c-tx2);
+  --accent: var(--c-tx2); --stamp: var(--c-rouge); --amber: var(--c-or); --board: var(--c-fond); --board-2: var(--c-fond);
+  --lamp: transparent; --line: var(--c-filet); --grain: 0; --scan: 0; --rot: 0deg; --rad: 6px;
+  --f-disp: 'B612 Mono', monospace; --f-sten: 'Barlow Condensed', sans-serif; --f-body: 'B612', sans-serif; --ink-2: var(--c-tx2);
+  color: var(--c-tx);
+"""
+
+
+def cartes_palette_css():
+    """Les palettes des deux thèmes, une règle par thème (les variables --c-*)."""
+    out = ''
+    for th in CARTES_THEMES:
+        v = dict(CARTES_PALETTES[th])
+        rows = [('--c-fond', '--c-surf', '--c-surf2', '--c-filet', '--c-tx', '--c-tx2'),
+                ('--c-or', '--c-prim-bg', '--c-prim-fg', '--c-mag', '--c-bleu', '--c-rouge', '--c-ok'),
+                ('--c-grille', '--c-grille2'),
+                ('--c-pg', '--c-pg-ink', '--c-pg-ink2', '--c-pg-rule', '--c-pg-head', '--c-pg-or')]
+        out += 'body[data-theme="%s"] {\n%s\n}\n' % (th, '\n'.join('  ' + ' '.join('%s: %s;' % (k, v[k]) for k in r) for r in rows))
+    return out
+
+
+def cartes_page_vars(mode):
+    """Les variables de la page de briefing dans le mode `mode` ('night' ou 'day') : les couleurs de la page de ce mode, quelle que soit l'interface."""
+    v = dict(CARTES_PALETTES['cartes-nuit' if mode == 'night' else 'cartes-jour'])
+    return ' '.join('%s: %s;' % (k, v[k]) for k in CARTES_PAGE_KEYS)
+
+
+def cartes_tokens_css():
+    """Les palettes puis les jetons du dist tirés d'elles : un seul texte, ajouté aux jetons de la charte v3."""
+    return ('/* ---- Salle des cartes (cartes-nuit, cartes-jour) : les palettes, puis les jetons du dist tirés d\'elles ; ni kraft, ni grain, ni balayage, ni rotation ---- */\n'
+            + cartes_palette_css()
+            + ''.join('body[data-theme="%s"] {\n%s}\n' % (th, _CARTES_TOKENS) for th in CARTES_THEMES))
+
+
 _TOKENS_CSS = r"""/* L'ambre à l'action (charte v3) : cinq jetons, les mêmes dans les quatre thèmes, à côté de ceux des champs. --mp-action : l'action principale (Sauvegarder plein), l'onglet actif, l'état choisi, le focus,
    le triangle de repli ; --mp-on-action : le texte et l'icône posés sur l'action ; --mp-text, --mp-text-2 : le texte de l'interface (titres, boutons) et son texte secondaire (libellés, aides) ;
    --mp-line : le filet des boutons au trait et des « Ajouter », la bordure des champs du thème. Le reste de l'interface n'a plus d'ambre (voir build_charte_css). */
 :where(:root), :where(body[data-theme="cw-nato"]), :where(body[data-theme="cw-soviet"]), :where(body[data-theme="modern-nato"]), :where(body[data-theme="modern-east"]) {
   --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki, #3a4a2e);
 }
+@@CARTES_TOKENS@@
+"""
+
+_CARTES_UI_CSS = r"""
+/* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
+body[data-theme^="cartes-"] { background: var(--c-fond) !important; }
+body[data-theme^="cartes-"] .toolbar { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; box-shadow: none !important; }
+body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"] .toolbar .tb-brand-short { color: var(--c-tx) !important; font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background-color: transparent !important; border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] .toolbar .tb-btn svg { color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--c-prim-bg) !important; color: var(--c-prim-fg) !important; border-color: var(--c-prim-bg) !important; font-weight: 700 !important; }
+body[data-theme^="cartes-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--c-prim-fg) !important; }
+body[data-theme^="cartes-"] .toolbar .tb-classif { color: var(--c-rouge) !important; border-color: var(--c-rouge) !important; border-radius: 3px !important; font-family: 'B612 Mono', monospace !important; }
+body[data-theme^="cartes-"] .toolbar .tb-sep { background: var(--c-filet) !important; opacity: 1 !important; }
+body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) { background: var(--c-surf) !important; border-top: 1px solid var(--c-filet) !important; }
+body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--c-tx2) !important; background: transparent !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--c-tx) !important; box-shadow: inset 0 3px 0 var(--c-or) !important; background: transparent !important; }
+body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
 """
 
 _CHARTE_CSS = r"""
@@ -2118,6 +2197,7 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
 /* ---- les fenêtres ---- */
 .ui-panel > h2, .ui-title { font-family: var(--f-ui); font-weight: 500; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--mp-text); }
 .ui-btn.primary { border-color: var(--mp-action); color: var(--mp-action); }
+@@CARTES_UI@@
 """
 
 
@@ -2138,17 +2218,17 @@ def build_block():
 
 def build_css():
     """La feuille du bloc, délimitée par ses deux commentaires, terminée par un saut de ligne."""
-    return CSS_BEGIN + _CSS.replace('@@BAR_CSS@@\n', _BAR_CSS).replace('@@TOKENS_CSS@@\n', _TOKENS_CSS) + CSS_END + '\n'
+    return CSS_BEGIN + _CSS.replace('@@BAR_CSS@@\n', _BAR_CSS).replace('@@TOKENS_CSS@@\n', build_tokens_css()) + CSS_END + '\n'
 
 
 def build_tokens_css():
     """Les jetons de la charte v3 (--mp-action, --mp-on-action, --mp-text, --mp-text-2, --mp-line) : ceux de la feuille du bloc, pour le Field Manual, qui n'a pas la feuille."""
-    return _TOKENS_CSS
+    return _TOKENS_CSS.replace('@@CARTES_TOKENS@@\n', cartes_tokens_css())
 
 
 def build_charte_css():
     """La feuille de la charte v3 (l'ambre à l'action, une police en moins, la marque et son ▾ encadré), délimitée, terminée par un saut de ligne : posée en dernier dans la feuille de chaque module."""
-    return CHARTE_BEGIN + _CHARTE_CSS + CHARTE_END + '\n'
+    return CHARTE_BEGIN + _CHARTE_CSS.replace('@@CARTES_UI@@\n', _CARTES_UI_CSS) + CHARTE_END + '\n'
 
 
 def build_tbm_css():

@@ -1589,6 +1589,8 @@ __CSS__
     <option value="cw-soviet" data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
+    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
+    <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">NAV LOG // RESTRICTED</div>
@@ -2218,7 +2220,7 @@ const KEY_LANG = 'lang_v1';
 const FORMAT_ID = 'dcs-route-v1';
 const SET_FORMAT = 'dcs-route-set-v1';
 const PACKAGE_FORMATS = ['dcs-flight-package-v1', 'dcs-flight-package-v2'];     /* la v1 ne reste qu'en lecture */
-const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east'];
+const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'];
 const LAYER_IDS = ['dcs', 'flappie', 'topo', 'sat', 'grid', 'papier', 'papier-sombre'];
 const MAX_POINTS = 30;
 const MAX_REFS = 12;
@@ -2588,6 +2590,8 @@ const I18N = {
     'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
     'theme.modern-east': "Bloc de l’Est moderne",
+    'theme.cartes-nuit': "Salle des cartes · nuit",
+    'theme.cartes-jour': "Salle des cartes · jour",
     'th.Caucasus': 'Caucase',
     'th.GermanyCW': 'Allemagne (guerre froide)',
     'th.Syria': 'Syrie',
@@ -3269,6 +3273,8 @@ const I18N = {
     'theme.cw-soviet': 'Cold War Soviet',
     'theme.modern-nato': 'Modern NATO',
     'theme.modern-east': 'Modern Eastern Bloc',
+    'theme.cartes-nuit': 'Chart room · night',
+    'theme.cartes-jour': 'Chart room · day',
     'th.Caucasus': 'Caucasus',
     'th.GermanyCW': 'Cold War Germany',
     'th.Syria': 'Syria',

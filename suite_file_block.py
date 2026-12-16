@@ -58,6 +58,12 @@ THEME_VARS = {
     'modern-east': {'--amber': '#c0892a', '--amber-dark': '#8a5e15', '--green-radar': '#4f6b3a', '--khaki': '#4a5238', '--khaki-light': '#6a7256', '--mp-warn': '#e8806a', '--mp-sig-orange': '#e07a12', '--mp-sig-orange-line': '#a95604', '--mp-sig-red': '#c0392b',
                     '--olive': '#3d3024', '--olive-dark': '#2a2018', '--paper': '#cdc6b8', '--paper-light': '#ddd6c8', '--f-ui': _F_UI, '--f-stencil': _F_STENCIL},
 }
+# Salle des cartes : les deux thèmes tirent leurs jetons de leurs variables --c-* (ui_block.py, cartes_tokens_css) ; la fenêtre du nom et le toast, posés dans la page du shell, portent les mêmes variables
+_CARTES_VARS = {'--amber': 'var(--c-or)', '--amber-dark': 'var(--c-filet)', '--green-radar': 'var(--c-bleu)', '--khaki': 'var(--c-filet)', '--khaki-light': 'var(--c-tx2)', '--mp-warn': '#e8806a', '--mp-sig-orange': '#e07a12',
+                '--mp-sig-orange-line': '#a95604', '--mp-sig-red': '#c0392b', '--olive': 'var(--c-surf2)', '--olive-dark': 'var(--c-surf)', '--paper': 'var(--c-pg)', '--paper-light': 'var(--c-pg)',
+                '--f-ui': "'B612', Arial, sans-serif", '--f-stencil': "'Barlow Condensed', 'Arial Narrow', sans-serif"}
+THEME_VARS['cartes-nuit'] = dict(_CARTES_VARS)
+THEME_VARS['cartes-jour'] = dict(_CARTES_VARS)
 
 # Les types d'appareil dont les presets se gardent : ceux du Flight Configurator (PAYLOAD_TYPES de payload_block.py), lus là pour que le shell et le module n'aient qu'une liste.
 _PT = re.search(r"const PAYLOAD_TYPES = (\[[^\]]*\]);", payload_block.build_block())

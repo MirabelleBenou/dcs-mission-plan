@@ -2607,6 +2607,8 @@ body {{
     <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
+    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
+    <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">IMINT // CONFIDENTIAL</div>
@@ -2926,6 +2928,8 @@ const I18N = {{
     'theme.cw-soviet': 'Cold War soviétique',
     'theme.modern-nato': 'OTAN moderne',
     'theme.modern-east': "Bloc de l’Est moderne",
+    'theme.cartes-nuit': "Salle des cartes · nuit",
+    'theme.cartes-jour': "Salle des cartes · jour",
     'editor.image.title': 'IMAGE SOURCE',
     'editor.image.drop': '↓ DÉPOSER UNE IMAGE ICI',
     'editor.image.drop.hint': 'PNG · JPEG — cliquer pour parcourir',
@@ -3090,6 +3094,8 @@ const I18N = {{
     'theme.cw-soviet': 'Cold War Soviet',
     'theme.modern-nato': 'Modern NATO',
     'theme.modern-east': 'Modern Eastern Bloc',
+    'theme.cartes-nuit': 'Chart room · night',
+    'theme.cartes-jour': 'Chart room · day',
     'editor.image.title': 'SOURCE IMAGE',
     'editor.image.drop': '↓ DROP IMAGE HERE',
     'editor.image.drop.hint': 'PNG · JPEG — click to browse',

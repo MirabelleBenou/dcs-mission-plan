@@ -1180,6 +1180,49 @@ body.zm-open #fm-root { overflow: hidden; }
 :where(:root), :where(body[data-theme="cw-nato"]), :where(body[data-theme="cw-soviet"]), :where(body[data-theme="modern-nato"]), :where(body[data-theme="modern-east"]) {
   --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki, #3a4a2e);
 }
+/* ---- Salle des cartes (cartes-nuit, cartes-jour) : les palettes, puis les jetons du dist tirés d'elles ; ni kraft, ni grain, ni balayage, ni rotation ---- */
+body[data-theme="cartes-nuit"] {
+  --c-fond: #0d1626; --c-surf: #132036; --c-surf2: #1a2a45; --c-filet: #2a3d5e; --c-tx: #e9e4d6; --c-tx2: #a9b4c6;
+  --c-or: #d4af55; --c-prim-bg: #d4af55; --c-prim-fg: #0d1626; --c-mag: #f07cc4; --c-bleu: #79aef5; --c-rouge: #ff7a6b; --c-ok: #7fcf9a;
+  --c-grille: rgba(121,174,245,.075); --c-grille2: rgba(121,174,245,.16);
+  --c-pg: #0f192c; --c-pg-ink: #e9e4d6; --c-pg-ink2: #a9b4c6; --c-pg-rule: #2a3d5e; --c-pg-head: #16243d; --c-pg-or: #d4af55;
+}
+body[data-theme="cartes-jour"] {
+  --c-fond: #e9e6dc; --c-surf: #f6f4ee; --c-surf2: #ece8de; --c-filet: #c9c4b5; --c-tx: #14213d; --c-tx2: #4a5670;
+  --c-or: #7d5f0e; --c-prim-bg: #14213d; --c-prim-fg: #f6f4ee; --c-mag: #a3236f; --c-bleu: #1d5aa6; --c-rouge: #b3261e; --c-ok: #2a6b45;
+  --c-grille: rgba(20,33,61,.06); --c-grille2: rgba(20,33,61,.14);
+  --c-pg: #fbfaf6; --c-pg-ink: #14213d; --c-pg-ink2: #4a5670; --c-pg-rule: #cfcabb; --c-pg-head: #eef0f3; --c-pg-or: #7d5f0e;
+}
+body[data-theme="cartes-nuit"] {
+  --paper: var(--c-pg); --paper-light: var(--c-pg); --paper-dark: var(--c-pg-head); --paper-edge: var(--c-pg-rule); --page-bg: var(--c-pg);
+  --ink: var(--c-pg-ink); --ink-faded: var(--c-pg-ink2);
+  --olive: var(--c-surf2); --olive-dark: var(--c-surf); --olive-deep: var(--c-fond);
+  --khaki: var(--c-filet); --khaki-light: var(--c-tx2); --rust: var(--c-rouge); --red-stamp: var(--c-rouge); --red-faded: var(--c-rouge);
+  --amber-dark: var(--c-filet); --green-radar: var(--c-bleu); --kraft-bg: none;
+  --f-stencil: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-typewriter: 'B612', Arial, sans-serif; --f-field: 'B612', Arial, sans-serif;
+  --f-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-ui: 'B612', Arial, sans-serif; --f-mono: 'B612 Mono', ui-monospace, monospace;
+  --mp-action: var(--c-prim-bg); --mp-on-action: var(--c-prim-fg); --mp-text: var(--c-tx); --mp-text-2: var(--c-tx2); --mp-line: var(--c-filet);
+  --mp-field-bg: var(--c-surf2); --mp-field-fg: var(--c-tx); --mp-field-hint: var(--c-tx2);
+  --accent: var(--c-tx2); --stamp: var(--c-rouge); --amber: var(--c-or); --board: var(--c-fond); --board-2: var(--c-fond);
+  --lamp: transparent; --line: var(--c-filet); --grain: 0; --scan: 0; --rot: 0deg; --rad: 6px;
+  --f-disp: 'B612 Mono', monospace; --f-sten: 'Barlow Condensed', sans-serif; --f-body: 'B612', sans-serif; --ink-2: var(--c-tx2);
+  color: var(--c-tx);
+}
+body[data-theme="cartes-jour"] {
+  --paper: var(--c-pg); --paper-light: var(--c-pg); --paper-dark: var(--c-pg-head); --paper-edge: var(--c-pg-rule); --page-bg: var(--c-pg);
+  --ink: var(--c-pg-ink); --ink-faded: var(--c-pg-ink2);
+  --olive: var(--c-surf2); --olive-dark: var(--c-surf); --olive-deep: var(--c-fond);
+  --khaki: var(--c-filet); --khaki-light: var(--c-tx2); --rust: var(--c-rouge); --red-stamp: var(--c-rouge); --red-faded: var(--c-rouge);
+  --amber-dark: var(--c-filet); --green-radar: var(--c-bleu); --kraft-bg: none;
+  --f-stencil: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-typewriter: 'B612', Arial, sans-serif; --f-field: 'B612', Arial, sans-serif;
+  --f-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-ui: 'B612', Arial, sans-serif; --f-mono: 'B612 Mono', ui-monospace, monospace;
+  --mp-action: var(--c-prim-bg); --mp-on-action: var(--c-prim-fg); --mp-text: var(--c-tx); --mp-text-2: var(--c-tx2); --mp-line: var(--c-filet);
+  --mp-field-bg: var(--c-surf2); --mp-field-fg: var(--c-tx); --mp-field-hint: var(--c-tx2);
+  --accent: var(--c-tx2); --stamp: var(--c-rouge); --amber: var(--c-or); --board: var(--c-fond); --board-2: var(--c-fond);
+  --lamp: transparent; --line: var(--c-filet); --grain: 0; --scan: 0; --rot: 0deg; --rad: 6px;
+  --f-disp: 'B612 Mono', monospace; --f-sten: 'Barlow Condensed', sans-serif; --f-body: 'B612', sans-serif; --ink-2: var(--c-tx2);
+  color: var(--c-tx);
+}
 
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
@@ -1264,6 +1307,22 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
 /* ---- les fenêtres ---- */
 .ui-panel > h2, .ui-title { font-family: var(--f-ui); font-weight: 500; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--mp-text); }
 .ui-btn.primary { border-color: var(--mp-action); color: var(--mp-action); }
+
+/* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
+body[data-theme^="cartes-"] { background: var(--c-fond) !important; }
+body[data-theme^="cartes-"] .toolbar { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; box-shadow: none !important; }
+body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"] .toolbar .tb-brand-short { color: var(--c-tx) !important; font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background-color: transparent !important; border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] .toolbar .tb-btn svg { color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--c-prim-bg) !important; color: var(--c-prim-fg) !important; border-color: var(--c-prim-bg) !important; font-weight: 700 !important; }
+body[data-theme^="cartes-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--c-prim-fg) !important; }
+body[data-theme^="cartes-"] .toolbar .tb-classif { color: var(--c-rouge) !important; border-color: var(--c-rouge) !important; border-radius: 3px !important; font-family: 'B612 Mono', monospace !important; }
+body[data-theme^="cartes-"] .toolbar .tb-sep { background: var(--c-filet) !important; opacity: 1 !important; }
+body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) { background: var(--c-surf) !important; border-top: 1px solid var(--c-filet) !important; }
+body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--c-tx2) !important; background: transparent !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="cartes-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--c-tx) !important; box-shadow: inset 0 3px 0 var(--c-or) !important; background: transparent !important; }
+body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
 /* ===== FIN DE LA FEUILLE DE LA CHARTE v3 ===== */
 </style>
 </head>
