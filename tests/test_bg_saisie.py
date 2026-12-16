@@ -633,6 +633,73 @@ def test_on_a_phone_nothing_is_written_in_place_and_edit_opens_the_tab_the_secti
     assert pg.errs == []
 
 
+TOUCH_ON = {'enabled': True, 'maxTouchPoints': 5}
+FIELD = "(a) => { const f = bgeField(a.p, a.z); return !!f && document.activeElement === f && !!f.closest('#editor'); }"
+
+
+@pytest.mark.parametrize('path,kind', [('meta.docRef', 't'), ('sitac.points.1', 'm'), ('mission.objectives.2', 'm'), ('meta.operation', 't')])
+@pytest.mark.parametrize('fmt', FMTS)
+def test_side_by_side_on_a_touch_screen_a_tap_on_a_text_opens_the_editor_field_and_nothing_in_the_preview(browser, fmt, path, kind):
+    """Côte à côte, au doigt (1 280 × 800) : un appui sur un texte de l'aperçu n'ouvre rien sur place (BGE.ed nul, aucun calque) et met le focus sur le champ de l'éditeur de même chemin, sa section ouverte"""
+    pg, fr = open_bg(browser, 1280, 800, fmt, touch=True)
+    assert not fr.evaluate("() => BGE_TABS.matches") and not fr.evaluate("() => uiFinePointer()")
+    fr.evaluate("() => document.querySelectorAll('#editor > details.ed-section').forEach(d => { d.open = false; })")
+    before = fr.evaluate(STATE)
+    loc = fr.locator(case_sel(path, kind)).first
+    loc.scroll_into_view_if_needed()
+    z = loc.get_attribute('data-bgz')
+    loc.tap()
+    attendre(fr, '(%s)({ p: arg[0], z: arg[1] })' % FIELD, "le champ de l'éditeur de même chemin focalisé", lu='[document.activeElement.tagName, document.activeElement.id]', arg=[path, z])
+    assert fr.evaluate("(s) => document.querySelector('#editor > details.ed-section[data-section=\"' + s + '\"]').open", z)
+    assert fr.evaluate("() => BGE.ed === null && BGE.mark === null") and fr.evaluate(OVERLAY) == 0
+    assert fr.evaluate(STATE) == before
+    assert pg.errs == []
+
+
+def test_on_a_touch_screen_every_text_of_the_preview_has_its_editor_field_by_its_path(browser):
+    """Pour chaque texte court ou long de l'aperçu (brief complet et rapide), bgeGo ouvre la section et focalise le champ de même chemin"""
+    pg, fr = open_bg(browser, 1280, 800, 'full', touch=True)
+    for fmt in FMTS:
+        fr.evaluate("(f) => setFormat(f)", fmt)
+        attendre(fr, '!previewTimer')
+        r = fr.evaluate("""() => {
+          const out = { n: 0, bad: [] };
+          document.querySelectorAll('#preview [data-bgk="t"], #preview [data-bgk="m"]').forEach(a => {
+            out.n++;
+            bgeGo(a);
+            const e = document.activeElement, f = bgeField(a.dataset.bgp, a.dataset.bgz);
+            if (!f || e !== f || !e.closest('#editor')) out.bad.push([a.dataset.bgp, a.dataset.bgz, !!f, e.tagName]);
+          });
+          return out; }""")
+        assert r['n'] > 20 and r['bad'] == [], (fmt, r)
+    assert pg.errs == []
+
+
+def test_when_the_pointer_criterion_stops_matching_an_open_text_is_committed_and_its_layer_removed(browser):
+    """Une saisie sur place ouverte (souris) quand le critère cesse de correspondre : la frappe est écrite, le calque retiré, le survol effacé ; au doigt, un appui ouvre l'éditeur"""
+    pg, fr = open_bg(browser, 1280, 800, 'full')
+    assert fr.evaluate("() => uiFinePointer()")
+    sel = case_sel('meta.docRef', 't')
+    open_case(fr, sel)
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('REF-77')
+    cdp = pg.context.new_cdp_session(pg)
+    cdp.send('Emulation.setTouchEmulationEnabled', TOUCH_ON)
+    attendre(fr, '!uiFinePointer() && !BGE.ed', 'le critère perdu, la saisie fermée', lu='[uiFinePointer(), !!BGE.ed]')
+    settle(fr)
+    assert fr.evaluate(OVERLAY) == 0
+    value_is(fr, 'meta.docRef', 'REF-77')
+    fr.locator(sel).first.click()
+    attendre(fr, "!!document.activeElement.closest('#editor') && document.activeElement === bgeField('meta.docRef', document.querySelector('#preview [data-bgp=\"meta.docRef\"]').dataset.bgz)", "au doigt, le champ de l'éditeur", lu='document.activeElement.id')
+    assert fr.evaluate("() => BGE.ed === null") and fr.evaluate(OVERLAY) == 0
+    box = fr.locator(case_sel('meta.operation', 't')).first.bounding_box()
+    pg.mouse.move(box['x'] + 2, box['y'] + 2)
+    pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    attendre_images(fr, 4)
+    assert fr.evaluate(OVERLAY) == 0                                                           # pas de survol sans le critère
+    assert pg.errs == []
+
+
 @pytest.mark.parametrize('lang', ['fr', 'en'])
 def test_the_five_keys_and_the_field_manual_paragraph_are_the_words_of_the_brief(browser, lang):
     KEYS = {
@@ -653,12 +720,14 @@ def test_the_five_keys_and_the_field_manual_paragraph_are_the_words_of_the_brief
         'fr': 'Un clic sur un texte de l’aperçu — la ligne du document, un titre, le récit, un point de la SITAC, un objectif, une étape de mission, une menace, une ligne d’un tableau (cible, terrain, fréquence, pilote, canal, vol), le titre ou la légende d’une image — l’ouvre sur place, aussi en plein écran. '
               'Entrée valide un texte court, Ctrl+Entrée un texte long, Échap annule, Tab passe à la valeur suivante d’une même ligne, et l’éditeur suit. Les images, les choix (modulation, ATC, poste radio), un canal relié au plan radio, la date et l’heure du document et les valeurs calculées '
               's’ouvrent dans l’éditeur, sur leur section ; on ajoute, retire ou déplace une ligne par le titre de son bloc. Le titre de l’opération, rempli, remplace le code dans le bandeau de la couverture. '
+              'La saisie sur place demande une souris ou un pavé tactile : sur un écran tactile, toucher un texte de l’aperçu l’ouvre dans l’éditeur. '
               'Au téléphone, on touche un bloc, puis <strong>Modifier</strong>.',
         'en': 'A click on a text of the preview — the document line, a title, the narrative, a SITAC point, an objective, a mission step, a threat, a table line (target, airfield, frequency, pilot, channel, flight), the title or caption of an image — opens it right there, also on the whole window. '
               'Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves to the next value of the same line, and the editor follows. Images, choices (modulation, ATC, radio set), a channel linked to the radio plan, the document’s date and time and computed values open in the editor, '
               'at their section; a line is added, removed or moved through the title of its block. The operation title, when filled in, replaces the code in the cover banner. '
+              'Typing in place needs a mouse or a trackpad: on a touch screen, touching a text of the preview opens it in the editor. '
               'On a phone, touch a block, then <strong>Edit</strong>.'}[lang]
-    para = para.replace(' ;', '\u202f;') if lang == 'fr' else para                                    # le constructeur du manuel met une fine insécable avant « ; » (comme partout dans son texte français)
+    para = para.replace(' ;', '\u202f;').replace(' :', '\u202f:') if lang == 'fr' else para          # le constructeur du manuel met une fine insécable avant « ; » et « : » (comme partout dans son texte français)
     h = '<h4 class="lang-block" data-lang="%s">%s</h4>' % (lang, head)
     p = '<div class="lang-block" data-lang="%s"><p>%s</p></div>' % (lang, para)
     assert fm.count(h) == 1 and fm.count(p) == 1

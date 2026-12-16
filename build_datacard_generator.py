@@ -6606,7 +6606,8 @@ function dgFullBind() {
    Le HTML de l'aperçu (#preview) ne porte rien de plus : le lien entre un endroit cliqué et son champ se calcule ici (la boîte data-block, le rang de la ligne, l'élément cliqué).
    Le contour et le ✎ du survol, les champs de saisie, l'infobulle et le bouton du téléphone sont posés dans .preview-wrap, au-dessus de l'aperçu, et retirés ensuite ;
    l'export PNG et l'impression refont leurs pages depuis l'état (cardPages) et n'en portent jamais.
-   Côte à côte (DG_TABS ne correspond pas) : un clic n'importe où dans une boîte ouvre sur place la valeur la plus proche (dgeValues, dgeNearest), la valeur s'écrit dans le champ de l'éditeur (input puis change, comme au clavier) ; le titre ouvre la section ; une valeur calculée ne s'ouvre pas.
+   Côte à côte (DG_TABS ne correspond pas), à la souris ou au pavé tactile (uiFinePointer) : un clic n'importe où dans une boîte ouvre sur place la valeur la plus proche (dgeValues, dgeNearest), la valeur s'écrit dans le champ de l'éditeur (input puis change, comme au clavier) ; le titre ouvre la section ; une valeur calculée ne s'ouvre pas.
+   Côte à côte au doigt (sans pointeur précis qui survole) : un appui sur une valeur ouvre la section de l'éditeur et met le focus sur le champ du même chemin (dgeOpen), rien ne s'écrit dans l'aperçu, rien ne survole.
    En onglets : toucher une boîte la marque et fait paraître « ✎ Modifier <boîte> », qui ouvre l'onglet, la section et le champ ; rien ne s'écrit sur place. */
 const DGE = { hov: null, hovEl: null, hovA: null, ed: null, mark: null, flash: null, pend: null, skip: 0, tap: null, mp: null, raf: 0, calc: null };
 const DGE_AMBER = '#c0892a';
@@ -7129,7 +7130,7 @@ function dgeTitleBox(bh, night) {
 function dgeHoverAt() {
   DGE.raf = 0;
   const p = DGE.mp;
-  if (!p || DGE.ed || DG_TABS.matches) return;
+  if (!p || DGE.ed || DG_TABS.matches || !uiFinePointer()) return;
   const el = document.elementFromPoint(p.x, p.y), z = dgeZone(el);
   let key = null, make = null;
   if (z) {
@@ -7147,7 +7148,7 @@ function dgeHoverAt() {
   if (key) DGE.hov = make();
 }
 function onDgeMove(e) {
-  if (DG_TABS.matches || (e.pointerType && e.pointerType !== 'mouse')) return;
+  if (DG_TABS.matches || !uiFinePointer() || (e.pointerType && e.pointerType !== 'mouse')) return;
   if (DGE.ed) return;
   if (DGE.mp && DGE.mp.x === e.clientX && DGE.mp.y === e.clientY) return;       /* le calcul ne se refait que si le point a bougé, au plus une fois par image */
   DGE.mp = { x: e.clientX, y: e.clientY };
@@ -7427,8 +7428,8 @@ function dgeAct(el, pt) {
   if (!z) return;
   const g = dgeTarget(el, z, pt);
   if (g.calc) dgeCalc(g);
-  else if (g.paths && g.paths.length) dgeEdit(g);
-  else if (g.sec) { dgFullSet(false); dgeOpen(g, true); }       /* le titre, ou une boîte sans valeur : la section s'ouvre dans l'éditeur (le plein écran se quitte d'abord) */
+  else if (g.paths && g.paths.length && uiFinePointer()) dgeEdit(g);
+  else if (g.sec) { dgFullSet(false); dgeOpen(g, true); }       /* le titre, une boîte sans valeur, ou (au doigt, sans souris) une valeur : la section s'ouvre dans l'éditeur, le champ de même chemin prend le focus (le plein écran se quitte d'abord) */
 }
 /* Un seul clic suffit : pendant une saisie sur place, l'appui sur une autre case de l'aperçu fait sortir du champ (la saisie est validée, l'aperçu refait) ;
    au relâcher, la case sous le point est retrouvée dans l'aperçu refait, par la même règle que le clic, et le clic qui suit est ignoré */
@@ -7462,6 +7463,7 @@ function dgeBind() {
   document.addEventListener('keydown', onDgeListKey, true);
   document.addEventListener('pointerdown', onDgeListDown, true);
   window.addEventListener('scroll', () => { if (DGE.ed && DGE.ed.m && TBM.cur !== DGE.ed.m) dgeClose(true); }, true);       /* le composant a fermé sa liste (défilement) : la saisie se valide, sans changement */
+  uiFineWatch(() => { if (!uiFinePointer()) { dgeBeforeRedraw(); dgeRendered(); } });       /* plus de pointeur précis qui survole : une saisie sur place ouverte est validée, son calque et le survol retirés */
   DG_TABS.addEventListener('change', () => { dgeClose(true); dgeRendered(); if (DG_FULL && DG_TABS.matches && document.body.dataset.activeTab !== 'preview') setActiveTab('preview'); });       /* en onglets le plein écran n'a que l'aperçu : la barre d'onglets est cachée */
   /* seul un changement de largeur valide une saisie ouverte ; une hauteur qui change (le clavier d'un écran tactile) la replace */
   window.addEventListener('resize', () => { if (DGE.ed) { if (window.innerWidth !== DGE.ed.w) dgeClose(true); else dgePlace(DGE.ed); } dgeRendered(); });

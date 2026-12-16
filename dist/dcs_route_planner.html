@@ -5034,6 +5034,16 @@ function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o
 /* Les sigles que la casse de titre garde en capitales */
 const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
 function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
+
+/* Le critère « ordinateur » de la suite : un pointeur précis qui survole (souris, pavé tactile), relu à chaque appel. Écrit ici une seule fois : la recherche des listes, la saisie sur place du Datacard et du Briefing le prennent. */
+const UI_FINE = '(hover: hover) and (pointer: fine)';
+function uiFinePointer() { return !!(window.matchMedia && window.matchMedia(UI_FINE).matches); }
+/* Le critère suit en direct : fn est appelée quand il change (une souris branchée ou débranchée, un clavier ajouté ou retiré à la tablette) */
+function uiFineWatch(fn) {
+  const q = window.matchMedia && window.matchMedia(UI_FINE);
+  if (!q) return;
+  if (q.addEventListener) q.addEventListener('change', fn); else if (q.addListener) q.addListener(fn);
+}
 /* Casse de titre : chaque mot à capitale, le reste en minuscules, sauf les sigles de la liste */
 function uiTitleCase(s) {
   return String(s).toLowerCase().replace(/(^|[\s(\/·-])([^\s)\/·-]+)/g, (m, sep, w) => {
@@ -20561,7 +20571,7 @@ function tbmOpen(m) {
   let k0 = sel.selectedIndex;
   if (k0 < 0 || (opts[k0] && opts[k0].disabled) || tbmOff(m, k0)) k0 = tbmFirst(m, 1);
   tbmSetActive(m, k0, 'center');
-  if (m.q && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) m.q.focus({ preventScroll: true });       /* la recherche a le focus sur ordinateur, pas au toucher (le clavier de l'écran ne s'ouvre pas seul) */
+  if (m.q && uiFinePointer()) m.q.focus({ preventScroll: true });       /* la recherche a le focus sur ordinateur, pas au toucher (le clavier de l'écran ne s'ouvre pas seul) */
   else ul.focus({ preventScroll: true });
 }
 
@@ -20824,7 +20834,7 @@ function tbmSwallowClick(e) {
 function tbmSearching(m) { return !!(m && m.panel && m.q && document.activeElement === m.q); }
 
 /* La recherche au toucher : le clavier de l'écran est ouvert (pas de souris : sur ordinateur la recherche a le focus dès l'ouverture, sans clavier) */
-function tbmKb(m) { return tbmSearching(m) && !(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches); }
+function tbmKb(m) { return tbmSearching(m) && !uiFinePointer(); }
 /* La hauteur qu'il faut pour le champ et quatre options entières (ou toutes, s'il y en a moins) */
 function tbmNeed(m) {
   const p = m.panel, h0 = p.style.maxHeight, sy = p.scrollTop;

@@ -8409,8 +8409,9 @@ function bgFullBind() {
    Recopié et adapté de la saisie sur place du Datacard Generator (dge*) : même mécanique, préfixe bge. Le lien entre un endroit cliqué et son champ n'est pas calculé ici : le rendu des pages l'a posé (bgMk : data-bgp le chemin dans state,
    data-bgk t | m | ed, data-bgz la section de l'éditeur) ; #preview ne porte rien d'autre. Le contour et le ✎ du survol, les champs de saisie, l'infobulle et le bouton du téléphone sont posés dans #preview-wrap, hors des .page, puis retirés ;
    l'export PNG, le PDF, l'impression et le kneeboard refont leurs pages depuis l'état et n'en portent jamais.
-   Côte à côte (hors onglets) : un clic sur un texte court (t) ou long (m) l'ouvre sur place, à sa place, à la police et à l'échelle de la page ; la valeur s'écrit dans state (setByPath), l'éditeur se redessine et l'aperçu se refait (schedulePreview) ;
+   Côte à côte (hors onglets), à la souris ou au pavé tactile (uiFinePointer) : un clic sur un texte court (t) ou long (m) l'ouvre sur place, à sa place, à la police et à l'échelle de la page ; la valeur s'écrit dans state (setByPath), l'éditeur se redessine et l'aperçu se refait (schedulePreview) ;
    rien ne se redessine pendant la saisie. Une case ed (image, tableau, date, valeur calculée, choix) ouvre l'éditeur sur sa section, le plein écran quitté d'abord.
+   Côte à côte au doigt (sans pointeur précis qui survole) : toucher un texte ouvre l'éditeur sur le champ de même chemin (bgeGo), comme une case ed ; rien ne s'écrit dans l'aperçu.
    En onglets (< 1 024 px) : toucher une case marque son bloc et fait paraître « ✎ Modifier <bloc> » ; rien ne s'écrit sur place. */
 const BGE = { hov: null, hovEl: null, mp: null, raf: 0, ed: null, mark: null, flash: null, flashBox: null, pend: null, skip: 0, tap: null, after: null };
 const BGE_TABS = window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)');
@@ -8612,7 +8613,7 @@ function bgeHoverBox(a) {
 function bgeHoverAt() {
   BGE.raf = 0;
   const p = BGE.mp;
-  if (!p || BGE.ed || BGE_TABS.matches) return;
+  if (!p || BGE.ed || BGE_TABS.matches || !uiFinePointer()) return;
   const a = bgeMarked(document.elementFromPoint(p.x, p.y));
   if (BGE.hovEl === a) return;
   bgeRemove(BGE.hov);
@@ -8620,7 +8621,7 @@ function bgeHoverAt() {
   if (a) BGE.hov = bgeHoverBox(a);
 }
 function onBgeMove(e) {
-  if (BGE_TABS.matches || (e.pointerType && e.pointerType !== 'mouse') || BGE.ed) return;
+  if (BGE_TABS.matches || !uiFinePointer() || (e.pointerType && e.pointerType !== 'mouse') || BGE.ed) return;
   if (BGE.mp && BGE.mp.x === e.clientX && BGE.mp.y === e.clientY) return;       /* le calcul ne se refait que si le point a bougé, au plus une fois par image */
   BGE.mp = { x: e.clientX, y: e.clientY };
   if (!BGE.raf) BGE.raf = requestAnimationFrame(bgeHoverAt);
@@ -8879,7 +8880,7 @@ function bgeAct(el, pt, viaTap) {
   const a = bgeMarked(el);
   if (BGE_TABS.matches) { if (a) bgeMark(a); else bgeUnmark(); return; }
   if (!a) return;
-  if (a.dataset.bgk === 'ed') bgeGo(a); else bgeEdit(a);
+  if (a.dataset.bgk === 'ed' || !uiFinePointer()) bgeGo(a); else bgeEdit(a);       /* au doigt, sans pointeur précis qui survole : le champ de l'éditeur, comme une case ed */
 }
 /* Un seul clic suffit : pendant une saisie sur place, l'appui sur une autre case de l'aperçu fait sortir du champ (la saisie est validée, l'aperçu refait) ;
    au relâcher, la case sous le point est retrouvée dans l'aperçu refait, par la même règle que le clic, et le clic qui suit est ignoré */
@@ -8911,6 +8912,7 @@ function bgeBind() {
   w.addEventListener('pointerup', onBgeUp);
   document.addEventListener('click', e => { if (BGE.mark && !w.contains(e.target)) bgeUnmark(); }, true);
   BGE_TABS.addEventListener('change', () => { bgeClose(true); bgeRendered(); });
+  uiFineWatch(() => { if (!uiFinePointer()) { bgeBeforeRedraw(); bgeRendered(); } });       /* plus de pointeur précis qui survole : une saisie sur place ouverte est validée, son calque et le survol retirés */
   window.addEventListener('pagehide', () => { window.MP_FLUSH(); });       /* la page se ferme : la saisie ouverte est validée et écrite */
   window.addEventListener('beforeprint', () => { bgeCommit(); bgeFlush(false); });       /* l'impression du navigateur : la saisie ouverte est dans la page imprimée */
   /* seul un changement de largeur valide une saisie ouverte ; une hauteur qui change (le clavier d'un écran tactile) la replace */
