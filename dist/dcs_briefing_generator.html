@@ -524,11 +524,12 @@ select[data-tbm-src] { display: none !important; }
 .tb-lang-btn:active { transform: translateY(1px); }
 
 /* Le menu « Affichage » (lot mp-ui-disposition-b) : le format du brief, Standard ou Avancé, en un bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; même composant qu'au Route Planner et au Datacard Generator */
-#btn-display, #btn-load { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-display { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-load { color: var(--mp-text); border-color: var(--mp-line); }
 #btn-display:hover, #btn-display:focus-visible, #btn-load:hover, #btn-load:focus-visible { border-color: var(--mp-text-2); }
-#btn-display.dsp-open, #btn-load.dsp-open { border-color: var(--mp-action); }
-#btn-display .dsp-chev, #btn-load .dsp-chev { width: 10px; height: 6px; }
-#btn-display.dsp-open .dsp-chev, #btn-load.dsp-open .dsp-chev { transform: rotate(180deg); }
+#btn-display.dsp-open { border-color: var(--mp-action); }
+#btn-display .dsp-chev { width: 10px; height: 6px; }
+#btn-display.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
 .dsp-dot[hidden] { display: none; }
 .dsp-panel { max-height: min(80vh, 600px); min-width: 260px; padding-bottom: 6px; }
@@ -2528,6 +2529,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 /* les imports d'un fichier ou d'un autre outil, dans la section qui s'en sert : « Importer », une boîte qui se replie, ses boutons à deux lignes (le nom, puis ce qu'ils prennent) */
 .ui-impbox { margin: 12px 0 0; }
 .ui-impbox > .ui-fold-head { font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
+.ui-impbox > .ui-impbox-t { padding: 6px 0 8px; font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
 .ui-impbox > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
 .ui-impbox > .ui-impbtn:last-child { margin-bottom: 0; }
 .ui-imp-t { display: block; }
@@ -3685,10 +3687,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">BRIEFING DE MISSION</span>
   </div>
-  <button type="button" class="tb-btn tb-file" id="btn-load" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.load.tooltip" title="Ouvrir un travail ou un briefing" data-i18n-aria-label="toolbar.load.tooltip" aria-label="Ouvrir un travail ou un briefing">
+  <button type="button" class="tb-btn tb-file" id="btn-load" data-i18n-title="toolbar.load.tooltip" title="Ouvrir un travail de Mission Plan (JSON)" data-i18n-aria-label="toolbar.load.tooltip" aria-label="Ouvrir un travail de Mission Plan (JSON)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
-    <span class="tb-btn-label" data-i18n="toolbar.load">Ouvrir</span>
-    <svg class="dsp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>
+    <span class="tb-btn-label" data-i18n="toolbar.load">Ouvrir…</span>
   </button>
   <input type="file" id="file-load" accept=".json,application/json" hidden>
   <button class="tb-btn tb-file" id="btn-save" data-i18n-title="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" data-i18n-aria-label="work.save.tip" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)">
@@ -3766,7 +3767,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div class="tpl-sec">
       <div class="ui-lbl" data-i18n="tpl.mine">Mes gabarits</div>
       <ul class="tpl-list" id="tpl-list"></ul>
-      <p class="ui-note" style="margin-top:10px" data-i18n="tpl.travel">Les gabarits partent avec « Sauvegarder ». « Ouvrir » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.</p>
+      <p class="ui-note" style="margin-top:10px" data-i18n="tpl.travel">Les gabarits partent avec « Sauvegarder ». « Ouvrir… » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.</p>
     </div>
   </div>
 </div>
@@ -3801,6 +3802,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="ed-field-row">
           <div class="ed-field"><label data-i18n="editor.meta.date">Date</label><input data-bind="meta.date" type="text" autocomplete="off" spellcheck="false" placeholder="AAAA-MM-JJ" data-i18n-placeholder="placeholder.date"></div>
           <div class="ed-field"><label data-i18n="editor.meta.time">Heure (Z)</label><input data-bind="meta.time" type="text" placeholder="hh:mm" data-i18n-placeholder="placeholder.time"></div>
+        </div>
+        <details class="ui-impbox" id="bg-imp"><summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
+          <button type="button" class="tb-btn ui-impbtn" id="bg-imp-brief"><span class="ui-imp-t" data-i18n="fx.brief">Importer un briefing…</span><span class="ui-imp-h" data-i18n="fx.brief.n">Fichier de Briefing Generator (.json) : il remplace le briefing.</span></button>
+        </details>
+        <div class="ui-impbox" id="bg-tpl-row"><div class="ui-impbox-t" data-i18n="tpl.head">Gabarits</div>
+          <button type="button" class="tb-btn ui-impbtn" id="bg-tpl-new"><span class="ui-imp-t" data-i18n="tpl.newFrom">Nouveau depuis un gabarit…</span></button>
+          <button type="button" class="tb-btn ui-impbtn" id="bg-tpl-save"><span class="ui-imp-t" data-i18n="tpl.saveAs">Enregistrer comme gabarit…</span></button>
         </div>
       </div>
     </details>
@@ -4184,14 +4192,14 @@ const I18N = {
     'ui.verb.clear': 'Effacer',
     // ── Toolbar ──
     'toolbar.save':           'Sauvegarder',
-    'toolbar.load':           'Ouvrir',
+    'toolbar.load':           'Ouvrir…',
     'toolbar.export':         'Exporter',
     'toolbar.reset':          'Effacer',
-    'toolbar.load.tooltip':   'Ouvrir un travail ou un briefing',
-    'work.open':              'Ouvrir un travail…',
-    'work.open.hint':         '.json',
+    'toolbar.load.tooltip':   'Ouvrir un travail de Mission Plan (JSON)',
+    'fx.title': 'Importer',
+    'fx.brief': 'Importer un briefing…',
+    'fx.brief.n': 'Fichier de Briefing Generator (.json) : il remplace le briefing.',
     'work.save.tip':          'Sauvegarder tout le travail de Mission Plan (JSON)',
-    'work.briefing':          'Ouvrir un briefing…',
     'toolbar.export.tooltip': 'Exporter en PDF, en PNG ou vers le kneeboard',
     'toolbar.reset.tooltip':  'Effacer…',
     'toolbar.theme.tooltip':  'Thème graphique',
@@ -4570,7 +4578,7 @@ const I18N = {
     'tpl.del': 'Supprimer',
     'tpl.empty': 'Aucun gabarit. Préparez un briefing type, puis « Enregistrer ».',
     'tpl.bad': 'Les gabarits de ce navigateur ne se lisent pas : ils ne sont ni affichés ni remplacés.',
-    'tpl.travel': 'Les gabarits partent avec « Sauvegarder ». « Ouvrir » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.',
+    'tpl.travel': 'Les gabarits partent avec « Sauvegarder ». « Ouvrir… » ajoute ceux du fichier sans retirer les vôtres ; « Effacer » et « Exemple » n’y touchent pas.',
     'tpl.close': 'Fermer',
     'tpl.defaultName': 'Gabarit',
     'tpl.typeSuffix': 'type',
@@ -4699,14 +4707,14 @@ const I18N = {
     'ui.verb.clear': 'Clear',
     // ── Toolbar ──
     'toolbar.save':           'Save',
-    'toolbar.load':           'Open',
+    'toolbar.load':           'Open…',
     'toolbar.export':         'Export',
     'toolbar.reset':          'Clear',
-    'toolbar.load.tooltip':   'Open a work file or a briefing',
-    'work.open':              'Open a work file…',
-    'work.open.hint':         '.json',
+    'toolbar.load.tooltip':   'Open a Mission Plan work file (JSON)',
+    'fx.title': 'Import',
+    'fx.brief': 'Import a briefing…',
+    'fx.brief.n': 'A Briefing Generator file (.json): it replaces the briefing.',
     'work.save.tip':          'Save all the Mission Plan work (JSON)',
-    'work.briefing':          'Open a briefing…',
     'toolbar.export.tooltip': 'Export to PDF, PNG or the kneeboard',
     'toolbar.reset.tooltip':  'Clear…',
     'toolbar.theme.tooltip':  'Graphic theme',
@@ -5085,7 +5093,7 @@ const I18N = {
     'tpl.del': 'Delete',
     'tpl.empty': 'No template yet. Prepare a standard briefing, then “Save”.',
     'tpl.bad': 'This browser’s templates cannot be read: they are neither shown nor replaced.',
-    'tpl.travel': 'Templates go with “Save”. “Open” adds a file’s templates without removing yours; “Clear” and “Example” leave them alone.',
+    'tpl.travel': 'Templates go with “Save”. “Open…” adds a file’s templates without removing yours; “Clear” and “Example” leave them alone.',
     'tpl.close': 'Close',
     'tpl.defaultName': 'Template',
     'tpl.typeSuffix': 'standard',
@@ -5296,7 +5304,6 @@ function setLang(lang) {
   tplRefresh();             // la fenêtre des gabarits ouverte se recompose
   acRefresh();              // la fenêtre « + Charts… » ouverte se recompose
   const op = MN.cur;
-  if (op && op.btn.id === 'btn-load') bgOpenMenu(op.btn);       // le menu « Ouvrir » ouvert se recompose
   schedulePreview();
 }
 
@@ -5692,7 +5699,15 @@ function bgDateWarn() {
   el.classList.toggle('bad', bad);
   if (bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
 }
+function bgImpFold() {   // la boîte « Importer » : dépliée quand le briefing est vide, repliée sinon (pas de mémoire)
+  const d = document.getElementById('bg-imp');
+  if (!d) return;
+  const m = state.meta || {};
+  const a = Object.assign({}, state, { meta: null }), b = Object.assign({}, DEFAULTS, { meta: null });
+  d.open = !(m.operation || '').trim() && !(m.mission || '').trim() && !(m.date || '').trim() && JSON.stringify(a) === JSON.stringify(b);
+}
 function renderEditorBindings() {
+  bgImpFold();
   document.querySelectorAll('[data-bind]').forEach(input => {
     const v = getByPath(state, input.dataset.bind);
     if (v != null) input.value = v;
@@ -13034,7 +13049,7 @@ function initToolbarScroll() {
 /* ============= LE MENU « AFFICHAGE » (lot mp-ui-disposition-b) =============
    Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel) et que le menu du Route Planner et du Datacard Generator :
    un seul menu ouvert à la fois, avec les listes de la barre. Le panneau reste ouvert quand on choisit un format. */
-const MENU_TRIG = '.tbm-trigger, #btn-display, #btn-load';
+const MENU_TRIG = '.tbm-trigger, #btn-display';
 const MN = { cur: null, bound: false };
 
 function mnClose(refocus) {
@@ -13148,34 +13163,12 @@ function mnBind() {
     const r = m.btn.getBoundingClientRect();
     if (Math.abs(r.left - m.x0) > 0.5 || Math.abs(r.top - m.y0) > 0.5) mnClose(false);
   }, true);
-  const dsp = document.getElementById('btn-display'), opn = document.getElementById('btn-load');
+  const dsp = document.getElementById('btn-display');
   dsp.addEventListener('click', () => { if (MN.cur && MN.cur.btn === dsp) mnClose(false); else bgDisplayOpen(dsp); });
   dsp.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); bgDisplayOpen(dsp); } });
-  opn.addEventListener('click', () => { if (MN.cur && MN.cur.btn === opn) mnClose(false); else bgOpenMenu(opn); });
-  opn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); bgOpenMenu(opn); } });
 }
 
-/* « Ouvrir ▾ » : un travail de Mission Plan, ou un briefing */
-function bgOpenMenu(btn) {
-  mnOpen(btn, 'op-panel', t('toolbar.load'), {
-    items: [
-      { k: 'work', label: t('work.open'), hint: t('work.open.hint') },
-      { k: 'briefing', label: t('work.briefing'), hint: t('work.open.hint') },
-      { k: 'tpl-new', label: t('tpl.newFrom') },
-      { k: 'tpl-save', label: t('tpl.saveAs') }
-    ],
-    choose: k => { if (k === 'work') workOpen(); else if (k === 'briefing') document.getElementById('file-load').click(); else tplOpen(k === 'tpl-save'); }
-  });
-  /* le titre « Gabarits » : une ligne de présentation, que le clavier du menu saute (il ne compte que les .mn-opt) ; le panneau se replace avec sa hauteur finale */
-  const p = document.getElementById('op-panel'), r = p && p.querySelector('[data-k="tpl-new"]');
-  if (!r) return;
-  const h = document.createElement('div');
-  h.className = 'tbm-head';
-  h.setAttribute('role', 'presentation');
-  h.textContent = t('tpl.head');
-  p.insertBefore(h, r);
-  if (MN.cur && MN.cur.panel === p) mnPlace(MN.cur);
-}
+/* « Ouvrir… » (lot mp-lde-fichiers) : le travail entier, comme l'accueil ; un briefing seul et les gabarits se prennent dans la section 01 EN-TÊTE */
 
 /* « Affichage ▾ » : le format du brief, Standard · Avancé (state.meta.format : 'simple' · 'full'), et sa note */
 function bgFmtMark(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -13952,6 +13945,10 @@ function init() {
     }
   });
   document.getElementById('btn-save').addEventListener('click', workSave);
+  document.getElementById('btn-load').addEventListener('click', workOpen);
+  document.getElementById('bg-imp-brief').addEventListener('click', () => document.getElementById('file-load').click());
+  document.getElementById('bg-tpl-new').addEventListener('click', () => tplOpen(false));
+  document.getElementById('bg-tpl-save').addEventListener('click', () => tplOpen(true));
   document.getElementById('file-load').addEventListener('change', e => {
     if (e.target.files[0]) loadJsonFile(e.target.files[0]);
     e.target.value = '';

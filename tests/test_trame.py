@@ -367,7 +367,7 @@ def test_keys_and_menus_still_work_from_the_step_line(browser):
     pg = shell(browser, w=1280)
     fr = ouvrir_outil(pg, 'rp')
     fr.evaluate("() => { window.__touches = []; document.addEventListener('keydown', e => window.__touches.push((e.ctrlKey ? 'Ctrl+' : '') + e.key)); }")
-    fr.locator('#btn-open').click()
+    fr.locator('#btn-display').click()
     fr.wait_for_function("() => !!document.querySelector('.tbm-panel')", timeout=5000)
     fr.locator('.toolbar .mp-trame-role').focus()
     pg.keyboard.press('Escape')

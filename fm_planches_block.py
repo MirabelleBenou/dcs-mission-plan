@@ -1146,7 +1146,7 @@ def _fc_wide(P):
     o.append('<g transform="translate(0,22)">')
     X0, X1 = 110, 610
     tb, bx = _toolbar_wide(P, X0, X1, 'fc', 'toolbar.subtitle',
-                           (('open', 56, [L('fc', 'tb.open', add='▾')]), ('save', 68, [L('fc', 'tb.save')]), ('export', 54, [L('fc', 'tb.export')]),
+                           (('open', 56, [L('fc', 'tb.open')]), ('save', 68, [L('fc', 'tb.save')]), ('export', 54, [L('fc', 'tb.export')]),
                             ('display', 66, [L('fc', 'tb.display', add='▾')]), ('clear', 48, [L('fc', 'tb.clear')])))
     o += tb
     o.append(f'<rect x="{X0}" y="78" width="{X1 - X0}" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>')
@@ -1449,7 +1449,7 @@ def _dg_wide(P):
     o.append('<g transform="translate(0,22)">')
     X0, X1 = 110, 610
     tb, bx = _toolbar_wide(P, X0, X1, 'dg', 'tb.subtitle',
-                           (('open', 56, [L('dg', 'tb.json.import', add='▾')]), ('save', 68, [L('dg', 'tb.json.export')]), ('export', 54, [L('dg', 'tb.export')]),
+                           (('open', 56, [L('dg', 'tb.json.import')]), ('save', 68, [L('dg', 'tb.json.export')]), ('export', 54, [L('dg', 'tb.export')]),
                             ('display', 66, [L('dg', 'tb.display', add='▾')]), ('clear', 48, [L('dg', 'tb.reset')])))
     o += tb
     E0, E1 = X0, 336
@@ -1805,7 +1805,7 @@ def _rp_wide(P):
     o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('rp', 'tb.subtitle'), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 74))
     bx, x = {}, X0 + 92
-    for key, w, parts in (('open', 50, [L('rp', 'tb.open', add='▾')]), ('save', 60, [L('rp', 'tb.save')]),
+    for key, w, parts in (('open', 50, [L('rp', 'tb.open')]), ('save', 60, [L('rp', 'tb.save')]),
                           ('export', 52, [L('rp', 'tb.export', add='▾')]), ('display', 58, [L('rp', 'tb.display', add='▾')])):
         o.append(P.btn(x, 49, w, 18, parts))
         bx[key] = (x, w)
@@ -1991,9 +1991,9 @@ def _rp_tall(P):
 
 def _rp_legend_rows():
     return [
-        (1, [L('rp', 'tb.open', add='▾')],
-         'Ouvrir un travail… lit un fichier de travail de la suite ; Ouvrir une route ou des calques… reconnaît une route JSON, un fichier du Route Tool de DCS ou un fichier CombatFlite ; Importer des routes… ouvre la fenêtre d’import commune.',
-         'Open a work file… reads a suite work file; Open a route or layers… recognises a JSON route, a DCS Route Tool file or a CombatFlite file; Import routes… opens the common import window.'),
+        (1, [L('rp', 'tb.open')],
+         'Ouvrir… lit un fichier de travail de la suite. Les imports sont dans les sections : Importer une route… (route JSON ou fichier du Route Tool de DCS) et Importer des routes du briefing, de HQ ou d’un paquet… (fenêtre d’import commune) dans Route ; Importer des calques… (fichier CombatFlite ou calques JSON) dans Calques.',
+         'Open… reads a suite work file. The imports are in the sections: Import a route… (JSON route or DCS Route Tool file) and Import routes from the briefing, HQ or a package… (common import window) in Route; Import layers… (CombatFlite file or JSON layers) in Layers.'),
         (2, [L('rp', 'tb.export', add='▾')],
          'Image pour le briefing…, Bandes de carte… et Route Tool… : voir plus bas. La ligne Route Tool est grisée sur un théâtre sans Route Tool.',
          'Image for the briefing…, Map strips… and Route Tool…: see below. The Route Tool line is greyed out on a theatre without a Route Tool.'),
@@ -2147,7 +2147,7 @@ def _bg_wide(P):
     o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('bg', 'toolbar.subtitle'), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 114))
     bx, x = {}, X0 + 130
-    for key, w, parts in (('open', 56, [L('bg', 'toolbar.load', add='▾')]), ('save', 68, [L('bg', 'toolbar.save')]), ('export', 54, [L('bg', 'toolbar.export')]),
+    for key, w, parts in (('open', 56, [L('bg', 'toolbar.load')]), ('save', 68, [L('bg', 'toolbar.save')]), ('export', 54, [L('bg', 'toolbar.export')]),
                           ('display', 66, [L('bg', 'toolbar.display', add='▾')]), ('clear', 48, [L('bg', 'toolbar.reset')])):
         o.append(P.btn(x, 49, w, 18, parts))
         bx[key] = (x, w)
@@ -2235,9 +2235,9 @@ def _bg_tall(P):
 
 def _bg_legend_rows():
     return [
-        (1, [L('bg', 'toolbar.load', add='▾')],
-         [L('bg', 'work.open'), ' lit un fichier de travail de la suite ; ', L('bg', 'work.briefing'), ' lit un ancien fichier de briefing, le format choisi voyageant avec lui.'],
-         [L('bg', 'work.open'), ' reads a suite work file; ', L('bg', 'work.briefing'), ' reads an old briefing file, the chosen format travelling with it.']),
+        (1, [L('bg', 'toolbar.load')],
+         [L('bg', 'toolbar.load'), ' lit un fichier de travail de la suite ; ', L('bg', 'fx.brief'), ' (section 01 EN-TÊTE) lit un ancien fichier de briefing, le format choisi voyageant avec lui.'],
+         [L('bg', 'toolbar.load'), ' reads a suite work file; ', L('bg', 'fx.brief'), ' (section 01 HEADER) reads an old briefing file, the chosen format travelling with it.']),
         (2, [L('bg', 'toolbar.save')],
          ['écrit le fichier de travail de toute la suite (« ', L('bg', 'work.save.tip'), ' », Ctrl+S) ; le briefing est en plus gardé automatiquement dans le navigateur (« ', L('bg', 'editor.autoSave'), ' »).'],
          ['writes the work file of the whole suite (“', L('bg', 'work.save.tip'), '”, Ctrl+S); the briefing is also kept automatically in the browser (“', L('bg', 'editor.autoSave'), '”).']),
@@ -2387,7 +2387,7 @@ def _rs_wide(P):
     o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('rs', 'toolbar.subtitle'), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 96))
     bx, x = {}, X0 + 112
-    for key, w, parts in (('open', 56, [L('rs', 'toolbar.open', add='▾')]), ('save', 68, [L('rs', 'toolbar.save')]), ('export', 62, [L('rs', 'toolbar.export', add='▾')]),
+    for key, w, parts in (('open', 56, [L('rs', 'toolbar.open')]), ('save', 68, [L('rs', 'toolbar.save')]), ('export', 62, [L('rs', 'toolbar.export', add='▾')]),
                           ('clear', 48, [L('rs', 'toolbar.reset')])):
         o.append(P.btn(x, 49, w, 18, parts))
         bx[key] = (x, w)
@@ -2452,9 +2452,9 @@ def _rs_tall(P):
 
 def _rs_legend_rows():
     return [
-        (1, [L('rs', 'toolbar.open', add='▾')],
-         ['propose ', L('rs', 'work.open'), ' et ', L('rs', 'work.image')],
-         ['offers ', L('rs', 'work.open'), ' and ', L('rs', 'work.image')]),
+        (1, [L('rs', 'toolbar.open')],
+         [L('rs', 'toolbar.open'), ' ouvre le travail entier de la suite ; l’image se prend dans la section Image source.'],
+         [L('rs', 'toolbar.open'), ' opens the whole suite work; the image is taken in the Source image section.']),
         (2, [L('rs', 'toolbar.save')],
          'Ctrl+S range la composition dans le fichier de travail, sans l’image source : après un rechargement de la page, importez de nouveau l’image.',
          'Ctrl+S stores the composition in the work file, without the source image: after a page reload, import the image again.'),
@@ -2693,8 +2693,8 @@ def _start_tall(P):
 def _start_legend_rows():
     return [
         (1, [L('mp', 'work.open.btn')],
-         'à l’accueil ; dans les outils, Ouvrir ▾ › Ouvrir un travail… relit un fichier de travail et remplace tout le travail. Il garde : vos presets d’emport et vos gabarits de briefing (ceux du fichier s’y ajoutent), le Wing, la mission d’HQ, la langue et le thème ; vos unités et réglages de cap si le fichier n’en porte pas.',
-         'on the home page; in the tools, Open ▾ › Open a work file… reads a work file and replaces all the work. It keeps: your loadout presets and your briefing templates (the file’s are added to them), the Wing, the HQ mission, the language and the theme; your units and heading settings if the file carries none.'),
+         'à l’accueil ; dans les outils, Ouvrir… relit un fichier de travail et remplace tout le travail. Il garde : vos presets d’emport et vos gabarits de briefing (ceux du fichier s’y ajoutent), le Wing, la mission d’HQ, la langue et le thème ; vos unités et réglages de cap si le fichier n’en porte pas.',
+         'on the home page; in the tools, Open… reads a work file and replaces all the work. It keeps: your loadout presets and your briefing templates (the file’s are added to them), the Wing, the HQ mission, the language and the theme; your units and heading settings if the file carries none.'),
         (2, [L('mp', 'miz.btn')],
          'à l’accueil seulement, à côté du bouton qui ouvre un travail : ouvre la mission de DCS (.miz) sans quitter l’accueil ; HQ reste caché et garde la mission, que les autres outils lisent. Le bouton prend alors le nom de la mission ; son infobulle dit « Changer de mission… », et un clic en ouvre une autre. Si la mission d’HQ a des modifications non enregistrées, le bouton ouvre HQ et sa confirmation.',
          'on the home page only, next to the button that opens a work file: opens the DCS mission (.miz) without leaving the home page; HQ stays hidden and keeps the mission, which the other tools read. The button then takes the mission’s name; its tooltip says “Change mission…”, and a click opens another one. If the HQ mission has unsaved changes, the button opens HQ and its confirmation.'),

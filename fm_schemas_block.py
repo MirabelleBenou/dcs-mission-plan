@@ -587,8 +587,8 @@ def _share(tool):
                  (_SHEET_EN, others[1], 'no gesture, both ways', 'so the three follow each other')),
     ]
 
-_WORK_IN_FR = ('Le travail rangé : fichier de travail, exemple', 'la suite', 'Ouvrir ▾ › Ouvrir un travail…, Exemple ▾', 'pour reprendre le travail')
-_WORK_IN_EN = ('Stored work: work file, example', 'the suite', 'Open ▾ › Open a work file…, Example ▾', 'to resume the work')
+_WORK_IN_FR = ('Le travail rangé : fichier de travail, exemple', 'la suite', 'Ouvrir…, Exemple ▾', 'pour reprendre le travail')
+_WORK_IN_EN = ('Stored work: work file, example', 'the suite', 'Open…, Example ▾', 'to resume the work')
 
 # Le fichier de travail, côté Flight Leader : ce qu'il y met sert à reprendre son travail ou à le passer à un autre Flight Leader (il ne revient pas au Mission Commander)
 def _work_out_fl(fr_what, en_what, extra_fr='', extra_en=''):
@@ -597,8 +597,8 @@ def _work_out_fl(fr_what, en_what, extra_fr='', extra_en=''):
 
 # Le paquet de vol exporté d'HQ : l'autre voie du Flight Leader, sans le .miz
 def _pack_in(tool):
-    who = {'fc': ('HQ, un autre FC', 'HQ, another FC', 'Importer des groupes… › Fichier', 'Import groups… › File'),
-           'rp': ('HQ, FC', 'HQ, FC', 'Importer des routes… › Fichier', 'Import routes… › File'),
+    who = {'fc': ('HQ, un autre FC', 'HQ, another FC', 'Groupes › Importer des groupes… › Fichier', 'Groups › Import groups… › File'),
+           'rp': ('HQ, FC', 'HQ, FC', 'Route › Importer des routes… › Fichier', 'Route › Import routes… › File'),
            'dg': ('HQ, FC', 'HQ, FC', 'menu … des cartes › Importer des groupes › Fichier', 'cards … menu › Import groups › File')}[tool]
     if tool == 'dg':
         what = ('Ou, sans .miz : un paquet exporté d’HQ', 'Or, without the .miz: a package exported from HQ')
@@ -641,15 +641,15 @@ PANELS = {
                      ('The map image', 'RP, in the same session', 'RP: Export ▾ › Image for the briefing…, then BG: Place', 'for the briefing map')),
             (['F8'], ('La photo composée : un PNG', 'RS', 'RS : Exporter, puis BG : Photos › ajouter l’image, à la main', 'pour les pages de photos du briefing'),
                      ('The composed photo: a PNG', 'RS', 'RS: Export, then BG: Photos › add the image, by hand', 'for the briefing’s photo pages')),
-            (['F13'], ('Un ancien briefing .json', 'un fichier', 'Ouvrir ▾ › Ouvrir un briefing…', 'pour reprendre un briefing déjà écrit'),
-                      ('An old briefing .json', 'a file', 'Open ▾ › Open a briefing…', 'to resume a briefing already written')),
+            (['F13'], ('Un ancien briefing .json', 'un fichier', '01 En-tête › Importer un briefing…', 'pour reprendre un briefing déjà écrit'),
+                      ('An old briefing .json', 'a file', '01 Header › Import a briefing…', 'to resume a briefing already written')),
             (['C2', 'C3'], _WORK_IN_FR, _WORK_IN_EN),
         ],
         'out': [
             (['S3'], ('Le bloc d’informations de la photo', 'RS', 'sans geste, à l’ouverture de RS, champs vides seulement', 'pour préremplir la photo'),
                      ('The photo’s info block', 'RS', 'no gesture, when RS opens, empty fields only', 'to pre-fill the photo')),
-            (['S4'], ('Le briefing, vol par vol', 'DG', 'DG : Ouvrir ▾ › Importer… › Briefing en cours', 'pour préremplir une carte par vol'),
-                     ('The briefing, flight by flight', 'DG', 'DG: Open ▾ › Import… › Current briefing', 'to pre-fill one card per flight')),
+            (['S4'], ('Le briefing, vol par vol', 'DG', 'DG : Datacards › Importer d’un briefing… › Briefing en cours', 'pour préremplir une carte par vol'),
+                     ('The briefing, flight by flight', 'DG', 'DG: Datacards › Import from a briefing… › Current briefing', 'to pre-fill one card per flight')),
             (['S5'], ('Les vols et leur plan radio', 'RP, DG, FC', 'leur fenêtre d’import › Briefing en cours', 'pour créer les groupes et leurs radios'),
                      ('The flights and their radio plan', 'RP, DG, FC', 'their import window › Current briefing', 'to create the groups and their radios')),
             (['F11'], ('Le briefing : PDF ou PNG', 'l’imprimé', 'Exporter', 'pour le distribuer ou l’imprimer'),
@@ -676,17 +676,17 @@ PANELS = {
     },
     'rp': {
         'in': [
-            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes de la mission avec leur route', 'HQ', 'Importer des routes… › Mission chargée dans HQ', 'pour partir des routes de la mission'),
-                     ('With the .miz open in HQ: the mission groups with their route', 'HQ', 'Import routes… › Mission loaded in HQ', 'to start from the mission routes')),
+            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes de la mission avec leur route', 'HQ', 'Route › Importer des routes… › Mission chargée dans HQ', 'pour partir des routes de la mission'),
+                     ('With the .miz open in HQ: the mission groups with their route', 'HQ', 'Route › Import routes… › Mission loaded in HQ', 'to start from the mission routes')),
             _pack_in('rp'),
-            (['S5'], ('Les vols du briefing', 'BG', 'Importer des routes… › Briefing en cours', 'pour créer les groupes des routes'),
-                     ('The briefing flights', 'BG', 'Import routes… › Current briefing', 'to create the route groups')),
-            (['F9'], ('Les points d’une route', 'le Route Tool de DCS, fichier <théâtre>.lua', 'Ouvrir ▾ › Ouvrir une route ou des calques…', 'pour reprendre une route de DCS'),
-                     ('The points of a route', 'the DCS Route Tool, <theatre>.lua file', 'Open ▾ › Open a route or layers…', 'to take back a route from DCS')),
-            (['F10'], ('Les calques d’un fichier CombatFlite', 'CombatFlite, fichier .cf', 'Ouvrir ▾ › Ouvrir une route ou des calques…, puis Afficher', 'pour les voir sur la carte'),
-                      ('The layers of a CombatFlite file', 'CombatFlite, .cf file', 'Open ▾ › Open a route or layers…, then Show', 'to see them on the map')),
-            (['F13'], ('Une ancienne route', 'un fichier', 'Ouvrir ▾ › Ouvrir une route ou des calques…', 'pour reprendre une route déjà tracée'),
-                      ('An old route', 'a file', 'Open ▾ › Open a route or layers…', 'to resume a route already drawn')),
+            (['S5'], ('Les vols du briefing', 'BG', 'Route › Importer des routes… › Briefing en cours', 'pour créer les groupes des routes'),
+                     ('The briefing flights', 'BG', 'Route › Import routes… › Current briefing', 'to create the route groups')),
+            (['F9'], ('Les points d’une route', 'le Route Tool de DCS, fichier <théâtre>.lua', 'Route › Importer une route…', 'pour reprendre une route de DCS'),
+                     ('The points of a route', 'the DCS Route Tool, <theatre>.lua file', 'Route › Import a route…', 'to take back a route from DCS')),
+            (['F10'], ('Les calques d’un fichier CombatFlite', 'CombatFlite, fichier .cf', 'Calques › Importer des calques…, puis Afficher', 'pour les voir sur la carte'),
+                      ('The layers of a CombatFlite file', 'CombatFlite, .cf file', 'Layers › Import layers…, then Show', 'to see them on the map')),
+            (['F13'], ('Une ancienne route', 'un fichier', 'Route › Importer une route…', 'pour reprendre une route déjà tracée'),
+                      ('An old route', 'a file', 'Route › Import a route…', 'to resume a route already drawn')),
             (['C2', 'C3'], _WORK_IN_FR, _WORK_IN_EN),
         ] + _share('rp'),
         'out': [
@@ -708,14 +708,14 @@ PANELS = {
             _pack_in('dg'),
             (['S1'], ('L’indicatif et le premier appareil de chaque escadron', 'HQ, fenêtre Wing', 'sans geste', 'pour nommer la carte d’un vol'),
                      ('Each squadron’s call sign and first aircraft', 'HQ, Wing window', 'no gesture', 'to name a flight’s card')),
-            (['S4', 'S5'], ('Le briefing, vol par vol', 'BG', 'Ouvrir ▾ › Importer… › Briefing en cours', 'pour préremplir une carte par vol'),
-                           ('The briefing, flight by flight', 'BG', 'Open ▾ › Import… › Current briefing', 'to pre-fill one card per flight')),
+            (['S4', 'S5'], ('Le briefing, vol par vol', 'BG', 'Datacards › Importer d’un briefing… › Briefing en cours', 'pour préremplir une carte par vol'),
+                           ('The briefing, flight by flight', 'BG', 'Datacards › Import from a briefing… › Current briefing', 'to pre-fill one card per flight')),
             (['S8'], ('Les routes : points', 'RP', 'sans geste', 'pour chaque carte'),
                      ('The routes: points', 'RP', 'no gesture', 'for each card')),
             (['S9'], ('La route active et les points de référence', 'RP', 'sans geste', 'pour la carte'),
                      ('The active route and the reference points', 'RP', 'no gesture', 'for the card')),
-            (['F13'], ('Une ancienne datacard', 'un fichier', 'Ouvrir ▾ › Ouvrir une datacard…', 'pour reprendre une carte déjà faite'),
-                      ('An old datacard', 'a file', 'Open ▾ › Open a datacard…', 'to resume a card already made')),
+            (['F13'], ('Une ancienne datacard', 'un fichier', 'Datacards › Importer des datacards…', 'pour reprendre une carte déjà faite'),
+                      ('An old datacard', 'a file', 'Datacards › Import datacards…', 'to resume a card already made')),
             (['S10'], ('Le retrait d’un groupe', 'FC', 'Retirer ce groupe', 'pour retirer aussi sa datacard'),
                       ('The removal of a group', 'FC', 'Remove this group', 'to remove its datacard too')),
             (['C2', 'C3'], _WORK_IN_FR, _WORK_IN_EN),
@@ -732,19 +732,19 @@ PANELS = {
     },
     'fc': {
         'in': [
-            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes de la mission', 'HQ', 'Importer des groupes… › Mission chargée dans HQ', 'pour créer les groupes'),
-                     ('With the .miz open in HQ: the mission groups', 'HQ', 'Import groups… › Mission loaded in HQ', 'to create the groups')),
+            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes de la mission', 'HQ', 'Groupes › Importer des groupes… › Mission chargée dans HQ', 'pour créer les groupes'),
+                     ('With the .miz open in HQ: the mission groups', 'HQ', 'Groups › Import groups… › Mission loaded in HQ', 'to create the groups')),
             (['S2'], ('Avec le .miz : la livrée de chaque unité dans la mission', 'HQ', 'sans geste', 'pour présélectionner la livrée'),
                      ('With the .miz: the livery of each unit in the mission', 'HQ', 'no gesture', 'to preselect the livery')),
             _pack_in('fc'),
             (['S1'], ('Les livrées ajoutées et la livrée par défaut de chaque appareil', 'HQ, fenêtre Wing', 'sans geste', 'pour la liste Livrée de chaque unité'),
                      ('The added liveries and each aircraft’s default livery', 'HQ, Wing window', 'no gesture', 'for each unit’s Livery list')),
-            (['S5'], ('Les vols du briefing et leur plan radio', 'BG', 'Importer des groupes… › Briefing en cours', 'pour créer les groupes et leurs radios'),
-                     ('The briefing flights and their radio plan', 'BG', 'Import groups… › Current briefing', 'to create the groups and their radios')),
+            (['S5'], ('Les vols du briefing et leur plan radio', 'BG', 'Groupes › Importer des groupes… › Briefing en cours', 'pour créer les groupes et leurs radios'),
+                     ('The briefing flights and their radio plan', 'BG', 'Groups › Import groups… › Current briefing', 'to create the groups and their radios')),
             (['S8'], ('Les routes : points', 'RP', 'sans geste, puis Changer de route', 'pour copier la route dans le groupe'),
                      ('The routes: points', 'RP', 'no gesture, then Change route', 'to copy the route into the group')),
-            (['F13'], ('Une ancienne configuration', 'un fichier', 'Ouvrir ▾ › Ouvrir une configuration…', 'pour reprendre une configuration déjà faite'),
-                      ('An old configuration', 'a file', 'Open ▾ › Open a configuration…', 'to resume a configuration already made')),
+            (['F13'], ('Une ancienne configuration', 'un fichier', 'Groupes › Importer une configuration…', 'pour reprendre une configuration déjà faite'),
+                      ('An old configuration', 'a file', 'Groups › Import a configuration…', 'to resume a configuration already made')),
             (['C2', 'C3'], _WORK_IN_FR, _WORK_IN_EN),
         ] + _share('fc'),
         'out': [

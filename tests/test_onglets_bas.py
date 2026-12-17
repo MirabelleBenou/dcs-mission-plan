@@ -178,9 +178,9 @@ def test_a_touch_on_another_toolbar_menu_opens_it_and_the_name_follows_the_langu
     f.locator('.toolbar .tb-brand').tap()
     pg.wait_for_timeout(350)
     assert f.evaluate("() => !!document.querySelector('.tb-sw-panel')")
-    f.locator('#btn-open').tap()
+    f.locator('#btn-export-menu').tap()
     pg.wait_for_timeout(500)
-    assert f.evaluate("() => !document.querySelector('.tb-sw-panel') && document.getElementById('btn-open').getAttribute('aria-expanded') === 'true'")
+    assert f.evaluate("() => !document.querySelector('.tb-sw-panel') && document.getElementById('btn-export-menu').getAttribute('aria-expanded') === 'true'")
     f.evaluate("() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
     pg.wait_for_timeout(250)
     name = "() => { const b = document.querySelector('.toolbar .tb-brand'); return [b.getAttribute('aria-label'), b.title, [...b.children].filter(c => getComputedStyle(c).display !== 'none').map(c => c.textContent.replace(/░/g, ' ').replace(/\\s+/g, ' ').trim()).join(' ')]; }"

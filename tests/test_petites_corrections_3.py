@@ -312,7 +312,7 @@ def test_the_more_menu_opened_with_a_finger_has_no_active_row_and_the_list_row_o
 # ----- règle 4 : Exporter d'un geste -----
 
 EXPORT = {'dg': '#btn-print', 'bg': '#btn-print', 'fc': '#btn-export'}
-MENUS = {'dg': ['#btn-display', '#btn-json-import', '#pk-pick', '#pk-more'], 'bg': ['#btn-display', '#btn-load'], 'fc': ['#btn-display', '#btn-open'], 'rs': ['#btn-open']}
+MENUS = {'dg': ['#btn-display', '#pk-pick', '#pk-more'], 'bg': ['#btn-display'], 'fc': ['#btn-display'], 'rs': []}   # « Ouvrir… » n'est plus un menu (lot mp-lde-fichiers)
 OPEN_JS = "() => document.querySelectorAll('.tbm-panel').length"
 MODAL_JS = "() => [...document.querySelectorAll('.ui-modal')].filter(m => getComputedStyle(m).display !== 'none' && !m.hidden).map(m => m.id)"
 PROBE_BTN_JS = """() => { let b = document.getElementById('mp-probe'); if (!b) { b = document.createElement('button'); b.id = 'mp-probe'; b.type = 'button';
@@ -368,7 +368,7 @@ def test_one_tap_on_export_closes_what_is_open_and_opens_the_window(browser, too
     ex = EXPORT[tool]
     assert fr.evaluate("(s) => document.querySelector(s).hasAttribute('data-tb-direct') && !document.querySelector(s).disabled", ex)
     ks = kinds(pg, fr, tool, touch)
-    assert len(ks) >= 3, ks
+    assert len(ks) >= (2 if (tool == 'bg' and not touch) else 3), ks       # le Briefing Generator large n'a plus que « Affichage » (« Ouvrir… » n'est plus un menu : lot mp-lde-fichiers)
     if touch and tool in ('dg', 'fc'):
         assert 'more > list' in [k[0] for k in ks], (tool, ks)           # à 345 px, « ⋯ » de DG et de FC porte une ligne ▸
     for name, sel, row in ks:

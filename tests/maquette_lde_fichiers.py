@@ -49,7 +49,7 @@ def barre(fr):
     """La mesure de la barre : les boutons de fichier (texte, largeur), l'étape de C5 (tb-stN), le défilement."""
     return fr.evaluate("""() => { const tb = document.querySelector('.toolbar'), r = e => e ? [Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] : null;
       const st = (tb.className.match(/tb-st\\d+/g) || []).join(' ');
-      const o = document.getElementById('btn-open') || document.getElementById('btn-json-import');
+      const o = document.getElementById('btn-open') || document.getElementById('btn-json-import') || document.getElementById('btn-load');
       return { etape: st, deborde: tb.scrollWidth > tb.clientWidth, ouvrir: { id: o.id, menu: o.hasAttribute('aria-haspopup'), texte: o.textContent.trim(), titre: o.title, boite: r(o) },
         sauvegarder: r(document.getElementById('btn-save') || document.getElementById('btn-json-export')), exporter: r(document.getElementById('btn-export-menu') || document.getElementById('btn-export') || document.getElementById('btn-print')) }; }""")
 
@@ -134,6 +134,21 @@ def main(sortie):
             c, pg, fr = ouvrir(br, 'dg', 1280, 800, lang=lang, theme=theme, travail=False)
             mes['dg_1280_%s' % nom] = barre(fr)
             pg.screenshot(path=str(out / ('dg_1280_05_%s_section_datacards_imports.png' % nom)))
+            c.close()
+        # étape 2 : le Briefing Generator (section 01 EN-TÊTE : Importer, rangée Gabarits) et la Recon Station (Ouvrir… simple, l'image dans « Image source »)
+        for w, h, touch in ((1280, 800, False), (390, 844, True)):
+            k = str(w)
+            c, pg, fr = ouvrir(br, 'bg', w, h, touch=touch, travail=False)
+            fr.evaluate("() => { const d = document.querySelector('#editor > details.ed-section[data-section=\"header\"]'); d.open = true; document.getElementById('bg-imp').open = true; }")
+            if touch:
+                fr.evaluate("() => { const b = document.querySelector('.ui-tabbar [data-tab]'); if (b) b.click(); }")
+            amener(fr, '#bg-imp', haut=True)
+            mes['bg_%s' % k] = barre(fr)
+            pg.screenshot(path=str(out / ('bg_%s_01_section_en_tete_imports.png' % k)))
+            c.close()
+            c, pg, fr = ouvrir(br, 'rs', w, h, touch=touch, travail=False)
+            mes['rs_%s' % k] = barre(fr)
+            pg.screenshot(path=str(out / ('rs_%s_01_barre_et_image_source.png' % k)))
             c.close()
         br.close()
     print(json.dumps(mes, indent=1, ensure_ascii=False))

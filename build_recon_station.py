@@ -1443,11 +1443,12 @@ RSD_I18N_EN = r'''    // Touch annotations (lot mp-rs-v1.1.0)
 # ---------- HTML ----------
 RS_MENU_CSS = r"""
 /* ---------- le menu « Ouvrir » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; même composant qu'au Datacard Generator ---------- */
-#btn-open, #btn-export { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-export { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-open { color: var(--mp-text); border-color: var(--mp-line); }
 #btn-open:hover, #btn-open:focus-visible, #btn-export:hover:not(:disabled), #btn-export:focus-visible { border-color: var(--mp-text-2); }
-#btn-open.dsp-open, #btn-export.dsp-open { border-color: var(--mp-action); }
-#btn-open .dsp-chev, #btn-export .dsp-chev { width: 10px; height: 6px; }
-#btn-open.dsp-open .dsp-chev, #btn-export.dsp-open .dsp-chev { transform: rotate(180deg); }
+#btn-export.dsp-open { border-color: var(--mp-action); }
+#btn-export .dsp-chev { width: 10px; height: 6px; }
+#btn-export.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-panel { max-height: min(80vh, 600px); min-width: 260px; padding-bottom: 6px; }
 .mn-hint { margin-left: auto; padding-left: 14px; flex: 0 1 auto; min-width: 0; text-align: right; }
 .tbm-panel.mn-panel { max-width: min(560px, calc(100vw - 16px)); }
@@ -1469,7 +1470,7 @@ function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[
 
 // ── Le menu « Ouvrir » : un travail de Mission Plan, ou une image ──
 // Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel, dsp-opt) et que le menu « Ouvrir » du Datacard Generator.
-const MENU_TRIG = '.tbm-trigger, #btn-open, #btn-export';
+const MENU_TRIG = '.tbm-trigger, #btn-export';
 const MN = { cur: null, bound: false };
 
 function mnClose(refocus) {
@@ -1567,16 +1568,6 @@ function mnOutside(e) {
   tbmSwallowNext();
 }
 
-function rsOpenMenu(btn) {
-  mnOpen(btn, 'op-panel', t('toolbar.open'), {
-    items: [
-      { k: 'work', label: t('work.open'), hint: t('work.open.hint') },
-      { k: 'image', label: t('work.image'), hint: t('work.image.hint') }
-    ],
-    choose: k => { if (k === 'work') workOpen(); else document.getElementById('file-source').click(); }
-  });
-}
-
 /* « Exporter ▾ » : la photo vers le briefing (JPEG), ou l'image PNG (la fenêtre du nom, comme avant) */
 function rsExportMenu(btn) {
   mnOpen(btn, 'ex-panel', t('toolbar.export'), {
@@ -1601,9 +1592,7 @@ function mnBind() {
     const r = m.btn.getBoundingClientRect();
     if (Math.abs(r.left - m.x0) > 0.5 || Math.abs(r.top - m.y0) > 0.5) mnClose(false);
   }, true);
-  const opn = document.getElementById('btn-open');
-  opn.addEventListener('click', () => { if (MN.cur && MN.cur.btn === opn) mnClose(false); else rsOpenMenu(opn); });
-  opn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); rsOpenMenu(opn); } });
+  document.getElementById('btn-open').addEventListener('click', workOpen);   // « Ouvrir… » : le travail entier ; l'image se prend dans « Image source »
   const exp = document.getElementById('btn-export');
   exp.addEventListener('click', () => { if (MN.cur && MN.cur.btn === exp) mnClose(false); else rsExportMenu(exp); });
   exp.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); rsExportMenu(exp); } });
@@ -2592,10 +2581,9 @@ body[data-theme^="cartes-"] .cartouche-point-toggle input:checked + .point-marke
     <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="toolbar.subtitle">RENSEIGNEMENT</span>
   </div>
-  <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="toolbar.open.tooltip" title="Ouvrir un travail ou une image" data-i18n-aria-label="toolbar.open.tooltip" aria-label="Ouvrir un travail ou une image">
+  <button type="button" class="tb-btn tb-file" id="btn-open" data-i18n-title="toolbar.open.tooltip" title="Ouvrir un travail de Mission Plan (JSON)" data-i18n-aria-label="toolbar.open.tooltip" aria-label="Ouvrir un travail de Mission Plan (JSON)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
-    <span class="tb-btn-label" data-i18n="toolbar.open">Ouvrir</span>
-    <svg class="dsp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>
+    <span class="tb-btn-label" data-i18n="toolbar.open">Ouvrir…</span>
   </button>
   <button type="button" class="tb-btn tb-file" id="btn-save" data-i18n-title="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" data-i18n-aria-label="work.save.tip" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg>
@@ -2909,13 +2897,9 @@ const I18N = {{
     'toolbar.lang.tooltip': 'Passer en anglais',
     'toolbar.subtitle': 'RENSEIGNEMENT',
     'app.short': 'R·S',
-    'toolbar.open': 'Ouvrir',
-    'toolbar.open.tooltip': 'Ouvrir un travail ou une image',
+    'toolbar.open': 'Ouvrir…',
+    'toolbar.open.tooltip': 'Ouvrir un travail de Mission Plan (JSON)',
     'toolbar.save': 'Sauvegarder',
-    'work.open': 'Ouvrir un travail…',
-    'work.open.hint': '.json',
-    'work.image': 'Ouvrir une image…',
-    'work.image.hint': 'PNG · JPG · WEBP',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
     'toolbar.export': 'Exporter',
     'toolbar.export.tooltip': 'Exporter la photo vers le briefing ou en image PNG',
@@ -3075,13 +3059,9 @@ const I18N = {{
     'toolbar.lang.tooltip': 'Switch to French',
     'toolbar.subtitle': 'INTELLIGENCE',
     'app.short': 'R·S',
-    'toolbar.open': 'Open',
-    'toolbar.open.tooltip': 'Open a work file or an image',
+    'toolbar.open': 'Open…',
+    'toolbar.open.tooltip': 'Open a Mission Plan work file (JSON)',
     'toolbar.save': 'Save',
-    'work.open': 'Open a work file…',
-    'work.open.hint': '.json',
-    'work.image': 'Open an image…',
-    'work.image.hint': 'PNG · JPG · WEBP',
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
     'toolbar.export': 'Export',
     'toolbar.export.tooltip': 'Export the photo to the briefing or as a PNG image',

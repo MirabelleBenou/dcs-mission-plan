@@ -165,8 +165,8 @@ def reach_row(pg, fr, i):
 
 
 @needs_pw
-@pytest.mark.parametrize('tool,trigger', [('rp', '#btn-open'), ('rp', '#btn-export-menu'), ('rp', '#btn-display'), ('fc', '#btn-open'), ('dg', '#btn-json-import'), ('bg', '#btn-load'), ('rs', '#btn-open'),
-                                          ('rp', '#tb-more-btn'), ('bg', '#tb-more-btn'), ('rp', '.tb-switch')])
+# Les menus « Ouvrir ▾ » de FC, DG, BG et RS n'existent plus (lot mp-lde-fichiers : « Ouvrir… » est un bouton simple) ; le même composant de menu reste lu par ceux du Route Planner, « ⋯ » et la liste des outils.
+@pytest.mark.parametrize('tool,trigger', [('rp', '#btn-export-menu'), ('rp', '#btn-display'), ('rp', '#tb-more-btn'), ('bg', '#tb-more-btn'), ('rp', '.tb-switch')])
 def test_the_line_reached_with_the_keyboard_reads_in_the_four_themes(browser, tool, trigger):
     pg = shell(browser, 1280 if trigger == '#btn-display' else 412, 900)  # A1 : à 412 px, Affichage est sous « ⋯ » ; son menu se lit depuis sa place dans la barre à 1 280 px
     fr = open_tool(pg, tool)

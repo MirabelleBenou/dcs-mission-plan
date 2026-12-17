@@ -430,9 +430,9 @@ def test_nuit_gabarit_et_effacer(browser):
     ouvre_affichage(fr)
     fr.click('.dsp-panel [data-mode="night"]')
     attendre(fr, "document.getElementById('preview').getAttribute('data-mode') === 'night'", 'nuit', delai=15000)
-    fr.click('#btn-load')
-    attendre(fr, "!!document.getElementById('op-panel')", 'le menu Ouvrir ouvert')
-    fr.click('#op-panel [data-k="tpl-save"]')
+    fr.page.keyboard.press('Escape')                                    # le menu Affichage se ferme (un contenu ne fait que le fermer) ; la rangée Gabarits est dans 01 EN-TÊTE
+    fr.evaluate("() => { document.querySelector('#editor > details.ed-section[data-section=\"header\"]').open = true; }")
+    fr.click('#bg-tpl-save')
     attendre(fr, "!document.getElementById('tpl-modal').hidden", 'la fenêtre des gabarits ouverte')
     fr.fill('#tpl-name', 'Nuit')
     fr.click('#tpl-save')

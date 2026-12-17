@@ -29,8 +29,8 @@ SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorag
 
 TABS = {'fr': [('route', IC['route'], 'Route'), ('refs', IC['losange'], 'Réf.'), ('layers', IC['calques'], 'Calques'), ('nav', IC['compas'], 'Nav.')],
         'en': [('route', IC['route'], 'Route'), ('refs', IC['losange'], 'Ref.'), ('layers', IC['calques'], 'Layers'), ('nav', IC['compas'], 'Nav.')]}
-EMPTY = {'fr': 'Aucun calque. Ouvrir ▾ › Ouvrir une route ou des calques… lit un fichier CombatFlite ; le mode Dessin crée les vôtres.',
-         'en': 'No layers. Open ▾ › Open a route or layers… reads a CombatFlite file; Draw mode creates your own.'}
+EMPTY = {'fr': 'Aucun calque. Importez un fichier CombatFlite, ou créez les vôtres en mode Dessin.',
+         'en': 'No layers. Import a CombatFlite file, or create your own in Draw mode.'}
 HELP = {'fr': 'En mode Lire, touchez un objet pour lire sa fiche.', 'en': 'In Read mode, tap an item to read it.'}
 ARIA = {'fr': 'Panneau du Route Planner', 'en': 'Route Planner panel'}
 
@@ -194,9 +194,9 @@ def test_no_bar_and_no_handle_above_1100_px(browser):
     g = fr.evaluate(GEOM)
     assert g['bar'] is None and g['split'] is None and g['map']['h'] == 740 and g['panel']['h'] == 740 and g['panel']['w'] == 440
     assert fr.evaluate("() => document.documentElement.style.getPropertyValue('--mp-toast-bottom')") == ''
-    # la section Calques reste masquée sans calque ; les sections et leurs en-têtes sont là
+    # la section Calques est toujours là (elle porte l'import des calques, lot mp-lde-fichiers) ; les sections et leurs en-têtes sont là
     assert fr.evaluate("() => [...document.querySelectorAll('#panel > .ed-section')].map(s => [s.dataset.section, s.getClientRects().length > 0, !!s.querySelector('.ed-head') && s.querySelector('.ed-head').getClientRects().length > 0])") == \
-        [['route', True, True], ['refs', True, True], ['layers', False, False], ['nav', True, True]]
+        [['route', True, True], ['refs', True, True], ['layers', True, True], ['nav', True, True]]
     pg2, fr2 = rp(browser, 1101, 800, True)
     g2 = fr2.evaluate(GEOM)
     assert g2['bar'] is None and g2['split'] is None and g2['panel']['w'] == 440
@@ -293,7 +293,7 @@ def test_the_layers_tab_without_a_layer_and_with_one(browser, lang):
     assert info == {'rows': 0, 'note': True, 'noteText': EMPTY[lang], 'clear': False, 'tab': 'layers', 'shown': True}
     assert pg.errs == []
     pg2, fr2 = rp(browser, 1280, 800, False, lang)
-    assert fr2.evaluate("() => document.getElementById('sec-layers').getClientRects().length") == 0         # grand écran, sans calque : masquée, comme à la base
+    assert fr2.evaluate("() => document.getElementById('sec-layers').getClientRects().length") == 1         # grand écran, sans calque : la section est là, repliée, avec son import (lot mp-lde-fichiers)
 
 
 @needs_pw
@@ -603,8 +603,9 @@ def test_the_toast_stays_20_px_from_the_bottom_with_a_mouse(browser):
 
 # au-dessus de 1 100 px : les valeurs de la version d'avant (1280 x 800, souris) : la ligne de point (étiquette, largeur, hauteur, décalage haut, taille du texte) et les sections (id, masquée, repli, hauteur)
 BASE_PTROW = [['button.pt-num', 30, 40, 0, None], ['input:name', 98, 40, 0, '13px'], ['input:alt', 58, 40, 0, '13px'], ['input:gs', 62, 40, 0, '13px'], ['button.in', 66, 40, 0, '13px'], ['select:altRef', 0, 0, None, '13px'], ['button.pt-del', 34, 40, 0, None]]
-BASE_SECS = {'fr': [['route', False, 'true', 863], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]],
-             'en': [['route', False, 'true', 848], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]]}
+# la base, plus la boîte « Importer » dépliée dans la section Route vide (+56 px) et la section Calques toujours là, repliée (49 px, sans l'espacement des autres) : lot mp-lde-fichiers
+BASE_SECS = {'fr': [['route', False, 'true', 919], ['refs', False, 'false', 68], ['layers', False, 'false', 49], ['nav', False, 'false', 68]],
+             'en': [['route', False, 'true', 904], ['refs', False, 'false', 68], ['layers', False, 'false', 49], ['nav', False, 'false', 68]]}
 PTROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = row.getBoundingClientRect();
   return { cells: [...row.children].map(c => { const r = c.getBoundingClientRect(), i = c.matches('.in') ? c : c.querySelector('.in');
       return [c.tagName.toLowerCase() + (c.dataset.k ? ':' + c.dataset.k : (c.className ? '.' + String(c.className).split(' ')[0] : '')), Math.round(r.width * 10) / 10, Math.round(r.height), c.dataset.k === 'altRef' ? null : Math.round(r.top - rr.top), i ? getComputedStyle(i).fontSize : null]; }),

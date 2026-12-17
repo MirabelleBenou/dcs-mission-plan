@@ -158,7 +158,7 @@ def level_cases():
         ('hq', 'fenêtre Wing', click('#btn-wing'), '#wing-modal', 'esc'),
         ('hq', 'menu ⋯', click('#tb-more-btn'), '.tb-more-panel', 'esc'),
         ('hq', 'question', "askConfirm({ title: 'Q', text: 't', verb: 'OK', danger: true }); 'ok'", '#ui-confirm', 'cancel'),
-        ('bg', 'menu ▾ Ouvrir', click('#btn-load'), '#op-panel', 'esc'),
+        ('bg', 'menu ▾ Affichage', click('#btn-display'), '#dsp-panel', 'esc'),
         ('bg', 'question d\'Effacer', click('#btn-reset'), '#ui-confirm', 'cancel'),
         ('rs', 'menu ▾ Exporter', click('#btn-export'), '#ex-panel', 'esc'),
         ('rs', 'nom de fichier', "fnAsk(document.getElementById('btn-export')); 'ok'", '#fn-modal', 'x'),
@@ -300,7 +300,7 @@ def test_reload_reopens_the_tool_without_a_dead_entry(browser, what):
     if what == 'window':
         tool_win(pg, tid, "document.getElementById('btn-wing').click()")
     elif what == 'menu':
-        tool_win(pg, tid, "document.getElementById('btn-load').click()")
+        tool_win(pg, tid, "document.getElementById('btn-display').click()")
     if what != 'tool':
         attendre(pg, '!!navLevel()', 'un niveau ouvert au-dessus de l\'outil (navLevel)', lu='navLevel()')
         attendre_navigation_stable(pg)

@@ -82,10 +82,9 @@ def bg_example(br, w=1280, h=800, lang='fr', touch=False, seed=None):
 
 
 def menu(fr, k):
-    """« Ouvrir ▾ », puis la ligne k : la fenêtre des gabarits s'ouvre."""
-    fr.click('#btn-load')
-    attendre(fr, "!!document.getElementById('op-panel')", 'le menu Ouvrir ouvert')
-    fr.click('#op-panel [data-k="%s"]' % k)
+    """La rangée « Gabarits » de la section 01 EN-TÊTE (lot mp-lde-fichiers), puis le bouton k : la fenêtre des gabarits s'ouvre."""
+    fr.evaluate("() => { const d = document.querySelector('#editor > details.ed-section[data-section=\"header\"]'); d.open = true; }")
+    fr.click('#bg-%s' % k)
     attendre(fr, "!document.getElementById('tpl-modal').hidden", 'la fenêtre des gabarits ouverte')
 
 
@@ -603,25 +602,24 @@ def test_c7_l_indicateur(browser):
 # ---------------------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize('w,h,touch', [(1280, 800, False), (390, 844, True)])
 def test_c8_l_ecran(browser, w, h, touch):
-    """C8 : le menu (deux entrées, le titre, deux entrées neuves ; ArrowDown ne s'arrête pas sur le titre), la fenêtre sans débord, la ligne (trois boutons sur la ligne du nom à 1 280, sous le nom à 390) ; en anglais les textes et la date."""
+    """C8 : la barre (Ouvrir… simple) et la rangée Gabarits de la section 01 EN-TÊTE (le titre, deux boutons ; Tab les parcourt), la fenêtre sans débord, la ligne (trois boutons sur la ligne du nom à 1 280, sous le nom à 390) ; en anglais les textes et la date."""
     pg, fr = bg_example(browser, w, h, touch=touch, seed={KEY: tpl_json(2)})
-    fr.click('#btn-load')
-    attendre(fr, "!!document.getElementById('op-panel')", 'le menu ouvert')
-    lu = fr.evaluate("() => [...document.getElementById('op-panel').children].map(e => [e.getAttribute('role'), e.getAttribute('data-k'), e.className.indexOf('tbm-head') >= 0, e.textContent.trim()])")
-    assert [(x[0], x[1], x[2]) for x in lu] == [('menuitem', 'work', False), ('menuitem', 'briefing', False), ('presentation', None, True), ('menuitem', 'tpl-new', False), ('menuitem', 'tpl-save', False)]
-    assert [x[3] for x in lu[2:]] == ['Gabarits', 'Nouveau depuis un gabarit…', 'Enregistrer comme gabarit…'] and not any('.json' in x[3] for x in lu[3:])
-    # le panneau tient à l'écran, titre compris
-    box = fr.evaluate("() => { const r = document.getElementById('op-panel').getBoundingClientRect(); return [r.top, r.bottom, r.left, r.right, innerWidth, innerHeight]; }")
-    assert box[2] >= 0 and box[3] <= box[4] and box[1] <= box[5]
-    ordre = []
-    for _ in range(6):
-        fr.page.keyboard.press('ArrowDown')
-        ordre.append(fr.evaluate("() => document.activeElement.getAttribute('data-k') || document.activeElement.className"))
-    assert ordre == ['work', 'briefing', 'tpl-new', 'tpl-save', 'tpl-save', 'tpl-save'], ordre
-    fr.page.keyboard.press('ArrowUp')
-    fr.page.keyboard.press('ArrowUp')
-    assert fr.evaluate("() => document.activeElement.getAttribute('data-k')") == 'briefing'
-    fr.page.keyboard.press('ArrowDown')
+    # « Ouvrir… » de la barre est un bouton simple (le travail entier) : plus de menu, plus de gabarits dedans
+    bar = fr.evaluate("() => { const b = document.getElementById('btn-load'); return [b.getAttribute('aria-haspopup'), !!b.querySelector('.dsp-chev'), b.textContent.trim(), !!document.getElementById('op-panel')]; }")
+    assert bar == [None, False, 'Ouvrir…', False], bar
+    # la rangée « Gabarits » de la section 01 EN-TÊTE : le titre, deux boutons neufs
+    fr.evaluate("() => { document.querySelector('#editor > details.ed-section[data-section=\"header\"]').open = true; }")
+    lu = fr.evaluate("() => [...document.querySelectorAll('#bg-tpl-row > *')].map(e => [e.tagName, e.id, e.textContent.trim()])")
+    assert [(x[0], x[1]) for x in lu] == [('DIV', ''), ('BUTTON', 'bg-tpl-new'), ('BUTTON', 'bg-tpl-save')], lu
+    assert [x[2] for x in lu] == ['Gabarits', 'Nouveau depuis un gabarit…', 'Enregistrer comme gabarit…'] and not any('.json' in x[2] for x in lu)
+    # la rangée tient à l'écran
+    box = fr.evaluate("() => { const r = document.getElementById('bg-tpl-row').getBoundingClientRect(); return [r.left, r.right, innerWidth]; }")
+    assert box[0] >= 0 and box[1] <= box[2]
+    fr.focus('#bg-tpl-new')
+    fr.page.keyboard.press('Tab')
+    assert fr.evaluate("() => document.activeElement.id") == 'bg-tpl-save'
+    fr.page.keyboard.press('Shift+Tab')
+    assert fr.evaluate("() => document.activeElement.id") == 'bg-tpl-new'
     fr.page.keyboard.press('Enter')                                  # tpl-new : le focus sur le premier « Utiliser »
     attendre(fr, "!document.getElementById('tpl-modal').hidden", 'la fenêtre ouverte')
     assert fr.evaluate("() => document.activeElement.getAttribute('data-a') + '/' + document.activeElement.closest('[data-id]').dataset.id") == 'use/seed000000'
@@ -638,10 +636,10 @@ def test_c8_l_ecran(browser, w, h, touch):
             assert min(r['tops']) >= r['txt'][1] - 2, r                                         # sous le nom
     rs = rows(fr)
     assert rs[0]['name'] == 'Graine 1' and re.fullmatch(r'Standard · 1 mission · 2 fréquences · 14 nov\. 2023', rs[0]['sum']), rs
-    # le focus rend à « Ouvrir » à la fermeture
+    # le focus rend au bouton de la rangée à la fermeture
     fr.page.keyboard.press('Escape')
     attendre(fr, "document.getElementById('tpl-modal').hidden", 'Échap ferme la fenêtre')
-    assert fr.evaluate("() => document.activeElement.id") == 'btn-load'
+    assert fr.evaluate("() => document.activeElement.id") == 'bg-tpl-new'
     # le piège du focus : Tab depuis le dernier bouton revient à la croix
     menu(fr, 'tpl-new')
     fr.evaluate("() => { const b = [...document.querySelectorAll('#tpl-modal button')].filter(x => x.getClientRects().length); b[b.length - 1].focus(); }")
@@ -657,17 +655,16 @@ def test_c8_l_ecran(browser, w, h, touch):
     fr.evaluate("(v) => localStorage.setItem('bg_templates_v1', v)", tpl_json(1))
     fr.evaluate("(y) => { const o = JSON.parse(localStorage.getItem('bg_templates_v1')); o.items[0].at = new Date(y, 11, 7, 12).getTime(); o.items.push({ id: 'old0000000', name: 'Vieux', at: new Date(y - 1, 11, 7, 12).getTime(), data: o.items[0].data }); localStorage.setItem('bg_templates_v1', JSON.stringify(o)); }",
                 datetime_year())
-    fr.click('#btn-load')
-    attendre(fr, "!!document.getElementById('op-panel')", 'le menu ouvert')
     fr.evaluate("() => setLang('en')")
-    attendre(fr, "!!document.getElementById('op-panel') && document.getElementById('op-panel').querySelector('.tbm-head').textContent === 'Templates'", 'le menu ouvert se recompose en anglais')
-    assert fr.evaluate("() => [...document.querySelectorAll('#op-panel .tbm-txt')].map(e => e.textContent)")[-2:] == ['New from a template…', 'Save as template…']
-    fr.click('#op-panel [data-k="tpl-new"]')
+    attendre(fr, "document.querySelector('#bg-tpl-row .ui-impbox-t').textContent.trim() === 'Templates'", 'la rangée se recompose en anglais')
+    assert fr.evaluate("() => [...document.querySelectorAll('#bg-tpl-row button')].map(e => e.textContent.trim())") == ['New from a template…', 'Save as template…']
+    assert fr.evaluate("() => document.getElementById('btn-load').textContent.trim()") == 'Open…'
+    fr.click('#bg-tpl-new')
     attendre(fr, "!document.getElementById('tpl-modal').hidden", 'la fenêtre ouverte')
     tx = fr.evaluate("() => [...document.querySelectorAll('#tpl-modal .ui-title, #tpl-modal .ui-lbl, #tpl-modal .ui-note:not(.tpl-row .ui-note), #tpl-save, #tpl-modal [data-a=\"use\"]')].map(e => e.textContent)")
     assert tx[0] == 'Templates' and 'Save this briefing as a template' in tx and 'Keeps: format, classification, airfields, radio plan, threats, missions (title, aircraft, subgroup, execution, notes).' in tx
     assert 'Empties: operation, no., date, time, reference, cover, SITAC, METAR, objectives, targets, crews, images.' in tx and 'My templates' in tx and 'Save' in tx and 'Use' in tx
-    assert 'Templates go with “Save”. “Open” adds a file’s templates without removing yours; “Clear” and “Example” leave them alone.' in tx
+    assert 'Templates go with “Save”. “Open…” adds a file’s templates without removing yours; “Clear” and “Example” leave them alone.' in tx
     rs = rows(fr)
     assert [r['sum'] for r in rs] == ['Standard · 1 mission · 2 frequencies · Dec 7', 'Standard · 1 mission · 2 frequencies · Dec 7, %d' % (datetime_year() - 1)], rs
     assert fr.evaluate("() => document.querySelector('#tpl-modal [data-a=\"ren\"]').getAttribute('aria-label')") == 'Rename' and fr.evaluate("() => document.querySelector('#tpl-modal [data-a=\"del\"]').title") == 'Delete'

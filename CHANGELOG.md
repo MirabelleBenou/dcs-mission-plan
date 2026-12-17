@@ -72,6 +72,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The Field Manual has a new page, *Preparing a mission: the minimum*: each step in one sentence, what it produces, and whether it is needed.
 - The scroll bars of the side panels, previews and windows follow the theme, in every tool and in the Field Manual; on a touch screen, they stay the system's.
 
+**Open and Save: the whole work**
+- *Open…* and *Save*, in each tool's bar, open and save the whole work, as on the home screen; HQ keeps *Open .miz* and *Save .miz*.
+- A tool's own files and the imports from other tools sit under *Import*, in the section that uses them: a route, or the routes of the briefing, HQ or a package, in the Route Planner's Route section, and layers in its Layers section; groups or a configuration in the Flight Configurator's Groups section; datacards in the Datacard Generator; a briefing in the Briefing Generator's header.
+
 ### Briefing Generator
 
 **Typing in the preview needs a mouse**
