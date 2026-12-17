@@ -1404,6 +1404,30 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .cf-f-links { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 5px; font-size: 12px; }
 .cf-f-links a { color: inherit; text-decoration: underline; }
 .cf-f-by { margin-top: 6px; font-size: 11px; color: var(--ink-faded); overflow-wrap: anywhere; }
+/* les images d'un objet : la vignette de la fiche (une boîte de hauteur fixe : la fiche ne bouge pas quand l'image arrive), puis la vue en grand */
+.cf-f-img { position: relative; display: block; width: 100%; height: 120px; margin: 6px 0 0; padding: 0; overflow: hidden; background: rgba(31,28,22,.1); border: 1px solid var(--khaki); border-radius: 0; cursor: zoom-in; color: inherit; font: inherit; }
+.cf-fiche.cf-has-img { width: 252px; max-width: 100%; }
+.cf-f-img:disabled { cursor: default; }
+.cf-f-img:focus-visible { outline: 2px solid var(--amber-dark); outline-offset: 2px; }
+.cf-f-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cf-f-img-n { position: absolute; right: 4px; bottom: 4px; padding: 3px 6px; background: rgba(20,17,10,.82); color: #f0e8d6; font: 500 11px/1 var(--f-mono); letter-spacing: .5px; }
+.cf-img-off { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; padding: 8px; text-align: center; font-family: var(--f-typewriter); font-size: 11.5px; line-height: 1.3; color: var(--ink-faded); }
+.cf-img-off svg { width: 28px; height: 28px; flex: none; }
+@media (max-width: 700px) { .cf-f-img { height: 84px; } }       /* au téléphone la carte est basse : la fiche doit y tenir */
+.cf-view { z-index: 10100; padding: 0; }
+.cf-view .ui-backdrop { background: rgba(8,8,6,.93); }
+.cf-view-stage { position: absolute; inset: 52px 12px 12px; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
+.cf-view-img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; background: #000; box-shadow: 0 8px 40px rgba(0,0,0,.6); -webkit-user-drag: none; user-select: none; }
+.cf-view .cf-img-off { width: min(360px, 100%); height: 220px; color: #e3d8bd; border: 1px dashed #807454; }
+.cf-view .ui-close { z-index: 2; color: #f0e8d6; background: rgba(20,17,10,.7); }
+.cf-view-nav { position: absolute; z-index: 2; top: 50%; margin-top: -22px; width: 44px; height: 44px; padding: 0; background: rgba(20,17,10,.72); color: #f0e8d6; border: 1px solid #807454; border-radius: 0; font: 400 26px/1 var(--f-ui); cursor: pointer; }
+.cf-view-nav[hidden] { display: none; }
+.cf-view-prev { left: 6px; }
+.cf-view-next { right: 6px; }
+.cf-view-nav:hover, .cf-view-nav:focus-visible, .cf-view .ui-close:hover, .cf-view .ui-close:focus-visible { border-color: #c0892a; color: #e0a84a; }
+.cf-view-n { position: absolute; z-index: 1; top: 0; right: 52px; min-height: 44px; display: flex; align-items: center; padding: 0 8px; font: 500 12px/1 var(--f-mono); letter-spacing: 1px; color: #f0e8d6; }
+.cf-view-t { position: absolute; top: 0; left: 0; right: 112px; min-height: 44px; display: flex; align-items: center; padding: 0 16px; font-family: var(--f-condensed); font-weight: 700; font-size: 13px; letter-spacing: .5px; color: #f0e8d6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media print { .cf-view { display: none !important; } }
 .cf-fiche .rt-btn { display: block; width: 100%; margin-top: 10px; min-height: 44px; padding: 8px 12px; letter-spacing: 1.5px; font-size: 12px; text-transform: none; }
 /* section « Calques » du panneau */
 .cf-row { display: flex; align-items: center; gap: 4px; min-height: 44px; }
@@ -3276,6 +3300,7 @@ const CF_ZONE_KINDS = ['lines', 'curve', 'flot', 'corridor'];
 const CF_POINT_KINDS = ['target', 'dmpi', 'exit', 'lz', 'other'];     /* la liste du Dessin */
 const CF_POINT_KINDS_READ = ['recon', 'mission'];     /* les genres que le modèle lit en plus (calque Battleground) : jamais proposés au Dessin pour un objet neuf */
 const CF_LINKS_MAX = 10, CF_TASKS_MAX = 20, CF_AUTHOR_MAX = 80;
+const CF_IMAGES_MAX = 10, CF_IMG_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], CF_IMG_PATH = '/api/calques/battleground/images/';     /* les images d'un objet : le contrat de la Ready Room */
 const CF_DASHES = ['solid', 'dot', 'dash'];
 const CF_COUNT_ORDER = ['zone', 'circle', 'point', 'symbol', 'orbit', 'box', 'text'];
 
@@ -4103,6 +4128,11 @@ const I18N = {
     'bg.st.open': 'ouverte',
     'bg.st.closed': 'fermée',
     'bg.photo': 'Photo {n} ↗',
+    'bg.img.alt': 'Image {n} sur {total}',
+    'bg.img.open': 'Agrandir l’image {n} sur {total}',
+    'bg.img.none': 'Image indisponible',
+    'bg.img.prev': 'Image précédente',
+    'bg.img.next': 'Image suivante',
     'bg.by': 'par',
     'bg.ro': 'Lecture seule',
     'bg.ro.at': 'Lecture seule · à jour à {h}',
@@ -4786,6 +4816,11 @@ const I18N = {
     'bg.st.open': 'open',
     'bg.st.closed': 'closed',
     'bg.photo': 'Photo {n} ↗',
+    'bg.img.alt': 'Image {n} of {total}',
+    'bg.img.open': 'Enlarge image {n} of {total}',
+    'bg.img.none': 'Image unavailable',
+    'bg.img.prev': 'Previous image',
+    'bg.img.next': 'Next image',
     'bg.by': 'by',
     'bg.ro': 'Read-only',
     'bg.ro.at': 'Read-only · updated {h}',
@@ -8103,7 +8138,7 @@ function cfPick(v, list, d) { return list.indexOf(v) !== -1 ? v : d; }
 
 /* Un objet lu (fichier JSON, stockage, ou objet brut du .cf) → l'objet du modèle, dans l'ordre des champs du cadrage ; null s'il est
    illisible : type inconnu, une coordonnée qui n'est pas un nombre dans les bornes, une zone de moins de 2 points, une taille absente.
-   Les champs facultatifs (author, note, time, links, tasks, labels : cfItemExtra) s'écrivent après les champs ci-dessous, et seulement s'ils sont lus : un objet qui n'en porte pas
+   Les champs facultatifs (author, note, time, links, images, tasks, labels : cfItemExtra) s'écrivent après les champs ci-dessous, et seulement s'ils sont lus : un objet qui n'en porte pas
    s'enregistre à l'octet comme avant. */
 function cfItem(src) {
   const o = cfItemCore(src);
@@ -8114,7 +8149,7 @@ function cfItem(src) {
 /* La date lisible d'un texte (Date.parse fini) : le texte tel quel, sinon '' */
 function cfDateText(v) { return (typeof v === 'string' && isFinite(Date.parse(v))) ? v : ''; }
 
-/* Les champs facultatifs d'un objet (calque Battleground), posés sur l'objet du modèle dans cet ordre : author, note, time, links, tasks, labels ; tout autre champ est ignoré.
+/* Les champs facultatifs d'un objet (calque Battleground), posés sur l'objet du modèle dans cet ordre : author, note, time, links, images, tasks, labels ; tout autre champ est ignoré.
    Le point a déjà sa note (toujours) : elle garde sa place. */
 function cfItemExtra(o, src) {
   if (typeof src.author === 'string' && src.author.trim() !== '') o.author = src.author.trim().slice(0, CF_AUTHOR_MAX);
@@ -8124,6 +8159,17 @@ function cfItemExtra(o, src) {
   if (Array.isArray(src.links)) {
     const ln = src.links.filter(u => typeof u === 'string' && u.indexOf('https://') === 0).slice(0, CF_LINKS_MAX);
     if (ln.length) o.links = ln;
+  }
+  if (Array.isArray(src.images)) {                 /* { sha256, type, url? } : au plus 10, l'ordre gardé ; une entrée sans le chemin exact de la Ready Room garde son sha256 mais n'a pas d'url, et ne s'affiche pas */
+    const im = [];
+    src.images.forEach(x => {
+      if (im.length >= CF_IMAGES_MAX || !x || typeof x !== 'object' || Array.isArray(x)) return;
+      if (typeof x.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(x.sha256) || CF_IMG_TYPES.indexOf(x.type) === -1) return;
+      const e = { sha256: x.sha256, type: x.type };
+      if (x.url === CF_IMG_PATH + x.sha256) e.url = x.url;
+      im.push(e);
+    });
+    if (im.length) o.images = im;
   }
   if (o.type === 'point' && Array.isArray(src.tasks)) {
     const tk = [];
@@ -8200,8 +8246,8 @@ function cfItemCore(src) {
 function cfLayer(src) {
   if (!src || typeof src !== 'object' || Array.isArray(src) || !Array.isArray(src.items)) return null;
   const items = [];
-  src.items.forEach(it => { const o = cfItem(it); if (o) items.push(o); });
   const so = (src.source && typeof src.source === 'object' && !Array.isArray(src.source)) ? src.source : {};
+  src.items.forEach(it => { const o = cfItem(it); if (o) { if (so.kind !== 'battleground') delete o.images; items.push(o); } });       /* les images ne vont qu'avec un calque Battleground : jamais dans un calque dessiné */
   return { id: (typeof src.id === 'string' && src.id !== '') ? src.id : cfRandId(), name: str(src.name), visible: src.visible !== false,
     source: so.kind === 'drawn' ? { kind: 'drawn', file: '' } : (so.kind === 'battleground' ? { kind: 'battleground', file: '', server: str(so.server), updated: cfDateText(so.updated) }
       : { kind: 'combatflite', file: str(so.file) }), items: items };
@@ -12209,10 +12255,136 @@ function bgZoneKind(it) {
   return t(it.dash === 'dash' ? 'bg.k.border' : 'bg.k.line');
 }
 
+/* ---- Les images d'un objet d'un calque Battleground : la vignette de la fiche et la vue en grand. Une image se lit à l'adresse de la Ready Room (même origine que la page, même cookie) ; sinon, ou si elle ne se lit pas, une case « image indisponible ». ---- */
+const CF_IMG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="9" r="1.4"/><path d="M3 21L21 3" stroke-width="2.2"/></svg>';
+
+/* les images qui s'affichent : celles dont le chemin est valide */
+function cfImgList(it) { return Array.isArray(it.images) ? it.images.filter(x => x && typeof x.url === 'string' && x.url !== '') : []; }
+
+function cfImgOff() {
+  const e = document.createElement('div');
+  e.className = 'cf-img-off';
+  e.setAttribute('role', 'img');
+  e.setAttribute('aria-label', t('bg.img.none'));
+  e.innerHTML = CF_IMG_ICON;
+  const s = document.createElement('span'); s.textContent = t('bg.img.none'); e.appendChild(s);
+  return e;
+}
+
+/* Une image à son adresse ; cb : appelée si elle ne se lit pas (404, réseau, fichier illisible) */
+function cfImgEl(url, alt, cls, off) {
+  const im = document.createElement('img');
+  im.className = cls || '';
+  im.alt = alt;
+  im.decoding = 'async';
+  im.draggable = false;
+  im.referrerPolicy = 'no-referrer';
+  im.addEventListener('error', () => off(im), { once: true });
+  im.src = url;
+  return im;
+}
+
+/* La vignette (première image) : un bouton de hauteur fixe ; « 1 / N » s'il y a plusieurs images ; un toucher ouvre la vue en grand */
+function cfFicheImages(d, it) {
+  const list = cfImgList(it);
+  if (!list.length) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'cf-f-img';
+  b.setAttribute('aria-label', t('bg.img.open', { n: 1, total: list.length }));
+  const off = im => { im.replaceWith(cfImgOff()); if (list.length === 1) { b.disabled = true; b.removeAttribute('aria-label'); } };
+  b.appendChild(cfImgEl(list[0].url, t('bg.img.alt', { n: 1, total: list.length }), '', off));
+  if (list.length > 1) { const n = document.createElement('span'); n.className = 'cf-f-img-n'; n.textContent = '1 / ' + list.length; b.appendChild(n); }
+  b.addEventListener('click', ev => { L.DomEvent.stop(ev); cfView(it, 0, b); });
+  d.appendChild(b);
+}
+
+const CFV = { el: null, list: [], i: 0, name: '', opener: null, x0: null };
+
+function cfViewEl() {
+  if (CFV.el) return CFV.el;
+  const mk = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
+  const m = mk('div', 'ui-modal cf-view');
+  m.hidden = true;
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+  const bd = mk('div', 'ui-backdrop');
+  const x = mk('button', 'ui-close'); x.type = 'button'; x.textContent = '×';
+  const tt = mk('div', 'cf-view-t');
+  const st = mk('div', 'cf-view-stage');
+  const pv = mk('button', 'cf-view-nav cf-view-prev'); pv.type = 'button'; pv.textContent = '‹';
+  const nx = mk('button', 'cf-view-nav cf-view-next'); nx.type = 'button'; nx.textContent = '›';
+  const n = mk('div', 'cf-view-n'); n.setAttribute('aria-live', 'polite');
+  [bd, st, tt, pv, nx, n, x].forEach(e => m.appendChild(e));
+  (document.body || document.documentElement).appendChild(m);
+  bd.addEventListener('click', cfViewClose);
+  x.addEventListener('click', cfViewClose);
+  pv.addEventListener('click', () => cfViewGo(-1));
+  nx.addEventListener('click', () => cfViewGo(1));
+  /* au doigt : un glissé horizontal change d'image */
+  st.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') CFV.x0 = [ev.clientX, ev.clientY]; });
+  st.addEventListener('pointerup', ev => {
+    const a = CFV.x0; CFV.x0 = null;
+    if (!a) return;
+    const dx = ev.clientX - a[0], dy = ev.clientY - a[1];
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) cfViewGo(dx < 0 ? 1 : -1);
+  });
+  st.addEventListener('pointercancel', () => { CFV.x0 = null; });
+  /* au clavier : les flèches (Échap et Tab sont ceux de la fenêtre de suite) */
+  window.addEventListener('keydown', ev => {
+    if (m.hidden || ev.defaultPrevented) return;
+    const k = ev.key === 'ArrowLeft' ? -1 : (ev.key === 'ArrowRight' ? 1 : 0);
+    if (k) { ev.preventDefault(); cfViewGo(k); }
+  });
+  CFV.el = m;
+  return m;
+}
+
+function cfViewShow() {
+  const m = cfViewEl(), n = CFV.list.length, im = CFV.list[CFV.i];
+  const st = m.querySelector('.cf-view-stage');
+  st.textContent = '';
+  st.appendChild(cfImgEl(im.url, t('bg.img.alt', { n: CFV.i + 1, total: n }) + (CFV.name ? ' · ' + CFV.name : ''), 'cf-view-img', e => e.replaceWith(cfImgOff())));
+  m.querySelector('.cf-view-t').textContent = CFV.name;
+  m.querySelector('.cf-view-n').textContent = n > 1 ? (CFV.i + 1) + ' / ' + n : '';
+  m.setAttribute('aria-label', (CFV.name ? CFV.name + ' · ' : '') + t('bg.img.alt', { n: CFV.i + 1, total: n }));
+  m.querySelectorAll('.cf-view-nav').forEach(b => { b.hidden = n < 2; });
+  m.querySelector('.cf-view-prev').setAttribute('aria-label', t('bg.img.prev'));
+  m.querySelector('.cf-view-next').setAttribute('aria-label', t('bg.img.next'));
+  m.querySelector('.ui-close').setAttribute('aria-label', t('ui.close'));
+}
+
+function cfViewGo(k) {
+  const n = CFV.list.length;
+  if (!CFV.el || CFV.el.hidden || n < 2) return;
+  CFV.i = (CFV.i + k + n) % n;
+  cfViewShow();
+}
+
+function cfView(it, i, opener) {
+  CFV.list = cfImgList(it);
+  if (!CFV.list.length) return;
+  CFV.i = Math.max(0, Math.min(i, CFV.list.length - 1));
+  CFV.name = it.name || '';
+  CFV.opener = opener || null;
+  const m = cfViewEl();
+  cfViewShow();
+  m.hidden = false;
+  m.querySelector('.ui-close').focus({ preventScroll: true });
+}
+
+function cfViewClose() {
+  const m = CFV.el;
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  m.querySelector('.cf-view-stage').textContent = '';          /* l'image part : plus aucun chargement */
+  const o = CFV.opener; CFV.opener = null;
+  if (o && o.isConnected && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+}
+
 /* La fiche d'un objet ; bg : l'objet est d'un calque Battleground. Tout texte du calque par textContent, jamais par innerHTML. */
 function cfFiche(it, bg) {
   const d = document.createElement('div');
-  d.className = 'cf-fiche';
+  d.className = 'cf-fiche' + (bg && cfImgList(it).length ? ' cf-has-img' : '');
   const line = (cls, txt) => { const e = document.createElement('div'); e.className = cls; e.textContent = txt; d.appendChild(e); return e; };
   const alts = [it.minAlt, it.maxAlt].filter(Boolean).join(' – ');
   if (it.name) line('cf-f-nm', it.name);
@@ -12238,6 +12410,7 @@ function cfFiche(it, bg) {
     } else line('cf-f-l', t('cf.p.' + it.kind));
     line('cf-f-mgrs', toMGRS(it.lat, it.lon));
   }
+  if (bg) cfFicheImages(d, it);       /* la première image en vignette, avant la note */
   /* la note (une ligne par saut de ligne), les tâches, les liens, l'auteur : des champs facultatifs de l'objet, avant le bouton */
   if (typeof it.note === 'string' && it.note.trim() !== '') {
     const n = line('cf-f-note', '');
