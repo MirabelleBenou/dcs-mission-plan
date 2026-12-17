@@ -31,7 +31,8 @@ PAIRES = (('--dc-ink', '--dc-pg'), ('--dc-muted', '--dc-pg'), ('--dc-acc', '--dc
 LANGUES = ('fr', 'en')
 OUTILS5 = ('dg', 'fc', 'rs', 'rp', 'hq')
 # le premier titre de section de chaque outil
-TITRE = {'dg': 'summary.ui-fold-head > span:first-child', 'rs': 'summary.ui-fold-head > span:first-child', 'hq': 'summary.ui-fold-head > span:first-child', 'fc': 'summary.fc-bh', 'rp': '.ed-title'}
+TITRE = {'dg': 'details:not(.ui-impbox) > summary.ui-fold-head > span:first-child',      # la boîte « Importer » (lot mp-lde-fichiers) n'est pas une section
+          'rs': 'summary.ui-fold-head > span:first-child', 'hq': 'summary.ui-fold-head > span:first-child', 'fc': 'summary.fc-bh', 'rp': '.ed-title'}
 
 # Les valeurs calculées du panneau du Briefing Generator dans la base du lot, sous chacun des deux thèmes : la règle du panneau, déplacée dans ui_block.py, ne les change pas.
 BG_PANNEAU = {

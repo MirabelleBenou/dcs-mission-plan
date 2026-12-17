@@ -289,7 +289,7 @@ def test_2_un_fichier(browser):
         assert fr.evaluate('() => __RP.layers.map(l => l.id).sort()') == ['D1', 'battleground-exemple']
         tout_effacer(fr)
         attendre(fr, "__RP.layers.length === 0", 'les calques effacés', lu='__RP.layers.map(l => l.id)')
-        assert fr.evaluate("() => document.getElementById('sec-layers').hidden") is True
+        assert fr.evaluate("() => document.getElementById('sec-layers').hidden") is False       # la section Calques est toujours là : elle porte l'import des calques (lot mp-lde-fichiers)
         assert pg.errs == []
     finally:
         pg.context.close()
@@ -356,7 +356,7 @@ def test_3_le_serveur_n_a_plus_de_calque(browser):
         fr.click('#layers-list [data-act="reload"]')
         assert toast_apres(fr, n0) == 'Calque Battleground à jour ✓', rep
         attendre_bg(fr, 2)
-        assert fr.evaluate('() => __RP.layers.length') == 0 and fr.evaluate("() => document.getElementById('sec-layers').hidden") is True
+        assert fr.evaluate('() => __RP.layers.length') == 0 and fr.evaluate("() => document.getElementById('sec-layers').hidden") is False
         pg.context.close()
 
 
@@ -385,7 +385,7 @@ def test_3_une_ready_room_sans_calque_puis_avec(browser):
     attendre_bg(fr, 1)
     attendre_n_requetes(rr, 1)
     assert fr.evaluate('() => __RP.layers.length') == 0 and n_toast(fr) == n0                       # aucun calque, aucun toast
-    assert fr.evaluate("() => document.getElementById('sec-layers').hidden") is True
+    assert fr.evaluate("() => document.getElementById('sec-layers').hidden") is False
     # le serveur a un calque ; le Route Planner remontré (accueil, puis le module rouvert) le montre, sans ⟳ et sans toast
     rr.bg = (200, FIXTURE)
     fr = aller_a_l_accueil_et_revenir(pg)

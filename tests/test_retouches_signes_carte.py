@@ -24,7 +24,7 @@ TEXTE = """() => { const out = []; const w = document.createTreeWalker(document.
   let n; while ((n = w.nextNode())) { const p = n.parentElement; if (p && !/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(p.tagName) && n.nodeValue.indexOf('░') >= 0) out.push(n.nodeValue.trim().slice(0, 60)); }
   document.querySelectorAll('[title],[aria-label],[placeholder],[data-tip]').forEach(e => ['title', 'aria-label', 'placeholder', 'data-tip'].forEach(a => { const v = e.getAttribute(a); if (v && v.indexOf('░') >= 0) out.push(a + ':' + v.slice(0, 60)); }));
   return out; }"""
-TITRES = """() => [...document.querySelectorAll('.ui-fold-head')].map(e => { let n = e.firstChild; while (n && n.nodeType === 3 && !n.nodeValue.trim()) n = n.nextSibling; if (!n) return '';
+TITRES = """() => [...document.querySelectorAll('.ui-fold-head:not(.ui-impbox > .ui-fold-head)')].map(e => { let n = e.firstChild; while (n && n.nodeType === 3 && !n.nodeValue.trim()) n = n.nextSibling; if (!n) return '';
   if (n.nodeType === 3) return n.nodeValue.trim(); const b = getComputedStyle(n, '::before').content; return ((b && b !== 'none' && b !== 'normal') ? '[' + b + ']' : '') + n.textContent.trim(); })"""
 
 

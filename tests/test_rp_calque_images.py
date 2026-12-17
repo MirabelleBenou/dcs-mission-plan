@@ -606,7 +606,7 @@ def test_9_le_field_manual_et_le_changelog():
         assert fm[i - len(avant) - 1:i].strip() == avant and fm[i + len(frag):i + len(frag) + len(apres) + 2].strip().startswith(apres)
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
     assert 'An object of this layer can carry images' in log and 'a tall sheet stays below the mode buttons' in log
-    assert 'MP-V2.4.0+15' in log and 'the − and + buttons' in log
+    assert re.search(r'MP-V2\.4\.0\+\d+', log) and 'the − and + buttons' in log
     mp = (ROOT / 'dist' / 'dcs_mission_plan.html').read_text(encoding='utf-8')
     rp = (ROOT / 'dist' / 'dcs_route_planner.html').read_text(encoding='utf-8')
     assert FM_FR not in mp and FM_FR not in rp and CHEMIN in rp          # la phrase n'est qu'au manuel ; le chemin est dans le Route Planner

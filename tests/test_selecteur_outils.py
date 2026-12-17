@@ -24,6 +24,9 @@ LIST = ['◄ Mission Plan', 'Mission Commander', 'Recon Station', 'Briefing Gene
 # les étapes de la barre prises à 1 280 × 800 à la souris, avant le lot (le chevron ne doit en ajouter aucune) : le plus haut numéro d'étape pris par outil
 BASE_STEPS_1280 = {'hq': 1, 'bg': 0, 'rs': 0, 'rp': 1, 'dg': 1, 'fc': 1, 'fm': 0}       # mesuré à edf5de4 (la barre à 1 280 x 800 souris) et à la livraison : identiques ; l'ancienne valeur 1 de 'bg' était fausse (mesurée 0 à edf5de4)
 
+# lot mp-lde-fichiers : « Ouvrir… » a perdu son chevron, la barre du Route Planner en anglais gagne de la place et n'a plus d'étape à 1 280 × 800 (mesuré : 0, contre 1)
+BASE_EN_1280 = {'rp': 0}
+
 CHANGELOG_ENTRY = ("**Switch tools from the toolbar**\n"
                    "- The tool’s name or abbreviation at the start of the toolbar, with ▾, opens the list of tools in the home screen’s order, the open one marked; one more touch opens another tool, which keeps its work.")
 ENTRY_TABS = ("**Seven tabs at the bottom on a phone**\n"
@@ -292,7 +295,7 @@ def test_the_mark_adds_no_toolbar_step_at_1280(browser, lang):
     for tid in ORDER:
         fr = open_card(pg, tid)
         top = fr.evaluate("""() => { const bar = document.querySelector('.toolbar'); return bar.classList.contains('tb-st8') ? 8 : bar.classList.contains('tb-st7') ? 7 : [...bar.classList].filter(x => /^tb-st[1-6]$/.test(x)).length; }""")
-        assert top == BASE_STEPS_1280[tid], (tid, top)       # figée : l'étape C5 de chaque barre à 1 280 x 800 souris est celle d'edf5de4, ni plus (la ligne n'ajoute pas d'étape) ni moins
+        assert top == BASE_EN_1280.get(tid, BASE_STEPS_1280[tid]) if lang == 'en' else top == BASE_STEPS_1280[tid], (tid, top)       # figée : l'étape C5 de chaque barre à 1 280 x 800 souris est celle d'edf5de4, ni plus (la ligne n'ajoute pas d'étape) ni moins
         assert fr.evaluate(GAP) >= 0.5, tid          # la zone de la marque ne chevauche pas l'élément suivant
         to_wall(pg)
 
