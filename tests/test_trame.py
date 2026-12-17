@@ -307,6 +307,32 @@ def test_the_step_line_sits_just_under_the_subtitle_in_the_six_themes(browser, t
     assert not pg.errs
 
 
+PIED = """() => [...document.querySelectorAll('.active-row .print')].map(c => {
+  const cs = getComputedStyle(c), r = c.getBoundingClientRect(), b = c.querySelector('.cta').getBoundingClientRect(), e = c.querySelector('.tr-etat'), t = c.querySelector('.tr-txt');
+  const box = { l: r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), r: r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) };
+  return { id: c.id, etat: c.dataset.etat, cta: c.querySelector('.cta').textContent.trim(), dr: b.right - box.r, dl: b.left - box.l, lignes: t.getClientRects().length, coupe: e.scrollWidth > e.clientWidth + 1, hors: r.right > innerWidth + 1 }; })"""
+
+
+@needs_pw
+@pytest.mark.parametrize('th', ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'])
+def test_the_button_of_every_card_stays_inside_the_card_and_its_state_stays_on_one_line(browser, th):
+    """G2 : dans les six thèmes, à 1 391, 1 280, 1 100, 900, 760 et 390 px, pour chaque fiche de l'accueil (état vide, puis l'exemple du Mission Commander, où d'autres fiches sont les suivantes) : le bouton est dans la boîte de contenu
+    de la fiche (bord droit <= bord droit moins la marge, à 1 px près), l'état tient sur une ligne et n'est pas coupé, aucune fiche ne sort de la fenêtre."""
+    pg = shell(browser, w=1391, h=900)
+    pg.evaluate("(t) => setTheme(t)", th)
+    for etat in ('vide', 'mc'):
+        if etat == 'mc':
+            assert pg.evaluate("() => window.MP_WORK_EXAMPLE('mc')") is True
+            attendre_etats(pg, ['mc1:option', 'mc2:fait', 'mc3:suivante', 'fl1:suivante', 'fl2:afaire', 'fl3:afaire', 'fl4:afaire'])
+        for w in (1391, 1280, 1100, 900, 760, 390):
+            pg.set_viewport_size({'width': w, 'height': 900})
+            pg.wait_for_timeout(250)
+            for c in pg.evaluate(PIED):
+                assert c['dr'] <= 1 and c['dl'] >= -1, (th, etat, w, c)
+                assert c['lignes'] == 1 and not c['coupe'] and not c['hors'], (th, etat, w, c)
+    assert not pg.errs
+
+
 @needs_pw
 def test_the_step_line_does_not_change_the_bar_nor_move_it_once_posed(browser):
     """D1 c : aucune mutation de .toolbar en 2 s une fois la barre posée (1 280 px, BG et RP) ; la ligne n'élargit pas la marque : sa largeur ne dépasse pas celle du nom de l'outil."""

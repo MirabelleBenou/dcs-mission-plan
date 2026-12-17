@@ -256,6 +256,18 @@ CARTES_CSS = r"""
   @container (max-width: 293px) { [data-theme^="cartes-"] .print .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 191px) { [data-theme^="cartes-"] .print .cta { grid-column: 1 / -1; } }
 }
+/* Le pied de la fiche « suivante » : son bouton « ▶ Commencer l'étape N » (196 px en français, 176 sous 760 px) est plus large que « ▶ Ouvrir l'outil » (141, 125) pour lequel les seuils ci-dessus sont calculés, et débordait de la fiche.
+   Mêmes règles, seuils de la fiche suivante : « Étape suivante » (103 px, sur une ligne) + le bouton : 72 + 18 + 103 + 18 + 196 = 407 px ; sous 760 px, 52 + 14 + 103 + 14 + 176 = 359 px ; le bouton prend toute la largeur utile sous 72 + 18 + 196 = 286 px (242 sous 760 px).
+   L'état passe au-dessus (rangée 3), le bouton dessous (rangée 4) ; l'état ne se coupe jamais. */
+[data-theme^="cartes-"] .print .pstatus { white-space: nowrap; }
+@media not all and (max-width: 760px) {
+  @container (max-width: 407px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
+  @container (max-width: 286px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; } }
+}
+@media (max-width: 760px) {
+  @container (max-width: 359px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
+  @container (max-width: 242px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; } }
+}
 """
 
 
