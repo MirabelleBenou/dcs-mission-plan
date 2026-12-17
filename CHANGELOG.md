@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+15` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+16` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.

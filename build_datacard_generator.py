@@ -484,11 +484,12 @@ body {
 .tb-sel option { background: var(--olive-dark); color: var(--paper); font-weight: 500; }
 
 /* ---------- les menus « Affichage » et « Ouvrir » (lot mp-ui-disposition ; le menu « Unités » du lot mp-theatre-unique y est entré) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
-#btn-display, #btn-json-import { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-display { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-json-import { color: var(--mp-text); border-color: var(--mp-line); }
 #btn-display:hover, #btn-display:focus-visible, #btn-json-import:hover, #btn-json-import:focus-visible { border-color: var(--mp-text-2); }
-#btn-display.dsp-open, #btn-json-import.dsp-open { border-color: var(--mp-action); }
-#btn-display .dsp-chev, #btn-json-import .dsp-chev { width: 10px; height: 6px; }
-#btn-display.dsp-open .dsp-chev, #btn-json-import.dsp-open .dsp-chev { transform: rotate(180deg); }
+#btn-display.dsp-open { border-color: var(--mp-action); }
+#btn-display .dsp-chev { width: 10px; height: 6px; }
+#btn-display.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
 .dsp-dot[hidden] { display: none; }
 .dsp-panel { max-height: min(80vh, 600px); min-width: 260px; padding-bottom: 6px; }
@@ -1584,10 +1585,9 @@ __CSS__
     <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="tb.subtitle">CARTES DE BORD</span>
   </div>
-  <button type="button" class="tb-btn tb-file" id="btn-json-import" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.json.import.tip" title="Ouvrir un travail, une datacard ou importer" data-i18n-aria-label="tb.json.import.tip" aria-label="Ouvrir un travail, une datacard ou importer">
+  <button type="button" class="tb-btn tb-file" id="btn-json-import" data-i18n-title="tb.json.import.tip" title="Ouvrir un travail de Mission Plan (JSON)" data-i18n-aria-label="tb.json.import.tip" aria-label="Ouvrir un travail de Mission Plan (JSON)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
-    <span class="tb-btn-label" data-i18n="tb.json.import">Ouvrir</span>
-    <svg class="dsp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>
+    <span class="tb-btn-label" data-i18n="tb.json.import">Ouvrir…</span>
   </button>
   <input type="file" id="file-load" accept=".json,.zip,application/json,application/zip" hidden>
   <button class="tb-btn tb-file" id="btn-json-export" data-i18n-title="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" data-i18n-aria-label="work.save.tip" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)">
@@ -1808,14 +1808,14 @@ const I18N = {
     'tb.display.tip': 'Version de la datacard et unités',
     'dsp.g.card': 'Datacard',
     'app.short': 'D·G',
-    'tb.json.import': 'Ouvrir',
-    'tb.json.import.tip': 'Ouvrir un travail, une datacard ou importer',
-    'work.open': 'Ouvrir un travail…',
+    'tb.json.import': 'Ouvrir…',
+    'tb.json.import.tip': 'Ouvrir un travail de Mission Plan (JSON)',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
-    'op.card': 'Ouvrir une datacard…',
-    'op.card.h': '.json',
-    'op.import': 'Importer…',
-    'op.import.h': 'briefing, route, HQ, paquet',
+    'fx.title': 'Importer',
+    'fx.window': 'Importer d’un briefing, d’une route, de HQ ou d’un paquet…',
+    'fx.window.n': 'Mission, terrains et météo d’un briefing ; navigation d’une route ; groupes de HQ ou d’un paquet.',
+    'fx.card': 'Importer des datacards…',
+    'fx.card.n': 'Fichier de Datacard Generator (.json) : il remplace les datacards.',
     'tb.json.export': 'Sauvegarder',
     'tb.export': 'Exporter',
     'tb.export.tip': 'Exporter en PDF, en PNG ou vers le kneeboard',
@@ -2378,14 +2378,14 @@ const I18N = {
     'tb.display.tip': 'Datacard version and units',
     'dsp.g.card': 'Datacard',
     'app.short': 'D·G',
-    'tb.json.import': 'Open',
-    'tb.json.import.tip': 'Open a work file, a datacard or import',
-    'work.open': 'Open a work file…',
+    'tb.json.import': 'Open…',
+    'tb.json.import.tip': 'Open a Mission Plan work file (JSON)',
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
-    'op.card': 'Open a datacard…',
-    'op.card.h': '.json',
-    'op.import': 'Import…',
-    'op.import.h': 'briefing, route, HQ, package',
+    'fx.title': 'Import',
+    'fx.window': 'Import from a briefing, a route, HQ or a package…',
+    'fx.window.n': 'Mission, airfields and weather of a briefing; navigation of a route; groups of HQ or of a package.',
+    'fx.card': 'Import datacards…',
+    'fx.card.n': 'A Datacard Generator file (.json): it replaces the datacards.',
     'tb.json.export': 'Save',
     'tb.export': 'Export',
     'tb.export.tip': 'Export to PDF, PNG or the kneeboard',
@@ -7974,7 +7974,10 @@ function renderPack() {
     '<button type="button" class="pk-sq" id="pk-new" data-pack="newlinked" title="' + esc(t('pack.newlinked')) + '" aria-label="' + esc(t('pack.newlinked')) + '">+</button>' +
     '<button type="button" class="pk-sq" id="pk-more" aria-haspopup="menu" aria-expanded="false" title="' + esc(t('pack.more')) + '" aria-label="' + esc(t('pack.more')) + '">…</button>' +
     '</div>' +
-    '<p class="ui-note pk-sum" id="pk-sum">' + esc(cardSummary(c) + ' — ' + (curIdx + 1) + ' / ' + n) + '</p>';
+    '<p class="ui-note pk-sum" id="pk-sum">' + esc(cardSummary(c) + ' — ' + (curIdx + 1) + ' / ' + n) + '</p>' +
+    '<details class="ui-impbox" id="pk-imp"' + (isBlankDoc(doc) ? ' open' : '') + '><summary class="ui-fold-head"><span>' + esc(t('fx.title')) + '</span></summary>' +
+    '<button type="button" class="tb-btn ui-impbtn" data-pack="imp-window"><span class="ui-imp-t">' + esc(t('fx.window')) + '</span><span class="ui-imp-h">' + esc(t('fx.window.n')) + '</span></button>' +
+    '<button type="button" class="tb-btn ui-impbtn" data-pack="imp-file"><span class="ui-imp-t">' + esc(t('fx.card')) + '</span><span class="ui-imp-h">' + esc(t('fx.card.n')) + '</span></button></details>';
   if (keepId) { const f = document.getElementById(keepId); if (f) f.focus({ preventScroll: true }); }
 }
 
@@ -8255,6 +8258,8 @@ function packAct(act, btn) {
   if (act === 'newlinked') { grpAskNew(); return; }
   if (act === 'attach') { grpAskAttach(); return; }
   if (act === 'impgroups') { impOpen({ opener: btn }); return; }
+  if (act === 'imp-window') { openImportModal(null); return; }
+  if (act === 'imp-file') { const f = document.getElementById('file-load'); f.value = ''; f.click(); return; }
   if (act === 'allroutes') { runAllRoutesImport(biReadRouteSet(), false); return; }
   if (act === 'newfree') { doc.cards.push(newCard()); curIdx = doc.cards.length - 1; }
   else if (act === 'dup') { doc.cards.splice(curIdx + 1, 0, clone(curCard())); curIdx++; }
@@ -9170,6 +9175,7 @@ function bindEvents() {
 
   const fileLoad = document.getElementById('file-load');
   fileLoad.addEventListener('change', () => { if (fileLoad.files && fileLoad.files[0]) loadJsonFile(fileLoad.files[0]); });
+  document.getElementById('btn-json-import').addEventListener('click', workOpen);
   document.getElementById('btn-json-export').addEventListener('click', workSave);
   /* Ctrl+S (Cmd+S) : le geste du bouton « Sauvegarder », sauf fenêtre ou menu ouvert */
   document.addEventListener('keydown', e => {
@@ -9234,7 +9240,7 @@ function bindEvents() {
 /* ============= LES MENUS : « Affichage », « Ouvrir », la liste des cartes et « … » (lot mp-ui-disposition) =============
    Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel, dsp-opt) : un seul menu ouvert à la fois, avec les listes de la barre.
    Les unités viennent du menu « Unités » du lot mp-theatre-unique : trois rangées segmentées (Masse, Distance, Altitude) du menu « Affichage ». */
-const MENU_TRIG = '.tbm-trigger, #btn-display, #btn-json-import, #pk-pick, #pk-more';
+const MENU_TRIG = '.tbm-trigger, #btn-display, #pk-pick, #pk-more';
 const MN = { cur: null, bound: false };
 const DG_UN_SEGS = [
   { g: 'mass', l: 'f.mass', opts: [['kg', 'u.kg'], ['lb', 'u.lb']] },
@@ -9368,11 +9374,9 @@ function mnBind() {
     if (Math.abs(r.left - m.x0) > 0.5 || Math.abs(r.top - m.y0) > 0.5) mnClose(false);
   }, true);
   const arrow = (id, fn) => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); fn(e.currentTarget); } });
-  const dsp = document.getElementById('btn-display'), opn = document.getElementById('btn-json-import');
+  const dsp = document.getElementById('btn-display');
   dsp.addEventListener('click', () => mnToggle(dsp, () => dgDisplayOpen(dsp)));
-  opn.addEventListener('click', () => mnToggle(opn, () => dgOpenMenu(opn)));
   arrow('btn-display', dgDisplayOpen);
-  arrow('btn-json-import', dgOpenMenu);
 }
 
 /* ----- « Affichage ▾ » : Datacard Jour · Nuit, puis les unités ----- */
@@ -9449,21 +9453,8 @@ function unChoose(g, k) {
 /* Les unités ont changé (ou sont posées) : le point ambre et le panneau ouvert */
 function dgUnitsSync() { dgDispSync(); }
 
-/* ----- « Ouvrir ▾ » : une datacard (le sélecteur de fichier), un import (la fenêtre d'import d'aujourd'hui) ----- */
-function dgOpenMenu(btn) {
-  mnOpen(btn, 'op-panel', t('tb.json.import'), {
-    items: [
-      { k: 'work', label: t('work.open'), hint: t('op.card.h') },
-      { k: 'file', label: t('op.card'), hint: t('op.card.h') },
-      { k: 'import', label: t('op.import'), hint: t('op.import.h') }
-    ],
-    choose: k => {
-      if (k === 'work') workOpen();
-      else if (k === 'file') { const f = document.getElementById('file-load'); f.value = ''; f.click(); }
-      else openImportModal(null);
-    }
-  });
-}
+/* ----- Les imports (lot mp-lde-fichiers) : « Ouvrir… » de la barre ne fait plus que le travail entier ; des datacards d'un fichier (le sélecteur), un briefing, une route, HQ ou un paquet (la fenêtre d'import),
+   dans la boîte « Importer » sous la ligne de sélection des cartes ----- */
 
 /* ----- La ligne de sélection des cartes : « NOM ▾ », « + », « … » ----- */
 /* Le nom de chaque carte tel qu'on le lit : deux cartes de même nom s'affichent « CAESAR » puis « CAESAR · 2 » (l'affichage seul : la carte garde son nom) */

@@ -1031,16 +1031,17 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dsp-seg .tb-btn + .tb-btn { border-left: none; }
 
 /* ---------- le menu « Affichage » (lot rp-v1.12.1) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
-#btn-display, #btn-open, #btn-export-menu { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-display, #btn-export-menu { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-open { color: var(--mp-text); border-color: var(--mp-line); }
 /* au doigt, à l'étape 8 (tout ce qui peut partir est parti) : la marque de la barre a 44 px, les boutons à chevron lui rendent leur espacement (2 px à gauche, 3 px à droite) ; aucune cible sous 44 px */
 @media (pointer: coarse) {
   .toolbar.tb-st9 .tb-btn { padding-left: 8px; }
-  .toolbar.tb-st9 #btn-display, .toolbar.tb-st9 #btn-open, .toolbar.tb-st9 #btn-export-menu { padding-right: 9px; }
+  .toolbar.tb-st9 #btn-display, .toolbar.tb-st9 #btn-export-menu { padding-right: 9px; }
 }
 #btn-display:hover, #btn-display:focus-visible, #btn-open:hover, #btn-open:focus-visible, #btn-export-menu:hover, #btn-export-menu:focus-visible { border-color: var(--mp-text-2); }
-#btn-display.dsp-open, #btn-open.dsp-open, #btn-export-menu.dsp-open { border-color: var(--mp-action); }
-#btn-display .dsp-chev, #btn-open .dsp-chev, #btn-export-menu .dsp-chev { width: 10px; height: 6px; }
-#btn-display.dsp-open .dsp-chev, #btn-open.dsp-open .dsp-chev, #btn-export-menu.dsp-open .dsp-chev { transform: rotate(180deg); }
+#btn-display.dsp-open, #btn-export-menu.dsp-open { border-color: var(--mp-action); }
+#btn-display .dsp-chev, #btn-export-menu .dsp-chev { width: 10px; height: 6px; }
+#btn-display.dsp-open .dsp-chev, #btn-export-menu.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
 .dsp-dot[hidden] { display: none; }
 .dsp-panel { max-height: min(80vh, 600px); min-width: 240px; padding-bottom: 6px; }
@@ -1596,10 +1597,9 @@ __CSS__
     <span class="tb-brand-short" data-i18n="app.short"></span>
     <span class="tb-brand-sub" data-i18n="tb.subtitle">NAVIGATION</span>
   </div>
-  <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.open.tip" title="Ouvrir un travail, une route (JSON) ou un fichier du Route Tool de DCS" data-i18n-aria-label="tb.open.tip" aria-label="Ouvrir un travail, une route (JSON) ou un fichier du Route Tool de DCS">
+  <button type="button" class="tb-btn tb-file" id="btn-open" data-i18n-title="tb.open.tip" title="Ouvrir un travail de Mission Plan (JSON)" data-i18n-aria-label="tb.open.tip" aria-label="Ouvrir un travail de Mission Plan (JSON)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
-    <span class="tb-btn-label solo" data-i18n="tb.open">Ouvrir</span>
-    <svg class="dsp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
+    <span class="tb-btn-label solo" data-i18n="tb.open">Ouvrir…</span></button>
   <input type="file" id="file-open" hidden>
   <button type="button" class="tb-btn tb-file" id="btn-save" data-i18n-title="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" data-i18n-aria-label="work.save.tip" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg>
@@ -1678,6 +1678,11 @@ __CSS__
             <button type="button" class="rs-sq" id="rs-more" aria-haspopup="menu" aria-expanded="false" data-i18n-title="rs.more" title="Autres actions" data-i18n-aria-label="rs.more" aria-label="Autres actions">…</button>
           </div>
           <p class="ui-note rs-count" id="rs-count" role="status"></p>
+          <details class="ui-impbox" id="imp-route" open>
+            <summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
+            <button type="button" class="tb-btn ui-impbtn" id="imp-route-file"><span class="ui-imp-t" data-i18n="fx.route">Importer une route…</span><span class="ui-imp-h" data-i18n="fx.route.n">Route de Mission Plan (.json) ou du Route Tool de DCS (.lua).</span></button>
+            <button type="button" class="tb-btn ui-impbtn" id="imp-route-multi"><span class="ui-imp-t" data-i18n="fx.multi">Importer des routes du briefing, de HQ ou d’un paquet…</span><span class="ui-imp-h" data-i18n="fx.multi.n">Chaque groupe choisi entre avec sa route.</span></button>
+          </details>
         </div>
         <div class="rn">
           <label class="lbl" for="route-name" data-i18n="f.name">Nom de la route</label>
@@ -1719,7 +1724,10 @@ __CSS__
     <div class="ed-section" data-section="layers" id="sec-layers" data-open="false" hidden>
       <div class="ui-fa-box"><button type="button" class="ed-head ui-fold-head" aria-expanded="false"><span class="ed-title" data-i18n="sec.layers">Calques</span><small id="layers-count"></small></button></div>
       <div class="ed-body">
-        <p class="ui-note" id="layers-empty" data-i18n="layers.empty" hidden>Aucun calque. Ouvrir ▾ › Ouvrir une route ou des calques… lit un fichier CombatFlite ; le mode Dessin crée les vôtres.</p>
+        <p class="ui-note" id="layers-empty" data-i18n="layers.empty" hidden>Aucun calque. Importez un fichier CombatFlite, ou créez les vôtres en mode Dessin.</p>
+        <div class="ui-impbox" id="imp-layers">
+          <button type="button" class="tb-btn ui-impbtn" id="imp-layers-file"><span class="ui-imp-t" data-i18n="fx.layers">Importer des calques…</span><span class="ui-imp-h" data-i18n="fx.layers.n">Fichier CombatFlite (.cf) ou calques (.json) : ils s’ajoutent à ceux de la carte.</span></button>
+        </div>
         <div id="layers-list"></div>
         <button type="button" class="tb-btn cf-clear" id="btn-layers-clear" data-i18n="layers.removeAll">Retirer tous les calques</button>
         <p class="ui-note" data-i18n="layers.help">En mode Lire, touchez un objet pour lire sa fiche. En mode Point ou Réf., une cible touchée devient un point de la route ou une référence. En mode Dessin, vous créez et modifiez vos propres calques.</p>
@@ -2569,8 +2577,15 @@ const I18N = {
     'u.nm': 'NM',
     'u.m': 'm',
     'u.ft': 'ft',
-    'tb.open': 'Ouvrir',
-    'tb.open.tip': 'Ouvrir un travail, une route, des routes, un paquet de vol (JSON ou ZIP), un fichier du Route Tool ou des calques CombatFlite (.cf)',
+    'tb.open': 'Ouvrir…',
+    'tb.open.tip': 'Ouvrir un travail de Mission Plan (JSON)',
+    'fx.title': 'Importer',
+    'fx.route': 'Importer une route…',
+    'fx.route.n': 'Route de Mission Plan (.json) ou du Route Tool de DCS (.lua).',
+    'fx.multi': 'Importer des routes du briefing, de HQ ou d’un paquet…',
+    'fx.multi.n': 'Chaque groupe choisi entre avec sa route.',
+    'fx.layers': 'Importer des calques…',
+    'fx.layers.n': 'Fichier CombatFlite (.cf) ou calques (.json) : ils s’ajoutent à ceux de la carte.',
     'work.open': 'Ouvrir un travail…',
     'work.open.h': '.json',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
@@ -2915,10 +2930,6 @@ const I18N = {
     'toast.groupsDone': 'Groupes de la route mis à jour ✓',
     'toast.groupsOther': 'groupes non rattachés : ils sont sur {th}',
     'open.theatre.set': 'Théâtre de Mission Plan : {0}',
-    'op.route': 'Ouvrir une route ou des calques…',
-    'op.route.h': '.json · Route Tool · CombatFlite',
-    'op.import': 'Importer des routes…',
-    'op.import.h': 'briefing, HQ, paquet',
     'toast.routesMade.1': '{n} route créée',
     'toast.routesMade.n': '{n} routes créées',
     'toast.routesSkip.1': '{n} route non reprise : 12 routes au plus',
@@ -2999,7 +3010,7 @@ const I18N = {
     'layers.count.n': '{n} calques',
     'layers.remove': 'Retirer ce calque',
     'layers.removeAll': 'Retirer tous les calques',
-    'layers.empty': 'Aucun calque. Ouvrir ▾ › Ouvrir une route ou des calques… lit un fichier CombatFlite ; le mode Dessin crée les vôtres.',
+    'layers.empty': 'Aucun calque. Importez un fichier CombatFlite, ou créez les vôtres en mode Dessin.',
     'tab.bar.aria': 'Panneau du Route Planner',
     'tab.route': 'Route',
     'tab.refs': 'Réf.',
@@ -3260,8 +3271,15 @@ const I18N = {
     'u.nm': 'NM',
     'u.m': 'm',
     'u.ft': 'ft',
-    'tb.open': 'Open',
-    'tb.open.tip': 'Open a work file, a route, routes, a flight package (JSON or ZIP), a Route Tool file or CombatFlite layers (.cf)',
+    'tb.open': 'Open…',
+    'tb.open.tip': 'Open a Mission Plan work file (JSON)',
+    'fx.title': 'Import',
+    'fx.route': 'Import a route…',
+    'fx.route.n': 'A Mission Plan route (.json) or a DCS Route Tool route (.lua).',
+    'fx.multi': 'Import routes from the briefing, HQ or a package…',
+    'fx.multi.n': 'Each chosen group comes in with its route.',
+    'fx.layers': 'Import layers…',
+    'fx.layers.n': 'A CombatFlite file (.cf) or layers (.json): they are added to those of the map.',
     'work.open': 'Open a work file…',
     'work.open.h': '.json',
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
@@ -3606,10 +3624,6 @@ const I18N = {
     'toast.groupsDone': 'Route groups updated ✓',
     'toast.groupsOther': 'groups not attached: they are on {th}',
     'open.theatre.set': 'Mission Plan theatre: {0}',
-    'op.route': 'Open a route or layers…',
-    'op.route.h': '.json · Route Tool · CombatFlite',
-    'op.import': 'Import routes…',
-    'op.import.h': 'briefing, HQ, package',
     'toast.routesMade.1': '{n} route created',
     'toast.routesMade.n': '{n} routes created',
     'toast.routesSkip.1': '{n} route not taken: 12 routes at most',
@@ -3690,7 +3704,7 @@ const I18N = {
     'layers.count.n': '{n} layers',
     'layers.remove': 'Remove this layer',
     'layers.removeAll': 'Remove all layers',
-    'layers.empty': 'No layers. Open ▾ › Open a route or layers… reads a CombatFlite file; Draw mode creates your own.',
+    'layers.empty': 'No layers. Import a CombatFlite file, or create your own in Draw mode.',
     'tab.bar.aria': 'Route Planner panel',
     'tab.route': 'Route',
     'tab.refs': 'Ref.',
@@ -12604,7 +12618,7 @@ function layersChanged() {
 
 function renderLayers() {
   const n = CF_LAYERS.length;
-  $('sec-layers').hidden = !n;
+  $('sec-layers').hidden = false;                    /* la section porte l'import des calques : elle est toujours là */
   $('layers-empty').hidden = n > 0;                     /* sous 1 024 px l'onglet Calques est toujours là : sans calque, la note dit comment en avoir */
   $('btn-layers-clear').hidden = n === 0;
   $('layers-count').textContent = t(n === 1 ? 'layers.count.1' : 'layers.count.n', { n: n });
@@ -13138,7 +13152,7 @@ function dspBind() {
 /* ============= LES MENUS « OUVRIR » ET « … » (lot mp-ui-disposition) =============
    Même composant et même aspect que « Sauvegarder » et « Affichage » (tbm-panel dsp-panel, dsp-opt) : une ligne par geste, son indice à droite ;
    un trait sépare ; un geste qui détruit est en --mp-warn. Un seul menu ouvert à la fois, avec les listes et les autres menus de la barre. */
-const MENU_TRIG = '.tbm-trigger, #btn-display, #btn-open, #btn-export-menu, #rs-more';
+const MENU_TRIG = '.tbm-trigger, #btn-display, #btn-export-menu, #rs-more';
 const MN = { cur: null, bound: false };
 
 function mnClose(refocus) {
@@ -13266,19 +13280,9 @@ function mnBind() {
   }, true);
 }
 
-/* « Ouvrir ▾ » : un travail de Mission Plan (le shell), une route (le sélecteur de fichier), des routes (la fenêtre d'import commune) */
-function openMenuToggle(btn) {
-  if (MN.cur && MN.cur.btn === btn) { mnClose(false); return; }
-  mnOpen(btn, 'op-panel', t('tb.open'), [
-    { k: 'work', label: t('work.open'), hint: t('work.open.h') },
-    { k: 'file', label: t('op.route'), hint: t('op.route.h') },
-    { k: 'import', label: t('op.import'), hint: t('op.import.h') }
-  ], k => {
-    if (k === 'work') workOpen();
-    else if (k === 'file') { const f = $('file-open'); f.value = ''; f.click(); }
-    else impOpen({ opener: $('btn-open') });
-  });
-}
+/* Les imports (lot mp-lde-fichiers) : « Ouvrir… » de la barre ne fait plus que le travail entier ; une route ou des calques d'un fichier (le sélecteur : le contenu décide),
+   des routes du briefing, de HQ ou d'un paquet (la fenêtre d'import commune) se prennent dans la section qui s'en sert */
+function impPickFile() { const f = $('file-open'); f.value = ''; f.click(); }
 
 /* « … » de la ligne de sélection : Dupliquer, un trait, Supprimer */
 function moreMenuToggle(btn) {
@@ -14691,8 +14695,10 @@ function bindEvents() {
 
   const fileOpen = $('file-open');
   mnBind();
-  $('btn-open').addEventListener('click', ev => openMenuToggle(ev.currentTarget));
-  $('btn-open').addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); openMenuToggle(e.currentTarget); } });
+  $('btn-open').addEventListener('click', workOpen);
+  $('imp-route-file').addEventListener('click', impPickFile);
+  $('imp-layers-file').addEventListener('click', impPickFile);
+  $('imp-route-multi').addEventListener('click', ev => impOpen({ opener: ev.currentTarget }));
   /* la sélection est remise à zéro après lecture : choisir deux fois le même fichier le relit */
   fileOpen.addEventListener('change', () => { const f = fileOpen.files && fileOpen.files[0]; if (f) openRouteFile(f); fileOpen.value = ''; });
   $('btn-save').addEventListener('click', workSave);
@@ -14789,6 +14795,7 @@ function init() {
   colsInit({ app: $('app'), left: $('panel'), right: document.querySelector('.mapwrap'), key: 'rp_cols_v1', def: 440, onWidth: rpColsWidth });       /* la poignée entre le panneau et la carte (bloc commun cols_block.py) */
   rpTabsInit();
   renderAll();
+  $('imp-route').open = !S.points.length;       /* les imports : ouverts tant que la route est vide, repliés ensuite (le triangle les rouvre) */
   adoptNotice(gsAdoptRoutes({}));      /* les routes que des groupes de la fiche portent déjà, avant le cadrage */
   drawLayers();
   frameRoute();
@@ -14951,10 +14958,10 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     _za = re.search(r"map\.createPane\('airfields'\)\.style\.zIndex = (\d+);", html)
     if not (_zl and _za and int(_zl.group(1)) < int(_za.group(1)) < 400):
         raise SystemExit("[ERREUR] le pane « airfields » doit être au-dessus de « layers » (LAYERS_Z) et sous la route (400)")
-    # Les libellés de l'entrée « Ouvrir une route ou des calques… » (FR et EN) disent que les calques CombatFlite s'ouvrent ici
-    for _k in ("'op.route': 'Ouvrir une route ou des calques…'", "'op.route': 'Open a route or layers…'", "'op.route.h': '.json · Route Tool · CombatFlite'"):
+    # Les imports de la section Route et de la section Calques (FR et EN) : une route d'un fichier, des routes d'un autre outil, des calques CombatFlite
+    for _k in ("'fx.route': 'Importer une route…'", "'fx.route': 'Import a route…'", "'fx.layers': 'Importer des calques…'", "'fx.layers': 'Import layers…'"):
         if _k not in html:
-            raise SystemExit("[ERREUR] libellé du menu Ouvrir absent : " + _k)
+            raise SystemExit("[ERREUR] libellé d'import absent : " + _k)
     left = re.findall(r'__[A-Z0-9_]{4,}__', re.sub(r'<script(?: type="text/plain" id="lib-[a-z-]+")?>.*?</script>', '', html, flags=re.S)[:])
     left = [x for x in left if x not in ('__proto__',)]
     if left:

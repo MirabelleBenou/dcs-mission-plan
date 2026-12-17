@@ -436,17 +436,18 @@ I18N_FR = {
     'u.lb': 'lb',
     'u.km': 'km',
     'u.nm': 'NM',
-    'tb.open': 'Ouvrir',
-    'tb.open.tip': 'Ouvrir un travail, une configuration ou importer des groupes',
+    'tb.open': 'Ouvrir…',
+    'tb.open.tip': 'Ouvrir un travail de Mission Plan (JSON)',
     'work.open': 'Ouvrir un travail…',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
     'tb.save': 'Sauvegarder',
     'hint.default': 'par défaut : {0}',
     'hint.freq': 'fréquence',
-    'op.file': 'Ouvrir une configuration…',
-    'op.file.h': '.json',
-    'op.import': 'Importer des groupes…',
-    'op.import.h': 'briefing, HQ, paquet',
+    'fx.title': 'Importer',
+    'fx.groups': 'Importer des groupes du briefing, de HQ ou d’un paquet…',
+    'fx.groups.n': 'Chaque groupe choisi s’ajoute ou met à jour le sien.',
+    'fx.config': 'Importer une configuration…',
+    'fx.config.n': 'Fichier de Flight Configurator (.json) ou paquet de vol : il remplace les groupes.',
     'tb.export': 'Exporter',
     'tb.export.tip': 'Exporter le paquet de vol pour le Mission Commander',
     'tb.clear': 'Effacer',
@@ -531,7 +532,7 @@ I18N_FR = {
     'fl.foldall': 'Tout replier',
     'fl.unfoldall': 'Tout déplier',
     'fl.remove': 'Retirer ce groupe',
-    'fl.empty': 'Aucun groupe. Ajoutez-en un, ou importez-en depuis la barre du haut.',
+    'fl.empty': 'Aucun groupe. Ajoutez-en un, ou importez-en ci-dessous.',
     'fl.nounit': 'Aucune unité',
     'cmp.nounit': 'Ajoutez une unité à ce groupe : ses radios, son emport et sa route se règlent ici.',
     'fl.name': 'Nom du groupe',
@@ -914,17 +915,18 @@ I18N_EN = {
     'u.lb': 'lb',
     'u.km': 'km',
     'u.nm': 'NM',
-    'tb.open': 'Open',
-    'tb.open.tip': 'Open a work file, a configuration or import groups',
+    'tb.open': 'Open…',
+    'tb.open.tip': 'Open a Mission Plan work file (JSON)',
     'work.open': 'Open a work file…',
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
     'tb.save': 'Save',
     'hint.default': 'default: {0}',
     'hint.freq': 'frequency',
-    'op.file': 'Open a configuration…',
-    'op.file.h': '.json',
-    'op.import': 'Import groups…',
-    'op.import.h': 'briefing, HQ, package',
+    'fx.title': 'Import',
+    'fx.groups': 'Import groups from the briefing, HQ or a package…',
+    'fx.groups.n': 'Each chosen group is added, or updates its own.',
+    'fx.config': 'Import a configuration…',
+    'fx.config.n': 'A Flight Configurator file (.json) or a flight package: it replaces the groups.',
     'tb.export': 'Export',
     'tb.export.tip': 'Export the flight package for the Mission Commander',
     'tb.clear': 'Clear',
@@ -1009,7 +1011,7 @@ I18N_EN = {
     'fl.foldall': 'Fold all',
     'fl.unfoldall': 'Unfold all',
     'fl.remove': 'Remove this group',
-    'fl.empty': 'No group. Add one, or import some from the top bar.',
+    'fl.empty': 'No group. Add one, or import some below.',
     'fl.nounit': 'No unit',
     'cmp.nounit': 'Add a unit to this group: its radios, loadout and route are set here.',
     'fl.name': 'Group name',
@@ -1494,11 +1496,12 @@ body {
 .fc-lo-line:empty { display: none; }
 
 /* ---------- les menus « Affichage » et « Ouvrir » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; « Affichage » règle les unités, comme au Datacard Generator ---------- */
-#btn-display, #btn-open { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-display { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
+#btn-open { color: var(--mp-text); border-color: var(--mp-line); }
 #btn-display:hover, #btn-display:focus-visible, #btn-open:hover, #btn-open:focus-visible { border-color: var(--mp-text-2); }
-#btn-display.dsp-open, #btn-open.dsp-open { border-color: var(--mp-action); }
-#btn-display .dsp-chev, #btn-open .dsp-chev { width: 10px; height: 6px; }
-#btn-display.dsp-open .dsp-chev, #btn-open.dsp-open .dsp-chev { transform: rotate(180deg); }
+#btn-display.dsp-open { border-color: var(--mp-action); }
+#btn-display .dsp-chev { width: 10px; height: 6px; }
+#btn-display.dsp-open .dsp-chev { transform: rotate(180deg); }
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
 .dsp-dot[hidden] { display: none; }
 .dsp-panel { max-height: min(80vh, 600px); min-width: 260px; padding-bottom: 6px; }
@@ -1664,10 +1667,8 @@ body[data-theme] {
 @media (max-width: 1178px) { .tb-btn { padding: 0 9px; letter-spacing: 1px; } }
 @media (max-width: 539px) { .tb-select { max-width: 96px; } }
 @media (max-width: 479px) { .toolbar { gap: 3px; } .tb-btn { width: 34px; min-width: 34px; } .tb-select { max-width: 64px; padding: 0 18px 0 6px; } .tb-lang-btn { min-width: 34px; padding: 0 2px; } }
-/* Le bouton « Ouvrir » reste un bouton de menu (icône + chevron) : à la taille de celui du Route Planner, jamais réduit à la forme d'un bouton à icône seule (mêmes marges intérieures : 12 px, 8 px à gauche sous 521 px) */
-/* « Ouvrir » garde ses marges de bouton de menu en icônes seules (mêmes que celles du Route Planner) : à l'étape 5 de la réduction de la barre, celle du texte des boutons */
-.toolbar.tb-st5 #btn-display, .toolbar.tb-st5 #btn-open { width: auto; min-width: 44px; padding-left: 12px; padding-right: 12px; }
-@media (max-width: 520px) { .toolbar.tb-st5 #btn-display, .toolbar.tb-st5 #btn-open { padding-left: 8px; } }
+.toolbar.tb-st5 #btn-display { width: auto; min-width: 44px; padding-left: 12px; padding-right: 12px; }
+@media (max-width: 520px) { .toolbar.tb-st5 #btn-display { padding-left: 8px; } }
 /* « Affichage » à l'icône seule (étape 4 de la réduction de la barre, règle commune) perd aussi son chevron, comme sous 760 px dans la suite ; les écarts se resserrent à l'étape 6 (règle commune) */
 /* La liste du théâtre : le libellé « Théâtre » cède la place sous 760 px (règle commune, bloc d'interface commun ; la liste garde son nom accessible) ; sous 480 px la liste se resserre (texte entier jusqu'à 96 px, puis coupé)
    et la liste du thème de l'interface quitte la barre (le thème se règle au tableau du shell, qui le propage) : sans cela la barre défile de 21 à 28 px à 412 px */
@@ -2143,10 +2144,9 @@ BODY = r"""
 </div>
 """
 
-OPEN_BTN = '''  <button type="button" class="tb-btn tb-file" id="btn-open" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tb.open.tip" title="">
+OPEN_BTN = '''  <button type="button" class="tb-btn tb-file" id="btn-open" data-i18n-title="tb.open.tip" title="">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg>
     <span class="tb-btn-label" data-i18n="tb.open">.</span>
-    <svg class="dsp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>
   </button>'''.strip()
 FILES = '\n  '.join([
     OPEN_BTN,
@@ -2169,7 +2169,7 @@ JS_TBM = """
 /* ============= LE MENU « OUVRIR » (lot mp-ui-disposition-b) =============
    Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel, dsp-opt) et que les menus du Route Planner et du Datacard Generator :
    un seul menu ouvert à la fois, avec les listes de la barre. Une ligne par geste, son indice à droite. */
-const MENU_TRIG = '.tbm-trigger, #btn-display, #btn-open';
+const MENU_TRIG = '.tbm-trigger, #btn-display';
 const MN = { cur: null, bound: false };
 
 function mnClose(refocus) {
@@ -2336,9 +2336,6 @@ function mnBind() {
   const dsp = document.getElementById('btn-display');
   dsp.addEventListener('click', () => { if (MN.cur && MN.cur.btn === dsp) mnClose(false); else fcDisplayMenu(dsp); });
   dsp.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); fcDisplayMenu(dsp); } });
-  const opn = document.getElementById('btn-open');
-  opn.addEventListener('click', () => { if (MN.cur && MN.cur.btn === opn) mnClose(false); else fcOpenMenu(opn); });
-  opn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); fcOpenMenu(opn); } });
 }
 
 @@TBM_JS@@
@@ -4430,7 +4427,11 @@ function renderLeft() {
   document.getElementById('col-flights').innerHTML = boxHtml('groups', t('sec.flights'), ` <span class="fc-count">(${S.flights.length})</span>`, `
       ${S.flights.length ? '' : `<p class="ui-note">${esc(t('fl.empty'))}</p>`}
       <div class="fc-list" id="fc-list">${S.flights.map(flightHtml).join('')}</div>
-      <div class="miz-btn-row" style="margin-top:0"><button type="button" class="miz-btn primary" data-act="add-flight">${esc(t('fl.add'))}</button></div>`) + '<div id="col-kb"></div>';
+      <div class="miz-btn-row" style="margin-top:0"><button type="button" class="miz-btn primary" data-act="add-flight">${esc(t('fl.add'))}</button></div>
+      <details class="ui-impbox" id="fc-imp"${S.flights.length ? '' : ' open'}><summary class="ui-fold-head"><span>${esc(t('fx.title'))}</span></summary>
+        <button type="button" class="tb-btn ui-impbtn" data-act="imp-groups"><span class="ui-imp-t">${esc(t('fx.groups'))}</span><span class="ui-imp-h">${esc(t('fx.groups.n'))}</span></button>
+        <button type="button" class="tb-btn ui-impbtn" data-act="imp-config"><span class="ui-imp-t">${esc(t('fx.config'))}</span><span class="ui-imp-h">${esc(t('fx.config.n'))}</span></button>
+      </details>`) + '<div id="col-kb"></div>';
   S.flights.forEach((f, fi) => f.units.forEach((u, ui) => radioPosts(u.type).forEach(r => paintRadioMsg(fi, ui, r))));
   fcFlightIcons();
   S.flights.forEach((f, fi) => fcUnitIcons(fi));
@@ -6191,6 +6192,8 @@ function backToUnit() {
 // Les actions des boutons, par data-act ; c = { b (le bouton), fi (vol), ui (unité) }.
 const ACTIONS = {
   'add-flight': () => addFlight(),
+  'imp-groups': ({ b }) => impOpen({ opener: b }),
+  'imp-config': () => document.getElementById('fc-in-open').click(),
   'rm-flight': c => askRemoveFlight(c.fi),
   'fold': c => { setFold(S.flights[c.fi], !flightOpen(S.flights[c.fi], c.fi)); paintFold(); },
   'add-unit': c => {
@@ -6489,28 +6492,14 @@ function bindColumns() {
     if (row && UI.cmp.st !== row.getAttribute('data-st')) { UI.cmp.st = row.getAttribute('data-st'); cmpUpdate(); }
   });
 }
-/* « Ouvrir ▾ » : un travail de Mission Plan (le shell), une configuration (le sélecteur de fichier de l'ancien « Ouvrir »), des groupes à importer (la fenêtre de l'ancien « Importer ») */
-function fcOpenMenu(btn) {
-  mnOpen(btn, 'op-panel', t('tb.open'), {
-    items: [
-      { k: 'work', label: t('work.open'), hint: t('op.file.h') },
-      { k: 'file', label: t('op.file'), hint: t('op.file.h') },
-      { k: 'import', label: t('op.import'), hint: t('op.import.h') }
-    ],
-    choose: k => {
-      if (k === 'work') workOpen();
-      else if (k === 'file') document.getElementById('fc-in-open').click();
-      else impOpen({ opener: btn });
-    }
-  });
-}
-
+// Les imports (lot mp-lde-fichiers) : « Ouvrir… » de la barre ne fait plus que le travail entier ; une configuration (le sélecteur de fichier), des groupes du briefing, de HQ ou d'un paquet (la fenêtre d'import commune) se prennent dans la boîte « Importer » de la section Groupes.
 function bindToolbar() {
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('theme-select', 'change', e => { document.body.setAttribute('data-theme', e.target.value); lsSet(KEY_THEME, e.target.value); });
   on('theatre', 'change', e => thSet(e.target.value));
   on('btn-lang', 'click', () => setLang(CURRENT_LANG === 'fr' ? 'en' : 'fr'));
   mnBind();       // « Ouvrir ▾ » : une configuration ou des groupes à importer
+  on('btn-open', 'click', workOpen);
   on('btn-save', 'click', workSave);
   on('btn-export', 'click', exportFile);
   on('btn-clear', 'click', clearAll);
