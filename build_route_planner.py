@@ -4617,14 +4617,14 @@ function cfItemExtra(o, src) {
     const ln = src.links.filter(u => typeof u === 'string' && u.indexOf('https://') === 0).slice(0, CF_LINKS_MAX);
     if (ln.length) o.links = ln;
   }
-  if (Array.isArray(src.images)) {                 /* { sha256, type, url? } : au plus 10, l'ordre gardé ; une entrée sans le chemin exact de la Ready Room garde son sha256 mais n'a pas d'url, et ne s'affiche pas */
-    const im = [];
+  if (Array.isArray(src.images)) {                 /* { sha256, type, url } : on filtre (sha256 de 64 hex lu sans casse et gardé en minuscules, type d'image de la liste, url égale au chemin exact de la Ready Room pour ce sha256 ; la première entrée d'un sha256 seule), puis on coupe à 10, l'ordre gardé */
+    const im = [], seen = {};
     src.images.forEach(x => {
-      if (im.length >= CF_IMAGES_MAX || !x || typeof x !== 'object' || Array.isArray(x)) return;
-      if (typeof x.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(x.sha256) || CF_IMG_TYPES.indexOf(x.type) === -1) return;
-      const e = { sha256: x.sha256, type: x.type };
-      if (x.url === CF_IMG_PATH + x.sha256) e.url = x.url;
-      im.push(e);
+      if (im.length >= CF_IMAGES_MAX || !x || typeof x !== 'object' || Array.isArray(x) || typeof x.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(x.sha256)) return;
+      const sha = x.sha256.toLowerCase();
+      if (CF_IMG_TYPES.indexOf(x.type) === -1 || x.url !== CF_IMG_PATH + sha || seen[sha]) return;
+      seen[sha] = true;
+      im.push({ sha256: sha, type: x.type, url: x.url });
     });
     if (im.length) o.images = im;
   }
@@ -7699,6 +7699,25 @@ function cfBindPopup(layer, it, marker) {
   if (!(marker ? tapMode === 'read' : cfReading())) return;       /* un point se lit en mode Lire, avec ou sans Relief ; un tracé, sans Relief seulement */
   const bg = cfBgDraw;       /* l'objet est-il d'un calque Battleground : fixé par drawLayers pendant le dessin de l'objet */
   layer.bindPopup(() => cfFiche(it, bg), { className: 'cf-popup', maxWidth: 280, minWidth: 150, autoPanPadding: [16, 16] });
+  /* la fiche se recadre sous les boutons de mode (en haut de la carte) : la marge du haut et la hauteur permise se lisent à l'ouverture, la carte pouvant changer de taille */
+  const po = layer.getPopup().options;
+  Object.defineProperty(po, 'autoPanPaddingTopLeft', { configurable: true, get: () => [16, cfPopupTop()] });
+  Object.defineProperty(po, 'maxHeight', { configurable: true, get: () => cfPopupMaxH() });
+}
+
+/* la place prise en haut de la carte par les boutons de mode, plus 8 px */
+function cfPopupTop() {
+  const c = $('tapmode'), m = $('map');
+  if (!c || !m || !c.getClientRects().length) return 16;
+  return Math.max(16, Math.ceil(c.getBoundingClientRect().bottom - m.getBoundingClientRect().top) + 8);
+}
+
+/* la hauteur du contenu d'une fiche, pour qu'elle tienne entre les boutons de mode et le bas de la carte (la pointe, le cadre et les marges : 50 px) ; trop haute, elle défile en elle-même.
+   Une carte très basse garde au moins 96 px de contenu. */
+function cfPopupMaxH() {
+  const m = $('map');
+  if (!m) return null;
+  return Math.max(96, Math.floor(m.getBoundingClientRect().height - cfPopupTop() - 16 - 50));
 }
 
 /* Un objet vectoriel : touchable (fiche) seulement en mode Lire ; sinon il laisse passer le toucher */

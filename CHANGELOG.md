@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+13` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+14` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -96,6 +96,8 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Opened from a Squadron Ready Room, the Route Planner shows the server's DCS Battleground drawings as a read-only layer: points, zones, routes with their point names, circles, lines, borders, recon reports and missions, each with its author.
 - In Read mode, an object's sheet shows its note, the links to a recon report's photos and a mission's tasks; ⟳ in the Layers section reloads the layer, which is never kept in the browser nor in the work file.
 - Light colours of this layer, such as white or yellow, get a dark outline so that they read on the map.
+- An object of this layer can carry images: the first one shows as a thumbnail in its sheet, and a touch opens them full size; an image that is gone shows as *Image unavailable*.
+- On a phone, a tall sheet stays below the mode buttons.
 - *Open a route or layers…* also reads a `dcs-layers-v1` layers file.
 
 **Relief and imported layers**
