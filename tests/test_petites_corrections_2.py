@@ -125,8 +125,9 @@ def test_a_scrolled_bar_never_believes_it_fits_with_the_more_button_off_screen(b
 
 @needs_pw
 @pytest.mark.parametrize('w', [345, 412])
-@pytest.mark.parametrize('tool,off', [('bg', 'btn-reset,btn-lang'), ('rp', 'tb-label,tb-sel,btn-clear,btn-lang'), ('dg', 'tb-label,tb-sel,btn-reset,btn-lang'),
-                                      ('fc', 'tb-label,tb-sel,btn-clear,btn-lang'), ('hq', None)])
+# A1 : Affichage part le dernier, sous « ⋯ », avec le bouton d'étape de la trame dans la barre (BG, RP, DG, FC)
+@pytest.mark.parametrize('tool,off', [('bg', 'btn-display,btn-reset,btn-lang'), ('rp', 'btn-display,tb-label,tb-sel,btn-clear,btn-lang'), ('dg', 'btn-display,tb-label,tb-sel,btn-reset,btn-lang'),
+                                      ('fc', 'btn-display,tb-label,tb-sel,btn-clear,btn-lang'), ('hq', None)])
 def test_at_345_and_412_the_more_button_takes_what_it_took(browser, w, tool, off):
     pg = shell(browser, w, 800, touch=True)
     fr = open_tool(pg, tool, touch=True)
@@ -167,7 +168,7 @@ def reach_row(pg, fr, i):
 @pytest.mark.parametrize('tool,trigger', [('rp', '#btn-open'), ('rp', '#btn-export-menu'), ('rp', '#btn-display'), ('fc', '#btn-open'), ('dg', '#btn-json-import'), ('bg', '#btn-load'), ('rs', '#btn-open'),
                                           ('rp', '#tb-more-btn'), ('bg', '#tb-more-btn'), ('rp', '.tb-switch')])
 def test_the_line_reached_with_the_keyboard_reads_in_the_four_themes(browser, tool, trigger):
-    pg = shell(browser, 412, 900)
+    pg = shell(browser, 1280 if trigger == '#btn-display' else 412, 900)  # A1 : à 412 px, Affichage est sous « ⋯ » ; son menu se lit depuis sa place dans la barre à 1 280 px
     fr = open_tool(pg, tool)
     fr.evaluate(CONTRAST_JS)
     for theme in THEMES:

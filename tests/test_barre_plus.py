@@ -123,7 +123,8 @@ const snap = () => ({
   end: bar.cw - content(), padEnd: pads().pad, last: bar.lastElementChild === UIMORE.btn || !UIMORE.btn,
   more: !!(UIMORE.btn && !('data-mp-off' in UIMORE.btn.attrs)),
   off: bar.children.filter(e => ('data-mp-off' in e.attrs) && e !== UIMORE.btn).map(e => e.id || e.className),
-  left: bar.children.slice(0, 7).every(e => shown(e)),
+  left: bar.children.slice(0, 6).every(e => shown(e)),       /* ◄, le sigle, les fichiers et son séparateur ; Affichage (le septième) part le dernier */
+  dsp: !bar.children[6] || shown(bar.children[6]),
   fits: bar.scrollWidth <= bar.clientWidth,
 });
 const fit = (w, narrow) => { bar.cw = w; bar.narrow = narrow; uiBarFit(); return snap(); };
@@ -150,7 +151,9 @@ for (let w = 700; w >= 330; w -= 5) { const s = fit(w, w < 760); seq.push([w, s]
 console.log(JSON.stringify(seq));""")
     vus = []
     for w, s in out:
-        assert s['left'], (w, s)                                      # ◄, le sigle, les fichiers et Affichage restent
+        assert s['left'], (w, s)                                      # ◄, le sigle et les fichiers restent
+        if not s['dsp']:
+            assert {'btn-display', 'btn-wing', 'btn-clear', 'btn-lang'} <= set(s['off']) and any(x.startswith('tb-sel') for x in s['off']), (w, s)      # A1 : Affichage ne part qu'après tout ce qui le suit
         assert s['steps'] == 7 or not s['st8'], (w, s)                # l'étape 7 n'est prise qu'après les six
         assert s['more'] == s['st8'] == bool(s['off']), (w, s)        # « ⋯ » paraît quand quelque chose est parti, jamais autrement
         if s['off']:
@@ -176,7 +179,7 @@ console.log(JSON.stringify(seq));""")
         if s['st9']:
             trouve8 = True
             assert s['st8'] and s['steps'] == 7, (w, s)
-            assert s['off'].count('btn-lang') == 1 and 'btn-clear' in s['off'] and 'btn-wing' in s['off'] and any(x.startswith('tb-sel') for x in s['off']), (w, s)
+            assert s['off'].count('btn-lang') == 1 and 'btn-display' in s['off'] and 'btn-clear' in s['off'] and 'btn-wing' in s['off'] and any(x.startswith('tb-sel') for x in s['off']), (w, s)
         if s['st8'] and not s['st9']:
             assert s['fits'], (w, s)
         if s['fits'] and not s['st9']:
@@ -201,7 +204,7 @@ console.log(JSON.stringify({ ref, apres }));""")
 
 @needs_node
 def test_une_barre_sans_groupe_de_fichiers_ne_perd_rien():
-    out = run(SNAP.replace("bar.children.slice(0, 7).every(e => shown(e))", "bar.children.every(e => shown(e))") + """
+    out = run(SNAP.replace("bar.children.slice(0, 6).every(e => shown(e))", "bar.children.every(e => shown(e))") + """
 const r = {};
 for (const w of [345, 300, 250]) r[w] = fit(w, true);
 console.log(JSON.stringify(r));""", kind='fm')
@@ -448,7 +451,7 @@ def test_le_menu_dans_un_vrai_dom():
                     assert st['right'] <= st['cw'] - st['padR'] + 0.01, (w, st)                  # point 1 : « ⋯ » n'est pas dans la marge de fin
                     assert st['ox'] == 'visible', (w, st)
                 c.close()
-            c, pg, errs = fresh(300)                                                                                 # la barre fabriquée est plus courte que celles des outils : l'étape 8 y paraît à 300 px
+            c, pg, errs = fresh(250)                                                                                 # la barre fabriquée est plus courte que celles des outils : l'étape 9 y paraît à 250 px (Affichage est parti sous « ⋯ » avant)
             st = pg.evaluate(state)
             assert 'tb-st9' in st['cls'] and st['padR'] == 2 and abs(st['right'] - (st['cw'] - 2)) < 0.01, st      # étape 8 : 2 px
             # 5, 6 : ARIA et alignement ; 4 : ligne grisée
@@ -463,6 +466,9 @@ def test_le_menu_dans_un_vrai_dom():
             ok = [i for i in m['items'] if i['dis'] != 'true' and i['icol']]
             assert ok, m
             pg.evaluate("() => { document.getElementById('btn-clear').disabled = false; }"); attendre_barre_stable(pg)
+            c.close()
+            c, pg, errs = fresh(345)                                                                                   # Affichage est parti sous « ⋯ » à 250 px : la suite se joue à 345 px, où il est encore dans la barre
+            pg.locator('.tb-more-btn').tap(); plus(True)
             # 2 : « ⋯ » ouvert, un toucher sur un autre menu de la barre (Affichage) ferme « ⋯ » et ouvre ce menu, en un seul geste (son clic passe : ici il compte 1) ; la sonde, elle, ne reçoit pas le clic de fermeture
             if not pg.evaluate(panel):
                 pg.locator('.tb-more-btn').tap(); plus(True)

@@ -129,7 +129,8 @@ def test_on_a_phone_the_home_bar_folds_the_language_and_the_theme_under_more(bro
     r = pg.evaluate(RAIL)
     assert r['more'] and r['moreSize'] == [44, 44]
     assert not r['theme'] and not r['flag']
-    assert r['open'] and r['save'] and r['example'] and r['fm']              # les fichiers et le Manuel restent
+    assert r['open'] and r['save'] and r['example']                          # les fichiers restent (« Ouvrir un .miz… » avec eux : jamais sous « ⋯ »)
+    assert r['fm'] or w == 345                                               # le Manuel reste, sauf à 345 px : le bouton du .miz prend sa place, il part sous « ⋯ » (étape 8 de la séquence)
     assert r['scroll'][0] <= r['scroll'][1] + 1 and not r['pageOverflow']      # la barre ne défile plus, la page non plus
     for k, size in r['sizes'].items():
         if size:
@@ -138,7 +139,7 @@ def test_on_a_phone_the_home_bar_folds_the_language_and_the_theme_under_more(bro
     pg.wait_for_timeout(400)
     rows = pg.evaluate(ROWS)
     names = [x['txt'].upper() for x in rows]
-    assert len(rows) == 2                                                     # le thème (une liste) et la langue : rien d'autre
+    assert len(rows) == (3 if w == 345 else 2)                                # le thème (une liste) et la langue ; à 345 px, le Manuel en plus
     assert sum(1 for x in rows if x['chev']) == 1                             # « Thème ▸ » ouvre une liste
     assert any('THÈME' in n or 'THEME' in n for n in names) and any('LANGUE' in n or 'LANGUAGE' in n for n in names)
     assert pg.errs == []
@@ -160,7 +161,7 @@ def test_on_a_phone_a_theme_is_chosen_from_the_menu_and_the_language_toggles(bro
     pg.locator('#tb-more-btn').tap()
     pg.wait_for_timeout(300)
     before = pg.evaluate("() => document.documentElement.lang")
-    lang = [i for i, x in enumerate(pg.evaluate(ROWS)) if not x['chev']][0]
+    lang = [i for i, x in enumerate(pg.evaluate(ROWS)) if not x['chev'] and x['txt'].upper().startswith(('LANGUE', 'LANGUAGE'))][0]
     pg.locator('.tb-more-panel .tbm-opt').nth(lang).tap()
     pg.wait_for_timeout(500)
     assert pg.evaluate("() => document.documentElement.lang") != before

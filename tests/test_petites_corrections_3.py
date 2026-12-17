@@ -299,7 +299,10 @@ def test_the_more_menu_opened_with_a_finger_has_no_active_row_and_the_list_row_o
     pg.keyboard.press('Enter')
     pg.wait_for_timeout(250)
     first = fr.evaluate(MORE_ROWS_JS)[0]['t']
-    assert first.lower().startswith(('théâtre', 'theatre'))
+    assert first.lower().startswith(('affichage', 'display'))         # A1 : Affichage est la première ligne, le théâtre la suivante
+    pg.keyboard.press('ArrowDown')
+    rows, cur = focused_row(fr)
+    assert rows[cur]['t'].lower().startswith(('théâtre', 'theatre'))
     pg.keyboard.press('Enter')                                        # « Théâtre ▸ » : la liste s'ouvre comme au clic
     pg.wait_for_timeout(400)
     assert fr.evaluate("() => !document.querySelector('.tb-more-panel') && !!document.querySelector('.tbm-panel')")

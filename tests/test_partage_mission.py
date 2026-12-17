@@ -251,6 +251,7 @@ def taille(b, lang='fr'):
 def sans_date(texte):
     d = json.loads(texte)
     d.pop('createdAt', None)
+    d.get('keys', {}).pop('trame_fl_v1', None)      # un partage marque l'étape 4 du Flight Leader (trame) : la clé n'est écrite qu'après l'envoi, le fichier sauvegardé ensuite la porte
     return d
 
 

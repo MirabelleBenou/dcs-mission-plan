@@ -41,6 +41,7 @@ def shell(br, w=1280, h=800, lang='fr'):
     ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
     pg = ctx.new_page()
     pg.errs = []
+    pg.on('dialog', lambda d: d.accept())      # « quitter la page ? » tant qu'une mission est ouverte dans HQ
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.goto(SHELL, wait_until='commit')
     attendre_shell(pg, 60000)

@@ -169,7 +169,7 @@ ACCUEIL_JS = """() => { const q = s => [...document.querySelectorAll(s)], cs = e
     headRight: Math.round(document.querySelector('.wall-head').getBoundingClientRect().right),
     filtre: tuile ? cs(tuile).filter : null,
     logos: cartes.map(c => { const l = c.querySelector('.logo'), s = cs(l); return { color: s.color, bord: s.borderTopColor, bg: s.backgroundColor, rad: s.borderTopLeftRadius, ink: cs(c).getPropertyValue('--tool-ink').trim().toLowerCase(), paper: cs(c).getPropertyValue('--paper').trim() }; }),
-    ctas: cartes.map(c => { const b = c.querySelector('.cta'), s = cs(b), r = b.getBoundingClientRect(); return { text: b.textContent.trim(), bg: s.backgroundColor, color: s.color, rad: s.borderTopLeftRadius, h: r.height, font: s.fontFamily.split(',')[0], size: s.fontSize }; }),
+    ctas: cartes.map(c => { const b = c.querySelector('.cta'), s = cs(b), r = b.getBoundingClientRect(); return { next: c.dataset.etat === 'suivante', text: b.textContent.trim(), bg: s.backgroundColor, color: s.color, rad: s.borderTopLeftRadius, h: r.height, font: s.fontFamily.split(',')[0], size: s.fontSize }; }),
     save: (() => { const b = document.getElementById('btn-work-save'), s = cs(b); return { bg: s.backgroundColor, color: s.color }; })(),
     autres: q('.rail .ctrl .tb-btn, .rail button').filter(b => b.id !== 'btn-work-save' && b.getClientRects().length).map(b => cs(b).backgroundColor).filter(c => c === 'rgb(208, 160, 70)').length,
     brand: (() => { const m = document.querySelector('.plate .mark'); if (!m) return null; const s = cs(m); return { font: s.fontFamily.split(',')[0], weight: s.fontWeight, color: s.color }; })()
@@ -192,8 +192,8 @@ def test_home_screen(browser, lang):
         for k, l in zip(SIX, a['logos']):
             assert l['ink'] == ENCRES[k] and l['color'] == 'rgb(%d, %d, %d)' % tuple(round(v * 255) for v in rgb(ENCRES[k])), (k, l)
             assert l['bg'] != 'rgba(0, 0, 0, 0)' and l['rad'] == '0px', (k, l)           # un fond plein (le papier) : le sigle ne lit pas sous les voiles de la fiche
-        ctas = a['ctas']
-        assert all(c['text'] == CTA[lang] for c in ctas), ctas
+        ctas = [c for c in a['ctas'] if not c['next']]          # la trame : la fiche de l'étape suivante porte « ▶ Commencer l'étape N » (couleur d'action) ; les autres, le même appel
+        assert len(ctas) >= len(a['ctas']) - 2 and all(c['text'] == CTA[lang] for c in ctas), ctas
         assert len({(c['bg'], c['color'], c['rad'], c['font'], c['size']) for c in ctas}) == 1 and ctas[0]['rad'] == '0px' and all(c['h'] >= 40 for c in ctas), ctas
         assert a['save']['bg'] == AMBRE and a['save']['color'] == SUR_AMBRE, a['save']
         assert a['autres'] == 0
