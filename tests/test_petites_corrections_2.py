@@ -194,6 +194,33 @@ def test_the_line_reached_with_the_keyboard_reads_in_the_four_themes(browser, to
 
 
 @needs_pw
+@pytest.mark.parametrize('tool', ['rp'])
+def test_the_display_line_read_under_the_more_menu_and_its_menu_read_in_the_four_themes(browser, tool):
+    """A1, D3 : à 412 px Affichage est parti sous « ⋯ » : sa ligne (la première du menu) se lit au clavier, et le menu Affichage qu'elle ouvre sous « ⋯ », dans les quatre thèmes."""
+    pg = shell(browser, 412, 900)
+    fr = open_tool(pg, tool)
+    fr.evaluate(CONTRAST_JS)
+    for theme in THEMES:
+        fr.evaluate("(t) => document.body.setAttribute('data-theme', t)", theme)
+        fr.locator('#tb-more-btn').first.click()
+        pg.wait_for_timeout(300)
+        lignes = fr.evaluate("() => [...document.querySelectorAll('.tbm-panel .tbm-opt')].map(r => r.textContent.trim().toLowerCase())")
+        assert lignes[0].startswith(('affichage', 'display')), (theme, lignes)
+        q, fv = reach_row(pg, fr, 0)
+        assert fv and q >= 4.5, (tool, theme, 'ligne Affichage', q)
+        fr.locator('.tbm-panel .tbm-opt').first.click()                  # la ligne ouvre le même menu Affichage, sous « ⋯ »
+        pg.wait_for_timeout(300)
+        assert fr.evaluate("() => document.getElementById('btn-display').getAttribute('aria-expanded')") == 'true'
+        n = fr.evaluate(ROWS_JS)
+        assert n >= 1, (theme, n)
+        for i in range(min(n, 3)):
+            q, fv = reach_row(pg, fr, i)
+            assert fv and q >= 4.5, (tool, theme, 'menu Affichage', i, q)
+        pg.keyboard.press('Escape')
+        fr.wait_for_function("() => !document.getElementById('btn-display').hasAttribute('data-mp-anchor') && !document.querySelector('.tbm-panel')", timeout=5000)
+
+
+@needs_pw
 def test_the_example_menu_of_the_home_screen_reads_in_the_four_themes(browser):
     pg = shell(browser, 412, 900)
     pg.evaluate(CONTRAST_JS)

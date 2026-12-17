@@ -1,6 +1,7 @@
 """La trame de l'accueil de Mission Plan, jouée sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau) : l'ordre des fiches, le contrat DOM à vide, les états déduits du travail,
 les coches (décocher, recharger), les gestes qui marquent une étape, l'ouverture du .miz depuis la barre de l'accueil (HQ caché, le nom de la mission, le BG qui la voit, HQ modifié et sa question),
-le bouton d'étape de la barre des outils (sa forme longue et ses formes courtes). Les contrôles passent par le DOM, jamais par une capture."""
+la ligne « Étape N · SIGLE ▶ » sous le sous-titre des outils (la même forme, la même place, hors de la marque, sans mutation de la barre), le bouton « N ▶ » là où le sous-titre part, les correctifs de la relecture
+(déduction, partage, .miz, états). Les contrôles passent par le DOM, jamais par une capture."""
 import json
 from pathlib import Path
 
@@ -34,9 +35,10 @@ def browser():
         br.close()
 
 
-def shell(br, w=1280, h=800, lang='fr'):
+def shell(br, w=1280, h=800, lang='fr', touch=False):
     """Le shell sans travail (aucun exemple posé) : le contexte est neuf, le stockage vide."""
-    ctx = br.new_context(viewport={'width': w, 'height': h}, locale=lang + '-' + lang.upper(), accept_downloads=True)
+    kw = dict(has_touch=True, is_mobile=True) if touch else {}
+    ctx = br.new_context(viewport={'width': w, 'height': h}, locale=lang + '-' + lang.upper(), accept_downloads=True, **kw)
     ctx.add_init_script(SEED.replace('@@', lang))
     ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
     pg = ctx.new_page()
@@ -117,6 +119,21 @@ def test_the_mission_commander_example_and_the_gesture_marks(browser):
     assert not pg.errs
 
 
+def recharger(pg, gone=(), outil='trame'):
+    """Le rechargement du banc (reopen), repris quand Chromium sans tête avorte la navigation (« net::ERR_ABORTED », ou aucune validation en 30 s) : une panne du banc, mesurée à l'identique sur le commit de départ (2 échecs sur 10),
+    avec une mission ouverte dans HQ ; trois essais, le dernier échec est rendu."""
+    from playwright.sync_api import Error as PWError
+    pg.set_default_navigation_timeout(30000)
+    for essai in range(3):
+        try:
+            reopen(pg, lambda p: attendre_shell(p, 60000), gone=gone, outil=outil)
+            return
+        except PWError:
+            if essai == 2:
+                raise
+    pg.set_default_navigation_timeout(90000)
+
+
 def miz(tmp_path):
     import miz_fixture
     p = tmp_path / 'Op_Frelon_v3.miz'
@@ -124,11 +141,11 @@ def miz(tmp_path):
     return str(p)
 
 
-def ouvrir_miz(pg, chemin):
+def ouvrir_miz(pg, chemin, nom='Op_Frelon_v3'):
     with pg.expect_file_chooser() as fc:
         pg.locator('#btn-miz-open').click()
     fc.value.set_files(chemin)
-    pg.wait_for_function("() => document.getElementById('btn-miz-label').textContent === 'Op_Frelon_v3'", timeout=30000)
+    pg.wait_for_function("(n) => document.getElementById('btn-miz-label').textContent === n", arg=nom, timeout=30000)
 
 
 @needs_pw
@@ -145,7 +162,7 @@ def test_the_miz_opens_from_the_home_bar_and_the_home_stays(browser, tmp_path):
     # un travail ouvert par « Ouvrir… » ne change pas la mission
     texte = (ROOT / 'samples' / 'example_work_fr.json').read_text(encoding='utf-8')
     assert pg.evaluate("(t) => window.MP_WORK_OPEN_TEXT(t, 'travail.json').then(() => true)", texte) is True
-    pg.wait_for_timeout(500)
+    pg.wait_for_function("() => document.getElementById('tr-prog-fl').textContent !== '0 / 4 faites'", timeout=15000)       # le travail ouvert est relu par la trame : on attend cet évènement, non une durée
     assert pg.evaluate("() => document.getElementById('btn-miz-label').textContent") == 'Op_Frelon_v3'
     # le Briefing Generator voit la mission d'HQ (sa ligne de mission)
     pg.locator('#card-bg').click()
@@ -171,56 +188,265 @@ def test_the_miz_button_after_a_reload_and_with_unsaved_hq_changes(browser, tmp_
     pg.evaluate("() => { document.getElementById('iframe-hq').contentDocument.getElementById('ui-confirm-cancel').click(); }")
     # après un rechargement, la mission n'est plus gardée : « Ouvrir un .miz… »
     hq.evaluate("() => { _HQ_DIRTY = 0; }")
-    reopen(pg, lambda p: attendre_shell(p, 60000), gone=('mission_snapshot_v1',), outil='miz')
+    recharger(pg, gone=('mission_snapshot_v1',), outil='miz')
     pg.wait_for_function("() => document.getElementById('btn-miz-label').textContent === 'Ouvrir un .miz…'", timeout=15000)
     assert not pg.errs
 
 
-LIEN = """() => { const l = document.querySelector('.toolbar .tb-brand .mp-trame-role'), b = document.querySelector('.toolbar .mp-step-btn'), br = document.querySelector('.toolbar .tb-brand');
-  const vis = e => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
-  return { lien: vis(l) ? l.textContent : null, tag: l && l.tagName, bouton: vis(b) ? b.textContent : null, tip: l && l.title, wl: l && Math.round(l.getBoundingClientRect().width), wb: br && Math.round(br.getBoundingClientRect().width),
-           brandFits: !!l && l.scrollWidth <= l.clientWidth + 1 }; }"""
+LIGNE = """() => { const tb = document.querySelector('.toolbar'), br = tb.querySelector('.tb-brand'), sub = br.querySelector('.tb-brand-sub'), ln = tb.querySelector('.mp-trame-role'), bt = tb.querySelector('.mp-step-btn');
+  const vis = e => !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
+  const st = e => { const c = getComputedStyle(e); return [c.fontFamily, c.fontSize, c.fontWeight, c.letterSpacing, c.textTransform, c.lineHeight, c.textDecorationLine, c.fontStyle]; };
+  const r = e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+  return { ln: ln ? ln.textContent : null, tag: ln && ln.tagName, inBrand: !!ln && br.contains(ln), visLn: vis(ln), visBtn: vis(bt), btn: bt ? bt.textContent : null, subShown: vis(sub), tip: ln && ln.title, aria: ln && ln.getAttribute('aria-label'),
+    fit: !!ln && ln.scrollWidth <= ln.clientWidth, stLn: ln && st(ln), stSub: st(sub), colLn: ln && getComputedStyle(ln).color, colSub: getComputedStyle(sub).color,
+    colBtn: bt && getComputedStyle(bt).color,       /* le bouton « N ▶ » porte la même couleur d'action (--amber, tel que la barre le résout), même caché */
+    rLn: ln && r(ln), rSub: r(sub), rBr: r(br), rBar: r(tb), cls: tb.className }; }"""
+OUTILS = ['rs', 'bg', 'hq', 'fc', 'rp', 'dg']
+LIGNES_FR = {'rs': 'Étape 2 · BG ▶', 'bg': 'Étape 3 · HQ ▶', 'hq': 'Étape 3 / 3', 'fc': 'Étape 2 · RP ▶', 'rp': 'Étape 3 · DG ▶', 'dg': 'Étape 4 · FC ▶'}
+LIGNES_EN = {'rs': 'Step 2 · BG ▶', 'bg': 'Step 3 · HQ ▶', 'hq': 'Step 3 / 3', 'fc': 'Step 2 · RP ▶', 'rp': 'Step 3 · DG ▶', 'dg': 'Step 4 · FC ▶'}
+INFOBULLES_FR = {'rs': 'Étape suivante du Mission Commander : 2 · Rédiger le briefing (Briefing Generator)', 'bg': 'Étape suivante du Mission Commander : 3 · Écrire le .miz final (HQ)',
+                 'hq': 'Dernière étape du Mission Commander', 'fc': 'Étape suivante du Flight Leader : 2 · Tracer la route (Route Planner)',
+                 'rp': 'Étape suivante du Flight Leader : 3 · Sortir la datacard (Datacard Generator)', 'dg': 'Étape suivante du Flight Leader : 4 · Remettre le vol au Mission Commander (Flight Configurator)'}
+INFOBULLES_EN = {'rs': 'Next step for the Mission Commander: 2 · Write the briefing (Briefing Generator)', 'hq': 'Last step for the Mission Commander',
+                 'dg': 'Next step for the Flight Leader: 4 · Hand the flight to the Mission Commander (Flight Configurator)'}
+
+
+def ouvrir_outil(pg, tid):
+    pg.evaluate("(t) => openModule(t)", tid)
+    fr = attendre_outil(pg, tid)
+    attendre_barre_stable(fr)
+    return fr
 
 
 @needs_pw
-@pytest.mark.parametrize('w,tid,lien,bouton', [(1280, 'bg', 'étape 2 / 3 · suivante ▶', None), (1280, 'rp', 'suivante ▶', None), (1000, 'rp', 'suivante ▶', None), (390, 'rp', None, '3 ▶')])
-def test_the_next_step_is_a_link_under_the_tool_name_or_a_button_where_the_bar_is_in_icons(browser, w, tid, lien, bouton):
-    """B1 : tant que la marque montre son sous-titre, « suivante ▶ » est un bouton-lien sous le nom de l'outil, qui n'élargit pas la marque et raccourcit son texte ; la marque sans sous-titre,
-    le bouton « N ▶ » est dans la barre ; jamais les deux."""
-    pg = shell(browser, w=w, h=800 if w > 700 else 844)
-    assert pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')") is True
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+def test_the_step_line_is_the_same_in_the_five_tools_and_sits_under_the_subtitle(browser, lang):
+    """D1 a, b, d : « Étape N · SIGLE ▶ » dans les cinq outils ; la police, la taille, la graisse, l'interlettrage, la casse et la hauteur de ligne du sous-titre de l'outil, la couleur de l'action en plus, aucun soulignement ;
+    le bord gauche à ±1 px de celui du sous-titre, juste dessous, à la même place d'un outil à l'autre ; entière (aucune troncature) ; hors de la marque (role=\"button\") ; HQ : « Étape 3 / 3 », sans bouton, à la couleur du sous-titre."""
+    pg = shell(browser, w=1280, lang=lang)
+    textes, infos = (LIGNES_FR, INFOBULLES_FR) if lang == 'fr' else (LIGNES_EN, INFOBULLES_EN)
+    pos = {}
+    for tid in OUTILS:
+        fr = ouvrir_outil(pg, tid)
+        lu = fr.evaluate(LIGNE)
+        assert lu['ln'] == textes[tid] and lu['visLn'] and lu['subShown'] and not lu['visBtn'], (tid, lu)
+        assert not lu['inBrand'], (tid, lu)       # D1 d : un frère de la marque, jamais son descendant
+        assert lu['stLn'] == lu['stSub'] and lu['stLn'][6] == 'none', (tid, lu['stLn'], lu['stSub'])      # la même typographie que le sous-titre propre de l'outil, sans soulignement
+        assert abs(lu['rLn'][0] - lu['rSub'][0]) <= 1, (tid, lu)           # le bord gauche du sous-titre, à 1 px
+        assert -1 <= lu['rLn'][1] - lu['rSub'][3] <= 3, (tid, lu)           # juste sous lui
+        assert lu['fit'] and lu['rLn'][2] <= lu['rBr'][2] + 40, (tid, lu)    # aucune troncature
+        if tid == 'hq':
+            assert lu['tag'] == 'SPAN' and lu['btn'] is None and lu['colLn'] == lu['colSub'], lu
+        else:
+            assert lu['tag'] == 'BUTTON' and lu['colLn'] == lu['colBtn'] and lu['colLn'] != lu['colSub'], lu      # la couleur de l'action (--amber, celle du bouton « N ▶ »), que le sous-titre n'a pas
+        assert lu['tip'] == infos.get(tid, lu['tip']), (tid, lu['tip'])
+        pos[tid] = (round(lu['rLn'][0] - lu['rBr'][0], 1), round(lu['rLn'][1] - lu['rBar'][1], 1), round(lu['rLn'][3] - lu['rLn'][1], 1))
+    assert len(set(pos.values())) == 1, pos           # la même place, la même hauteur, dans les six outils (ligne d'étape de HQ comprise)
+    assert not pg.errs
+
+
+@needs_pw
+def test_the_step_line_does_not_change_the_bar_nor_move_it_once_posed(browser):
+    """D1 c : aucune mutation de .toolbar en 2 s une fois la barre posée (1 280 px, BG et RP) ; la ligne n'élargit pas la marque : sa largeur ne dépasse pas celle du nom de l'outil."""
+    pg = shell(browser, w=1280)
     assert pg.evaluate("() => window.MP_WORK_EXAMPLE('mc')") is True
-    pg.evaluate("(t) => document.getElementById('card-' + t).click()", tid)
-    fr = attendre_outil(pg, tid)
-    attendre_barre_stable(fr)
-    lu = fr.evaluate(LIEN)
-    assert lu['lien'] == lien and lu['bouton'] == bouton, lu
-    assert fr.evaluate("() => { const bar = document.querySelector('.toolbar'); return bar.scrollWidth <= bar.clientWidth + 1; }")
-    suivant = {'bg': 'hq', 'rp': 'dg'}[tid]
-    if lien:
-        assert lu['tag'] == 'BUTTON' and lu['brandFits'] and 'Étape suivante' in lu['tip'], lu
-        assert fr.evaluate("() => !!document.querySelector('.toolbar .mp-step-btn') && getComputedStyle(document.querySelector('.toolbar .mp-step-btn')).display === 'none'")
-        fr.locator('.toolbar .tb-brand .mp-trame-role').click()
-    else:
-        assert fr.evaluate("() => document.querySelector('.toolbar .mp-step-btn').previousElementSibling.classList.contains('tb-brand')")
-        fr.locator('.toolbar .mp-step-btn').click()
+    assert pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')") is True
+    for tid in ('bg', 'rp'):
+        fr = ouvrir_outil(pg, tid)
+        n = fr.evaluate("""() => new Promise(res => { let n = 0; const mo = new MutationObserver(rs => { n += rs.length; });
+            mo.observe(document.querySelector('.toolbar'), { childList: true, subtree: true, attributes: true, characterData: true });
+            setTimeout(() => { mo.disconnect(); res(n); }, 2000); })""")
+        assert n == 0, (tid, n)
+        lu = fr.evaluate(LIGNE)
+        assert lu['rLn'][2] - lu['rLn'][0] <= lu['rBr'][2] - lu['rBr'][0], (tid, lu)
+    assert not pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('tid,suivant', [('rp', 'dg'), ('dg', 'fc'), ('rs', 'bg')])
+def test_the_step_line_opens_the_next_tool(browser, tid, suivant):
+    pg = shell(browser, w=1280)
+    fr = ouvrir_outil(pg, tid)
+    fr.locator('.toolbar .mp-trame-role').click()
     attendre_outil(pg, suivant)
     assert pg.evaluate("() => activeModule") == suivant
     assert not pg.errs
 
 
 @needs_pw
-def test_the_brand_keeps_its_width_and_hq_has_no_next_link(browser):
+def test_keys_and_menus_still_work_from_the_step_line(browser):
+    """D1 d : sans stopPropagation, Échap, Ctrl+S et la fermeture des menus passent quand le focus est sur la ligne ; la marque garde sa liste des outils."""
     pg = shell(browser, w=1280)
-    pg.evaluate("() => window.MP_WORK_EXAMPLE('mc')")
-    pg.evaluate("() => document.getElementById('card-hq').click()")
-    fr = attendre_outil(pg, 'hq')
-    attendre_barre_stable(fr)
-    lu = fr.evaluate(LIEN)
-    assert lu['tag'] == 'SPAN' and lu['lien'] == 'Mission Commander · étape 3 / 3' and lu['bouton'] is None, lu
-    assert fr.evaluate("() => !document.querySelector('.toolbar .mp-step-btn')")
-    # le nom de l'outil seul fixe la largeur de la marque : la ligne n'est jamais plus large
-    assert lu['wl'] <= lu['wb'], lu
+    fr = ouvrir_outil(pg, 'rp')
+    fr.evaluate("() => { window.__touches = []; document.addEventListener('keydown', e => window.__touches.push((e.ctrlKey ? 'Ctrl+' : '') + e.key)); }")
+    fr.locator('#btn-open').click()
+    fr.wait_for_function("() => !!document.querySelector('.tbm-panel')", timeout=5000)
+    fr.locator('.toolbar .mp-trame-role').focus()
+    pg.keyboard.press('Escape')
+    fr.wait_for_function("() => !document.querySelector('.tbm-panel')", timeout=5000)       # le menu ouvert se ferme depuis la ligne
+    # la marque, elle, ouvre la liste des outils (son clic ne passe pas par la ligne)
+    fr.locator('.toolbar .tb-brand .tb-brand-main').click()
+    fr.wait_for_function("() => !!document.querySelector('.tb-sw-panel')", timeout=5000)
+    assert pg.evaluate("() => activeModule") == 'rp'
+    pg.keyboard.press('Escape')
+    fr.wait_for_function("() => !document.querySelector('.tb-sw-panel')", timeout=5000)
+    fr.locator('.toolbar .mp-trame-role').focus()
+    pg.keyboard.press('Control+s')
+    touches = fr.evaluate("() => window.__touches")
+    assert 'Escape' in touches and 'Ctrl+s' in touches, touches      # les touches arrivent au document de l'outil
+    assert not pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('w,tools', [(1280, OUTILS), (1000, ['bg', 'fc', 'dg']), (760, ['fc', 'rp', 'dg']), (479, ['rs', 'fc', 'hq']), (390, OUTILS), (360, ['rs', 'bg', 'rp'])])
+def test_the_line_or_the_button_never_both_and_the_button_takes_over_where_the_subtitle_goes(browser, w, tools):
+    """D1 e : tant que la marque montre son sous-titre, la ligne est là et le bouton « N ▶ » n'y est pas ; dès que le sous-titre part (étape 7 de la séquence, ou sa feuille propre), c'est l'inverse ; jamais les deux ; HQ n'a jamais de bouton."""
+    pg = shell(browser, w=w, h=844 if w < 700 else 800, touch=w < 700)
+    for tid in tools:
+        fr = ouvrir_outil(pg, tid)
+        lu = fr.evaluate(LIGNE)
+        assert not (lu['visLn'] and lu['visBtn']), (w, tid, lu)
+        assert lu['visLn'] == lu['subShown'], (w, tid, lu)                 # la ligne suit le sous-titre
+        if tid == 'hq':
+            assert not lu['visBtn'] and lu['btn'] is None
+        else:
+            assert lu['visBtn'] == (not lu['subShown']), (w, tid, lu)
+            if lu['visBtn']:
+                nk = {'rs': 2, 'bg': 3, 'fc': 2, 'rp': 3, 'dg': 4}[tid]
+                assert lu['btn'] == '%d ▶' % nk, (w, tid, lu)
+        assert fr.evaluate("() => { const b = document.querySelector('.toolbar'); return b.scrollWidth <= b.clientWidth + 1; }"), (w, tid)
+    assert not pg.errs
+
+
+@needs_pw
+def test_a_coarse_pointer_has_the_button_and_no_line(browser):
+    """D1 e : pointeur grossier (tablette, 1 024 px) : le bouton « N ▶ » (44 px) et pas de ligne, la marque garde sa hauteur de 44 px."""
+    pg = shell(browser, w=1024, h=768, touch=True)
+    for tid, nk in (('bg', 3), ('rp', 3)):
+        fr = ouvrir_outil(pg, tid)
+        lu = fr.evaluate(LIGNE)
+        assert not lu['visLn'] and lu['visBtn'] and lu['btn'] == '%d ▶' % nk, (tid, lu)
+        assert fr.evaluate("() => { const b = document.querySelector('.toolbar .mp-step-btn').getBoundingClientRect(), m = document.querySelector('.toolbar .tb-brand').getBoundingClientRect(); return [Math.round(b.height), Math.round(m.height)]; }") == [44, 44]
+        assert fr.evaluate("() => { const b = document.querySelector('.toolbar'); return b.scrollWidth <= b.clientWidth + 1; }")
+    assert not pg.errs
+
+
+# ---------------------------------------------------------------------------------------------------- les correctifs de la relecture (addendum 3, D2)
+def marques(pg, cle):
+    return json.loads(pg.evaluate("(k) => localStorage.getItem(k)", cle))['marks']
+
+
+@needs_pw
+def test_a_missing_or_unreadable_key_purges_no_mark_and_a_pass_reads_each_key_once(browser):
+    """D2 b : « absente » n'est pas « fausse » : une clé absente ou illisible ne retire aucune marque ; une marque que la déduction rejoint est retirée ; une seule lecture de chaque clé par passage."""
+    pg = shell(browser)
+    pg.evaluate("() => { localStorage.setItem('trame_fl_v1', JSON.stringify({ format: 1, marks: { '2': false, '3': true } })); trameRefresh(); }")
+    assert marques(pg, 'trame_fl_v1') == {'2': False, '3': True}                 # route_set_v1 absente : rien n'est retiré
+    pg.evaluate("() => { localStorage.setItem('route_set_v1', '{illisible'); trameRefresh(); }")
+    assert marques(pg, 'trame_fl_v1') == {'2': False, '3': True}                 # illisible : rien non plus
+    pg.evaluate("() => { localStorage.setItem('route_set_v1', JSON.stringify({ routes: [{ points: [{}, {}] }] })); trameRefresh(); }")
+    assert marques(pg, 'trame_fl_v1') == {'2': False, '3': True}                 # la route dit « fait », la marque « à faire » : la marque l'emporte
+    assert pg.evaluate(ETATS)[4] == 'fl2:afaire'
+    pg.evaluate("() => { localStorage.setItem('route_set_v1', JSON.stringify({ routes: [{ points: [{}] }] })); trameRefresh(); }")
+    assert marques(pg, 'trame_fl_v1') == {'3': True}                             # la déduction (fausse) a rejoint la marque : elle est retirée
+    # une seule lecture de chaque clé par passage
+    assert pg.evaluate("() => window.MP_WORK_EXAMPLE('mc')") is True and pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')") is True
+    pg.evaluate("() => { window.MP_TRAME_MARK('mc', 3); window.MP_TRAME_MARK('fl', 3); }")
+    lus = pg.evaluate("""() => { const orig = Storage.prototype.getItem, c = {}; Storage.prototype.getItem = function (k) { c[k] = (c[k] || 0) + 1; return orig.call(this, k); };
+        try { trameRefresh(); } finally { Storage.prototype.getItem = orig; } return c; }""")
+    for k in ('briefing_state_v2', 'flight_set_v1', 'route_set_v1', 'trame_mc_v1', 'trame_fl_v1'):
+        assert lus.get(k) == 1, (k, lus)
+    assert not pg.errs
+
+
+@needs_pw
+def test_a_new_briefing_and_a_new_flight_leave_their_steps_to_do_and_a_photo_without_an_image_is_if_needed(browser):
+    """D2 b : un briefing neuf (les valeurs par défaut du BG, écrites) et un vol neuf (celui du FC) ne font ni MC2 ni FL1 ; MC1 : une photo sans image reste « si besoin », avec une image elle est faite."""
+    pg = shell(browser)
+    fr = ouvrir_outil(pg, 'bg')
+    fr.evaluate("() => { state = structuredClone(DEFAULTS); persistState(); }")
+    pg.wait_for_function("() => localStorage.getItem('briefing_state_v2') !== null", timeout=15000)
+    pg.evaluate("() => trameRefresh()")
+    assert pg.evaluate(ETATS)[:3] == ['mc1:option', 'mc2:suivante', 'mc3:afaire']
+    fc = ouvrir_outil(pg, 'fc')
+    pg.wait_for_function("() => localStorage.getItem('flight_set_v1') !== null", timeout=15000)
+    pg.evaluate("() => trameRefresh()")
+    assert pg.evaluate(ETATS)[3:5] == ['fl1:suivante', 'fl2:afaire']
+    pg.evaluate("() => { localStorage.setItem('briefing_state_v2', JSON.stringify({ photos: [{ img: '' }] })); trameRefresh(); }")
+    assert pg.evaluate(ETATS)[0] == 'mc1:option'
+    pg.evaluate("() => { localStorage.setItem('briefing_state_v2', JSON.stringify({ photos: [{ img: 'data:image/png;base64,AAAA' }] })); trameRefresh(); }")
+    assert pg.evaluate(ETATS)[0] == 'mc1:fait'
+    assert not pg.errs
+
+
+@needs_pw
+def test_clearing_everything_clears_the_marks_too(browser):
+    """D2 g : « Tout effacer » (gsClearAll, celui des trois outils du Flight Leader) retire trame_mc_v1 et trame_fl_v1 ; la trame revient à vide."""
+    pg = shell(browser)
+    pg.evaluate("() => { window.MP_TRAME_MARK('mc', 3); window.MP_TRAME_MARK('fl', 3); }")
+    assert marques(pg, 'trame_mc_v1') == {'3': True} and marques(pg, 'trame_fl_v1') == {'3': True}
+    fr = ouvrir_outil(pg, 'fc')
+    assert fr.evaluate("() => gsClearAll()") is True
+    assert pg.evaluate("() => [localStorage.getItem('trame_mc_v1'), localStorage.getItem('trame_fl_v1')]") == [None, None]
+    pg.evaluate("() => trameRefresh()")
+    assert pg.evaluate(ETATS) == VIDE
+    assert not pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('lang,nom', [('fr', 'Étape faite'), ('en', 'Step done')])
+def test_the_state_button_has_a_constant_name_and_the_texts_are_clear(browser, lang, nom):
+    """D2 e, f : le nom accessible du bouton d'état ne change pas (aria-pressed dit l'état) ; en anglais « Untick: mark this step as still to do » ; l'exemple dit les outils dans l'ordre de la trame."""
+    pg = shell(browser, lang=lang)
+    assert pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')") is True
+    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:fait', 'fl3:suivante', 'fl4:afaire'])
+    lu = pg.evaluate("() => ['fc', 'dg'].map(id => { const b = document.querySelector('#card-' + id + ' .tr-etat'); return [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.title, b.textContent.trim()]; })")
+    assert lu[0][:2] == [nom, 'true'] and lu[1][:2] == [nom, 'false'], lu
+    assert lu[0][3] != lu[1][3]                                                   # le libellé visible, lui, change
+    assert lu[0][2] == ('Décocher : remettre cette étape à faire' if lang == 'fr' else 'Untick: mark this step as still to do')
+    assert pg.evaluate("() => [t('ex.mc'), t('ex.fl')]") == ['Mission Commander — Recon Station, Briefing Generator', 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator']
+    pg.locator('#card-fc .tr-etat').click()
+    assert pg.evaluate("() => document.querySelector('#card-fc .tr-etat').getAttribute('aria-label')") == nom
+    assert not pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+def test_the_miz_button_has_its_tip_from_the_start_and_a_name_that_begins_with_its_label(browser, tmp_path, lang):
+    """D2 c : l'infobulle de R4 a est juste dès le démarrage ; l'aria-label commence par le libellé visible, avant et après l'ouverture d'une mission."""
+    pg = shell(browser, lang=lang)
+    tip = {'fr': 'Ouvrir la mission de DCS (.miz) : ses groupes, sa date, son heure et sa météo servent ensuite à tous les outils',
+           'en': 'Open the DCS mission (.miz): its groups, date, time and weather then serve every tool'}[lang]
+    lu = pg.evaluate("() => { const b = document.getElementById('btn-miz-open'); return [b.title, b.getAttribute('aria-label'), document.getElementById('btn-miz-label').textContent]; }")
+    assert lu[0] == tip and lu[1].startswith(lu[2]) and lu[1] == lu[2] + ' — ' + tip, lu
+    ouvrir_miz(pg, miz(tmp_path), 'Op_Frelon_v3')
+    lu = pg.evaluate("() => { const b = document.getElementById('btn-miz-open'); return [b.title, b.getAttribute('aria-label'), document.getElementById('btn-miz-label').textContent]; }")
+    assert lu[2] == 'Op_Frelon_v3' and lu[1].startswith(lu[2]) and lu[0].startswith('Op_Frelon_v3 — '), lu
+    assert not pg.errs
+
+
+@needs_pw
+def test_the_miz_says_it_is_loading_refuses_a_second_file_and_stops_waiting_for_a_dead_hq(browser, tmp_path):
+    """D2 c : « Chargement de la mission… » au clic, tout de suite ; un second fichier pendant un chargement : « Une mission est déjà en cours d'ouverture. » ; un cadre d'HQ chargé sans que HQ ait démarré :
+    l'attente s'arrête (toast d'erreur, le bouton tel qu'il était) bien avant les 20 s."""
+    pg = shell(browser)
+    pg.evaluate("() => { window.__toasts = []; const o = showToast; showToast = function (m) { window.__toasts.push(String(m)); return o.apply(this, arguments); }; }")
+    chemin = miz(tmp_path)
+    ouvrir_miz(pg, chemin)
+    toasts = pg.evaluate("() => window.__toasts")
+    assert toasts[0] == 'Chargement de la mission…', toasts
+    # un second fichier pendant un chargement
+    pg.evaluate("() => { window.__toasts = []; }")
+    deux = pg.evaluate("""async () => { const f = new File([new Uint8Array(8)], 'x.miz'); const p = window.MP_MIZ_OPEN_FILE(f); const r2 = await window.MP_MIZ_OPEN_FILE(f); await p; return r2; }""")
+    assert deux is False
+    assert 'Une mission est déjà en cours d’ouverture.' in pg.evaluate("() => window.__toasts")
+    # HQ chargé mais mort : le cadre est prêt, MP_HQ n'y est pas
+    pg.evaluate("() => { window.__toasts = []; iframes.hq.contentWindow.MP_HQ = undefined; }")
+    t0 = pg.evaluate("() => Date.now()")
+    res = pg.evaluate("async () => { const f = new File([new Uint8Array(8)], 'y.miz'); const r = await window.MP_MIZ_OPEN_FILE(f); return [r, Date.now()]; }")
+    assert res[0] is False and res[1] - t0 < 10000, res
+    assert '⚠ HQ ne répond pas : le .miz n’a pas été ouvert.' in pg.evaluate("() => window.__toasts")
+    assert pg.evaluate("() => document.getElementById('btn-miz-label').textContent") == 'Ouvrir un .miz…'       # le bouton tel qu'il était : HQ ne dit plus la mission
     assert not pg.errs
 
 
@@ -253,3 +479,29 @@ def test_the_bar_fits_at_360_and_display_goes_under_the_more_menu(browser, w):
             fr.wait_for_function("() => !document.getElementById('btn-display').hasAttribute('data-mp-anchor')", timeout=5000)
         else:
             assert r['dsp'] is None
+
+
+@needs_pw
+def test_closing_the_display_menu_under_the_more_menu_refits_the_bar(browser):
+    """D2 d : Affichage est parti sous « ⋯ » (360 px, BG) ; à la fermeture de son menu, le bouton d'origine rend la place de « ⋯ » et la barre est recalculée : uiBarFit est appelé, Affichage est de nouveau écarté, la barre tient."""
+    ctx = browser.new_context(viewport={'width': 360, 'height': 640}, locale='fr-FR', has_touch=True, is_mobile=True)
+    ctx.add_init_script(SEED.replace('@@', 'fr'))
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
+    pg = ctx.new_page()
+    pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+    pg.goto(SHELL, wait_until='commit')
+    attendre_shell(pg, 60000)
+    fr = ouvrir_outil(pg, 'bg')
+    assert fr.evaluate("() => document.getElementById('btn-display').hasAttribute('data-mp-off')") is True
+    fr.locator('.tb-more-btn').click()
+    fr.locator('.tb-more-panel li', has_text='Affichage').click()
+    fr.wait_for_function("() => document.getElementById('btn-display').getAttribute('aria-expanded') === 'true'", timeout=5000)
+    fr.evaluate("() => { window.__fits = 0; const o = window.uiBarFit; window.uiBarFit = function () { window.__fits++; return o.apply(this, arguments); }; }")
+    pg.keyboard.press('Escape')
+    fr.wait_for_function("() => !document.getElementById('btn-display').hasAttribute('data-mp-anchor') && window.__fits > 0", timeout=5000)
+    attendre_barre_stable(fr)
+    r = fr.evaluate("() => { const b = document.querySelector('.toolbar'); return [document.getElementById('btn-display').hasAttribute('data-mp-off'), b.scrollWidth <= b.clientWidth, window.__fits > 0]; }")
+    assert r == [True, True, True], r
+    assert not pg.errs
+    ctx.close()

@@ -5255,7 +5255,7 @@ function uiBarAnchor(e) {
   const r = b.getBoundingClientRect();
   e.setAttribute('data-mp-anchor', '');
   e.style.cssText += ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;';
-  const done = () => { e.removeAttribute('data-mp-anchor'); e.style.left = e.style.top = e.style.width = e.style.height = e.style.margin = ''; try { mo.disconnect(); } catch (x) { /* rien */ } if (UIMORE.btn && !UIMORE.btn.hasAttribute('data-mp-off') && (!document.activeElement || document.activeElement === document.body)) { try { UIMORE.btn.focus({ preventScroll: true }); } catch (x) { /* sans focus */ } } };
+  const done = () => { e.removeAttribute('data-mp-anchor'); e.style.left = e.style.top = e.style.width = e.style.height = e.style.margin = ''; try { mo.disconnect(); } catch (x) { /* rien */ } if (UIMORE.btn && !UIMORE.btn.hasAttribute('data-mp-off') && (!document.activeElement || document.activeElement === document.body)) { try { UIMORE.btn.focus({ preventScroll: true }); } catch (x) { /* sans focus */ } } uiBarFit(); };       /* le menu fermé, le bouton rend la place de « ⋯ » : la barre est recalculée aussitôt */
   const mo = new MutationObserver(() => { if (e.getAttribute('aria-expanded') !== 'true') done(); });
   mo.observe(e, { attributes: true, attributeFilter: ['aria-expanded'] });
   setTimeout(() => { if (e.getAttribute('aria-expanded') !== 'true' && e.hasAttribute('data-mp-anchor')) done(); }, 0);
@@ -15810,7 +15810,7 @@ function gsMigrate(packFn) {
    et sa date (route_state_v1), les calques (route_layers_v1 retirée), toutes les datacards (datacard_state_v1 : aucune carte), libres et liées.
    Reste : les presets d'emport (fc_presets_v1), les réglages de route_state_v1 (théâtre, unités, cap, vitesse, boîtes, affichage), le mode et le théâtre du document des datacards, mp_theatre_v1, mp_units_v1, mp_nav_v1,
    la langue, le thème, les replis, l'affichage ; HQ (mission_snapshot_v1), le Briefing Generator, Recon Station et wing_config_v1 ne sont jamais touchés. La copie d'anciens groupes qu'un module a gardée de la fiche
-   (flight_set_v1_illisible) est retirée aussi : un groupe effacé ne doit pas revenir de là.
+   (flight_set_v1_illisible) est retirée aussi : un groupe effacé ne doit pas revenir de là. Les marques de la trame de l'accueil (trame_fl_v1 et trame_mc_v1 : les étapes cochées, les gestes) sont retirées aussi : le travail effacé ne laisse pas d'étapes faites.
    Les clés qui se lisent s'écrivent d'abord, la fiche en dernier : un module qui suit les évènements « storage » relit les groupes une fois le reste en place. Rend faux si une écriture a échoué. */
 function gsClearAll() {
   let ok = true;
@@ -15819,6 +15819,8 @@ function gsClearAll() {
   del(GS_KEY_ROUTES);
   del(GS_KEY_LAYERS);
   del(KEY_FLIGHT_SET_BAD);
+  del('trame_fl_v1');       // les étapes cochées de la trame de l'accueil (lot mp-retex-lde-trame) : le travail est effacé, ses marques aussi
+  del('trame_mc_v1');
   const rs = gsJson(GS_KEY_ROUTE);
   if (gsIsObj(rs)) { rs.name = ''; rs.points = []; rs.refs = []; delete rs.missionDate; set(GS_KEY_ROUTE, JSON.stringify(rs)); }
   else del(GS_KEY_ROUTE);

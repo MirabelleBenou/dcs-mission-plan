@@ -752,7 +752,7 @@ async function suiteShareGo() {
   if (r === null) { showToast(suiteShareNet(null), { type: 'err' }); return; }
   if (r.status === 200 || r.status === 201) {
     if (tok === SUITE.shareTok) suiteModalClose();
-    trameMark('fl', 4);       /* le vol est remis : l'étape 4 du Flight Leader est faite */
+    if (trameHasFlWork(g.keys)) trameMark('fl', 4, true);       /* le vol est remis : l'étape 4 du Flight Leader est faite, si le travail partagé est celui d'un Flight Leader (un travail de Mission Commander ne la marque pas) ; l'indicateur de sauvegarde ne bouge pas */
     showToast(t('share.done').replace('{0}', o.title).replace('{1}', suiteShareSize(bytes)));
     return;
   }
@@ -986,11 +986,12 @@ const SUITE_EMPTY = {
   trame_mc_v1: o => !o.marks || typeof o.marks !== 'object' || Object.keys(o.marks).length === 0,       /* une trame sans geste ne dit rien */
   trame_fl_v1: o => !o.marks || typeof o.marks !== 'object' || Object.keys(o.marks).length === 0
 };
-function suiteKeyEmpty(k) {
+function suiteKeyEmptyText(k, txt) {
   const f = SUITE_EMPTY[k];
   if (!f) return false;
-  try { const o = JSON.parse(suiteGet(k)); return !!o && typeof o === 'object' && !Array.isArray(o) && !!f(o); } catch (e) { return false; }
+  try { const o = JSON.parse(txt); return !!o && typeof o === 'object' && !Array.isArray(o) && !!f(o); } catch (e) { return false; }
 }
+function suiteKeyEmpty(k) { return suiteKeyEmptyText(k, suiteGet(k)); }
 function suiteSaveState() {
   const live = SUITE_KEYS.filter(k => SUITE_SETTINGS.indexOf(k) < 0 && SUITE_LIBS.indexOf(k) < 0 && suiteGet(k) !== null);
   if (!live.length) return 'vide';
@@ -1125,17 +1126,29 @@ function trameBgText(v) {
 function trameLoadout(l) { const p = l && typeof l === 'object' ? l.pylons : null; return !!p && typeof p === 'object' && Object.keys(p).some(i => !!p[i] && typeof p[i] === 'object' && typeof p[i].CLSID === 'string' && p[i].CLSID !== ''); }
 function trameFreq(r) { return !!r && typeof r === 'object' && Object.keys(r).some(i => !!r[i] && typeof r[i] === 'object' && Object.keys(r[i]).some(c => typeof r[i][c] === 'string' && r[i][c].trim() !== '')); }
 function trameFlightDone(o) { return Array.isArray(o.flights) && o.flights.some(f => !!f && Array.isArray(f.units) && f.units.some(u => !!u && typeof u.type === 'string' && u.type !== '' && (trameLoadout(u.loadout) || trameFreq(u.radios)))); }
-/* La déduction d'une clé, mémorisée tant que son texte ne change pas (le briefing pèse lourd : il n'est relu que s'il a changé) */
+/* Une lecture de chaque clé par passage : trameRefresh, trameMark et trameToggle ouvrent un passage (TRAME_RAW), toutes les lectures de ce passage (le briefing pèse lourd) se servent de la même chaîne */
+let TRAME_RAW = null;
+function trameRaw(key) {
+  if (!TRAME_RAW) return suiteGet(key);
+  if (!(key in TRAME_RAW)) TRAME_RAW[key] = suiteGet(key);
+  return TRAME_RAW[key];
+}
+function trameWithPass(fn) {
+  if (TRAME_RAW) return fn();
+  TRAME_RAW = {};
+  try { return fn(); } finally { TRAME_RAW = null; }
+}
+/* La déduction d'une clé, mémorisée tant que son texte ne change pas (le briefing n'est analysé que s'il a changé). Une clé absente ou illisible ne dit rien : undefined (« absente » n'est pas « fausse ») */
 const TRAME_MEMO = {};
 function trameDeduce(key, fn, id) {
-  const raw = suiteGet(key), mk = id || key, m = TRAME_MEMO[mk];
+  const raw = trameRaw(key), mk = id || key, m = TRAME_MEMO[mk];
   if (m && m.raw === raw) return m.v;
-  let v = false;
-  if (raw !== null) { try { const o = JSON.parse(raw); v = !!o && typeof o === 'object' && !Array.isArray(o) && !!fn(o); } catch (e) { v = false; } }
+  let v;
+  if (raw !== null) { try { const o = JSON.parse(raw); if (!!o && typeof o === 'object' && !Array.isArray(o)) v = !!fn(o); } catch (e) { v = undefined; } }
   TRAME_MEMO[mk] = { raw: raw, v: v };
   return v;
 }
-/* La déduction de l'étape n du rôle : vrai, faux, ou null quand l'étape ne se déduit pas (un geste la marque) */
+/* La déduction de l'étape n du rôle : vrai, faux, null quand l'étape ne se déduit pas (un geste la marque), undefined quand sa clé est absente ou illisible (rien n'est su : aucune marque n'est retirée) */
 function trameDeduced(role, n) {
   if (role === 'mc' && n === 1) return trameDeduce('briefing_state_v2', o => Array.isArray(o.photos) && o.photos.some(p => !!p && typeof p.img === 'string' && p.img !== ''), 'mc1');
   if (role === 'mc' && n === 2) return trameDeduce('briefing_state_v2', o => trameBgText(o), 'mc2');
@@ -1147,7 +1160,7 @@ function trameDeduced(role, n) {
 function trameMarks(role) {
   const out = {};
   let o = null;
-  try { o = JSON.parse(suiteGet(TRAME_KEYS[role])); } catch (e) { o = null; }
+  try { o = JSON.parse(trameRaw(TRAME_KEYS[role])); } catch (e) { o = null; }
   const mk = o && typeof o === 'object' && !Array.isArray(o) && o.marks && typeof o.marks === 'object' && !Array.isArray(o.marks) ? o.marks : {};
   Object.keys(mk).forEach(k => { const n = Number(k); if (n >= 1 && n <= TRAME[role].n && String(n) === k && typeof mk[k] === 'boolean') out[k] = mk[k]; });
   return out;
@@ -1157,11 +1170,13 @@ function trameWrite(role, marks) {
     if (Object.keys(marks).length === 0) localStorage.removeItem(TRAME_KEYS[role]);
     else localStorage.setItem(TRAME_KEYS[role], JSON.stringify({ format: 1, marks: marks }));
   } catch (e) { return false; }
+  if (TRAME_RAW) delete TRAME_RAW[TRAME_KEYS[role]];
   return true;
 }
 function trameDone(role, n, marks) {
   const d = trameDeduced(role, n), m = marks[String(n)];
   if (d === null) return m === true;
+  if (d === undefined) return m === true;       /* le travail ne dit rien : seule une coche à la main compte */
   return m === undefined || m === d ? d : m;
 }
 /* Les étapes d'un rôle : [{ n, done, etat }], l'étape suivante (la première ni faite ni facultative, 0 si aucune), le nombre d'étapes faites parmi les obligatoires et leur nombre */
@@ -1170,7 +1185,7 @@ function trameSteps(role) {
   let clean = false, next = 0, nDone = 0, nReq = 0;
   for (let n = 1; n <= T.n; n++) {
     const d = trameDeduced(role, n);
-    if (d !== null && marks[String(n)] === d) { delete marks[String(n)]; clean = true; }       /* la déduction a rejoint la marque : la marque est devenue inutile */
+    if (typeof d === 'boolean' && marks[String(n)] === d) { delete marks[String(n)]; clean = true; }       /* la déduction a rejoint la marque : la marque est devenue inutile (une clé absente ou illisible ne la rejoint pas) */
     steps.push({ n: n, done: trameDone(role, n, marks) });
   }
   if (clean) trameWrite(role, marks);
@@ -1182,31 +1197,44 @@ function trameSteps(role) {
   steps.forEach(st => { st.etat = st.done ? 'fait' : (st.n === next ? 'suivante' : (T.opt.indexOf(st.n) >= 0 ? 'option' : 'afaire')); });
   return { steps: steps, next: next, nDone: nDone, nReq: nReq };
 }
-/* Un geste d'un outil : l'étape n du rôle est faite (window.MP_TRAME_MARK('fl', 3) depuis le cadre de l'outil) */
-function trameMark(role, n) {
-  if (!TRAME[role] || !(n >= 1 && n <= TRAME[role].n) || trameDeduced(role, n) !== null) return false;
-  const marks = trameMarks(role);
-  if (marks[String(n)] === true) return true;
-  marks[String(n)] = true;
-  const ok = trameWrite(role, marks);
-  trameRefresh();
-  suiteSaveSoon();
-  return ok;
+/* Un geste d'un outil : l'étape n du rôle est faite (window.MP_TRAME_MARK('fl', 3) depuis le cadre de l'outil). quiet : l'indicateur de sauvegarde ne bouge pas (la marque d'un partage : le partage n'est pas un fichier gardé) ;
+   la référence de l'indicateur, si le travail était sauvegardé, reprend la clé neuve, et le recalcul est immédiat (aucun passage par « non sauvegardé ») */
+function trameMark(role, n, quiet) {
+  if (!TRAME[role] || !(n >= 1 && n <= TRAME[role].n)) return false;
+  return trameWithPass(() => {
+    if (trameDeduced(role, n) !== null) return false;
+    const marks = trameMarks(role);
+    if (marks[String(n)] === true) return true;
+    marks[String(n)] = true;
+    const ref = quiet && SUITE.sv.st === 's' ? suiteRefRead() : null;
+    const ok = trameWrite(role, marks);
+    if (quiet) {
+      if (ref && ok) suiteRefWrite({ sig: suiteSig(suiteWorkKeys()), at: ref.at, dirtyAt: null });
+      suiteSaveRecalc();
+    } else { trameRefresh(); suiteSaveSoon(); }
+    return ok;
+  });
 }
 window.MP_TRAME_MARK = trameMark;
-/* Cocher ou décocher à la main : l'étape prend la valeur contraire de ce qu'elle montre ; la marque n'est gardée que si elle diffère de la déduction (étape déduite) ou si elle est vraie (étape à geste) */
+/* Cocher ou décocher à la main : l'étape prend la valeur contraire de ce qu'elle montre ; la marque n'est gardée que si elle diffère de la déduction (étape déduite) ou si elle est vraie (étape à geste ou dont la clé est absente) */
 function trameToggle(role, n) {
-  const marks = trameMarks(role), want = !trameDone(role, n, marks), d = trameDeduced(role, n);
-  if (d === null ? !want : want === d) delete marks[String(n)]; else marks[String(n)] = want;
-  trameWrite(role, marks);
+  trameWithPass(() => {
+    const marks = trameMarks(role), want = !trameDone(role, n, marks), d = trameDeduced(role, n);
+    if (typeof d === 'boolean' ? want === d : !want) delete marks[String(n)]; else marks[String(n)] = want;
+    trameWrite(role, marks);
+  });
   trameRefresh();
   suiteSaveSoon();
+}
+/* Le travail partagé est celui d'un Flight Leader : l'une des clés de son groupe (hors la trame et le théâtre) porte du contenu */
+function trameHasFlWork(keys) {
+  return SUITE_GROUPS.fl.keys.some(k => k !== 'trame_fl_v1' && k !== 'mp_theatre_v1' && typeof keys[k] === 'string' && !suiteKeyEmptyText(k, keys[k]));
 }
 function trameSet(el, prop, val) { if (el && el[prop] !== val) el[prop] = val; }
 function trameAttr(el, name, val) { if (el && el.getAttribute(name) !== val) el.setAttribute(name, val); }
 /* Le rendu de l'accueil : data-etat et classe de chaque étape, sa ligne « Étape N · … », son état (le bouton à bascule), le bouton de la fiche, la bande du FL, l'avancement sur l'onglet de chaque rôle */
 function trameRefresh() {
-  ['mc', 'fl'].forEach(role => {
+  trameWithPass(() => ['mc', 'fl'].forEach(role => {
     const r = trameSteps(role);
     r.steps.forEach(st => {
       const card = role === 'fl' && st.n === 4 ? document.getElementById('tr-band-fl') : document.getElementById('card-' + TRAME[role].tools[st.n]);
@@ -1218,6 +1246,7 @@ function trameRefresh() {
       const b = card.querySelector('.tr-etat');
       if (b) {
         trameAttr(b, 'aria-pressed', st.done ? 'true' : 'false');
+        trameAttr(b, 'aria-label', t('tr.state.name'));       /* un nom constant : seul aria-pressed dit l'état (le libellé visible, lui, le dit aussi) */
         trameSet(b.querySelector('.tr-ico'), 'textContent', TRAME_ICO[st.etat]);
         trameSet(b.querySelector('.tr-txt'), 'textContent', t('tr.st.' + st.etat));
         trameAttr(b, 'title', t(st.done ? 'tr.tip.untick' : 'tr.tip.tick'));
@@ -1227,7 +1256,7 @@ function trameRefresh() {
       else { trameSet(card.querySelector('.tr-band-txt'), 'textContent', t('tr.band.txt')); trameSet(card.querySelector('.tr-band-cta'), 'textContent', t('tr.band.cta')); }
     });
     trameSet(document.getElementById('tr-prog-' + role), 'textContent', r.nDone === r.nReq ? t('tr.ready') : t('tr.prog').replace('{0}', r.nDone).replace('{1}', r.nReq));
-  });
+  }));
 }
 function trameBind() {
   document.querySelectorAll('.tr-etat').forEach(b => b.addEventListener('click', e => {
@@ -1244,17 +1273,21 @@ function trameBind() {
    Si HQ a des modifications non sauvegardées (MP_HQ.dirty() > 0), HQ s'affiche et reçoit le fichier par hqOpenFile : sa question « perdre les modifications ? » paraît comme à l'ordinaire. Pendant l'ouverture, les toasts de HQ caché
    (chargement, erreur) passent par ceux du shell : ils se voient depuis l'accueil. La mission n'est gardée qu'en mémoire de HQ : le bouton montre le nom du fichier ouvert (sans « .miz », 18 caractères au plus, puis « … »)
    et revient à « Ouvrir un .miz… » quand la mission est retirée ou la page rechargée. Les autres outils la voient par mission_snapshot_v1, que HQ écrit, comme quand on l'ouvre dans HQ. */
-const MIZ = { busy: false, fwd: false, waitMs: 20000 };
+const MIZ = { busy: false, fwd: false, waitMs: 20000, graceMs: 2500 };
 function mizHq() {
   const f = iframes.hq;
   try { return f && f.mpState === 'ready' && f.contentWindow && f.contentWindow.MP_HQ && typeof f.contentWindow.handleFile === 'function' ? f.contentWindow : null; } catch (e) { return null; }
 }
+/* Attend HQ prêt (MP_HQ posé en fin de démarrage). S'arrête dès que le cadre est en erreur : retiré (le décodage a échoué), ou chargé sans que HQ ait démarré (MP_HQ ne vient pas dans les graceMs qui suivent le chargement) */
 async function mizWait() {
   const t0 = Date.now();
+  let loaded = 0;
   for (;;) {
     const w = mizHq();
     if (w) return w;
-    if (!iframes.hq || Date.now() - t0 > MIZ.waitMs) return null;
+    const f = iframes.hq;
+    if (!f || Date.now() - t0 > MIZ.waitMs) return null;
+    if (f.mpState === 'ready') { if (!loaded) loaded = Date.now(); else if (Date.now() - loaded > MIZ.graceMs) return null; }
     await new Promise(r => setTimeout(r, 100));
   }
 }
@@ -1264,19 +1297,23 @@ function mizName() {
   if (w) { try { name = String(w.MP_HQ.name() || ''); } catch (e) { name = ''; } }
   return name.replace(/\.miz$/i, '');
 }
+/* Le bouton : son texte (le nom de la mission, 18 caractères au plus puis « … »), son infobulle et son nom accessible, qui commence par le libellé visible */
 function mizSync() {
   const b = document.getElementById('btn-miz-open'), l = document.getElementById('btn-miz-label');
   if (!b || !l) return;
-  const name = mizName(), tip = name === '' ? t('miz.tip') : name + ' — ' + t('miz.change');
-  trameSet(l, 'textContent', name === '' ? t('miz.btn') : (name.length > 18 ? name.slice(0, 18) + '…' : name));
+  const name = mizName(), shown = name === '' ? t('miz.btn') : (name.length > 18 ? name.slice(0, 18) + '…' : name);
+  const tip = name === '' ? t('miz.tip') : name + ' — ' + t('miz.change');
+  trameSet(l, 'textContent', shown);
   trameAttr(b, 'title', tip);
-  trameAttr(b, 'aria-label', tip);
+  trameAttr(b, 'aria-label', shown + ' — ' + tip);
   if (name === '') b.removeAttribute('data-miz'); else trameAttr(b, 'data-miz', name);
 }
 window.MP_MIZ_OPEN_FILE = async function (file) {
-  if (MIZ.busy || !file) return false;
+  if (!file) return false;
+  if (MIZ.busy) { showToast(t('miz.busy')); return false; }
   MIZ.busy = true;
   try {
+    showToast(t('miz.loading'));       /* tout de suite : HQ caché peut mettre du temps à venir */
     if (!iframes.hq) mpMakeFrame('hq', true);
     const w = await mizWait();
     if (!w) { showToast(t('miz.err.hq'), { type: 'err' }); return false; }

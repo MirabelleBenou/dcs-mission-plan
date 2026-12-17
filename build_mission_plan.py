@@ -363,8 +363,8 @@ def check_suite_colors():
 # Les textes de l'exemple de l'accueil : une seule table, la même en FR et en EN ; le shell en porte les libellés, le build les compare à celle-ci (les cinq outils n'ont plus de menu Exemple)
 EX_BTN_TIP = {'fr': 'Charger l’exemple STEPPE WIND', 'en': 'Load the STEPPE WIND example'}
 EX_BTN_LABEL = {'fr': 'Exemple', 'en': 'Example'}
-EX_MENU = {'mc': 'Mission Commander — Briefing Generator, Recon Station',
-           'fl': 'Flight Leader — Route Planner, Datacard Generator, Flight Configurator'}
+EX_MENU = {'mc': 'Mission Commander — Recon Station, Briefing Generator',
+           'fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator'}
 EX_TOAST = {'mc': {'fr': 'Exemple STEPPE WIND chargé : Mission Commander', 'en': 'STEPPE WIND example loaded: Mission Commander'},
             'fl': {'fr': 'Exemple STEPPE WIND chargé : Flight Leader', 'en': 'STEPPE WIND example loaded: Flight Leader'}}
 EX_TOOLS = {'bg': 'mc', 'rs': 'mc', 'rp': 'fl', 'dg': 'fl', 'fc': 'fl'}
@@ -1384,22 +1384,26 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.st.option': 'Si besoin',
       'tr.tip.tick': 'Cocher : marquer cette étape comme faite',
       'tr.tip.untick': 'Décocher : remettre cette étape à faire',
+      'tr.state.name': 'Étape faite',
       'tr.cta.start': '▶ Commencer l’étape {{0}}',
       'tr.prog': '{{0}} / {{1}} faites',
       'tr.ready': 'prêt',
       'tr.band.txt': 'Dans le Flight Configurator, Exporter le paquet de vol ; ou, depuis la Ready Room, Partager avec la mission.',
       'tr.band.cta': '▶ Ouvrir Flight Configurator',
-      'tr.bar.tip': 'Étape suivante : {{0}} · {{1}} ({{2}})',
-      'tr.bar.step': 'étape {{0}} / {{1}}',
-      'tr.bar.next': 'suivante ▶',
+      'tr.bar.tip': 'Étape suivante du {{3}} : {{0}} · {{1}} ({{2}})',
+      'tr.bar.tip.last': 'Dernière étape du {{0}}',
+      'tr.bar.line': 'Étape {{0}} · {{1}} ▶',
+      'tr.bar.last': 'Étape {{0}} / {{1}}',
       'miz.btn': 'Ouvrir un .miz…',
       'miz.tip': 'Ouvrir la mission de DCS (.miz) : ses groupes, sa date, son heure et sa météo servent ensuite à tous les outils',
       'miz.change': 'Changer de mission…',
       'miz.err.hq': '⚠ HQ ne répond pas : le .miz n’a pas été ouvert.',
+      'miz.loading': 'Chargement de la mission…',
+      'miz.busy': 'Une mission est déjà en cours d’ouverture.',
       'ex.btn': 'Exemple',
       'ex.tip': "Charger l’exemple STEPPE WIND",
-      'ex.mc': 'Mission Commander — Briefing Generator, Recon Station',
-      'ex.fl': 'Flight Leader — Route Planner, Datacard Generator, Flight Configurator',
+      'ex.mc': 'Mission Commander — Recon Station, Briefing Generator',
+      'ex.fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator',
       'work.example.mc': 'Exemple STEPPE WIND chargé : Mission Commander',
       'work.example.fl': 'Exemple STEPPE WIND chargé : Flight Leader',
       'work.open.btn': 'Ouvrir…',
@@ -1497,23 +1501,27 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.st.suivante': 'Next step',
       'tr.st.option': 'If needed',
       'tr.tip.tick': 'Tick: mark this step as done',
-      'tr.tip.untick': 'Untick: put this step back to to do',
+      'tr.tip.untick': 'Untick: mark this step as still to do',
+      'tr.state.name': 'Step done',
       'tr.cta.start': '▶ Start step {{0}}',
       'tr.prog': '{{0}} / {{1}} done',
       'tr.ready': 'ready',
       'tr.band.txt': 'In the Flight Configurator, Export the flight package; or, from the Ready Room, Share with the mission.',
       'tr.band.cta': '▶ Open Flight Configurator',
-      'tr.bar.tip': 'Next step: {{0}} · {{1}} ({{2}})',
-      'tr.bar.step': 'step {{0}} / {{1}}',
-      'tr.bar.next': 'next ▶',
+      'tr.bar.tip': 'Next step for the {{3}}: {{0}} · {{1}} ({{2}})',
+      'tr.bar.tip.last': 'Last step for the {{0}}',
+      'tr.bar.line': 'Step {{0}} · {{1}} ▶',
+      'tr.bar.last': 'Step {{0}} / {{1}}',
       'miz.btn': 'Open a .miz…',
       'miz.tip': 'Open the DCS mission (.miz): its groups, date, time and weather then serve every tool',
       'miz.change': 'Change mission…',
       'miz.err.hq': '⚠ HQ does not answer: the .miz was not opened.',
+      'miz.loading': 'Loading the mission…',
+      'miz.busy': 'A mission is already opening.',
       'ex.btn': 'Example',
       'ex.tip': 'Load the STEPPE WIND example',
-      'ex.mc': 'Mission Commander — Briefing Generator, Recon Station',
-      'ex.fl': 'Flight Leader — Route Planner, Datacard Generator, Flight Configurator',
+      'ex.mc': 'Mission Commander — Recon Station, Briefing Generator',
+      'ex.fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator',
       'work.example.mc': 'STEPPE WIND example loaded: Mission Commander',
       'work.example.fl': 'STEPPE WIND example loaded: Flight Leader',
       'work.open.btn': 'Open…',
@@ -1818,57 +1826,54 @@ select[data-tbm-src] {{ display: none !important; }}
     return {{ name: t('switch.name'), suffix: t('switch.suffix'), items: items }};       /* name : l'infobulle ; suffix : ce qui suit le texte affiché de la marque dans son nom accessible (uiSwitchSet) */
   }}
 
-  /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5, révisé par l'addendum 2) : sous le nom de l'outil, une ligne « <Rôle> · étape K / N · suivante ▶ » qui est un bouton-lien vers l'étape qui suit celle de l'outil
-     dans la trame de son rôle (RS → BG → HQ ; FC → RP → DG → « Remettre le vol », qui ouvre le FC). Elle n'élargit pas la marque (largeur nulle, au moins celle de la marque, rien qui dépasse) : si elle ne tient pas,
-     elle perd « <Rôle> · », puis « étape K / N · ». Elle est une .tb-brand-sub : elle part avec le sous-titre, à l'étape 7 de la séquence C5 ; c'est alors le bouton « N ▶ » (44 px) qui paraît dans la barre, après la marque,
-     avant les boutons de fichier : la feuille ne l'affiche qu'à l'étape 7 (jamais les deux ; « ⋯ » ne le prend jamais). HQ, dernière étape, n'a que la ligne « Mission Commander · étape 3 / 3 » ; le Field Manual, hors trame, rien. */
+  /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5 ; la forme de l'addendum 3) : sous le sous-titre de l'outil, une ligne « Étape N · SIGLE ▶ » (N : l'étape qui suit celle de l'outil dans la trame de son rôle,
+     SIGLE : l'outil qu'elle ouvre), la même dans les cinq outils : RS → « Étape 2 · BG », BG → « Étape 3 · HQ », FC → « Étape 2 · RP », RP → « Étape 3 · DG », DG → « Étape 4 · FC » (la remise du vol ouvre le FC) ;
+     HQ, dernière étape, « Étape 3 / 3 », sans bouton ; le Field Manual, hors trame, rien. La ligne porte la classe .tb-brand-sub : elle prend, sans rien mesurer, la police, la taille, la graisse, l'interlettrage et la casse
+     du sous-titre de l'outil (la couleur de l'action en plus) ; son texte ne change qu'avec la langue ou l'outil suivant.
+     Construction : la ligne n'est PAS dans la marque (.tb-brand est un role="button" : pas de contrôle dans un contrôle ; Échap, Ctrl+S et la fermeture des menus passent comme depuis tout bouton de la barre). Elle vit dans un
+     support de largeur nulle (.mp-trame-anc), frère de la marque : dans l'ordre du DOM (donc du clavier et des lecteurs d'écran) il la suit (la marque, puis la ligne), à l'écran il la précède (order : ◄ -3, le tampon -2,
+     le support -1, la marque 0), si bien que son bord gauche est celui de la marque : sa marge droite négative rend à la marque l'écart que le support prend (la valeur est celle de la barre, --mp-fade-gap, déjà tenue par
+     mpBindToolbar). La ligne, posée en bas de ce support (44 px, comme la marque), paraît sous le sous-titre ; ni mesure ni écriture de style. La marque reçoit la classe .mp-brand-step : 12 px de marge basse, qui lui font
+     laisser la place de la ligne (comme la marque de trois lignes d'avant). Ni la marque commune, ni uiSwitchSet n'y changent.
+     Quand le sous-titre n'est plus là (étape 7 de la séquence C5 : le sigle) ou que le pointeur est grossier (tablette, téléphone), la ligne et son support sont cachés ; le bouton « N ▶ » (44 px) paraît alors après la marque,
+     avant les boutons de fichier (jamais les deux ; « ⋯ » ne le prend jamais). */
   var TRAME_BAR = {{ rs: ['mc', 1, 'bg'], bg: ['mc', 2, 'hq'], hq: ['mc', 3, null], fc: ['fl', 1, 'rp'], rp: ['fl', 2, 'dg'], dg: ['fl', 3, 'fc'] }};
   var TRAME_BAR_N = {{ mc: 3, fl: 4 }};
-  function mpTrameFit(line, forms) {{
-    for (var i = 0; i < forms.length; i++) {{
-      if (line.textContent !== forms[i]) line.textContent = forms[i];
-      if (line.scrollWidth <= line.clientWidth + 0.5) return;
-    }}
-  }}
   function mpTrameBar(id, doc, toolbar) {{
     var info = TRAME_BAR[id], brand = info ? toolbar.querySelector('.tb-brand') : null;
     if (!info || !brand) return;
     var role = info[0], k = info[1], next = info[2], n = TRAME_BAR_N[role], head = document.querySelector('#grp-' + role + ' .mp-tab b'), roleName = head ? head.textContent.trim() : role;       /* le nom du rôle est celui du cadre de l'accueil (le même dans les deux langues) */
-    var stepTxt = t('tr.bar.step').replace('{{0}}', k).replace('{{1}}', n), nextTxt = t('tr.bar.next');
-    var line = brand.querySelector('.mp-trame-role');
-    var btn = toolbar.querySelector('.mp-step-btn');
+    var anc = toolbar.querySelector('.mp-trame-anc'), line = anc ? anc.firstChild : null, btn = toolbar.querySelector('.mp-step-btn');
+    if (!anc) {{
+      anc = doc.createElement('span');
+      anc.className = 'mp-trame-anc';
+      line = doc.createElement(next ? 'button' : 'span');
+      line.className = 'tb-brand-sub mp-trame-role';
+      if (next) {{
+        line.type = 'button';
+        line.addEventListener('click', function() {{ openModule(next); }});
+      }}
+      anc.appendChild(line);
+    }}
+    if (brand.nextElementSibling !== anc && !(btn && brand.nextElementSibling === btn && btn.nextElementSibling === anc)) brand.after(anc);       /* dans l'ordre du DOM (donc du clavier) : la marque, son bouton « N ▶ » s'il y est, puis la ligne ; à l'écran, le support passe avant la marque (order) */
+    if (!brand.classList.contains('mp-brand-step')) brand.classList.add('mp-brand-step');
     if (!next) {{
       if (btn) btn.remove();
-      if (!line) {{ line = doc.createElement('span'); line.className = 'tb-brand-sub mp-trame-role'; brand.appendChild(line); }}
-      var ht = roleName + ' · ' + stepTxt;
-      if (line.textContent !== ht) line.textContent = ht;
+      var last = t('tr.bar.last').replace('{{0}}', k).replace('{{1}}', n), lastTip = t('tr.bar.tip.last').replace('{{0}}', roleName);
+      if (line.textContent !== last) line.textContent = last;
+      if (line.title !== lastTip) line.title = lastTip;
       return;
     }}
-    var nk = next === 'fc' ? 4 : TRAME_BAR[next][1];
+    var nk = next === 'fc' ? 4 : TRAME_BAR[next][1], sigle = next.toUpperCase();
     var card = document.getElementById('card-' + next), ttl = card ? card.querySelector('.ptitle') : null;
-    var tool = (ttl ? ttl.textContent : next.toUpperCase()).trim();
+    var tool = (ttl ? ttl.textContent : sigle).trim();
     var what = next === 'fc' ? t('tr.fl.4.short') : tool;
     var nextRole = next === 'fc' ? 'fl' : TRAME_BAR[next][0];
-    var tip = t('tr.bar.tip').replace('{{0}}', nk).replace('{{1}}', t('tr.' + nextRole + '.' + nk)).replace('{{2}}', tool);
-    var forms = [roleName + ' · ' + stepTxt + ' · ' + nextTxt, stepTxt + ' · ' + nextTxt, nextTxt];
-    if (!line || line.tagName !== 'BUTTON') {{
-      if (line) line.remove();
-      line = doc.createElement('button');
-      line.type = 'button';
-      line.className = 'tb-brand-sub mp-trame-role';
-      brand.appendChild(line);
-      line.addEventListener('click', function(ev) {{ ev.stopPropagation(); openModule(next); }});
-      line.addEventListener('keydown', function(ev) {{ ev.stopPropagation(); }});       /* la marque (role="button") ouvre la liste des outils à Entrée : pas depuis ce bouton */
-    }}
-    line.onclick = null;
-    line.title = tip;
-    line.setAttribute('aria-label', forms[0].replace(' ▶', '') + ' : ' + tool);
-    mpTrameFit(line, forms);
-    if (!brand.__mpTrameRO && doc.defaultView.ResizeObserver) {{
-      brand.__mpTrameRO = new doc.defaultView.ResizeObserver(function() {{ mpTrameFit(line, forms); }});
-      brand.__mpTrameRO.observe(brand);
-    }}
-    brand.__mpTrameForms = forms;
+    var tip = t('tr.bar.tip').replace('{{0}}', nk).replace('{{1}}', t('tr.' + nextRole + '.' + nk)).replace('{{2}}', tool).replace('{{3}}', roleName);
+    var txt = t('tr.bar.line').replace('{{0}}', nk).replace('{{1}}', sigle), lineAria = t('tr.word') + nk + ' · ' + sigle + ' : ' + tool;
+    if (line.textContent !== txt) line.textContent = txt;
+    if (line.title !== tip) line.title = tip;
+    if (line.getAttribute('aria-label') !== lineAria) line.setAttribute('aria-label', lineAria);
     if (!btn) {{
       btn = doc.createElement('button');
       btn.type = 'button';
@@ -1988,10 +1993,16 @@ select[data-tbm-src] {{ display: none !important; }}
             + '.toolbar .mp-step-btn{{flex:none;white-space:nowrap;display:none;color:var(--amber);border-color:var(--amber);background:transparent;}}'
             + '.toolbar .mp-step-btn:hover,.toolbar .mp-step-btn:focus-visible{{background:var(--olive);color:var(--amber);border-color:var(--amber);}}'
             + '.toolbar.tb-st7 .mp-step-btn{{display:inline-flex;}}'
-            + '.toolbar.tb-st7 .tb-brand .mp-trame-role{{display:none;}}'
-            + '.toolbar .tb-brand .mp-trame-role{{display:block;box-sizing:border-box;width:0;min-width:100%;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left;margin:0;padding:0;border:0;background:none;font:inherit;line-height:11px;height:11px;letter-spacing:inherit;text-transform:inherit;color:inherit;}}'
-            + '.toolbar .tb-brand button.mp-trame-role{{cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;color:var(--amber);}}'
-            + '.toolbar .tb-brand button.mp-trame-role:focus-visible{{outline:2px solid var(--amber);outline-offset:1px;}}'
+            + '.toolbar::before{{order:-4;}}.toolbar .mp-back-injected{{order:-3;}}.toolbar .mp-wing-stamp{{order:-2;}}'
+            + '.toolbar .mp-trame-anc{{display:block;position:relative;z-index:1;order:-1;flex:0 0 0;width:0;min-width:0;height:44px;align-self:center;margin:0 calc(-1 * var(--mp-fade-gap,8px)) 0 0;padding:0;border:0;overflow:visible;}}'
+            + '.toolbar .mp-trame-role{{position:absolute;left:0;bottom:1px;margin:0;padding:0;border:0;background:none;box-sizing:content-box;text-align:left;line-height:1.1;text-decoration:none;}}'
+            + '.toolbar button.mp-trame-role.tb-brand-sub{{cursor:pointer;color:var(--amber);}}'
+            + '.toolbar button.mp-trame-role:focus-visible{{outline:2px solid var(--amber);outline-offset:1px;}}'
+            + '.toolbar .tb-brand.mp-brand-step{{padding-bottom:12px;}}'
+            + '.toolbar.tb-st7 .mp-trame-anc{{display:none;}}'
+            + '.toolbar.tb-st7 .tb-brand.mp-brand-step{{padding-bottom:0;}}'
+            + '@media (max-width:479px){{.toolbar .tb-brand.mp-brand-step{{padding-bottom:0;}}}}'
+            + '@media (pointer:coarse){{.toolbar .mp-trame-anc{{display:none;}}.toolbar .tb-brand.mp-brand-step{{padding-bottom:0;}}.toolbar .mp-step-btn{{display:inline-flex;}}}}'
             + '@media (max-width:759px){{'
             + '.mp-wing-stamp{{display:none !important;}}'
             + '.toolbar .mp-back-injected{{box-sizing:border-box !important;width:44px !important;min-width:44px !important;'
@@ -2564,6 +2575,7 @@ function tbmScrolled(e) {{
     document.getElementById('btn-work-open').addEventListener('click', function() {{ if (window.MP_WORK_OPEN) window.MP_WORK_OPEN(); }});
     document.getElementById('btn-miz-open').addEventListener('click', function() {{ if (window.MP_MIZ_OPEN) window.MP_MIZ_OPEN(); }});       /* le .miz de DCS, ouvert dans HQ sans l'afficher */
     trameBind();                                         /* la trame de l'accueil : les boutons d'état, la bande du Flight Leader, un premier rendu */
+    mizSync();                                           /* le bouton du .miz : son infobulle et son nom accessible dès le démarrage */
     document.getElementById('btn-work-save').addEventListener('click', function() {{ if (window.MP_WORK_SAVE) window.MP_WORK_SAVE(); }});
     document.getElementById('btn-fm').addEventListener('click', function() {{ openModule('fm'); }});
     /* Exemple ▾ : le menu à deux lignes, une par groupe */

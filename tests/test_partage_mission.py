@@ -251,7 +251,6 @@ def taille(b, lang='fr'):
 def sans_date(texte):
     d = json.loads(texte)
     d.pop('createdAt', None)
-    d.get('keys', {}).pop('trame_fl_v1', None)      # un partage marque l'étape 4 du Flight Leader (trame) : la clé n'est écrite qu'après l'envoi, le fichier sauvegardé ensuite la porte
     return d
 
 
@@ -527,9 +526,11 @@ def test_c4_partager(browser, code):
     assert msg == 'Partagé avec la mission : Entraînement CAS (%s)' % taille(len(p['body']))
     assert pg.evaluate("() => document.getElementById('mp-work-modal').hidden") is True and pg.downloads == []
     assert pg.evaluate(INDIC) == avant
-    # le même texte que « Sauvegarder » pour le même stockage
+    # le même texte que « Sauvegarder » pour le même stockage, à une clé près : le partage d'un travail de Flight Leader a marqué l'étape 4 de sa trame, après l'envoi, et le fichier sauvegardé ensuite la porte
     texte = sauvegarder(pg, 'Plan été+2')
-    assert sans_date(texte) == sans_date(p['body'].decode('utf-8'))
+    sauve, partage = sans_date(texte), sans_date(p['body'].decode('utf-8'))
+    assert 'trame_fl_v1' not in partage['keys'] and json.loads(sauve['keys'].pop('trame_fl_v1')) == {'format': 1, 'marks': {'4': True}}
+    assert sauve == partage
     assert pg.downloads == ['Plan_ete+2.json'] and len(rr.posts()) == 1 and pg.errs == []
 
 
@@ -545,6 +546,52 @@ def test_c4_en_anglais(browser):
     p = rr.posts()[0]
     assert p['path'] == '/api/events/e-sable/occurrences/2026-12-09/depots'
     assert msg == 'Shared with the mission: Op. Tempête de sable (%s)' % taille(len(p['body']), 'en')
+
+
+def partager(pg):
+    """La fenêtre, la première ligne (la mission la plus proche), « Partager » ; rend le toast."""
+    ouvrir_fenetre(pg)
+    fenetre_prete(pg)
+    n0 = n_toast(pg)
+    pg.click('#mp-share-go')
+    return nouveau_toast(pg, n0)
+
+
+BANDE_FL = "() => document.getElementById('tr-band-fl').dataset.etat"
+
+
+@pytest.mark.parametrize('etat', ['s', 'u'])
+def test_c4_le_partage_marque_l_etape_4_sans_toucher_l_indicateur(browser, etat):
+    """D2 a : partager un travail de Flight Leader marque l'étape 4 de sa trame (trame_fl_v1) ; l'indicateur de sauvegarde ne bouge pas : « sauvegardé » reste « sauvegardé » (même heure), « non sauvegardé » reste tel (même heure)."""
+    rr = rr_missions()
+    pg = rr_shell(browser, rr)
+    exemple(pg, 'fl')
+    sauvegarder(pg, 'travail')
+    attendre(pg, "document.querySelector('#btn-work-save .mp-sv-word').dataset.st === 's'", 'sauvegardé')
+    if etat == 'u':
+        pg.evaluate("() => { localStorage.setItem('route_set_v1', JSON.stringify({ routes: [{ name: 'autre', points: [{}, {}] }] })); suiteSaveRecalc(); }")
+        attendre(pg, "document.querySelector('#btn-work-save .mp-sv-word').dataset.st === 'u'", 'non sauvegardé')
+    avant = pg.evaluate(INDIC)
+    assert avant['st'] == etat and pg.evaluate(BANDE_FL) == 'afaire'
+    partager(pg)
+    apres = pg.evaluate(INDIC)
+    assert apres['st'] == etat and apres['texte'] == avant['texte'] and apres['hidden'] is False, (avant, apres)
+    ref0, ref1 = json.loads(avant['ref']), json.loads(apres['ref'])
+    assert ref1['at'] == ref0['at'] and ref1['dirtyAt'] == ref0['dirtyAt'], (ref0, ref1)           # ni l'heure de la sauvegarde, ni celle du premier changement
+    assert json.loads(pg.evaluate("() => localStorage.getItem('trame_fl_v1')")) == {'format': 1, 'marks': {'4': True}}
+    assert pg.evaluate(BANDE_FL) == 'fait'
+    assert len(rr.posts()) == 1 and pg.errs == []
+
+
+def test_c4_un_travail_de_mission_commander_ne_marque_pas_l_etape_4(browser):
+    """D2 a : le partage d'un travail de Mission Commander (aucun contenu de Flight Leader) ne marque pas l'étape 4."""
+    rr = rr_missions()
+    pg = rr_shell(browser, rr)
+    exemple(pg, 'mc')
+    partager(pg)
+    assert len(rr.posts()) == 1
+    assert pg.evaluate("() => localStorage.getItem('trame_fl_v1')") is None and pg.evaluate(BANDE_FL) == 'afaire'
+    assert pg.errs == []
 
 
 def test_c4_la_taille_d_un_partage(browser):

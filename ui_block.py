@@ -190,7 +190,7 @@ function uiBarAnchor(e) {
   const r = b.getBoundingClientRect();
   e.setAttribute('data-mp-anchor', '');
   e.style.cssText += ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;';
-  const done = () => { e.removeAttribute('data-mp-anchor'); e.style.left = e.style.top = e.style.width = e.style.height = e.style.margin = ''; try { mo.disconnect(); } catch (x) { /* rien */ } if (UIMORE.btn && !UIMORE.btn.hasAttribute('data-mp-off') && (!document.activeElement || document.activeElement === document.body)) { try { UIMORE.btn.focus({ preventScroll: true }); } catch (x) { /* sans focus */ } } };
+  const done = () => { e.removeAttribute('data-mp-anchor'); e.style.left = e.style.top = e.style.width = e.style.height = e.style.margin = ''; try { mo.disconnect(); } catch (x) { /* rien */ } if (UIMORE.btn && !UIMORE.btn.hasAttribute('data-mp-off') && (!document.activeElement || document.activeElement === document.body)) { try { UIMORE.btn.focus({ preventScroll: true }); } catch (x) { /* sans focus */ } } uiBarFit(); };       /* le menu fermé, le bouton rend la place de « ⋯ » : la barre est recalculée aussitôt */
   const mo = new MutationObserver(() => { if (e.getAttribute('aria-expanded') !== 'true') done(); });
   mo.observe(e, { attributes: true, attributeFilter: ['aria-expanded'] });
   setTimeout(() => { if (e.getAttribute('aria-expanded') !== 'true' && e.hasAttribute('data-mp-anchor')) done(); }, 0);

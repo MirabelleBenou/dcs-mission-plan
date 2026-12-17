@@ -169,7 +169,7 @@ ACCUEIL_JS = """() => { const q = s => [...document.querySelectorAll(s)], cs = e
     headRight: Math.round(document.querySelector('.wall-head').getBoundingClientRect().right),
     filtre: tuile ? cs(tuile).filter : null,
     logos: cartes.map(c => { const l = c.querySelector('.logo'), s = cs(l); return { color: s.color, bord: s.borderTopColor, bg: s.backgroundColor, rad: s.borderTopLeftRadius, ink: cs(c).getPropertyValue('--tool-ink').trim().toLowerCase(), paper: cs(c).getPropertyValue('--paper').trim() }; }),
-    ctas: cartes.map(c => { const b = c.querySelector('.cta'), s = cs(b), r = b.getBoundingClientRect(); return { next: c.dataset.etat === 'suivante', text: b.textContent.trim(), bg: s.backgroundColor, color: s.color, rad: s.borderTopLeftRadius, h: r.height, font: s.fontFamily.split(',')[0], size: s.fontSize }; }),
+    ctas: cartes.map(c => { const b = c.querySelector('.cta'), s = cs(b), r = b.getBoundingClientRect(); return { id: c.id, next: c.dataset.etat === 'suivante', text: b.textContent.trim(), bg: s.backgroundColor, color: s.color, rad: s.borderTopLeftRadius, h: r.height, font: s.fontFamily.split(',')[0], size: s.fontSize }; }),
     save: (() => { const b = document.getElementById('btn-work-save'), s = cs(b); return { bg: s.backgroundColor, color: s.color }; })(),
     autres: q('.rail .ctrl .tb-btn, .rail button').filter(b => b.id !== 'btn-work-save' && b.getClientRects().length).map(b => cs(b).backgroundColor).filter(c => c === 'rgb(208, 160, 70)').length,
     brand: (() => { const m = document.querySelector('.plate .mark'); if (!m) return null; const s = cs(m); return { font: s.fontFamily.split(',')[0], weight: s.fontWeight, color: s.color }; })()
@@ -192,8 +192,12 @@ def test_home_screen(browser, lang):
         for k, l in zip(SIX, a['logos']):
             assert l['ink'] == ENCRES[k] and l['color'] == 'rgb(%d, %d, %d)' % tuple(round(v * 255) for v in rgb(ENCRES[k])), (k, l)
             assert l['bg'] != 'rgba(0, 0, 0, 0)' and l['rad'] == '0px', (k, l)           # un fond plein (le papier) : le sigle ne lit pas sous les voiles de la fiche
-        ctas = [c for c in a['ctas'] if not c['next']]          # la trame : la fiche de l'étape suivante porte « ▶ Commencer l'étape N » (couleur d'action) ; les autres, le même appel
-        assert len(ctas) >= len(a['ctas']) - 2 and all(c['text'] == CTA[lang] for c in ctas), ctas
+        # la trame : la fiche de l'étape suivante de chaque rôle (les deux exemples posés : HQ pour le Mission Commander, le DG pour le Flight Leader) porte « ▶ Commencer l'étape N » ; les quatre autres, le même appel
+        assert sorted(c['id'] for c in a['ctas'] if c['next']) == ['card-dg', 'card-hq'], a['ctas']
+        debut = {'fr': '▶ Commencer l’étape %d', 'en': '▶ Start step %d'}[lang]
+        assert {c['id']: c['text'] for c in a['ctas'] if c['next']} == {'card-hq': debut % 3, 'card-dg': debut % 3}, a['ctas']
+        ctas = [c for c in a['ctas'] if c['id'] not in ('card-dg', 'card-hq')]
+        assert len(ctas) == 4 and all(c['text'] == CTA[lang] for c in ctas), ctas
         assert len({(c['bg'], c['color'], c['rad'], c['font'], c['size']) for c in ctas}) == 1 and ctas[0]['rad'] == '0px' and all(c['h'] >= 40 for c in ctas), ctas
         assert a['save']['bg'] == AMBRE and a['save']['color'] == SUR_AMBRE, a['save']
         assert a['autres'] == 0
@@ -486,7 +490,7 @@ RESSERRE = """() => { const bar = document.querySelector('.toolbar'), cs = getCo
 
 @needs_pw
 def test_bar_tightens_before_the_initials(browser):
-    """Au toucher, en français, le théâtre Caucase choisi, à 718 et 783 px : le Route Planner, le Datacard Generator et le Flight Configurator gardent leur titre long, filets partis, écart de 4 px, sans « ⋯ » ni débordement ; à 390 px, le sigle."""
+    """Au toucher, en français, le théâtre Caucase choisi, à 718 et 783 px : le Route Planner garde son titre long ; le Datacard Generator et le Flight Configurator prennent le sigle (le bouton « N ▶ » de 44 px, admis par l'addendum 3 D1 e, coûte une étape C5) ; filets partis, écart de 4 px, sans « ⋯ » ni débordement ; à 390 px, le sigle."""
     for w in (718, 783, 390):
         pg = shell(browser, w, 700 if w > 500 else 844, touch=True)
         frs = ouvre(pg, ['rp', 'dg', 'fc'])
@@ -500,7 +504,11 @@ def test_bar_tightens_before_the_initials(browser):
             assert not b['over'] and not b['page'], (w, tid, b, r)
             if w > 500:
                 assert not r['more'], (w, tid, b, r)
-                assert b['main'] and b['short'] is None, (w, tid, b, r)
+                # D1 e (addendum 3) : au toucher, le bouton « N ▶ » (44 px) est dans la barre dès le premier palier : une barre de tablette prend une étape C5 de plus (admis) ;
+                # mesuré à 718 et 783 px : le Route Planner garde son titre long, le Datacard Generator et le Flight Configurator passent au sigle (étape 6 -> 7)
+                assert (b['main'] and b['short'] is None) or (b['short'] == SHORT['fr'][tid] and not b['main'] and tid in ('dg', 'fc')), (w, tid, b, r)
+                if tid == 'rp':
+                    assert b['main'] and b['short'] is None, (w, tid, b, r)
                 assert r['seps'] == 0 and r['gap'] == '4px', (w, tid, b, r)
                 assert r['backGap'] is not None and r['backGap'] >= 11, (w, tid, r)             # « ◄ » garde sa marge de droite : la marque ne colle pas au bouton (12 px à l'état complet, à 1 px près)
             else:

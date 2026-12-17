@@ -65,7 +65,8 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The home screen numbers each role's steps: the Mission Commander prepares the photos if needed, writes the briefing, then writes the final .miz in HQ; the Flight Leader configures the flight, plots the route, issues the datacard, then hands the flight to the Mission Commander. The cards follow that order, and so does the tool list.
 - Each step says *Done*, *To do* or *Next step*, and the role's tab counts the steps done; a step is ticked from your work and can be unticked or ticked by hand.
 - A button next to *Open…*, on the home screen's bar, opens the DCS mission (.miz) without leaving the home screen, then shows its name; HQ can still open one itself.
-- In each tool's bar, a button next to its name leads to the next step.
+- Under each tool's name, *Step N · XX ▶* leads to the next step; on a phone or a tablet, it is a button next to the name.
+- On a phone, when the bar runs out of room, *Display* moves into the *⋯* menu, after the other settings.
 
 ### Briefing Generator
 

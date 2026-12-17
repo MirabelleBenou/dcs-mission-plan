@@ -280,7 +280,7 @@ def test_keyboard_and_mouse_and_the_more_menu(browser):
     assert not pg.errs
 
 
-GAP = """() => { const b = document.querySelector('.toolbar .tb-brand'); let n = b.nextElementSibling; while (n && getComputedStyle(n).display === 'none') n = n.nextElementSibling;
+GAP = """() => { const b = document.querySelector('.toolbar .tb-brand'); let n = b.nextElementSibling; while (n && (getComputedStyle(n).display === 'none' || n.classList.contains('mp-trame-anc'))) n = n.nextElementSibling;       /* le support de la ligne d'étape (largeur nulle, posé avant la marque à l'écran) n'est pas un élément voisin */
     return Math.round((n.getBoundingClientRect().left - b.getBoundingClientRect().right) * 100) / 100; }"""
 
 
