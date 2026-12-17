@@ -192,12 +192,12 @@ def test_home_screen(browser, lang):
         for k, l in zip(SIX, a['logos']):
             assert l['ink'] == ENCRES[k] and l['color'] == 'rgb(%d, %d, %d)' % tuple(round(v * 255) for v in rgb(ENCRES[k])), (k, l)
             assert l['bg'] != 'rgba(0, 0, 0, 0)' and l['rad'] == '0px', (k, l)           # un fond plein (le papier) : le sigle ne lit pas sous les voiles de la fiche
-        # la trame : la fiche de l'étape suivante de chaque rôle (les deux exemples posés : HQ pour le Mission Commander, le DG pour le Flight Leader) porte « ▶ Commencer l'étape N » ; les quatre autres, le même appel
-        assert sorted(c['id'] for c in a['ctas'] if c['next']) == ['card-dg', 'card-hq'], a['ctas']
+        # la trame : la fiche de l'étape suivante de chaque rôle (les deux exemples posés : HQ pour le Mission Commander ; pour le Flight Leader c'est la remise du vol, sans fiche, le DG étant « si besoin ») porte « ▶ Commencer l'étape N » ; les cinq autres, le même appel
+        assert sorted(c['id'] for c in a['ctas'] if c['next']) == ['card-hq'], a['ctas']
         debut = {'fr': '▶ Commencer l’étape %d', 'en': '▶ Start step %d'}[lang]
-        assert {c['id']: c['text'] for c in a['ctas'] if c['next']} == {'card-hq': debut % 3, 'card-dg': debut % 3}, a['ctas']
-        ctas = [c for c in a['ctas'] if c['id'] not in ('card-dg', 'card-hq')]
-        assert len(ctas) == 4 and all(c['text'] == CTA[lang] for c in ctas), ctas
+        assert {c['id']: c['text'] for c in a['ctas'] if c['next']} == {'card-hq': debut % 3}, a['ctas']
+        ctas = [c for c in a['ctas'] if c['id'] != 'card-hq']
+        assert len(ctas) == 5 and all(c['text'] == CTA[lang] for c in ctas), ctas
         assert len({(c['bg'], c['color'], c['rad'], c['font'], c['size']) for c in ctas}) == 1 and ctas[0]['rad'] == '0px' and all(c['h'] >= 40 for c in ctas), ctas
         assert a['save']['bg'] == AMBRE and a['save']['color'] == SUR_AMBRE, a['save']
         assert a['autres'] == 0

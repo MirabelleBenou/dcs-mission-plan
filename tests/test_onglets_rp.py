@@ -128,7 +128,7 @@ TOOL_IDS = {'Datacard Generator': 'dg', 'Route Planner': 'rp', 'Briefing Generat
 def pick(pg, fr, name):
     """Choisit un outil dans la liste de la marque ; les actions du locator attendent la liste et ses lignes, puis l'outil choisi est ouvert (et, pour le Route Planner, remis en page)."""
     fr.locator('.toolbar .tb-brand').click()
-    fr.locator('.tb-sw-panel li.tbm-opt').filter(has_text=re.compile('^' + re.escape(name) + '$')).first.click()
+    fr.locator('.tb-sw-panel li.tbm-opt').filter(has=fr.locator('.tbm-txt', has_text=re.compile('^' + re.escape(name) + '$'))).first.click()
     tid = TOOL_IDS[name]
     nf = attendre_outil(pg, tid)
     if tid == 'rp':
