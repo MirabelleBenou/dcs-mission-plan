@@ -40,6 +40,7 @@ def shell(br, w=1280, h=800, lang='fr'):
     ctx.add_init_script(SEED.replace('@@', lang))
     ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
     pg = ctx.new_page()
+    pg.set_default_navigation_timeout(90000)
     pg.errs = []
     pg.on('dialog', lambda d: d.accept())      # « quitter la page ? » tant qu'une mission est ouverte dans HQ
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
@@ -175,23 +176,51 @@ def test_the_miz_button_after_a_reload_and_with_unsaved_hq_changes(browser, tmp_
     assert not pg.errs
 
 
+LIEN = """() => { const l = document.querySelector('.toolbar .tb-brand .mp-trame-role'), b = document.querySelector('.toolbar .mp-step-btn'), br = document.querySelector('.toolbar .tb-brand');
+  const vis = e => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
+  return { lien: vis(l) ? l.textContent : null, tag: l && l.tagName, bouton: vis(b) ? b.textContent : null, tip: l && l.title, wl: l && Math.round(l.getBoundingClientRect().width), wb: br && Math.round(br.getBoundingClientRect().width),
+           brandFits: !!l && l.scrollWidth <= l.clientWidth + 1 }; }"""
+
+
 @needs_pw
-@pytest.mark.parametrize('w,texte,compact', [(1600, 'Étape 3 · Datacard Generator ▶', False), (1000, 'Étape 3 ▶', False), (390, '3 ▶', True)])
-def test_the_step_button_of_the_toolbar_opens_the_next_tool(browser, w, texte, compact):
+@pytest.mark.parametrize('w,tid,lien,bouton', [(1280, 'bg', 'étape 2 / 3 · suivante ▶', None), (1280, 'rp', 'suivante ▶', None), (1000, 'rp', 'suivante ▶', None), (390, 'rp', None, '3 ▶')])
+def test_the_next_step_is_a_link_under_the_tool_name_or_a_button_where_the_bar_is_in_icons(browser, w, tid, lien, bouton):
+    """B1 : tant que la marque montre son sous-titre, « suivante ▶ » est un bouton-lien sous le nom de l'outil, qui n'élargit pas la marque et raccourcit son texte ; la marque sans sous-titre,
+    le bouton « N ▶ » est dans la barre ; jamais les deux."""
     pg = shell(browser, w=w, h=800 if w > 700 else 844)
     assert pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')") is True
-    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:fait', 'fl3:suivante', 'fl4:afaire'])
-    pg.evaluate("() => document.getElementById('card-rp').click()")
-    rp = attendre_outil(pg, 'rp')
-    attendre_barre_stable(rp)
-    lu = rp.evaluate("() => { const b = document.querySelector('.toolbar .mp-step-btn'); return b ? [...b.children].filter(s => getComputedStyle(s).display !== 'none').map(s => s.textContent).join('') : null; }")
-    assert lu == texte, lu
-    # le bouton est tout de suite après la marque, avant les boutons de fichier
-    assert rp.evaluate("() => document.querySelector('.toolbar .mp-step-btn').previousElementSibling.classList.contains('tb-brand')")
-    assert rp.evaluate("() => { const bar = document.querySelector('.toolbar'); return bar.scrollWidth <= bar.clientWidth + 1; }")
-    rp.locator('.toolbar .mp-step-btn').click()
-    attendre_outil(pg, 'dg')
-    assert pg.evaluate("() => activeModule") == 'dg'
+    assert pg.evaluate("() => window.MP_WORK_EXAMPLE('mc')") is True
+    pg.evaluate("(t) => document.getElementById('card-' + t).click()", tid)
+    fr = attendre_outil(pg, tid)
+    attendre_barre_stable(fr)
+    lu = fr.evaluate(LIEN)
+    assert lu['lien'] == lien and lu['bouton'] == bouton, lu
+    assert fr.evaluate("() => { const bar = document.querySelector('.toolbar'); return bar.scrollWidth <= bar.clientWidth + 1; }")
+    suivant = {'bg': 'hq', 'rp': 'dg'}[tid]
+    if lien:
+        assert lu['tag'] == 'BUTTON' and lu['brandFits'] and 'Étape suivante' in lu['tip'], lu
+        assert fr.evaluate("() => !!document.querySelector('.toolbar .mp-step-btn') && getComputedStyle(document.querySelector('.toolbar .mp-step-btn')).display === 'none'")
+        fr.locator('.toolbar .tb-brand .mp-trame-role').click()
+    else:
+        assert fr.evaluate("() => document.querySelector('.toolbar .mp-step-btn').previousElementSibling.classList.contains('tb-brand')")
+        fr.locator('.toolbar .mp-step-btn').click()
+    attendre_outil(pg, suivant)
+    assert pg.evaluate("() => activeModule") == suivant
+    assert not pg.errs
+
+
+@needs_pw
+def test_the_brand_keeps_its_width_and_hq_has_no_next_link(browser):
+    pg = shell(browser, w=1280)
+    pg.evaluate("() => window.MP_WORK_EXAMPLE('mc')")
+    pg.evaluate("() => document.getElementById('card-hq').click()")
+    fr = attendre_outil(pg, 'hq')
+    attendre_barre_stable(fr)
+    lu = fr.evaluate(LIEN)
+    assert lu['tag'] == 'SPAN' and lu['lien'] == 'Mission Commander · étape 3 / 3' and lu['bouton'] is None, lu
+    assert fr.evaluate("() => !document.querySelector('.toolbar .mp-step-btn')")
+    # le nom de l'outil seul fixe la largeur de la marque : la ligne n'est jamais plus large
+    assert lu['wl'] <= lu['wb'], lu
     assert not pg.errs
 
 

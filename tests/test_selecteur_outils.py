@@ -21,8 +21,8 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 ORDER = ['rs', 'bg', 'hq', 'fc', 'rp', 'dg', 'fm']
 NAME = {'hq': 'HQ', 'bg': 'Briefing Generator', 'rs': 'Recon Station', 'rp': 'Route Planner', 'dg': 'Datacard Generator', 'fc': 'Flight Configurator', 'fm': 'Field Manual'}
 LIST = ['◄ Mission Plan', 'Mission Commander', 'Recon Station', 'Briefing Generator', 'HQ', 'Flight Leader', 'Flight Configurator', 'Route Planner', 'Datacard Generator', 'Documentation', 'Field Manual']
-# les étapes de la barre prises à 1 280 × 800 à la souris, avant le lot (le chevron ne doit en ajouter aucune) ; le bouton d'étape de la trame ajoute des étapes : Recon Station 1 (le tampon cède), Flight Configurator, Route Planner et Datacard Generator 5 (le texte des boutons cède) : le plus haut numéro d'étape pris par outil
-BASE_STEPS_1280 = {'hq': 1, 'bg': 1, 'rs': 1, 'rp': 5, 'dg': 5, 'fc': 5, 'fm': 0}
+# les étapes de la barre prises à 1 280 × 800 à la souris, avant le lot (le chevron ne doit en ajouter aucune) : le plus haut numéro d'étape pris par outil
+BASE_STEPS_1280 = {'hq': 1, 'bg': 1, 'rs': 0, 'rp': 1, 'dg': 1, 'fc': 1, 'fm': 0}
 
 CHANGELOG_ENTRY = ("**Switch tools from the toolbar**\n"
                    "- The tool’s name or abbreviation at the start of the toolbar, with ▾, opens the list of tools in the home screen’s order, the open one marked; one more touch opens another tool, which keeps its work.")

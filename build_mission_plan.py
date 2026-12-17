@@ -1389,8 +1389,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.ready': 'prêt',
       'tr.band.txt': 'Dans le Flight Configurator, Exporter le paquet de vol ; ou, depuis la Ready Room, Partager avec la mission.',
       'tr.band.cta': '▶ Ouvrir Flight Configurator',
-      'tr.bar.tip': 'Étape suivante du {{0}} : {{1}} · {{2}}',
-      'tr.bar.role': '{{0}} · étape {{1}} / {{2}}',
+      'tr.bar.tip': 'Étape suivante : {{0}} · {{1}} ({{2}})',
+      'tr.bar.step': 'étape {{0}} / {{1}}',
+      'tr.bar.next': 'suivante ▶',
       'miz.btn': 'Ouvrir un .miz…',
       'miz.tip': 'Ouvrir la mission de DCS (.miz) : ses groupes, sa date, son heure et sa météo servent ensuite à tous les outils',
       'miz.change': 'Changer de mission…',
@@ -1502,8 +1503,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.ready': 'ready',
       'tr.band.txt': 'In the Flight Configurator, Export the flight package; or, from the Ready Room, Share with the mission.',
       'tr.band.cta': '▶ Open Flight Configurator',
-      'tr.bar.tip': 'Next step of the {{0}}: {{1}} · {{2}}',
-      'tr.bar.role': '{{0}} · step {{1}} / {{2}}',
+      'tr.bar.tip': 'Next step: {{0}} · {{1}} ({{2}})',
+      'tr.bar.step': 'step {{0}} / {{1}}',
+      'tr.bar.next': 'next ▶',
       'miz.btn': 'Open a .miz…',
       'miz.tip': 'Open the DCS mission (.miz): its groups, date, time and weather then serve every tool',
       'miz.change': 'Change mission…',
@@ -1816,38 +1818,68 @@ select[data-tbm-src] {{ display: none !important; }}
     return {{ name: t('switch.name'), suffix: t('switch.suffix'), items: items }};       /* name : l'infobulle ; suffix : ce qui suit le texte affiché de la marque dans son nom accessible (uiSwitchSet) */
   }}
 
-  /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5) : « Étape N · <outil> ▶ » juste après la marque et son ▾, avant le premier bouton de fichier, vers l'étape qui suit celle de l'outil dans la trame de son rôle
-     (RS → BG → HQ ; FC → RP → DG → « Remettre le vol », qui ouvre le FC) ; sous le nom de l'outil, une ligne « <Rôle> · étape K / N » (une .tb-brand-sub : elle part avec le sous-titre, à l'étape 7 de la séquence C5).
-     Le libellé est une suite de quatre morceaux de texte dont la feuille masque ce qui ne tient pas (jamais de JS : la séquence de réduction de la barre, uiBarFit, mesure l'état complet à chaque fois) :
-     « Étape · 3 · Datacard Generator · ▶ » entier ; à l'étape 5, « Étape 3 ▶ » ; au téléphone (sous 760 px), « 3 ▶ ». Le bouton est avant le groupe des fichiers : « ⋯ » ne le prend jamais. HQ, dernière étape, n'a que la ligne du rôle ; le Field Manual, hors trame, rien. */
+  /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5, révisé par l'addendum 2) : sous le nom de l'outil, une ligne « <Rôle> · étape K / N · suivante ▶ » qui est un bouton-lien vers l'étape qui suit celle de l'outil
+     dans la trame de son rôle (RS → BG → HQ ; FC → RP → DG → « Remettre le vol », qui ouvre le FC). Elle n'élargit pas la marque (largeur nulle, au moins celle de la marque, rien qui dépasse) : si elle ne tient pas,
+     elle perd « <Rôle> · », puis « étape K / N · ». Elle est une .tb-brand-sub : elle part avec le sous-titre, à l'étape 7 de la séquence C5 ; c'est alors le bouton « N ▶ » (44 px) qui paraît dans la barre, après la marque,
+     avant les boutons de fichier : la feuille ne l'affiche qu'à l'étape 7 (jamais les deux ; « ⋯ » ne le prend jamais). HQ, dernière étape, n'a que la ligne « Mission Commander · étape 3 / 3 » ; le Field Manual, hors trame, rien. */
   var TRAME_BAR = {{ rs: ['mc', 1, 'bg'], bg: ['mc', 2, 'hq'], hq: ['mc', 3, null], fc: ['fl', 1, 'rp'], rp: ['fl', 2, 'dg'], dg: ['fl', 3, 'fc'] }};
   var TRAME_BAR_N = {{ mc: 3, fl: 4 }};
+  function mpTrameFit(line, forms) {{
+    for (var i = 0; i < forms.length; i++) {{
+      if (line.textContent !== forms[i]) line.textContent = forms[i];
+      if (line.scrollWidth <= line.clientWidth + 0.5) return;
+    }}
+  }}
   function mpTrameBar(id, doc, toolbar) {{
     var info = TRAME_BAR[id], brand = info ? toolbar.querySelector('.tb-brand') : null;
     if (!info || !brand) return;
     var role = info[0], k = info[1], next = info[2], n = TRAME_BAR_N[role], head = document.querySelector('#grp-' + role + ' .mp-tab b'), roleName = head ? head.textContent.trim() : role;       /* le nom du rôle est celui du cadre de l'accueil (le même dans les deux langues) */
+    var stepTxt = t('tr.bar.step').replace('{{0}}', k).replace('{{1}}', n), nextTxt = t('tr.bar.next');
     var line = brand.querySelector('.mp-trame-role');
-    if (!line) {{ line = doc.createElement('span'); line.className = 'tb-brand-sub mp-trame-role'; brand.appendChild(line); }}
-    var lt = t('tr.bar.role').replace('{0}', roleName).replace('{1}', k).replace('{2}', n);
-    if (line.textContent !== lt) line.textContent = lt;
     var btn = toolbar.querySelector('.mp-step-btn');
-    if (!next) {{ if (btn) btn.remove(); return; }}
+    if (!next) {{
+      if (btn) btn.remove();
+      if (!line) {{ line = doc.createElement('span'); line.className = 'tb-brand-sub mp-trame-role'; brand.appendChild(line); }}
+      var ht = roleName + ' · ' + stepTxt;
+      if (line.textContent !== ht) line.textContent = ht;
+      return;
+    }}
     var nk = next === 'fc' ? 4 : TRAME_BAR[next][1];
     var card = document.getElementById('card-' + next), ttl = card ? card.querySelector('.ptitle') : null;
-    var what = next === 'fc' ? t('tr.fl.4.short') : (ttl ? ttl.textContent : next.toUpperCase()).trim();
+    var tool = (ttl ? ttl.textContent : next.toUpperCase()).trim();
+    var what = next === 'fc' ? t('tr.fl.4.short') : tool;
     var nextRole = next === 'fc' ? 'fl' : TRAME_BAR[next][0];
+    var tip = t('tr.bar.tip').replace('{{0}}', nk).replace('{{1}}', t('tr.' + nextRole + '.' + nk)).replace('{{2}}', tool);
+    var forms = [roleName + ' · ' + stepTxt + ' · ' + nextTxt, stepTxt + ' · ' + nextTxt, nextTxt];
+    if (!line || line.tagName !== 'BUTTON') {{
+      if (line) line.remove();
+      line = doc.createElement('button');
+      line.type = 'button';
+      line.className = 'tb-brand-sub mp-trame-role';
+      brand.appendChild(line);
+      line.addEventListener('click', function(ev) {{ ev.stopPropagation(); openModule(next); }});
+      line.addEventListener('keydown', function(ev) {{ ev.stopPropagation(); }});       /* la marque (role="button") ouvre la liste des outils à Entrée : pas depuis ce bouton */
+    }}
+    line.onclick = null;
+    line.title = tip;
+    line.setAttribute('aria-label', forms[0].replace(' ▶', '') + ' : ' + tool);
+    mpTrameFit(line, forms);
+    if (!brand.__mpTrameRO && doc.defaultView.ResizeObserver) {{
+      brand.__mpTrameRO = new doc.defaultView.ResizeObserver(function() {{ mpTrameFit(line, forms); }});
+      brand.__mpTrameRO.observe(brand);
+    }}
+    brand.__mpTrameForms = forms;
     if (!btn) {{
       btn = doc.createElement('button');
       btn.type = 'button';
       btn.className = 'tb-btn mp-step-btn';
       brand.after(btn);
       btn.addEventListener('click', function() {{ openModule(next); }});
-      ['mp-st-w', 'mp-st-n', 'mp-st-b', 'mp-st-ar'].forEach(function(c) {{ var sp = doc.createElement('span'); sp.className = c; btn.appendChild(sp); }});
+      ['mp-st-n', 'mp-st-ar'].forEach(function(c) {{ var sp = doc.createElement('span'); sp.className = c; btn.appendChild(sp); }});
     }} else if (btn.previousElementSibling !== brand) {{ brand.after(btn); }}
-    var parts = [t('tr.word'), String(nk), ' · ' + what, ' ▶'], cls = ['.mp-st-w', '.mp-st-n', '.mp-st-b', '.mp-st-ar'];
+    var parts = [String(nk), ' ▶'], cls = ['.mp-st-n', '.mp-st-ar'];
     cls.forEach(function(c, i) {{ var el = btn.querySelector(c); if (el.textContent !== parts[i]) el.textContent = parts[i]; }});
-    var tip = t('tr.bar.tip').replace('{0}', roleName).replace('{1}', nk).replace('{2}', t('tr.' + nextRole + '.' + nk));
-    var aria = parts[0] + parts[1] + parts[2];
+    var aria = t('tr.word') + nk + ' · ' + what;
     if (btn.title !== tip) btn.title = tip;
     if (btn.getAttribute('aria-label') !== aria) btn.setAttribute('aria-label', aria);
   }}
@@ -1953,11 +1985,14 @@ select[data-tbm-src] {{ display: none !important; }}
             + '.toolbar.mp-fade-r::after{{content:"";position:sticky;right:0;flex:0 0 28px;width:28px;align-self:stretch;'
             + 'margin-left:calc(-28px - var(--mp-fade-gap,0px));pointer-events:none;opacity:1;z-index:2;background:inherit;'
             + '-webkit-mask-image:linear-gradient(270deg,#000,transparent);mask-image:linear-gradient(270deg,#000,transparent);}}'
-            + '.toolbar .mp-step-btn{{flex:none;white-space:nowrap;color:var(--amber);border-color:var(--amber);background:transparent;}}'
+            + '.toolbar .mp-step-btn{{flex:none;white-space:nowrap;display:none;color:var(--amber);border-color:var(--amber);background:transparent;}}'
             + '.toolbar .mp-step-btn:hover,.toolbar .mp-step-btn:focus-visible{{background:var(--olive);color:var(--amber);border-color:var(--amber);}}'
-            + '.toolbar.tb-st5 .mp-step-btn .mp-st-b{{display:none;}}'
+            + '.toolbar.tb-st7 .mp-step-btn{{display:inline-flex;}}'
+            + '.toolbar.tb-st7 .tb-brand .mp-trame-role{{display:none;}}'
+            + '.toolbar .tb-brand .mp-trame-role{{display:block;box-sizing:border-box;width:0;min-width:100%;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left;margin:0;padding:0;border:0;background:none;font:inherit;line-height:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;}}'
+            + '.toolbar .tb-brand button.mp-trame-role{{cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;color:var(--amber);}}'
+            + '.toolbar .tb-brand button.mp-trame-role:focus-visible{{outline:2px solid var(--amber);outline-offset:1px;}}'
             + '@media (max-width:759px){{'
-            + '.toolbar .mp-step-btn .mp-st-w,.toolbar .mp-step-btn .mp-st-b{{display:none;}}'
             + '.mp-wing-stamp{{display:none !important;}}'
             + '.toolbar .mp-back-injected{{box-sizing:border-box !important;width:44px !important;min-width:44px !important;'
             + 'height:44px !important;min-height:44px !important;padding:0 !important;font-size:13px !important;'
