@@ -63,6 +63,14 @@ def tap(pg, fr, dx, dy):
     pg.wait_for_timeout(500)
 
 
+def tap_point(pg, fr):
+    """Un toucher sur le point du calque, là où il est à présent : une fiche ouverte recadre la carte (sous les boutons de mode), le point n'est plus forcément à la hauteur du centre."""
+    box = fr.frame_element().bounding_box()
+    p = fr.evaluate("(() => { const q = __RP.map.latLngToContainerPoint([%f, %f]), r = __RP.map.getContainer().getBoundingClientRect(); return [r.left + q.x, r.top + q.y]; })()" % (CENTER[0], CENTER[1] + .07))
+    pg.touchscreen.tap(box['x'] + p[0], box['y'] + p[1])
+    pg.wait_for_timeout(500)
+
+
 def close_fiche(fr, pg):
     fr.evaluate("__RP.map.closePopup()")
     pg.wait_for_timeout(200)
@@ -105,7 +113,6 @@ def test_touch_with_relief_shows_the_elevation_and_no_sheet_and_without_relief_t
     close_fiche(fr, pg)
     tick_relief_pose(fr, pg)
     assert fr.evaluate("reliefLive()") is True
-    dx = point_dx(fr)
     tap(pg, fr, 0, 0)                                                                             # la zone : l'altitude, pas de fiche
     t = fr.evaluate(TAG)
     assert fr.evaluate(FICHE) == 0 and t['tag'] is True and t['ring'] is True and t['text'].startswith('Alt. sol ')
@@ -116,7 +123,7 @@ def test_touch_with_relief_shows_the_elevation_and_no_sheet_and_without_relief_t
     # le point : sa fiche s'ouvre, sans cartouche ni anneau, et aucun point de route n'est posé
     close_fiche(fr, pg)
     fr.evaluate("document.getElementById('rp-alt-x').hidden = true")
-    tap(pg, fr, dx, 0)
+    tap_point(pg, fr)
     t = fr.evaluate(TAG)
     assert fr.evaluate(FICHE) == 1 and t['ring'] is False
     assert fr.evaluate("__RP.S.points.length") == n and fr.evaluate("__RP.tapMode") == 'read'
@@ -127,7 +134,7 @@ def test_touch_with_relief_shows_the_elevation_and_no_sheet_and_without_relief_t
     tap(pg, fr, 0, 0)
     assert fr.evaluate(FICHE) == 1 and fr.evaluate(TAG)['tag'] is False
     close_fiche(fr, pg)
-    tap(pg, fr, dx, 0)
+    tap_point(pg, fr)
     assert fr.evaluate(FICHE) == 1 and fr.evaluate(TAG)['tag'] is False
     assert pg.errs == []
     pg.context.close()
