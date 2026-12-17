@@ -2512,8 +2512,13 @@ def build_plate_rs():
 # La planche de l'accueil de Mission Plan : la barre, le menu Exemple, les deux groupes d'outils
 # ═════════════════════════════════════════════════════════════════════════════════
 
-_ST_CARDS = (('mc', (('H·Q', 'HQ'), ('B·G', 'Briefing Generator'), ('R·S', 'Recon Station'))),
-             ('fl', (('R·P', 'Route Planner'), ('D·G', 'Datacard Generator'), ('F·C', 'Flight Configurator'))))
+# l'ordre de la trame de l'accueil : numéro, sigle, nom, état montré (un exemple vide : Recon Station « si besoin », la première étape à faire suivante)
+_ST_CARDS = (('mc', (('R·S', 'Recon Station', 'option'), ('B·G', 'Briefing Generator', 'suivante'), ('H·Q', 'HQ', 'afaire'))),
+             ('fl', (('F·C', 'Flight Configurator', 'suivante'), ('R·P', 'Route Planner', 'afaire'), ('D·G', 'Datacard Generator', 'afaire'))))
+
+
+def _ico_box(cx, cy):
+    return (f'<path d="M{_n(cx - 6)},{_n(cy - 2)} h12 v7 h-12 z M{_n(cx - 6)},{_n(cy - 2)} l2,-4 h8 l2,4 M{_n(cx)},{_n(cy - 2)} v4" fill="none" stroke="currentColor" stroke-width="1.1"/>')
 
 
 def _ico_doc(cx, cy):
@@ -2540,14 +2545,16 @@ def _ico_crest(cx, cy, r):
             f'<circle cx="{_n(cx)}" cy="{_n(cy)}" r="{_n(r * .18)}" fill="currentColor"/>')
 
 
-def _st_card(P, x, y, w, sigle, name, tool, h=106):
+def _st_card(P, x, y, w, sigle, name, tool, num=1, etat='afaire', h=106):
     o = [sv_box(x, y, w, h)]
     o.append(f'<rect x="{_n(x + 6)}" y="{_n(y + 6)}" width="{_n(w - 12)}" height="44" fill="currentColor" opacity=".10" stroke="currentColor" stroke-width=".6"/>')
     o.append(f'<path d="M{_n(x + 6)},{_n(y + 44)} l{_n((w - 12) * .3)},-20 l{_n((w - 12) * .25)},12 l{_n((w - 12) * .22)},-16 l{_n((w - 12) * .23)},24" fill="none" stroke="currentColor" stroke-width=".8" opacity=".4"/>')
+    npl, _w = P.pill(x + 10, y + 10, [D(str(num))])        # le numéro de l'étape, sur l'image
+    o.append(npl)
     pl, pw = P.pill(x + 8, y + 56, [D(sigle)])
     o.append(pl)
     o.append(P.text(x + 8 + pw + 6, y + 65, 8.5, D(name), anchor='start', extra=' font-weight="700"'))
-    o.append(_bars(x + 8, y + 76, w - 16, 1))
+    o.append(P.text(x + 8, y + 80, 8, L('mp', 'tr.st.' + etat), anchor='start', op=1 if etat == 'suivante' else .7, extra=' font-weight="700"' if etat == 'suivante' else ''))
     o.append(P.btn(x + 8, y + 84, w - 16, 16, [L('mp', 'cta', up=True)], op=.7))
     return o
 
@@ -2560,17 +2567,17 @@ def _start_wide(P):
     o += [sv_box(X0, 44, X1 - X0, 28), sv_box(X0 + 6, 49, 120, 18), P.text(X0 + 68, 61, 8, D('DCS · MISSION PLAN'))]
     o.append(_ico_picto(X0 + 15, 58))        # le pictogramme de la famille, avant le nom de l'outil
     bx, x = {}, 180
-    for key, w, parts in (('open', 52, [L('mp', 'work.open.btn')]), ('save', 66, [L('mp', 'work.save.btn')]), ('ex', 64, [L('mp', 'ex.btn', add='▾')])):
+    for key, w, parts in (('open', 52, [L('mp', 'work.open.btn')]), ('miz', 84, [L('mp', 'miz.btn')]), ('save', 66, [L('mp', 'work.save.btn')]), ('ex', 64, [L('mp', 'ex.btn', add='▾')])):
         o.append(P.btn(x, 49, w, 18, parts))
         bx[key] = (x, w)
         x += w + 6
     o.append(P.btn(x, 49, 74, 18, [L('mp', 'fm.btn')]))
     x += 80
-    o.append(P.field(x, 49, 104, 18, [L('mp', 'theme.cwnato', add='▾')]))
-    x += 110
+    o.append(P.field(x, 49, 90, 18, [L('mp', 'theme.cwnato', add='▾')]))
+    x += 96
     o.append(_ico_flag(x + 12, 58))
     # le menu Exemple, ouvert
-    mx, my, mw = bx['ex'][0], 74, X1 - bx['ex'][0]
+    mx, my, mw = bx['ex'][0] - 36, 74, X1 - bx['ex'][0] + 36
     o.append(sv_box(mx, my, mw, 36))
     o.append(P.text(mx + 8, my + 14, 8, L('mp', 'ex.mc'), anchor='start'))
     o.append(P.text(mx + 8, my + 29, 8, L('mp', 'ex.fl'), anchor='start'))
@@ -2587,15 +2594,27 @@ def _start_wide(P):
         nm = 'Mission Commander' if gk == 'mc' else 'Flight Leader'
         o.append(P.text(X0 + 20, y + 3.5, 8.5, D(nm), anchor='start', extra=' font-weight="700"'))
         o.append(P.text(X0 + 20 + 5.6 * len(nm) + 8, y + 3.5, 8, L('mp', 'grp.%s.sub' % gk, up=True), anchor='start', op=.7))
+        o.append(P.text(X1 - 12, y + 3.5, 8, L('mp', 'tr.prog', args=(0, 2 if gk == 'mc' else 4)), anchor='end', op=.7))        # l'avancement, sous le nom du rôle à l'écran
         cw = (X1 - X0 - 24 - 24) / 3
-        for k, (sg, name) in enumerate(cards):
-            o += _st_card(P, X0 + 12 + k * (cw + 12), y + 18, cw, sg, name, gk)
+        for k, (sg, name, et) in enumerate(cards):
+            o += _st_card(P, X0 + 12 + k * (cw + 12), y + 18, cw, sg, name, gk, k + 1, et)
+        if gk == 'mc':
+            card_y = y + 18
+        else:
+            by = y + 18 + 106 + 8        # la bande de l'étape 4, sous les cartes du Flight Leader
+            o.append(sv_box(X0 + 12, by, X1 - X0 - 24, 18))
+            o.append(P.text(X0 + 20, by + 12, 7.5, L('mp', 'tr.band.txt'), anchor='start', op=.8))
+            o.append(P.btn(X1 - 12 - 4 - 120, by + 2, 120, 14, [L('mp', 'tr.band.cta')], op=.8, size=7.5))
+            band_y = by + 9
+            y += 22
         y += 150
-    for n, k in ((1, 'open'), (2, 'save'), (3, 'ex')):
+    for n, k in ((1, 'open'), (2, 'miz'), (3, 'save'), (4, 'ex')):
         cx = bx[k][0] + bx[k][1] / 2
         o.append(P.bubble(n, cx, 28, cx, 49))
-    o.append(P.bubble(4, 704, my + 9, X1, my + 9))
-    o.append(P.bubble(5, 704, my + 26, X1, my + 26))
+    o.append(P.bubble(5, 704, my + 9, X1, my + 9))
+    o.append(P.bubble(6, 704, my + 26, X1, my + 26))
+    o.append(P.bubble(7, 704, card_y + 80, X1 - 12 - 4, card_y + 78))
+    o.append(P.bubble(8, 704, band_y, X1 - 12, band_y))
     o.append('</g>')
     o.append('</svg>')
     o[0] = P.svg_open('pl-wide', 720, y + 22 + 6, 'L’accueil de Mission Plan, avec le menu Exemple ouvert', 'The Mission Plan home page, with the Example menu open', 'stw')
@@ -2615,7 +2634,7 @@ def _start_tall(P):
     IY = 106        # la rangée de boutons suit la barre ; la plaque du titre vient après elle et son menu (comme à l'écran)
     o.append(sv_box(X0, IY, w, 30))
     bx, x = {}, X0 + 6
-    for key, bw, ico in (('open', 28, _rp_ico_folder), ('save', 28, _rp_ico_disk), ('ex', 40, _ico_doc), ('fm', 28, _ico_book)):
+    for key, bw, ico in (('open', 28, _rp_ico_folder), ('miz', 28, _ico_box), ('save', 28, _rp_ico_disk), ('ex', 40, _ico_doc), ('fm', 28, _ico_book)):
         o.append(P.btn(x, IY + 4, bw, 22))
         o.append(ico(x + (bw / 2 - (5 if key == 'ex' else 0)), IY + 15))
         if key == 'ex':
@@ -2636,24 +2655,35 @@ def _start_tall(P):
     o.append(_ico_crest(X0 + 10 + 190 + 12 - 18, PY - 16 + 18, 18))
     y = PY + 34 + 20
     for gk, cards in _ST_CARDS:
-        o.append(sv_box(X0 + 8, y - 9, 246, 18))
+        o.append(sv_box(X0 + 8, y - 9, 200, 18))
         nm = 'Mission Commander' if gk == 'mc' else 'Flight Leader'
         o.append(P.text(X0 + 14, y + 3.5, 8.5, D(nm), anchor='start', extra=' font-weight="700"'))
         o.append(P.text(X0 + 14 + 5.6 * len(nm) + 8, y + 3.5, 8, L('mp', 'grp.%s.sub' % gk, up=True), anchor='start', op=.7))
-        for k, (sg, name) in enumerate(cards):
+        o.append(P.text(X1 - 8, y + 3.5, 8, L('mp', 'tr.prog', args=(0, 2 if gk == 'mc' else 4)), anchor='end', op=.7))
+        for k, (sg, name, et) in enumerate(cards):
             ry = y + 14 + k * 29
             o.append(sv_box(X0 + 8, ry, w - 16, 25))
             o.append(f'<rect x="{_n(X0 + 12)}" y="{_n(ry + 4)}" width="30" height="17" fill="currentColor" opacity=".10" stroke="currentColor" stroke-width=".6"/>')
+            o.append(P.text(X0 + 27, ry + 16, 9, D(str(k + 1)), extra=' font-weight="700"'))
             pl, pw = P.pill(X0 + 48, ry + 7, [D(sg)])
             o.append(pl)
             o.append(P.text(X0 + 48 + pw + 5, ry + 16, 8, D(name), anchor='start', extra=' font-weight="700"'))
-            o.append(P.btn(X1 - 8 - 104, ry + 4, 100, 17, [L('mp', 'cta', up=True)], op=.7))
+            o.append(P.btn(X1 - 8 - 104, ry + 4, 100, 17, [L('mp', 'tr.st.' + et)], op=.9 if et == 'suivante' else .6))
+            if gk == 'mc' and k == 0:
+                card_y = ry
+        if gk == 'fl':
+            by = y + 14 + 3 * 29 + 2        # la bande de l'étape 4, sous les trois cartes du Flight Leader
+            o.append(P.btn(X0 + 8, by, w - 16, 17, [L('mp', 'tr.band.cta')], op=.8, size=7.5))
+            band_y = by + 8
+            y += 22
         y += 114
-    for n, k in ((1, 'open'), (2, 'save'), (3, 'ex')):
+    for n, k in ((1, 'open'), (2, 'miz'), (3, 'save'), (4, 'ex')):
         cx = bx[k][0] + bx[k][1] / 2
         o.append(P.bubble(n, cx, IY - 12, cx, IY + 4))
-    o.append(P.bubble(4, 346, my + 11, X1, my + 11))
-    o.append(P.bubble(5, 346, my + 26, X1, my + 26))
+    o.append(P.bubble(5, 346, my + 11, X1, my + 11))
+    o.append(P.bubble(6, 346, my + 26, X1, my + 26))
+    o.append(P.bubble(7, 346, card_y + 12, X1 - 8, card_y + 12))
+    o.append(P.bubble(8, 346, band_y, X1 - 8, band_y))
     o.append('</g>')
     o.append('</svg>')
     o[0] = P.svg_open('pl-tall', W, y + 12 + 8, 'L’accueil de Mission Plan au téléphone', 'The Mission Plan home page on a phone', 'stt')
@@ -2665,18 +2695,27 @@ def _start_legend_rows():
         (1, [L('mp', 'work.open.btn')],
          'à l’accueil ; dans les outils, Ouvrir ▾ › Ouvrir un travail… relit un fichier de travail et remplace tout le travail. Il garde : vos presets d’emport et vos gabarits de briefing (ceux du fichier s’y ajoutent), le Wing, la mission d’HQ, la langue et le thème ; vos unités et réglages de cap si le fichier n’en porte pas.',
          'on the home page; in the tools, Open ▾ › Open a work file… reads a work file and replaces all the work. It keeps: your loadout presets and your briefing templates (the file’s are added to them), the Wing, the HQ mission, the language and the theme; your units and heading settings if the file carries none.'),
-        (2, [L('mp', 'work.save.btn')],
+        (2, [L('mp', 'miz.btn')],
+         'à l’accueil seulement, à côté du bouton qui ouvre un travail : ouvre la mission de DCS (.miz) sans quitter l’accueil ; HQ reste caché et garde la mission, que les autres outils lisent. Le bouton prend alors le nom de la mission, et sa ligne « Changer de mission… » en ouvre une autre. Si la mission d’HQ a des modifications non enregistrées, le bouton ouvre HQ et sa confirmation.',
+         'on the home page only, next to the button that opens a work file: opens the DCS mission (.miz) without leaving the home page; HQ stays hidden and keeps the mission, which the other tools read. The button then takes the mission’s name, and its “Change mission…” line opens another one. If the HQ mission has unsaved changes, the button opens HQ and its confirmation.'),
+        (3, [L('mp', 'work.save.btn')],
          'à l’accueil et dans chaque outil sauf HQ ; Ctrl+S, Cmd+S sur Mac. Écrit le fichier de travail de toute la suite : briefing, gabarits, composition de RS, groupes, routes, calques, datacards, presets d’emport, pages du kneeboard. HQ écrit le .miz par Sauvegarder .miz. Hors du fichier : le Wing, la mission d’HQ, l’image source de RS.',
          'on the home page and in every tool except HQ; Ctrl+S, Cmd+S on Mac. Writes the work file of the whole suite: briefing, templates, RS composition, groups, routes, layers, datacards, loadout presets, kneeboard pages. HQ writes the .miz with Save .miz. Left out of the file: the Wing, the HQ mission, the RS source image.'),
-        (3, [L('mp', 'ex.btn', add='▾')],
+        (4, [L('mp', 'ex.btn', add='▾')],
          'dans la barre de l’accueil, seulement : les outils n’ont pas ce menu ; HQ a son bouton Exemple. Deux lignes, qui remplacent le travail de ce groupe d’outils, sans question. Il garde l’autre groupe, vos unités et réglages de cap. Le bouton d’HQ ouvre une escadre de démonstration et garde la vôtre.',
          'in the home page bar only: the tools have no such menu; HQ has its Example button. Two lines, which replace the work of that tool group, without asking. It keeps the other group, your units and heading settings. HQ’s button opens a demonstration wing and keeps yours.'),
-        (4, [L('mp', 'ex.mc')],
+        (5, [L('mp', 'ex.mc')],
          'un briefing et une photo.',
          'a briefing and a photo.'),
-        (5, [L('mp', 'ex.fl')],
+        (6, [L('mp', 'ex.fl')],
          'une route, un groupe et sa datacard.',
          'a route, a group and its datacard.'),
+        (7, [L('mp', 'tr.st.suivante')],
+         'sur chaque carte, le numéro de l’étape et son état : Fait, Étape suivante, À faire (Recon Station : Si besoin, facultatif). L’état est déduit du travail ; toucher la ligne d’état coche ou décoche l’étape sans toucher au travail. L’avancement (0 / 2 faites) est sous le nom du rôle.',
+         'on each card, the step number and its state: Done, Next step, To do (Recon Station: If needed, optional). The state is deduced from the work; touching the state line ticks or unticks the step without touching the work. Progress (0 / 2 done) is under the role name.'),
+        (8, [L('mp', 'tr.band.cta')],
+         'sous les cartes du Flight Leader : l’étape 4, remettre le vol au Mission Commander, par le paquet de vol du Flight Configurator.',
+         'under the Flight Leader cards: step 4, handing the flight to the Mission Commander, through the Flight Configurator’s flight package.'),
     ]
 
 
@@ -2687,5 +2726,5 @@ def build_plate_start():
     legend = P.legend_html(_start_legend_rows())
     P.verify(wide, tall)
     return P.figure_html(wide, tall,
-                         'Fig. 2 — L’accueil de Mission Plan, le menu Exemple ouvert : la barre, les deux lignes de l’exemple, les deux groupes d’outils.',
-                         'Fig. 2 — The Mission Plan home page with the Example menu open: the bar, the two example lines, the two tool groups.', legend, anchor='gestes')
+                         'Fig. 2 — L’accueil de Mission Plan, le menu Exemple ouvert : la barre, les deux lignes de l’exemple, la trame des deux groupes d’outils.',
+                         'Fig. 2 — The Mission Plan home page with the Example menu open: the bar, the two example lines, the steps of the two tool groups.', legend, anchor='gestes')
