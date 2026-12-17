@@ -1999,6 +1999,8 @@ select[data-tbm-src] {{ display: none !important; }}
             + '.toolbar button.mp-trame-role.tb-brand-sub{{cursor:pointer;color:var(--amber);}}'
             + '.toolbar button.mp-trame-role:focus-visible{{outline:2px solid var(--amber);outline-offset:1px;}}'
             + '.toolbar .tb-brand.mp-brand-step{{padding-bottom:12px;}}'
+            + 'body[data-theme^="cartes-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;bottom:calc(11.2px - 1lh);}}'
+            + 'body[data-theme^="cartes-"] .toolbar button.mp-trame-role.tb-brand-sub{{color:var(--c-or) !important;}}'
             + '.toolbar.tb-st7 .mp-trame-anc{{display:none;}}'
             + '.toolbar.tb-st7 .tb-brand.mp-brand-step{{padding-bottom:0;}}'
             + '@media (max-width:479px){{.toolbar .tb-brand.mp-brand-step{{padding-bottom:0;}}}}'

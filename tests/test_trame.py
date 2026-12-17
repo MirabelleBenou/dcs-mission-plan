@@ -120,18 +120,22 @@ def test_the_mission_commander_example_and_the_gesture_marks(browser):
 
 
 def recharger(pg, gone=(), outil='trame'):
-    """Le rechargement du banc (reopen), repris quand Chromium sans tête avorte la navigation (« net::ERR_ABORTED », ou aucune validation en 30 s) : une panne du banc, mesurée à l'identique sur le commit de départ (2 échecs sur 10),
-    avec une mission ouverte dans HQ ; trois essais, le dernier échec est rendu."""
+    """Le rechargement du banc (reopen), repris quand Chromium sans tête avorte la navigation (« net::ERR_ABORTED ») : une panne du banc, mesurée à l'identique sur le commit de départ (2 échecs sur 10), avec une mission ouverte dans HQ.
+    Trois essais, et seulement sur cette erreur-là (toute autre remonte tout de suite) ; chaque essai perdu est écrit (warnings.warn) ; le délai de navigation d'avant est rendu quoi qu'il arrive."""
+    import warnings
     from playwright.sync_api import Error as PWError
     pg.set_default_navigation_timeout(30000)
-    for essai in range(3):
-        try:
-            reopen(pg, lambda p: attendre_shell(p, 60000), gone=gone, outil=outil)
-            return
-        except PWError:
-            if essai == 2:
-                raise
-    pg.set_default_navigation_timeout(90000)
+    try:
+        for essai in range(3):
+            try:
+                reopen(pg, lambda p: attendre_shell(p, 60000), gone=gone, outil=outil)
+                return
+            except PWError as e:
+                if 'net::ERR_ABORTED' not in str(e) or essai == 2:
+                    raise
+                warnings.warn('rechargement du banc perdu (essai %d sur 3) : %s' % (essai + 1, str(e).splitlines()[0]))
+    finally:
+        pg.set_default_navigation_timeout(90000)
 
 
 def miz(tmp_path):
@@ -161,8 +165,9 @@ def test_the_miz_opens_from_the_home_bar_and_the_home_stays(browser, tmp_path):
     assert pg.evaluate("() => !!localStorage.getItem('mission_snapshot_v1')")
     # un travail ouvert par « Ouvrir… » ne change pas la mission
     texte = (ROOT / 'samples' / 'example_work_fr.json').read_text(encoding='utf-8')
+    avant = pg.evaluate("() => document.getElementById('tr-prog-fl').textContent")
     assert pg.evaluate("(t) => window.MP_WORK_OPEN_TEXT(t, 'travail.json').then(() => true)", texte) is True
-    pg.wait_for_function("() => document.getElementById('tr-prog-fl').textContent !== '0 / 4 faites'", timeout=15000)       # le travail ouvert est relu par la trame : on attend cet évènement, non une durée
+    pg.wait_for_function("(v) => document.getElementById('tr-prog-fl').textContent !== v", arg=avant, timeout=15000)       # le travail ouvert est relu par la trame : on attend ce changement, non une durée ni un texte d'une langue
     assert pg.evaluate("() => document.getElementById('btn-miz-label').textContent") == 'Op_Frelon_v3'
     # le Briefing Generator voit la mission d'HQ (sa ligne de mission)
     pg.locator('#card-bg').click()
@@ -200,15 +205,17 @@ LIGNE = """() => { const tb = document.querySelector('.toolbar'), br = tb.queryS
   return { ln: ln ? ln.textContent : null, tag: ln && ln.tagName, inBrand: !!ln && br.contains(ln), visLn: vis(ln), visBtn: vis(bt), btn: bt ? bt.textContent : null, subShown: vis(sub), tip: ln && ln.title, aria: ln && ln.getAttribute('aria-label'),
     fit: !!ln && ln.scrollWidth <= ln.clientWidth, stLn: ln && st(ln), stSub: st(sub), colLn: ln && getComputedStyle(ln).color, colSub: getComputedStyle(sub).color,
     colBtn: bt && getComputedStyle(bt).color,       /* le bouton « N ▶ » porte la même couleur d'action (--amber, tel que la barre le résout), même caché */
-    rLn: ln && r(ln), rSub: r(sub), rBr: r(br), rBar: r(tb), cls: tb.className }; }"""
+    subTxt: sub.textContent.trim(), rLn: ln && r(ln), rSub: r(sub), rBr: r(br), rBar: r(tb), cls: tb.className }; }"""
 OUTILS = ['rs', 'bg', 'hq', 'fc', 'rp', 'dg']
 LIGNES_FR = {'rs': 'Étape 2 · BG ▶', 'bg': 'Étape 3 · HQ ▶', 'hq': 'Étape 3 / 3', 'fc': 'Étape 2 · RP ▶', 'rp': 'Étape 3 · DG ▶', 'dg': 'Étape 4 · FC ▶'}
 LIGNES_EN = {'rs': 'Step 2 · BG ▶', 'bg': 'Step 3 · HQ ▶', 'hq': 'Step 3 / 3', 'fc': 'Step 2 · RP ▶', 'rp': 'Step 3 · DG ▶', 'dg': 'Step 4 · FC ▶'}
 INFOBULLES_FR = {'rs': 'Étape suivante du Mission Commander : 2 · Rédiger le briefing (Briefing Generator)', 'bg': 'Étape suivante du Mission Commander : 3 · Écrire le .miz final (HQ)',
                  'hq': 'Dernière étape du Mission Commander', 'fc': 'Étape suivante du Flight Leader : 2 · Tracer la route (Route Planner)',
                  'rp': 'Étape suivante du Flight Leader : 3 · Sortir la datacard (Datacard Generator)', 'dg': 'Étape suivante du Flight Leader : 4 · Remettre le vol au Mission Commander (Flight Configurator)'}
-INFOBULLES_EN = {'rs': 'Next step for the Mission Commander: 2 · Write the briefing (Briefing Generator)', 'hq': 'Last step for the Mission Commander',
+INFOBULLES_EN = {'rs': 'Next step for the Mission Commander: 2 · Write the briefing (Briefing Generator)', 'bg': 'Next step for the Mission Commander: 3 · Write the final .miz (HQ)', 'hq': 'Last step for the Mission Commander',
+                 'fc': 'Next step for the Flight Leader: 2 · Plot the route (Route Planner)', 'rp': 'Next step for the Flight Leader: 3 · Issue the datacard (Datacard Generator)',
                  'dg': 'Next step for the Flight Leader: 4 · Hand the flight to the Mission Commander (Flight Configurator)'}
+ARIA = {'rs': ('2', 'BG', 'Briefing Generator'), 'bg': ('3', 'HQ', 'HQ'), 'fc': ('2', 'RP', 'Route Planner'), 'rp': ('3', 'DG', 'Datacard Generator'), 'dg': ('4', 'FC', 'Flight Configurator')}
 
 
 def ouvrir_outil(pg, tid):
@@ -234,14 +241,49 @@ def test_the_step_line_is_the_same_in_the_five_tools_and_sits_under_the_subtitle
         assert lu['stLn'] == lu['stSub'] and lu['stLn'][6] == 'none', (tid, lu['stLn'], lu['stSub'])      # la même typographie que le sous-titre propre de l'outil, sans soulignement
         assert abs(lu['rLn'][0] - lu['rSub'][0]) <= 1, (tid, lu)           # le bord gauche du sous-titre, à 1 px
         assert -1 <= lu['rLn'][1] - lu['rSub'][3] <= 3, (tid, lu)           # juste sous lui
-        assert lu['fit'] and lu['rLn'][2] <= lu['rBr'][2] + 40, (tid, lu)    # aucune troncature
+        assert lu['rLn'][2] <= lu['rBr'][2], (tid, lu)    # la ligne tient dans la largeur de la marque (sa largeur comparée à celle de la marque, non un scrollWidth)
         if tid == 'hq':
             assert lu['tag'] == 'SPAN' and lu['btn'] is None and lu['colLn'] == lu['colSub'], lu
         else:
             assert lu['tag'] == 'BUTTON' and lu['colLn'] == lu['colBtn'] and lu['colLn'] != lu['colSub'], lu      # la couleur de l'action (--amber, celle du bouton « N ▶ »), que le sous-titre n'a pas
-        assert lu['tip'] == infos.get(tid, lu['tip']), (tid, lu['tip'])
+        assert lu['tip'] == infos[tid], (tid, lu['tip'])           # l'infobulle, dans la langue, pour les six outils
+        if tid != 'hq':
+            n, sig, nom = ARIA[tid]
+            assert lu['aria'] == ('Étape ' if lang == 'fr' else 'Step ') + n + ' · ' + sig + ' : ' + nom, (tid, lu['aria'])       # le nom accessible : la ligne, puis l'outil qu'elle ouvre
         pos[tid] = (round(lu['rLn'][0] - lu['rBr'][0], 1), round(lu['rLn'][1] - lu['rBar'][1], 1), round(lu['rLn'][3] - lu['rLn'][1], 1))
     assert len(set(pos.values())) == 1, pos           # la même place, la même hauteur, dans les six outils (ligne d'étape de HQ comprise)
+    assert not pg.errs
+
+
+def casse(texte, tt):
+    """Le texte tel qu'il se lit à l'écran, selon la casse que la feuille lui donne."""
+    return texte.upper() if tt == 'uppercase' else texte
+
+
+@needs_pw
+@pytest.mark.parametrize('th', ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'])
+def test_the_step_line_sits_just_under_the_subtitle_in_the_six_themes(browser, th):
+    """E1 a, b, c : dans les six thèmes (BG, RP, FC et HQ à 1 280) : le bord gauche de la ligne à 1 px de celui du sous-titre, son haut au bas du sous-titre ou dessous (aucun chevauchement), les mêmes styles que le sous-titre
+    sauf la couleur (HQ : la même couleur) et, sous les thèmes Cartes, la casse qui se lit comme celle du sous-titre (capitales) ; la couleur de la ligne n'est pas celle du sous-titre (hors HQ)."""
+    from test_lisibilite import theme
+    pg = shell(browser, w=1280)
+    for tid in ('bg', 'rp', 'fc', 'hq'):
+        fr = ouvrir_outil(pg, tid)
+        theme(pg, {tid: fr}, th)
+        attendre_barre_stable(fr)
+        lu = fr.evaluate(LIGNE)
+        assert lu['visLn'] and lu['subShown'], (th, tid, lu)
+        assert abs(lu['rLn'][0] - lu['rSub'][0]) <= 1, (th, tid, lu['rLn'], lu['rSub'])
+        assert lu['rLn'][1] >= lu['rSub'][3] - 0.05, (th, tid, lu['rLn'], lu['rSub'])             # aucun chevauchement
+        assert lu['rLn'][1] - lu['rSub'][3] <= 4, (th, tid, lu['rLn'], lu['rSub'])                # et juste dessous
+        sans_casse = lambda st: st[:4] + st[5:]
+        assert sans_casse(lu['stLn']) == sans_casse(lu['stSub']) and lu['stLn'][6] == 'none', (th, tid, lu['stLn'], lu['stSub'])
+        cl, cs = casse(lu['ln'], lu['stLn'][4]), casse(lu['subTxt'], lu['stSub'][4])
+        assert cl == cl.upper() and cs == cs.upper(), (th, tid, cl, cs)                             # la même casse : des capitales des deux côtés
+        if tid == 'hq':
+            assert lu['colLn'] == lu['colSub'], (th, tid, lu)
+        else:
+            assert lu['colLn'] != lu['colSub'], (th, tid, lu)
     assert not pg.errs
 
 
@@ -298,15 +340,16 @@ def test_keys_and_menus_still_work_from_the_step_line(browser):
 
 
 @needs_pw
-@pytest.mark.parametrize('w,tools', [(1280, OUTILS), (1000, ['bg', 'fc', 'dg']), (760, ['fc', 'rp', 'dg']), (479, ['rs', 'fc', 'hq']), (390, OUTILS), (360, ['rs', 'bg', 'rp'])])
-def test_the_line_or_the_button_never_both_and_the_button_takes_over_where_the_subtitle_goes(browser, w, tools):
-    """D1 e : tant que la marque montre son sous-titre, la ligne est là et le bouton « N ▶ » n'y est pas ; dès que le sous-titre part (étape 7 de la séquence, ou sa feuille propre), c'est l'inverse ; jamais les deux ; HQ n'a jamais de bouton."""
-    pg = shell(browser, w=w, h=844 if w < 700 else 800, touch=w < 700)
+@pytest.mark.parametrize('w,tools,touch', [(1280, OUTILS, False), (1000, ['bg', 'fc', 'dg'], False), (760, OUTILS, False), (450, OUTILS, False), (420, OUTILS, False), (479, ['rs', 'fc', 'hq'], True), (390, OUTILS, True), (360, ['rs', 'bg', 'rp'], True)])
+def test_the_line_or_the_button_never_both_and_the_button_takes_over_where_the_subtitle_goes(browser, w, tools, touch):
+    """D1 e (à la souris à 1 280, 1 000, 760, 450 et 420 px ; au toucher à 479, 390 et 360) : tant que la marque montre son sous-titre, la ligne est là et le bouton « N ▶ » n'y est pas ; dès que le sous-titre part (étape 7 de la séquence, ou sa feuille propre), c'est l'inverse ; jamais les deux ; HQ n'a jamais de bouton."""
+    pg = shell(browser, w=w, h=844 if w < 500 else 800, touch=touch)
     for tid in tools:
         fr = ouvrir_outil(pg, tid)
         lu = fr.evaluate(LIGNE)
         assert not (lu['visLn'] and lu['visBtn']), (w, tid, lu)
         assert lu['visLn'] == lu['subShown'], (w, tid, lu)                 # la ligne suit le sous-titre
+        assert lu['visLn'] or lu['visBtn'] or tid == 'hq', (w, tid, lu)    # exactement une des deux formes (HQ : la ligne ou rien) : jamais aucune hors HQ
         if tid == 'hq':
             assert not lu['visBtn'] and lu['btn'] is None
         else:
@@ -380,16 +423,19 @@ def test_a_new_briefing_and_a_new_flight_leave_their_steps_to_do_and_a_photo_wit
 
 
 @needs_pw
-def test_clearing_everything_clears_the_marks_too(browser):
-    """D2 g : « Tout effacer » (gsClearAll, celui des trois outils du Flight Leader) retire trame_mc_v1 et trame_fl_v1 ; la trame revient à vide."""
+def test_clearing_everything_clears_the_flight_leader_marks_and_only_those(browser):
+    """E2 c : « Tout effacer » (gsClearAll, celui des trois outils du Flight Leader, FC, RP et DG) retire trame_fl_v1 ; les gestes du Mission Commander (trame_mc_v1) restent."""
     pg = shell(browser)
     pg.evaluate("() => { window.MP_TRAME_MARK('mc', 3); window.MP_TRAME_MARK('fl', 3); }")
     assert marques(pg, 'trame_mc_v1') == {'3': True} and marques(pg, 'trame_fl_v1') == {'3': True}
-    fr = ouvrir_outil(pg, 'fc')
-    assert fr.evaluate("() => gsClearAll()") is True
-    assert pg.evaluate("() => [localStorage.getItem('trame_mc_v1'), localStorage.getItem('trame_fl_v1')]") == [None, None]
+    for tid in ('fc', 'rp', 'dg'):
+        pg.evaluate("() => { window.MP_TRAME_MARK('fl', 3); }")
+        fr = ouvrir_outil(pg, tid)
+        assert fr.evaluate("() => gsClearAll()") is True
+        assert pg.evaluate("() => [localStorage.getItem('trame_mc_v1') !== null, localStorage.getItem('trame_fl_v1')]") == [True, None], tid
+        pg.evaluate("() => goHub()")
     pg.evaluate("() => trameRefresh()")
-    assert pg.evaluate(ETATS) == VIDE
+    assert pg.evaluate(ETATS)[:3] == ['mc1:option', 'mc2:suivante', 'mc3:fait'] and pg.evaluate(ETATS)[3:] == ['fl1:suivante', 'fl2:afaire', 'fl3:afaire', 'fl4:afaire']
     assert not pg.errs
 
 
@@ -447,6 +493,28 @@ def test_the_miz_says_it_is_loading_refuses_a_second_file_and_stops_waiting_for_
     assert res[0] is False and res[1] - t0 < 10000, res
     assert '⚠ HQ ne répond pas : le .miz n’a pas été ouvert.' in pg.evaluate("() => window.__toasts")
     assert pg.evaluate("() => document.getElementById('btn-miz-label').textContent") == 'Ouvrir un .miz…'       # le bouton tel qu'il était : HQ ne dit plus la mission
+    assert not pg.errs
+
+
+@needs_pw
+def test_a_failed_open_keeps_the_name_of_the_mission_already_open_and_a_dead_frame_is_made_again(browser, tmp_path):
+    """E2 b, E3 : un fichier qui ne s'ouvre pas ne retire pas le nom d'une mission déjà ouverte (le bouton garde son nom, son infobulle et son nom accessible dit le nom une seule fois) ; un cadre d'HQ mort est retiré à l'erreur, le clic suivant en crée un neuf
+    et la mission s'ouvre."""
+    pg = shell(browser)
+    chemin = miz(tmp_path)
+    ouvrir_miz(pg, chemin)
+    pg.evaluate("() => { window.__toasts = []; const o = showToast; showToast = function (m) { window.__toasts.push(String(m)); return o.apply(this, arguments); }; }")
+    r = pg.evaluate("async () => await window.MP_MIZ_OPEN_FILE(new File([new Uint8Array(8)], 'mauvais.miz'))")
+    lu = pg.evaluate("() => { const b = document.getElementById('btn-miz-open'); return [document.getElementById('btn-miz-label').textContent, b.title, b.getAttribute('aria-label')]; }")
+    assert lu[0] == 'Op_Frelon_v3' and lu[1] == 'Op_Frelon_v3 — Changer de mission…' and lu[2] == 'Op_Frelon_v3 — Changer de mission…', (r, lu, pg.evaluate("() => window.__toasts"))
+    # HQ chargé mais mort, aucune mission : le cadre est retiré à l'erreur, le bouton est tel qu'il était
+    pg.evaluate("() => { iframes.hq.contentWindow.MP_HQ = undefined; }")
+    assert pg.evaluate("async () => await window.MP_MIZ_OPEN_FILE(new File([new Uint8Array(8)], 'y.miz'))") is False
+    assert pg.evaluate("() => [!!iframes.hq, !!document.getElementById('iframe-hq')]") == [False, False]
+    assert pg.evaluate("() => document.getElementById('btn-miz-label').textContent") == 'Ouvrir un .miz…'
+    # le clic suivant : un cadre neuf, la mission s'ouvre
+    ouvrir_miz(pg, chemin)
+    assert pg.evaluate("() => !!iframes.hq") is True
     assert not pg.errs
 
 

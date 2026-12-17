@@ -488,6 +488,9 @@ RESSERRE = """() => { const bar = document.querySelector('.toolbar'), cs = getCo
   return { backGap: back && br ? br.getBoundingClientRect().left - back.getBoundingClientRect().right : null, gap: cs.columnGap, seps: [...bar.querySelectorAll('.tb-sep')].filter(vis).length, more: !!m && vis(m) && !m.hasAttribute('data-mp-off'), theatre: (bar.querySelector('.tb-sel .tbm-lbl') || {}).textContent || '' }; }"""
 
 
+FIGE = {(718, 'rp'): 'long', (718, 'dg'): 'sigle', (718, 'fc'): 'sigle', (783, 'rp'): 'long', (783, 'dg'): 'sigle', (783, 'fc'): 'sigle'}
+
+
 @needs_pw
 def test_bar_tightens_before_the_initials(browser):
     """Au toucher, en français, le théâtre Caucase choisi, à 718 et 783 px : le Route Planner garde son titre long ; le Datacard Generator et le Flight Configurator prennent le sigle (le bouton « N ▶ » de 44 px, admis par l'addendum 3 D1 e, coûte une étape C5) ; filets partis, écart de 4 px, sans « ⋯ » ni débordement ; à 390 px, le sigle."""
@@ -505,10 +508,11 @@ def test_bar_tightens_before_the_initials(browser):
             if w > 500:
                 assert not r['more'], (w, tid, b, r)
                 # D1 e (addendum 3) : au toucher, le bouton « N ▶ » (44 px) est dans la barre dès le premier palier : une barre de tablette prend une étape C5 de plus (admis) ;
-                # mesuré à 718 et 783 px : le Route Planner garde son titre long, le Datacard Generator et le Flight Configurator passent au sigle (étape 6 -> 7)
-                assert (b['main'] and b['short'] is None) or (b['short'] == SHORT['fr'][tid] and not b['main'] and tid in ('dg', 'fc')), (w, tid, b, r)
-                if tid == 'rp':
+                # figé par outil et par largeur (mesuré, étape 6 -> 7 pour DG et FC) : le Route Planner garde son titre long, le Datacard Generator et le Flight Configurator passent au sigle
+                if FIGE[(w, tid)] == 'long':
                     assert b['main'] and b['short'] is None, (w, tid, b, r)
+                else:
+                    assert b['short'] == SHORT['fr'][tid] and not b['main'], (w, tid, b, r)
                 assert r['seps'] == 0 and r['gap'] == '4px', (w, tid, b, r)
                 assert r['backGap'] is not None and r['backGap'] >= 11, (w, tid, r)             # « ◄ » garde sa marge de droite : la marque ne colle pas au bouton (12 px à l'état complet, à 1 px près)
             else:

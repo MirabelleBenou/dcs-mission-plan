@@ -979,6 +979,7 @@ function suiteRouteEmpty(r) { return !!r && typeof r === 'object' && !suiteTxt(r
 const SUITE_EMPTY = {
   flight_set_v1: o => Array.isArray(o.flights) && o.flights.length === 0,
   route_set_v1: o => Array.isArray(o.routes) && o.routes.every(suiteRouteEmpty),
+  route_layers_v1: o => !Array.isArray(o.layers) || o.layers.length === 0,       /* le RP écrit { format, layers: [] } dès qu'on l'ouvre : sans calque, pas de travail */
   route_state_v1: o => suiteRouteEmpty(o),
   fc_state_v1: o => Object.keys(o).every(k => k === 'v' || k === 'sel'),
   datacard_state_v1: o => Array.isArray(o.cards) && o.cards.length <= 1 && o.cards.every(suiteDgCardEmpty),
@@ -1206,10 +1207,10 @@ function trameMark(role, n, quiet) {
     const marks = trameMarks(role);
     if (marks[String(n)] === true) return true;
     marks[String(n)] = true;
-    const ref = quiet && SUITE.sv.st === 's' ? suiteRefRead() : null;
+    const ref = quiet ? suiteRefRead() : null, saved = !!ref && suiteSig(suiteWorkKeys()) === ref.sig;       /* « sauvegardé » d'après la signature relue maintenant, avant l'écriture, pas d'après l'état en cache (le sondage n'est peut-être pas passé) */
     const ok = trameWrite(role, marks);
     if (quiet) {
-      if (ref && ok) suiteRefWrite({ sig: suiteSig(suiteWorkKeys()), at: ref.at, dirtyAt: null });
+      if (saved && ok) suiteRefWrite({ sig: suiteSig(suiteWorkKeys()), at: ref.at, dirtyAt: null });
       suiteSaveRecalc();
     } else { trameRefresh(); suiteSaveSoon(); }
     return ok;
@@ -1273,7 +1274,7 @@ function trameBind() {
    Si HQ a des modifications non sauvegardées (MP_HQ.dirty() > 0), HQ s'affiche et reçoit le fichier par hqOpenFile : sa question « perdre les modifications ? » paraît comme à l'ordinaire. Pendant l'ouverture, les toasts de HQ caché
    (chargement, erreur) passent par ceux du shell : ils se voient depuis l'accueil. La mission n'est gardée qu'en mémoire de HQ : le bouton montre le nom du fichier ouvert (sans « .miz », 18 caractères au plus, puis « … »)
    et revient à « Ouvrir un .miz… » quand la mission est retirée ou la page rechargée. Les autres outils la voient par mission_snapshot_v1, que HQ écrit, comme quand on l'ouvre dans HQ. */
-const MIZ = { busy: false, fwd: false, waitMs: 20000, graceMs: 2500 };
+const MIZ = { busy: false, fwd: false, waitMs: 20000, graceMs: 8000 };
 function mizHq() {
   const f = iframes.hq;
   try { return f && f.mpState === 'ready' && f.contentWindow && f.contentWindow.MP_HQ && typeof f.contentWindow.handleFile === 'function' ? f.contentWindow : null; } catch (e) { return null; }
@@ -1305,7 +1306,7 @@ function mizSync() {
   const tip = name === '' ? t('miz.tip') : name + ' — ' + t('miz.change');
   trameSet(l, 'textContent', shown);
   trameAttr(b, 'title', tip);
-  trameAttr(b, 'aria-label', shown + ' — ' + tip);
+  trameAttr(b, 'aria-label', name === '' ? shown + ' — ' + tip : shown + ' — ' + t('miz.change'));       /* le nom une seule fois */
   if (name === '') b.removeAttribute('data-miz'); else trameAttr(b, 'data-miz', name);
 }
 window.MP_MIZ_OPEN_FILE = async function (file) {
@@ -1316,7 +1317,12 @@ window.MP_MIZ_OPEN_FILE = async function (file) {
     showToast(t('miz.loading'));       /* tout de suite : HQ caché peut mettre du temps à venir */
     if (!iframes.hq) mpMakeFrame('hq', true);
     const w = await mizWait();
-    if (!w) { showToast(t('miz.err.hq'), { type: 'err' }); return false; }
+    if (!w) {
+      const bad = iframes.hq;
+      if (bad && bad.mpState !== 'decoding') { bad.remove(); delete iframes.hq; delete barSync.hq; }       /* le cadre en erreur n'est pas gardé : le clic suivant en crée un neuf, au lieu d'échouer en boucle jusqu'au rechargement */
+      showToast(t('miz.err.hq'), { type: 'err' });
+      return false;
+    }
     if (!w.__mpToast) {
       const orig = w.showToast;
       w.showToast = function (m, o) { return MIZ.fwd ? showToast(m, o) : orig.apply(this, arguments); };

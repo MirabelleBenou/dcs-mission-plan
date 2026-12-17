@@ -583,6 +583,28 @@ def test_c4_le_partage_marque_l_etape_4_sans_toucher_l_indicateur(browser, etat)
     assert len(rr.posts()) == 1 and pg.errs == []
 
 
+def test_c4_un_travail_modifie_et_pas_encore_relu_reste_non_sauvegarde_apres_un_partage(browser):
+    """E2 a : la marque de l'étape 4 décide « sauvegardé » d'après la signature relue au moment de la marque, non d'après l'état en cache : un travail modifié que le sondage n'a pas encore relu reste « non sauvegardé » après un partage."""
+    rr = rr_missions()
+    pg = rr_shell(browser, rr)
+    exemple(pg, 'fl')
+    sauvegarder(pg, 'travail')
+    attendre(pg, "document.querySelector('#btn-work-save .mp-sv-word').dataset.st === 's'", 'sauvegardé')
+    ouvrir_fenetre(pg)
+    fenetre_prete(pg)
+    # le travail change sous le nez du sondage : l'état en cache dit encore « sauvegardé », la signature ne dit plus la même chose
+    pg.evaluate("() => { suiteSaveSync = function () {}; localStorage.setItem('route_set_v1', JSON.stringify({ routes: [{ name: 'modifié', points: [{}, {}] }] })); }")
+    assert pg.evaluate("() => SUITE.sv.st") == 's'
+    n0 = n_toast(pg)
+    pg.click('#mp-share-go')
+    nouveau_toast(pg, n0)
+    assert json.loads(pg.evaluate("() => localStorage.getItem('trame_fl_v1')"))['marks'] == {'4': True}
+    pg.evaluate("() => suiteSaveRecalc()")
+    assert pg.evaluate(INDIC)['st'] == 'u', pg.evaluate(INDIC)
+    assert pg.errs == []
+
+
+
 def test_c4_un_travail_de_mission_commander_ne_marque_pas_l_etape_4(browser):
     """D2 a : le partage d'un travail de Mission Commander (aucun contenu de Flight Leader) ne marque pas l'étape 4."""
     rr = rr_missions()
@@ -591,6 +613,19 @@ def test_c4_un_travail_de_mission_commander_ne_marque_pas_l_etape_4(browser):
     partager(pg)
     assert len(rr.posts()) == 1
     assert pg.evaluate("() => localStorage.getItem('trame_fl_v1')") is None and pg.evaluate(BANDE_FL) == 'afaire'
+    assert pg.errs == []
+
+
+@pytest.mark.parametrize('calques,marque', [([], False), ([{'id': 'c1', 'name': 'Calque', 'visible': True, 'source': {'kind': 'drawn'}, 'items': []}], True)])
+def test_c4_des_calques_vides_ne_sont_pas_du_travail_de_flight_leader(browser, calques, marque):
+    """E2 d : route_layers_v1 sans calque (le Route Planner l'écrit dès qu'on l'ouvre) n'est pas du travail : un Mission Commander qui a seulement ouvert le Route Planner partage sans marquer l'étape 4 ; avec un calque, si."""
+    rr = rr_missions()
+    pg = rr_shell(browser, rr)
+    exemple(pg, 'mc')
+    pg.evaluate("(c) => localStorage.setItem('route_layers_v1', JSON.stringify({ format: 1, layers: c }))", calques)
+    partager(pg)
+    assert len(rr.posts()) == 1
+    assert (pg.evaluate("() => localStorage.getItem('trame_fl_v1')") is not None) == marque
     assert pg.errs == []
 
 
