@@ -1488,6 +1488,8 @@ select[data-tbm-src] {{ display: none !important; }}
       'back.tip': 'Retour à l’accueil de Mission Plan',
       'switch.name': 'Check-list : changer d’outil',
       'switch.suffix': ', check-list et changement d’outil',
+      'switch.plain': 'Changer d’outil',
+      'switch.plain.suffix': ', changer d’outil',
       'switch.docs': 'Documentation',
       'cl.btn': 'Check-list',
       'cl.name': 'Check-list de la préparation',
@@ -1611,6 +1613,8 @@ select[data-tbm-src] {{ display: none !important; }}
       'back.tip': 'Back to the Mission Plan home',
       'switch.name': 'Checklist: switch tool',
       'switch.suffix': ', checklist and tool switch',
+      'switch.plain': 'Switch tool',
+      'switch.plain.suffix': ', switch tool',
       'switch.docs': 'Documentation',
       'cl.btn': 'Checklist',
       'cl.name': 'Preparation checklist',
@@ -1771,6 +1775,8 @@ select[data-tbm-src] {{ display: none !important; }}
     applyI18n();
     updateFlagBtn();
     Object.keys(barSync).forEach(function(bid) {{ barSync[bid](); }});
+    trameRefresh();       /* les mots d'état et le menu Check-list ouvert suivent la langue */
+    try {{ clMenuRefill(); }} catch(e) {{}}
   }}
 
   function toggleLang() {{
@@ -1854,20 +1860,20 @@ select[data-tbm-src] {{ display: none !important; }}
         if (!s) continue;
         var txt = TRAME[role].tools[n] ? (ttl ? ttl.textContent : mid.toUpperCase()).trim() : t('tr.fl.4.short');
         rows.push({{ mid: mid, text: txt, color: (root.getPropertyValue('--a-' + mid) || '').trim() || '#c0892a', n: n, etat: s.etat, st: s.st,
-          aria: t('cl.row').replace('{{0}}', n).replace('{{1}}', txt).replace('{{2}}', t('tr.st.' + s.etat)) }});
+          key: role + ':' + n, aria: t('cl.row').replace('{{0}}', n).replace('{{1}}', txt).replace('{{2}}', t('tr.st.' + s.etat)) }});
       }}
       out.push({{ role: role, name: head ? head.textContent.trim() : role, count: clCount(role), rows: rows }});
     }});
     return out;
   }}
   function switchCfg(cur) {{
-    var items = [{{ kind: 'back', text: t('back'), run: goHub }}], root = getComputedStyle(document.documentElement), grp = null, docs = false, roles = clRoles(), listed = {{}};
-    roles.forEach(function(r) {{ listed[r.name] = r; }});
+    var items = [{{ kind: 'back', text: t('back'), run: goHub }}], root = getComputedStyle(document.documentElement), grp = null, docs = false, roles = clRoles();
     if (roles.length) {{       /* la liste d'aujourd'hui (mêmes groupes, même ordre) devient la check-list : le numéro et l'état de chaque étape, le compte de chaque rôle */
       roles.forEach(function(r) {{
         items.push({{ kind: 'group', text: r.name, count: r.count }});
         r.rows.forEach(function(row) {{
-          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, aria: row.aria, run: function() {{ openModule(row.mid); }} }});
+          if (!MODULE_HTML[row.mid]) return;
+          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, aria: row.aria, key: row.key, run: function() {{ openModule(row.mid); }} }});
         }});
       }});
       items.push({{ kind: 'group', text: t('switch.docs') }});
@@ -1889,12 +1895,18 @@ select[data-tbm-src] {{ display: none !important; }}
         run: function() {{ openModule(mid); }}
       }});
     }});
-    return {{ name: t('switch.name'), suffix: t('switch.suffix'), items: items }};       /* name : l'infobulle ; suffix : ce qui suit le texte affiché de la marque dans son nom accessible (uiSwitchSet) */
+    return {{ name: t('switch.plain'), suffix: t('switch.plain.suffix'), items: items }};       /* name : l'infobulle ; suffix : ce qui suit le texte affiché de la marque dans son nom accessible (uiSwitchSet) */
   }}
   /* Un changement d'état de la trame (autre outil, autre onglet, coche de l'accueil) : les listes des outils chargés et le menu Check-list ouvert se refont (uniquement quand la signature des états a changé : trameRefresh) */
   function mpListsRefresh() {{
-    Object.keys(barSync).forEach(function(bid) {{ barSync[bid](); }});
-    if (typeof clMenuRefill === 'function') clMenuRefill();
+    try {{ clMenuRefill(); }} catch(e) {{}}
+    Object.keys(barSync).forEach(function(bid) {{
+      try {{
+        var f = document.getElementById('iframe-' + bid);
+        if (!f || !f.isConnected) {{ delete barSync[bid]; return; }}       /* un cadre détaché sort de la liste */
+        barSync[bid]();
+      }} catch(e) {{}}
+    }});
   }}
 
   /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5 ; la forme de l'addendum 3) : sous le sous-titre de l'outil, une ligne « Étape N · SIGLE ▶ » (N : l'étape qui suit celle de l'outil dans la trame de son rôle,
@@ -1940,7 +1952,7 @@ select[data-tbm-src] {{ display: none !important; }}
     var tool = (ttl ? ttl.textContent : sigle).trim();
     var what = next === 'fc' ? t('tr.fl.4.short') : tool;
     var nextRole = next === 'fc' ? 'fl' : TRAME_BAR[next][0];
-    var tip = t('tr.bar.tip').replace('{{0}}', nk).replace('{{1}}', t('tr.' + nextRole + '.' + nk)).replace('{{2}}', tool).replace('{{3}}', roleName);
+    var tip = t('tr.bar.tip').replace('{{0}}', nk).replace('{{1}}', t('tr.' + nextRole + '.' + nk).replace(/ \((.*)\)$/, ', $1')).replace('{{2}}', tool).replace('{{3}}', roleName);
     var txt = t('tr.bar.line').replace('{{0}}', nk).replace('{{1}}', sigle), lineAria = t('tr.word') + nk + ' · ' + sigle + ' : ' + tool;
     if (line.textContent !== txt) line.textContent = txt;
     if (line.title !== tip) line.title = tip;
@@ -2583,7 +2595,7 @@ function clFill(ul) {{
     ul.appendChild(h);
     r.rows.forEach(function(row) {{
       const li = document.createElement('li');
-      li.className = 'tbm-opt'; li.setAttribute('role', 'menuitem'); li.tabIndex = -1; li.setAttribute('data-mid', row.mid); li.setAttribute('aria-label', row.aria);
+      li.className = 'tbm-opt'; li.setAttribute('role', 'menuitem'); li.tabIndex = -1; li.setAttribute('data-mid', row.mid); li.setAttribute('data-key', row.key); li.setAttribute('aria-label', row.aria);
       const ic = document.createElement('span'); ic.className = 'tb-more-ic';
       const sq = document.createElement('span'); sq.className = 'tb-sw-sq'; sq.style.background = row.color; ic.appendChild(sq); li.appendChild(ic);
       const nn = document.createElement('span'); nn.className = 'tb-sw-n'; nn.textContent = String(row.n); li.appendChild(nn);
@@ -2598,9 +2610,12 @@ function clFill(ul) {{
 function clMenuRefill() {{
   const m = TBM.cur, ul = m && m.panel && m.panel.id === 'cl-panel' ? m.panel.firstChild : null;
   if (!ul) return;
-  const kept = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-mid') : null;
+  const kept = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-key') : null;       /* la ligne au focus : rôle:numéro d'étape (deux lignes peuvent ouvrir le même outil) */
+  ul.setAttribute('aria-label', t('cl.name'));
   clFill(ul);
-  if (kept) {{ const again = ul.querySelector('[data-mid="' + kept + '"]'); if (again) again.focus({{ preventScroll: true }}); }}
+  m.panel.style.maxWidth = Math.min(380, document.documentElement.clientWidth - 16) + 'px';
+  tbmPlace(m);
+  if (kept) {{ const again = ul.querySelector('[data-key="' + kept + '"]'); if (again) again.focus({{ preventScroll: true }}); }}
 }}
 function checklistMenuOpen(btn) {{
   if (TBM.cur) tbmClose(false);
@@ -2683,22 +2698,22 @@ function tbmScrolled(e) {{
      la place manque, 1 « Check-list » ne garde que son icône et son « ▾ » (le nom reste dans l'infobulle et le nom accessible), 2 puis « Field Manual » ne garde que son icône.
      Si même cela ne tient pas, la barre revient à son état plein et passe à la ligne comme avant ; la séquence commune (tb-st1 à tb-st9, « ⋯ ») ne change pas.
      Les classes ne bougent que si la clé de la mesure a changé : aucune bascule en régime établi. */
-  var RAILFIT = {{ key: '', busy: false }};
+  var RAILFIT = {{ nl: '', force: true, busy: false, raf: 0 }};
   function railFit() {{
+    RAILFIT.raf = 0;
     var rail = document.querySelector('#landing .rail'), ctrl = rail ? rail.querySelector('.ctrl') : null;
     var cl = document.getElementById('btn-checklist'), fm = document.getElementById('btn-fm'), plate = rail ? rail.querySelector('.plate') : null;
     if (!rail || !ctrl || !cl || !fm || !plate || RAILFIT.busy) return;
-    var narrow = !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
-    var rs = getComputedStyle(rail), avail = rail.clientWidth - (parseFloat(rs.paddingLeft) || 0) - (parseFloat(rs.paddingRight) || 0) - plate.offsetWidth - 2 * (parseFloat(rs.columnGap) || 14);
     var lbl = function(e) {{ return e ? (e.textContent || '').length : 0; }};
-    var stc = /\\btb-st\\d\\b/.test(ctrl.className);
-    var key = [rail.clientWidth, narrow ? 1 : 0, stc ? 1 : 0, lbl(cl), lbl(fm), lbl(document.getElementById('btn-miz-label')), lbl(document.getElementById('btn-work-open')), lbl(document.getElementById('btn-example'))].join('|');
-    if (key === RAILFIT.key) return;
-    RAILFIT.key = key;
+    var nl = [document.body.getAttribute('data-theme'), CURRENT_LANG, lbl(cl), lbl(fm), lbl(document.getElementById('btn-miz-label')), lbl(document.getElementById('btn-work-open')), lbl(document.getElementById('btn-example')), /\btb-st\d\b/.test(ctrl.className) ? 1 : 0].join('|');
+    if (!RAILFIT.force && nl === RAILFIT.nl) return;       /* la clé d'abord : rien de mesuré (aucune mise en page forcée) tant qu'elle n'a pas changé */
+    RAILFIT.nl = nl; RAILFIT.force = false;
     RAILFIT.busy = true;
     try {{
       var set = function(k) {{ cl.classList.toggle('mp-ico', k >= 1); fm.classList.toggle('mp-ico', k >= 2); }};
-      if (narrow || stc || !rail.clientWidth) {{ set(0); return; }}
+      var narrow = !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
+      if (narrow || /\btb-st\d\b/.test(ctrl.className) || !rail.clientWidth) {{ set(0); return; }}
+      var rs = getComputedStyle(rail), avail = rail.clientWidth - (parseFloat(rs.paddingLeft) || 0) - (parseFloat(rs.paddingRight) || 0) - plate.offsetWidth - 2 * (parseFloat(rs.columnGap) || 14);
       var cg = parseFloat(getComputedStyle(ctrl).columnGap) || 8;
       var need = function() {{
         var sum = 0, n = 0;
@@ -2715,14 +2730,22 @@ function tbmScrolled(e) {{
       set(ok ? pick : 0);
     }} finally {{ RAILFIT.busy = false; }}
   }}
+  /* l'écriture des classes passe par une image d'animation (jamais dans le rappel du ResizeObserver) ; force : une largeur, une police, un thème ou une langue qui change */
+  function railFitLater(force) {{
+    if (force) RAILFIT.force = true;
+    if (!RAILFIT.raf) RAILFIT.raf = window.requestAnimationFrame(railFit);
+  }}
   function railFitInit() {{
     var rail = document.querySelector('#landing .rail'), ctrl = rail ? rail.querySelector('.ctrl') : null;
     if (!rail || !ctrl) return;
-    var later = function() {{ Promise.resolve().then(railFit); }};
-    if (window.ResizeObserver) new ResizeObserver(later).observe(rail);
-    window.addEventListener('resize', later);
-    if (window.MutationObserver) new MutationObserver(later).observe(ctrl, {{ childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'data-mp-off'] }});
-    try {{ if (document.fonts) document.fonts.ready.then(later); }} catch (e) {{ /* sans polices : les mesures suivent */ }}
+    if (window.ResizeObserver) new ResizeObserver(function() {{ railFitLater(true); }}).observe(rail);
+    window.addEventListener('resize', function() {{ railFitLater(true); }});
+    if (window.MutationObserver) {{
+      new MutationObserver(function() {{ railFitLater(false); }}).observe(ctrl, {{ childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'data-mp-off'] }});
+      new MutationObserver(function() {{ railFitLater(true); }}).observe(document.body, {{ attributes: true, attributeFilter: ['data-theme'] }});
+      new MutationObserver(function() {{ railFitLater(true); }}).observe(document.documentElement, {{ attributes: true, attributeFilter: ['lang'] }});
+    }}
+    try {{ if (document.fonts) {{ document.fonts.ready.then(function() {{ railFitLater(true); }}); document.fonts.addEventListener('loadingdone', function() {{ railFitLater(true); }}); }} }} catch (e) {{ /* sans polices : les mesures suivent */ }}
     railFit();
   }}
   /* ── Init ───────────────────────────────────────────────────── */

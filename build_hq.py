@@ -971,7 +971,7 @@ body {{
 .hq-left {{ flex: 1 1 0; min-width: 0; }}
 .hq-groups {{ border: 1px solid var(--khaki); background: rgba(20,24,12,.5); padding: 0 14px 14px; }}
 .hq-groups .pk-fwrap > .snap-header {{ margin-top: 0; padding-top: 14px; }}
-.hq-right {{ flex: 0 0 clamp(360px, 32vw, 440px); min-width: 0; position: sticky; top: 12px; align-self: flex-start; max-height: calc(100vh - 60px - 24px); max-height: calc(100dvh - 60px - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--khaki) transparent; }}
+.hq-right {{ flex: 0 0 clamp(360px, 32vw, 440px); min-width: 0; position: sticky; top: 12px; align-self: flex-start; max-height: calc(100vh - 60px - 24px); max-height: calc(100dvh - 60px - 24px); overflow-y: auto; overscroll-behavior: contain; }}
 .hq-right > .ed-section:last-child {{ margin-bottom: 0; }}
 .hq-acts {{ display: flex; flex-direction: column; gap: 8px; }}
 .hq-acts .miz-btn {{ width: 100%; min-height: 44px; justify-content: flex-start; padding: 0 14px; font-size: 13px; text-align: left; }}

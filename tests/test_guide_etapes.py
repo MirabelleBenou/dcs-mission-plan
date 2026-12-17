@@ -297,7 +297,7 @@ CONTRASTE = """() => { const noms = ['.editor', '.panel', '.app', '.preview-wrap
     const rgb = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
     const out = [];
     noms.forEach(n => { const e = document.querySelector(n); if (!e) return; const w = getComputedStyle(e, '::-webkit-scrollbar').width, t = getComputedStyle(e, '::-webkit-scrollbar-thumb').backgroundColor, p = getComputedStyle(e, '::-webkit-scrollbar-track').backgroundColor;
-        out.push({ n, w, thumb: rgb(t), track: rgb(p) }); });
+        const cs = getComputedStyle(e); out.push({ n, w, thumb: rgb(t), track: rgb(p), sw: cs.scrollbarWidth, scrolls: e.scrollHeight > e.clientHeight + 1 && ['auto', 'scroll'].includes(cs.overflowY), bar: e.offsetWidth - e.clientWidth - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0) }); });
     return out; }"""
 
 
@@ -341,6 +341,8 @@ def test_the_scrollbar_thumb_stands_out_from_its_track_at_3_to_1_in_the_six_them
             assert zones, (tid, th)                                                  # l'ascenseur commun est posé sur au moins une zone de l'outil
             for z in zones:
                 assert z['w'] == '10px', (tid, th, z)
+                assert z['sw'] == 'auto', (tid, th, z)                                   # aucune zone ne garde un scrollbar-width autre que auto (la règle commune n'est pas annulée)
+                assert not z['scrolls'] or z['bar'] == 10, (tid, th, z)                  # et quand elle défile, l'ascenseur occupe 10 px
                 c = contraste(z['thumb'], z['track'])
                 pires[th] = min(pires.get(th, 99), c)
                 assert c >= 3.0, (tid, th, z, round(c, 2))
@@ -382,4 +384,88 @@ def test_the_minimum_page_lists_the_steps_of_both_roles_and_start_points_to_it(b
     attendre(fr, "!document.getElementById('page-start').classList.contains('hidden')", 'la page start affichée')
     lien = fr.evaluate("() => [...document.querySelectorAll('#page-start .fm-lnk')].filter(a => a.offsetParent !== null && /minimum/.test(a.getAttribute('onclick') || '')).length")
     assert lien >= 1
+    assert not pg.errs
+
+
+@needs_pw
+def test_on_a_touch_screen_the_common_rule_sets_no_width_on_the_scrollbar(browser):
+    pg = shell(browser, 412, 900, touch=True)
+    for tid in ('bg', 'rp'):
+        pg.evaluate("(t) => openModule(t)", tid)
+        fr = attendre_outil(pg, tid, 90000)
+        attendre_barre_stable(fr)
+        zones = fr.evaluate(CONTRASTE)
+        assert zones and all(z['w'] != '10px' for z in zones), (tid, zones)
+        assert fr.evaluate("() => matchMedia('(pointer: coarse)').matches")
+        assert fr.evaluate("() => [...document.querySelectorAll('.editor, .panel, .app')].every(e => getComputedStyle(e).scrollbarColor !== 'auto')")       # la couleur seule reste
+        retour(pg)
+    assert not pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('largeur,themes', [(1280, THEMES), (1190, ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east']), (1230, ['cartes-nuit', 'cartes-jour'])])
+def test_the_home_bar_stays_on_one_line_in_every_theme_set_after_the_start_and_does_not_mutate(browser, largeur, themes):
+    pg = shell(browser, largeur, 800, 'fr')
+    for th in themes:
+        pg.evaluate("(t) => setTheme(t)", th)
+        attendre(pg, "document.body.getAttribute('data-theme') === arg", 'le thème %s posé' % th, arg=th)
+        r = rail_pose(pg, largeur)
+        assert r['h'] < 90 and not r['over'], (largeur, th, r)
+    n = pg.evaluate("""() => new Promise(res => { let n = 0; const mo = new MutationObserver(m => { n += m.length; }); mo.observe(document.querySelector('#landing .rail'), { childList: true, subtree: true, characterData: true, attributes: true });
+        setTimeout(() => { mo.disconnect(); res(n); }, 2000); })""")
+    assert n == 0, n
+    assert not pg.errs
+
+
+@needs_pw
+def test_the_open_list_and_the_open_menu_keep_the_focused_row_when_the_state_changes(browser):
+    pg = shell(browser)
+    travail_reel(pg)
+    fr, sel = liste_outil(pg, 'bg')
+    fr.evaluate("() => { const l = [...document.querySelectorAll('.tb-sw-panel li.tbm-opt')].find(x => /^Étape 4,/.test(x.getAttribute('aria-label') || '')); l.focus(); }")
+    pg.evaluate("() => trameToggle('fl', 2)")
+    attendre(fr, "(document.activeElement.getAttribute('aria-label') || '').startsWith('Étape 4, Remettre le vol')", 'le focus resté sur la ligne 4', lu="document.activeElement.getAttribute('aria-label')")
+    fr.evaluate("() => { const l = [...document.querySelectorAll('.tb-sw-panel li.tbm-opt')].find(x => /^Étape 2, Route Planner/.test(x.getAttribute('aria-label') || '')); l.focus(); }")
+    pg.evaluate("() => trameToggle('fl', 2)")
+    attendre(fr, "(document.activeElement.getAttribute('aria-label') || '').startsWith('Étape 2, Route Planner')", 'le focus resté sur la ligne 2', lu="document.activeElement.getAttribute('aria-label')")
+    fr.evaluate("() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+    attendre(fr, "!document.querySelector('.tb-sw-panel')", 'la liste fermée')
+    retour(pg)
+    # le menu de l'accueil : la clé est rôle:numéro (la ligne 1 et la ligne 4 du Flight Leader ouvrent le même outil)
+    pg.locator('#btn-checklist').click()
+    attendre(pg, "!!document.getElementById('cl-panel')", 'le menu ouvert')
+    pg.evaluate("() => document.querySelector('#cl-panel [data-key=\"fl:4\"]').focus()")
+    pg.evaluate("() => trameToggle('fl', 2)")
+    attendre(pg, "document.activeElement.getAttribute('data-key') === 'fl:4' && /^Étape 4/.test(document.activeElement.getAttribute('aria-label'))", 'le focus resté sur fl:4 (pas sur fl:1)', lu="document.activeElement.getAttribute('data-key')")
+    assert pg.evaluate("() => [...document.querySelectorAll('#cl-panel [data-key]')].map(e => e.getAttribute('data-key')).length") == 7
+    assert not pg.errs
+
+
+@needs_pw
+def test_a_click_on_hand_over_the_flight_opens_the_flight_configurator_from_the_list_and_from_the_menu(browser):
+    pg = shell(browser)
+    travail_reel(pg)
+    fr, sel = liste_outil(pg, 'bg')
+    fr.locator('.tb-sw-panel li.tbm-opt').filter(has=fr.locator('.tbm-txt', has_text=re.compile('^Remettre le vol$'))).first.click()
+    attendre_outil(pg, 'fc', 90000)
+    assert pg.evaluate('activeModule') == 'fc'
+    retour(pg)
+    pg.locator('#btn-checklist').click()
+    attendre(pg, "!!document.getElementById('cl-panel')", 'le menu ouvert')
+    pg.locator('#cl-panel li.tbm-opt').filter(has=pg.locator('.tbm-txt', has_text=re.compile('^Remettre le vol$'))).first.click()
+    attendre_outil(pg, 'fc', 90000)
+    assert pg.evaluate('activeModule') == 'fc' and not pg.errs
+
+
+@needs_pw
+def test_a_language_change_translates_the_open_checklist_menu_and_keeps_it_placed(browser):
+    pg = shell(browser)
+    travail_reel(pg)
+    pg.locator('#btn-checklist').click()
+    attendre(pg, "!!document.getElementById('cl-panel')", 'le menu ouvert')
+    pg.evaluate("() => toggleLang()")
+    attendre(pg, "(document.querySelector('#cl-panel [data-key=\"fl:2\"]') || { getAttribute: () => '' }).getAttribute('aria-label') === 'Step 2, Route Planner, Next step'", 'le menu en anglais', lu="[...document.querySelectorAll('#cl-panel li')].map(l => l.textContent).join('|')")
+    assert pg.evaluate("() => document.getElementById('cl-panel').querySelector('[role=menu]').getAttribute('aria-label')") == 'Preparation checklist'
+    box = pg.evaluate("() => { const p = document.getElementById('cl-panel').getBoundingClientRect(), b = document.getElementById('btn-checklist').getBoundingClientRect(); return [p.left >= 0, p.right <= innerWidth, p.top >= b.bottom - 1]; }")
+    assert box == [True, True, True], box
     assert not pg.errs

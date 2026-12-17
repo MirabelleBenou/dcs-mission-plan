@@ -70,7 +70,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The tool list, under each tool's name, is also the checklist: each step shows its number and its state, each role its count; *Checklist*, on the home screen's bar, opens the same list.
 - The datacard is a step *if needed*, like the photos: the Flight Leader counts three steps.
 - The Field Manual has a new page, *Preparing a mission: the minimum*: each step in one sentence, what it produces, and whether it is needed.
-- Every scroll bar follows the theme, in every tool and in the Field Manual.
+- The scroll bars of the side panels, previews and windows follow the theme, in every tool and in the Field Manual; on a touch screen, they stay the system's.
 
 ### Briefing Generator
 

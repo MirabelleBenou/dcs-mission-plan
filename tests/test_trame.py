@@ -228,9 +228,9 @@ LIGNES_FR = {'rs': 'Étape 2 · BG ▶', 'bg': 'Étape 3 · HQ ▶', 'hq': 'Éta
 LIGNES_EN = {'rs': 'Step 2 · BG ▶', 'bg': 'Step 3 · HQ ▶', 'hq': 'Step 3 / 3', 'fc': 'Step 2 · RP ▶', 'rp': 'Step 3 · DG ▶', 'dg': 'Step 4 · FC ▶'}
 INFOBULLES_FR = {'rs': 'Étape suivante du Mission Commander : 2 · Rédiger le briefing (Briefing Generator)', 'bg': 'Étape suivante du Mission Commander : 3 · Écrire le .miz final (HQ)',
                  'hq': 'Dernière étape du Mission Commander', 'fc': 'Étape suivante du Flight Leader : 2 · Tracer la route (Route Planner)',
-                 'rp': 'Étape suivante du Flight Leader : 3 · Sortir la datacard (si besoin) (Datacard Generator)', 'dg': 'Étape suivante du Flight Leader : 4 · Remettre le vol au Mission Commander (Flight Configurator)'}
+                 'rp': 'Étape suivante du Flight Leader : 3 · Sortir la datacard, si besoin (Datacard Generator)', 'dg': 'Étape suivante du Flight Leader : 4 · Remettre le vol au Mission Commander (Flight Configurator)'}
 INFOBULLES_EN = {'rs': 'Next step for the Mission Commander: 2 · Write the briefing (Briefing Generator)', 'bg': 'Next step for the Mission Commander: 3 · Write the final .miz (HQ)', 'hq': 'Last step for the Mission Commander',
-                 'fc': 'Next step for the Flight Leader: 2 · Plot the route (Route Planner)', 'rp': 'Next step for the Flight Leader: 3 · Issue the datacard (if needed) (Datacard Generator)',
+                 'fc': 'Next step for the Flight Leader: 2 · Plot the route (Route Planner)', 'rp': 'Next step for the Flight Leader: 3 · Issue the datacard, if needed (Datacard Generator)',
                  'dg': 'Next step for the Flight Leader: 4 · Hand the flight to the Mission Commander (Flight Configurator)'}
 ARIA = {'rs': ('2', 'BG', 'Briefing Generator'), 'bg': ('3', 'HQ', 'HQ'), 'fc': ('2', 'RP', 'Route Planner'), 'rp': ('3', 'DG', 'Datacard Generator'), 'dg': ('4', 'FC', 'Flight Configurator')}
 

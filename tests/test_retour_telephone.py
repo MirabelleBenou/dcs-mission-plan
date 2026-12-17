@@ -341,7 +341,7 @@ def test_the_field_manual_pages_do_not_add_entries(browser):
     attendre(pg, '!!navLevel()', 'le sommaire ouvert (navLevel)', lu='navLevel()')
     attendre_navigation_stable(pg)
     assert state(pg)['level']
-    tool_win(pg, 'fm', "document.querySelectorAll('#fmnav-panel a.fmnav-ch')[3].click()")
+    tool_win(pg, 'fm', "document.querySelectorAll('#fmnav-panel a.fmnav-ch[href=\"#hq\"]')[0].click()")
     tool_attendre(pg, 'fm', "location.hash === '#hq'", 'la page HQ du manuel ouverte (adresse #hq)')
     attendre_navigation_stable(pg)
     assert tool_win(pg, 'fm', "location.hash") == '#hq'
@@ -360,7 +360,7 @@ def test_the_field_manual_pages_do_not_add_entries_without_the_navigation_api(br
     base = state(pg)
     tool_win(pg, 'fm', "document.getElementById('btn-toc').click()")
     tool_attendre(pg, 'fm', "document.body.classList.contains('fmnav-open')", 'le sommaire ouvert')
-    tool_win(pg, 'fm', "document.querySelectorAll('#fmnav-panel a.fmnav-ch')[3].click()")      # le sommaire, puis le lien du bas de chapitre, un lien du texte, navigate(), le sommaire encore
+    tool_win(pg, 'fm', "document.querySelectorAll('#fmnav-panel a.fmnav-ch[href=\"#hq\"]')[0].click()")      # le sommaire, puis le lien du bas de chapitre, un lien du texte, navigate(), le sommaire encore
     tool_attendre(pg, 'fm', "location.hash === '#hq'", 'la page HQ du manuel ouverte (adresse #hq)')
     attendre_navigation_stable(pg)
     assert tool_win(pg, 'fm', 'location.hash') == '#hq'

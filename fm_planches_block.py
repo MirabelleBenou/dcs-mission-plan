@@ -2573,8 +2573,8 @@ def _start_wide(P):
         x += w + 6
     o.append(P.btn(x, 49, 66, 18, [L('mp', 'fm.btn')]))
     x += 72
-    o.append(P.field(x, 49, 80, 18, [L('mp', 'theme.cwnato', add='▾')]))
-    x += 86
+    o.append(P.field(x, 49, 78, 18, [L('mp', 'theme.cwnato', add='▾')]))
+    x += 82
     o.append(_ico_flag(x + 12, 58))
     # le menu Exemple, ouvert
     mx, my, mw = bx['ex'][0] - 76, 74, X1 - bx['ex'][0] + 76

@@ -320,7 +320,7 @@ function uiBarMorePlace(p) {
   const r = UIMORE.btn.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, top = Math.round(r.bottom + 2);
   p.style.top = top + 'px';
   p.style.maxHeight = Math.max(60, Math.min(0.62 * vh, 440, vh - top - 8)) + 'px';
-  p.style.maxWidth = Math.min(UISW.items.some(it => it.etat) ? 380 : 340, vw - ml - mr) + 'px';       /* la check-list a une colonne d'état de plus */
+  p.style.maxWidth = Math.min(340, vw - ml - mr) + 'px';
   const w = p.getBoundingClientRect().width;
   p.style.left = Math.max(ml, Math.min(vw - mr - w, r.right - w)) + 'px';
 }
@@ -438,7 +438,7 @@ function uiSwShown(brand) {
 function uiSwitchSet(cfg) {
   const bar = uiBarEl(), brand = bar ? bar.querySelector('.tb-brand') : null;
   if (!brand || !cfg || !cfg.items || !cfg.items.length) return;
-  const shown = uiSwShown(brand), key = (cfg.name || '') + '\n' + (cfg.suffix || '') + '\n' + shown + '\n' + cfg.items.map(it => [it.kind, it.text, it.color, it.current ? 1 : 0, it.n || '', it.etat || '', it.st || '', it.count || '', it.aria || ''].join('|')).join('\n');
+  const shown = uiSwShown(brand), key = (cfg.name || '') + '\n' + (cfg.suffix || '') + '\n' + shown + '\n' + cfg.items.map(it => [it.kind, it.text, it.color, it.current ? 1 : 0, it.n || '', it.etat || '', it.st || '', it.count || '', it.aria || '', it.key || ''].join('|')).join('\n');
   if (UISW.brand === brand && UISW.key === key) return;
   UISW.items = cfg.items; UISW.name = cfg.name || ''; UISW.key = key;
   if (UISW.brand !== brand) {
@@ -466,7 +466,11 @@ function uiSwitchSet(cfg) {
   brand.setAttribute('role', 'button'); brand.setAttribute('tabindex', '0');
   brand.setAttribute('aria-haspopup', 'menu'); brand.setAttribute('aria-expanded', UISW.panel ? 'true' : 'false');
   brand.setAttribute('aria-label', shown ? shown + (cfg.suffix || ', ' + UISW.name) : UISW.name); brand.title = UISW.name;       /* le nom accessible contient le texte affiché (WCAG 2.5.3) : le sigle ou le titre, sans « ▾ » ; l'infobulle dit l'action */
-  if (UISW.panel) { UISW.panel.setAttribute('aria-label', UISW.name); uiSwFill(UISW.panel.firstChild); uiSwPlace(UISW.panel); }
+  if (UISW.panel) {
+    const ae = document.activeElement, row = UISW.rows.find(r => r.el === ae), kept = row && row.it.key ? row.it.key : null;       /* la ligne qui a le focus (rôle et numéro d'étape) le garde quand l'état change */
+    UISW.panel.setAttribute('aria-label', UISW.name); uiSwFill(UISW.panel.firstChild); uiSwPlace(UISW.panel);
+    if (kept) { const again = UISW.rows.find(r => r.it.key === kept); if (again) again.el.focus({ preventScroll: true }); }
+  }
 }
 function uiSwFill(ul) {
   while (ul.firstChild) ul.removeChild(ul.firstChild);
@@ -2325,11 +2329,14 @@ _CHARTE_CSS = r"""
    les couleurs par scrollbar-color. */
 body[data-theme="cw-soviet"] { --sb-thumb: #6f8259; --sb-thumb-h: #869b6a; }                /* le kaki de ces deux thèmes ne ressort pas de la piste (1,8 et 2,2 : 3 exigé) : leur curseur est plus clair */
 body[data-theme="modern-east"] { --sb-thumb: #7a8660; --sb-thumb-h: #8e9b72; }
+@media (pointer: fine) {
 :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar { width: 10px; height: 10px; }
 :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-track { background: var(--olive-deep); }
 :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: var(--sb-thumb, var(--khaki)); border: 2px solid var(--olive-deep); }
 :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-h, var(--khaki-light)); }
 :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-corner { background: var(--olive-deep); }
+}
+@media (pointer: coarse) { :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: var(--sb-thumb, var(--khaki)) var(--olive-deep); } }       /* au toucher, l'ascenseur est celui du système, en surimpression : la couleur seule */
 @supports not selector(::-webkit-scrollbar) { :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-width: auto; scrollbar-color: var(--sb-thumb, var(--khaki)) var(--olive-deep); } }
 
 /* ---- la barre ---- */
