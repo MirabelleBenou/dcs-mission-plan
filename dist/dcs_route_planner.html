@@ -1430,9 +1430,16 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .cf-view-next { right: 6px; }
 .cf-view-nav:hover, .cf-view-nav:focus-visible, .cf-view .ui-close:hover, .cf-view .ui-close:focus-visible, .cf-view-fit:hover, .cf-view-fit:focus-visible { border-color: #c0892a; color: #e0a84a; }
 /* le repère du niveau (« ×2 ») et le retour à la taille ajustée : en bas de la vue, seulement quand l'image est agrandie */
-.cf-view-z { position: absolute; z-index: 1; left: 12px; bottom: 12px; min-height: 44px; display: flex; align-items: center; padding: 0 10px; background: rgba(20,17,10,.82); color: #f0e8d6; border: 1px solid #807454; font: 500 13px/1 var(--f-mono); letter-spacing: 0; pointer-events: none; }
+.cf-view-z { position: absolute; z-index: 1; left: 108px; bottom: 12px; min-height: 44px; display: flex; align-items: center; padding: 0 10px; background: rgba(20,17,10,.82); color: #f0e8d6; border: 1px solid #807454; font: 500 13px/1 var(--f-mono); letter-spacing: 0; pointer-events: none; }
 .cf-view-fit { position: absolute; z-index: 2; right: 12px; bottom: 12px; min-width: 44px; min-height: 44px; padding: 0 14px; background: rgba(20,17,10,.82); color: #f0e8d6; border: 1px solid #807454; border-radius: 0; font: 500 13px/1 var(--f-ui); letter-spacing: .5px; cursor: pointer; }
-.cf-view-z[hidden], .cf-view-fit[hidden] { display: none; }
+.cf-view-z[hidden], .cf-view-fit[hidden], .cf-view-zb[hidden] { display: none; }
+.cf-view-zb { position: absolute; z-index: 2; bottom: 12px; width: 44px; height: 44px; padding: 0; background: rgba(20,17,10,.82); color: #f0e8d6; border: 1px solid #807454; border-radius: 0; font: 500 24px/1 var(--f-ui); cursor: pointer; }
+.cf-view-zout { left: 12px; }
+.cf-view-zin { left: 60px; }
+.cf-view-zb:hover:not(:disabled), .cf-view-zb:focus-visible { border-color: #c0892a; color: #e0a84a; }
+.cf-view-zb:disabled { opacity: .4; cursor: default; }
+.cf-view.cf-zoomed .cf-view-nav { opacity: .3; }                                   /* agrandie : les flèches s'estompent (toujours cliquables et focusables), pleines au survol et au focus */
+.cf-view.cf-zoomed .cf-view-nav:hover, .cf-view.cf-zoomed .cf-view-nav:focus-visible { opacity: 1; }
 .cf-view-n { position: absolute; z-index: 1; top: 0; right: 52px; min-height: 44px; display: flex; align-items: center; padding: 0 8px; font: 500 12px/1 var(--f-mono); letter-spacing: 1px; color: #f0e8d6; }
 .cf-view-t { position: absolute; top: 0; left: 0; right: 112px; min-height: 44px; display: flex; align-items: center; padding: 0 16px; font-family: var(--f-condensed); font-weight: 700; font-size: 13px; letter-spacing: .5px; color: #f0e8d6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media print { .cf-view { display: none !important; } }
@@ -4142,6 +4149,8 @@ const I18N = {
     'bg.img.prev': 'Image précédente',
     'bg.img.next': 'Image suivante',
     'bg.img.fit': 'Taille ajustée',
+    'bg.img.zout': 'Zoom arrière',
+    'bg.img.zin': 'Zoom avant',
     'bg.by': 'par',
     'bg.ro': 'Lecture seule',
     'bg.ro.at': 'Lecture seule · à jour à {h}',
@@ -4831,6 +4840,8 @@ const I18N = {
     'bg.img.prev': 'Previous image',
     'bg.img.next': 'Next image',
     'bg.img.fit': 'Fit to screen',
+    'bg.img.zout': 'Zoom out',
+    'bg.img.zin': 'Zoom in',
     'bg.by': 'by',
     'bg.ro': 'Read-only',
     'bg.ro.at': 'Read-only · updated {h}',
@@ -12337,7 +12348,7 @@ function cfZMax(im) { return Math.max(4, im.naturalWidth / (im.offsetWidth || 1)
 /* le repère : « ×2 », « ×1,5 » (une décimale au plus) */
 function cfZLabel(z) { return '×' + decimal(String(Math.round(z * 10) / 10)); }
 function cfZApply(anim) {
-  const m = CFV.el, im = cfZImg(), st = m.querySelector('.cf-view-stage');
+  const m = CFV.el, im = cfZImg(), st = m.querySelector('.cf-view-stage'), a = document.activeElement;       /* le focus lu d'abord : un bouton caché le perd dès la mise en page suivante */
   if (!im || !im.naturalWidth) { CFV.z = 1; CFV.tx = CFV.ty = 0; } else {
     CFV.z = Math.min(cfZMax(im), Math.max(1, CFV.z));
     if (CFV.z < 1.001) CFV.z = 1;
@@ -12349,11 +12360,18 @@ function cfZApply(anim) {
     im.style.transition = anim && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'transform .15s ease-out' : 'none';
     im.style.transform = CFV.z > 1 ? 'translate(' + CFV.tx.toFixed(2) + 'px,' + CFV.ty.toFixed(2) + 'px) scale(' + CFV.z.toFixed(4) + ')' : '';
   }
-  const on = CFV.z > 1, zl = m.querySelector('.cf-view-z'), fit = m.querySelector('.cf-view-fit');
+  const on = CFV.z > 1, zl = m.querySelector('.cf-view-z'), fit = m.querySelector('.cf-view-fit'), zo = m.querySelector('.cf-view-zout'), zi = m.querySelector('.cf-view-zin');
+  const ok = !!im && im.naturalWidth > 0;                                               /* une image lue : sinon (en cours, ou la case « indisponible ») ni − ni + */
   st.classList.toggle('cf-z', on);
-  zl.hidden = !on; fit.hidden = !on;
+  m.classList.toggle('cf-zoomed', on);
+  zl.hidden = !on; fit.hidden = !on; zo.hidden = !ok; zi.hidden = !ok;
+  zo.disabled = !on;                                                                    /* − grisé à l'ajusté, + grisé à la borne */
+  zi.disabled = !ok || CFV.z >= cfZMax(im) - 0.001;
   if (on) zl.textContent = cfZLabel(CFV.z);
-  else if (m.contains(document.activeElement) && document.activeElement.hidden) m.querySelector('.ui-close').focus({ preventScroll: true });     /* le bouton « Taille ajustée » vient de partir : le focus ne se perd pas */
+  if (m.contains(a) && (a.hidden || a.disabled)) {                                      /* le bouton qui avait le focus vient de partir ou de se griser : le focus ne se perd pas */
+    const alt = a === zi && !zo.disabled && !zo.hidden ? zo : (a === zo && !zi.disabled && !zi.hidden ? zi : m.querySelector('.ui-close'));
+    alt.focus({ preventScroll: true });
+  }
 }
 /* le point (cx, cy) (px, depuis le centre du cadre) reste sous le doigt ou le curseur */
 function cfZTo(z2, cx, cy, anim) {
@@ -12404,13 +12422,17 @@ function cfViewEl() {
   const n = mk('div', 'cf-view-n'); n.setAttribute('aria-live', 'polite');
   const zl = mk('div', 'cf-view-z'); zl.hidden = true;
   const fit = mk('button', 'cf-view-fit'); fit.type = 'button'; fit.hidden = true;
-  [bd, st, tt, pv, nx, n, zl, fit, x].forEach(e => m.appendChild(e));
+  const zo = mk('button', 'cf-view-zb cf-view-zout'); zo.type = 'button'; zo.textContent = '−'; zo.hidden = true;
+  const zi = mk('button', 'cf-view-zb cf-view-zin'); zi.type = 'button'; zi.textContent = '+'; zi.hidden = true;
+  [bd, st, tt, pv, nx, n, zo, zi, zl, fit, x].forEach(e => m.appendChild(e));
   (document.body || document.documentElement).appendChild(m);
   bd.addEventListener('click', cfViewClose);
   x.addEventListener('click', cfViewClose);
   pv.addEventListener('click', () => cfViewGo(-1));
   nx.addEventListener('click', () => cfViewGo(1));
   fit.addEventListener('click', cfZFit);
+  zo.addEventListener('click', () => cfZStep(-1));
+  zi.addEventListener('click', () => cfZStep(1));
   /* le doigt et la souris (Pointer Events). Un doigt : à l'ajusté un glissé horizontal change d'image, agrandie il déplace l'image ; deux doigts : pincer, centré entre eux ; double toucher : ×2 ou l'ajusté.
      La souris : glisser déplace l'image agrandie (à l'ajusté elle ne change pas d'image : il y a les flèches), double clic comme le double toucher. */
   const pos = id => CFV.ptr.get(id);
@@ -12481,6 +12503,15 @@ function cfViewEl() {
   window.addEventListener('keydown', ev => {
     if (m.hidden || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const k = ev.key === 'ArrowLeft' ? -1 : (ev.key === 'ArrowRight' ? 1 : 0);
+    if (ev.shiftKey && (k || ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) {          /* Maj + flèches : l'image agrandie se parcourt (10 % du cadre par pas, comme le défilement : → montre la suite à droite) */
+      ev.preventDefault();
+      if (CFV.z > 1) {
+        const st = m.querySelector('.cf-view-stage');
+        CFV.tx -= k * st.clientWidth * 0.1; CFV.ty -= (ev.key === 'ArrowDown' ? 1 : (ev.key === 'ArrowUp' ? -1 : 0)) * st.clientHeight * 0.1;
+        cfZApply(true);
+      }
+      return;
+    }
     if (k) { ev.preventDefault(); cfViewGo(k); return; }
     if (!cfZImg()) return;
     if (ev.key === '+' || ev.key === '=') { ev.preventDefault(); cfZStep(1); }
@@ -12495,7 +12526,9 @@ function cfViewShow() {
   const m = cfViewEl(), n = CFV.list.length, im = CFV.list[CFV.i];
   const st = m.querySelector('.cf-view-stage');
   st.textContent = '';
-  st.appendChild(cfImgEl(im.url, t('bg.img.alt', { n: CFV.i + 1, total: n }) + (CFV.name ? ' · ' + CFV.name : ''), 'cf-view-img', e => e.replaceWith(cfImgOff())));
+  const el = cfImgEl(im.url, t('bg.img.alt', { n: CFV.i + 1, total: n }) + (CFV.name ? ' · ' + CFV.name : ''), 'cf-view-img', e => { e.replaceWith(cfImgOff()); cfZApply(false); });
+  el.addEventListener('load', () => cfZApply(false));
+  st.appendChild(el);
   m.querySelector('.cf-view-t').textContent = CFV.name;
   m.querySelector('.cf-view-n').textContent = n > 1 ? (CFV.i + 1) + ' / ' + n : '';
   m.setAttribute('aria-label', (CFV.name ? CFV.name + ' · ' : '') + t('bg.img.alt', { n: CFV.i + 1, total: n }));
@@ -12505,6 +12538,7 @@ function cfViewShow() {
   m.querySelector('.ui-close').setAttribute('aria-label', t('ui.close'));
   const fit = m.querySelector('.cf-view-fit');
   fit.textContent = t('bg.img.fit'); fit.setAttribute('aria-label', t('bg.img.fit'));
+  [['.cf-view-zout', 'bg.img.zout'], ['.cf-view-zin', 'bg.img.zin']].forEach(([q, k]) => { const b = m.querySelector(q); b.setAttribute('aria-label', t(k)); b.title = t(k); });
   CFV.z = 1; CFV.tx = CFV.ty = 0; CFV.ptr.clear(); CFV.g = null; CFV.tap = null;       /* changer d'image, ouvrir, fermer : retour à l'ajusté */
   cfZApply(false);
 }

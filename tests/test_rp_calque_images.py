@@ -356,19 +356,21 @@ def test_4_la_vue_au_clavier(browser):
     pg.keyboard.press('ArrowLeft')
     attendre(fr, "document.querySelector('.cf-view-n').textContent === '2 / 3'", "l'image 2, par la gauche")
     assert fr.evaluate('() => __RP.map.getCenter().lat + "|" + __RP.map.getCenter().lng + "|" + __RP.map.getZoom()') == centre        # les flèches ne déplacent pas la carte
-    # Tab est piégé dans la vue (croix, précédente, suivante), Maj+Tab aussi
+    # Tab est piégé dans la vue (croix, précédente, suivante, + ; − est grisé à l'ajusté, donc hors de l'ordre), Maj+Tab aussi
     vus = []
     for _ in range(7):
         pg.keyboard.press('Tab')
         vus.append(fr.evaluate("() => [document.querySelector('.cf-view').contains(document.activeElement), document.activeElement.className]"))
     assert all(d for d, _ in vus), vus
-    assert len({c for _, c in vus}) == 3, vus
+    assert len({c for _, c in vus}) == 4, vus
     for _ in range(4):
         pg.keyboard.press('Shift+Tab')
         assert fr.evaluate("() => document.querySelector('.cf-view').contains(document.activeElement)") is True
     # les boutons : précédente et suivante, nommés ; au clavier (Entrée)
     noms = fr.evaluate("() => Array.from(document.querySelectorAll('.cf-view button')).map(b => [b.className, b.getAttribute('aria-label'), Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)])")
-    assert sorted(noms) == sorted([['ui-close', 'Fermer', 44, 44], ['cf-view-nav cf-view-prev', 'Image précédente', 44, 44], ['cf-view-nav cf-view-next', 'Image suivante', 44, 44]])
+    noms = [n for n in noms if n[0] != 'cf-view-fit']                                                  # « Taille ajustée » n'existe qu'agrandie : cachée, elle n'a pas de taille ; les autres boutons sont tous là
+    assert sorted(noms) == sorted([['ui-close', 'Fermer', 44, 44], ['cf-view-nav cf-view-prev', 'Image précédente', 44, 44], ['cf-view-nav cf-view-next', 'Image suivante', 44, 44],
+                                   ['cf-view-zb cf-view-zout', 'Zoom arrière', 44, 44], ['cf-view-zb cf-view-zin', 'Zoom avant', 44, 44]])
     fr.focus('.cf-view-next')
     pg.keyboard.press('Enter')
     attendre(fr, "document.querySelector('.cf-view-n').textContent === '3 / 3'", "l'image 3, par le bouton")
@@ -395,7 +397,9 @@ def test_4_la_vue_au_clavier(browser):
     pg.keyboard.press('ArrowLeft')
     assert vue(fr)['src'] == v['src'] and vue(fr)['n'] == ''
     pg.keyboard.press('Tab')
-    assert fr.evaluate("() => document.activeElement.className") == 'ui-close'                         # la seule chose où aller
+    assert fr.evaluate("() => document.activeElement.className") == 'cf-view-zb cf-view-zin'            # une seule image : plus de flèches ; reste « + » (« − » est grisé à l'ajusté)
+    pg.keyboard.press('Tab')
+    assert fr.evaluate("() => document.activeElement.className") == 'ui-close'                         # et la croix : le piège boucle
     pg.keyboard.press('Escape')
     attendre(fr, "document.querySelector('.cf-view').hidden", 'la vue fermée')
     requetes_ok(pg, rr)
@@ -576,7 +580,7 @@ def test_8_anglais(browser):
     assert fr.evaluate("() => [document.querySelector('.cf-popup .cf-f-img').getAttribute('aria-label'), document.querySelector('.cf-popup .cf-f-img img').alt]") == ['Enlarge image 1 of 3', 'Image 1 of 3']
     ouvrir_vue(fr)
     noms = fr.evaluate("() => Array.from(document.querySelectorAll('.cf-view button')).map(b => b.getAttribute('aria-label')).sort()")
-    assert noms == ['Close', 'Next image', 'Previous image']
+    assert noms == ['Close', 'Fit to screen', 'Next image', 'Previous image', 'Zoom in', 'Zoom out']
     assert fr.evaluate("() => document.querySelector('.cf-view').getAttribute('aria-label')") == 'warship #1 · Image 1 of 3'
     pg.keyboard.press('ArrowLeft')
     attendre(fr, "document.querySelector('.cf-view-n').textContent === '3 / 3'", "l'image 3")
@@ -590,8 +594,8 @@ def test_8_anglais(browser):
 
 
 # ---------------------------------------------------------------------------------------------------- 9 · le Field Manual et le CHANGELOG
-FM_FR = 'Un objet peut aussi porter des images : la première s’affiche en vignette dans sa fiche, un toucher l’ouvre en grand.'
-FM_EN = 'An object can also carry images: the first one shows as a thumbnail in its sheet, and a touch opens it full size.'
+FM_FR = 'Un objet peut aussi porter des images : la première s’affiche en vignette dans sa fiche, un toucher l’ouvre en grand, où l’on zoome en pinçant, par un double toucher, à la molette, par un double clic ou avec les boutons − et +.'
+FM_EN = 'An object can also carry images: the first one shows as a thumbnail in its sheet, and a touch opens it full size, where it zooms by pinching, a double tap, the wheel, a double click or the − and + buttons.'
 
 
 def test_9_le_field_manual_et_le_changelog():
@@ -602,7 +606,7 @@ def test_9_le_field_manual_et_le_changelog():
         assert fm[i - len(avant) - 1:i].strip() == avant and fm[i + len(frag):i + len(frag) + len(apres) + 2].strip().startswith(apres)
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
     assert 'An object of this layer can carry images' in log and 'a tall sheet stays below the mode buttons' in log
-    assert 'MP-V2.4.0+14' in log
+    assert 'MP-V2.4.0+15' in log and 'the − and + buttons' in log
     mp = (ROOT / 'dist' / 'dcs_mission_plan.html').read_text(encoding='utf-8')
     rp = (ROOT / 'dist' / 'dcs_route_planner.html').read_text(encoding='utf-8')
     assert FM_FR not in mp and FM_FR not in rp and CHEMIN in rp          # la phrase n'est qu'au manuel ; le chemin est dans le Route Planner
