@@ -894,13 +894,13 @@ def _render(blocks, pid):
 
 def _hero(pid, mono, tile, alt):
     img = f'\n        <img class="fm-hero-img" src="{globals()[tile]}" alt="{alt}" draggable="false">' if tile else ''
-    sub = f'\n            <div class="fm-hero-sub" data-i18n="{pid}.hero.sub">' + '{SUB}' + '</div>' if pid != 'start' else ''
+    sub = f'\n            <div class="fm-hero-sub" data-i18n="{pid}.hero.sub">' + '{SUB}' + '</div>' if pid not in ('start', 'minimum') else ''
     return (f'      <div class="fm-hero">{img}\n        <div class="fm-hero-pin" aria-hidden="true"></div>\n        <div class="fm-hero-caption">\n'
             f'          <div><div class="fm-hero-monogram">{mono}</div></div>\n          <div>\n'
             f'            <div class="fm-hero-title" data-i18n="{pid}.hero.title">' + '{TITLE}' + f'</div>{sub}\n          </div>\n        </div>\n      </div>')
 
 _HERO_TXT = {
-    'start': ('Par où commencer', None), 'hq': ('HQ — Wing Command Center', 'Configuration escadre centralisée'),
+    'start': ('Par où commencer', None), 'minimum': ('Préparer une mission : le minimum', None), 'hq': ('HQ — Wing Command Center', 'Configuration escadre centralisée'),
     'bg': ('Briefing Generator', 'Générateur de briefings multi-sections'), 'rs': ('Recon Station', 'Compositeur photo-renseignement'),
     'rp': ('Route Planner', 'Routes, navigation et cartes de mission'), 'dg': ('Datacard Generator', 'Datacards de vol pour le kneeboard'),
     'fc': ('Flight Configurator', 'Un groupe prêt à appliquer : radios, emport, livrée'),
@@ -909,12 +909,12 @@ _ACCENT = {'hq': '#4FB286; --chapter-accent-rgb:79,178,134', 'fc': '#D0784A; --c
            'bg': '#c0892a; --chapter-accent-rgb:192,137,42', 'dg': '#4f7a8e; --chapter-accent-rgb:79,122,142',
            'rp': '#7ac97a; --chapter-accent-rgb:122,201,122'}
 _TILE = {'hq': 'HQ_TILE_SRC', 'bg': 'BG_TILE_SRC', 'rs': 'RS_TILE_SRC', 'rp': 'RP_TILE_SRC', 'dg': 'DG_TILE_SRC', 'fc': 'FC_TILE_SRC'}
-_MONO = {'start': '0', 'hq': 'HQ', 'bg': 'BG', 'rs': 'RS', 'rp': 'RP', 'dg': 'DG', 'fc': 'FC'}
+_MONO = {'start': '0', 'minimum': '✓', 'hq': 'HQ', 'bg': 'BG', 'rs': 'RS', 'rp': 'RP', 'dg': 'DG', 'fc': 'FC'}
 _ALT = {'hq': 'HQ', 'bg': 'Briefing Generator', 'rs': 'Recon Station', 'rp': 'Route Planner', 'dg': 'Datacard Generator', 'fc': 'Flight Configurator'}
 
 def _levels(pid, blocks):
     """Les blocs d'une page, titres au bon niveau : sous « Les gestes », les sous-sections prennent un niveau en dessous (h4)."""
-    if pid == 'start':
+    if pid in ('start', 'minimum'):
         return list(blocks)
     seen, nb = False, []
     for k, f, e in blocks:
@@ -926,7 +926,7 @@ def _levels(pid, blocks):
     return nb
 
 # Les pages du manuel, dans l'ordre (le même que PAGES du script) ; le sommaire et le bas de chapitre en sont tirés
-_ORDER = ['index', 'start', 'hq', 'bg', 'rs', 'rp', 'dg', 'fc']
+_ORDER = ['index', 'start', 'minimum', 'hq', 'bg', 'rs', 'rp', 'dg', 'fc']
 PAGES_JS = str(_ORDER)     # la liste PAGES du script est générée d'ici : une seule liste des pages
 _ACCENT_HEX = {pid: v.split(';')[0] for pid, v in _ACCENT.items()}
 _ACCENT_HEX['rs'] = '#C95A9C'     # RS : l'accent est posé par la feuille (#page-rs), non par _ACCENT ; un contrôle du build relit l'accord
@@ -1037,6 +1037,68 @@ PAGES_SRC['start'] = [
     ('p',
      ["Touchez un schéma pour l’agrandir ; pincez ou utilisez + pour zoomer. Sur un téléphone, la carte d’ensemble prend une forme verticale."],
      ["Touch a diagram to enlarge it; pinch or use + to zoom. On a phone, the suite map takes a vertical shape."]),
+]
+
+# ── Préparer une mission : le minimum ────────────────────────────────────────────
+# Les étapes de chaque rôle (celles de la trame de l'accueil), une phrase chacune, ce qu'elle produit, obligatoire ou « si besoin » ; aucun échange entre les outils (ils sont dans « Par où commencer »).
+# (numéro, outil (lien), « si besoin » ?, phrase fr, produit fr, phrase en, produit en)
+_MIN_STEPS = {
+    'mc': [
+        (1, '[[rs|Recon Station]]', True, 'Préparer les photos de reconnaissance.', 'Des photos annotées (PNG), que le briefing reprend.',
+         'Prepare the reconnaissance photos.', 'Annotated photos (PNG), which the briefing takes up.'),
+        (2, '[[bg|Briefing Generator]]', False, 'Rédiger le briefing de la mission.', 'Le briefing, prêt à imprimer ou à emporter (PDF).',
+         'Write the mission briefing.', 'The briefing, ready to print or take along (PDF).'),
+        (3, '[[hq|HQ]]', False, 'Écrire le .miz final.', 'Le .miz de la mission, avec ce que les Flight Leaders ont préparé, à rouvrir dans DCS.',
+         'Write the final .miz.', 'The mission .miz, with what the Flight Leaders prepared, to reopen in DCS.'),
+    ],
+    'fl': [
+        (1, '[[fc|Flight Configurator]]', False, 'Configurer le vol : appareils, radios, emport.', 'Un groupe prêt à appliquer, que les autres outils reprennent.',
+         'Configure the flight: aircraft, radios, loadout.', 'A group ready to apply, which the other tools take up.'),
+        (2, '[[rp|Route Planner]]', False, 'Tracer la route du vol.', 'La route, ses points et sa carte de mission.',
+         'Plot the flight’s route.', 'The route, its waypoints and its mission map.'),
+        (3, '[[dg|Datacard Generator]]', True, 'Sortir la datacard du vol.', 'La datacard du kneeboard (PNG ou PDF).',
+         'Issue the flight’s datacard.', 'The kneeboard datacard (PNG or PDF).'),
+        (4, ('Remise du vol', 'Handing over the flight'), False, 'Remettre le vol au Mission Commander.', 'Le paquet de vol, exporté du Flight Configurator ou partagé avec la mission depuis la Ready Room.',
+         'Hand the flight to the Mission Commander.', 'The flight package, exported from the Flight Configurator or shared with the mission from the Ready Room.'),
+    ],
+}
+_MIN_TAG = {'req': ('Obligatoire', 'Required'), 'opt': ('Si besoin', 'If needed')}
+_MIN_OUT = ('Produit', 'Produces')
+
+def _min_list(role):
+    """La liste numérotée des étapes d'un rôle : le numéro, l'outil, obligatoire ou « si besoin », la phrase, ce qu'elle produit (fr et en bloc à bloc)."""
+    rows = []
+    for n, tool, opt, wf, of, we, oe in _MIN_STEPS[role]:
+        tag = _MIN_TAG['opt' if opt else 'req']
+        rows.append(
+            f'        <li class="fm-min-step{" opt" if opt else ""}" data-step="{n}">\n'
+            f'          <span class="fm-min-n" aria-hidden="true">{n}</span>\n'
+            f'          <div class="fm-min-body">\n'
+            f'            <div class="fm-min-head"><span class="fm-min-tool">' + (_lb('fr', _md(tool[0], True), 'span') + _lb('en', _md(tool[1]), 'span') if isinstance(tool, tuple) else _md(tool)) + '</span>'
+            + _lb('fr', _esc(tag[0]), 'span').replace('class="lang-block"', f'class="lang-block fm-min-tag {"opt" if opt else "req"}"')
+            + _lb('en', _esc(tag[1]), 'span').replace('class="lang-block"', f'class="lang-block fm-min-tag {"opt" if opt else "req"}"')
+            + '</div>\n'
+            f'            ' + _lb('fr', _md(wf, True), 'p').replace('<p class="lang-block"', '<p class="lang-block fm-min-what"') + '\n'
+            f'            ' + _lb('en', _md(we), 'p').replace('<p class="lang-block"', '<p class="lang-block fm-min-what"') + '\n'
+            f'            ' + _lb('fr', '<b>' + _MIN_OUT[0] + '</b> ' + _md(of, True), 'p').replace('<p class="lang-block"', '<p class="lang-block fm-min-out"') + '\n'
+            f'            ' + _lb('en', '<b>' + _MIN_OUT[1] + '</b> ' + _md(oe), 'p').replace('<p class="lang-block"', '<p class="lang-block fm-min-out"') + '\n'
+            f'          </div>\n        </li>')
+    return '      <ol class="fm-min">\n' + '\n'.join(rows) + '\n      </ol>'
+
+PAGES_SRC['minimum'] = [
+    ('p', ['Mission Plan prépare une mission à deux rôles, chacun suivant sa trame, étape par étape. Voici le strict nécessaire : une phrase par étape, ce qu’elle produit, et si elle est obligatoire ou **si besoin**. Les échanges entre les outils sont dans [[start|Par où commencer]] ; le détail de chaque outil, dans son chapitre.'],
+          ['Mission Plan prepares a mission in two roles, each following its own path, step by step. Here is the bare minimum: one sentence per step, what it produces, and whether it is required or **if needed**. How the tools pass work to one another is in [[start|Where to start]]; each tool’s details are in its own chapter.']),
+    ('h', "Le Mission Commander", "The Mission Commander"),
+    ('p', ['Il prépare la mission pour toute l’escadre. Ouvrez d’abord la mission de DCS avec **Ouvrir un .miz…**, dans la barre de l’accueil : ses groupes, sa date, son heure et sa météo servent ensuite à tous les outils.'],
+          ['He prepares the mission for the whole wing. First open the DCS mission with **Open a .miz…**, in the home screen’s bar: its groups, date, time and weather then serve every tool.']),
+    ('raw', _min_list('mc'), ''),
+    ('h', "Le Flight Leader", "The Flight Leader"),
+    ('p', ['Il prépare le vol de son groupe, puis le remet au Mission Commander.'],
+          ['He prepares his group’s flight, then hands it to the Mission Commander.']),
+    ('raw', _min_list('fl'), ''),
+    ('h', "La check-list", "The checklist"),
+    ('p', ['L’accueil suit l’avancement, rôle par rôle : chaque étape porte son numéro et son état, **✓ fait**, **○ à faire**, **◇ si besoin** ou **▶ étape suivante**, et l’onglet du rôle compte les étapes obligatoires faites (« 1 / 2 faites »). La même check-list est sous le nom de chaque outil, par son ▾, et sous le bouton **Check-list** de la barre de l’accueil : un clic sur une ligne ouvre l’outil. L’état se déduit de votre travail ; pour le corriger, touchez la ligne d’état d’une carte de l’accueil.'],
+          ['The home screen tracks progress, role by role: each step carries its number and its state, **✓ done**, **○ to do**, **◇ if needed** or **▶ next step**, and the role’s tab counts the required steps done (“1 / 2 done”). The same checklist is under each tool’s name, through its ▾, and under the **Checklist** button of the home screen’s bar: a click on a row opens the tool. The state is deduced from your work; to correct it, touch the state line of a card on the home screen.']),
 ]
 
 # ── HQ ───────────────────────────────────────────────────────────────────────────
@@ -1326,7 +1388,7 @@ PAGES_SRC['fc'] = [
 ]
 
 TOC_HTML = build_toc()
-PAGES_HTML = '\n\n'.join(_page(pid, PAGES_SRC[pid]) for pid in ('start', 'hq', 'bg', 'rs', 'rp', 'dg', 'fc'))
+PAGES_HTML = '\n\n'.join(_page(pid, PAGES_SRC[pid]) for pid in ('start', 'minimum', 'hq', 'bg', 'rs', 'rp', 'dg', 'fc'))
 
 HTML = f"""<!DOCTYPE html>
 <html lang="fr">
@@ -1954,6 +2016,25 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   margin-bottom: 4px;
 }}
 
+/* ── PRÉPARER UNE MISSION : LE MINIMUM ── */
+.fm-min {{ list-style: none; margin: 14px 0 26px; padding: 0; display: grid; gap: 10px; }}
+.fm-min-step {{ display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; align-items: start; margin: 0; padding: 12px 14px 12px 12px; border: 1px solid var(--fm-accent); border-left: 3px solid var(--fm-accent); background: rgba(126,143,166,.07); opacity: 1; }}
+.fm-min-step.opt {{ border-style: dashed; border-left-style: dashed; background: none; }}
+.fm-min-n {{ width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--accent-ink, var(--fm-accent)); display: flex; align-items: center; justify-content: center; font-family: var(--f-stencil); font-size: 18px; line-height: 1; color: var(--accent-ink, var(--fm-accent)); }}
+.fm-min-step.opt .fm-min-n {{ border-style: dashed; }}
+.fm-min-head {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }}
+.fm-min-tool {{ font-family: var(--f-stencil); font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); }}
+.fm-min-tool a.fm-lnk {{ text-decoration: none; color: inherit; border-bottom: 1px solid var(--chapter-accent, var(--fm-accent)); }}
+.fm-min-tag {{ font-family: var(--f-ui); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 1px 7px; border: 1px solid currentColor; line-height: 1.5; }}
+.fm-min-tag.req {{ color: var(--accent-ink, var(--fm-accent)); font-weight: 700; }}
+.fm-min-tag.opt {{ color: var(--ink-faded); border-style: dashed; }}
+.fm-min-tag.lang-block {{ display: inline-block; }}
+body[lang="en"] .fm-min-tag.lang-block[data-lang="fr"], body[lang="fr"] .fm-min-tag.lang-block[data-lang="en"] {{ display: none; }}
+.fm-min .fm-min-what {{ margin: 4px 0 2px; font-size: 14px; line-height: 1.5; color: var(--ink); }}
+.fm-min .fm-min-out {{ margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-faded); }}
+.fm-min .fm-min-out b {{ font-family: var(--f-ui); font-size: 10.5px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 6px; color: var(--ink-faded); }}
+@media (max-width: 759px) {{ .fm-min-step {{ grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 10px 10px 8px; }} .fm-min-n {{ width: 28px; height: 28px; font-size: 15px; }} }}
+
 /* Lang blocks */
 .lang-block {{ display: block; }}
 body[lang="en"] .lang-block[data-lang="fr"] {{ display: none; }}
@@ -2187,6 +2268,18 @@ body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) {{ color: va
           </div>
         </div>
 
+        <!-- 0 bis · Préparer une mission : le minimum -->
+        <div class="fm-plaque active fm-plaque-wide" data-module="minimum" tabindex="0" role="button"
+             data-i18n-aria-label="index.minimum.aria" aria-label="✓ — Préparer une mission : le minimum"
+             onclick="navigate('minimum')"
+             onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();navigate('minimum')}}">
+          <div class="fm-plaque-monogram">✓</div>
+          <div class="fm-plaque-info">
+            <div class="fm-plaque-name" data-i18n="index.minimum.name">Préparer une mission : le minimum</div>
+            <div class="fm-plaque-desc" data-i18n="index.minimum.desc">Les deux rôles, étape par étape</div>
+          </div>
+        </div>
+
       </div><!-- /fm-plaque-grid -->
 
       <p class="fm-section-title">Mission Commander</p>
@@ -2299,6 +2392,10 @@ var I18N = {{
     'index.start.aria': '0 — Par où commencer',
     'index.start.desc': "Suite, rôles, gestes",
     'start.hero.title': 'Par où commencer',
+    'index.minimum.name': 'Préparer une mission : le minimum',
+    'index.minimum.aria': '✓ — Préparer une mission : le minimum',
+    'index.minimum.desc': "Les deux rôles, étape par étape",
+    'minimum.hero.title': 'Préparer une mission : le minimum',
     'index.hq.desc': "Wing, .miz, paquets de vol",
     'index.fc.desc': "Groupes, radios, emport",
     'index.bg.desc': "Briefings Standard et Avancé",
@@ -2343,6 +2440,10 @@ var I18N = {{
     'index.start.aria': '0 — Where to start',
     'index.start.desc': 'Suite, roles, gestures',
     'start.hero.title': 'Where to start',
+    'index.minimum.name': 'Preparing a mission: the minimum',
+    'index.minimum.aria': '✓ — Preparing a mission: the minimum',
+    'index.minimum.desc': 'The two roles, step by step',
+    'minimum.hero.title': 'Preparing a mission: the minimum',
     'index.hq.desc':    'Wing, .miz, flight packages',
     'index.fc.desc':    'Groups, radios, loadout',
     'index.bg.desc':    'Standard and Advanced briefings',
@@ -2710,7 +2811,7 @@ if not _pr or any('visibility' in r_ for r_ in _pr):
 grep_absent('fm-back-btn', 'l\'ancien bouton « ◄ Index » de la page (et sa règle)')
 grep_absent('btn.back', 'la clé btn.back (plus lue)')
 _rows = re.findall(r'<a class="fmnav-ch" href="#(\w+)"', src)
-print('  [%s] sommaire : huit lignes de page, dans l\'ordre de PAGES (%s)' % ('OK' if _rows == _ORDER else 'FAIL', ','.join(_rows)))
+print('  [%s] sommaire : une ligne par page, dans l\'ordre de PAGES (%s)' % ('OK' if _rows == _ORDER else 'FAIL', ','.join(_rows)))
 if _rows != _ORDER:
     CHECK_ERRORS.append('FAIL sommaire : lignes de page')
 _h3 = {pid: len(re.findall(r'<h3 class="lang-block" data-lang="fr"', re.search(r'<section id="page-' + pid + r'".*?<!-- /page-' + pid + ' -->', src, re.S).group(0))) for pid in _ORDER[1:]}
@@ -2727,8 +2828,8 @@ print('  [%s] ancres des h3 : une par titre, numérotées de 1 à n dans chaque 
 if not _okanc: CHECK_ERRORS.append('FAIL ancres des h3')
 if not _oksec: CHECK_ERRORS.append('FAIL lignes de section')
 _pn = len(re.findall(r'<div class="fmnav-pn">', src))
-print('  [%s] bas de chapitre : une paire de cases par page sauf l\'index (%d)' % ('OK' if _pn == 7 else 'FAIL', _pn))
-if _pn != 7: CHECK_ERRORS.append('FAIL bas de chapitre')
+print('  [%s] bas de chapitre : une paire de cases par page sauf l\'index (%d)' % ('OK' if _pn == len(_ORDER) - 1 else 'FAIL', _pn))
+if _pn != len(_ORDER) - 1: CHECK_ERRORS.append('FAIL bas de chapitre')
 _i = [m.start() for m in re.finditer(r'<div class="fmnav-pn">', src)]
 _lastchild = all(re.match(r'<div class="fmnav-pn">.*?</div>\s*</div><!-- /fm-chapter -->', src[k:], re.S) for k in _i)
 print('  [%s] bas de chapitre : dernier enfant de .fm-chapter' % ('OK' if _lastchild else 'FAIL'))

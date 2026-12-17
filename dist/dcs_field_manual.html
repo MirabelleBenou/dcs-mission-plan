@@ -437,6 +437,14 @@ select[data-tbm-src] { display: none !important; }
 .tb-sw-sep { list-style: none; height: 0; margin: 2px 0; border-top: 1px solid rgba(168,154,114,.25); }
 .tb-sw-cur { color: color-mix(in srgb, var(--amber) 55%, #fff); font-weight: 700; }
 .tb-sw-cur .tbm-mark { margin-left: auto; background: var(--amber); border-color: var(--amber); }
+/* La check-list (la liste des outils et le menu Check-list de l'accueil) : le numéro de l'étape, puis l'état au bout de la ligne ; le compte du rôle au bout de son titre */
+.tb-sw-panel .tbm-group { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.tb-sw-count { flex: none; font-weight: 500; letter-spacing: .6px; text-transform: none; font-size: 11px; color: var(--mp-text, var(--paper)); white-space: nowrap; }
+.tb-sw-n { flex: none; min-width: 9px; text-align: right; font-family: var(--f-mono, var(--f-ui)); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--mp-text-2, var(--khaki-light)); }
+.tb-sw-st { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; letter-spacing: .5px; text-transform: none; color: var(--mp-text-2, var(--khaki-light)); }
+.tb-sw-ico { display: inline-block; width: 12px; text-align: center; font-size: 12px; line-height: 1; }
+.tb-sw-suivante { color: var(--mp-action, var(--amber)); font-weight: 700; }
+.tb-sw-panel .tbm-opt .tb-sw-st + .tbm-mark { margin-left: 0; }
 
 /* ── ROOT SCROLL ── */
 #fm-root:focus { outline: none; }
@@ -820,6 +828,25 @@ select[data-tbm-src] { display: none !important; }
   opacity: .9;
   margin-bottom: 4px;
 }
+
+/* ── PRÉPARER UNE MISSION : LE MINIMUM ── */
+.fm-min { list-style: none; margin: 14px 0 26px; padding: 0; display: grid; gap: 10px; }
+.fm-min-step { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; align-items: start; margin: 0; padding: 12px 14px 12px 12px; border: 1px solid var(--fm-accent); border-left: 3px solid var(--fm-accent); background: rgba(126,143,166,.07); opacity: 1; }
+.fm-min-step.opt { border-style: dashed; border-left-style: dashed; background: none; }
+.fm-min-n { width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--accent-ink, var(--fm-accent)); display: flex; align-items: center; justify-content: center; font-family: var(--f-stencil); font-size: 18px; line-height: 1; color: var(--accent-ink, var(--fm-accent)); }
+.fm-min-step.opt .fm-min-n { border-style: dashed; }
+.fm-min-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.fm-min-tool { font-family: var(--f-stencil); font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); }
+.fm-min-tool a.fm-lnk { text-decoration: none; color: inherit; border-bottom: 1px solid var(--chapter-accent, var(--fm-accent)); }
+.fm-min-tag { font-family: var(--f-ui); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 1px 7px; border: 1px solid currentColor; line-height: 1.5; }
+.fm-min-tag.req { color: var(--accent-ink, var(--fm-accent)); font-weight: 700; }
+.fm-min-tag.opt { color: var(--ink-faded); border-style: dashed; }
+.fm-min-tag.lang-block { display: inline-block; }
+body[lang="en"] .fm-min-tag.lang-block[data-lang="fr"], body[lang="fr"] .fm-min-tag.lang-block[data-lang="en"] { display: none; }
+.fm-min .fm-min-what { margin: 4px 0 2px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.fm-min .fm-min-out { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-faded); }
+.fm-min .fm-min-out b { font-family: var(--f-ui); font-size: 10.5px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 6px; color: var(--ink-faded); }
+@media (max-width: 759px) { .fm-min-step { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 10px 10px 8px; } .fm-min-n { width: 28px; height: 28px; font-size: 15px; } }
 
 /* Lang blocks */
 .lang-block { display: block; }
@@ -1252,6 +1279,17 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 :is(.on, .active, .sel, .current, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-expanded="true"]):not(summary, .ui-fold-head, .tb-brand, .tb-more-btn, .ui-modal, .ui-panel, .toolbar) { --amber: var(--mp-action); }
 .toast { --f-stencil: var(--f-ui); --f-typewriter: var(--f-ui); font-family: var(--f-ui); }
 
+/* ---- l'ascenseur : le même dans tous les outils ----
+   Les zones qui défilent (le panneau de gauche de chaque outil, l'aperçu, la page du manuel, les fenêtres et leurs listes) ont toutes le même ascenseur : 10 px, piste --olive-deep, poignée --khaki (--khaki-light au survol), un liseré de la couleur de la piste
+   qui la fait paraître plus fine. Les variables suivent le thème (Salle des cartes : ses couleurs, plus bas). Les listes déroulantes des menus (tbm-panel, sommaire du manuel) gardent leur ascenseur fin, posé par leur propre règle. Firefox, qui ne connaît pas ::-webkit-scrollbar, prend
+   les couleurs par scrollbar-color. */
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar { width: 10px; height: 10px; }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-track { background: var(--olive-deep); }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--khaki-light); }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-corner { background: var(--olive-deep); }
+@supports not selector(::-webkit-scrollbar) { :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-width: auto; scrollbar-color: var(--khaki) var(--olive-deep); } }
+
 /* ---- la barre ---- */
 body .toolbar .tb-btn, body .toolbar .mp-back-injected, body .toolbar .tb-lang-btn, body .toolbar .tbm-trigger.tb-select, body .toolbar .tbm-trigger.tb-sel {
   color: var(--mp-text); border-color: var(--mp-line); background-color: transparent;
@@ -1311,6 +1349,10 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
 
 /* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
 @media screen { body[data-theme^="cartes-"] { background: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
+/* l'ascenseur (voir la charte, plus haut) : la poignée prend le texte secondaire de la Salle des cartes (jour et nuit), à 75 % ; au survol, plein */
+body[data-theme^="cartes-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--c-tx2) 75%, var(--c-fond)); }
+body[data-theme^="cartes-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--c-tx2); }
+@supports not selector(::-webkit-scrollbar) { body[data-theme^="cartes-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: color-mix(in srgb, var(--c-tx2) 75%, var(--c-fond)) var(--olive-deep); } }
 body[data-theme^="cartes-"] .toolbar { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"] .toolbar .tb-brand-short { color: var(--c-tx) !important; font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
@@ -1428,6 +1470,10 @@ body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var
     <a class="fmnav-sec" href="#start:start-4" onclick="fmGo(&#39;start:start-4&#39;);return false"><span class="lang-block" data-lang="fr">La fenêtre d’import commune</span><span class="lang-block" data-lang="en">The common import window</span></a>
     <a class="fmnav-sec" href="#start:start-5" onclick="fmGo(&#39;start:start-5&#39;);return false"><span class="lang-block" data-lang="fr">La barre du haut</span><span class="lang-block" data-lang="en">The top bar</span></a>
     <a class="fmnav-sec" href="#start:start-6" onclick="fmGo(&#39;start:start-6&#39;);return false"><span class="lang-block" data-lang="fr">Lire ce manuel au téléphone</span><span class="lang-block" data-lang="en">Reading this manual on a phone</span></a>
+    <a class="fmnav-ch" href="#minimum" onclick="fmGo(&#39;minimum&#39;);return false" data-page="minimum" style="--a:var(--fm-accent)"><span class="fmnav-code">✓</span><span class="fmnav-t"><span data-i18n="minimum.hero.title">Préparer une mission : le minimum</span></span></a>
+    <a class="fmnav-sec" href="#minimum:minimum-1" onclick="fmGo(&#39;minimum:minimum-1&#39;);return false"><span class="lang-block" data-lang="fr">Le Mission Commander</span><span class="lang-block" data-lang="en">The Mission Commander</span></a>
+    <a class="fmnav-sec" href="#minimum:minimum-2" onclick="fmGo(&#39;minimum:minimum-2&#39;);return false"><span class="lang-block" data-lang="fr">Le Flight Leader</span><span class="lang-block" data-lang="en">The Flight Leader</span></a>
+    <a class="fmnav-sec" href="#minimum:minimum-3" onclick="fmGo(&#39;minimum:minimum-3&#39;);return false"><span class="lang-block" data-lang="fr">La check-list</span><span class="lang-block" data-lang="en">The checklist</span></a>
     <a class="fmnav-ch" href="#hq" onclick="fmGo(&#39;hq&#39;);return false" data-page="hq" style="--a:#4FB286"><span class="fmnav-code">HQ</span><span class="fmnav-t"><span data-i18n="hq.hero.title">HQ — Wing Command Center</span></span></a>
     <a class="fmnav-sec" href="#hq:hq-1" onclick="fmGo(&#39;hq:hq-1&#39;);return false"><span class="lang-block" data-lang="fr">À quoi ça sert</span><span class="lang-block" data-lang="en">What it's for</span></a>
     <a class="fmnav-sec" href="#hq:hq-2" onclick="fmGo(&#39;hq:hq-2&#39;);return false"><span class="lang-block" data-lang="fr">Les gestes</span><span class="lang-block" data-lang="en">The gestures</span></a>
@@ -1487,6 +1533,18 @@ body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var
           <div class="fm-plaque-info">
             <div class="fm-plaque-name" data-i18n="index.start.name">Par où commencer</div>
             <div class="fm-plaque-desc" data-i18n="index.start.desc">Suite, rôles, gestes</div>
+          </div>
+        </div>
+
+        <!-- 0 bis · Préparer une mission : le minimum -->
+        <div class="fm-plaque active fm-plaque-wide" data-module="minimum" tabindex="0" role="button"
+             data-i18n-aria-label="index.minimum.aria" aria-label="✓ — Préparer une mission : le minimum"
+             onclick="navigate('minimum')"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigate('minimum')}">
+          <div class="fm-plaque-monogram">✓</div>
+          <div class="fm-plaque-info">
+            <div class="fm-plaque-name" data-i18n="index.minimum.name">Préparer une mission : le minimum</div>
+            <div class="fm-plaque-desc" data-i18n="index.minimum.desc">Les deux rôles, étape par étape</div>
           </div>
         </div>
 
@@ -2257,10 +2315,131 @@ body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var
         <div class="lang-block" data-lang="en"><p>Touch a diagram to enlarge it; pinch or use + to zoom. On a phone, the suite map takes a vertical shape.</p></div>
       </div>
 
-      <div class="fmnav-pn"><span></span><a class="fmnav-nx" href="#hq" onclick="fmGo(&#39;hq&#39;);return false"><span class="fmnav-k" data-i18n="nav.next">Chapitre suivant ►</span><span class="fmnav-n">HQ · <span data-i18n="hq.hero.title">HQ — Wing Command Center</span></span></a></div>
+      <div class="fmnav-pn"><span></span><a class="fmnav-nx" href="#minimum" onclick="fmGo(&#39;minimum&#39;);return false"><span class="fmnav-k" data-i18n="nav.next">Chapitre suivant ►</span><span class="fmnav-n">✓ · <span data-i18n="minimum.hero.title">Préparer une mission : le minimum</span></span></a></div>
 
     </div><!-- /fm-chapter -->
   </section><!-- /page-start -->
+
+
+  <section id="page-minimum" class="fm-page hidden">
+    <div class="fm-chapter">
+
+      <div class="fm-hero">
+        <div class="fm-hero-pin" aria-hidden="true"></div>
+        <div class="fm-hero-caption">
+          <div><div class="fm-hero-monogram">✓</div></div>
+          <div>
+            <div class="fm-hero-title" data-i18n="minimum.hero.title">Préparer une mission : le minimum</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fm-prose">
+        <div class="lang-block" data-lang="fr"><p>Mission Plan prépare une mission à deux rôles, chacun suivant sa trame, étape par étape. Voici le strict nécessaire : une phrase par étape, ce qu’elle produit, et si elle est obligatoire ou <strong>si besoin</strong>. Les échanges entre les outils sont dans <a class="fm-lnk" href="#start" onclick="location.hash=&#39;start&#39;;return false">Par où commencer</a> ; le détail de chaque outil, dans son chapitre.</p></div>
+        <div class="lang-block" data-lang="en"><p>Mission Plan prepares a mission in two roles, each following its own path, step by step. Here is the bare minimum: one sentence per step, what it produces, and whether it is required or <strong>if needed</strong>. How the tools pass work to one another is in <a class="fm-lnk" href="#start" onclick="location.hash=&#39;start&#39;;return false">Where to start</a>; each tool’s details are in its own chapter.</p></div>
+        <span id="minimum-1"></span>
+        <h3 class="lang-block" data-lang="fr">Le Mission Commander</h3>
+        <h3 class="lang-block" data-lang="en">The Mission Commander</h3>
+        <div class="lang-block" data-lang="fr"><p>Il prépare la mission pour toute l’escadre. Ouvrez d’abord la mission de DCS avec <strong>Ouvrir un .miz…</strong>, dans la barre de l’accueil : ses groupes, sa date, son heure et sa météo servent ensuite à tous les outils.</p></div>
+        <div class="lang-block" data-lang="en"><p>He prepares the mission for the whole wing. First open the DCS mission with <strong>Open a .miz…</strong>, in the home screen’s bar: its groups, date, time and weather then serve every tool.</p></div>
+      </div>
+
+      <ol class="fm-min">
+        <li class="fm-min-step opt" data-step="1">
+          <span class="fm-min-n" aria-hidden="true">1</span>
+          <div class="fm-min-body">
+            <div class="fm-min-head"><span class="fm-min-tool"><a class="fm-lnk" href="#rs" onclick="location.hash=&#39;rs&#39;;return false">Recon Station</a></span><span class="lang-block fm-min-tag opt" data-lang="fr">Si besoin</span><span class="lang-block fm-min-tag opt" data-lang="en">If needed</span></div>
+            <p class="lang-block fm-min-what" data-lang="fr">Préparer les photos de reconnaissance.</p>
+            <p class="lang-block fm-min-what" data-lang="en">Prepare the reconnaissance photos.</p>
+            <p class="lang-block fm-min-out" data-lang="fr"><b>Produit</b> Des photos annotées (PNG), que le briefing reprend.</p>
+            <p class="lang-block fm-min-out" data-lang="en"><b>Produces</b> Annotated photos (PNG), which the briefing takes up.</p>
+          </div>
+        </li>
+        <li class="fm-min-step" data-step="2">
+          <span class="fm-min-n" aria-hidden="true">2</span>
+          <div class="fm-min-body">
+            <div class="fm-min-head"><span class="fm-min-tool"><a class="fm-lnk" href="#bg" onclick="location.hash=&#39;bg&#39;;return false">Briefing Generator</a></span><span class="lang-block fm-min-tag req" data-lang="fr">Obligatoire</span><span class="lang-block fm-min-tag req" data-lang="en">Required</span></div>
+            <p class="lang-block fm-min-what" data-lang="fr">Rédiger le briefing de la mission.</p>
+            <p class="lang-block fm-min-what" data-lang="en">Write the mission briefing.</p>
+            <p class="lang-block fm-min-out" data-lang="fr"><b>Produit</b> Le briefing, prêt à imprimer ou à emporter (PDF).</p>
+            <p class="lang-block fm-min-out" data-lang="en"><b>Produces</b> The briefing, ready to print or take along (PDF).</p>
+          </div>
+        </li>
+        <li class="fm-min-step" data-step="3">
+          <span class="fm-min-n" aria-hidden="true">3</span>
+          <div class="fm-min-body">
+            <div class="fm-min-head"><span class="fm-min-tool"><a class="fm-lnk" href="#hq" onclick="location.hash=&#39;hq&#39;;return false">HQ</a></span><span class="lang-block fm-min-tag req" data-lang="fr">Obligatoire</span><span class="lang-block fm-min-tag req" data-lang="en">Required</span></div>
+            <p class="lang-block fm-min-what" data-lang="fr">Écrire le .miz final.</p>
+            <p class="lang-block fm-min-what" data-lang="en">Write the final .miz.</p>
+            <p class="lang-block fm-min-out" data-lang="fr"><b>Produit</b> Le .miz de la mission, avec ce que les Flight Leaders ont préparé, à rouvrir dans DCS.</p>
+            <p class="lang-block fm-min-out" data-lang="en"><b>Produces</b> The mission .miz, with what the Flight Leaders prepared, to reopen in DCS.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="fm-prose">
+        <span id="minimum-2"></span>
+        <h3 class="lang-block" data-lang="fr">Le Flight Leader</h3>
+        <h3 class="lang-block" data-lang="en">The Flight Leader</h3>
+        <div class="lang-block" data-lang="fr"><p>Il prépare le vol de son groupe, puis le remet au Mission Commander.</p></div>
+        <div class="lang-block" data-lang="en"><p>He prepares his group’s flight, then hands it to the Mission Commander.</p></div>
+      </div>
+
+      <ol class="fm-min">
+        <li class="fm-min-step" data-step="1">
+          <span class="fm-min-n" aria-hidden="true">1</span>
+          <div class="fm-min-body">
+            <div class="fm-min-head"><span class="fm-min-tool"><a class="fm-lnk" href="#fc" onclick="location.hash=&#39;fc&#39;;return false">Flight Configurator</a></span><span class="lang-block fm-min-tag req" data-lang="fr">Obligatoire</span><span class="lang-block fm-min-tag req" data-lang="en">Required</span></div>
+            <p class="lang-block fm-min-what" data-lang="fr">Configurer le vol : appareils, radios, emport.</p>
+            <p class="lang-block fm-min-what" data-lang="en">Configure the flight: aircraft, radios, loadout.</p>
+            <p class="lang-block fm-min-out" data-lang="fr"><b>Produit</b> Un groupe prêt à appliquer, que les autres outils reprennent.</p>
+            <p class="lang-block fm-min-out" data-lang="en"><b>Produces</b> A group ready to apply, which the other tools take up.</p>
+          </div>
+        </li>
+        <li class="fm-min-step" data-step="2">
+          <span class="fm-min-n" aria-hidden="true">2</span>
+          <div class="fm-min-body">
+            <div class="fm-min-head"><span class="fm-min-tool"><a class="fm-lnk" href="#rp" onclick="location.hash=&#39;rp&#39;;return false">Route Planner</a></span><span class="lang-block fm-min-tag req" data-lang="fr">Obligatoire</span><span class="lang-block fm-min-tag req" data-lang="en">Required</span></div>
+            <p class="lang-block fm-min-what" data-lang="fr">Tracer la route du vol.</p>
+            <p class="lang-block fm-min-what" data-lang="en">Plot the flight’s route.</p>
+            <p class="lang-block fm-min-out" data-lang="fr"><b>Produit</b> La route, ses points et sa carte de mission.</p>
+            <p class="lang-block fm-min-out" data-lang="en"><b>Produces</b> The route, its waypoints and its mission map.</p>
+          </div>
+        </li>
+        <li class="fm-min-step opt" data-step="3">
+          <span class="fm-min-n" aria-hidden="true">3</span>
+          <div class="fm-min-body">
+            <div class="fm-min-head"><span class="fm-min-tool"><a class="fm-lnk" href="#dg" onclick="location.hash=&#39;dg&#39;;return false">Datacard Generator</a></span><span class="lang-block fm-min-tag opt" data-lang="fr">Si besoin</span><span class="lang-block fm-min-tag opt" data-lang="en">If needed</span></div>
+            <p class="lang-block fm-min-what" data-lang="fr">Sortir la datacard du vol.</p>
+            <p class="lang-block fm-min-what" data-lang="en">Issue the flight’s datacard.</p>
+            <p class="lang-block fm-min-out" data-lang="fr"><b>Produit</b> La datacard du kneeboard (PNG ou PDF).</p>
+            <p class="lang-block fm-min-out" data-lang="en"><b>Produces</b> The kneeboard datacard (PNG or PDF).</p>
+          </div>
+        </li>
+        <li class="fm-min-step" data-step="4">
+          <span class="fm-min-n" aria-hidden="true">4</span>
+          <div class="fm-min-body">
+            <div class="fm-min-head"><span class="fm-min-tool"><span class="lang-block" data-lang="fr">Remise du vol</span><span class="lang-block" data-lang="en">Handing over the flight</span></span><span class="lang-block fm-min-tag req" data-lang="fr">Obligatoire</span><span class="lang-block fm-min-tag req" data-lang="en">Required</span></div>
+            <p class="lang-block fm-min-what" data-lang="fr">Remettre le vol au Mission Commander.</p>
+            <p class="lang-block fm-min-what" data-lang="en">Hand the flight to the Mission Commander.</p>
+            <p class="lang-block fm-min-out" data-lang="fr"><b>Produit</b> Le paquet de vol, exporté du Flight Configurator ou partagé avec la mission depuis la Ready Room.</p>
+            <p class="lang-block fm-min-out" data-lang="en"><b>Produces</b> The flight package, exported from the Flight Configurator or shared with the mission from the Ready Room.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="fm-prose">
+        <span id="minimum-3"></span>
+        <h3 class="lang-block" data-lang="fr">La check-list</h3>
+        <h3 class="lang-block" data-lang="en">The checklist</h3>
+        <div class="lang-block" data-lang="fr"><p>L’accueil suit l’avancement, rôle par rôle : chaque étape porte son numéro et son état, <strong>✓ fait</strong>, <strong>○ à faire</strong>, <strong>◇ si besoin</strong> ou <strong>▶ étape suivante</strong>, et l’onglet du rôle compte les étapes obligatoires faites (« 1 / 2 faites »). La même check-list est sous le nom de chaque outil, par son ▾, et sous le bouton <strong>Check-list</strong> de la barre de l’accueil : un clic sur une ligne ouvre l’outil. L’état se déduit de votre travail ; pour le corriger, touchez la ligne d’état d’une carte de l’accueil.</p></div>
+        <div class="lang-block" data-lang="en"><p>The home screen tracks progress, role by role: each step carries its number and its state, <strong>✓ done</strong>, <strong>○ to do</strong>, <strong>◇ if needed</strong> or <strong>▶ next step</strong>, and the role’s tab counts the required steps done (“1 / 2 done”). The same checklist is under each tool’s name, through its ▾, and under the <strong>Checklist</strong> button of the home screen’s bar: a click on a row opens the tool. The state is deduced from your work; to correct it, touch the state line of a card on the home screen.</p></div>
+      </div>
+
+      <div class="fmnav-pn"><a class="fmnav-pv" href="#start" onclick="fmGo(&#39;start&#39;);return false"><span class="fmnav-k" data-i18n="nav.prev">◄ Chapitre précédent</span><span class="fmnav-n">0 · <span data-i18n="start.hero.title">Par où commencer</span></span></a><a class="fmnav-nx" href="#hq" onclick="fmGo(&#39;hq&#39;);return false"><span class="fmnav-k" data-i18n="nav.next">Chapitre suivant ►</span><span class="fmnav-n">HQ · <span data-i18n="hq.hero.title">HQ — Wing Command Center</span></span></a></div>
+
+    </div><!-- /fm-chapter -->
+  </section><!-- /page-minimum -->
 
 
   <section id="page-hq" class="fm-page hidden">
@@ -2563,7 +2742,7 @@ body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var
         <div class="lang-block" data-lang="en"><p>Places whose Dynamic Spawn is enabled and whose aircraft list contains the template’s type are offered. For a stock aircraft, HQ can also enable Dynamic Spawn on an airfield or FARP of its coalition (or a neutral airfield), or add the type to its list: the folded “To enable” section; the mission editor completes the list (mods) the next time it saves the mission. The window says why the other places are not offered.</p></div>
       </div>
 
-      <div class="fmnav-pn"><a class="fmnav-pv" href="#start" onclick="fmGo(&#39;start&#39;);return false"><span class="fmnav-k" data-i18n="nav.prev">◄ Chapitre précédent</span><span class="fmnav-n">0 · <span data-i18n="start.hero.title">Par où commencer</span></span></a><a class="fmnav-nx" href="#bg" onclick="fmGo(&#39;bg&#39;);return false"><span class="fmnav-k" data-i18n="nav.next">Chapitre suivant ►</span><span class="fmnav-n">BG · <span data-i18n="bg.hero.title">Briefing Generator</span></span></a></div>
+      <div class="fmnav-pn"><a class="fmnav-pv" href="#minimum" onclick="fmGo(&#39;minimum&#39;);return false"><span class="fmnav-k" data-i18n="nav.prev">◄ Chapitre précédent</span><span class="fmnav-n">✓ · <span data-i18n="minimum.hero.title">Préparer une mission : le minimum</span></span></a><a class="fmnav-nx" href="#bg" onclick="fmGo(&#39;bg&#39;);return false"><span class="fmnav-k" data-i18n="nav.next">Chapitre suivant ►</span><span class="fmnav-n">BG · <span data-i18n="bg.hero.title">Briefing Generator</span></span></a></div>
 
     </div><!-- /fm-chapter -->
   </section><!-- /page-hq -->
@@ -4944,6 +5123,10 @@ var I18N = {
     'index.start.aria': '0 — Par où commencer',
     'index.start.desc': "Suite, rôles, gestes",
     'start.hero.title': 'Par où commencer',
+    'index.minimum.name': 'Préparer une mission : le minimum',
+    'index.minimum.aria': '✓ — Préparer une mission : le minimum',
+    'index.minimum.desc': "Les deux rôles, étape par étape",
+    'minimum.hero.title': 'Préparer une mission : le minimum',
     'index.hq.desc': "Wing, .miz, paquets de vol",
     'index.fc.desc': "Groupes, radios, emport",
     'index.bg.desc': "Briefings Standard et Avancé",
@@ -4988,6 +5171,10 @@ var I18N = {
     'index.start.aria': '0 — Where to start',
     'index.start.desc': 'Suite, roles, gestures',
     'start.hero.title': 'Where to start',
+    'index.minimum.name': 'Preparing a mission: the minimum',
+    'index.minimum.aria': '✓ — Preparing a mission: the minimum',
+    'index.minimum.desc': 'The two roles, step by step',
+    'minimum.hero.title': 'Preparing a mission: the minimum',
     'index.hq.desc':    'Wing, .miz, flight packages',
     'index.fc.desc':    'Groups, radios, loadout',
     'index.bg.desc':    'Standard and Advanced briefings',
@@ -5109,7 +5296,7 @@ function initTheme() {
 }
 
 // ── Routing hash ──────────────────────────────
-var PAGES = ['index', 'start', 'hq', 'bg', 'rs', 'rp', 'dg', 'fc'];
+var PAGES = ['index', 'start', 'minimum', 'hq', 'bg', 'rs', 'rp', 'dg', 'fc'];
 
 function showPage(id, anchor) {
   if (PAGES.indexOf(id) === -1) id = 'index';
@@ -5787,7 +5974,7 @@ function uiBarMorePlace(p) {
   const r = UIMORE.btn.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, top = Math.round(r.bottom + 2);
   p.style.top = top + 'px';
   p.style.maxHeight = Math.max(60, Math.min(0.62 * vh, 440, vh - top - 8)) + 'px';
-  p.style.maxWidth = Math.min(340, vw - ml - mr) + 'px';
+  p.style.maxWidth = Math.min(UISW.items.some(it => it.etat) ? 380 : 340, vw - ml - mr) + 'px';       /* la check-list a une colonne d'état de plus */
   const w = p.getBoundingClientRect().width;
   p.style.left = Math.max(ml, Math.min(vw - mr - w, r.right - w)) + 'px';
 }
@@ -5905,7 +6092,7 @@ function uiSwShown(brand) {
 function uiSwitchSet(cfg) {
   const bar = uiBarEl(), brand = bar ? bar.querySelector('.tb-brand') : null;
   if (!brand || !cfg || !cfg.items || !cfg.items.length) return;
-  const shown = uiSwShown(brand), key = (cfg.name || '') + '\n' + (cfg.suffix || '') + '\n' + shown + '\n' + cfg.items.map(it => [it.kind, it.text, it.color, it.current ? 1 : 0].join('|')).join('\n');
+  const shown = uiSwShown(brand), key = (cfg.name || '') + '\n' + (cfg.suffix || '') + '\n' + shown + '\n' + cfg.items.map(it => [it.kind, it.text, it.color, it.current ? 1 : 0, it.n || '', it.etat || '', it.st || '', it.count || ''].join('|')).join('\n');
   if (UISW.brand === brand && UISW.key === key) return;
   UISW.items = cfg.items; UISW.name = cfg.name || ''; UISW.key = key;
   if (UISW.brand !== brand) {
@@ -5940,14 +6127,27 @@ function uiSwFill(ul) {
   UISW.rows = [];
   UISW.items.forEach(it => {
     const li = document.createElement('li');
-    if (it.kind === 'group') { li.className = 'tbm-head tbm-group'; li.setAttribute('role', 'presentation'); li.textContent = it.text; ul.appendChild(li); return; }
+    if (it.kind === 'group') {
+      li.className = 'tbm-head tbm-group'; li.setAttribute('role', 'presentation');
+      if (it.count) {       /* la check-list : le compte du rôle (« 1 / 2 faites ») au bout de son titre */
+        const gt = document.createElement('span'); gt.className = 'tb-sw-gt'; gt.textContent = it.text; li.appendChild(gt);
+        const gc = document.createElement('span'); gc.className = 'tb-sw-count'; gc.textContent = it.count; li.appendChild(gc);
+      } else li.textContent = it.text;
+      ul.appendChild(li); return;
+    }
     if (it.kind === 'sep') { li.className = 'tb-sw-sep'; li.setAttribute('role', 'separator'); ul.appendChild(li); return; }
     li.className = 'tbm-opt' + (it.current ? ' tb-sw-cur' : ''); li.setAttribute('role', 'menuitem'); li.tabIndex = -1;
     if (it.kind === 'tool') {
       const ic = document.createElement('span'); ic.className = 'tb-more-ic';
       const sq = document.createElement('span'); sq.className = 'tb-sw-sq'; sq.style.background = it.color || 'var(--amber)'; ic.appendChild(sq); li.appendChild(ic);
     }
+    if (it.n) { const nn = document.createElement('span'); nn.className = 'tb-sw-n'; nn.textContent = String(it.n); li.appendChild(nn); }       /* la check-list : le numéro de l'étape, avant le nom de l'outil */
     const tx = document.createElement('span'); tx.className = 'tbm-txt'; tx.textContent = it.text; li.appendChild(tx);
+    if (it.etat) {       /* son état (✓ fait, ○ à faire, ◇ si besoin, ▶ suivante), en glyphe et en mot : la couleur ne porte rien seule */
+      const st = document.createElement('span'); st.className = 'tb-sw-st tb-sw-' + it.etat;
+      const ico = document.createElement('span'); ico.className = 'tb-sw-ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = { fait: '✓', afaire: '○', suivante: '▶', option: '◇' }[it.etat] || '';
+      st.appendChild(ico); st.appendChild(document.createTextNode(it.st || '')); li.appendChild(st);
+    }
     if (it.current) { li.setAttribute('aria-current', 'page'); const m = document.createElement('span'); m.className = 'tbm-mark'; m.setAttribute('aria-hidden', 'true'); li.appendChild(m); }
     li.addEventListener('click', ev => { ev.stopPropagation(); uiSwChoose(it); });
     ul.appendChild(li);
@@ -5983,7 +6183,7 @@ function uiSwPlace(p) {
   const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, top = Math.round(r.bottom + 2);
   p.style.top = top + 'px';
   p.style.maxHeight = Math.max(60, vh - top - 8) + 'px';
-  p.style.maxWidth = Math.min(340, vw - ml - mr) + 'px';
+  p.style.maxWidth = Math.min(UISW.items.some(it => it.etat) ? 380 : 340, vw - ml - mr) + 'px';       /* la check-list a une colonne d'état de plus */
   const w = p.getBoundingClientRect().width;
   p.style.left = Math.max(ml, Math.min(vw - mr - w, r.left)) + 'px';
 }

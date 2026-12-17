@@ -1103,16 +1103,18 @@ function suiteSaveInit() {
   }, 2000);
 }
 /* ---- la trame par rôle (lot mp-retex-lde-trame) : les étapes de chaque rôle, numérotées, faites ou à faire ; l'étape suivante ; l'avancement sur l'onglet du rôle ----
-   Mission Commander : 1 Recon Station (facultative), 2 Briefing Generator, 3 HQ. Flight Leader : 1 Flight Configurator, 2 Route Planner, 3 Datacard Generator, 4 la remise du vol (une bande, sans outil à elle).
+   Mission Commander : 1 Recon Station (facultative), 2 Briefing Generator, 3 HQ. Flight Leader : 1 Flight Configurator, 2 Route Planner, 3 Datacard Generator (si besoin, comme Recon Station), 4 la remise du vol (une bande, sans outil à elle). Une étape « si besoin » faite est « Fait » (carte, liste) mais n'entre pas dans le compte (« N / M faites » : les obligatoires seulement).
    « Fait » se DÉDUIT du travail quand il se lit (1, 2 du MC ; 1, 2 du FL), ou se MARQUE par un geste de l'outil (le .miz écrit par HQ, une datacard exportée, un paquet de vol exporté ou partagé : window.MP_TRAME_MARK) ; il se coche et se décoche à la main.
    Gardé dans deux clés du travail, trame_mc_v1 et trame_fl_v1 : { format: 1, marks: { "<n>": true | false } } ; une clé sans marque n'existe pas. Pour une étape déduite, une marque ne vaut que si elle DIFFÈRE de la déduction
    (cochée à la main alors que le travail ne le dit pas, décochée alors qu'il le dit) : tant que la déduction garde sa valeur, la marque l'emporte ; dès que la déduction prend la valeur de la marque, la marque est retirée
    (une route effacée rend l'étape 2 du FL à « à faire », même cochée à la main). Pour une étape marquée par un geste, la marque est vraie, ou absente. */
 const TRAME = {
   mc: { n: 3, opt: [1], tools: { 1: 'rs', 2: 'bg', 3: 'hq' } },
-  fl: { n: 4, opt: [], tools: { 1: 'fc', 2: 'rp', 3: 'dg' } }
+  fl: { n: 4, opt: [3], tools: { 1: 'fc', 2: 'rp', 3: 'dg' } }
 };
 const TRAME_KEYS = { mc: 'trame_mc_v1', fl: 'trame_fl_v1' };
+const TRAME_LAST = { mc: null, fl: null };       /* le dernier résultat de trameSteps de chaque rôle (trameRefresh) */
+let TRAME_SIG = '';       /* la signature des états de la dernière relecture : la liste des outils et le menu Check-list se refont quand elle change */
 const TRAME_ETATS = ['fait', 'suivante', 'afaire', 'option'], TRAME_ICO = { fait: '✓', afaire: '○', suivante: '▶', option: '◇' };
 /* MC 2 : ce que BG compte pour une saisie : une chaîne non vide, hors images (data:), parmi tout le briefing sauf les clés que le briefing vide porte déjà ou qui ne sont pas du texte tapé
    (meta.format, meta.classification, meta.mode, threatLevel, les images) et les photos (celles de l'étape 1) */
@@ -1237,6 +1239,7 @@ function trameAttr(el, name, val) { if (el && el.getAttribute(name) !== val) el.
 function trameRefresh() {
   trameWithPass(() => ['mc', 'fl'].forEach(role => {
     const r = trameSteps(role);
+    TRAME_LAST[role] = r;       /* la liste des outils (▾) et le menu Check-list lisent ce dernier résultat : ni lecture du stockage, ni écriture */
     r.steps.forEach(st => {
       const card = role === 'fl' && st.n === 4 ? document.getElementById('tr-band-fl') : document.getElementById('card-' + TRAME[role].tools[st.n]);
       if (!card) return;
@@ -1258,6 +1261,8 @@ function trameRefresh() {
     });
     trameSet(document.getElementById('tr-prog-' + role), 'textContent', r.nDone === r.nReq ? t('tr.ready') : t('tr.prog').replace('{0}', r.nDone).replace('{1}', r.nReq));
   }));
+  const sig = ['mc', 'fl'].map(role => TRAME_LAST[role] ? TRAME_LAST[role].steps.map(st => st.etat).join(',') + '/' + TRAME_LAST[role].nDone + '/' + TRAME_LAST[role].nReq : '').join('|');
+  if (sig !== TRAME_SIG) { TRAME_SIG = sig; if (typeof mpListsRefresh === 'function') mpListsRefresh(); }       /* les listes ne se refont que quand un état change : jamais à chaque relecture */
 }
 function trameBind() {
   document.querySelectorAll('.tr-etat').forEach(b => b.addEventListener('click', e => {

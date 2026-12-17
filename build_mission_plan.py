@@ -76,9 +76,9 @@ LANDING_CSS = r"""
 #btn-work-save{background:var(--mp-action); border-color:var(--mp-action); color:var(--mp-on-action);}
 #btn-work-save:hover{background:color-mix(in srgb, var(--mp-action) 86%, #fff); border-color:var(--mp-action);}
 #btn-work-save svg, #btn-work-save .mp-sv-word{color:var(--mp-on-action);}
-#btn-example .mp-chev{width:10px; height:6px;}
-#btn-example[aria-expanded="true"]{border-color:var(--mp-action);}
-#btn-example[aria-expanded="true"] .mp-chev{transform:rotate(180deg);}
+#btn-example .mp-chev, #btn-checklist .mp-chev{width:10px; height:6px;}
+#btn-example[aria-expanded="true"], #btn-checklist[aria-expanded="true"]{border-color:var(--mp-action);}
+#btn-example[aria-expanded="true"] .mp-chev, #btn-checklist[aria-expanded="true"] .mp-chev{transform:rotate(180deg);}
 /* Le menu Exemple ▾ : le composant des listes de la barre (tbm-panel), deux lignes aux libellés entiers (à l'étroit, ils passent à la ligne) */
 .tbm-panel.mp-ex-panel{max-width:min(560px, calc(100vw - 16px)); outline:none;}
 .mp-ex-panel .tbm-opt{white-space:normal; line-height:1.3; padding-top:8px; padding-bottom:8px;}
@@ -1166,6 +1166,7 @@ select[data-tbm-src] {{ display: none !important; }}
     <div class="ctrl">
       <button type="button" class="mp-railbtn tb-file" id="btn-work-open" data-i18n-title="work.open.tip" data-i18n-aria="work.open.tip" title="Ouvrir un travail de Mission Plan (JSON)" aria-label="Ouvrir un travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-i18n="work.open.btn">Ouvrir…</span></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-miz-open" title="Ouvrir la mission de DCS (.miz)" aria-label="Ouvrir la mission de DCS (.miz)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span id="btn-miz-label">Ouvrir un .miz…</span></button>
+      <button type="button" class="mp-railbtn tb-file" id="btn-checklist" aria-haspopup="menu" aria-expanded="false" data-i18n-title="cl.tip" data-i18n-aria="cl.btn" title="La check-list de la préparation" aria-label="Check-list"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg><span data-i18n="cl.btn">Check-list</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-example" aria-haspopup="menu" aria-expanded="false" data-i18n-title="ex.tip" data-i18n-aria="ex.tip" title="Charger l’exemple STEPPE WIND" aria-label="Charger l’exemple STEPPE WIND"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span data-i18n="ex.btn">Exemple</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
       <span class="mp-sep tb-files-end" aria-hidden="true"></span>
@@ -1387,12 +1388,13 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.mc.3': 'Écrire le .miz final',
       'tr.fl.1': 'Configurer le vol',
       'tr.fl.2': 'Tracer la route',
-      'tr.fl.3': 'Sortir la datacard',
+      'tr.fl.3': 'Sortir la datacard (si besoin)',
       'tr.fl.4': 'Remettre le vol au Mission Commander',
       'tr.fl.4.short': 'Remettre le vol',
       'tr.st.fait': 'Fait',
       'tr.st.afaire': 'À faire',
       'tr.st.suivante': 'Étape suivante',
+      'tr.st.suivante.short': 'Suivante',
       'tr.st.option': 'Si besoin',
       'tr.tip.tick': 'Cocher : marquer cette étape comme faite',
       'tr.tip.untick': 'Décocher : remettre cette étape à faire',
@@ -1482,9 +1484,12 @@ select[data-tbm-src] {{ display: none !important; }}
       oldBrowser: 'Ce navigateur est trop ancien pour Mission Plan : il faut Safari ou iOS 16.4, Chrome ou Edge 80, Firefox 113, ou plus récent.',
       back: '◄ Mission Plan',
       'back.tip': 'Retour à l’accueil de Mission Plan',
-      'switch.name': 'Changer d’outil',
-      'switch.suffix': ', changer d’outil',
+      'switch.name': 'Check-list : changer d’outil',
+      'switch.suffix': ', check-list et changement d’outil',
       'switch.docs': 'Documentation',
+      'cl.btn': 'Check-list',
+      'cl.name': 'Check-list de la préparation',
+      'cl.tip': 'La check-list de la préparation : ce qui est fait, ce qui reste à faire, rôle par rôle. Un clic sur une ligne ouvre l’outil.',
       'theme.cwnato': 'Cold War OTAN',
       'theme.cwsoviet': 'Cold War soviétique',
       'theme.modernnato': 'OTAN moderne',
@@ -1505,12 +1510,13 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.mc.3': 'Write the final .miz',
       'tr.fl.1': 'Configure the flight',
       'tr.fl.2': 'Plot the route',
-      'tr.fl.3': 'Issue the datacard',
+      'tr.fl.3': 'Issue the datacard (if needed)',
       'tr.fl.4': 'Hand the flight to the Mission Commander',
       'tr.fl.4.short': 'Hand over the flight',
       'tr.st.fait': 'Done',
       'tr.st.afaire': 'To do',
       'tr.st.suivante': 'Next step',
+      'tr.st.suivante.short': 'Next',
       'tr.st.option': 'If needed',
       'tr.tip.tick': 'Tick: mark this step as done',
       'tr.tip.untick': 'Untick: mark this step as still to do',
@@ -1600,9 +1606,12 @@ select[data-tbm-src] {{ display: none !important; }}
       oldBrowser: 'This browser is too old for Mission Plan: it needs Safari or iOS 16.4, Chrome or Edge 80, Firefox 113, or later.',
       back: '◄ Mission Plan',
       'back.tip': 'Back to the Mission Plan home',
-      'switch.name': 'Switch tool',
-      'switch.suffix': ', switch tool',
+      'switch.name': 'Checklist: switch tool',
+      'switch.suffix': ', checklist and tool switch',
       'switch.docs': 'Documentation',
+      'cl.btn': 'Checklist',
+      'cl.name': 'Preparation checklist',
+      'cl.tip': 'The preparation checklist: what is done, what is left to do, role by role. Click a row to open the tool.',
       'theme.cwnato': 'Cold War NATO',
       'theme.cwsoviet': 'Cold War Soviet',
       'theme.modernnato': 'Modern NATO',
@@ -1821,8 +1830,47 @@ select[data-tbm-src] {{ display: none !important; }}
   /* La liste des outils que donne le shell à la marque de la barre (uiSwitchSet, ui_block.py) : « ◄ Mission Plan », puis les outils dans l'ordre de MODULES, groupés comme les cadres de l'accueil (le titre de
      chaque cadre est lu sur le mur), puis un titre « Documentation » pour ceux qui n'ont pas de carte (le Field Manual) ; le carré de chaque ligne est à l'accent de l'outil (--a-<id>) ; cur = l'outil dont c'est la barre. */
   var SWITCH_NAMES = {{ fm: 'Field Manual' }};
+  /* La check-list : les étapes de chaque rôle et leur état, tels que trameRefresh (suite_file_block.py) les a calculés en dernier ; rien n'est relu ni écrit ici.
+     Une ligne : (mid : l'outil ouvert, n : le numéro de l'étape, etat : fait | suivante | afaire | option, st : le mot de l'état, text : le nom de l'outil) ; l'étape 4 du Flight Leader (la remise du vol) n'a pas d'outil à elle :
+     sa ligne ouvre le Flight Configurator, comme la bande de l'accueil. Le compte de chaque rôle est celui de l'onglet de l'accueil (« N / M faites » : les étapes obligatoires). */
+  function clIsStep(mid) {{ return ['mc', 'fl'].some(function(role) {{ return Object.keys(TRAME[role].tools).some(function(n) {{ return TRAME[role].tools[n] === mid; }}); }}); }}       /* l'outil est une étape de la trame (le Field Manual n'en est pas une) */
+  function clState(role, n) {{
+    var r = TRAME_LAST[role], st = r ? r.steps[n - 1] : null;
+    return st ? {{ n: n, etat: st.etat, st: t('tr.st.' + st.etat + (st.etat === 'suivante' ? '.short' : '')) }} : null;
+  }}
+  function clCount(role) {{ var el = document.getElementById('tr-prog-' + role); return el ? el.textContent : ''; }}
+  /* Les rôles de la check-list, dans l'ordre de la trame : [(role, name, count, rows)] (vide tant que la trame n'a pas eu sa première relecture) */
+  function clRoles() {{
+    var root = getComputedStyle(document.documentElement), out = [];
+    ['mc', 'fl'].forEach(function(role) {{
+      if (!TRAME_LAST[role]) return;
+      var head = document.querySelector('#grp-' + role + ' .mp-tab b'), rows = [];
+      for (var n = 1; n <= TRAME[role].n; n++) {{
+        var mid = TRAME[role].tools[n] || 'fc', card = document.getElementById('card-' + mid), ttl = card ? card.querySelector('.ptitle') : null, s = clState(role, n);
+        if (!s) continue;
+        rows.push({{ mid: mid, text: TRAME[role].tools[n] ? (ttl ? ttl.textContent : mid.toUpperCase()).trim() : t('tr.fl.4.short'), color: (root.getPropertyValue('--a-' + mid) || '').trim() || '#c0892a', n: n, etat: s.etat, st: s.st }});
+      }}
+      out.push({{ role: role, name: head ? head.textContent.trim() : role, count: clCount(role), rows: rows }});
+    }});
+    return out;
+  }}
   function switchCfg(cur) {{
-    var items = [{{ kind: 'back', text: t('back'), run: goHub }}], root = getComputedStyle(document.documentElement), grp = null, docs = false;
+    var items = [{{ kind: 'back', text: t('back'), run: goHub }}], root = getComputedStyle(document.documentElement), grp = null, docs = false, roles = clRoles(), listed = {{}};
+    roles.forEach(function(r) {{ listed[r.name] = r; }});
+    if (roles.length) {{       /* la liste d'aujourd'hui (mêmes groupes, même ordre) devient la check-list : le numéro et l'état de chaque étape, le compte de chaque rôle */
+      roles.forEach(function(r) {{
+        items.push({{ kind: 'group', text: r.name, count: r.count }});
+        r.rows.forEach(function(row) {{
+          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, run: function() {{ openModule(row.mid); }} }});
+        }});
+      }});
+      items.push({{ kind: 'group', text: t('switch.docs') }});
+      Object.keys(MODULE_HTML).forEach(function(mid) {{
+        if (!MODULE_HTML[mid] || clIsStep(mid)) return;
+        items.push({{ kind: 'tool', text: (SWITCH_NAMES[mid] || mid.toUpperCase()).trim(), color: (root.getPropertyValue('--a-' + mid) || '').trim() || '#c0892a', current: mid === cur, run: function() {{ openModule(mid); }} }});
+      }});
+      return {{ name: t('switch.name'), suffix: t('switch.suffix'), items: items }};
+    }}
     Object.keys(MODULE_HTML).forEach(function(mid) {{
       if (!MODULE_HTML[mid]) return;
       var card = document.getElementById('card-' + mid), box = card && card.closest ? card.closest('.mp-grp') : null;
@@ -1836,6 +1884,11 @@ select[data-tbm-src] {{ display: none !important; }}
       }});
     }});
     return {{ name: t('switch.name'), suffix: t('switch.suffix'), items: items }};       /* name : l'infobulle ; suffix : ce qui suit le texte affiché de la marque dans son nom accessible (uiSwitchSet) */
+  }}
+  /* Un changement d'état de la trame (autre outil, autre onglet, coche de l'accueil) : les listes des outils chargés et le menu Check-list ouvert se refont (uniquement quand la signature des états a changé : trameRefresh) */
+  function mpListsRefresh() {{
+    Object.keys(barSync).forEach(function(bid) {{ barSync[bid](); }});
+    if (typeof clMenuRefill === 'function') clMenuRefill();
   }}
 
   /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5 ; la forme de l'addendum 3) : sous le sous-titre de l'outil, une ligne « Étape N · SIGLE ▶ » (N : l'étape qui suit celle de l'outil dans la trame de son rôle,
@@ -2512,6 +2565,76 @@ function exampleMenuOpen(btn) {{
   ul.focus({{ preventScroll: true }});
 }}
 
+/* Check-list de la barre du haut : la même liste que celle de la marque d'un outil (rôles, étapes, états), sans « ◄ Mission Plan » ni Documentation ; un clic sur une ligne ouvre l'outil. Les lignes sont les mêmes que celles
+   de uiSwFill (ui_block.py : .tb-sw-n, .tb-sw-st) ; le panneau est celui des listes (tbm-panel), il prend la place de TBM.cur comme Exemple ▾ et se refait quand un état change (mpListsRefresh). */
+function clFill(ul) {{
+  while (ul.firstChild) ul.removeChild(ul.firstChild);
+  clRoles().forEach(function(r) {{
+    const h = document.createElement('li');
+    h.className = 'tbm-head tbm-group'; h.setAttribute('role', 'presentation');
+    const gt = document.createElement('span'); gt.className = 'tb-sw-gt'; gt.textContent = r.name; h.appendChild(gt);
+    const gc = document.createElement('span'); gc.className = 'tb-sw-count'; gc.textContent = r.count; h.appendChild(gc);
+    ul.appendChild(h);
+    r.rows.forEach(function(row) {{
+      const li = document.createElement('li');
+      li.className = 'tbm-opt'; li.setAttribute('role', 'menuitem'); li.tabIndex = -1; li.setAttribute('data-mid', row.mid);
+      const ic = document.createElement('span'); ic.className = 'tb-more-ic';
+      const sq = document.createElement('span'); sq.className = 'tb-sw-sq'; sq.style.background = row.color; ic.appendChild(sq); li.appendChild(ic);
+      const nn = document.createElement('span'); nn.className = 'tb-sw-n'; nn.textContent = String(row.n); li.appendChild(nn);
+      const tx = document.createElement('span'); tx.className = 'tbm-txt'; tx.textContent = row.text; li.appendChild(tx);
+      const st = document.createElement('span'); st.className = 'tb-sw-st tb-sw-' + row.etat;
+      const ico = document.createElement('span'); ico.className = 'tb-sw-ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = TRAME_ICO[row.etat]; st.appendChild(ico);
+      st.appendChild(document.createTextNode(row.st)); li.appendChild(st);
+      ul.appendChild(li);
+    }});
+  }});
+}}
+function clMenuRefill() {{
+  const m = TBM.cur, ul = m && m.panel && m.panel.id === 'cl-panel' ? m.panel.firstChild : null;
+  if (!ul) return;
+  const kept = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-mid') : null;
+  clFill(ul);
+  if (kept) {{ const again = ul.querySelector('[data-mid="' + kept + '"]'); if (again) again.focus({{ preventScroll: true }}); }}
+}}
+function checklistMenuOpen(btn) {{
+  if (TBM.cur) tbmClose(false);
+  const panel = document.createElement('div');
+  panel.className = 'tbm-panel tb-sw-panel mp-cl-panel';
+  panel.id = 'cl-panel';
+  panel.tabIndex = -1;
+  const ul = document.createElement('ul'); ul.className = 'tbm-list'; ul.setAttribute('role', 'menu'); ul.setAttribute('aria-label', t('cl.name')); panel.appendChild(ul);
+  clFill(ul);
+  const m = {{ btn: btn, panel: panel, x0: 0, y0: 0, active: -1 }};
+  panel.addEventListener('click', function(e) {{
+    const row = e.target.closest ? e.target.closest('.tbm-opt') : null;
+    if (!row) return;
+    const mid = row.getAttribute('data-mid');
+    tbmClose(false);
+    openModule(mid);
+  }});
+  panel.addEventListener('keydown', function(e) {{
+    const rows = Array.prototype.slice.call(panel.querySelectorAll('.tbm-opt'));
+    const cur = rows.indexOf(document.activeElement);
+    const go = function(k) {{ if (rows[k]) rows[k].focus({{ preventScroll: true }}); }};
+    const k = e.key;
+    if (k === 'ArrowDown') {{ e.preventDefault(); go(cur < 0 ? 0 : Math.min(rows.length - 1, cur + 1)); }}
+    else if (k === 'ArrowUp') {{ e.preventDefault(); go(cur < 0 ? rows.length - 1 : Math.max(0, cur - 1)); }}
+    else if (k === 'Home') {{ e.preventDefault(); go(0); }}
+    else if (k === 'End') {{ e.preventDefault(); go(rows.length - 1); }}
+    else if ((k === 'Enter' || k === ' ') && cur >= 0) {{ e.preventDefault(); rows[cur].click(); }}
+    else if (k === 'Escape') {{ e.preventDefault(); e.stopPropagation(); tbmClose(true); }}
+    else if (k === 'Tab') tbmClose(true);
+  }});
+  document.body.appendChild(panel);
+  TBM.cur = m;
+  btn.setAttribute('aria-expanded', 'true');
+  btn.setAttribute('aria-controls', 'cl-panel');
+  tbmPlace(m);
+  panel.style.maxWidth = Math.min(380, document.documentElement.clientWidth - 16) + 'px';
+  tbmPlace(m);
+  panel.focus({{ preventScroll: true }});
+}}
+
 /* Un toucher ou un clic hors de la liste et du bouton la ferme, sans agir ailleurs (le clic qui suit est avalé) ;
    le bouton d'une autre liste ferme celle-ci et s'ouvre ensuite par son propre clic. */
 function tbmOutside(e) {{
@@ -2596,6 +2719,10 @@ function tbmScrolled(e) {{
     var exb = document.getElementById('btn-example');
     exb.addEventListener('click', function() {{ if (TBM.cur && TBM.cur.btn === exb) tbmClose(false); else exampleMenuOpen(exb); }});
     exb.addEventListener('keydown', function(e) {{ if (e.key === 'ArrowDown' && !TBM.cur) {{ e.preventDefault(); exampleMenuOpen(exb); }} }});
+    /* Check-list : la liste des étapes de chaque rôle, avec leur état */
+    var clb = document.getElementById('btn-checklist');
+    clb.addEventListener('click', function() {{ if (TBM.cur && TBM.cur.btn === clb) tbmClose(false); else checklistMenuOpen(clb); }});
+    clb.addEventListener('keydown', function(e) {{ if (e.key === 'ArrowDown' && !TBM.cur) {{ e.preventDefault(); checklistMenuOpen(clb); }} }});
     /* Ctrl+S / Cmd+S quand le clavier est dans le shell = Sauvegarder (rien sous une fenêtre ou une liste ouverte ; jamais « Enregistrer la page sous ») */
     document.addEventListener('keydown', function(e) {{
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== 's' && e.key !== 'S')) return;

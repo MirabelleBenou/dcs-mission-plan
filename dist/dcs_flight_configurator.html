@@ -1022,6 +1022,14 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 .tb-sw-sep { list-style: none; height: 0; margin: 2px 0; border-top: 1px solid rgba(168,154,114,.25); }
 .tb-sw-cur { color: color-mix(in srgb, var(--amber) 55%, #fff); font-weight: 700; }
 .tb-sw-cur .tbm-mark { margin-left: auto; background: var(--amber); border-color: var(--amber); }
+/* La check-list (la liste des outils et le menu Check-list de l'accueil) : le numéro de l'étape, puis l'état au bout de la ligne ; le compte du rôle au bout de son titre */
+.tb-sw-panel .tbm-group { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.tb-sw-count { flex: none; font-weight: 500; letter-spacing: .6px; text-transform: none; font-size: 11px; color: var(--mp-text, var(--paper)); white-space: nowrap; }
+.tb-sw-n { flex: none; min-width: 9px; text-align: right; font-family: var(--f-mono, var(--f-ui)); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--mp-text-2, var(--khaki-light)); }
+.tb-sw-st { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; letter-spacing: .5px; text-transform: none; color: var(--mp-text-2, var(--khaki-light)); }
+.tb-sw-ico { display: inline-block; width: 12px; text-align: center; font-size: 12px; line-height: 1; }
+.tb-sw-suivante { color: var(--mp-action, var(--amber)); font-weight: 700; }
+.tb-sw-panel .tbm-opt .tb-sw-st + .tbm-mark { margin-left: 0; }
 /* la barre au téléphone : sous 760 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
    (même rendu, elles ne changent rien de plus). Le libellé d'une liste de la barre (« Théâtre ») est masqué (la liste garde son nom accessible) ;
    dans la suite, un bouton de réglage à texte et à icône (Affichage) n'a plus que l'icône (son infobulle et son nom accessible gardent son nom : uiBarDisplaySync) */
@@ -1331,6 +1339,17 @@ body.mp-ml-on { --mp-top: 86px; }
 :is(.on, .active, .sel, .current, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-expanded="true"]):not(summary, .ui-fold-head, .tb-brand, .tb-more-btn, .ui-modal, .ui-panel, .toolbar) { --amber: var(--mp-action); }
 .toast { --f-stencil: var(--f-ui); --f-typewriter: var(--f-ui); font-family: var(--f-ui); }
 
+/* ---- l'ascenseur : le même dans tous les outils ----
+   Les zones qui défilent (le panneau de gauche de chaque outil, l'aperçu, la page du manuel, les fenêtres et leurs listes) ont toutes le même ascenseur : 10 px, piste --olive-deep, poignée --khaki (--khaki-light au survol), un liseré de la couleur de la piste
+   qui la fait paraître plus fine. Les variables suivent le thème (Salle des cartes : ses couleurs, plus bas). Les listes déroulantes des menus (tbm-panel, sommaire du manuel) gardent leur ascenseur fin, posé par leur propre règle. Firefox, qui ne connaît pas ::-webkit-scrollbar, prend
+   les couleurs par scrollbar-color. */
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar { width: 10px; height: 10px; }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-track { background: var(--olive-deep); }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--khaki-light); }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-corner { background: var(--olive-deep); }
+@supports not selector(::-webkit-scrollbar) { :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-width: auto; scrollbar-color: var(--khaki) var(--olive-deep); } }
+
 /* ---- la barre ---- */
 body .toolbar .tb-btn, body .toolbar .mp-back-injected, body .toolbar .tb-lang-btn, body .toolbar .tbm-trigger.tb-select, body .toolbar .tbm-trigger.tb-sel {
   color: var(--mp-text); border-color: var(--mp-line); background-color: transparent;
@@ -1390,6 +1409,10 @@ body .ed-btn-add, body .btn-add-row, body :is(#btn-add-arrow, #btn-add-bracket, 
 
 /* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
 @media screen { body[data-theme^="cartes-"] { background: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
+/* l'ascenseur (voir la charte, plus haut) : la poignée prend le texte secondaire de la Salle des cartes (jour et nuit), à 75 % ; au survol, plein */
+body[data-theme^="cartes-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--c-tx2) 75%, var(--c-fond)); }
+body[data-theme^="cartes-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--c-tx2); }
+@supports not selector(::-webkit-scrollbar) { body[data-theme^="cartes-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: color-mix(in srgb, var(--c-tx2) 75%, var(--c-fond)) var(--olive-deep); } }
 body[data-theme^="cartes-"] .toolbar { background: var(--c-surf) !important; border-bottom: 1px solid var(--c-filet) !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"] .toolbar .tb-brand-short { color: var(--c-tx) !important; font-family: 'B612', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
@@ -17396,7 +17419,7 @@ function uiBarMorePlace(p) {
   const r = UIMORE.btn.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, top = Math.round(r.bottom + 2);
   p.style.top = top + 'px';
   p.style.maxHeight = Math.max(60, Math.min(0.62 * vh, 440, vh - top - 8)) + 'px';
-  p.style.maxWidth = Math.min(340, vw - ml - mr) + 'px';
+  p.style.maxWidth = Math.min(UISW.items.some(it => it.etat) ? 380 : 340, vw - ml - mr) + 'px';       /* la check-list a une colonne d'état de plus */
   const w = p.getBoundingClientRect().width;
   p.style.left = Math.max(ml, Math.min(vw - mr - w, r.right - w)) + 'px';
 }
@@ -17514,7 +17537,7 @@ function uiSwShown(brand) {
 function uiSwitchSet(cfg) {
   const bar = uiBarEl(), brand = bar ? bar.querySelector('.tb-brand') : null;
   if (!brand || !cfg || !cfg.items || !cfg.items.length) return;
-  const shown = uiSwShown(brand), key = (cfg.name || '') + '\n' + (cfg.suffix || '') + '\n' + shown + '\n' + cfg.items.map(it => [it.kind, it.text, it.color, it.current ? 1 : 0].join('|')).join('\n');
+  const shown = uiSwShown(brand), key = (cfg.name || '') + '\n' + (cfg.suffix || '') + '\n' + shown + '\n' + cfg.items.map(it => [it.kind, it.text, it.color, it.current ? 1 : 0, it.n || '', it.etat || '', it.st || '', it.count || ''].join('|')).join('\n');
   if (UISW.brand === brand && UISW.key === key) return;
   UISW.items = cfg.items; UISW.name = cfg.name || ''; UISW.key = key;
   if (UISW.brand !== brand) {
@@ -17549,14 +17572,27 @@ function uiSwFill(ul) {
   UISW.rows = [];
   UISW.items.forEach(it => {
     const li = document.createElement('li');
-    if (it.kind === 'group') { li.className = 'tbm-head tbm-group'; li.setAttribute('role', 'presentation'); li.textContent = it.text; ul.appendChild(li); return; }
+    if (it.kind === 'group') {
+      li.className = 'tbm-head tbm-group'; li.setAttribute('role', 'presentation');
+      if (it.count) {       /* la check-list : le compte du rôle (« 1 / 2 faites ») au bout de son titre */
+        const gt = document.createElement('span'); gt.className = 'tb-sw-gt'; gt.textContent = it.text; li.appendChild(gt);
+        const gc = document.createElement('span'); gc.className = 'tb-sw-count'; gc.textContent = it.count; li.appendChild(gc);
+      } else li.textContent = it.text;
+      ul.appendChild(li); return;
+    }
     if (it.kind === 'sep') { li.className = 'tb-sw-sep'; li.setAttribute('role', 'separator'); ul.appendChild(li); return; }
     li.className = 'tbm-opt' + (it.current ? ' tb-sw-cur' : ''); li.setAttribute('role', 'menuitem'); li.tabIndex = -1;
     if (it.kind === 'tool') {
       const ic = document.createElement('span'); ic.className = 'tb-more-ic';
       const sq = document.createElement('span'); sq.className = 'tb-sw-sq'; sq.style.background = it.color || 'var(--amber)'; ic.appendChild(sq); li.appendChild(ic);
     }
+    if (it.n) { const nn = document.createElement('span'); nn.className = 'tb-sw-n'; nn.textContent = String(it.n); li.appendChild(nn); }       /* la check-list : le numéro de l'étape, avant le nom de l'outil */
     const tx = document.createElement('span'); tx.className = 'tbm-txt'; tx.textContent = it.text; li.appendChild(tx);
+    if (it.etat) {       /* son état (✓ fait, ○ à faire, ◇ si besoin, ▶ suivante), en glyphe et en mot : la couleur ne porte rien seule */
+      const st = document.createElement('span'); st.className = 'tb-sw-st tb-sw-' + it.etat;
+      const ico = document.createElement('span'); ico.className = 'tb-sw-ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = { fait: '✓', afaire: '○', suivante: '▶', option: '◇' }[it.etat] || '';
+      st.appendChild(ico); st.appendChild(document.createTextNode(it.st || '')); li.appendChild(st);
+    }
     if (it.current) { li.setAttribute('aria-current', 'page'); const m = document.createElement('span'); m.className = 'tbm-mark'; m.setAttribute('aria-hidden', 'true'); li.appendChild(m); }
     li.addEventListener('click', ev => { ev.stopPropagation(); uiSwChoose(it); });
     ul.appendChild(li);
@@ -17592,7 +17628,7 @@ function uiSwPlace(p) {
   const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, top = Math.round(r.bottom + 2);
   p.style.top = top + 'px';
   p.style.maxHeight = Math.max(60, vh - top - 8) + 'px';
-  p.style.maxWidth = Math.min(340, vw - ml - mr) + 'px';
+  p.style.maxWidth = Math.min(UISW.items.some(it => it.etat) ? 380 : 340, vw - ml - mr) + 'px';       /* la check-list a une colonne d'état de plus */
   const w = p.getBoundingClientRect().width;
   p.style.left = Math.max(ml, Math.min(vw - mr - w, r.left)) + 'px';
 }
