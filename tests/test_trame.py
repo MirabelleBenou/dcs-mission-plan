@@ -44,7 +44,6 @@ def shell(br, w=1280, h=800, lang='fr', touch=False):
     pg = ctx.new_page()
     pg.set_default_navigation_timeout(90000)
     pg.errs = []
-    pg.on('dialog', lambda d: d.accept())      # « quitter la page ? » tant qu'une mission est ouverte dans HQ
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.goto(SHELL, wait_until='commit')
     attendre_shell(pg, 60000)
@@ -120,22 +119,39 @@ def test_the_mission_commander_example_and_the_gesture_marks(browser):
 
 
 def recharger(pg, gone=(), outil='trame'):
-    """Le rechargement du banc (reopen), repris quand Chromium sans tête avorte la navigation (« net::ERR_ABORTED ») : une panne du banc, mesurée à l'identique sur le commit de départ (2 échecs sur 10), avec une mission ouverte dans HQ.
-    Trois essais, et seulement sur cette erreur-là (toute autre remonte tout de suite) ; chaque essai perdu est écrit (warnings.warn) ; le délai de navigation d'avant est rendu quoi qu'il arrive."""
-    import warnings
-    from playwright.sync_api import Error as PWError
-    pg.set_default_navigation_timeout(30000)
+    """Le rechargement du banc (reopen). Tant qu'une mission est ouverte, le shell retient la page (beforeunload, navMissionOpen) : Chromium montre la question « quitter la page ? » dès que la page a reçu un clic, et Playwright la refuse par défaut,
+    ce qui annule le rechargement (ERR_ABORTED) ou l'attend sans fin. Ici la question beforeunload est acceptée, et seulement celle-là (un autre dialogue fait échouer le test) ; l'écouteur est retiré après le rechargement.
+    Rend les types de dialogue vus (['beforeunload'] si le shell a retenu la page, [] sinon)."""
+    vus = []
+
+    def sur_dialogue(d):
+        vus.append(d.type)
+        if d.type == 'beforeunload':
+            d.accept()
+        else:
+            d.dismiss()
+            raise AssertionError('dialogue inattendu pendant le rechargement : %s %r' % (d.type, d.message))
+    pg.on('dialog', sur_dialogue)
     try:
-        for essai in range(3):
-            try:
-                reopen(pg, lambda p: attendre_shell(p, 60000), gone=gone, outil=outil)
-                return
-            except PWError as e:
-                if 'net::ERR_ABORTED' not in str(e) or essai == 2:
-                    raise
-                warnings.warn('rechargement du banc perdu (essai %d sur 3) : %s' % (essai + 1, str(e).splitlines()[0]))
+        reopen(pg, lambda p: attendre_shell(p, 60000), gone=gone, outil=outil)
     finally:
-        pg.set_default_navigation_timeout(90000)
+        pg.remove_listener('dialog', sur_dialogue)
+    assert all(t == 'beforeunload' for t in vus), vus
+    return vus
+
+
+@needs_pw
+def test_the_shell_asks_before_a_reload_only_while_a_mission_is_open(browser, tmp_path):
+    """F1 : sans mission ouverte, le rechargement ne pose aucune question ; une mission ouverte (clic sur la page fait), il pose la question beforeunload du shell."""
+    pg = shell(browser)
+    pg.locator('body').click(position={'x': 5, 'y': 5})
+    assert recharger(pg, outil='sans-mission') == []
+    pg.locator('body').click(position={'x': 5, 'y': 5})
+    ouvrir_miz(pg, miz(tmp_path))
+    pg.locator('body').click(position={'x': 5, 'y': 5})
+    assert recharger(pg, gone=('mission_snapshot_v1',), outil='miz') == ['beforeunload']
+    pg.wait_for_function("() => document.getElementById('btn-miz-label').textContent === 'Ouvrir un .miz…'", timeout=15000)
+    assert not pg.errs
 
 
 def miz(tmp_path):
@@ -193,7 +209,8 @@ def test_the_miz_button_after_a_reload_and_with_unsaved_hq_changes(browser, tmp_
     pg.evaluate("() => { document.getElementById('iframe-hq').contentDocument.getElementById('ui-confirm-cancel').click(); }")
     # après un rechargement, la mission n'est plus gardée : « Ouvrir un .miz… »
     hq.evaluate("() => { _HQ_DIRTY = 0; }")
-    recharger(pg, gone=('mission_snapshot_v1',), outil='miz')
+    pg.locator('body').click(position={'x': 5, 'y': 5})
+    assert recharger(pg, gone=('mission_snapshot_v1',), outil='miz') == ['beforeunload']
     pg.wait_for_function("() => document.getElementById('btn-miz-label').textContent === 'Ouvrir un .miz…'", timeout=15000)
     assert not pg.errs
 
@@ -284,6 +301,9 @@ def test_the_step_line_sits_just_under_the_subtitle_in_the_six_themes(browser, t
             assert lu['colLn'] == lu['colSub'], (th, tid, lu)
         else:
             assert lu['colLn'] != lu['colSub'], (th, tid, lu)
+            if th.startswith('cartes-'):          # R2 : sous Cartes, la couleur d'action du thème, --c-or, exactement
+                or_ = fr.evaluate("() => { const e = document.createElement('i'); e.style.color = 'var(--c-or)'; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }")
+                assert lu['colLn'] == or_ and or_ not in ('', 'rgb(0, 0, 0)'), (th, tid, lu['colLn'], or_)
     assert not pg.errs
 
 
@@ -350,6 +370,8 @@ def test_the_line_or_the_button_never_both_and_the_button_takes_over_where_the_s
         assert not (lu['visLn'] and lu['visBtn']), (w, tid, lu)
         assert lu['visLn'] == lu['subShown'], (w, tid, lu)                 # la ligne suit le sous-titre
         assert lu['visLn'] or lu['visBtn'] or tid == 'hq', (w, tid, lu)    # exactement une des deux formes (HQ : la ligne ou rien) : jamais aucune hors HQ
+        if lu['visLn']:
+            assert lu['rLn'][1] >= lu['rSub'][3] - 0.05, (w, tid, lu['rLn'], lu['rSub'])        # R3 : si la ligne est visible, elle est sous le sous-titre (à 420 et 450 px souris elle est cachée et le bouton présent : fixé par les assertions ci-dessus)
         if tid == 'hq':
             assert not lu['visBtn'] and lu['btn'] is None
         else:
@@ -490,7 +512,7 @@ def test_the_miz_says_it_is_loading_refuses_a_second_file_and_stops_waiting_for_
     pg.evaluate("() => { window.__toasts = []; iframes.hq.contentWindow.MP_HQ = undefined; }")
     t0 = pg.evaluate("() => Date.now()")
     res = pg.evaluate("async () => { const f = new File([new Uint8Array(8)], 'y.miz'); const r = await window.MP_MIZ_OPEN_FILE(f); return [r, Date.now()]; }")
-    assert res[0] is False and res[1] - t0 < 10000, res
+    assert res[0] is False and res[1] - t0 < pg.evaluate('() => MIZ.graceMs') + 3000, res       # R8 : la sortie en erreur est bornée par la grâce lue dans la page, plus 3 s
     assert '⚠ HQ ne répond pas : le .miz n’a pas été ouvert.' in pg.evaluate("() => window.__toasts")
     assert pg.evaluate("() => document.getElementById('btn-miz-label').textContent") == 'Ouvrir un .miz…'       # le bouton tel qu'il était : HQ ne dit plus la mission
     assert not pg.errs

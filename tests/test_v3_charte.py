@@ -492,7 +492,7 @@ FIGE = {(718, 'rp'): 'long', (718, 'dg'): 'sigle', (718, 'fc'): 'sigle', (783, '
 
 
 @needs_pw
-def test_bar_tightens_before_the_initials(browser):
+def test_bar_title_or_initials_are_frozen_per_tool_and_width_on_a_tablet(browser):
     """Au toucher, en français, le théâtre Caucase choisi, à 718 et 783 px : le Route Planner garde son titre long ; le Datacard Generator et le Flight Configurator prennent le sigle (le bouton « N ▶ » de 44 px, admis par l'addendum 3 D1 e, coûte une étape C5) ; filets partis, écart de 4 px, sans « ⋯ » ni débordement ; à 390 px, le sigle."""
     for w in (718, 783, 390):
         pg = shell(browser, w, 700 if w > 500 else 844, touch=True)
