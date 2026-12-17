@@ -862,6 +862,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
    8 tout espace entre enfants à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px, seulement si tout ce qui peut partir est parti et que la barre déborde encore. Tant que « ⋯ » est là et que tout tient, la barre ne défile pas et ne montre pas de fondu.
    La décision des étapes 8 et 9 se prend barre défilante, la marge de fin comprise, au sous-pixel ; « visible » (tb-nos) ne se pose qu'une fois la décision prise et que tout tient. */
 .toolbar [data-mp-off] { display: none !important; }
+.toolbar [data-mp-off][data-mp-anchor], .toolbar [data-mp-anchor] { display: inline-flex !important; position: fixed !important; visibility: hidden; pointer-events: none; }
 /* à l'étape 9, tout espace entre deux enfants vaut 2 px : l'écart, la marge du ressort (celle, négative, du Route Planner comprise) et celle de ◄ posée par le shell ; la marge intérieure de la barre vaut 2 px de chaque côté */
 .toolbar.tb-st9 { column-gap: 2px !important; padding-left: 2px !important; padding-right: 2px !important; }
 .toolbar.tb-st9 > * { margin-left: 0 !important; margin-right: 0 !important; }
@@ -3044,8 +3045,8 @@ const UIBAR = { mq: null };
    4 le texte d'Affichage (l'icône seule), 5 le texte des boutons, 6 les filets partent et les écarts passent à 4 px, 7 le titre long. Un outil qui n'a pas l'élément d'une étape (pas de liste, pas d'Affichage) la passe : rien à retirer, la séquence reste la même pour tous.
    La mesure des étapes 1 à 7 se fait barre défilante (celle du shell), marge de fin comprise (scrollWidth > clientWidth) ; celle des étapes 8 et 9 se fait au sous-pixel (le bord droit du dernier enfant affiché et la marge de fin, contre la largeur utile de la barre : uiBarFitsExact, sans l'arrondi de scrollWidth) ;
    « ⋯ » reste le dernier enfant de la barre (le shell déplace #btn-lang en fin de barre au chargement de l'outil).
-   Si, les sept prises, la barre déborde encore : 8 un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers (le dernier enfant qui est .tb-file, .tb-files-end ou #btn-display ; ◄, le sigle et ce groupe ne partent jamais) part dans son menu, un élément à la fois,
-   le dernier de la barre d'abord, jusqu'à ce que tout tienne, « ⋯ » compris ; 9 si tout ce qui peut partir est parti et que la barre déborde encore, tout espace entre enfants passe à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px.
+   Si, les sept prises, la barre déborde encore : 8 un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers (le dernier enfant qui est .tb-file ou .tb-files-end ; ◄, le sigle, le bouton d'étape et ce groupe ne partent jamais) part dans son menu, un élément à la fois,
+   le dernier de la barre d'abord, Affichage (#btn-display) le tout dernier (sa ligne ouvre le même menu Affichage, sous « ⋯ »), jusqu'à ce que tout tienne, « ⋯ » compris ; 9 si tout ce qui peut partir est parti et que la barre déborde encore, tout espace entre enfants passe à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px.
    Un élément parti n'est que masqué (data-mp-off) : son id, ses écouteurs et son état restent les siens ; sa ligne du menu fait ce qu'il fait.
    Elle s'arrête dès que tout tient. La décision se prend toujours en repartant de l'état complet (classes retirées, éléments remis, ainsi que le fondu du shell, mp-fade-r, sans transition le temps de la mesure) : elle ne dépend que de la largeur, de la langue et du contenu,
    jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 760 px, les cinq premières étapes sont toujours prises ; la sixième et la septième se décident par la mesure, comme au-dessus.
@@ -3061,13 +3062,15 @@ function uiBarT(key, fr, en) { try { const v = t(key); if (v !== undefined && v 
 /* l'étape 8 : ce qui peut partir = les enfants visibles de la barre après le groupe des fichiers (et Affichage) : un bouton, une liste (le bouton qui remplace le <select> masqué, avec son libellé s'il en a un), le bouton de langue */
 function uiBarUnits(bar) {
   const kids = Array.prototype.slice.call(bar.children), out = [];
-  let from = -1;
-  kids.forEach((e, i) => { if (e.matches('.tb-file, .tb-files-end, #btn-display')) from = i; });
-  if (from < 0) return out;
-  for (let i = from + 1; i < kids.length; i++) {
+  let from = -1, dsp = -1;
+  kids.forEach((e, i) => { if (e.matches('.tb-file, .tb-files-end')) from = i; else if (e.id === 'btn-display') dsp = i; });
+  if (dsp < from) dsp = -1;                              /* Affichage n'est une unité que s'il suit le groupe des fichiers : il part le dernier (après les réglages qui le suivent) */
+  if (from < 0 && dsp < 0) return out;
+  for (let i = (from < 0 ? dsp : from + 1); i < kids.length; i++) {
     const e = kids[i];
     if (e.tagName !== 'BUTTON' || e === UIMORE.btn || getComputedStyle(e).display === 'none') continue;
-    if (e.id === 'btn-lang' || e.classList.contains('tb-lang-btn')) out.push({ kind: 'lang', el: e, els: [e] });
+    if (e.id === 'btn-display') out.push({ kind: 'btn', el: e, els: [e], anchor: true });
+    else if (e.id === 'btn-lang' || e.classList.contains('tb-lang-btn')) out.push({ kind: 'lang', el: e, els: [e] });
     else if (e.classList.contains('tbm-trigger')) {
       const p = e.previousElementSibling, lab = p && p.classList.contains('tb-label') ? p : null, sel = e.nextElementSibling;
       out.push({ kind: 'list', el: e, els: lab ? [lab, e] : [e], lab: lab, sel: sel && sel.tagName === 'SELECT' ? sel : null });
@@ -3123,6 +3126,17 @@ function uiBarListPanel() {
   if (p && typeof TBM !== 'undefined' && TBM.cur && TBM.cur.panel === p) return p;
   UIMORE.list = null;
   return null;
+}
+/* Affichage parti sous « ⋯ » : son menu s'ouvre sous « ⋯ » (le bouton d'origine, masqué, reprend la place de « ⋯ » sans rien montrer le temps que le menu est ouvert) */
+function uiBarAnchor(e) {
+  const b = UIMORE.btn; if (!b) return;
+  const r = b.getBoundingClientRect();
+  e.setAttribute('data-mp-anchor', '');
+  e.style.cssText += ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;';
+  const done = () => { e.removeAttribute('data-mp-anchor'); e.style.left = e.style.top = e.style.width = e.style.height = e.style.margin = ''; try { mo.disconnect(); } catch (x) { /* rien */ } if (UIMORE.btn && !UIMORE.btn.hasAttribute('data-mp-off') && (!document.activeElement || document.activeElement === document.body)) { try { UIMORE.btn.focus({ preventScroll: true }); } catch (x) { /* sans focus */ } } };
+  const mo = new MutationObserver(() => { if (e.getAttribute('aria-expanded') !== 'true') done(); });
+  mo.observe(e, { attributes: true, attributeFilter: ['aria-expanded'] });
+  setTimeout(() => { if (e.getAttribute('aria-expanded') !== 'true' && e.hasAttribute('data-mp-anchor')) done(); }, 0);
 }
 function uiBarMoreRow(icon, text, chev, disabled, onclick, why) {
   const li = document.createElement('li'); li.className = 'tbm-opt'; li.setAttribute('role', 'menuitem'); li.tabIndex = -1;
@@ -3184,7 +3198,7 @@ function uiBarMoreFill(ul) {
     } else {
       const svg = e.querySelector('svg'); let ic = null;
       if (svg) { ic = svg.cloneNode(true); if (!e.disabled) ic.style.color = getComputedStyle(e).color; }       /* une ligne grisée l'est entière : l'icône garde la couleur de la ligne */
-      ul.appendChild(uiBarMoreRow(ic, text, e.getAttribute('aria-haspopup') === 'menu', e.disabled, () => pass(u, () => e.click()), uiBarMoreWhy(u)));
+      ul.appendChild(uiBarMoreRow(ic, text, e.getAttribute('aria-haspopup') === 'menu', e.disabled, () => pass(u, () => { if (u.anchor) uiBarAnchor(e); e.click(); }), uiBarMoreWhy(u)));
     }
   });
   UIMORE.rows = Array.prototype.slice.call(ul.children);
