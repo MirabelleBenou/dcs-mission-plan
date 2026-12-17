@@ -23,7 +23,7 @@ SEED = "(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.s
 ETATS = "() => [...document.querySelectorAll('[data-trame][data-step]')].map(e => e.dataset.trame + e.dataset.step + ':' + e.dataset.etat)"
 PROG = "() => [document.getElementById('tr-prog-mc').textContent, document.getElementById('tr-prog-fl').textContent]"
 ORDRE = "() => [...document.querySelectorAll('#grp-mc [id^=card-], #grp-fl [id^=card-]')].map(e => e.id)"
-VIDE = ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:suivante', 'fl2:afaire', 'fl3:afaire', 'fl4:afaire']
+VIDE = ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:suivante', 'fl2:afaire', 'fl3:option', 'fl4:afaire']
 
 
 @pytest.fixture(scope='module')
@@ -70,7 +70,7 @@ def test_the_cards_follow_the_order_of_the_trame(browser):
 
 
 @needs_pw
-@pytest.mark.parametrize('lang,prog', [('fr', ['0 / 2 faites', '0 / 4 faites']), ('en', ['0 / 2 done', '0 / 4 done'])])
+@pytest.mark.parametrize('lang,prog', [('fr', ['0 / 2 faites', '0 / 3 faites']), ('en', ['0 / 2 done', '0 / 3 done'])])
 def test_the_empty_dom_contract(browser, lang, prog):
     pg = shell(browser, lang=lang)
     assert pg.evaluate(ETATS) == VIDE
@@ -82,16 +82,16 @@ def test_the_empty_dom_contract(browser, lang, prog):
 def test_states_after_the_flight_leader_example_and_the_unticking_survives_a_reload(browser):
     pg = shell(browser)
     assert pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')") is True
-    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:fait', 'fl3:suivante', 'fl4:afaire'])
-    assert pg.evaluate(PROG) == ['0 / 2 faites', '2 / 4 faites']
+    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:fait', 'fl3:option', 'fl4:suivante'])
+    assert pg.evaluate(PROG) == ['0 / 2 faites', '2 / 3 faites']
     # décocher FL2 : le RP redevient « suivante », la coche est écrite (une marque qui diffère de la déduction)
     pg.locator('#card-rp .tr-etat').click()
-    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:suivante', 'fl3:afaire', 'fl4:afaire'])
+    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:suivante', 'fl3:option', 'fl4:afaire'])
     assert json.loads(pg.evaluate("() => localStorage.getItem('trame_fl_v1')")) == {'format': 1, 'marks': {'2': False}}
     assert pg.evaluate("() => document.getElementById('landing') && getComputedStyle(document.getElementById('landing')).display !== 'none'")
     reopen(pg, lambda p: attendre_shell(p, 60000), outil='trame')
     pg.wait_for_function("() => document.querySelector('.mp-tab .tr-prog').textContent !== ''", timeout=15000)
-    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:suivante', 'fl3:afaire', 'fl4:afaire'])
+    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:suivante', 'fl3:option', 'fl4:afaire'])
     # cocher DG : une marque qui diffère de la déduction ; recocher RP : la marque est retirée quand la déduction la rejoint
     pg.locator('#card-dg .tr-etat').click()
     attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:suivante', 'fl3:fait', 'fl4:afaire'])
@@ -105,8 +105,8 @@ def test_states_after_the_flight_leader_example_and_the_unticking_survives_a_rel
 def test_the_mission_commander_example_and_the_gesture_marks(browser):
     pg = shell(browser)
     assert pg.evaluate("() => window.MP_WORK_EXAMPLE('mc')") is True
-    attendre_etats(pg, ['mc1:option', 'mc2:fait', 'mc3:suivante', 'fl1:suivante', 'fl2:afaire', 'fl3:afaire', 'fl4:afaire'])
-    assert pg.evaluate(PROG) == ['1 / 2 faites', '0 / 4 faites']
+    attendre_etats(pg, ['mc1:option', 'mc2:fait', 'mc3:suivante', 'fl1:suivante', 'fl2:afaire', 'fl3:option', 'fl4:afaire'])
+    assert pg.evaluate(PROG) == ['1 / 2 faites', '0 / 3 faites']
     # les gestes (HQ écrit le .miz ; le DG exporte ; le FC exporte le paquet) marquent leur étape par MP_TRAME_MARK
     pg.evaluate("() => window.MP_TRAME_MARK('mc', 3)")
     pg.evaluate("() => window.MP_TRAME_MARK('fl', 3)")
@@ -228,9 +228,9 @@ LIGNES_FR = {'rs': 'Étape 2 · BG ▶', 'bg': 'Étape 3 · HQ ▶', 'hq': 'Éta
 LIGNES_EN = {'rs': 'Step 2 · BG ▶', 'bg': 'Step 3 · HQ ▶', 'hq': 'Step 3 / 3', 'fc': 'Step 2 · RP ▶', 'rp': 'Step 3 · DG ▶', 'dg': 'Step 4 · FC ▶'}
 INFOBULLES_FR = {'rs': 'Étape suivante du Mission Commander : 2 · Rédiger le briefing (Briefing Generator)', 'bg': 'Étape suivante du Mission Commander : 3 · Écrire le .miz final (HQ)',
                  'hq': 'Dernière étape du Mission Commander', 'fc': 'Étape suivante du Flight Leader : 2 · Tracer la route (Route Planner)',
-                 'rp': 'Étape suivante du Flight Leader : 3 · Sortir la datacard (Datacard Generator)', 'dg': 'Étape suivante du Flight Leader : 4 · Remettre le vol au Mission Commander (Flight Configurator)'}
+                 'rp': 'Étape suivante du Flight Leader : 3 · Sortir la datacard (si besoin) (Datacard Generator)', 'dg': 'Étape suivante du Flight Leader : 4 · Remettre le vol au Mission Commander (Flight Configurator)'}
 INFOBULLES_EN = {'rs': 'Next step for the Mission Commander: 2 · Write the briefing (Briefing Generator)', 'bg': 'Next step for the Mission Commander: 3 · Write the final .miz (HQ)', 'hq': 'Last step for the Mission Commander',
-                 'fc': 'Next step for the Flight Leader: 2 · Plot the route (Route Planner)', 'rp': 'Next step for the Flight Leader: 3 · Issue the datacard (Datacard Generator)',
+                 'fc': 'Next step for the Flight Leader: 2 · Plot the route (Route Planner)', 'rp': 'Next step for the Flight Leader: 3 · Issue the datacard (if needed) (Datacard Generator)',
                  'dg': 'Next step for the Flight Leader: 4 · Hand the flight to the Mission Commander (Flight Configurator)'}
 ARIA = {'rs': ('2', 'BG', 'Briefing Generator'), 'bg': ('3', 'HQ', 'HQ'), 'fc': ('2', 'RP', 'Route Planner'), 'rp': ('3', 'DG', 'Datacard Generator'), 'dg': ('4', 'FC', 'Flight Configurator')}
 
@@ -323,7 +323,7 @@ def test_the_button_of_every_card_stays_inside_the_card_and_its_state_stays_on_o
     for etat in ('vide', 'mc'):
         if etat == 'mc':
             assert pg.evaluate("() => window.MP_WORK_EXAMPLE('mc')") is True
-            attendre_etats(pg, ['mc1:option', 'mc2:fait', 'mc3:suivante', 'fl1:suivante', 'fl2:afaire', 'fl3:afaire', 'fl4:afaire'])
+            attendre_etats(pg, ['mc1:option', 'mc2:fait', 'mc3:suivante', 'fl1:suivante', 'fl2:afaire', 'fl3:option', 'fl4:afaire'])
         for w in (1391, 1280, 1100, 900, 760, 390):
             pg.set_viewport_size({'width': w, 'height': 900})
             pg.wait_for_timeout(250)
@@ -483,7 +483,7 @@ def test_clearing_everything_clears_the_flight_leader_marks_and_only_those(brows
         assert pg.evaluate("() => [localStorage.getItem('trame_mc_v1') !== null, localStorage.getItem('trame_fl_v1')]") == [True, None], tid
         pg.evaluate("() => goHub()")
     pg.evaluate("() => trameRefresh()")
-    assert pg.evaluate(ETATS)[:3] == ['mc1:option', 'mc2:suivante', 'mc3:fait'] and pg.evaluate(ETATS)[3:] == ['fl1:suivante', 'fl2:afaire', 'fl3:afaire', 'fl4:afaire']
+    assert pg.evaluate(ETATS)[:3] == ['mc1:option', 'mc2:suivante', 'mc3:fait'] and pg.evaluate(ETATS)[3:] == ['fl1:suivante', 'fl2:afaire', 'fl3:option', 'fl4:afaire']
     assert not pg.errs
 
 
@@ -493,7 +493,7 @@ def test_the_state_button_has_a_constant_name_and_the_texts_are_clear(browser, l
     """D2 e, f : le nom accessible du bouton d'état ne change pas (aria-pressed dit l'état) ; en anglais « Untick: mark this step as still to do » ; l'exemple dit les outils dans l'ordre de la trame."""
     pg = shell(browser, lang=lang)
     assert pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')") is True
-    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:fait', 'fl3:suivante', 'fl4:afaire'])
+    attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:fait', 'fl3:option', 'fl4:suivante'])
     lu = pg.evaluate("() => ['fc', 'dg'].map(id => { const b = document.querySelector('#card-' + id + ' .tr-etat'); return [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.title, b.textContent.trim()]; })")
     assert lu[0][:2] == [nom, 'true'] and lu[1][:2] == [nom, 'false'], lu
     assert lu[0][3] != lu[1][3]                                                   # le libellé visible, lui, change

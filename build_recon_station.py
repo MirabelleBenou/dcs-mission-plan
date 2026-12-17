@@ -1930,9 +1930,6 @@ body {{
   padding: 14px 14px 80px 14px;
   color: var(--paper);
 }}
-.editor::-webkit-scrollbar {{ width: 8px; }}
-.editor::-webkit-scrollbar-track {{ background: var(--olive-deep); }}
-.editor::-webkit-scrollbar-thumb {{ background: var(--khaki); border: 2px solid var(--olive-deep); }}
 
 .ed-section {{
   margin-bottom: 10px;

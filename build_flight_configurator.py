@@ -1585,9 +1585,6 @@ body {
   padding: 20px 16px 80px 16px;
   color: var(--paper);
 }
-.editor::-webkit-scrollbar { width: 8px; }
-.editor::-webkit-scrollbar-track { background: var(--olive-deep); }
-.editor::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
 
 /* FIELDS */
 .ed-field { display: flex; flex-direction: column; gap: 5px; }

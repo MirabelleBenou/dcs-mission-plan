@@ -94,6 +94,8 @@ LANDING_CSS = r"""
 .rail .ctrl [data-mp-off]{display:none !important;}
 .rail .ctrl.tb-st5 .mp-railbtn span{display:none;}
 .rail .ctrl.tb-st5 .mp-railbtn{padding:7px 9px;}
+.rail .mp-railbtn.mp-ico span{display:none;}
+.rail .mp-railbtn.mp-ico{padding:7px 9px;}
 .rail .ctrl.tb-st9{column-gap:2px;}
 .rail .ctrl.tb-st9 > *{margin-left:0 !important; margin-right:0 !important;}
 .rail .tb-more-btn{box-sizing:border-box; width:44px; min-width:44px; height:44px; padding:0; margin-left:auto; display:inline-flex; align-items:center; justify-content:center;
@@ -1489,6 +1491,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'switch.docs': 'Documentation',
       'cl.btn': 'Check-list',
       'cl.name': 'Check-list de la préparation',
+      'cl.row': 'Étape {{0}}, {{1}}, {{2}}',
       'cl.tip': 'La check-list de la préparation : ce qui est fait, ce qui reste à faire, rôle par rôle. Un clic sur une ligne ouvre l’outil.',
       'theme.cwnato': 'Cold War OTAN',
       'theme.cwsoviet': 'Cold War soviétique',
@@ -1611,6 +1614,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'switch.docs': 'Documentation',
       'cl.btn': 'Checklist',
       'cl.name': 'Preparation checklist',
+      'cl.row': 'Step {{0}}, {{1}}, {{2}}',
       'cl.tip': 'The preparation checklist: what is done, what is left to do, role by role. Click a row to open the tool.',
       'theme.cwnato': 'Cold War NATO',
       'theme.cwsoviet': 'Cold War Soviet',
@@ -1848,7 +1852,9 @@ select[data-tbm-src] {{ display: none !important; }}
       for (var n = 1; n <= TRAME[role].n; n++) {{
         var mid = TRAME[role].tools[n] || 'fc', card = document.getElementById('card-' + mid), ttl = card ? card.querySelector('.ptitle') : null, s = clState(role, n);
         if (!s) continue;
-        rows.push({{ mid: mid, text: TRAME[role].tools[n] ? (ttl ? ttl.textContent : mid.toUpperCase()).trim() : t('tr.fl.4.short'), color: (root.getPropertyValue('--a-' + mid) || '').trim() || '#c0892a', n: n, etat: s.etat, st: s.st }});
+        var txt = TRAME[role].tools[n] ? (ttl ? ttl.textContent : mid.toUpperCase()).trim() : t('tr.fl.4.short');
+        rows.push({{ mid: mid, text: txt, color: (root.getPropertyValue('--a-' + mid) || '').trim() || '#c0892a', n: n, etat: s.etat, st: s.st,
+          aria: t('cl.row').replace('{{0}}', n).replace('{{1}}', txt).replace('{{2}}', t('tr.st.' + s.etat)) }});
       }}
       out.push({{ role: role, name: head ? head.textContent.trim() : role, count: clCount(role), rows: rows }});
     }});
@@ -1861,7 +1867,7 @@ select[data-tbm-src] {{ display: none !important; }}
       roles.forEach(function(r) {{
         items.push({{ kind: 'group', text: r.name, count: r.count }});
         r.rows.forEach(function(row) {{
-          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, run: function() {{ openModule(row.mid); }} }});
+          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, aria: row.aria, run: function() {{ openModule(row.mid); }} }});
         }});
       }});
       items.push({{ kind: 'group', text: t('switch.docs') }});
@@ -2577,7 +2583,7 @@ function clFill(ul) {{
     ul.appendChild(h);
     r.rows.forEach(function(row) {{
       const li = document.createElement('li');
-      li.className = 'tbm-opt'; li.setAttribute('role', 'menuitem'); li.tabIndex = -1; li.setAttribute('data-mid', row.mid);
+      li.className = 'tbm-opt'; li.setAttribute('role', 'menuitem'); li.tabIndex = -1; li.setAttribute('data-mid', row.mid); li.setAttribute('aria-label', row.aria);
       const ic = document.createElement('span'); ic.className = 'tb-more-ic';
       const sq = document.createElement('span'); sq.className = 'tb-sw-sq'; sq.style.background = row.color; ic.appendChild(sq); li.appendChild(ic);
       const nn = document.createElement('span'); nn.className = 'tb-sw-n'; nn.textContent = String(row.n); li.appendChild(nn);
@@ -2673,6 +2679,52 @@ function tbmScrolled(e) {{
 }}
 
 {BAR_JS}
+  /* La barre de l'accueil tient sur UNE ligne aux largeurs d'avant « Check-list » (≈1190 px en français, ≈1100 en anglais). Règle propre au bouton, hors de la séquence commune :
+     la place manque, 1 « Check-list » ne garde que son icône et son « ▾ » (le nom reste dans l'infobulle et le nom accessible), 2 puis « Field Manual » ne garde que son icône.
+     Si même cela ne tient pas, la barre revient à son état plein et passe à la ligne comme avant ; la séquence commune (tb-st1 à tb-st9, « ⋯ ») ne change pas.
+     Les classes ne bougent que si la clé de la mesure a changé : aucune bascule en régime établi. */
+  var RAILFIT = {{ key: '', busy: false }};
+  function railFit() {{
+    var rail = document.querySelector('#landing .rail'), ctrl = rail ? rail.querySelector('.ctrl') : null;
+    var cl = document.getElementById('btn-checklist'), fm = document.getElementById('btn-fm'), plate = rail ? rail.querySelector('.plate') : null;
+    if (!rail || !ctrl || !cl || !fm || !plate || RAILFIT.busy) return;
+    var narrow = !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
+    var rs = getComputedStyle(rail), avail = rail.clientWidth - (parseFloat(rs.paddingLeft) || 0) - (parseFloat(rs.paddingRight) || 0) - plate.offsetWidth - 2 * (parseFloat(rs.columnGap) || 14);
+    var lbl = function(e) {{ return e ? (e.textContent || '').length : 0; }};
+    var stc = /\\btb-st\\d\\b/.test(ctrl.className);
+    var key = [rail.clientWidth, narrow ? 1 : 0, stc ? 1 : 0, lbl(cl), lbl(fm), lbl(document.getElementById('btn-miz-label')), lbl(document.getElementById('btn-work-open')), lbl(document.getElementById('btn-example'))].join('|');
+    if (key === RAILFIT.key) return;
+    RAILFIT.key = key;
+    RAILFIT.busy = true;
+    try {{
+      var set = function(k) {{ cl.classList.toggle('mp-ico', k >= 1); fm.classList.toggle('mp-ico', k >= 2); }};
+      if (narrow || stc || !rail.clientWidth) {{ set(0); return; }}
+      var cg = parseFloat(getComputedStyle(ctrl).columnGap) || 8;
+      var need = function() {{
+        var sum = 0, n = 0;
+        Array.prototype.forEach.call(ctrl.children, function(e) {{
+          if (e.hasAttribute('data-mp-off')) return;
+          var cs = getComputedStyle(e);
+          if (cs.display === 'none') return;
+          sum += e.offsetWidth + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0); n++;
+        }});
+        return sum + cg * Math.max(0, n - 1);
+      }};
+      var pick = 0, ok = false;
+      for (var k = 0; k <= 2; k++) {{ set(k); if (need() <= avail) {{ pick = k; ok = true; break; }} }}
+      set(ok ? pick : 0);
+    }} finally {{ RAILFIT.busy = false; }}
+  }}
+  function railFitInit() {{
+    var rail = document.querySelector('#landing .rail'), ctrl = rail ? rail.querySelector('.ctrl') : null;
+    if (!rail || !ctrl) return;
+    var later = function() {{ Promise.resolve().then(railFit); }};
+    if (window.ResizeObserver) new ResizeObserver(later).observe(rail);
+    window.addEventListener('resize', later);
+    if (window.MutationObserver) new MutationObserver(later).observe(ctrl, {{ childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'data-mp-off'] }});
+    try {{ if (document.fonts) document.fonts.ready.then(later); }} catch (e) {{ /* sans polices : les mesures suivent */ }}
+    railFit();
+  }}
   /* ── Init ───────────────────────────────────────────────────── */
   function init() {{
     /* La mission d'HQ ne vit que tant que son .miz est ouvert : à son démarrage le shell efface la clé, avant toute lecture et avant qu'un module s'ouvre */
@@ -2723,6 +2775,7 @@ function tbmScrolled(e) {{
     var clb = document.getElementById('btn-checklist');
     clb.addEventListener('click', function() {{ if (TBM.cur && TBM.cur.btn === clb) tbmClose(false); else checklistMenuOpen(clb); }});
     clb.addEventListener('keydown', function(e) {{ if (e.key === 'ArrowDown' && !TBM.cur) {{ e.preventDefault(); checklistMenuOpen(clb); }} }});
+    railFitInit();
     /* Ctrl+S / Cmd+S quand le clavier est dans le shell = Sauvegarder (rien sous une fenêtre ou une liste ouverte ; jamais « Enregistrer la page sous ») */
     document.addEventListener('keydown', function(e) {{
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== 's' && e.key !== 'S')) return;

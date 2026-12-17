@@ -20,7 +20,7 @@ needs_pw = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent'
 SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 ORDER = ['rs', 'bg', 'hq', 'fc', 'rp', 'dg', 'fm']
 NAME = {'hq': 'HQ', 'bg': 'Briefing Generator', 'rs': 'Recon Station', 'rp': 'Route Planner', 'dg': 'Datacard Generator', 'fc': 'Flight Configurator', 'fm': 'Field Manual'}
-LIST = ['◄ Mission Plan', 'Mission Commander', 'Recon Station', 'Briefing Generator', 'HQ', 'Flight Leader', 'Flight Configurator', 'Route Planner', 'Datacard Generator', 'Documentation', 'Field Manual']
+LIST = ['◄ Mission Plan', 'Mission Commander', 'Recon Station', 'Briefing Generator', 'HQ', 'Flight Leader', 'Flight Configurator', 'Route Planner', 'Datacard Generator', 'Remettre le vol', 'Documentation', 'Field Manual']
 # les étapes de la barre prises à 1 280 × 800 à la souris, avant le lot (le chevron ne doit en ajouter aucune) : le plus haut numéro d'étape pris par outil
 BASE_STEPS_1280 = {'hq': 1, 'bg': 0, 'rs': 0, 'rp': 1, 'dg': 1, 'fc': 1, 'fm': 0}       # mesuré à edf5de4 (la barre à 1 280 x 800 souris) et à la livraison : identiques ; l'ancienne valeur 1 de 'bg' était fausse (mesurée 0 à edf5de4)
 
@@ -122,6 +122,7 @@ def nav(pg):
 
 
 PANEL = "!!document.querySelector('.tb-sw-panel')"
+ACTIF = "() => { const e = document.activeElement; return (e.querySelector('.tbm-txt') || e).textContent; }"       # le texte de la ligne (son nom d'outil), sans le numéro ni l'état
 
 
 def panel(fr, ouvert):
@@ -131,7 +132,7 @@ def panel(fr, ouvert):
 def pick(pg, fr, name):
     fr.locator('.toolbar .tb-brand').click()
     panel(fr, True)
-    fr.locator('.tb-sw-panel li.tbm-opt').filter(has_text=re.compile('^' + re.escape(name) + '$')).first.click()
+    fr.locator('.tb-sw-panel li.tbm-opt').filter(has=fr.locator('.tbm-txt', has_text=re.compile('^' + re.escape(name) + '$'))).first.click()
     if name == '◄ Mission Plan':
         wall(pg)
     elif name == NAME[pg.evaluate('activeModule')]:
@@ -150,14 +151,14 @@ def test_the_mark_is_a_button_and_the_list_fits_without_scrolling(browser):
             return { vis: [...e.children].filter(c => getComputedStyle(c).display !== 'none').map(c => c.textContent.replace(/░/g, ' ').replace(/\\s+/g, ' ').trim()).join(' '), role: e.getAttribute('role'), hp: e.getAttribute('aria-haspopup'), ex: e.getAttribute('aria-expanded'), name: e.getAttribute('aria-label'), title: e.title, tab: e.tabIndex, h: r.height,
                      inside: r.left >= bar.left && r.right <= bar.right, over: document.querySelector('.toolbar').classList.contains('tb-over'), sw: [document.querySelector('.toolbar').scrollWidth, document.querySelector('.toolbar').clientWidth],
                      prev: e.previousElementSibling && e.previousElementSibling.className } }""")
-        assert b['role'] == 'button' and b['hp'] == 'menu' and b['ex'] == 'false' and b['name'] == b['vis'] + ', changer d’outil' and b['title'] == 'Changer d’outil' and b['tab'] == 0, (tid, b)
+        assert b['role'] == 'button' and b['hp'] == 'menu' and b['ex'] == 'false' and b['name'] == b['vis'] + ', check-list et changement d’outil' and b['title'] == 'Check-list : changer d’outil' and b['tab'] == 0, (tid, b)
         assert b['h'] >= 43.99 and b['inside'] and not b['over'] and b['sw'][0] <= b['sw'][1], (tid, b)
         fr.locator('.toolbar .tb-brand').tap()
         panel(fr, True)
         r = fr.evaluate("""() => { const p = document.querySelector('.tb-sw-panel'), q = p.getBoundingClientRect(), lis = [...p.querySelectorAll('li')];
             return { ex: document.querySelector('.toolbar .tb-brand').getAttribute('aria-expanded'), inside: q.left >= 0 && q.right <= document.documentElement.clientWidth && q.bottom <= innerHeight, scroll: [p.scrollHeight, p.clientHeight],
-                     texts: lis.map(li => li.classList.contains('tb-sw-sep') ? '' : li.textContent), h: lis.filter(li => li.classList.contains('tbm-opt')).map(li => Math.round(li.getBoundingClientRect().height)),
-                     cur: lis.filter(li => li.getAttribute('aria-current') === 'page').map(li => li.textContent), marks: lis.filter(li => li.querySelector('.tbm-mark')).length,
+                     texts: lis.map(li => li.classList.contains('tb-sw-sep') ? '' : (li.querySelector('.tb-sw-gt, .tbm-txt') || li).textContent), h: lis.filter(li => li.classList.contains('tbm-opt')).map(li => Math.round(li.getBoundingClientRect().height)),
+                     cur: lis.filter(li => li.getAttribute('aria-current') === 'page').map(li => li.querySelector('.tbm-txt').textContent), marks: lis.filter(li => li.querySelector('.tbm-mark')).length,
                      groups: lis.filter(li => li.classList.contains('tbm-group')).length } }""")
         assert r['ex'] == 'true' and r['inside'] and r['scroll'][0] <= r['scroll'][1], (tid, r)
         assert r['texts'] == LIST and set(r['h']) == {44} and r['cur'] == [NAME[tid]] and r['marks'] == 1 and r['groups'] == 3, (tid, r)
@@ -239,15 +240,15 @@ def test_keyboard_and_mouse_and_the_more_menu(browser):
     pg.keyboard.press('Enter')
     panel(fr, True)
     assert fr.evaluate("() => document.querySelector('.toolbar .tb-brand').getAttribute('aria-expanded')") == 'true'
-    seq = [fr.evaluate('() => document.activeElement.textContent')]
-    for _ in range(7):
+    seq = [fr.evaluate(ACTIF)]
+    for _ in range(8):
         pg.keyboard.press('ArrowDown')
-        seq.append(fr.evaluate('() => document.activeElement.textContent'))
-    assert seq == ['◄ Mission Plan', 'Recon Station', 'Briefing Generator', 'HQ', 'Flight Configurator', 'Route Planner', 'Datacard Generator', 'Field Manual']
+        seq.append(fr.evaluate(ACTIF))
+    assert seq == ['◄ Mission Plan', 'Recon Station', 'Briefing Generator', 'HQ', 'Flight Configurator', 'Route Planner', 'Datacard Generator', 'Remettre le vol', 'Field Manual']
     pg.keyboard.press('ArrowDown')
-    assert fr.evaluate('() => document.activeElement.textContent') == '◄ Mission Plan'
+    assert fr.evaluate(ACTIF) == '◄ Mission Plan'
     pg.keyboard.press('ArrowDown')
-    assert fr.evaluate('() => document.activeElement.textContent') == 'Recon Station'
+    assert fr.evaluate(ACTIF) == 'Recon Station'
     pg.keyboard.press('Enter')
     rs = attendre_outil(pg, 'rs')
     attendre_barre_stable(rs)

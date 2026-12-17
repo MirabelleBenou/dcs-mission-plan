@@ -313,9 +313,6 @@ select[data-tbm-src] { display: none !important; }
   padding: 20px 16px 80px 16px;
   color: var(--paper);
 }
-.editor::-webkit-scrollbar { width: 8px; }
-.editor::-webkit-scrollbar-track { background: var(--olive-deep); }
-.editor::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
 
 /* FIELDS */
 .ed-field { display: flex; flex-direction: column; gap: 5px; }
@@ -1343,12 +1340,14 @@ body.mp-ml-on { --mp-top: 86px; }
    Les zones qui défilent (le panneau de gauche de chaque outil, l'aperçu, la page du manuel, les fenêtres et leurs listes) ont toutes le même ascenseur : 10 px, piste --olive-deep, poignée --khaki (--khaki-light au survol), un liseré de la couleur de la piste
    qui la fait paraître plus fine. Les variables suivent le thème (Salle des cartes : ses couleurs, plus bas). Les listes déroulantes des menus (tbm-panel, sommaire du manuel) gardent leur ascenseur fin, posé par leur propre règle. Firefox, qui ne connaît pas ::-webkit-scrollbar, prend
    les couleurs par scrollbar-color. */
+body[data-theme="cw-soviet"] { --sb-thumb: #6f8259; --sb-thumb-h: #869b6a; }                /* le kaki de ces deux thèmes ne ressort pas de la piste (1,8 et 2,2 : 3 exigé) : leur curseur est plus clair */
+body[data-theme="modern-east"] { --sb-thumb: #7a8660; --sb-thumb-h: #8e9b72; }
 :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar { width: 10px; height: 10px; }
 :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-track { background: var(--olive-deep); }
-:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
-:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--khaki-light); }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: var(--sb-thumb, var(--khaki)); border: 2px solid var(--olive-deep); }
+:is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-h, var(--khaki-light)); }
 :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-corner { background: var(--olive-deep); }
-@supports not selector(::-webkit-scrollbar) { :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-width: auto; scrollbar-color: var(--khaki) var(--olive-deep); } }
+@supports not selector(::-webkit-scrollbar) { :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-width: auto; scrollbar-color: var(--sb-thumb, var(--khaki)) var(--olive-deep); } }
 
 /* ---- la barre ---- */
 body .toolbar .tb-btn, body .toolbar .mp-back-injected, body .toolbar .tb-lang-btn, body .toolbar .tbm-trigger.tb-select, body .toolbar .tbm-trigger.tb-sel {
@@ -17537,7 +17536,7 @@ function uiSwShown(brand) {
 function uiSwitchSet(cfg) {
   const bar = uiBarEl(), brand = bar ? bar.querySelector('.tb-brand') : null;
   if (!brand || !cfg || !cfg.items || !cfg.items.length) return;
-  const shown = uiSwShown(brand), key = (cfg.name || '') + '\n' + (cfg.suffix || '') + '\n' + shown + '\n' + cfg.items.map(it => [it.kind, it.text, it.color, it.current ? 1 : 0, it.n || '', it.etat || '', it.st || '', it.count || ''].join('|')).join('\n');
+  const shown = uiSwShown(brand), key = (cfg.name || '') + '\n' + (cfg.suffix || '') + '\n' + shown + '\n' + cfg.items.map(it => [it.kind, it.text, it.color, it.current ? 1 : 0, it.n || '', it.etat || '', it.st || '', it.count || '', it.aria || ''].join('|')).join('\n');
   if (UISW.brand === brand && UISW.key === key) return;
   UISW.items = cfg.items; UISW.name = cfg.name || ''; UISW.key = key;
   if (UISW.brand !== brand) {
@@ -17586,6 +17585,7 @@ function uiSwFill(ul) {
       const ic = document.createElement('span'); ic.className = 'tb-more-ic';
       const sq = document.createElement('span'); sq.className = 'tb-sw-sq'; sq.style.background = it.color || 'var(--amber)'; ic.appendChild(sq); li.appendChild(ic);
     }
+    if (it.aria) li.setAttribute('aria-label', it.aria);       /* la check-list : une phrase par ligne (numéro, outil, état), à la place de ses morceaux */
     if (it.n) { const nn = document.createElement('span'); nn.className = 'tb-sw-n'; nn.textContent = String(it.n); li.appendChild(nn); }       /* la check-list : le numéro de l'étape, avant le nom de l'outil */
     const tx = document.createElement('span'); tx.className = 'tbm-txt'; tx.textContent = it.text; li.appendChild(tx);
     if (it.etat) {       /* son état (✓ fait, ○ à faire, ◇ si besoin, ▶ suivante), en glyphe et en mot : la couleur ne porte rien seule */

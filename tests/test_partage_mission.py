@@ -572,7 +572,7 @@ def test_c4_le_partage_marque_l_etape_4_sans_toucher_l_indicateur(browser, etat)
         pg.evaluate("() => { localStorage.setItem('route_set_v1', JSON.stringify({ routes: [{ name: 'autre', points: [{}, {}] }] })); suiteSaveRecalc(); }")
         attendre(pg, "document.querySelector('#btn-work-save .mp-sv-word').dataset.st === 'u'", 'non sauvegardé')
     avant = pg.evaluate(INDIC)
-    assert avant['st'] == etat and pg.evaluate(BANDE_FL) == 'afaire'
+    assert avant['st'] == etat and pg.evaluate(BANDE_FL) == 'suivante'
     partager(pg)
     apres = pg.evaluate(INDIC)
     assert apres['st'] == etat and apres['texte'] == avant['texte'] and apres['hidden'] is False, (avant, apres)

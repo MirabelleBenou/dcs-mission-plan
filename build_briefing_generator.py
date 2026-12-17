@@ -561,9 +561,6 @@ body {
   color: var(--paper);
 }
 
-.editor::-webkit-scrollbar { width: 10px; }
-.editor::-webkit-scrollbar-track { background: var(--olive-deep); }
-.editor::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
 
 /* SECTIONS */
 .ed-section {
@@ -1076,9 +1073,6 @@ body {
   body.bg-full .app { bottom: 0; }
 }
 @media print { .bg-full-btn { display: none !important; } }
-.preview-wrap::-webkit-scrollbar { width: 12px; }
-.preview-wrap::-webkit-scrollbar-track { background: var(--olive-deep); }
-.preview-wrap::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
 
 /* PAGES */
 /* Le document garde sa taille de base (14 px) : il ne suit pas celle de l'interface */

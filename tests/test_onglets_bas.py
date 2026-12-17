@@ -185,11 +185,11 @@ def test_a_touch_on_another_toolbar_menu_opens_it_and_the_name_follows_the_langu
     pg.wait_for_timeout(250)
     name = "() => { const b = document.querySelector('.toolbar .tb-brand'); return [b.getAttribute('aria-label'), b.title, [...b.children].filter(c => getComputedStyle(c).display !== 'none').map(c => c.textContent.replace(/░/g, ' ').replace(/\\s+/g, ' ').trim()).join(' ')]; }"
     a = f.evaluate(name)
-    assert a[0] == a[2] + ', changer d’outil' and a[1] == 'Changer d’outil'
+    assert a[0] == a[2] + ', check-list et changement d’outil' and a[1] == 'Check-list : changer d’outil'
     f.evaluate("() => document.getElementById('btn-lang').click()")
     pg.wait_for_timeout(500)
     b = f.evaluate(name)
-    assert b[0] == b[2] + ', switch tool' and b[1] == 'Switch tool'
+    assert b[0] == b[2] + ', checklist and tool switch' and b[1] == 'Checklist: switch tool'
     assert pg.errs == []
 
 

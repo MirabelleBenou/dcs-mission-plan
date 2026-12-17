@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+12` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+13` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -62,11 +62,15 @@ Between two releases, the hosted version shows its build number at the bottom of
 - In the list that opens from a tool's name, the Field Manual has a heading of its own, *Documentation*, and no longer looks like a Flight Leader tool.
 
 **A path to follow, role by role**
-- The home screen numbers each role's steps: the Mission Commander prepares the photos if needed, writes the briefing, then writes the final .miz in HQ; the Flight Leader configures the flight, plots the route, issues the datacard, then hands the flight to the Mission Commander. The cards follow that order, and so does the tool list.
+- The home screen numbers each role's steps: the Mission Commander prepares the photos if needed, writes the briefing, then writes the final .miz in HQ; the Flight Leader configures the flight, plots the route, issues the datacard if needed, then hands the flight to the Mission Commander. The cards follow that order, and so does the tool list.
 - Each step says *Done*, *To do* or *Next step*, and the role's tab counts the steps done; a step is ticked from your work and can be unticked or ticked by hand.
 - A button next to *Open…*, on the home screen's bar, opens the DCS mission (.miz) without leaving the home screen, then shows its name; HQ can still open one itself.
 - Under each tool's name, *Step N · XX ▶* leads to the next step; on a phone or a tablet, it is a button next to the name.
 - On a phone, when the bar runs out of room, *Display* moves into the *⋯* menu, after the other settings.
+- The tool list, under each tool's name, is also the checklist: each step shows its number and its state, each role its count; *Checklist*, on the home screen's bar, opens the same list.
+- The datacard is a step *if needed*, like the photos: the Flight Leader counts three steps.
+- The Field Manual has a new page, *Preparing a mission: the minimum*: each step in one sentence, what it produces, and whether it is needed.
+- Every scroll bar follows the theme, in every tool and in the Field Manual.
 
 ### Briefing Generator
 

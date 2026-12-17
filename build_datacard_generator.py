@@ -604,9 +604,6 @@ body {
   color: var(--paper);
   min-width: 0;
 }
-.editor::-webkit-scrollbar { width: 10px; }
-.editor::-webkit-scrollbar-track { background: var(--olive-deep); }
-.editor::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
 
 /* La ligne de sélection des cartes : « NOM ▾ » pleine largeur (avec la pastille de la carte), « + » et « … » (44 × 44), puis le résumé et le rang */
 .pack-bar {
@@ -829,9 +826,6 @@ body {
 }
 /* la zone défilante prend le focus au clavier (le navigateur la rend focalisable) : le contour commun */
 .preview-wrap:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.preview-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
-.preview-wrap::-webkit-scrollbar-track { background: var(--olive-deep); }
-.preview-wrap::-webkit-scrollbar-thumb { background: var(--khaki); border: 2px solid var(--olive-deep); }
 /* Saisie sur la datacard (lot mp-dg) : rien n'entre dans #preview ; le contour, le ✎, les champs, l'infobulle et le bouton du téléphone sont posés dans .preview-wrap, au-dessus de l'aperçu, puis retirés */
 .preview-wrap { position: relative; }
 /* La datacard sur toute la fenêtre (lot mp-dg-saisie-listes) : le bouton est un frère de .preview-wrap, hors de #preview (aucun export, aucune impression ne le porte) ; il se pose sur la zone de l'aperçu dans la grille (hors flux : il ne prend aucune cellule),
