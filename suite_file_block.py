@@ -1459,7 +1459,7 @@ _HTML = r"""<div class="ui-modal" id="mp-work-modal" hidden role="dialog" aria-l
   <div class="ui-backdrop" id="ui-confirm-backdrop"></div>
   <div class="ui-panel" role="document">
     <button type="button" class="ui-close" id="ui-confirm-close" data-i18n-aria="ui.close" aria-label="Fermer">×</button>
-    <h2 class="ui-title" id="ui-confirm-title" data-i18n="wc.title">Effacer tout le travail ?</h2>
+    <h2 class="ui-title" id="ui-confirm-title" data-i18n="wc.title">Effacer tout le travail ?</h2>
     <p class="ui-note" id="ui-confirm-text" data-i18n="wc.text">Le travail du Mission Commander et du Flight Leader est effacé : groupes, routes, calques, datacards, briefing, Recon Station, étapes de la check-list. Vos gabarits, vos presets, vos réglages et le théâtre restent ; « Restaurer » le rend.</p>
     <div class="ui-actions">
       <button type="button" class="ui-btn" id="ui-confirm-cancel" data-i18n="ui.cancel">Annuler</button>
