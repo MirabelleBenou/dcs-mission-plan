@@ -14,6 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
+import banc_outil  # noqa: E402
 from banc_attente import attendre, attendre_ecoute_storage, attendre_images, attendre_menaces, attendre_profil_repos, attendre_rp, attendre_shell, exemple  # noqa: E402
 
 from _navigateur import CHROMIUM
@@ -136,20 +137,30 @@ def browser():
         br.close()
 
 
-def open_rp(br, w=1280, h=800, lang='fr', init='', doc=True, seed=None):
+def open_rp(br, w=1280, h=800, lang='fr', init='', doc=True, seed=None, shell=False):
+    # Le Route Planner s'ouvre par son fichier (banc_outil) ; shell=True garde le shell (un test qui passe par un autre outil ou le shell lui-même)
+    scripts = []
+    if seed:
+        scripts.append("(() => { if (!sessionStorage.getItem('seeded')) { const d = %s; for (const k in d) localStorage.setItem(k, d[k]); sessionStorage.setItem('seeded', '1'); } })()" % json.dumps(seed))
+    if init:
+        scripts.append(init)
+
+    def avant(pg):
+        pg.bench = Bench()
+        if not doc:
+            pg.bench.doc = None
+        pg.route('**/*', pg.bench.handler)
+    if not shell:
+        pg, fr = banc_outil.ouvrir(br, 'rp', w, h, 'fl', lang, w < 700, init=scripts, avant=avant)
+        return pg, banc_outil.attendre_rp_ouvert(pg, fr)
     ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=w < 700, is_mobile=w < 700)
     ctx.add_init_script("try{localStorage.setItem('lang_v1','%s')}catch(e){}" % lang)
-    if seed:
-        ctx.add_init_script("(() => { if (!sessionStorage.getItem('seeded')) { const d = %s; for (const k in d) localStorage.setItem(k, d[k]); sessionStorage.setItem('seeded', '1'); } })()" % json.dumps(seed))
-    if init:
-        ctx.add_init_script(init)
+    for script in scripts:
+        ctx.add_init_script(script)
     pg = ctx.new_page()
     pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-    pg.bench = Bench()
-    if not doc:
-        pg.bench.doc = None
-    pg.route('**/*', pg.bench.handler)
+    avant(pg)
     pg.goto('about:blank')
     pg.goto(SHELL, wait_until='commit')
     attendre_shell(pg)

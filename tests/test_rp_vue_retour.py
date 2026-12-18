@@ -50,7 +50,7 @@ def same(fr, v0, v1, what=''):
 @pytest.mark.parametrize('w,h', SIZES)
 @pytest.mark.parametrize('other', OTHERS)
 def test_coming_back_from_another_tool_keeps_the_centre_and_the_zoom(browser, w, h, other):
-    pg, fr = open_rp(browser, w=w, h=h)
+    pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     v0 = fr.evaluate(VIEW)
@@ -65,7 +65,7 @@ def test_coming_back_from_another_tool_keeps_the_centre_and_the_zoom(browser, w,
 @needs_pw
 @pytest.mark.parametrize('w,h', SIZES)
 def test_coming_back_keeps_a_moved_or_zoomed_view_in_every_tap_mode(browser, w, h):
-    pg, fr = open_rp(browser, w=w, h=h)
+    pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     for mode in ('read', 'wp', 'ref', 'ruler'):
@@ -87,7 +87,7 @@ def test_coming_back_keeps_a_moved_or_zoomed_view_in_every_tap_mode(browser, w, 
 @pytest.mark.parametrize('w,h', [(412, 860), (1100, 800)])
 @pytest.mark.parametrize('mode', ('read', 'wp'))
 def test_coming_back_with_the_ground_profile_open_keeps_the_view_and_the_strip(browser, w, h, mode):
-    pg, fr = open_rp(browser, w=w, h=h)
+    pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     tick(fr, pg)
     fr.wait_for_function("document.getElementById('rp-prof') !== null && __RP.prof.shown === true", timeout=20000)
@@ -116,7 +116,7 @@ def test_coming_back_with_the_ground_profile_open_keeps_the_view_and_the_strip(b
 @needs_pw
 @pytest.mark.parametrize('w,h,w2,h2', [(345, 590, 590, 345), (915, 412, 412, 915)])
 def test_rotated_while_away_the_same_centre_and_zoom_come_back_at_the_new_orientation_height(browser, w, h, w2, h2):
-    pg, fr = open_rp(browser, w=w, h=h)
+    pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     for how in ('aimed', 'moved', 'zoomed'):
@@ -142,7 +142,7 @@ def test_rotated_while_away_the_same_centre_and_zoom_come_back_at_the_new_orient
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (915, 412)])
 def test_a_view_asked_while_the_tool_was_hidden_wins_the_new_theatre_is_framed(browser, w, h):
-    pg, fr = open_rp_qui_ecoute(browser, w=w, h=h)         # l'autre outil écrit le théâtre : le cadre doit entendre les évènements storage
+    pg, fr = open_rp_qui_ecoute(browser, w=w, h=h, shell=True)         # l'autre outil écrit le théâtre : le cadre doit entendre les évènements storage
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     quitter_rp(pg, 'dg')
@@ -160,7 +160,7 @@ def test_a_view_asked_while_the_tool_was_hidden_wins_the_new_theatre_is_framed(b
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (412, 860), (915, 412), (1100, 800)])
 def test_going_and_coming_back_writes_nothing_to_the_storage(browser, w, h):
-    pg, fr = open_rp(browser, w=w, h=h)
+    pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     prepare(fr, pg, 'moved')
@@ -177,7 +177,7 @@ def test_going_and_coming_back_writes_nothing_to_the_storage(browser, w, h):
 @needs_pw
 @pytest.mark.parametrize('other', OTHERS)
 def test_above_1100_px_leaving_and_coming_back_calls_nothing_more_on_the_map(browser, other):
-    pg, fr = open_rp(browser, w=1280, h=800)
+    pg, fr = open_rp(browser, w=1280, h=800, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     v0 = fr.evaluate(VIEW)
@@ -193,7 +193,7 @@ def test_above_1100_px_leaving_and_coming_back_calls_nothing_more_on_the_map(bro
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (412, 860)])
 def test_dragging_the_handle_after_coming_back_keeps_the_top_left_corner_as_before(browser, w, h):
-    pg, fr = open_rp(browser, w=w, h=h)
+    pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     trip(pg, fr, 'dg')
@@ -223,7 +223,7 @@ def test_turning_a_tablet_through_the_split_keeps_the_centre_and_the_zoom_both_w
     """La rotation fait entrer la carte dans le partage (800 px de large) ou l'en faire sortir (1 280 px) : le centre (à 1 px près, au zoom d'avant) et le zoom d'avant reviennent, le RP visible
     ou caché pendant la rotation (autre outil ouvert). Une seule paire de tailles ; les cas 1 180 × 820 ↔ 820 × 1 180 se jouent au banc de mesure, hors de la suite."""
     LAND, PORT = (1280, 800), (800, 1280)
-    pg, fr = open_rp(browser, w=LAND[0], h=LAND[1])
+    pg, fr = open_rp(browser, w=LAND[0], h=LAND[1], shell=True)
     setup(fr, [sym(0, 'sa-8')])
     for hidden in (False, True):
         for a, b in ((LAND, PORT), (PORT, LAND)):

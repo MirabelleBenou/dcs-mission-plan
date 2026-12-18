@@ -280,7 +280,7 @@ def test_the_strip_follows_the_mouse_hides_when_it_leaves_and_does_not_cover_the
 
 @needs_pw
 def test_draw_mode_opens_nothing_and_still_keeps_the_browser_menu_off_the_map(browser):
-    pg, fr = open_rp(browser)
+    pg, fr = open_rp(browser, shell=True)
     viser(fr, T_LAT, T_LON, 10)
     poser_mode(fr, 'draw')
     fr.evaluate("""() => { window.__cm = []; document.addEventListener('contextmenu', ev => window.__cm.push(ev.defaultPrevented)); }""")

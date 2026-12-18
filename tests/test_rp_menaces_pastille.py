@@ -302,7 +302,7 @@ def test_the_fold_button_says_it_in_english_and_a_recalculation_keeps_the_state(
 
 @needs_pw
 def test_every_opening_of_the_route_planner_starts_folded(browser):
-    pg, fr = open_rp(browser, w=360, h=780)
+    pg, fr = open_rp(browser, w=360, h=780, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     fr.evaluate("document.querySelector('#rp-thr .thr-fold').click()")
     assert fr.evaluate(FOLD)['exp'] == 'true'
@@ -480,7 +480,7 @@ def test_the_pill_sits_at_the_right_and_covers_no_map_control_folded_or_unfolded
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (915, 412)])
 def test_the_big_map_keeps_its_centre_when_the_tool_is_left_and_come_back_to_during_the_drawing(browser, w, h):
-    pg, fr = open_rp(browser, w=w, h=h)
+    pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     v0 = fr.evaluate(VIEW)
@@ -520,7 +520,7 @@ def test_above_1100_px_the_big_map_calls_no_move_at_all(browser):
 
 # ---------- règle 4 : la vue pendant que l'outil est caché ----------
 def _hidden_path(browser, w, h, kind, ecoute=False):
-    pg, fr = (open_rp_qui_ecoute if ecoute else open_rp)(browser, w=w, h=h)
+    pg, fr = (open_rp_qui_ecoute if ecoute else open_rp)(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     v0 = fr.evaluate(VIEW)
