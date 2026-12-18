@@ -131,7 +131,8 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
 .tr-fait .tr-etat{color:var(--olive);}
 .tr-afaire .tr-etat, .tr-option .tr-etat{color:var(--ink-2);}
 .tr-suivante .tr-etat{color:var(--ink);}
-.tr-suivante .tr-etat .tr-ico{color:var(--mp-sig-orange-line, var(--mp-sig-orange));}
+/* « À faire maintenant » : le point plein est à la couleur de l'action (comme l'encadré et le bouton de la fiche), cerné d'encre pour se lire sur le papier ; le mot reste à l'encre (de l'ambre ne se lit pas sur du papier) */
+.tr-suivante .tr-etat .tr-ico{color:var(--mp-action); -webkit-text-stroke:1px var(--ink); paint-order:stroke fill;}
 .tr-suivante .tr-num{background:var(--mp-action);}
 /* l'étape suivante : la seule fiche encadrée et au bouton plein, à la couleur de l'action (comme Sauvegarder dans la barre) */
 .print.tr-suivante{outline:3px solid var(--mp-action); outline-offset:3px;}
@@ -226,7 +227,9 @@ CARTES_CSS = r"""
 [data-theme^="cartes-"] .tr-band .tr-quoi, [data-theme^="cartes-"] .tr-band p { font-family: 'B612', sans-serif; color: var(--c-tx2); letter-spacing: 0; text-transform: none; }
 [data-theme^="cartes-"] .tr-band .cta { background: transparent !important; color: var(--c-or) !important; border: 1px solid var(--c-or); border-radius: 4px; font: 700 14px/1 'B612', sans-serif; text-transform: none; letter-spacing: 0; padding: 0 16px; min-height: 44px; }
 [data-theme^="cartes-"] .print.tr-suivante .cta { background: var(--c-or) !important; color: var(--c-fond) !important; }
-[data-theme^="cartes-"] .tr-etat, [data-theme^="cartes-"] .tr-suivante .tr-etat, [data-theme^="cartes-"] .tr-fait .tr-etat { color: var(--c-tx2); }
+[data-theme^="cartes-"] .tr-etat, [data-theme^="cartes-"] .tr-fait .tr-etat { color: var(--c-tx2); }
+[data-theme^="cartes-"] .print.tr-suivante .pstatus, [data-theme^="cartes-"] .tr-band.tr-suivante .tr-etat { color: var(--mp-action) !important; font-weight: 700 !important; }       /* « À faire maintenant » : à la couleur d'action du thème (l'or de la nuit, le marine du jour : celle du bouton Sauvegarder) ; surface unie, le texte s'y lit */
+[data-theme^="cartes-"] .tr-suivante .tr-etat .tr-ico { color: inherit; -webkit-text-stroke: 0; }
 [data-theme^="cartes-"] .mp-tab .tr-prog { color: var(--c-tx); border-left-color: var(--c-filet); letter-spacing: 0; text-transform: none; }
 [data-theme^="cartes-"] :is(.foot, #credits) { color: var(--c-tx2); }
 [data-theme^="cartes-"] #credits .mp-signature { color: var(--c-or); }
@@ -259,15 +262,15 @@ CARTES_CSS = r"""
   @container (max-width: 191px) { [data-theme^="cartes-"] .print .cta { grid-column: 1 / -1; } }
 }
 /* Le pied de la fiche « suivante » : son bouton « ▶ Commencer l'étape N » (196 px en français, 176 sous 760 px) est plus large que « ▶ Ouvrir l'outil » (141, 125) pour lequel les seuils ci-dessus sont calculés, et débordait de la fiche.
-   Mêmes règles, seuils de la fiche suivante : « Étape suivante » (103 px, sur une ligne) + le bouton : 72 + 18 + 103 + 18 + 196 = 407 px ; sous 760 px, 52 + 14 + 103 + 14 + 176 = 359 px ; le bouton prend toute la largeur utile sous 72 + 18 + 196 = 286 px (242 sous 760 px).
+   Mêmes règles, seuils de la fiche à faire maintenant : « ● À faire maintenant » (126 px en français, sur une ligne ; 79 en anglais) + le bouton : 72 + 18 + 126 + 18 + 196 = 430 px ; sous 760 px, 52 + 14 + 126 + 14 + 176 = 382 px ; le bouton prend toute la largeur utile sous 72 + 18 + 196 = 286 px (242 sous 760 px).
    L'état passe au-dessus (rangée 3), le bouton dessous (rangée 4) ; l'état ne se coupe jamais. */
 [data-theme^="cartes-"] .print .pstatus { white-space: nowrap; }
 @media not all and (max-width: 760px) {
-  @container (max-width: 407px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
+  @container (max-width: 430px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 286px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; } }
 }
 @media (max-width: 760px) {
-  @container (max-width: 359px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
+  @container (max-width: 382px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 242px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; } }
 }
 """
@@ -1395,9 +1398,16 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.fl.4.short': 'Remettre le vol',
       'tr.st.fait': 'Fait',
       'tr.st.afaire': 'À faire',
-      'tr.st.suivante': 'Étape suivante',
-      'tr.st.suivante.short': 'Suivante',
+      'tr.st.suivante': 'À faire maintenant',
       'tr.st.option': 'Si besoin',
+      'tr.how.mc.1': 'Faite quand le briefing a une photo',
+      'tr.how.mc.2': 'Faite au premier champ rempli du briefing',
+      'tr.how.mc.3': 'Faite à la sauvegarde du .miz',
+      'tr.how.fl.1': 'Faite quand un groupe a un nom',
+      'tr.how.fl.2': 'Faite quand une route a au moins 2 points',
+      'tr.how.fl.3': 'Faite à l’export de la datacard',
+      'tr.how.fl.4': 'Faite à l’export du paquet de vol, ou au partage du travail',
+      'tr.how.hand': ' ; se coche aussi à la main sur l’accueil',
       'tr.tip.tick': 'Cocher : marquer cette étape comme faite',
       'tr.tip.untick': 'Décocher : remettre cette étape à faire',
       'tr.state.name': 'Étape faite',
@@ -1520,9 +1530,16 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.fl.4.short': 'Hand over the flight',
       'tr.st.fait': 'Done',
       'tr.st.afaire': 'To do',
-      'tr.st.suivante': 'Next step',
-      'tr.st.suivante.short': 'Next',
+      'tr.st.suivante': 'To do now',
       'tr.st.option': 'If needed',
+      'tr.how.mc.1': 'Done once the briefing has a photo',
+      'tr.how.mc.2': 'Done at the first filled-in field of the briefing',
+      'tr.how.mc.3': 'Done when the .miz is saved',
+      'tr.how.fl.1': 'Done once a group has a name',
+      'tr.how.fl.2': 'Done once a route has at least 2 points',
+      'tr.how.fl.3': 'Done when the datacard is exported',
+      'tr.how.fl.4': 'Done when the flight package is exported, or the work is shared',
+      'tr.how.hand': '; can also be ticked by hand on the home screen',
       'tr.tip.tick': 'Tick: mark this step as done',
       'tr.tip.untick': 'Untick: mark this step as still to do',
       'tr.state.name': 'Step done',
@@ -1846,7 +1863,7 @@ select[data-tbm-src] {{ display: none !important; }}
   function clIsStep(mid) {{ return ['mc', 'fl'].some(function(role) {{ return Object.keys(TRAME[role].tools).some(function(n) {{ return TRAME[role].tools[n] === mid; }}); }}); }}       /* l'outil est une étape de la trame (le Field Manual n'en est pas une) */
   function clState(role, n) {{
     var r = TRAME_LAST[role], st = r ? r.steps[n - 1] : null;
-    return st ? {{ n: n, etat: st.etat, st: t('tr.st.' + st.etat + (st.etat === 'suivante' ? '.short' : '')) }} : null;
+    return st ? {{ n: n, etat: st.etat, st: t('tr.st.' + st.etat) }} : null;
   }}
   function clCount(role) {{ var el = document.getElementById('tr-prog-' + role); return el ? el.textContent : ''; }}
   /* Les rôles de la check-list, dans l'ordre de la trame : [(role, name, count, rows)] (vide tant que la trame n'a pas eu sa première relecture) */
@@ -1859,7 +1876,7 @@ select[data-tbm-src] {{ display: none !important; }}
         var mid = TRAME[role].tools[n] || 'fc', card = document.getElementById('card-' + mid), ttl = card ? card.querySelector('.ptitle') : null, s = clState(role, n);
         if (!s) continue;
         var txt = TRAME[role].tools[n] ? (ttl ? ttl.textContent : mid.toUpperCase()).trim() : t('tr.fl.4.short');
-        rows.push({{ mid: mid, text: txt, color: (root.getPropertyValue('--a-' + mid) || '').trim() || '#c0892a', n: n, etat: s.etat, st: s.st,
+        rows.push({{ mid: mid, text: txt, color: (root.getPropertyValue('--a-' + mid) || '').trim() || '#c0892a', n: n, etat: s.etat, st: s.st, tip: trameHow(role, n),
           key: role + ':' + n, aria: t('cl.row').replace('{{0}}', n).replace('{{1}}', txt).replace('{{2}}', t('tr.st.' + s.etat)) }});
       }}
       out.push({{ role: role, name: head ? head.textContent.trim() : role, count: clCount(role), rows: rows }});
@@ -1873,7 +1890,7 @@ select[data-tbm-src] {{ display: none !important; }}
         items.push({{ kind: 'group', text: r.name, count: r.count }});
         r.rows.forEach(function(row) {{
           if (!MODULE_HTML[row.mid]) return;
-          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, aria: row.aria, key: row.key, run: function() {{ openModule(row.mid); }} }});
+          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, aria: row.aria, tip: row.tip, key: row.key, run: function() {{ openModule(row.mid); }} }});
         }});
       }});
       items.push({{ kind: 'group', text: t('switch.docs') }});
@@ -2595,7 +2612,7 @@ function clFill(ul) {{
     ul.appendChild(h);
     r.rows.forEach(function(row) {{
       const li = document.createElement('li');
-      li.className = 'tbm-opt'; li.setAttribute('role', 'menuitem'); li.tabIndex = -1; li.setAttribute('data-mid', row.mid); li.setAttribute('data-key', row.key); li.setAttribute('aria-label', row.aria);
+      li.className = 'tbm-opt'; li.setAttribute('role', 'menuitem'); li.tabIndex = -1; li.setAttribute('data-mid', row.mid); li.setAttribute('data-key', row.key); li.setAttribute('aria-label', row.aria); li.title = row.tip;
       const ic = document.createElement('span'); ic.className = 'tb-more-ic';
       const sq = document.createElement('span'); sq.className = 'tb-sw-sq'; sq.style.background = row.color; ic.appendChild(sq); li.appendChild(ic);
       const nn = document.createElement('span'); nn.className = 'tb-sw-n'; nn.textContent = String(row.n); li.appendChild(nn);

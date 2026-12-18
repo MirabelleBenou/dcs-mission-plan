@@ -1102,7 +1102,7 @@ function suiteSaveInit() {
     if (cur.some((v, i) => v !== last[i])) suiteSaveRecalc();
   }, 2000);
 }
-/* ---- la trame par rôle (lot mp-retex-lde-trame) : les étapes de chaque rôle, numérotées, faites ou à faire ; l'étape suivante ; l'avancement sur l'onglet du rôle ----
+/* ---- la trame par rôle (lot mp-retex-lde-trame) : les étapes de chaque rôle, numérotées, faites ou à faire ; l'étape à faire maintenant (data-etat « suivante ») ; l'avancement sur l'onglet du rôle ----
    Mission Commander : 1 Recon Station (facultative), 2 Briefing Generator, 3 HQ. Flight Leader : 1 Flight Configurator, 2 Route Planner, 3 Datacard Generator (si besoin, comme Recon Station), 4 la remise du vol (une bande, sans outil à elle). Une étape « si besoin » faite est « Fait » (carte, liste) mais n'entre pas dans le compte (« N / M faites » : les obligatoires seulement).
    « Fait » se DÉDUIT du travail quand il se lit (1, 2 du MC ; 1, 2 du FL), ou se MARQUE par un geste de l'outil (le .miz écrit par HQ, une datacard exportée, un paquet de vol exporté ou partagé : window.MP_TRAME_MARK) ; il se coche et se décoche à la main.
    Gardé dans deux clés du travail, trame_mc_v1 et trame_fl_v1 : { format: 1, marks: { "<n>": true | false } } ; une clé sans marque n'existe pas. Pour une étape déduite, une marque ne vaut que si elle DIFFÈRE de la déduction
@@ -1115,7 +1115,7 @@ const TRAME = {
 const TRAME_KEYS = { mc: 'trame_mc_v1', fl: 'trame_fl_v1' };
 const TRAME_LAST = { mc: null, fl: null };       /* le dernier résultat de trameSteps de chaque rôle (trameRefresh) */
 let TRAME_SIG = '';       /* la signature des états de la dernière relecture : la liste des outils et le menu Check-list se refont quand elle change */
-const TRAME_ETATS = ['fait', 'suivante', 'afaire', 'option'], TRAME_ICO = { fait: '✓', afaire: '○', suivante: '▶', option: '◇' };
+const TRAME_ETATS = ['fait', 'suivante', 'afaire', 'option'], TRAME_ICO = { fait: '✓', afaire: '○', suivante: '●', option: '◇' };       /* « à faire maintenant » (data-etat « suivante ») : un point plein, sans direction, de la famille de ✓ ○ ◇ */
 /* MC 2 : ce que BG compte pour une saisie : une chaîne non vide, hors images (data:), parmi tout le briefing sauf les clés que le briefing vide porte déjà ou qui ne sont pas du texte tapé
    (meta.format, meta.classification, meta.mode, threatLevel, les images) et les photos (celles de l'étape 1) */
 const TRAME_BG_SKIP = ['format', 'classification', 'mode', 'threatLevel', 'mapImage', 'img', 'image', 'images', 'photos'];
@@ -1125,10 +1125,10 @@ function trameBgText(v) {
   if (v && typeof v === 'object') return Object.keys(v).some(k => TRAME_BG_SKIP.indexOf(k) < 0 && trameBgText(v[k]));
   return false;
 }
-/* FL 1 : un vol dont une unité a son appareil et un emport (au moins un CLSID) ou une fréquence (au moins une radio, un canal non vide) */
-function trameLoadout(l) { const p = l && typeof l === 'object' ? l.pylons : null; return !!p && typeof p === 'object' && Object.keys(p).some(i => !!p[i] && typeof p[i] === 'object' && typeof p[i].CLSID === 'string' && p[i].CLSID !== ''); }
-function trameFreq(r) { return !!r && typeof r === 'object' && Object.keys(r).some(i => !!r[i] && typeof r[i] === 'object' && Object.keys(r[i]).some(c => typeof r[i][c] === 'string' && r[i][c].trim() !== '')); }
-function trameFlightDone(o) { return Array.isArray(o.flights) && o.flights.some(f => !!f && Array.isArray(f.units) && f.units.some(u => !!u && typeof u.type === 'string' && u.type !== '' && (trameLoadout(u.loadout) || trameFreq(u.radios)))); }
+/* FL 1 : au moins un groupe de la fiche a un nom (non vide après les espaces) ; l'appareil, l'emport et les radios sont facultatifs, la route est une autre étape */
+function trameFlightDone(o) { return Array.isArray(o.flights) && o.flights.some(f => !!f && typeof f.name === 'string' && f.name.trim() !== ''); }
+/* Ce qui rend l'étape n du rôle faite, dit en infobulle (liste des outils, menu Check-list, état de la fiche de l'accueil) */
+function trameHow(role, n) { return t('tr.how.' + role + '.' + n) + t('tr.how.hand'); }
 /* Une lecture de chaque clé par passage : trameRefresh, trameMark et trameToggle ouvrent un passage (TRAME_RAW), toutes les lectures de ce passage (le briefing pèse lourd) se servent de la même chaîne */
 let TRAME_RAW = null;
 function trameRaw(key) {
@@ -1253,7 +1253,7 @@ function trameRefresh() {
         trameAttr(b, 'aria-label', t('tr.state.name'));       /* un nom constant : seul aria-pressed dit l'état (le libellé visible, lui, le dit aussi) */
         trameSet(b.querySelector('.tr-ico'), 'textContent', TRAME_ICO[st.etat]);
         trameSet(b.querySelector('.tr-txt'), 'textContent', t('tr.st.' + st.etat));
-        trameAttr(b, 'title', t(st.done ? 'tr.tip.untick' : 'tr.tip.tick'));
+        trameAttr(b, 'title', trameHow(role, st.n) + '\n' + t(st.done ? 'tr.tip.untick' : 'tr.tip.tick'));       /* ce qui rend l'étape faite, puis le geste de la ligne */
         trameAttr(b, 'data-n', String(st.n)); trameAttr(b, 'data-role', role);
       }
       if (card.classList.contains('print')) trameSet(card.querySelector('.cta'), 'textContent', st.etat === 'suivante' ? t('tr.cta.start').replace('{0}', st.n) : t('cta'));

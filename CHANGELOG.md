@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+16` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+17` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -69,6 +69,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - On a phone, when the bar runs out of room, *Display* moves into the *⋯* menu, after the other settings.
 - The tool list, under each tool's name, is also the checklist: each step shows its number and its state, each role its count; *Checklist*, on the home screen's bar, opens the same list.
 - The datacard is a step *if needed*, like the photos: the Flight Leader counts three steps.
+- The step to work on now reads *To do now* (no arrow), on the home screen and in the checklist; each step says, when hovered, what makes it done; the Flight Configurator's step is done as soon as a group has a name.
 - The Field Manual has a new page, *Preparing a mission: the minimum*: each step in one sentence, what it produces, and whether it is needed.
 - The scroll bars of the side panels, previews and windows follow the theme, in every tool and in the Field Manual; on a touch screen, they stay the system's.
 

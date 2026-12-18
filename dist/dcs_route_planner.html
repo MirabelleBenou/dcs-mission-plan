@@ -1875,7 +1875,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 .tb-sw-n { flex: none; min-width: 9px; text-align: right; font-family: var(--f-mono, var(--f-ui)); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--mp-text-2, var(--khaki-light)); }
 .tb-sw-st { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; letter-spacing: .5px; text-transform: none; color: var(--mp-text-2, var(--khaki-light)); }
 .tb-sw-ico { display: inline-block; width: 12px; text-align: center; font-size: 12px; line-height: 1; }
-.tb-sw-suivante { color: var(--mp-action, var(--amber)); font-weight: 700; }
+.tb-sw-suivante { color: var(--mp-action, var(--amber)); font-weight: 700; letter-spacing: 0; }       /* « À faire maintenant » est la ligne la plus longue : sans interlettrage, le nom de l'outil reste entier à 360 px */
 .tb-sw-panel .tbm-opt .tb-sw-st + .tbm-mark { margin-left: 0; }
 /* la barre au téléphone : sous 760 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
    (même rendu, elles ne changent rien de plus). Le libellé d'une liste de la barre (« Théâtre ») est masqué (la liste garde son nom accessible) ;
@@ -5678,12 +5678,13 @@ function uiSwFill(ul) {
       const ic = document.createElement('span'); ic.className = 'tb-more-ic';
       const sq = document.createElement('span'); sq.className = 'tb-sw-sq'; sq.style.background = it.color || 'var(--amber)'; ic.appendChild(sq); li.appendChild(ic);
     }
+    if (it.tip) li.title = it.tip;       /* la check-list : ce qui rend l'étape faite (l'infobulle de la ligne) */
     if (it.aria) li.setAttribute('aria-label', it.aria);       /* la check-list : une phrase par ligne (numéro, outil, état), à la place de ses morceaux */
     if (it.n) { const nn = document.createElement('span'); nn.className = 'tb-sw-n'; nn.textContent = String(it.n); li.appendChild(nn); }       /* la check-list : le numéro de l'étape, avant le nom de l'outil */
     const tx = document.createElement('span'); tx.className = 'tbm-txt'; tx.textContent = it.text; li.appendChild(tx);
-    if (it.etat) {       /* son état (✓ fait, ○ à faire, ◇ si besoin, ▶ suivante), en glyphe et en mot : la couleur ne porte rien seule */
+    if (it.etat) {       /* son état (✓ fait, ○ à faire, ◇ si besoin, ● à faire maintenant), en glyphe et en mot : la couleur ne porte rien seule */
       const st = document.createElement('span'); st.className = 'tb-sw-st tb-sw-' + it.etat;
-      const ico = document.createElement('span'); ico.className = 'tb-sw-ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = { fait: '✓', afaire: '○', suivante: '▶', option: '◇' }[it.etat] || '';
+      const ico = document.createElement('span'); ico.className = 'tb-sw-ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = { fait: '✓', afaire: '○', suivante: '●', option: '◇' }[it.etat] || '';
       st.appendChild(ico); st.appendChild(document.createTextNode(it.st || '')); li.appendChild(st);
     }
     if (it.current) { li.setAttribute('aria-current', 'page'); const m = document.createElement('span'); m.className = 'tbm-mark'; m.setAttribute('aria-hidden', 'true'); li.appendChild(m); }

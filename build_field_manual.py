@@ -1052,8 +1052,8 @@ _MIN_STEPS = {
          'Write the final .miz.', 'The mission .miz, with what the Flight Leaders prepared, to reopen in DCS.'),
     ],
     'fl': [
-        (1, '[[fc|Flight Configurator]]', False, 'Configurer le vol : appareils, radios, emport.', 'Un groupe prêt à appliquer, que les autres outils reprennent.',
-         'Configure the flight: aircraft, radios, loadout.', 'A group ready to apply, which the other tools take up.'),
+        (1, '[[fc|Flight Configurator]]', False, 'Configurer le vol : un groupe avec un nom suffit ; appareils, radios et emport sont facultatifs.', 'Un groupe prêt à appliquer, que les autres outils reprennent.',
+         'Configure the flight: a group with a name is enough; aircraft, radios and loadout are optional.', 'A group ready to apply, which the other tools take up.'),
         (2, '[[rp|Route Planner]]', False, 'Tracer la route du vol.', 'La route, ses points et sa carte de mission.',
          'Plot the flight’s route.', 'The route, its waypoints and its mission map.'),
         (3, '[[dg|Datacard Generator]]', True, 'Sortir la datacard du vol.', 'La datacard du kneeboard (PNG ou PDF).',
@@ -1097,8 +1097,8 @@ PAGES_SRC['minimum'] = [
           ['They prepare their group’s flight, then hand it to the Mission Commander.']),
     ('raw', _min_list('fl'), ''),
     ('h', "La check-list", "The checklist"),
-    ('p', ['L’accueil suit l’avancement, rôle par rôle : chaque étape porte son numéro et son état, **✓ fait**, **○ à faire**, **◇ si besoin** ou **▶ étape suivante**, et l’onglet du rôle compte les étapes obligatoires faites (« 1 / 2 faites »). La même check-list est sous le nom de chaque outil, par son ▾, et sous le bouton **Check-list** de la barre de l’accueil : un clic sur une ligne ouvre l’outil. L’état se déduit de votre travail ; pour le corriger, touchez la ligne d’état d’une carte de l’accueil.'],
-          ['The home screen tracks progress, role by role: each step carries its number and its state, **✓ done**, **○ to do**, **◇ if needed** or **▶ next step**, and the role’s tab counts the required steps done (“1 / 2 done”). The same checklist is under each tool’s name, through its ▾, and under the **Checklist** button of the home screen’s bar: a click on a row opens the tool. The state is deduced from your work; to correct it, touch the state line of a card on the home screen.']),
+    ('p', ['L’accueil suit l’avancement, rôle par rôle : chaque étape porte son numéro et son état, **✓ fait**, **○ à faire**, **◇ si besoin** ou **● à faire maintenant** (l’étape sur laquelle travailler, la première qui n’est ni faite ni facultative), et l’onglet du rôle compte les étapes obligatoires faites (« 1 / 2 faites »). La même check-list est sous le nom de chaque outil, par son ▾, et sous le bouton **Check-list** de la barre de l’accueil : un clic sur une ligne ouvre l’outil. L’état se déduit de votre travail, et le survol d’une ligne dit ce qui rend l’étape faite : un groupe qui a un nom (Flight Configurator), une route d’au moins 2 points (Route Planner), un champ rempli du briefing ou une photo dans le briefing (Briefing Generator, Recon Station) ; le .miz sauvegardé, la datacard exportée, le paquet de vol exporté ou le travail partagé sont marqués par le geste. Pour corriger un état, touchez la ligne d’état d’une carte de l’accueil.'],
+          ['The home screen tracks progress, role by role: each step carries its number and its state, **✓ done**, **○ to do**, **◇ if needed** or **● to do now** (the step to work on, the first one that is neither done nor optional), and the role’s tab counts the required steps done (“1 / 2 done”). The same checklist is under each tool’s name, through its ▾, and under the **Checklist** button of the home screen’s bar: a click on a row opens the tool. The state is deduced from your work, and hovering a row says what makes the step done: a group that has a name (Flight Configurator), a route of at least 2 points (Route Planner), a filled-in briefing field or a photo in the briefing (Briefing Generator, Recon Station); the saved .miz, the exported datacard, the exported flight package or the shared work are marked by the gesture. To correct a state, touch the state line of a card on the home screen.']),
 ]
 
 # ── HQ ───────────────────────────────────────────────────────────────────────────
