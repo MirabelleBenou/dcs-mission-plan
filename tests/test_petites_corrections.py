@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_hq_addprop as hqp  # noqa: E402
 
 from _navigateur import CHROMIUM
+from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
 from _changelog import section_contenant  # noqa: E402
 import banc_stockage  # noqa: E402
 try:
@@ -208,14 +209,13 @@ def shell(browser, lang='fr', w=1280, h=800, touch=False):
     pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
     pg.goto(SHELL, wait_until='commit')
     pg.wait_for_function("() => typeof window.MP_WORK_EXAMPLE === 'function' && !!document.getElementById('card-hq')", timeout=60000)
-    pg.wait_for_timeout(1300)
+    attendre_shell(pg, 60000)        # un état (le shell chargé), plus 1,3 s fixes
     return ctx, pg, errs
 
 
 def examples(pg):
     for g in ('mc', 'fl'):
-        pg.evaluate("(g) => window.MP_WORK_EXAMPLE(g)", g)
-        pg.wait_for_timeout(900)
+        exemple(pg, g)        # rend vrai quand les clés du groupe sont écrites : plus 0,9 s fixes
 
 
 def open_tool(pg, mod):
@@ -226,8 +226,9 @@ def open_tool(pg, mod):
     except Exception:
         card.click()
     pg.wait_for_selector('#iframe-' + mod, state='attached')
-    pg.wait_for_timeout(2600)
-    return pg.query_selector('#iframe-' + mod).content_frame()
+    fr = attendre_outil(pg, mod, delai=30000)        # un état (le cadre chargé, sa barre posée, deux images), plus 2,6 s fixes
+    attendre_images(fr, 2)
+    return fr
 
 
 def back_to_wall(pg):

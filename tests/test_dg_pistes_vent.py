@@ -105,6 +105,7 @@ def run_w(body):
 
 # ---------- Q1 : la note suit l'état de sa rangée (DOM, dans le shell) ----------
 from _navigateur import CHROMIUM
+from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -122,9 +123,9 @@ def test_stale_note_is_removed_when_the_row_loses_its_runway_list():
             def fresh():
                 pg = br.new_page(viewport={'width': 1280, 'height': 900})
                 pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-                pg.goto(shell, wait_until='commit'); pg.wait_for_timeout(2500)
-                pg.evaluate("MP_WORK_EXAMPLE('fl')"); pg.wait_for_timeout(2500)
-                pg.evaluate("MP_OPEN_MODULE('dg')"); pg.wait_for_timeout(2500)
+                pg.goto(shell, wait_until='commit'); attendre_shell(pg, 60000)
+                exemple(pg, 'fl')
+                pg.evaluate("MP_OPEN_MODULE('dg')"); attendre_images(attendre_outil(pg, 'dg', delai=30000), 2)        # des états, plus 3 × 2,5 s fixes
                 return pg, pg.frames[1]
             wind = """(w)=>{const e=document.querySelector('[data-path="weather.wind"]'); e.value=w; e.dispatchEvent(new Event('input',{bubbles:true}));}"""
             pick = """(v)=>{const s=document.querySelector('select[data-af="0"]'); s.value=v; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true}));}"""

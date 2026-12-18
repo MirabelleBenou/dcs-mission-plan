@@ -8,6 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
+from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -63,15 +64,16 @@ def shell(br, w, h, lang='en', touch=False):
     pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
     pg.goto(SHELL, wait_until='commit')
     pg.wait_for_function("() => typeof window.MP_WORK_EXAMPLE === 'function' && !!document.getElementById('card-hq')", timeout=60000)
-    pg.wait_for_timeout(1000)
+    attendre_shell(pg, 60000)        # un état, plus 1 s fixe
     return pg
 
 
 def open_tool(pg, tid):
     pg.evaluate("(t) => (t === 'fm' ? document.getElementById('btn-fm') : document.getElementById('card-' + t)).click()", tid)
     pg.wait_for_selector('#iframe-' + tid, state='attached')
-    pg.wait_for_timeout(2500)
-    return pg.query_selector('#iframe-' + tid).content_frame()
+    fr = attendre_outil(pg, tid, delai=30000)        # un état (le cadre chargé, sa barre posée, deux images), plus 2,5 s fixes
+    attendre_images(fr, 2)
+    return fr
 
 
 SWITCH_JS = "() => { const e = document.querySelector('.tb-switch'); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); const k = Array.from(e.children).filter(c => getComputedStyle(c).display !== 'none').map(c => c.getBoundingClientRect().width + parseFloat(getComputedStyle(c).marginLeft) + parseFloat(getComputedStyle(c).marginRight)); return [r.width, r.height, Math.max.apply(null, k) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), parseFloat(cs.paddingRight), parseFloat(getComputedStyle(e, '::after').width)]; }"
@@ -148,8 +150,7 @@ def test_the_home_credits_threats_names_its_four_sources(browser, lang):
 
 def open_fc(br, lang):
     pg = shell(br, 1280, 900, lang=lang)
-    pg.evaluate("MP_WORK_EXAMPLE('fl')")
-    pg.wait_for_timeout(1200)
+    exemple(pg, 'fl')
     fr = open_tool(pg, 'fc')
     fr.evaluate("() => { window.__t = []; const o = showToast; showToast = function (m, x) { window.__t.push(String(m)); return o.apply(this, arguments); }; }")
     return pg, fr

@@ -103,8 +103,7 @@ def new_page(br, w, h, touch, lang='fr', seed=''):
     pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
     pg.goto('about:blank')
     pg.goto(SHELL, wait_until='commit')
-    pg.wait_for_function("typeof openModule === 'function'", timeout=20000)
-    pg.wait_for_timeout(1500)
+    attendre_shell(pg, 60000)        # un état (le shell chargé), plus 1,5 s fixes
     pg.errs = errs
     return pg
 
@@ -191,7 +190,7 @@ def test_a_command_that_cannot_be_used_says_why_under_its_text(browser, lang):
     pg = new_page(browser, 345, 590, True, lang, seed)
     pg.evaluate("() => openModule('hq')")
     pg.wait_for_selector('#iframe-hq', state='attached')
-    pg.wait_for_timeout(2600)
+    attendre_images(attendre_outil(pg, 'hq', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2600 ms fixes
     f = pg.query_selector('#iframe-hq').content_frame()
     f.evaluate("() => document.getElementById('tb-more-btn').click()")
     pg.wait_for_timeout(500)
@@ -223,7 +222,7 @@ def test_without_a_managed_wing_the_example_row_is_active_and_has_no_second_line
     pg = new_page(browser, 345, 590, True)
     pg.evaluate("() => openModule('hq')")
     pg.wait_for_selector('#iframe-hq', state='attached')
-    pg.wait_for_timeout(2600)
+    attendre_images(attendre_outil(pg, 'hq', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2600 ms fixes
     f = pg.query_selector('#iframe-hq').content_frame()
     f.evaluate("() => document.getElementById('tb-more-btn').click()")
     pg.wait_for_timeout(500)
@@ -239,7 +238,7 @@ def test_the_route_planner_map_controls_and_the_handle_are_44_px_with_a_finger(b
     pg = new_page(browser, 412, 915, True)
     pg.evaluate("() => openModule('rp')")
     pg.wait_for_selector('#iframe-rp', state='attached')
-    pg.wait_for_timeout(2800)
+    attendre_images(attendre_outil(pg, 'rp', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2800 ms fixes
     f = pg.query_selector('#iframe-rp').content_frame()
     m = f.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; };
         const search = [...document.querySelectorAll('button, a, [role=button]')].find(e => /Rechercher sur la carte|Search the map/i.test(e.getAttribute('aria-label') || e.title || ''));
@@ -257,7 +256,7 @@ def test_on_a_phone_fields_are_16_px_and_with_a_mouse_they_are_not_touched(brows
     pg = new_page(browser, 345, 590, True)
     pg.evaluate("() => openModule('bg')")
     pg.wait_for_selector('#iframe-bg', state='attached')
-    pg.wait_for_timeout(2600)
+    attendre_images(attendre_outil(pg, 'bg', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2600 ms fixes
     f = pg.query_selector('#iframe-bg').content_frame()
     small = f.evaluate("""() => [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]):not([type=color]), select, textarea')]
         .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && parseFloat(getComputedStyle(e).fontSize) < 16; }).length""")
@@ -265,7 +264,7 @@ def test_on_a_phone_fields_are_16_px_and_with_a_mouse_they_are_not_touched(brows
     pg2 = new_page(browser, 1280, 800, False)
     pg2.evaluate("() => openModule('bg')")
     pg2.wait_for_selector('#iframe-bg', state='attached')
-    pg2.wait_for_timeout(2600)
+    attendre_images(attendre_outil(pg2, 'bg', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2600 ms fixes
     g = pg2.query_selector('#iframe-bg').content_frame()
     sizes = g.evaluate("""() => [...document.querySelectorAll('input[type=text], select')].filter(e => e.getBoundingClientRect().width > 0).map(e => parseFloat(getComputedStyle(e).fontSize))""")
     assert sizes and max(sizes) < 16

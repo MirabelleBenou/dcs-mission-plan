@@ -8,6 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
+from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -28,9 +29,9 @@ def open_fc(p, lang='en-US'):
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-    pg.goto('file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html'), wait_until='commit'); pg.wait_for_timeout(2500)
-    pg.evaluate("MP_WORK_EXAMPLE('fl')"); pg.wait_for_timeout(1500)
-    pg.click('#card-fc'); pg.wait_for_timeout(2000)
+    pg.goto('file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html'), wait_until='commit'); attendre_shell(pg, 60000)
+    exemple(pg, 'fl')
+    pg.click('#card-fc'); attendre_images(attendre_outil(pg, 'fc', delai=30000), 2)        # des états, plus 2,5 + 1,5 + 2 s fixes
     return br, pg, pg.query_selector('#iframe-fc').content_frame(), errs
 
 
@@ -84,7 +85,7 @@ def test_datacard_generator_gives_the_same_mass_as_the_flight_configurator():
             fc.evaluate("document.querySelector('.fc-eq input[data-eq=ExhaustScreen]').click()"); pg.wait_for_timeout(300)
             fcw = fc.evaluate("(() => { const out = []; S.flights.forEach(f => f.units.forEach(u => out.push(payloadTakeoff(u.type, cmpFuelIn(u), cmpStations(u.loadout), AIRCRAFT_MASSES, { gun: u.loadout ? loNumber(u.loadout.gun) : undefined, props: u.props }).takeoff))); return out; })()")
             fc.evaluate("document.querySelector('.mp-back-injected').click()"); pg.wait_for_timeout(500)
-            pg.evaluate("MP_OPEN_MODULE('dg')"); pg.wait_for_timeout(2500)
+            pg.evaluate("MP_OPEN_MODULE('dg')"); attendre_images(attendre_outil(pg, 'dg', delai=30000), 2)
             dg = pg.query_selector('#iframe-dg').content_frame()
             lots = dg.evaluate("DGG.flights.map(f => dgFuelLots(f))")
             dgw = sorted(l['weight'] for fl in lots for l in fl for _ in l['ranks'])
@@ -137,7 +138,7 @@ def test_retype_warnings_count_the_options_as_unit_data_in_the_import_and_the_da
             assert warns == [1, 0]
             # C4, le Datacard Generator : dgUnitHasData
             fc.evaluate("document.querySelector('.mp-back-injected').click()"); pg.wait_for_timeout(500)
-            pg.evaluate("MP_OPEN_MODULE('dg')"); pg.wait_for_timeout(2500)
+            pg.evaluate("MP_OPEN_MODULE('dg')"); attendre_images(attendre_outil(pg, 'dg', delai=30000), 2)
             dg = pg.query_selector('#iframe-dg').content_frame()
             r = dg.evaluate("[dgUnitHasData({ type: 'Mi-24P', props: { ExhaustScreen: false } }), dgUnitHasData({ type: 'Mi-24P', props: {} }), dgUnitHasData({ type: 'Mi-24P' })]")
             assert r == [True, False, False]

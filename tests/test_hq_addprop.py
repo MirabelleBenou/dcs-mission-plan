@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import miz_fixture  # noqa: E402
 
 from _navigateur import CHROMIUM
+from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -60,8 +61,8 @@ def open_hq(p, tmp_path, mixed=False, package=None):
     ctx = br.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US', accept_downloads=True)
     pg = ctx.new_page()
     pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-    pg.goto(shell, wait_until='commit'); pg.wait_for_timeout(2500)
-    pg.click('#card-hq'); pg.wait_for_timeout(1500)
+    pg.goto(shell, wait_until='commit'); attendre_shell(pg, 60000)
+    pg.click('#card-hq'); attendre_images(attendre_outil(pg, 'hq', delai=30000), 2)        # des états, plus 2,5 + 1,5 s fixes
     hq = pg.query_selector('#iframe-hq').content_frame()
     miz = tmp_path / 'essai.miz'
     miz_fixture.make(str(miz), mixed)

@@ -13,6 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT))
+from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
 from test_rp_menaces import SHELL, browser, needs_pw  # noqa: E402,F401
 from projection_block import build_block  # noqa: E402
 
@@ -44,13 +45,11 @@ def open_mod(br, mod, probe, example=False):
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
     pg.goto(SHELL, wait_until='commit')
-    pg.wait_for_function("typeof NAV !== 'undefined' && typeof openModule === 'function'", timeout=30000)
-    pg.wait_for_timeout(600)
+    attendre_shell(pg, 60000)        # des états, plus 0,6 + 1,2 + 2,3 s fixes
     if example:
-        pg.evaluate("MP_WORK_EXAMPLE('fl')")
-        pg.wait_for_timeout(1200)
+        exemple(pg, 'fl')
     pg.evaluate("openModule('%s')" % mod)
-    pg.wait_for_timeout(2300)
+    attendre_images(attendre_outil(pg, mod, delai=30000), 2)
     fr = next(f for f in pg.frames if f != pg.main_frame and f.evaluate("typeof %s !== 'undefined'" % probe))
     return ctx, pg, fr
 
