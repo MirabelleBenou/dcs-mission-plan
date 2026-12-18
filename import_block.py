@@ -787,7 +787,7 @@ function impOpen(opts) {
   return true;
 }
 function impClose() {
-  const m = document.getElementById('imp-modal'), o = IMP.I ? IMP.I.opener : null;
+  const m = document.getElementById('imp-modal'), o = IMP.I ? uiImpReturn(IMP.I.opener) : null;
   m.hidden = true;
   IMP.I = null;
   if (o && o.focus && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }

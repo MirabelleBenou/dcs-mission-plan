@@ -284,7 +284,7 @@ body {
 .tb-sel:hover, .tb-sel:focus-visible { border-color: var(--amber); }
 .tb-sel option { background: var(--olive-dark); color: var(--paper); font-weight: 500; }
 
-/* ---------- les menus « Affichage » et « Ouvrir » (lot mp-ui-disposition ; le menu « Unités » du lot mp-theatre-unique y est entré) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
+/* ---------- le menu « Affichage » (lot mp-ui-disposition ; le menu « Unités » du lot mp-theatre-unique y est entré) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
 #btn-display { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
 #btn-json-import { color: var(--mp-text); border-color: var(--mp-line); }
 #btn-display:hover, #btn-display:focus-visible, #btn-json-import:hover, #btn-json-import:focus-visible { border-color: var(--mp-text-2); }
@@ -854,11 +854,11 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 /* ---- les notes ---- */
 .ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1.4; color: var(--khaki-light); overflow-wrap: anywhere; }
 /* les imports d'un fichier ou d'un autre outil, dans la section qui s'en sert : « Importer », une boîte qui se replie, ses boutons à deux lignes (le nom, puis ce qu'ils prennent) */
-.ui-impbox { margin: 12px 0 0; }
+.ui-impbox, .ui-tplrow { margin: 12px 0 0; }
 .ui-impbox > .ui-fold-head { font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
-.ui-impbox > .ui-impbox-t { padding: 6px 0 8px; font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
-.ui-impbox > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
-.ui-impbox > .ui-impbtn:last-child { margin-bottom: 0; }
+.ui-tplrow > .ui-impbox-t { padding: 6px 0 8px; font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
+.ui-impbox > .ui-impbtn, .ui-tplrow > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
+.ui-impbox > .ui-impbtn:last-child, .ui-tplrow > .ui-impbtn:last-child { margin-bottom: 0; }
 .ui-imp-t { display: block; }
 .ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--khaki-light); }
 .ui-avert { margin: 6px 0 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1.4; color: var(--mp-warn); overflow-wrap: anywhere; }
@@ -2048,6 +2048,8 @@ body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box { background: transp
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { font: 700 15px/1.2 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }       /* un titre écrit en texte nu dans la tête (Flight Configurator) */
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head { min-height: 44px !important; padding: 0 !important; font: 700 13px/1.2 'B612', sans-serif !important; }       /* la tête de la boîte « Importer » : une sous-tête, pas un titre de section */
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head > span:first-child { font: 700 13px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > :is(.ui-sum, small, .fc-count, .fc-sum):first-child { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; }       /* le résumé placé le premier : il n'est pas le titre */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { background: transparent !important; }
@@ -2426,7 +2428,7 @@ const I18N = {
     'fx.window': 'Importer d’un briefing, d’une route, de HQ ou d’un paquet…',
     'fx.window.n': 'Mission, terrains et météo d’un briefing ; navigation d’une route ; groupes de HQ ou d’un paquet.',
     'fx.card': 'Importer des datacards…',
-    'fx.card.n': 'Fichier de Datacard Generator (.json) : il remplace les datacards.',
+    'fx.card.n': 'Fichier de Datacard Generator (.json) : il remplace les datacards ; celles liées à un groupe de la fiche restent.',
     'tb.json.export': 'Sauvegarder',
     'tb.export': 'Exporter',
     'tb.export.tip': 'Exporter en PDF, en PNG ou vers le kneeboard',
@@ -2996,7 +2998,7 @@ const I18N = {
     'fx.window': 'Import from a briefing, a route, HQ or a package…',
     'fx.window.n': 'Mission, airfields and weather of a briefing; navigation of a route; groups of HQ or of a package.',
     'fx.card': 'Import datacards…',
-    'fx.card.n': 'A Datacard Generator file (.json): it replaces the datacards.',
+    'fx.card.n': 'A Datacard Generator file (.json): it replaces the datacards; those linked to a group of the sheet stay.',
     'tb.json.export': 'Save',
     'tb.export': 'Export',
     'tb.export.tip': 'Export to PDF, PNG or the kneeboard',
@@ -3849,6 +3851,26 @@ function uiBarMoreBtn(bar) {
    Un bouton du contenu (la barre du paquet, le choix de route) n'en est pas un : il ne fait que fermer ; les listes au thème (.tbm-trigger) gardent leur geste d'avant. */
 function uiBarTrig() { return ((typeof TBM !== 'undefined' && TBM.cfg && TBM.cfg.trig) || '.tbm-trigger') + ', #btn-toc'; }
 /* un bouton qui ouvre une fenêtre d'un seul geste (Exporter) porte data-tb-direct : un toucher dessus ferme ce qui est ouvert et son propre clic passe, comme pour un déclencheur de menu ; toutes les gardes qui avalent le clic lisent ce repère, aucune ne nomme un bouton */
+/* La boîte « Importer » (lot mp-lde-fichiers) : dépliée quand la section est vide, repliée sinon. L'état ne change que quand la section passe de vide à non vide, ou l'inverse : un pliage à la main tient tant que la vacuité ne change pas,
+   même si la page se redessine (un redessin reprend l'état d'ici, et le focus du résumé). */
+const UIIMP = {};
+function uiImpState(id, empty) { let r = UIIMP[id]; if (!r || r.empty !== !!empty) r = UIIMP[id] = { empty: !!empty, open: !!empty }; return r.open; }
+function uiImpApply(id, empty) { const d = document.getElementById(id); if (d) d.open = uiImpState(id, empty); }
+/* Où rendre le focus à la fermeture d'une fenêtre ouverte par un bouton « Importer » : le même bouton après un redessin (retrouvé par son id), son résumé si la boîte s'est repliée */
+function uiImpShown(e) { return e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0; }       /* le contenu d'un <details> replié a des cadres mais n'est pas visible : checkVisibility() le sait */
+function uiImpReturn(o) {
+  if (o && !o.isConnected && o.id) o = document.getElementById(o.id);
+  if (o && o.isConnected && !uiImpShown(o) && o.closest) { const b = o.closest('.ui-impbox'), sm = b && b.querySelector('summary'); if (sm) o = sm; }
+  return o;
+}
+function uiImpFocus() { const a = document.activeElement, b = a && a.closest ? a.closest('.ui-impbox') : null; return b && b.id ? { box: b.id, id: a.id } : null; }
+function uiImpRefocus(f) {
+  if (!f) return;
+  let e = f.id ? document.getElementById(f.id) : null;
+  if (!e || !uiImpShown(e)) e = document.querySelector('#' + f.box + ' > summary');
+  if (e && document.activeElement !== e) e.focus({ preventScroll: true });
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('ui-impbox') && UIIMP[d.id]) UIIMP[d.id].open = d.open; }, true);
 function uiDirectBtn(t) { return t && t.closest ? t.closest('[data-tb-direct]') : null; }
 function uiBarMenuTrig(t) {
   if (!t || !t.closest) return null;
@@ -7607,7 +7629,7 @@ function impOpen(opts) {
   return true;
 }
 function impClose() {
-  const m = document.getElementById('imp-modal'), o = IMP.I ? IMP.I.opener : null;
+  const m = document.getElementById('imp-modal'), o = IMP.I ? uiImpReturn(IMP.I.opener) : null;
   m.hidden = true;
   IMP.I = null;
   if (o && o.focus && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
@@ -12693,6 +12715,7 @@ function updatePackTitle() { renderPack(); }
 /* La ligne de sélection : « NOM ▾ » (avec la pastille de la carte), « + » (nouvelle datacard), « … » (les autres gestes), puis « résumé — n / N » ;
    la liste qui s'ouvre groupe les cartes liées, puis les cartes libres */
 function renderPack() {
+  const impF = uiImpFocus();
   const ae = document.activeElement, keepId = ae && ae.closest && ae.closest('#pack-bar') ? ae.id : '';      /* le focus reste sur le bouton qui a ouvert le menu */
   mnClose(false);
   const c = curCard(), n = doc.cards.length, tag = dgCardTag(c), label = dgCardLabels()[curIdx];
@@ -12704,10 +12727,11 @@ function renderPack() {
     '<button type="button" class="pk-sq" id="pk-more" aria-haspopup="menu" aria-expanded="false" title="' + esc(t('pack.more')) + '" aria-label="' + esc(t('pack.more')) + '">…</button>' +
     '</div>' +
     '<p class="ui-note pk-sum" id="pk-sum">' + esc(cardSummary(c) + ' — ' + (curIdx + 1) + ' / ' + n) + '</p>' +
-    '<details class="ui-impbox" id="pk-imp"' + (isBlankDoc(doc) ? ' open' : '') + '><summary class="ui-fold-head"><span>' + esc(t('fx.title')) + '</span></summary>' +
-    '<button type="button" class="tb-btn ui-impbtn" data-pack="imp-window"><span class="ui-imp-t">' + esc(t('fx.window')) + '</span><span class="ui-imp-h">' + esc(t('fx.window.n')) + '</span></button>' +
-    '<button type="button" class="tb-btn ui-impbtn" data-pack="imp-file"><span class="ui-imp-t">' + esc(t('fx.card')) + '</span><span class="ui-imp-h">' + esc(t('fx.card.n')) + '</span></button></details>';
+    '<details class="ui-impbox" id="pk-imp"' + (uiImpState('pk-imp', isBlankDoc(doc)) ? ' open' : '') + '><summary class="ui-fold-head"><span>' + esc(t('fx.title')) + '</span></summary>' +
+    '<button type="button" class="tb-btn ui-impbtn" id="pk-imp-window" data-pack="imp-window"><span class="ui-imp-t">' + esc(t('fx.window')) + '</span><span class="ui-imp-h">' + esc(t('fx.window.n')) + '</span></button>' +
+    '<button type="button" class="tb-btn ui-impbtn" id="pk-imp-file" data-pack="imp-file"><span class="ui-imp-t">' + esc(t('fx.card')) + '</span><span class="ui-imp-h">' + esc(t('fx.card.n')) + '</span></button></details>';
   if (keepId) { const f = document.getElementById(keepId); if (f) f.focus({ preventScroll: true }); }
+  uiImpRefocus(impF);
 }
 
 function updateModeSeg() { dgDispSync(); }
@@ -13147,7 +13171,7 @@ function workHand(text, name) { try { parent.MP_WORK_OPEN_TEXT(text, name); } ca
 /* Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, la saisie d'un canal d'une carte liée) */
 window.MP_FLUSH = function () { dgeCommit(); dgTypFlush(); };       /* une saisie sur la datacard ouverte est validée d'abord */
 
-/* « Ouvrir » une datacard : les cartes des groupes de la fiche sont gardées, comme à « Exemple » ; une carte du fichier qui porte un groupe de la fiche (son gsId) remplace la carte de ce
+/* « Importer des datacards… » : les cartes des groupes de la fiche sont gardées, comme à « Exemple » ; une carte du fichier qui porte un groupe de la fiche (son gsId) remplace la carte de ce
    groupe (ses champs propres viennent du fichier, ses champs de groupe de la fiche) ; les autres cartes du fichier (libres, ou liées à un groupe que la fiche n'a pas) entrent comme cartes libres,
    et remplacent les cartes libres d'avant. Le mode est celui du fichier. */
 function openDatacards(next) {
@@ -13170,7 +13194,7 @@ function openDatacards(next) {
 }
 
 /* ============= IMPORT JSON ============= */
-/* « Ouvrir » : une datacard remplace le document (avec confirmation s'il n'est pas vide) ; un briefing, une route ou un jeu de routes ouvrent la fenêtre d'import
+/* « Importer des datacards… » (boîte Datacards) : une datacard remplace le document (avec confirmation s'il n'est pas vide) ; un briefing, une route ou un jeu de routes ouvrent la fenêtre d'import
    (briefing ou route) sur la bonne source ; un paquet de vol ouvre la fenêtre d'import commune (import_block.py), qui écrit dans la fiche des groupes ;
    le reste est refusé avec sa raison, sans rien ouvrir. */
 function loadJsonFile(file) {
@@ -13183,7 +13207,7 @@ function loadJsonFile(file) {
       replaceWithRestore({ keys: GS_CONTENT_KEYS, mem: dgMem, back: dgBack, msg: t('toast.jsonLoaded'), run: () => gsSettled(openDatacards(normalizeDoc(r.parsed))) });
       return;
     }
-    if (k.kind === 'pkg') { impOpen({ opener: document.getElementById('btn-json-import'), parsed: r.parsed, name: file.name }); return; }
+    if (k.kind === 'pkg') { impOpen({ opener: document.getElementById('pk-imp-file'), parsed: r.parsed, name: file.name }); return; }
     openImportModal(null);
     biUseFile(k, file.name);
   });
@@ -13339,7 +13363,7 @@ function biSetFromFile(o) {
 }
 
 /* Un fichier lu → ce qu'il est : { kind: 'datacard' | 'briefing' | 'route' | 'set' | 'pkg', … } ; null après avoir dit pourquoi il est refusé.
-   withDatacard : l'entrée lit aussi la datacard (« Ouvrir » de la barre) ; la fenêtre d'import renvoie vers la barre. Un paquet de vol (« pkg ») n'est pas lu ici : il va à la fenêtre commune. */
+   withDatacard : l'entrée lit aussi la datacard (« Importer des datacards… ») ; la fenêtre d'import renvoie vers la barre. Un paquet de vol (« pkg ») n'est pas lu ici : il va à la fenêtre commune. */
 function biRecognise(parsed, fname, withDatacard, fromZip) {
   const fmt = isPlainObject(parsed) ? parsed.format : undefined;
   if (fromZip && PACKAGE_FORMATS.indexOf(fmt) < 0) { rejectFormat(parsed, ['pkg']); return null; }      /* un .zip ne porte qu'un paquet de vol */
@@ -13509,7 +13533,7 @@ function openImportModal(fileBriefing, fileName, fileRoute) {
 function closeImportModal() {
   if (TBM.cur) tbmClose(false);      /* la liste ouverte se ferme avec la fenêtre */
   document.getElementById('import-modal').hidden = true;
-  const o = IMPO.opener; IMPO.opener = null;
+  const o = uiImpReturn(IMPO.opener); IMPO.opener = null;
   if (o && o.focus && o.isConnected && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
 }
 
@@ -13580,14 +13604,14 @@ function runImport() {
   showToast(t('toast.imported', { n: cards.length }), { type: 'ok' });
 }
 
-/* « Choisir un fichier… » de la source « Fichier JSON » : un briefing, une route ou un jeu de routes ; un paquet de vol passe à la fenêtre d'import commune ; une datacard renvoie vers « Ouvrir » */
+/* « Choisir un fichier… » de la source « Fichier JSON » : un briefing, une route ou un jeu de routes ; un paquet de vol passe à la fenêtre d'import commune ; une datacard renvoie vers « Importer des datacards… » */
 function loadBriefingFile(file) {
   readImportFile(file, r => {
     if (r.reject) { rejectMsg(r.reject); return; }
     if (r.work !== undefined) { closeImportModal(); workHand(r.work, file.name); return; }
     const k = biRecognise(r.parsed, file.name, false, r.zip);
     if (!k) return;
-    if (k.kind === 'pkg') { closeImportModal(); impOpen({ opener: document.getElementById('btn-json-import'), parsed: r.parsed, name: file.name }); return; }
+    if (k.kind === 'pkg') { closeImportModal(); impOpen({ opener: document.getElementById('pk-imp-file'), parsed: r.parsed, name: file.name }); return; }
     biUseFile(k, file.name);
   });
 }
@@ -13938,7 +13962,7 @@ function bindEvents() {
   const fb = document.getElementById('file-briefing');
   document.getElementById('bi-file-btn').addEventListener('click', () => { fb.value = ''; fb.click(); });
   fb.addEventListener('change', () => { if (fb.files && fb.files[0]) loadBriefingFile(fb.files[0]); });
-  document.getElementById('bi-groups').addEventListener('click', () => { closeImportModal(); impOpen({ opener: document.getElementById('btn-json-import') }); });
+  document.getElementById('bi-groups').addEventListener('click', () => { closeImportModal(); impOpen({ opener: document.getElementById('pk-imp-window') }); });
 
   /* Échap, croix et le piège du focus : le bloc d'interface commun (chaque fenêtre est une .ui-modal) */
   document.getElementById('grp-close').addEventListener('click', grpClose);
@@ -13966,7 +13990,7 @@ function bindEvents() {
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
 }
 
-/* ============= LES MENUS : « Affichage », « Ouvrir », la liste des cartes et « … » (lot mp-ui-disposition) =============
+/* ============= LES MENUS : « Affichage », la liste des cartes et « … » (lot mp-ui-disposition) =============
    Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel, dsp-opt) : un seul menu ouvert à la fois, avec les listes de la barre.
    Les unités viennent du menu « Unités » du lot mp-theatre-unique : trois rangées segmentées (Masse, Distance, Altitude) du menu « Affichage ». */
 const MENU_TRIG = '.tbm-trigger, #btn-display, #pk-pick, #pk-more';

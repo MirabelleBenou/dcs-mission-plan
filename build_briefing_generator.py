@@ -3074,7 +3074,7 @@ __CSS__
         <details class="ui-impbox" id="bg-imp"><summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
           <button type="button" class="tb-btn ui-impbtn" id="bg-imp-brief"><span class="ui-imp-t" data-i18n="fx.brief">Importer un briefing…</span><span class="ui-imp-h" data-i18n="fx.brief.n">Fichier de Briefing Generator (.json) : il remplace le briefing.</span></button>
         </details>
-        <div class="ui-impbox" id="bg-tpl-row"><div class="ui-impbox-t" data-i18n="tpl.head">Gabarits</div>
+        <div class="ui-tplrow" id="bg-tpl-row"><div class="ui-impbox-t" data-i18n="tpl.head">Gabarits</div>
           <button type="button" class="tb-btn ui-impbtn" id="bg-tpl-new"><span class="ui-imp-t" data-i18n="tpl.newFrom">Nouveau depuis un gabarit…</span></button>
           <button type="button" class="tb-btn ui-impbtn" id="bg-tpl-save"><span class="ui-imp-t" data-i18n="tpl.saveAs">Enregistrer comme gabarit…</span></button>
         </div>
@@ -4722,6 +4722,7 @@ function normalizePhotos(s) {
 }
 
 function persistState() {
+  bgImpFold();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch(e) {
     /* localStorage may be unavailable or full : seul le quota plein se dit (v2.5.0) */
@@ -4967,12 +4968,10 @@ function bgDateWarn() {
   el.classList.toggle('bad', bad);
   if (bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
 }
-function bgImpFold() {   // la boîte « Importer » : dépliée quand le briefing est vide, repliée sinon (pas de mémoire)
-  const d = document.getElementById('bg-imp');
-  if (!d) return;
+function bgImpFold() {   // la boîte « Importer » : dépliée quand le briefing est vide, repliée sinon ; l'état ne change qu'avec la vacuité
   const m = state.meta || {};
-  const a = Object.assign({}, state, { meta: null }), b = Object.assign({}, DEFAULTS, { meta: null });
-  d.open = !(m.operation || '').trim() && !(m.mission || '').trim() && !(m.date || '').trim() && JSON.stringify(a) === JSON.stringify(b);
+  const vide = !(m.operation || '').trim() && !(m.mission || '').trim() && !(m.date || '').trim() && !(state.phases || []).length && !((state.mission && state.mission.objectives) || []).length;
+  uiImpApply('bg-imp', vide);
 }
 function renderEditorBindings() {
   bgImpFold();

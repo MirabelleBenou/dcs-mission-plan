@@ -5829,6 +5829,26 @@ function uiBarMoreBtn(bar) {
    Un bouton du contenu (la barre du paquet, le choix de route) n'en est pas un : il ne fait que fermer ; les listes au thème (.tbm-trigger) gardent leur geste d'avant. */
 function uiBarTrig() { return ((typeof TBM !== 'undefined' && TBM.cfg && TBM.cfg.trig) || '.tbm-trigger') + ', #btn-toc'; }
 /* un bouton qui ouvre une fenêtre d'un seul geste (Exporter) porte data-tb-direct : un toucher dessus ferme ce qui est ouvert et son propre clic passe, comme pour un déclencheur de menu ; toutes les gardes qui avalent le clic lisent ce repère, aucune ne nomme un bouton */
+/* La boîte « Importer » (lot mp-lde-fichiers) : dépliée quand la section est vide, repliée sinon. L'état ne change que quand la section passe de vide à non vide, ou l'inverse : un pliage à la main tient tant que la vacuité ne change pas,
+   même si la page se redessine (un redessin reprend l'état d'ici, et le focus du résumé). */
+const UIIMP = {};
+function uiImpState(id, empty) { let r = UIIMP[id]; if (!r || r.empty !== !!empty) r = UIIMP[id] = { empty: !!empty, open: !!empty }; return r.open; }
+function uiImpApply(id, empty) { const d = document.getElementById(id); if (d) d.open = uiImpState(id, empty); }
+/* Où rendre le focus à la fermeture d'une fenêtre ouverte par un bouton « Importer » : le même bouton après un redessin (retrouvé par son id), son résumé si la boîte s'est repliée */
+function uiImpShown(e) { return e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0; }       /* le contenu d'un <details> replié a des cadres mais n'est pas visible : checkVisibility() le sait */
+function uiImpReturn(o) {
+  if (o && !o.isConnected && o.id) o = document.getElementById(o.id);
+  if (o && o.isConnected && !uiImpShown(o) && o.closest) { const b = o.closest('.ui-impbox'), sm = b && b.querySelector('summary'); if (sm) o = sm; }
+  return o;
+}
+function uiImpFocus() { const a = document.activeElement, b = a && a.closest ? a.closest('.ui-impbox') : null; return b && b.id ? { box: b.id, id: a.id } : null; }
+function uiImpRefocus(f) {
+  if (!f) return;
+  let e = f.id ? document.getElementById(f.id) : null;
+  if (!e || !uiImpShown(e)) e = document.querySelector('#' + f.box + ' > summary');
+  if (e && document.activeElement !== e) e.focus({ preventScroll: true });
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('ui-impbox') && UIIMP[d.id]) UIIMP[d.id].open = d.open; }, true);
 function uiDirectBtn(t) { return t && t.closest ? t.closest('[data-tb-direct]') : null; }
 function uiBarMenuTrig(t) {
   if (!t || !t.closest) return null;

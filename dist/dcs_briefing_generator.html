@@ -2527,11 +2527,11 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 /* ---- les notes ---- */
 .ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1.4; color: var(--khaki-light); overflow-wrap: anywhere; }
 /* les imports d'un fichier ou d'un autre outil, dans la section qui s'en sert : « Importer », une boîte qui se replie, ses boutons à deux lignes (le nom, puis ce qu'ils prennent) */
-.ui-impbox { margin: 12px 0 0; }
+.ui-impbox, .ui-tplrow { margin: 12px 0 0; }
 .ui-impbox > .ui-fold-head { font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
-.ui-impbox > .ui-impbox-t { padding: 6px 0 8px; font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
-.ui-impbox > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
-.ui-impbox > .ui-impbtn:last-child { margin-bottom: 0; }
+.ui-tplrow > .ui-impbox-t { padding: 6px 0 8px; font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
+.ui-impbox > .ui-impbtn, .ui-tplrow > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
+.ui-impbox > .ui-impbtn:last-child, .ui-tplrow > .ui-impbtn:last-child { margin-bottom: 0; }
 .ui-imp-t { display: block; }
 .ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--khaki-light); }
 .ui-avert { margin: 6px 0 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1.4; color: var(--mp-warn); overflow-wrap: anywhere; }
@@ -3806,7 +3806,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <details class="ui-impbox" id="bg-imp"><summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
           <button type="button" class="tb-btn ui-impbtn" id="bg-imp-brief"><span class="ui-imp-t" data-i18n="fx.brief">Importer un briefing…</span><span class="ui-imp-h" data-i18n="fx.brief.n">Fichier de Briefing Generator (.json) : il remplace le briefing.</span></button>
         </details>
-        <div class="ui-impbox" id="bg-tpl-row"><div class="ui-impbox-t" data-i18n="tpl.head">Gabarits</div>
+        <div class="ui-tplrow" id="bg-tpl-row"><div class="ui-impbox-t" data-i18n="tpl.head">Gabarits</div>
           <button type="button" class="tb-btn ui-impbtn" id="bg-tpl-new"><span class="ui-imp-t" data-i18n="tpl.newFrom">Nouveau depuis un gabarit…</span></button>
           <button type="button" class="tb-btn ui-impbtn" id="bg-tpl-save"><span class="ui-imp-t" data-i18n="tpl.saveAs">Enregistrer comme gabarit…</span></button>
         </div>
@@ -5454,6 +5454,7 @@ function normalizePhotos(s) {
 }
 
 function persistState() {
+  bgImpFold();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch(e) {
     /* localStorage may be unavailable or full : seul le quota plein se dit (v2.5.0) */
@@ -5699,12 +5700,10 @@ function bgDateWarn() {
   el.classList.toggle('bad', bad);
   if (bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
 }
-function bgImpFold() {   // la boîte « Importer » : dépliée quand le briefing est vide, repliée sinon (pas de mémoire)
-  const d = document.getElementById('bg-imp');
-  if (!d) return;
+function bgImpFold() {   // la boîte « Importer » : dépliée quand le briefing est vide, repliée sinon ; l'état ne change qu'avec la vacuité
   const m = state.meta || {};
-  const a = Object.assign({}, state, { meta: null }), b = Object.assign({}, DEFAULTS, { meta: null });
-  d.open = !(m.operation || '').trim() && !(m.mission || '').trim() && !(m.date || '').trim() && JSON.stringify(a) === JSON.stringify(b);
+  const vide = !(m.operation || '').trim() && !(m.mission || '').trim() && !(m.date || '').trim() && !(state.phases || []).length && !((state.mission && state.mission.objectives) || []).length;
+  uiImpApply('bg-imp', vide);
 }
 function renderEditorBindings() {
   bgImpFold();
@@ -10449,6 +10448,26 @@ function uiBarMoreBtn(bar) {
    Un bouton du contenu (la barre du paquet, le choix de route) n'en est pas un : il ne fait que fermer ; les listes au thème (.tbm-trigger) gardent leur geste d'avant. */
 function uiBarTrig() { return ((typeof TBM !== 'undefined' && TBM.cfg && TBM.cfg.trig) || '.tbm-trigger') + ', #btn-toc'; }
 /* un bouton qui ouvre une fenêtre d'un seul geste (Exporter) porte data-tb-direct : un toucher dessus ferme ce qui est ouvert et son propre clic passe, comme pour un déclencheur de menu ; toutes les gardes qui avalent le clic lisent ce repère, aucune ne nomme un bouton */
+/* La boîte « Importer » (lot mp-lde-fichiers) : dépliée quand la section est vide, repliée sinon. L'état ne change que quand la section passe de vide à non vide, ou l'inverse : un pliage à la main tient tant que la vacuité ne change pas,
+   même si la page se redessine (un redessin reprend l'état d'ici, et le focus du résumé). */
+const UIIMP = {};
+function uiImpState(id, empty) { let r = UIIMP[id]; if (!r || r.empty !== !!empty) r = UIIMP[id] = { empty: !!empty, open: !!empty }; return r.open; }
+function uiImpApply(id, empty) { const d = document.getElementById(id); if (d) d.open = uiImpState(id, empty); }
+/* Où rendre le focus à la fermeture d'une fenêtre ouverte par un bouton « Importer » : le même bouton après un redessin (retrouvé par son id), son résumé si la boîte s'est repliée */
+function uiImpShown(e) { return e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0; }       /* le contenu d'un <details> replié a des cadres mais n'est pas visible : checkVisibility() le sait */
+function uiImpReturn(o) {
+  if (o && !o.isConnected && o.id) o = document.getElementById(o.id);
+  if (o && o.isConnected && !uiImpShown(o) && o.closest) { const b = o.closest('.ui-impbox'), sm = b && b.querySelector('summary'); if (sm) o = sm; }
+  return o;
+}
+function uiImpFocus() { const a = document.activeElement, b = a && a.closest ? a.closest('.ui-impbox') : null; return b && b.id ? { box: b.id, id: a.id } : null; }
+function uiImpRefocus(f) {
+  if (!f) return;
+  let e = f.id ? document.getElementById(f.id) : null;
+  if (!e || !uiImpShown(e)) e = document.querySelector('#' + f.box + ' > summary');
+  if (e && document.activeElement !== e) e.focus({ preventScroll: true });
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('ui-impbox') && UIIMP[d.id]) UIIMP[d.id].open = d.open; }, true);
 function uiDirectBtn(t) { return t && t.closest ? t.closest('[data-tb-direct]') : null; }
 function uiBarMenuTrig(t) {
   if (!t || !t.closest) return null;

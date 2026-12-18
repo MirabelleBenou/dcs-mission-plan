@@ -24,7 +24,7 @@ LIST = ['◄ Mission Plan', 'Mission Commander', 'Recon Station', 'Briefing Gene
 # les étapes de la barre prises à 1 280 × 800 à la souris, avant le lot (le chevron ne doit en ajouter aucune) : le plus haut numéro d'étape pris par outil
 BASE_STEPS_1280 = {'hq': 1, 'bg': 0, 'rs': 0, 'rp': 1, 'dg': 1, 'fc': 1, 'fm': 0}       # mesuré à edf5de4 (la barre à 1 280 x 800 souris) et à la livraison : identiques ; l'ancienne valeur 1 de 'bg' était fausse (mesurée 0 à edf5de4)
 
-# lot mp-lde-fichiers : « Ouvrir… » a perdu son chevron, la barre du Route Planner en anglais gagne de la place et n'a plus d'étape à 1 280 × 800 (mesuré : 0, contre 1)
+# mesure de lot (mp-lde-fichiers), pas une règle : « Ouvrir… » a perdu son chevron, la barre du Route Planner en anglais gagne de la place et n'a plus d'étape à 1 280 × 800 (mesuré : 0, contre 1) ; à refaire si la barre change
 BASE_EN_1280 = {'rp': 0}
 
 CHANGELOG_ENTRY = ("**Switch tools from the toolbar**\n"

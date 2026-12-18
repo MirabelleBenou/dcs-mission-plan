@@ -1060,7 +1060,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dsp-opt[aria-disabled="true"] .dsp-box::after { display: none; }
 .dsp-n { margin-left: auto; padding-left: 14px; font-family: var(--f-mono); font-weight: 400; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--khaki-light); }
 
-/* ---------- le menu Affichage : le fond et les unités en tête (lot mp-ui-disposition), les menus « Ouvrir » et « … » ---------- */
+/* ---------- le menu Affichage : le fond et les unités en tête (lot mp-ui-disposition), le menu « … » ---------- */
 .dsp-panel { min-width: 260px; }
 .dsp-base.dsp-routes { padding-top: 6px; border-top: none; }
 .dsp-base .dsp-seg { flex-wrap: wrap; padding-right: 1px; box-sizing: border-box; }
@@ -1794,7 +1794,7 @@ __CSS__
   <div class="ui-backdrop" id="rt-open-backdrop"></div>
   <div class="ui-panel ui-wide" role="document">
     <button type="button" class="ui-close" id="rt-open-close" data-i18n-aria-label="modal.close" aria-label="Fermer">&times;</button>
-    <h2 class="ui-title" id="rt-open-title" data-i18n="rt.open.title">Ouvrir une route du Route Tool</h2>
+    <h2 class="ui-title" id="rt-open-title" data-i18n="rt.open.title">Importer une route du Route Tool</h2>
     <p class="rt-file" id="rt-open-file"></p>
     <div class="rt-block">
       <label class="rt-lbl" for="rt-theatre" data-i18n="tb.theatre">Théâtre</label>
@@ -1805,7 +1805,7 @@ __CSS__
     <p class="rt-note rt-warn" id="rt-replace-note" hidden data-i18n="rt.open.replace">La route en cours est remplacée.</p>
     <div class="ui-actions">
       <button type="button" class="ui-btn" id="rt-open-cancel" data-i18n="rt.cancel">Annuler</button>
-      <button type="button" class="ui-btn primary" id="rt-open-go" data-i18n="rt.open.go">Ouvrir la route</button>
+      <button type="button" class="ui-btn primary" id="rt-open-go" data-i18n="rt.open.go">Importer la route</button>
     </div>
   </div>
 </div>
@@ -2579,6 +2579,8 @@ const I18N = {
     'u.ft': 'ft',
     'tb.open': 'Ouvrir…',
     'tb.open.tip': 'Ouvrir un travail de Mission Plan (JSON)',
+    'tb.open.mm': 'Ouvrir',
+    'tb.open.mm.tip': 'Ouvrir une route, des routes, un paquet de vol (JSON ou ZIP), un fichier du Route Tool ou des calques CombatFlite (.cf)',
     'fx.title': 'Importer',
     'fx.route': 'Importer une route…',
     'fx.route.n': 'Route de Mission Plan (.json) ou du Route Tool de DCS (.lua).',
@@ -2586,8 +2588,6 @@ const I18N = {
     'fx.multi.n': 'Chaque groupe choisi entre avec sa route.',
     'fx.layers': 'Importer des calques…',
     'fx.layers.n': 'Fichier CombatFlite (.cf) ou calques (.json) : ils s’ajoutent à ceux de la carte.',
-    'work.open': 'Ouvrir un travail…',
-    'work.open.h': '.json',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
     'tb.save': 'Sauvegarder',
     'tb.export': 'Exporter',
@@ -2950,21 +2950,21 @@ const I18N = {
     'fiche.load.x': 'La fiche arrive du serveur.',
     'fiche.aide': 'Pincez pour zoomer · deux touchers pour recadrer',
     'rt.cancel': 'Annuler',
-    'rt.open.title': 'Ouvrir une route du Route Tool',
+    'rt.open.title': 'Importer une route du Route Tool',
     'rt.open.file': 'Fichier\u202f: {name}',
     'rt.open.theatreNote': 'Le théâtre décide de la conversion des coordonnées.',
     'rt.open.untitled': 'Route sans nom',
     'rt.open.n': '{n} points',
     'rt.open.n1': '{n} point',
     'rt.open.replace': 'La route en cours est remplacée.',
-    'rt.open.go': 'Ouvrir la route',
+    'rt.open.go': 'Importer la route',
     'rt.exp.title': 'Exporter vers le Route Tool',
     'rt.exp.name': 'Nom de la route dans le Route Tool',
     'rt.exp.help': 'Le Route Tool range toutes les routes d\'une carte dans un seul fichier, {t}.lua, dans Saved Games\\DCS\\Config\\RouteToolPresets. Pour garder vos routes, ouvrez d\'abord ce fichier\u202f: la route y est ajoutée. Sans fichier, un fichier neuf ne contient que cette route.',
     'rt.exp.add': 'Ajouter à mon fichier {t}.lua…',
     'rt.exp.new': 'Créer un fichier neuf',
     'rt.exp.refs': 'Les points de référence ne passent pas au Route Tool.',
-    'toast.rtOpened': 'Route ouverte depuis le Route Tool ✓',
+    'toast.rtOpened': 'Route importée depuis le Route Tool ✓',
     'toast.dropped': '{n} points écartés (30 au plus)',
     'toast.rtOther': '⚠ Ce fichier est celui de {theatre}\u202f: choisissez {t}.lua.',
     'toast.rtTaken': 'Nom déjà pris\u202f: route enregistrée sous « {name} ».',
@@ -2976,8 +2976,8 @@ const I18N = {
     'toast.refAdded': 'Référence ajoutée\u202f: {name}',
     'toast.badCoord': '⚠ Coordonnées non reconnues.',
     'toast.badHd': '⚠ Cap ou distance invalide.',
-    'toast.opened': 'Route ouverte ✓',
-    'toast.openedDropped': 'Route ouverte ✓ · {n} points écartés (30 au plus)',
+    'toast.opened': 'Route importée ✓',
+    'toast.openedDropped': 'Route importée ✓ · {n} points écartés (30 au plus)',
     'zoom.in': 'Zoom avant',
     'zoom.out': 'Zoom arrière',
     'err.cf': '⚠ Fichier CombatFlite non reconnu.',
@@ -3273,6 +3273,8 @@ const I18N = {
     'u.ft': 'ft',
     'tb.open': 'Open…',
     'tb.open.tip': 'Open a Mission Plan work file (JSON)',
+    'tb.open.mm': 'Open',
+    'tb.open.mm.tip': 'Open a route, routes, a flight package (JSON or ZIP), a Route Tool file or CombatFlite layers (.cf)',
     'fx.title': 'Import',
     'fx.route': 'Import a route…',
     'fx.route.n': 'A Mission Plan route (.json) or a DCS Route Tool route (.lua).',
@@ -3280,8 +3282,6 @@ const I18N = {
     'fx.multi.n': 'Each chosen group comes in with its route.',
     'fx.layers': 'Import layers…',
     'fx.layers.n': 'A CombatFlite file (.cf) or layers (.json): they are added to those of the map.',
-    'work.open': 'Open a work file…',
-    'work.open.h': '.json',
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
     'tb.save': 'Save',
     'tb.export': 'Export',
@@ -3644,21 +3644,21 @@ const I18N = {
     'fiche.load.x': 'The sheet is on its way from the server.',
     'fiche.aide': 'Pinch to zoom · double-tap to reframe',
     'rt.cancel': 'Cancel',
-    'rt.open.title': 'Open a Route Tool route',
+    'rt.open.title': 'Import a Route Tool route',
     'rt.open.file': 'File: {name}',
     'rt.open.theatreNote': 'The theatre sets how coordinates are converted.',
     'rt.open.untitled': 'Untitled route',
     'rt.open.n': '{n} waypoints',
     'rt.open.n1': '{n} waypoint',
     'rt.open.replace': 'The current route is replaced.',
-    'rt.open.go': 'Open route',
+    'rt.open.go': 'Import route',
     'rt.exp.title': 'Export to the Route Tool',
     'rt.exp.name': 'Route name in the Route Tool',
     'rt.exp.help': 'The Route Tool keeps all routes of a map in one file, {t}.lua, in Saved Games\\DCS\\Config\\RouteToolPresets. To keep your routes, open that file first: the route is added to it. Without it, a new file holds only this route.',
     'rt.exp.add': 'Add to my {t}.lua file…',
     'rt.exp.new': 'Create a new file',
     'rt.exp.refs': 'Reference points are not exported to the Route Tool.',
-    'toast.rtOpened': 'Route opened from the Route Tool ✓',
+    'toast.rtOpened': 'Route imported from the Route Tool ✓',
     'toast.dropped': '{n} waypoints dropped (30 at most)',
     'toast.rtOther': '⚠ This file belongs to {theatre}: choose {t}.lua.',
     'toast.rtTaken': 'Name already taken: route saved as “{name}”.',
@@ -3670,8 +3670,8 @@ const I18N = {
     'toast.refAdded': 'Reference added: {name}',
     'toast.badCoord': '⚠ Coordinates not recognised.',
     'toast.badHd': '⚠ Invalid heading or distance.',
-    'toast.opened': 'Route opened ✓',
-    'toast.openedDropped': 'Route opened ✓ · {n} waypoints dropped (30 at most)',
+    'toast.opened': 'Route imported ✓',
+    'toast.openedDropped': 'Route imported ✓ · {n} waypoints dropped (30 at most)',
     'zoom.in': 'Zoom in',
     'zoom.out': 'Zoom out',
     'err.cf': '⚠ Unrecognised CombatFlite file.',
@@ -3927,6 +3927,8 @@ function barPhoneSync() {
 function uiBarChanged() { barPhoneSync(); }
 
 function applyI18nStatic() {
+  const bo = document.getElementById('btn-open');
+  if (bo && rpProfileMM()) { bo.querySelector('.tb-btn-label').dataset.i18n = 'tb.open.mm'; bo.dataset.i18nTitle = 'tb.open.mm.tip'; bo.dataset.i18nAriaLabel = 'tb.open.mm.tip'; }       // sans shell : le libellé et l'infobulle d'avant le lot
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
@@ -10421,6 +10423,7 @@ function rpFoldInit() {
 }
 
 function renderAll() {
+  uiImpApply('imp-route', !S.points.length);       /* les imports : ouverts tant que la route est vide, repliés ensuite ; l'état ne change qu'avec la vacuité */
   renderTheatreOptions();
   $('theatre').value = S.theatre;
   $('route-name').value = S.name;
@@ -11127,7 +11130,7 @@ function openRouteFile(file) {
       let pparsed;
       try { pparsed = JSON.parse(ptext.charCodeAt(0) === 0xFEFF ? ptext.slice(1) : ptext); } catch (e) { console.warn('[RP] paquet : JSON illisible', e); rejectMsg('rej.json'); return; }
       if (!isPlainObj(pparsed) || PACKAGE_FORMATS.indexOf(pparsed.format) < 0) { rejectFormat(pparsed, ['pkg']); return; }      /* un zip ne porte qu'un paquet (ou un .cf) */
-      impOpen({ opener: $('btn-open'), parsed: pparsed, name: file.name });
+      impOpen({ opener: impOpener(), parsed: pparsed, name: file.name });
       return;
     }
     const text = bytesToText(bytes);
@@ -11141,7 +11144,7 @@ function openRouteFile(file) {
     try { parsed = JSON.parse(text); } catch (e) { console.warn('[RP] JSON illisible', e); rejectMsg('rej.json'); return; }
     if (isPlainObj(parsed) && parsed.format === WORK_FORMAT) { workHand(text, file.name); return; }       /* un travail de Mission Plan : le shell l'ouvre */
     if (isPlainObj(parsed) && parsed.format === SET_FORMAT) { openRouteSet(parsed); return; }
-    if (isPlainObj(parsed) && PACKAGE_FORMATS.indexOf(parsed.format) >= 0) { impOpen({ opener: $('btn-open'), parsed: parsed, name: file.name }); return; }
+    if (isPlainObj(parsed) && PACKAGE_FORMATS.indexOf(parsed.format) >= 0) { impOpen({ opener: impOpener(), parsed: parsed, name: file.name }); return; }
     if (isPlainObj(parsed) && parsed.format === LAYERS_FORMAT) { openLayersFile(parsed); return; }       /* un fichier de calques seul : tous ses calques s'ajoutent, la route n'est pas touchée */
     const res = parseRoute(parsed);
     if (!res) {
@@ -12515,7 +12518,7 @@ function openRouteToolModal(fileName, data) {
   RT.sel = 0;
   RT.theatre = hasRouteTool(named) ? named : (hasRouteTool(S.theatre) ? S.theatre : routeToolTheatres()[0].id);
   rtOpenRender();
-  rtShow('rt-open-modal', $('btn-open'), 'rt-theatre');
+  rtShow('rt-open-modal', impOpener(), 'rt-theatre');
 }
 
 function rtOpenGo() {
@@ -12748,7 +12751,7 @@ function openCfImport(fileName, res) {
   if (id) { if (id !== S.theatre) setTheatre(id); }
   else showToast(cfTheatreMsg(), 5000);
   cfImportRender();
-  rtShow('cf-import-modal', $('btn-open'), 'cf-import-go');
+  rtShow('cf-import-modal', impOpener(), 'cf-import-go');
   const first = $('cf-import-list').querySelector('input');
   if (first) first.focus({ preventScroll: true });
 }
@@ -13282,7 +13285,11 @@ function mnBind() {
 
 /* Les imports (lot mp-lde-fichiers) : « Ouvrir… » de la barre ne fait plus que le travail entier ; une route ou des calques d'un fichier (le sélecteur : le contenu décide),
    des routes du briefing, de HQ ou d'un paquet (la fenêtre d'import commune) se prennent dans la section qui s'en sert */
-function impPickFile() { const f = $('file-open'); f.value = ''; f.click(); }
+/* le bouton d'import qui a ouvert le sélecteur (ou « Ouvrir… » du profil Mission Map) : les fenêtres qui suivent lui rendent le focus */
+let impOpenerBtn = null;
+function impPickFile(btn) { impOpenerBtn = btn && btn.nodeType === 1 ? btn : $('btn-open'); const f = $('file-open'); f.value = ''; f.click(); }
+function impOpener() { const o = impOpenerBtn ? uiImpReturn(impOpenerBtn) : null; return o && o.isConnected ? o : $('btn-open'); }
+function rpProfileMM() { return document.body.getAttribute('data-profile') === 'mission-map'; }
 
 /* « … » de la ligne de sélection : Dupliquer, un trait, Supprimer */
 function moreMenuToggle(btn) {
@@ -14695,9 +14702,9 @@ function bindEvents() {
 
   const fileOpen = $('file-open');
   mnBind();
-  $('btn-open').addEventListener('click', workOpen);
-  $('imp-route-file').addEventListener('click', impPickFile);
-  $('imp-layers-file').addEventListener('click', impPickFile);
+  $('btn-open').addEventListener('click', ev => { if (rpProfileMM()) impPickFile(ev.currentTarget); else workOpen(); });       // le profil Mission Map n'a pas de shell : « Ouvrir » reste le sélecteur d'une route ou de calques
+  $('imp-route-file').addEventListener('click', ev => impPickFile(ev.currentTarget));
+  $('imp-layers-file').addEventListener('click', ev => impPickFile(ev.currentTarget));
   $('imp-route-multi').addEventListener('click', ev => impOpen({ opener: ev.currentTarget }));
   /* la sélection est remise à zéro après lecture : choisir deux fois le même fichier le relit */
   fileOpen.addEventListener('change', () => { const f = fileOpen.files && fileOpen.files[0]; if (f) openRouteFile(f); fileOpen.value = ''; });
@@ -14795,7 +14802,6 @@ function init() {
   colsInit({ app: $('app'), left: $('panel'), right: document.querySelector('.mapwrap'), key: 'rp_cols_v1', def: 440, onWidth: rpColsWidth });       /* la poignée entre le panneau et la carte (bloc commun cols_block.py) */
   rpTabsInit();
   renderAll();
-  $('imp-route').open = !S.points.length;       /* les imports : ouverts tant que la route est vide, repliés ensuite (le triangle les rouvre) */
   adoptNotice(gsAdoptRoutes({}));      /* les routes que des groupes de la fiche portent déjà, avant le cadrage */
   drawLayers();
   frameRoute();

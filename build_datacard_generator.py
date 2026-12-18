@@ -483,7 +483,7 @@ body {
 .tb-sel:hover, .tb-sel:focus-visible { border-color: var(--amber); }
 .tb-sel option { background: var(--olive-dark); color: var(--paper); font-weight: 500; }
 
-/* ---------- les menus « Affichage » et « Ouvrir » (lot mp-ui-disposition ; le menu « Unités » du lot mp-theatre-unique y est entré) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
+/* ---------- le menu « Affichage » (lot mp-ui-disposition ; le menu « Unités » du lot mp-theatre-unique y est entré) : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ---------- */
 #btn-display { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
 #btn-json-import { color: var(--mp-text); border-color: var(--mp-line); }
 #btn-display:hover, #btn-display:focus-visible, #btn-json-import:hover, #btn-json-import:focus-visible { border-color: var(--mp-text-2); }
@@ -1815,7 +1815,7 @@ const I18N = {
     'fx.window': 'Importer d’un briefing, d’une route, de HQ ou d’un paquet…',
     'fx.window.n': 'Mission, terrains et météo d’un briefing ; navigation d’une route ; groupes de HQ ou d’un paquet.',
     'fx.card': 'Importer des datacards…',
-    'fx.card.n': 'Fichier de Datacard Generator (.json) : il remplace les datacards.',
+    'fx.card.n': 'Fichier de Datacard Generator (.json) : il remplace les datacards ; celles liées à un groupe de la fiche restent.',
     'tb.json.export': 'Sauvegarder',
     'tb.export': 'Exporter',
     'tb.export.tip': 'Exporter en PDF, en PNG ou vers le kneeboard',
@@ -2385,7 +2385,7 @@ const I18N = {
     'fx.window': 'Import from a briefing, a route, HQ or a package…',
     'fx.window.n': 'Mission, airfields and weather of a briefing; navigation of a route; groups of HQ or of a package.',
     'fx.card': 'Import datacards…',
-    'fx.card.n': 'A Datacard Generator file (.json): it replaces the datacards.',
+    'fx.card.n': 'A Datacard Generator file (.json): it replaces the datacards; those linked to a group of the sheet stay.',
     'tb.json.export': 'Save',
     'tb.export': 'Export',
     'tb.export.tip': 'Export to PDF, PNG or the kneeboard',
@@ -7964,6 +7964,7 @@ function updatePackTitle() { renderPack(); }
 /* La ligne de sélection : « NOM ▾ » (avec la pastille de la carte), « + » (nouvelle datacard), « … » (les autres gestes), puis « résumé — n / N » ;
    la liste qui s'ouvre groupe les cartes liées, puis les cartes libres */
 function renderPack() {
+  const impF = uiImpFocus();
   const ae = document.activeElement, keepId = ae && ae.closest && ae.closest('#pack-bar') ? ae.id : '';      /* le focus reste sur le bouton qui a ouvert le menu */
   mnClose(false);
   const c = curCard(), n = doc.cards.length, tag = dgCardTag(c), label = dgCardLabels()[curIdx];
@@ -7975,10 +7976,11 @@ function renderPack() {
     '<button type="button" class="pk-sq" id="pk-more" aria-haspopup="menu" aria-expanded="false" title="' + esc(t('pack.more')) + '" aria-label="' + esc(t('pack.more')) + '">…</button>' +
     '</div>' +
     '<p class="ui-note pk-sum" id="pk-sum">' + esc(cardSummary(c) + ' — ' + (curIdx + 1) + ' / ' + n) + '</p>' +
-    '<details class="ui-impbox" id="pk-imp"' + (isBlankDoc(doc) ? ' open' : '') + '><summary class="ui-fold-head"><span>' + esc(t('fx.title')) + '</span></summary>' +
-    '<button type="button" class="tb-btn ui-impbtn" data-pack="imp-window"><span class="ui-imp-t">' + esc(t('fx.window')) + '</span><span class="ui-imp-h">' + esc(t('fx.window.n')) + '</span></button>' +
-    '<button type="button" class="tb-btn ui-impbtn" data-pack="imp-file"><span class="ui-imp-t">' + esc(t('fx.card')) + '</span><span class="ui-imp-h">' + esc(t('fx.card.n')) + '</span></button></details>';
+    '<details class="ui-impbox" id="pk-imp"' + (uiImpState('pk-imp', isBlankDoc(doc)) ? ' open' : '') + '><summary class="ui-fold-head"><span>' + esc(t('fx.title')) + '</span></summary>' +
+    '<button type="button" class="tb-btn ui-impbtn" id="pk-imp-window" data-pack="imp-window"><span class="ui-imp-t">' + esc(t('fx.window')) + '</span><span class="ui-imp-h">' + esc(t('fx.window.n')) + '</span></button>' +
+    '<button type="button" class="tb-btn ui-impbtn" id="pk-imp-file" data-pack="imp-file"><span class="ui-imp-t">' + esc(t('fx.card')) + '</span><span class="ui-imp-h">' + esc(t('fx.card.n')) + '</span></button></details>';
   if (keepId) { const f = document.getElementById(keepId); if (f) f.focus({ preventScroll: true }); }
+  uiImpRefocus(impF);
 }
 
 function updateModeSeg() { dgDispSync(); }
@@ -8418,7 +8420,7 @@ function workHand(text, name) { try { parent.MP_WORK_OPEN_TEXT(text, name); } ca
 /* Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, la saisie d'un canal d'une carte liée) */
 window.MP_FLUSH = function () { dgeCommit(); dgTypFlush(); };       /* une saisie sur la datacard ouverte est validée d'abord */
 
-/* « Ouvrir » une datacard : les cartes des groupes de la fiche sont gardées, comme à « Exemple » ; une carte du fichier qui porte un groupe de la fiche (son gsId) remplace la carte de ce
+/* « Importer des datacards… » : les cartes des groupes de la fiche sont gardées, comme à « Exemple » ; une carte du fichier qui porte un groupe de la fiche (son gsId) remplace la carte de ce
    groupe (ses champs propres viennent du fichier, ses champs de groupe de la fiche) ; les autres cartes du fichier (libres, ou liées à un groupe que la fiche n'a pas) entrent comme cartes libres,
    et remplacent les cartes libres d'avant. Le mode est celui du fichier. */
 function openDatacards(next) {
@@ -8441,7 +8443,7 @@ function openDatacards(next) {
 }
 
 /* ============= IMPORT JSON ============= */
-/* « Ouvrir » : une datacard remplace le document (avec confirmation s'il n'est pas vide) ; un briefing, une route ou un jeu de routes ouvrent la fenêtre d'import
+/* « Importer des datacards… » (boîte Datacards) : une datacard remplace le document (avec confirmation s'il n'est pas vide) ; un briefing, une route ou un jeu de routes ouvrent la fenêtre d'import
    (briefing ou route) sur la bonne source ; un paquet de vol ouvre la fenêtre d'import commune (import_block.py), qui écrit dans la fiche des groupes ;
    le reste est refusé avec sa raison, sans rien ouvrir. */
 function loadJsonFile(file) {
@@ -8454,7 +8456,7 @@ function loadJsonFile(file) {
       replaceWithRestore({ keys: GS_CONTENT_KEYS, mem: dgMem, back: dgBack, msg: t('toast.jsonLoaded'), run: () => gsSettled(openDatacards(normalizeDoc(r.parsed))) });
       return;
     }
-    if (k.kind === 'pkg') { impOpen({ opener: document.getElementById('btn-json-import'), parsed: r.parsed, name: file.name }); return; }
+    if (k.kind === 'pkg') { impOpen({ opener: document.getElementById('pk-imp-file'), parsed: r.parsed, name: file.name }); return; }
     openImportModal(null);
     biUseFile(k, file.name);
   });
@@ -8610,7 +8612,7 @@ function biSetFromFile(o) {
 }
 
 /* Un fichier lu → ce qu'il est : { kind: 'datacard' | 'briefing' | 'route' | 'set' | 'pkg', … } ; null après avoir dit pourquoi il est refusé.
-   withDatacard : l'entrée lit aussi la datacard (« Ouvrir » de la barre) ; la fenêtre d'import renvoie vers la barre. Un paquet de vol (« pkg ») n'est pas lu ici : il va à la fenêtre commune. */
+   withDatacard : l'entrée lit aussi la datacard (« Importer des datacards… ») ; la fenêtre d'import renvoie vers la barre. Un paquet de vol (« pkg ») n'est pas lu ici : il va à la fenêtre commune. */
 function biRecognise(parsed, fname, withDatacard, fromZip) {
   const fmt = isPlainObject(parsed) ? parsed.format : undefined;
   if (fromZip && PACKAGE_FORMATS.indexOf(fmt) < 0) { rejectFormat(parsed, ['pkg']); return null; }      /* un .zip ne porte qu'un paquet de vol */
@@ -8780,7 +8782,7 @@ function openImportModal(fileBriefing, fileName, fileRoute) {
 function closeImportModal() {
   if (TBM.cur) tbmClose(false);      /* la liste ouverte se ferme avec la fenêtre */
   document.getElementById('import-modal').hidden = true;
-  const o = IMPO.opener; IMPO.opener = null;
+  const o = uiImpReturn(IMPO.opener); IMPO.opener = null;
   if (o && o.focus && o.isConnected && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
 }
 
@@ -8851,14 +8853,14 @@ function runImport() {
   showToast(t('toast.imported', { n: cards.length }), { type: 'ok' });
 }
 
-/* « Choisir un fichier… » de la source « Fichier JSON » : un briefing, une route ou un jeu de routes ; un paquet de vol passe à la fenêtre d'import commune ; une datacard renvoie vers « Ouvrir » */
+/* « Choisir un fichier… » de la source « Fichier JSON » : un briefing, une route ou un jeu de routes ; un paquet de vol passe à la fenêtre d'import commune ; une datacard renvoie vers « Importer des datacards… » */
 function loadBriefingFile(file) {
   readImportFile(file, r => {
     if (r.reject) { rejectMsg(r.reject); return; }
     if (r.work !== undefined) { closeImportModal(); workHand(r.work, file.name); return; }
     const k = biRecognise(r.parsed, file.name, false, r.zip);
     if (!k) return;
-    if (k.kind === 'pkg') { closeImportModal(); impOpen({ opener: document.getElementById('btn-json-import'), parsed: r.parsed, name: file.name }); return; }
+    if (k.kind === 'pkg') { closeImportModal(); impOpen({ opener: document.getElementById('pk-imp-file'), parsed: r.parsed, name: file.name }); return; }
     biUseFile(k, file.name);
   });
 }
@@ -9209,7 +9211,7 @@ function bindEvents() {
   const fb = document.getElementById('file-briefing');
   document.getElementById('bi-file-btn').addEventListener('click', () => { fb.value = ''; fb.click(); });
   fb.addEventListener('change', () => { if (fb.files && fb.files[0]) loadBriefingFile(fb.files[0]); });
-  document.getElementById('bi-groups').addEventListener('click', () => { closeImportModal(); impOpen({ opener: document.getElementById('btn-json-import') }); });
+  document.getElementById('bi-groups').addEventListener('click', () => { closeImportModal(); impOpen({ opener: document.getElementById('pk-imp-window') }); });
 
   /* Échap, croix et le piège du focus : le bloc d'interface commun (chaque fenêtre est une .ui-modal) */
   document.getElementById('grp-close').addEventListener('click', grpClose);
@@ -9237,7 +9239,7 @@ function bindEvents() {
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
 }
 
-/* ============= LES MENUS : « Affichage », « Ouvrir », la liste des cartes et « … » (lot mp-ui-disposition) =============
+/* ============= LES MENUS : « Affichage », la liste des cartes et « … » (lot mp-ui-disposition) =============
    Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel, dsp-opt) : un seul menu ouvert à la fois, avec les listes de la barre.
    Les unités viennent du menu « Unités » du lot mp-theatre-unique : trois rangées segmentées (Masse, Distance, Altitude) du menu « Affichage ». */
 const MENU_TRIG = '.tbm-trigger, #btn-display, #pk-pick, #pk-more';

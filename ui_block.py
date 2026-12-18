@@ -165,6 +165,26 @@ function uiBarMoreBtn(bar) {
    Un bouton du contenu (la barre du paquet, le choix de route) n'en est pas un : il ne fait que fermer ; les listes au thème (.tbm-trigger) gardent leur geste d'avant. */
 function uiBarTrig() { return ((typeof TBM !== 'undefined' && TBM.cfg && TBM.cfg.trig) || '.tbm-trigger') + ', #btn-toc'; }
 /* un bouton qui ouvre une fenêtre d'un seul geste (Exporter) porte data-tb-direct : un toucher dessus ferme ce qui est ouvert et son propre clic passe, comme pour un déclencheur de menu ; toutes les gardes qui avalent le clic lisent ce repère, aucune ne nomme un bouton */
+/* La boîte « Importer » (lot mp-lde-fichiers) : dépliée quand la section est vide, repliée sinon. L'état ne change que quand la section passe de vide à non vide, ou l'inverse : un pliage à la main tient tant que la vacuité ne change pas,
+   même si la page se redessine (un redessin reprend l'état d'ici, et le focus du résumé). */
+const UIIMP = {};
+function uiImpState(id, empty) { let r = UIIMP[id]; if (!r || r.empty !== !!empty) r = UIIMP[id] = { empty: !!empty, open: !!empty }; return r.open; }
+function uiImpApply(id, empty) { const d = document.getElementById(id); if (d) d.open = uiImpState(id, empty); }
+/* Où rendre le focus à la fermeture d'une fenêtre ouverte par un bouton « Importer » : le même bouton après un redessin (retrouvé par son id), son résumé si la boîte s'est repliée */
+function uiImpShown(e) { return e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0; }       /* le contenu d'un <details> replié a des cadres mais n'est pas visible : checkVisibility() le sait */
+function uiImpReturn(o) {
+  if (o && !o.isConnected && o.id) o = document.getElementById(o.id);
+  if (o && o.isConnected && !uiImpShown(o) && o.closest) { const b = o.closest('.ui-impbox'), sm = b && b.querySelector('summary'); if (sm) o = sm; }
+  return o;
+}
+function uiImpFocus() { const a = document.activeElement, b = a && a.closest ? a.closest('.ui-impbox') : null; return b && b.id ? { box: b.id, id: a.id } : null; }
+function uiImpRefocus(f) {
+  if (!f) return;
+  let e = f.id ? document.getElementById(f.id) : null;
+  if (!e || !uiImpShown(e)) e = document.querySelector('#' + f.box + ' > summary');
+  if (e && document.activeElement !== e) e.focus({ preventScroll: true });
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('ui-impbox') && UIIMP[d.id]) UIIMP[d.id].open = d.open; }, true);
 function uiDirectBtn(t) { return t && t.closest ? t.closest('[data-tb-direct]') : null; }
 function uiBarMenuTrig(t) {
   if (!t || !t.closest) return null;
@@ -645,11 +665,11 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 /* ---- les notes ---- */
 .ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1.4; color: var(--khaki-light); overflow-wrap: anywhere; }
 /* les imports d'un fichier ou d'un autre outil, dans la section qui s'en sert : « Importer », une boîte qui se replie, ses boutons à deux lignes (le nom, puis ce qu'ils prennent) */
-.ui-impbox { margin: 12px 0 0; }
+.ui-impbox, .ui-tplrow { margin: 12px 0 0; }
 .ui-impbox > .ui-fold-head { font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
-.ui-impbox > .ui-impbox-t { padding: 6px 0 8px; font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
-.ui-impbox > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
-.ui-impbox > .ui-impbtn:last-child { margin-bottom: 0; }
+.ui-tplrow > .ui-impbox-t { padding: 6px 0 8px; font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
+.ui-impbox > .ui-impbtn, .ui-tplrow > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
+.ui-impbox > .ui-impbtn:last-child, .ui-tplrow > .ui-impbtn:last-child { margin-bottom: 0; }
 .ui-imp-t { display: block; }
 .ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--khaki-light); }
 .ui-avert { margin: 6px 0 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1.4; color: var(--mp-warn); overflow-wrap: anywhere; }
@@ -2247,6 +2267,8 @@ body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box { background: transp
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { font: 700 15px/1.2 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }       /* un titre écrit en texte nu dans la tête (Flight Configurator) */
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head { min-height: 44px !important; padding: 0 !important; font: 700 13px/1.2 'B612', sans-serif !important; }       /* la tête de la boîte « Importer » : une sous-tête, pas un titre de section */
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head > span:first-child { font: 700 13px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum)@Z@ { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > :is(.ui-sum, small, .fc-count, .fc-sum):first-child { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; }       /* le résumé placé le premier : il n'est pas le titre */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { background: transparent !important; }

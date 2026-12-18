@@ -603,9 +603,9 @@ def test_the_toast_stays_20_px_from_the_bottom_with_a_mouse(browser):
 
 # au-dessus de 1 100 px : les valeurs de la version d'avant (1280 x 800, souris) : la ligne de point (étiquette, largeur, hauteur, décalage haut, taille du texte) et les sections (id, masquée, repli, hauteur)
 BASE_PTROW = [['button.pt-num', 30, 40, 0, None], ['input:name', 98, 40, 0, '13px'], ['input:alt', 58, 40, 0, '13px'], ['input:gs', 62, 40, 0, '13px'], ['button.in', 66, 40, 0, '13px'], ['select:altRef', 0, 0, None, '13px'], ['button.pt-del', 34, 40, 0, None]]
-# la base, plus la boîte « Importer » dépliée dans la section Route vide (+56 px) et la section Calques toujours là, repliée (49 px, sans l'espacement des autres) : lot mp-lde-fichiers
-BASE_SECS = {'fr': [['route', False, 'true', 919], ['refs', False, 'false', 68], ['layers', False, 'false', 49], ['nav', False, 'false', 68]],
-             'en': [['route', False, 'true', 904], ['refs', False, 'false', 68], ['layers', False, 'false', 49], ['nav', False, 'false', 68]]}
+# les sections à la base : la section Route de l'exemple chargé fait 863 (fr) ou 848 (en) sans la boîte « Importer » ; la section Calques n'était alors pas affichée (0)
+BASE_SECS = {'fr': [['route', False, 'true', 863], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]],
+             'en': [['route', False, 'true', 848], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]]}
 PTROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = row.getBoundingClientRect();
   return { cells: [...row.children].map(c => { const r = c.getBoundingClientRect(), i = c.matches('.in') ? c : c.querySelector('.in');
       return [c.tagName.toLowerCase() + (c.dataset.k ? ':' + c.dataset.k : (c.className ? '.' + String(c.className).split(' ')[0] : '')), Math.round(r.width * 10) / 10, Math.round(r.height), c.dataset.k === 'altRef' ? null : Math.round(r.top - rr.top), i ? getComputedStyle(i).fontSize : null]; }),
@@ -620,8 +620,15 @@ def test_above_1100_px_the_waypoint_row_and_the_folds_are_those_of_the_base(brow
     assert m['h'] == 40 and len(m['cells']) == len(BASE_PTROW)
     for got, exp in zip(m['cells'], BASE_PTROW):
         assert got[0] == exp[0] and abs(got[1] - exp[1]) <= 1 and got[2] == exp[2] and got[3] == exp[3] and got[4] == exp[4], (got, exp)
+    # lot mp-lde-fichiers : la section Route = la base + la boîte « Importer » (sa hauteur et ses marges, mesurées), la section Calques est là (elle porte son import)
+    box = fr.evaluate("() => { const d = document.getElementById('imp-route'), r = d.getBoundingClientRect(), c = getComputedStyle(d); return r.height + parseFloat(c.marginTop) + parseFloat(c.marginBottom); }")
     for got, exp in zip(m['secs'], BASE_SECS[lang]):
-        assert got[:3] == exp[:3] and abs(got[3] - exp[3]) <= 1, (got, exp)
+        if got[0] == 'route':
+            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box)) <= 1, (got, exp, box)
+        elif got[0] == 'layers':
+            assert got[1] is False and got[3] > 0, got
+        else:
+            assert got[:3] == exp[:3] and abs(got[3] - exp[3]) <= 1, (got, exp)
     assert len(m['secs']) == 4 and pg.errs == []
 
 

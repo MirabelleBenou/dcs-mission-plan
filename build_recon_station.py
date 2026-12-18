@@ -1442,7 +1442,7 @@ RSD_I18N_EN = r'''    // Touch annotations (lot mp-rs-v1.1.0)
 
 # ---------- HTML ----------
 RS_MENU_CSS = r"""
-/* ---------- le menu « Ouvrir » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; même composant qu'au Datacard Generator ---------- */
+/* ---------- le menu « Exporter » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; même composant qu'au Datacard Generator ---------- */
 #btn-export { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
 #btn-open { color: var(--mp-text); border-color: var(--mp-line); }
 #btn-open:hover, #btn-open:focus-visible, #btn-export:hover:not(:disabled), #btn-export:focus-visible { border-color: var(--mp-text-2); }
@@ -1468,8 +1468,8 @@ RS_MENU_JS = r"""
 function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[RS] sauvegarde du travail indisponible', e); } }
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[RS] ouverture du travail indisponible', e); } }
 
-// ── Le menu « Ouvrir » : un travail de Mission Plan, ou une image ──
-// Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel, dsp-opt) et que le menu « Ouvrir » du Datacard Generator.
+// ── « Ouvrir… » : le travail entier de Mission Plan ; l'image se prend dans « Image source » ──
+// Même composant et même aspect que les listes de la barre (tbm-panel dsp-panel, dsp-opt) et que les menus du Datacard Generator.
 const MENU_TRIG = '.tbm-trigger, #btn-export';
 const MN = { cur: null, bound: false };
 
@@ -5196,9 +5196,9 @@ async function init() {{
   loadTheme();
   loadLang();
   uiThemeWatch((now, was) => {{ if (/^cartes-/.test(now) || /^cartes-/.test(was)) applyI18nStatic(); }});       // Salle des cartes : le shell pose le thème lui-même ; les titres du panneau prennent leur forme
-  TBM.cfg = {{ others: () => mnClose(false), trig: MENU_TRIG }};       // ce que ce module ajoute à la liste commune : le menu « Ouvrir » se ferme avec elle
+  TBM.cfg = {{ others: () => mnClose(false), trig: MENU_TRIG }};       // ce que ce module ajoute à la liste commune : le menu « Exporter » se ferme avec elle
   initToolbarMenus([['theme-select', () => t('toolbar.theme.tooltip')]]);   // les listes de la barre au thème de l'interface
-  mnBind();   // le menu « Ouvrir », « Sauvegarder » et Ctrl+S
+  mnBind();   // « Ouvrir… », « Sauvegarder », le menu « Exporter » et Ctrl+S
   initFormMenus(sel => {{ const l = sel.parentElement && sel.parentElement.querySelector('.ed-label'); return l ? l.textContent.trim() : ''; }});   // les listes des formulaires
 
   WING_LOGOS = rsWingRead();       // le Wing avant l'état : le logo choisi s'y retrouve

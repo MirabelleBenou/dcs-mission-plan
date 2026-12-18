@@ -1493,7 +1493,7 @@ body {
    à 12 px du bord droit, 8 px sur un champ de moins de 120 px). La liste ouverte garde la police du champ. */
 .fc-lo-line:empty { display: none; }
 
-/* ---------- les menus « Affichage » et « Ouvrir » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; « Affichage » règle les unités, comme au Datacard Generator ---------- */
+/* ---------- le menu « Affichage » : le bouton de la barre et son panneau, au style des listes de la barre (tbm-*) ; « Affichage » règle les unités, comme au Datacard Generator ---------- */
 #btn-display { position: relative; color: var(--mp-text); border-color: var(--mp-line); padding-right: 12px; }
 #btn-open { color: var(--mp-text); border-color: var(--mp-line); }
 #btn-display:hover, #btn-display:focus-visible, #btn-open:hover, #btn-open:focus-visible { border-color: var(--mp-text-2); }
@@ -4422,14 +4422,16 @@ function unitEl(fi, ui) { return document.querySelector(`#col-left .fc-flight[da
 
 // « Groupes » est une boîte repliable comme les autres (boxHtml : triangle, en-tête de 44 px, état gardé dans fc_folds_v1) ; la boîte Kneeboard du groupe choisi la suit (#col-kb)
 function renderLeft() {
+  const impF = uiImpFocus();
   document.getElementById('col-flights').innerHTML = boxHtml('groups', t('sec.flights'), ` <span class="fc-count">(${S.flights.length})</span>`, `
       ${S.flights.length ? '' : `<p class="ui-note">${esc(t('fl.empty'))}</p>`}
       <div class="fc-list" id="fc-list">${S.flights.map(flightHtml).join('')}</div>
       <div class="miz-btn-row" style="margin-top:0"><button type="button" class="miz-btn primary" data-act="add-flight">${esc(t('fl.add'))}</button></div>
-      <details class="ui-impbox" id="fc-imp"${S.flights.length ? '' : ' open'}><summary class="ui-fold-head"><span>${esc(t('fx.title'))}</span></summary>
-        <button type="button" class="tb-btn ui-impbtn" data-act="imp-groups"><span class="ui-imp-t">${esc(t('fx.groups'))}</span><span class="ui-imp-h">${esc(t('fx.groups.n'))}</span></button>
-        <button type="button" class="tb-btn ui-impbtn" data-act="imp-config"><span class="ui-imp-t">${esc(t('fx.config'))}</span><span class="ui-imp-h">${esc(t('fx.config.n'))}</span></button>
+      <details class="ui-impbox" id="fc-imp"${uiImpState('fc-imp', !S.flights.length) ? ' open' : ''}><summary class="ui-fold-head"><span>${esc(t('fx.title'))}</span></summary>
+        <button type="button" class="tb-btn ui-impbtn" id="fc-imp-groups" data-act="imp-groups"><span class="ui-imp-t">${esc(t('fx.groups'))}</span><span class="ui-imp-h">${esc(t('fx.groups.n'))}</span></button>
+        <button type="button" class="tb-btn ui-impbtn" id="fc-imp-config" data-act="imp-config"><span class="ui-imp-t">${esc(t('fx.config'))}</span><span class="ui-imp-h">${esc(t('fx.config.n'))}</span></button>
       </details>`) + '<div id="col-kb"></div>';
+  uiImpRefocus(impF);
   S.flights.forEach((f, fi) => f.units.forEach((u, ui) => radioPosts(u.type).forEach(r => paintRadioMsg(fi, ui, r))));
   fcFlightIcons();
   S.flights.forEach((f, fi) => fcUnitIcons(fi));
@@ -6496,7 +6498,7 @@ function bindToolbar() {
   on('theme-select', 'change', e => { document.body.setAttribute('data-theme', e.target.value); lsSet(KEY_THEME, e.target.value); });
   on('theatre', 'change', e => thSet(e.target.value));
   on('btn-lang', 'click', () => setLang(CURRENT_LANG === 'fr' ? 'en' : 'fr'));
-  mnBind();       // « Ouvrir ▾ » : une configuration ou des groupes à importer
+  mnBind();       // le menu « Affichage » ; « Ouvrir… » est un bouton simple, les imports sont dans la boîte « Importer » de la section Groupes
   on('btn-open', 'click', workOpen);
   on('btn-save', 'click', workSave);
   on('btn-export', 'click', exportFile);

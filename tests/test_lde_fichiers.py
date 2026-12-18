@@ -3,6 +3,7 @@ le fichier d'un outil et les imports d'un autre outil sont dans la boîte « Imp
 Briefing Generator : 01 EN-TÊTE, avec la rangée Gabarits ; Recon Station : rien, l'image est dans « Image source »). La boîte est dépliée quand la section est vide, repliée sinon, sans mémoire.
 Chaque bouton ouvre le bon sélecteur ou la bonne fenêtre. Joué sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau ; des règles, pas des faits du lot."""
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -200,3 +201,179 @@ def test_le_field_manual_dit_les_nouveaux_chemins():
         assert vieux not in fm, vieux
     for neuf in ('Importer des calques…', 'Importer une route…', 'Importer des datacards…', 'Importer une configuration…', 'Importer des groupes du briefing, de HQ ou d’un paquet…', 'Importer un briefing…'):
         assert neuf in fm, neuf
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# Addendum 2 : le profil Mission Map (sans shell), l'effet de chaque import, la vacuité (et non chaque rendu), le focus, un thème Cartes, le toucher.
+FIXTURES = ROOT / 'tests' / 'fixtures'
+ROUTE = {'format': 'dcs-route-v1', 'name': 'ESSAI', 'theatre': 'Caucasus', 'groundSpeed': 220,
+         'points': [{'name': 'A', 'lat': 43.0, 'lon': 41.0, 'alt': 100, 'altRef': 'AGL'}, {'name': 'B', 'lat': 43.2, 'lon': 41.4, 'alt': 100, 'altRef': 'AGL'}]}
+
+
+def fichier_route(dossier):
+    f = dossier / 'route_essai.json'
+    f.write_text(json.dumps(ROUTE), encoding='utf-8')
+    return f
+
+
+def paquet_fc(browser, dossier):
+    """Un paquet de vol écrit par le Flight Configurator lui-même (l'exemple du Flight Leader), enregistré sous dossier/paquet.json ; rend le chemin et le nombre de groupes."""
+    pg, fr = ouvrir(browser, 'fc', travail=True)
+    n = fr.evaluate('() => S.flights.length')
+    assert n >= 1
+    fr.click('#btn-export')
+    with pg.expect_download(timeout=30000) as dl:
+        fr.click('#fn-go')
+    f = dossier / 'paquet.json'
+    dl.value.save_as(str(f))
+    return f, n
+
+
+def test_profil_mission_map_ouvrir_retrouve_le_geste_d_avant(browser, tmp_path):
+    """Sans shell, « Ouvrir » ouvre le sélecteur d'une route ou de calques (.json, .lua, .cf), avec le libellé et l'infobulle d'avant le lot ; une route .json se charge, des calques s'ajoutent. Hors profil, rien ne change."""
+    out = tmp_path / 'mission_map.html'
+    r = subprocess.run([sys.executable, '-B', str(ROOT / 'build_route_planner.py'), '--profile', 'mission-map', '--out', str(out)], cwd=str(tmp_path), capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-500:]
+    for lang, txt in (('fr', 'Ouvrir'), ('en', 'Open')):
+        c = browser.new_context(viewport={'width': 1280, 'height': 800}, locale=lang + '-' + lang.upper())
+        CONTEXTS.append(c)
+        c.add_init_script("try{localStorage.setItem('lang_v1','%s')}catch(e){}" % lang)
+        pg = c.new_page()
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.route('**/*', lambda rq: rq.continue_() if rq.request.url.startswith(('file:', 'data:', 'blob:')) else rq.abort())
+        pg.goto('file://' + str(out))
+        pg.wait_for_function('!!window.RPMM && !!window.__RP', timeout=30000)
+        lu = pg.evaluate("() => { const b = document.getElementById('btn-open'); return [b.textContent.trim(), b.title, b.getAttribute('aria-label'), b.getAttribute('aria-haspopup'), document.getElementById('file-open').accept]; }")
+        assert lu[0] == txt and 'CombatFlite' in lu[1] and lu[2] == lu[1] and lu[3] is None, lu
+        with pg.expect_file_chooser() as fc:
+            pg.click('#btn-open')
+        assert fc.value.element.evaluate('e => e.id') == 'file-open'
+        fc.value.set_files(str(fichier_route(tmp_path)))
+        attendre(pg, '__RP.S.points.length > 0', 'la route du fichier chargée', lu='__RP.S.points.length', delai=15000)
+        with pg.expect_file_chooser() as fc:
+            pg.click('#btn-open')
+        fc.value.set_files(str(FIXTURES / 'calque_battleground.json'))
+        attendre(pg, '__RP.layers.length > 0', 'des calques ajoutés', lu='__RP.layers.length', delai=15000)
+        assert errs == []
+    # hors profil : « Ouvrir… » reste le travail entier (test_ouvrir_est_un_bouton_simple_pour_le_travail_entier)
+
+
+def test_ouvrir_par_le_vrai_chemin_du_shell(browser):
+    """Sans doublure de MP_WORK_OPEN : le clic sur « Ouvrir… » arrive au shell, qui ouvre son sélecteur de fichier du travail."""
+    pg, fr = ouvrir(browser, 'rp')
+    with pg.expect_file_chooser(timeout=10000) as fc:
+        fr.click('#btn-open')
+    assert fc.value.element.evaluate('e => e.tagName') == 'INPUT'
+    assert pg.errs == []
+
+
+def test_rp_chaque_import_fait_son_effet(browser, tmp_path):
+    pg, fr = ouvrir(browser, 'rp')
+    with pg.expect_file_chooser() as fc:
+        fr.click('#imp-route-file')
+    fc.value.set_files(str(fichier_route(tmp_path)))
+    attendre(fr, '__RP.S.points.length > 0', 'la route chargée', lu='__RP.S.points.length', delai=15000)
+    attendre(fr, "document.getElementById('imp-route').open === false", 'la boîte repliée : la route n\'est plus vide')
+    with pg.expect_file_chooser() as fc:
+        fr.evaluate("() => { const d = document.getElementById('sec-layers'); if (d.getAttribute('data-open') !== 'true') d.querySelector('.ed-head').click(); }")
+        fr.click('#imp-layers-file')
+    fc.value.set_files(str(FIXTURES / 'calque_battleground.json'))
+    attendre(fr, '__RP.layers.length > 0', 'des calques ajoutés', lu='__RP.layers.length', delai=15000)
+    # des routes d'un autre outil : la fenêtre commune, un paquet du Flight Configurator en fichier
+    f, n = paquet_fc(browser, tmp_path)
+    pg2, fr2 = ouvrir(browser, 'rp')
+    fr2.click('#imp-route-multi')
+    attendre(fr2, "!document.getElementById('imp-modal').hidden", 'la fenêtre d\'import ouverte')
+    fr2.set_input_files('#imp-file-in', str(f))
+    attendre(fr2, "!document.getElementById('imp-go').disabled", 'un groupe coché, « Importer » actif', delai=15000)
+    fr2.click('#imp-go')
+    attendre(fr2, "document.getElementById('imp-modal').hidden", 'la fenêtre fermée')
+    attendre(fr2, 'RSET.routes.length >= 1 && __RP.S.points.length >= 0', 'des routes entrées', lu='RSET.routes.length', delai=15000)
+    assert pg.errs == [] and pg2.errs == []
+
+
+def test_fc_chaque_import_fait_son_effet(browser, tmp_path):
+    f, n = paquet_fc(browser, tmp_path)
+    # une configuration (le paquet lui-même) : elle remplit les groupes d'un FC vide
+    pg, fr = ouvrir(browser, 'fc')
+    assert fr.evaluate('() => S.flights.length') == 0
+    with pg.expect_file_chooser() as fc:
+        fr.click('#fc-imp-config')
+    fc.value.set_files(str(f))
+    attendre(fr, 'S.flights.length >= 1', 'les groupes du fichier', lu='S.flights.length', delai=15000)
+    # des groupes par la fenêtre commune, dans un autre FC vide : le focus revient dans la boîte (ou « + Ajouter »), jamais perdu
+    pg2, fr2 = ouvrir(browser, 'fc')
+    fr2.click('#fc-imp-groups')
+    attendre(fr2, "!document.getElementById('imp-modal').hidden", 'la fenêtre ouverte')
+    fr2.set_input_files('#imp-file-in', str(f))
+    attendre(fr2, "!document.getElementById('imp-go').disabled", 'un groupe coché', delai=15000)
+    fr2.click('#imp-go')
+    attendre(fr2, "document.getElementById('imp-modal').hidden && S.flights.length >= 1", 'des groupes ajoutés et la fenêtre fermée', lu='S.flights.length', delai=15000)
+    foc = fr2.evaluate("() => { const a = document.activeElement; return a ? [a.tagName, !!a.closest('#fc-imp'), a.id] : null; }")
+    assert foc and foc[0] == 'SUMMARY' and foc[1], foc               # le focus n'est pas perdu : il est au résumé de la boîte, repliée
+    assert pg.errs == [] and pg2.errs == []
+
+
+def test_dg_chaque_import_fait_son_effet(browser, tmp_path):
+    pg, fr = ouvrir(browser, 'dg')
+    doc = fr.evaluate("() => { const d = JSON.parse(JSON.stringify(doc)); d.cards[0].flight.callsign = 'ZZ1'; return d; }")
+    f = tmp_path / 'cartes.json'
+    f.write_text(json.dumps(doc), encoding='utf-8')
+    with pg.expect_file_chooser() as fc:
+        fr.click('#pk-imp-file')
+    fc.value.set_files(str(f))
+    attendre(fr, "doc.cards.some(c => c.flight.callsign === 'ZZ1')", 'la datacard du fichier ouverte', lu='doc.cards.map(c => c.flight.callsign)', delai=15000)
+    # la fenêtre d'import du DG s'ouvre sur un briefing, une route, HQ ou un paquet
+    fr.evaluate("() => { document.getElementById('pk-imp').open = true; }")
+    fr.click('#pk-imp-window')
+    attendre(fr, "!document.getElementById('import-modal').hidden", 'la fenêtre d\'import du DG ouverte')
+    assert pg.errs == []
+
+
+@pytest.mark.parametrize('outil', ['rp', 'fc', 'dg', 'bg'])
+def test_la_boite_suit_la_vacuite_et_non_chaque_rendu(browser, outil):
+    """Chargement : l'ajout de contenu replie, tout effacer déplie ; un pliage à la main tient tant que la vacuité ne change pas, même après des rendus ; le focus du résumé survit à un rendu."""
+    pg, fr = ouvrir(browser, outil)
+    boite, vide, _ = BOITE[outil]
+    attendre(fr, "!!document.querySelector('%s')" % boite, 'la boîte posée')
+    ouvert = "(s) => document.querySelector(s).open"
+    assert fr.evaluate(ouvert, boite) is True
+    # un contenu : la section n'est plus vide, la boîte se replie
+    if outil == 'rp':
+        fr.evaluate("() => { addWaypoint(35.0, 36.0, 'A'); }") if fr.evaluate("() => typeof addWaypoint === 'function'") else fr.evaluate("() => { S.points.push({ nom: 'A', lat: 35, lon: 36, alt: 0, ref: 'AGL' }); renderAll(); }")
+    elif outil == 'fc':
+        fr.evaluate("() => addFlight()")
+    elif outil == 'dg':
+        fr.evaluate("() => { curCard().flight.callsign = 'ZZ1'; renderAll(); }")
+    else:
+        fr.evaluate("() => { state.meta.operation = 'OP'; persistState(); }")
+    attendre(fr, "document.querySelector('%s').open === false" % boite, 'la boîte repliée : la section n\'est plus vide', delai=15000)
+    # un pliage manuel tient : on déplie à la main, des rendus s'enchaînent sans changer la vacuité
+    fr.evaluate("(s) => { document.querySelector(s).open = true; }", boite)
+    fr.focus(boite + ' > summary')
+    for _ in range(3):
+        if outil == 'rp':
+            fr.evaluate('() => renderAll()')
+        elif outil == 'fc':
+            fr.evaluate('() => renderLeft()')
+        elif outil == 'dg':
+            fr.evaluate("() => { curCard().flight.callsign += 'X'; renderAll(); }")
+        else:
+            fr.evaluate("() => { state.meta.operation += 'X'; persistState(); }")
+    assert fr.evaluate(ouvert, boite) is True, 'un pliage à la main ne tient pas'
+    if outil in ('fc', 'dg'):
+        assert fr.evaluate("(s) => document.activeElement === document.querySelector(s + ' > summary')", boite), 'le focus du résumé ne survit pas au rendu'
+    assert pg.errs == []
+
+
+@pytest.mark.parametrize('theme', ['cartes-jour', 'cartes-nuit'])
+def test_cartes_la_tete_de_la_boite_est_une_sous_tete_et_le_summary_fait_44_px_au_toucher(browser, theme):
+    pg, fr = ouvrir(browser, 'dg', 390, 844, touch=True)
+    pg.evaluate('(t) => setTheme(t)', theme)
+    attendre(fr, "!!document.querySelector('#pk-imp')", 'la boîte posée')
+    fr.evaluate("() => { document.getElementById('pk-imp').open = true; }")
+    r = fr.evaluate("""() => { const s = document.querySelector('#pk-imp > summary'), sp = s.querySelector('span'), c = getComputedStyle(sp), q = s.getBoundingClientRect();
+      return { fs: c.fontSize, h: q.height, w: q.width, exp: s.getAttribute('aria-expanded') }; }""")
+    assert r['fs'] == '13px' and r['exp'] is None, r
+    assert r['h'] >= 44, r
