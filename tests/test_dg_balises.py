@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import banc_outil  # noqa: E402
 from banc_attente import attendre, attendre_outil, attendre_shell, exemple  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -234,17 +235,9 @@ def browser():
 
 
 def open_dg(br, lang='fr'):
-    ctx = br.new_context(viewport={'width': 1280, 'height': 800}, locale=lang + '-' + lang.upper())
-    ctx.add_init_script(SEED.replace('@@', lang))
-    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-    pg = ctx.new_page()
-    pg.errs = []
-    pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
-    pg.goto(SHELL, wait_until='commit')
-    attendre_shell(pg, delai=60000)
-    exemple(pg, 'fl')
-    pg.locator('#card-dg').click()
-    fr = attendre_outil(pg, 'dg', delai=30000)
+    # Le Datacard Generator s'ouvre par son fichier (banc_outil) : ce test ne porte pas sur le shell
+    pg, fr = banc_outil.ouvrir(br, 'dg', 1280, 800, 'fl', lang)
+    ctx = pg.context
     attendre(fr, "!!document.querySelector('#preview .dc-page') && dgMeasurable() && !DG_UI.needLayout && curCard().fields.length > 0", "l'aperçu de l'exemple mesuré", delai=30000)
     return ctx, pg, fr
 
