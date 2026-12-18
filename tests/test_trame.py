@@ -87,7 +87,7 @@ def test_states_after_the_flight_leader_example_and_the_unticking_survives_a_rel
     # décocher FL2 : le RP redevient « suivante », la coche est écrite (une marque qui diffère de la déduction)
     pg.locator('#card-rp .tr-etat').click()
     attendre_etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:suivante', 'fl3:option', 'fl4:afaire'])
-    assert json.loads(pg.evaluate("() => localStorage.getItem('trame_fl_v1')")) == {'format': 1, 'marks': {'2': False}}
+    assert json.loads(pg.evaluate("() => localStorage.getItem('trame_fl_v1')")) == {'format': 1, 'marks': {'2': False}, 'base': {'2': True}}       # la marque garde la déduction qu'elle contredit
     assert pg.evaluate("() => document.getElementById('landing') && getComputedStyle(document.getElementById('landing')).display !== 'none'")
     reopen(pg, lambda p: attendre_shell(p, 60000), outil='trame')
     pg.wait_for_function("() => document.querySelector('.mp-tab .tr-prog').textContent !== ''", timeout=15000)

@@ -802,6 +802,7 @@ function suiteReplace(next, tools, keys, give) {
   const ok = suiteWriteAll(next, ks);
   if (!ok) { suiteWriteAll(snap, ks); suiteWriteAll(snap, ks); }
   if (was && drop.indexOf(was) >= 0) openModule(was);
+  trameOpenReset(ks);       /* le travail ouvert fait foi : les marques à la main des étapes qui se déduisent tombent */
   trameRefresh();       /* les étapes faites suivent le travail remplacé (ouverture, exemple, « Restaurer ») */
   return { ok: ok, snap: snap, mem: mem };
 }
@@ -1128,7 +1129,10 @@ function trameBgText(v) {
 /* FL 1 : au moins un groupe de la fiche a un nom (non vide après les espaces) ; l'appareil, l'emport et les radios sont facultatifs, la route est une autre étape */
 function trameFlightDone(o) { return Array.isArray(o.flights) && o.flights.some(f => !!f && typeof f.name === 'string' && f.name.trim() !== ''); }
 /* Ce qui rend l'étape n du rôle faite, dit en infobulle (liste des outils, menu Check-list, état de la fiche de l'accueil) */
-function trameHow(role, n) { return t('tr.how.' + role + '.' + n) + t('tr.how.hand'); }
+function trameHow(role, n) {
+  const r = TRAME_LAST[role], st = r ? r.steps[n - 1] : null;
+  return t('tr.how.' + role + '.' + n) + t('tr.how.hand') + (st && st.hand ? ' · ' + t('tr.hand.' + st.hand) : '');       /* une étape tenue par une coche à la main le dit */
+}
 /* Une lecture de chaque clé par passage : trameRefresh, trameMark et trameToggle ouvrent un passage (TRAME_RAW), toutes les lectures de ce passage (le briefing pèse lourd) se servent de la même chaîne */
 let TRAME_RAW = null;
 function trameRaw(key) {
@@ -1156,7 +1160,11 @@ function trameDeduced(role, n) {
   if (role === 'mc' && n === 1) return trameDeduce('briefing_state_v2', o => Array.isArray(o.photos) && o.photos.some(p => !!p && typeof p.img === 'string' && p.img !== ''), 'mc1');
   if (role === 'mc' && n === 2) return trameDeduce('briefing_state_v2', o => trameBgText(o), 'mc2');
   if (role === 'fl' && n === 1) return trameDeduce('flight_set_v1', trameFlightDone, 'fl1');
-  if (role === 'fl' && n === 2) return trameDeduce('route_set_v1', o => Array.isArray(o.routes) && o.routes.some(r => !!r && Array.isArray(r.points) && r.points.length >= 2), 'fl2');
+  if (role === 'fl' && n === 2) {
+    const v = trameDeduce('route_set_v1', o => Array.isArray(o.routes) && o.routes.some(r => !!r && Array.isArray(r.points) && r.points.length >= 2), 'fl2');
+    if (v !== undefined) return v;
+    return trameDeduce('route_state_v1', o => Array.isArray(o.points) && o.points.length >= 2, 'fl2s');       /* un travail d'avant le jeu de routes : la route n'est que dans l'état du Route Planner */
+  }
   return null;
 }
 /* Les marques d'un rôle, lues au stockage : { "<n>": booléen } (une clé illisible ou une valeur qui n'est pas un booléen ne marque rien) */
@@ -1166,12 +1174,28 @@ function trameMarks(role) {
   try { o = JSON.parse(trameRaw(TRAME_KEYS[role])); } catch (e) { o = null; }
   const mk = o && typeof o === 'object' && !Array.isArray(o) && o.marks && typeof o.marks === 'object' && !Array.isArray(o.marks) ? o.marks : {};
   Object.keys(mk).forEach(k => { const n = Number(k); if (n >= 1 && n <= TRAME[role].n && String(n) === k && typeof mk[k] === 'boolean') out[k] = mk[k]; });
+  /* base : pour une marque contraire à la déduction, la déduction qu'elle contredisait ({ "<n>": booléen }) ; propriété non énumérable (hors du compte des marques). Une marque d'avant, sans base, contredit la déduction courante (trameSteps la fixe) */
+  const bs = o && typeof o === 'object' && o.base && typeof o.base === 'object' && !Array.isArray(o.base) ? o.base : {}, base = {};
+  Object.keys(out).forEach(k => { if (typeof bs[k] === 'boolean') base[k] = bs[k]; });
+  Object.defineProperty(out, 'base', { value: base, enumerable: false, writable: true });
   return out;
+}
+/* Un travail remplacé (ouverture, exemple, « Restaurer ») : les marques des étapes qui se déduisent (MC 1, 2 ; FL 1, 2) sont retirées ; celles d'un geste (export, .miz, partage) restent */
+function trameOpenReset(ks) {
+  ['mc', 'fl'].forEach(role => {
+    if (ks.indexOf(TRAME_KEYS[role]) < 0) return;
+    const marks = trameMarks(role);
+    let any = false;
+    Object.keys(marks).forEach(k => { if (trameDeduced(role, Number(k)) !== null) { delete marks[k]; delete marks.base[k]; any = true; } });
+    if (any) trameWrite(role, marks);
+  });
 }
 function trameWrite(role, marks) {
   try {
+    const base = {};
+    Object.keys(marks).forEach(k => { if (marks.base && typeof marks.base[k] === 'boolean') base[k] = marks.base[k]; });
     if (Object.keys(marks).length === 0) localStorage.removeItem(TRAME_KEYS[role]);
-    else localStorage.setItem(TRAME_KEYS[role], JSON.stringify({ format: 1, marks: marks }));
+    else localStorage.setItem(TRAME_KEYS[role], JSON.stringify(Object.keys(base).length ? { format: 1, marks: marks, base: base } : { format: 1, marks: marks }));
   } catch (e) { return false; }
   if (TRAME_RAW) delete TRAME_RAW[TRAME_KEYS[role]];
   return true;
@@ -1188,8 +1212,15 @@ function trameSteps(role) {
   let clean = false, next = 0, nDone = 0, nReq = 0;
   for (let n = 1; n <= T.n; n++) {
     const d = trameDeduced(role, n);
-    if (typeof d === 'boolean' && marks[String(n)] === d) { delete marks[String(n)]; clean = true; }       /* la déduction a rejoint la marque : la marque est devenue inutile (une clé absente ou illisible ne la rejoint pas) */
-    steps.push({ n: n, done: trameDone(role, n, marks) });
+    const m0 = marks[String(n)];
+    if (typeof d === 'boolean' && m0 === d) { delete marks[String(n)]; delete marks.base[String(n)]; clean = true; }       /* la déduction a rejoint la marque : la marque est devenue inutile (une clé absente ou illisible ne la rejoint pas) */
+    else if (typeof d === 'boolean' && typeof m0 === 'boolean') {       /* une marque contraire ne vit que tant que la déduction qu'elle contredit ne change pas : elle la garde (base) ; la déduction change, la marque tombe */
+      const b = marks.base[String(n)];
+      if (b === undefined) { marks.base[String(n)] = d; clean = true; }
+      else if (b !== d) { delete marks[String(n)]; delete marks.base[String(n)]; clean = true; }
+    }
+    const mk = marks[String(n)], hand = typeof d === 'boolean' ? (typeof mk === 'boolean' ? (mk ? 'ticked' : 'unticked') : '') : (d === undefined && mk === true ? 'ticked' : '');
+    steps.push({ n: n, done: trameDone(role, n, marks), hand: hand });
   }
   if (clean) trameWrite(role, marks);
   steps.forEach(st => {
@@ -1223,7 +1254,8 @@ window.MP_TRAME_MARK = trameMark;
 function trameToggle(role, n) {
   trameWithPass(() => {
     const marks = trameMarks(role), want = !trameDone(role, n, marks), d = trameDeduced(role, n);
-    if (typeof d === 'boolean' ? want === d : !want) delete marks[String(n)]; else marks[String(n)] = want;
+    if (typeof d === 'boolean' ? want === d : !want) { delete marks[String(n)]; delete marks.base[String(n)]; }
+    else { marks[String(n)] = want; if (typeof d === 'boolean') marks.base[String(n)] = d; }
     trameWrite(role, marks);
   });
   trameRefresh();
@@ -1261,7 +1293,7 @@ function trameRefresh() {
     });
     trameSet(document.getElementById('tr-prog-' + role), 'textContent', r.nDone === r.nReq ? t('tr.ready') : t('tr.prog').replace('{0}', r.nDone).replace('{1}', r.nReq));
   }));
-  const sig = ['mc', 'fl'].map(role => TRAME_LAST[role] ? TRAME_LAST[role].steps.map(st => st.etat).join(',') + '/' + TRAME_LAST[role].nDone + '/' + TRAME_LAST[role].nReq : '').join('|');
+  const sig = ['mc', 'fl'].map(role => TRAME_LAST[role] ? TRAME_LAST[role].steps.map(st => st.etat + st.hand).join(',') + '/' + TRAME_LAST[role].nDone + '/' + TRAME_LAST[role].nReq : '').join('|');
   if (sig !== TRAME_SIG) { TRAME_SIG = sig; if (typeof mpListsRefresh === 'function') mpListsRefresh(); }       /* les listes ne se refont que quand un état change : jamais à chaque relecture */
 }
 function trameBind() {

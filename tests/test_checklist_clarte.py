@@ -204,3 +204,77 @@ def test_the_tooltips_follow_a_change_of_language(browser, lang):
     pg.evaluate("() => toggleLang()")
     attendre(pg, "document.querySelector('#card-fc .tr-etat').title.split('\\n')[0] === %s" % json.dumps(COMMENT[autre][3] + MAIN[autre]), 'les infobulles dans l’autre langue', lu="document.querySelector('#card-fc .tr-etat').title")
     assert not pg.errs
+
+
+# ---------------------------------------------------------------- addendum 1 : une coche à la main qui ne meurt jamais
+def marques(pg, cle='trame_fl_v1'):
+    raw = pg.evaluate("(k) => localStorage.getItem(k)", cle)
+    return None if raw is None else json.loads(raw)
+
+
+def travail_frelon(marks, sans_route_set=False):
+    """Le cas de Benoit : un travail en cours, groupe nommé et route de 6 points, mais des marques à la main contraires pour FL 1 et FL 2 (et un geste, FL 3)."""
+    k = json.loads((ROOT / 'samples' / 'example_work_fr.json').read_text(encoding='utf-8'))
+    ks = k['keys']
+    fs = json.loads(ks['flight_set_v1'])
+    fs['flights'][0]['name'] = 'FRELON'
+    ks['flight_set_v1'] = json.dumps(fs)
+    if sans_route_set:
+        rs = json.loads(ks.pop('route_set_v1'))
+        ks['route_state_v1'] = json.dumps({'format': 'dcs-route-v1', 'name': 'FRELON', 'points': rs['routes'][0]['points']})
+        fs['flights'][0]['route'] = None
+        ks['flight_set_v1'] = json.dumps(fs)
+    ks['trame_fl_v1'] = json.dumps({'format': 1, 'marks': marks})
+    return json.dumps(k)
+
+
+@needs_pw
+def test_opening_a_work_drops_the_contrary_hand_marks_of_the_deducible_steps_and_keeps_the_gestures(browser):
+    """a : « Ouvrir… » un travail (groupe nommé, route de 6 points) dont le fichier porte des marques `false` pour FL 1 et FL 2 : les deux étapes sont faites ; la marque d'un geste (FL 3) survit."""
+    pg = shell(browser)
+    pg.evaluate("() => { localStorage.setItem('trame_fl_v1', JSON.stringify({ format: 1, marks: { '1': false, '2': false } })); trameRefresh(); }")
+    texte = travail_frelon({'1': False, '2': False, '3': True})
+    assert pg.evaluate("(t) => window.MP_WORK_OPEN_TEXT(t, 'travail.json').then(() => true)", texte) is True
+    etats(pg, ['mc1:option', 'mc2:fait', 'mc3:suivante', 'fl1:fait', 'fl2:fait', 'fl3:fait', 'fl4:suivante'])
+    assert marques(pg)['marks'] == {'3': True}
+    assert not pg.errs
+
+
+@needs_pw
+def test_an_old_work_with_the_route_only_in_the_route_state_gives_step_2(browser):
+    """d : sans route_set_v1, la route de 6 points de route_state_v1 fait FL 2."""
+    pg = shell(browser)
+    texte = travail_frelon({}, sans_route_set=True)
+    assert pg.evaluate("(t) => window.MP_WORK_OPEN_TEXT(t, 'travail.json').then(() => true)", texte) is True
+    etats(pg, ['mc1:option', 'mc2:fait', 'mc3:suivante', 'fl1:fait', 'fl2:fait', 'fl3:option', 'fl4:suivante'])
+    assert pg.evaluate("() => localStorage.getItem('route_set_v1')") is None
+
+
+@needs_pw
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+def test_a_contrary_mark_lives_only_while_the_deduction_does_not_change_and_says_so(browser, lang):
+    """b, c : décocher une étape faite garde la déduction contredite ; elle reste décochée tant que le travail ne change pas, et son infobulle dit « Décochée à la main » ; quand la déduction change (le nom du groupe retiré), la marque tombe ;
+    une marque d'avant (un simple booléen, sans base) est lue comme contredisant la déduction courante, puis tombe de même."""
+    pg = shell(browser, lang=lang)
+    poser_vols(pg, [{'fcId': 'a', 'name': 'CAESAR', 'units': []}], FL1_FAITE)
+    pg.locator('#card-fc .tr-etat').click()                                                      # décocher à la main
+    etats(pg, VIDE)
+    m = marques(pg)
+    assert m['marks'] == {'1': False} and m['base'] == {'1': True}
+    mot = {'fr': 'Décochée à la main', 'en': 'Unticked by hand'}[lang]
+    assert pg.evaluate("() => document.querySelector('#card-fc .tr-etat').title.split('\\n')[0]").endswith(' · ' + mot)
+    pg.locator('#btn-checklist').click()
+    attendre(pg, "!!document.getElementById('cl-panel')", 'le menu ouvert')
+    assert pg.evaluate("() => document.querySelector('#cl-panel [data-key=\"fl:1\"]').title").endswith(' · ' + mot)
+    pg.keyboard.press('Escape')
+    poser_vols(pg, [{'fcId': 'a', 'name': 'CAESAR', 'units': [unite(type='Mi-24P')]}], VIDE)  # le travail change sans changer la déduction : la marque tient
+    poser_vols(pg, [], VIDE)                                                                     # la déduction change (faux) : la marque, contraire à « vrai », tombe
+    assert marques(pg) is None
+    assert pg.evaluate("() => document.querySelector('#card-fc .tr-etat').title.split('\\n')[0]").endswith(MAIN[lang])
+    # une marque d'avant : un simple booléen, sans base
+    pg.evaluate("() => { localStorage.setItem('trame_fl_v1', JSON.stringify({ format: 1, marks: { '1': false } })); }")
+    poser_vols(pg, [{'fcId': 'a', 'name': 'CAESAR', 'units': []}], VIDE)
+    assert marques(pg) == {'format': 1, 'marks': {'1': False}, 'base': {'1': True}}              # elle contredit la déduction d'aujourd'hui
+    poser_vols(pg, [], VIDE)
+    assert marques(pg) is None
+    assert not pg.errs
