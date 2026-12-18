@@ -1,0 +1,89 @@
+"""Ouvrir un outil de la suite par son fichier (dist/dcs_<outil>.html), sans le shell : un test qui ne porte pas sur ce qui relie l'outil au shell (retour à l'accueil, trame, barre de l'accueil, Ctrl+S de l'accueil,
+fichier de travail, partage) n'a pas à décoder les sept outils embarqués du shell (9 Mo de base64) ni à ouvrir l'outil dans un cadre : le fichier de l'outil se charge en 0,1 s au lieu de 1,5 à 2 s.
+Le stockage que l'exemple du shell (MP_WORK_EXAMPLE) écrit est relevé une fois par processus et par (groupe, langue), puis posé avant le chargement de l'outil : l'outil lit les mêmes clés qu'à son ouverture par le shell.
+L'outil est posé dans un iframe d'une page du banc (tests/fixtures/banc_cadre.html, une garde de l'outil seul l'exige) ; le cadre rendu s'emploie comme celui du shell (`fr.evaluate`, `fr.locator`…). Ce module n'a pas de `test_` dans son nom : pytest ne le collecte pas."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
+FICHIER = {'bg': 'dcs_briefing_generator.html', 'dg': 'dcs_datacard_generator.html', 'fc': 'dcs_flight_configurator.html', 'hq': 'dcs_hq.html', 'rp': 'dcs_route_planner.html',
+           'rs': 'dcs_recon_station.html', 'fm': 'dcs_field_manual.html'}
+_EXEMPLES = {}
+# l'init : pose le stockage une seule fois par page (un rechargement ne le remet pas : un test qui recharge garde ce que l'outil a écrit)
+_INIT = "(() => { if (window.parent !== window) return; try { if (sessionStorage.getItem('__banc_graine') === null) { sessionStorage.setItem('__banc_graine', '1'); const d = %s; Object.keys(d).forEach(k => localStorage.setItem(k, d[k])); } } catch (e) {} })();"
+LS_SEULEMENT = "() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; }"
+
+
+CADRE = 'file://' + str(ROOT / 'tests' / 'banc_cadre.html')        # une adresse que le banc sert lui-même (aucun fichier derrière), de l'origine des fichiers comme le shell
+_PAGES = {}
+
+
+def url(outil):
+    return CADRE + '?outil=' + FICHIER[outil]
+
+
+def _page_cadre(outil):
+    """La page du banc qui pose l'outil dans un iframe `srcdoc`, comme le fait le shell (même origine que la page ; la garde de l'outil seul veut une page dans un cadre)."""
+    if outil not in _PAGES:
+        texte = (ROOT / 'dist' / FICHIER[outil]).read_text(encoding='utf-8')
+        texte = texte.replace('&', '&amp;').replace('"', '&quot;')
+        _PAGES[outil] = ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cadre du banc</title>'
+                         '<style>html,body{margin:0;height:100%%;overflow:hidden;background:#000}iframe{display:block;border:0;width:100%%;height:100%%}</style></head>'
+                         '<body><iframe id="outil" title="%s" srcdoc="%s"></iframe></body></html>' % (outil, texte))
+    return _PAGES[outil]
+
+
+def _servir(route):
+    u = route.request.url
+    if u.startswith(CADRE):
+        route.fulfill(status=200, content_type='text/html; charset=utf-8', body=_page_cadre(_OUTIL_DE_FICHIER[u.split('outil=')[1]]))
+    elif u.startswith(('file:', 'data:', 'blob:')):
+        route.continue_()
+    else:
+        route.abort()
+
+
+_OUTIL_DE_FICHIER = {}
+
+
+def stockage_exemple(br, groupe, lang='fr'):
+    """Les clés de localStorage après MP_WORK_EXAMPLE(groupe) dans le shell de langue `lang` (relevé une fois par processus)."""
+    cle = (groupe, lang)
+    if cle not in _EXEMPLES:
+        from banc_attente import attendre_shell, exemple
+        ctx = br.new_context(viewport={'width': 1280, 'height': 800}, locale=lang + '-' + lang.upper())
+        ctx.add_init_script("(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '%s'); } catch (e) {} })();" % lang)
+        ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
+        pg = ctx.new_page()
+        pg.goto(SHELL, wait_until='commit')
+        attendre_shell(pg, 60000)
+        if groupe:
+            exemple(pg, groupe)
+        _EXEMPLES[cle] = pg.evaluate(LS_SEULEMENT)
+        ctx.close()
+    return _EXEMPLES[cle]
+
+
+def ouvrir(br, outil, w, h, groupe='mc', lang='fr', touch=False, contextes=None, **kw):
+    """Un contexte neuf, l'outil `outil` ouvert par son fichier, le stockage de l'exemple `groupe` posé (groupe=None : seulement la langue). Rend (page, cadre)."""
+    from banc_attente import attendre_etat
+    graine = dict(stockage_exemple(br, groupe, lang))
+    graine['lang_v1'] = lang
+    opts = dict(has_touch=True, is_mobile=True) if touch else {}
+    opts.update(kw)
+    ctx = br.new_context(viewport={'width': w, 'height': h}, locale=lang + '-' + lang.upper(), **opts)
+    ctx.add_init_script(_INIT % json.dumps(graine))
+    ctx.route('**/*', _servir)
+    if contextes is not None:
+        contextes.append(ctx)
+    pg = ctx.new_page()
+    pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
+    pg.goto(url(outil), wait_until='commit')
+    attendre_etat(pg, "() => { const f = document.getElementById('outil'), d = f && f.contentDocument; return !!d && d.readyState === 'complete' && d.body && d.body.children.length > 0 && f.contentWindow.location.href !== 'about:blank'; }",
+                  "l'outil %s chargé par son fichier, dans le cadre du banc" % outil, lecture="() => { const f = document.getElementById('outil'); return f && f.contentDocument ? f.contentDocument.readyState : '(pas de cadre)'; }", delai=30000)
+    return pg, pg.query_selector('#outil').content_frame()
+
+
+_OUTIL_DE_FICHIER.update({v: k for k, v in FICHIER.items()})

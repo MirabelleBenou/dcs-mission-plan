@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre, attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
 from _navigateur import CHROMIUM
+import banc_outil  # noqa: E402
 import banc_stockage  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
@@ -53,7 +54,8 @@ def close_contexts():
             pass
 
 
-def open_bg(br, w, h, fmt='full', full=False, touch=False, lang='fr'):
+def open_bg_shell(br, w, h, lang='fr', touch=False):
+    # Garde le shell : le test recharge le shell et attend que l'outil se rouvre par l'adresse ("rechargement")
     kw = dict(has_touch=True, is_mobile=True) if touch else {}
     ctx = br.new_context(viewport={'width': w, 'height': h}, locale=lang + '-' + lang.upper(), **kw)
     ctx.add_init_script(SEED.replace('@@', lang))
@@ -70,6 +72,16 @@ def open_bg(br, w, h, fmt='full', full=False, touch=False, lang='fr'):
     card.tap() if touch else card.click()
     fr = attendre_outil(pg, 'bg', delai=30000)
     attendre_images(fr, 2)
+    return pg, fr
+
+
+def open_bg(br, w, h, fmt='full', full=False, touch=False, lang='fr', shell=False):
+    # Le Briefing Generator s'ouvre par son fichier (banc_outil), sans décoder les outils du shell ; shell=True garde le shell (un test qui recharge le shell)
+    if shell:
+        pg, fr = open_bg_shell(br, w, h, lang, touch)
+    else:
+        pg, fr = banc_outil.ouvrir(br, 'bg', w, h, 'mc', lang, touch, CONTEXTS)
+        attendre_images(fr, 2)
     if fmt != fr.evaluate("() => state.meta.format"):
         fr.evaluate("(f) => setFormat(f)", fmt)
     if touch or w <= 1100:
@@ -586,7 +598,7 @@ def test_a_click_elsewhere_commits_and_a_redraw_from_elsewhere_commits_first(bro
 
 
 def test_the_typed_value_is_stored_and_survives_a_reload(browser):
-    pg, fr = open_bg(browser, 1280, 800, 'full')
+    pg, fr = open_bg(browser, 1280, 800, 'full', shell=True)
     open_case(fr, case_sel('meta.docRef', 't'))
     pg.keyboard.press('Control+A')
     pg.keyboard.type('REF-RELOAD')
