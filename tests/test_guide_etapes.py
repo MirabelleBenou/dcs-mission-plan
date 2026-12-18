@@ -28,12 +28,12 @@ LIGNES = """(sel) => [...document.querySelectorAll(sel + ' li')].filter(li => !l
     ? ['g', (li.querySelector('.tb-sw-gt') || li).textContent, (li.querySelector('.tb-sw-count') || { textContent: '' }).textContent]
     : ['o', (li.querySelector('.tb-sw-n') || { textContent: '' }).textContent, li.querySelector('.tbm-txt').textContent,
        li.querySelector('.tb-sw-st') ? li.querySelector('.tb-sw-st').className.replace('tb-sw-st tb-sw-', '') : '',
-       li.querySelector('.tb-sw-st') ? li.querySelector('.tb-sw-st').textContent.replace(/[✓○▶◇]/g, '').trim() : '', li.getAttribute('aria-label') || ''])"""
+       li.querySelector('.tb-sw-st') ? li.querySelector('.tb-sw-st').textContent.replace(/[✓○●◇]/g, '').trim() : '', li.getAttribute('aria-label') || ''])"""
 
-MOTS = {'fr': {'fait': 'Fait', 'suivante': 'Suivante', 'afaire': 'À faire', 'option': 'Si besoin'},
-        'en': {'fait': 'Done', 'suivante': 'Next', 'afaire': 'To do', 'option': 'If needed'}}
-LONGS = {'fr': {'fait': 'Fait', 'suivante': 'Étape suivante', 'afaire': 'À faire', 'option': 'Si besoin'},
-         'en': {'fait': 'Done', 'suivante': 'Next step', 'afaire': 'To do', 'option': 'If needed'}}
+# le mot de l'état « à faire maintenant » (data-etat « suivante ») est le même partout (liste ▾, menu Check-list, fiches de l'accueil, bande) : plus de forme courte
+MOTS = {'fr': {'fait': 'Fait', 'suivante': 'À faire maintenant', 'afaire': 'À faire', 'option': 'Si besoin'},
+        'en': {'fait': 'Done', 'suivante': 'To do now', 'afaire': 'To do', 'option': 'If needed'}}
+LONGS = MOTS
 NOMS = {'fr': {'rs': 'Recon Station', 'bg': 'Briefing Generator', 'hq': 'HQ', 'fc': 'Flight Configurator', 'rp': 'Route Planner', 'dg': 'Datacard Generator', 'rem': 'Remettre le vol'},
         'en': {'rs': 'Recon Station', 'bg': 'Briefing Generator', 'hq': 'HQ', 'fc': 'Flight Configurator', 'rp': 'Route Planner', 'dg': 'Datacard Generator', 'rem': 'Hand over the flight'}}
 ROLES = {'fr': ['Mission Commander', 'Flight Leader'], 'en': ['Mission Commander', 'Flight Leader']}
@@ -66,7 +66,7 @@ def shell(br, w=1280, h=800, lang='fr', touch=False):
     return pg
 
 
-def etats(pg, attendu, delai=10000):
+def etats(pg, attendu, delai=30000):       # un plafond, pas une attente : la fonction rend dès que les états sont posés ; sous charge (suite entière), l'écriture d'un exemple peut passer 10 s
     pg.wait_for_function("(a) => JSON.stringify((%s)()) === JSON.stringify(a)" % ETATS, arg=attendu, timeout=delai)
 
 
@@ -174,7 +174,7 @@ def test_a_click_on_a_row_of_the_list_opens_the_tool_and_each_row_has_one_senten
     assert len(etapes) == 7
     for l in etapes:                                                  # numéro, outil, état : une phrase par ligne, qui reprend les trois
         assert re.fullmatch(r'Étape \d, .+, .+', l[5]) and l[5] == STEP['fr'] % (int(l[1]), l[2], LONGS['fr'][l[3]]), l
-    assert etapes[4][5] == 'Étape 2, Route Planner, Étape suivante'
+    assert etapes[4][5] == 'Étape 2, Route Planner, À faire maintenant'
     fr.locator('.tb-sw-panel li.tbm-opt').filter(has=fr.locator('.tbm-txt', has_text=re.compile('^Route Planner$'))).first.click()
     attendre_outil(pg, 'rp', 90000)
     assert pg.evaluate('activeModule') == 'rp'
@@ -276,14 +276,14 @@ def test_the_datacard_is_if_needed_the_next_step_skips_it_and_done_stays_out_of_
     pg = shell(browser, lang=lang)
     mot = MOTS[lang]
     assert pg.evaluate(ETATS)[5] == 'fl3:option' and pg.evaluate(PROG)[1] == FAITES[lang] % (0, 3)
-    assert pg.evaluate("() => document.querySelector('#card-dg .tr-etat').textContent.replace(/[✓○▶◇]/g, '').trim()") == mot['option']
+    assert pg.evaluate("() => document.querySelector('#card-dg .tr-etat').textContent.replace(/[✓○●◇]/g, '').trim()") == mot['option']
     assert pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')") is True
     etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:fait', 'fl3:option', 'fl4:suivante'])    # la suivante saute la datacard : c'est la remise
     assert pg.evaluate(PROG)[1] == FAITES[lang] % (2, 3)
     pg.locator('#card-dg .tr-etat').click()                                                                         # « Fait » : hors du compte (N / 3)
     etats(pg, ['mc1:option', 'mc2:suivante', 'mc3:afaire', 'fl1:fait', 'fl2:fait', 'fl3:fait', 'fl4:suivante'])
     assert pg.evaluate(PROG)[1] == FAITES[lang] % (2, 3)
-    assert pg.evaluate("() => document.querySelector('#card-dg .tr-etat').textContent.replace(/[✓○▶◇]/g, '').trim()") == mot['fait']
+    assert pg.evaluate("() => document.querySelector('#card-dg .tr-etat').textContent.replace(/[✓○●◇]/g, '').trim()") == mot['fait']
     fr, sel = liste_outil(pg, 'bg')
     ligne = [l for l in fr.evaluate(LIGNES, sel) if l[0] == 'o' and l[2] == NOMS[lang]['dg']][0]
     assert ligne[3] == 'fait' and ligne[4] == mot['fait'], ligne
@@ -464,7 +464,7 @@ def test_a_language_change_translates_the_open_checklist_menu_and_keeps_it_place
     pg.locator('#btn-checklist').click()
     attendre(pg, "!!document.getElementById('cl-panel')", 'le menu ouvert')
     pg.evaluate("() => toggleLang()")
-    attendre(pg, "(document.querySelector('#cl-panel [data-key=\"fl:2\"]') || { getAttribute: () => '' }).getAttribute('aria-label') === 'Step 2, Route Planner, Next step'", 'le menu en anglais', lu="[...document.querySelectorAll('#cl-panel li')].map(l => l.textContent).join('|')")
+    attendre(pg, "(document.querySelector('#cl-panel [data-key=\"fl:2\"]') || { getAttribute: () => '' }).getAttribute('aria-label') === 'Step 2, Route Planner, To do now'", 'le menu en anglais', lu="[...document.querySelectorAll('#cl-panel li')].map(l => l.textContent).join('|')")
     assert pg.evaluate("() => document.getElementById('cl-panel').querySelector('[role=menu]').getAttribute('aria-label')") == 'Preparation checklist'
     box = pg.evaluate("() => { const p = document.getElementById('cl-panel').getBoundingClientRect(), b = document.getElementById('btn-checklist').getBoundingClientRect(); return [p.left >= 0, p.right <= innerWidth, p.top >= b.bottom - 1]; }")
     assert box == [True, True, True], box

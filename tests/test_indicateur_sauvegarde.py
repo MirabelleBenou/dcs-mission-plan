@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import banc_stockage  # noqa: E402
-from banc_attente import attendre, attendre_outil, attendre_shell, exemple  # noqa: E402
+from banc_attente import attendre, attendre_accueil_stable, attendre_outil, attendre_shell, exemple  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
@@ -226,6 +226,7 @@ def test_la_ligne_de_l_accueil(browser, w):
     lu = stamp_state(pg, 'u')
     pg.evaluate("() => document.fonts.ready")
     pg.wait_for_function("() => document.fonts.status === 'loaded'")
+    attendre_accueil_stable(pg)                                                  # la barre de l'accueil a fini de se placer (réduction, ligne de l'indicateur) avant qu'on la mesure
     r = pg.evaluate("""() => { const bar = document.querySelector('.rail .ctrl'), l = document.getElementById('mp-sv-hub'), wall = document.getElementById('dir-wall'), w = document.querySelector('#btn-work-save .mp-sv-word'), lab = document.querySelector('#btn-work-save [data-i18n="work.save.btn"]');
       const b = e => e.getBoundingClientRect();
       return { st5: bar.classList.contains('tb-st5'), lineHidden: l.hidden, line: [b(l).top, b(l).bottom, b(l).width], rail: b(document.querySelector('.rail')).bottom, wall: b(wall).top, word: b(w).width, label: b(lab).width, text: l.textContent }; }""")

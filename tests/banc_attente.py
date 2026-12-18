@@ -207,6 +207,20 @@ def attendre_barre_stable(pg, delai=DELAI):
                   lecture='() => ({ sig: UIMORE.sig, classes: document.querySelector(".toolbar").className, derniere_lecture: String(window.__banc_barre).slice(0, 160) })', delai=delai, polling=100)
 
 
+# --- la barre de l'accueil du shell (.rail .ctrl) : elle se place (étapes de réduction, ligne de l'indicateur de sauvegarde) après le chargement, les polices et chaque changement de largeur ---
+ACCUEIL = """() => { const c = document.querySelector('.rail .ctrl'), l = document.getElementById('mp-sv-hub'); if (!c || !l) return false; const b = e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
+  const k = JSON.stringify([c.className, c.scrollWidth, c.clientWidth, l.hidden, b(l), b(document.querySelector('.rail')), b(document.getElementById('dir-wall')), document.fonts.status]);
+  const avant = window.__banc_accueil; window.__banc_accueil = k; return avant === k; }"""
+ACCUEIL_LU = "() => ({ classes: document.querySelector('.rail .ctrl') ? document.querySelector('.rail .ctrl').className : null, derniere_lecture: String(window.__banc_accueil).slice(0, 200) })"
+
+
+def attendre_accueil_stable(pg, delai=DELAI):
+    """La barre de l'accueil au repos : des images de rendu sont passées et deux lectures (classes de réduction, largeurs, ligne de l'indicateur, positions de la barre et du mur) à 100 ms d'écart sont égales."""
+    attendre_images(pg, 2, delai)
+    pg.evaluate('() => { window.__banc_accueil = null; }')
+    attendre_etat(pg, ACCUEIL, "la barre de l'accueil au repos (réduction, ligne de l'indicateur, positions : deux lectures égales à 100 ms)", lecture=ACCUEIL_LU, delai=delai, polling=100)
+
+
 # --- le relief du Route Planner (case Relief, altitude du sol au pointeur) ---
 # la couche suit la case et le théâtre : le théâtre voulu est posé (RE.key) et sa description est arrivée (couche posée) ou a échoué (toast une fois annoncé)
 RELIEF_POSE = "RE.key === (DISP.relief && reliefTheatre(S.theatre) ? S.theatre : '') && (RE.key === '' || !!RE.layer || RE.toasted.has(RE.key))"

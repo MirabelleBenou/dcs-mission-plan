@@ -51,7 +51,7 @@ def shell(br, w=1280, h=800, lang='fr', touch=False):
     return pg
 
 
-def attendre_etats(pg, attendu, delai=10000):
+def attendre_etats(pg, attendu, delai=30000):       # un plafond, pas une attente : rend dès que les états sont posés
     pg.wait_for_function("(a) => JSON.stringify((%s)()) === JSON.stringify(a)" % ETATS, arg=attendu, timeout=delai)
 
 
@@ -497,7 +497,7 @@ def test_the_state_button_has_a_constant_name_and_the_texts_are_clear(browser, l
     lu = pg.evaluate("() => ['fc', 'dg'].map(id => { const b = document.querySelector('#card-' + id + ' .tr-etat'); return [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.title, b.textContent.trim()]; })")
     assert lu[0][:2] == [nom, 'true'] and lu[1][:2] == [nom, 'false'], lu
     assert lu[0][3] != lu[1][3]                                                   # le libellé visible, lui, change
-    assert lu[0][2] == ('Décocher : remettre cette étape à faire' if lang == 'fr' else 'Untick: mark this step as still to do')
+    assert lu[0][2].split('\n')[1] == ('Décocher : remettre cette étape à faire' if lang == 'fr' else 'Untick: mark this step as still to do')       # la 2e ligne de l'infobulle : le geste ; la 1re dit ce qui rend l'étape faite (test_checklist_clarte)
     assert pg.evaluate("() => [t('ex.mc'), t('ex.fl')]") == ['Mission Commander — Recon Station, Briefing Generator', 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator']
     pg.locator('#card-fc .tr-etat').click()
     assert pg.evaluate("() => document.querySelector('#card-fc .tr-etat').getAttribute('aria-label')") == nom
