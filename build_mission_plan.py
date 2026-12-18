@@ -2727,22 +2727,22 @@ function tbmScrolled(e) {{
 
 {BAR_JS}
   /* La barre de l'accueil tient sur UNE ligne aux largeurs d'avant « Check-list » (≈1190 px en français, ≈1100 en anglais). Règle propre au bouton, hors de la séquence commune :
-     la place manque, 1 « Check-list » ne garde que son icône et son « ▾ » (le nom reste dans l'infobulle et le nom accessible), 2 puis « Field Manual » ne garde que son icône.
+     la place manque, 1 « Check-list » ne garde que son icône et son « ▾ » (le nom reste dans l'infobulle et le nom accessible), 2 puis « Field Manual » ne garde que son icône, 3 puis « Exemple » (lot « shell-tout-effacer » : le bouton « Tout effacer » prend 52 px), 4 puis « Ouvrir… » : chacun ne garde que son icône, son nom reste dans l'infobulle et le nom accessible.
      Si même cela ne tient pas, la barre revient à son état plein et passe à la ligne comme avant ; la séquence commune (tb-st1 à tb-st9, « ⋯ ») ne change pas.
      Les classes ne bougent que si la clé de la mesure a changé : aucune bascule en régime établi. */
   var RAILFIT = {{ nl: '', force: true, busy: false, raf: 0 }};
   function railFit() {{
     RAILFIT.raf = 0;
     var rail = document.querySelector('#landing .rail'), ctrl = rail ? rail.querySelector('.ctrl') : null;
-    var cl = document.getElementById('btn-checklist'), fm = document.getElementById('btn-fm'), plate = rail ? rail.querySelector('.plate') : null;
-    if (!rail || !ctrl || !cl || !fm || !plate || RAILFIT.busy) return;
+    var cl = document.getElementById('btn-checklist'), fm = document.getElementById('btn-fm'), plate = rail ? rail.querySelector('.plate') : null, ex = document.getElementById('btn-example'), wo = document.getElementById('btn-work-open');
+    if (!rail || !ctrl || !cl || !fm || !ex || !wo || !plate || RAILFIT.busy) return;
     var lbl = function(e) {{ return e ? (e.textContent || '').length : 0; }};
     var nl = [document.body.getAttribute('data-theme'), CURRENT_LANG, lbl(cl), lbl(fm), lbl(document.getElementById('btn-miz-label')), lbl(document.getElementById('btn-work-open')), lbl(document.getElementById('btn-example')), /\btb-st\d\b/.test(ctrl.className) ? 1 : 0].join('|');
     if (!RAILFIT.force && nl === RAILFIT.nl) return;       /* la clé d'abord : rien de mesuré (aucune mise en page forcée) tant qu'elle n'a pas changé */
     RAILFIT.nl = nl; RAILFIT.force = false;
     RAILFIT.busy = true;
     try {{
-      var set = function(k) {{ cl.classList.toggle('mp-ico', k >= 1); fm.classList.toggle('mp-ico', k >= 2); }};
+      var set = function(k) {{ cl.classList.toggle('mp-ico', k >= 1); fm.classList.toggle('mp-ico', k >= 2); ex.classList.toggle('mp-ico', k >= 3); wo.classList.toggle('mp-ico', k >= 4); }};
       var narrow = !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
       if (narrow || /\btb-st\d\b/.test(ctrl.className) || !rail.clientWidth) {{ set(0); return; }}
       var rs = getComputedStyle(rail), avail = rail.clientWidth - (parseFloat(rs.paddingLeft) || 0) - (parseFloat(rs.paddingRight) || 0) - plate.offsetWidth - 2 * (parseFloat(rs.columnGap) || 14);
@@ -2758,7 +2758,7 @@ function tbmScrolled(e) {{
         return sum + cg * Math.max(0, n - 1);
       }};
       var pick = 0, ok = false;
-      for (var k = 0; k <= 2; k++) {{ set(k); if (need() <= avail) {{ pick = k; ok = true; break; }} }}
+      for (var k = 0; k <= 4; k++) {{ set(k); if (need() <= avail) {{ pick = k; ok = true; break; }} }}
       set(ok ? pick : 0);
     }} finally {{ RAILFIT.busy = false; }}
   }}
