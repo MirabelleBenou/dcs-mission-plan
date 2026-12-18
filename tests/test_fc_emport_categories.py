@@ -11,7 +11,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from _navigateur import CHROMIUM  # noqa: E402
+from _navigateur import CHROMIUM
+from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -127,14 +128,13 @@ def shell(br, w, h, lang='fr', touch=False):
     pg.on('console', lambda m: pg.errs.append('console: ' + m.text[:200]) if m.type == 'error' else None)
     pg.goto(SHELL, wait_until='commit')
     pg.wait_for_function("() => typeof window.MP_WORK_EXAMPLE === 'function' && !!document.getElementById('card-hq')", timeout=60000)
-    pg.wait_for_timeout(1300)
+    attendre_shell(pg, 60000)        # un état (le shell chargé), plus 1,3 s fixes
     return pg
 
 
 def examples(pg):
     for g in ('mc', 'fl'):
-        pg.evaluate('(g) => window.MP_WORK_EXAMPLE(g)', g)
-        pg.wait_for_timeout(800)
+        exemple(pg, g)        # rend vrai quand les clés du groupe sont écrites : plus 0,8 s fixes
 
 
 def open_tool(pg, tid, wait=2600, touch=False):
@@ -142,8 +142,9 @@ def open_tool(pg, tid, wait=2600, touch=False):
     card.scroll_into_view_if_needed()
     card.tap() if touch else card.click()
     pg.wait_for_selector('#iframe-' + tid, state='attached')
-    pg.wait_for_timeout(wait)
-    return pg.query_selector('#iframe-' + tid).content_frame()
+    fr = attendre_outil(pg, tid, delai=30000)        # un état (le cadre chargé, sa barre posée, deux images), plus `wait` ms fixes
+    attendre_images(fr, 2)
+    return fr
 
 
 def fc_frame(br, w=1280, h=800, lang='fr', touch=False):

@@ -30,7 +30,7 @@ def _page_cadre(outil):
         texte = texte.replace('&', '&amp;').replace('"', '&quot;')
         _PAGES[outil] = ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cadre du banc</title>'
                          '<style>html,body{margin:0;height:100%%;overflow:hidden;background:#000}iframe{display:block;border:0;width:100%%;height:100%%}</style></head>'
-                         '<body><iframe id="outil" title="%s" srcdoc="%s"></iframe></body></html>' % (outil, texte))
+                         '<body><iframe id="iframe-%s" title="%s" srcdoc="%s"></iframe></body></html>' % (outil, outil, texte))
     return _PAGES[outil]
 
 
@@ -81,9 +81,9 @@ def ouvrir(br, outil, w, h, groupe='mc', lang='fr', touch=False, contextes=None,
     pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
     pg.goto(url(outil), wait_until='commit')
-    attendre_etat(pg, "() => { const f = document.getElementById('outil'), d = f && f.contentDocument; return !!d && d.readyState === 'complete' && d.body && d.body.children.length > 0 && f.contentWindow.location.href !== 'about:blank'; }",
-                  "l'outil %s chargé par son fichier, dans le cadre du banc" % outil, lecture="() => { const f = document.getElementById('outil'); return f && f.contentDocument ? f.contentDocument.readyState : '(pas de cadre)'; }", delai=30000)
-    return pg, pg.query_selector('#outil').content_frame()
+    attendre_etat(pg, "(t) => { const f = document.getElementById('iframe-' + t), d = f && f.contentDocument; return !!d && d.readyState === 'complete' && d.body && d.body.children.length > 0 && f.contentWindow.location.href !== 'about:blank'; }",
+                  "l'outil %s chargé par son fichier, dans le cadre du banc" % outil, arg=outil, lecture="(t) => { const f = document.getElementById('iframe-' + t); return f && f.contentDocument ? f.contentDocument.readyState : '(pas de cadre)'; }", delai=30000)
+    return pg, pg.query_selector('#iframe-' + outil).content_frame()
 
 
 _OUTIL_DE_FICHIER.update({v: k for k, v in FICHIER.items()})

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import banc_outil  # noqa: E402
 from banc_attente import attendre, attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,22 +51,25 @@ def close_contexts():
             pass
 
 
-def open_dg(br, w, h, touch=False, lang='fr'):
-    kw = dict(has_touch=True, is_mobile=True) if touch else {}
-    ctx = br.new_context(viewport={'width': w, 'height': h}, locale=lang + '-' + lang.upper(), **kw)
-    ctx.add_init_script(SEED.replace('@@', lang))
-    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-    CONTEXTS.append(ctx)
-    pg = ctx.new_page()
-    pg.errs = []
-    pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
-    pg.goto(SHELL, wait_until='commit')
-    attendre_shell(pg, delai=60000)
-    exemple(pg, 'fl')
-    card = pg.locator('#card-dg')
-    card.scroll_into_view_if_needed()
-    card.tap() if touch else card.click()
-    fr = attendre_outil(pg, 'dg', delai=30000)
+def open_dg(br, w, h, touch=False, lang='fr', shell=False):
+    if not shell:        # l'outil par son fichier ; shell=True : le test porte sur ce qui relie l'outil au shell
+        pg, fr = banc_outil.ouvrir(br, 'dg', w, h, 'fl', lang, touch, CONTEXTS)
+    else:
+        kw = dict(has_touch=True, is_mobile=True) if touch else {}
+        ctx = br.new_context(viewport={'width': w, 'height': h}, locale=lang + '-' + lang.upper(), **kw)
+        ctx.add_init_script(SEED.replace('@@', lang))
+        ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
+        CONTEXTS.append(ctx)
+        pg = ctx.new_page()
+        pg.errs = []
+        pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
+        pg.goto(SHELL, wait_until='commit')
+        attendre_shell(pg, delai=60000)
+        exemple(pg, 'fl')
+        card = pg.locator('#card-dg')
+        card.scroll_into_view_if_needed()
+        card.tap() if touch else card.click()
+        fr = attendre_outil(pg, 'dg', delai=30000)
     attendre(fr, "!!document.querySelector('#preview .dc-page') && dgMeasurable() && !DG_UI.needLayout && curCard().times.some(x => hasText(x.value))",
              "l'aperçu de l'exemple mesuré", delai=30000)
     css = '.toast, #toast, [class*="toast"] { display: none !important; }'

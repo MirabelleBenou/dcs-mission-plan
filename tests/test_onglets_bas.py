@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from tab_icons_block import ICONS as IC  # noqa: E402
 from _navigateur import CHROMIUM
+from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
 from _changelog import section_contenant  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
@@ -71,8 +72,9 @@ def open_card(pg, tid, wait=2300):
     card.scroll_into_view_if_needed()
     card.click()
     pg.wait_for_selector('#iframe-' + tid, state='attached')
-    pg.wait_for_timeout(wait)
-    return pg.query_selector('#iframe-' + tid).content_frame()
+    fr = attendre_outil(pg, tid, delai=30000)        # un état (le cadre chargé, sa barre posée, deux images), plus `wait` ms fixes
+    attendre_images(fr, 2)
+    return fr
 
 
 BAR = """() => { const bar = document.getElementById('tab-bar'), br = bar.getBoundingClientRect(), W = document.documentElement.clientWidth;
