@@ -656,6 +656,7 @@ def test_level_14_of_the_mirror_over_cold_war_germany_between_levels_13_and_15(b
     pg, fr = open_rp(browser)
     pg.unroute('**/*')
     pg.route('**/*', mirror_handler(pg))
+    fr.evaluate("delete THEATRE_TILES.GermanyCW")        # le miroir sur GermanyCW se teste sans notre couche : on retire l'entrée de THEATRE_TILES (le chemin du miroir reste dans le code)
     set_theatre(fr, 'GermanyCW')
     choose(fr, 'dcs')
     attendre(fr, "S.ui.layer === 'dcs' && dcsKey() === 'alt-GermanyCW' && __RP.baseLayers.length === 5", 'la Carte DCS de GermanyCW, cinq couches', lu=LAYER_OPTS)
@@ -704,6 +705,7 @@ def test_level_14_of_the_mirror_over_cold_war_germany_between_levels_13_and_15(b
 def test_404s_of_a_mirror_only_layer_do_not_cut_the_mirror(browser):
     """Au zoom 14 sur GermanyCW : les 404 du niveau 14 (miroir seul) arrivent d'abord, quinze au moins, avant le premier 200 du miroir ; il n'est pas coupé."""
     pg, fr = open_rp(browser)
+    fr.evaluate("delete THEATRE_TILES.GermanyCW")        # le miroir sur GermanyCW se teste sans notre couche : on retire l'entrée de THEATRE_TILES (le chemin du miroir reste dans le code)
     set_theatre(fr, 'GermanyCW')
     lat, lon = FAB.tile_ll(4096, 4096, z=14, x=T14[0], y=T14[1])
     viser(fr, lat, lon, 14)

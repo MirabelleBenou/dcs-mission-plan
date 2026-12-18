@@ -464,6 +464,7 @@ def test_the_other_theatres_and_the_other_bases_are_as_before_and_ask_for_no_fil
     attendre(fr, "__RP.baseLayers.length > 0 && S.theatre === 'Caucasus'", 'la Carte DCS du Caucase')
     choose(fr, 'sat')
     choose(fr, 'topo')
+    fr.evaluate("delete THEATRE_TILES.GermanyCW")        # GermanyCW a nos tuiles (THEATRE_TILES) : pour un théâtre sans fichier tuiles.json, on retire l'entrée, il reste le chemin du miroir
     set_theatre(fr, 'GermanyCW')
     choose(fr, 'dcs')
     attendre(fr, "S.theatre === 'GermanyCW' && S.ui.layer === 'dcs' && __RP.baseLayers.length >= 3", 'les couches de la Carte DCS de GermanyCW', lu='[S.theatre, S.ui.layer, __RP.baseLayers.length]')

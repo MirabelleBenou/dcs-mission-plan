@@ -33,11 +33,17 @@ TILE = FAB.png(256, 256, (40, 120, 200))
 CORS = {'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/png'}
 JSON_CORS = {'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}
 # le fichier tuiles.json que le banc sert, par couche (les éditions sont celles de ce fichier de banc, pas celles de l'hôte de nos tuiles) : un passage z8-z15, l'emprise de la couche de base
-SERVED = {'alt-syria': ('20261121', 'png'), 'sat-syria': ('20261128', 'webp')}
+SERVED = {'alt-syria': ('20261121', 'png'), 'sat-syria': ('20261128', 'webp'), 'alt-germanycoldwar': ('20261218', 'png')}
+GCW = PT + 'alt-germanycoldwar/'
+GCW_BOUNDS = [[47.5742, 4.6260], [56.3497, 17.5297]]
 
 
 def tuiles_json(layer):
     ed, ext = SERVED[layer]
+    if layer == 'alt-germanycoldwar':
+        return json.dumps({'format': 'dcs-tiles-layer-v1', 'couche': 'alt', 'theatre': 'germanycoldwar', 'edition': ed, 'ext': ext,
+                           'passages': [{'nom': 'z8-z13', 'minNativeZoom': 8, 'maxNativeZoom': 13, 'bounds': GCW_BOUNDS},
+                                        {'nom': 'z14-z15', 'minNativeZoom': 14, 'maxNativeZoom': 15, 'bounds': GCW_BOUNDS}]})
     return json.dumps({'format': 'dcs-tiles-layer-v1', 'couche': layer.split('-')[0], 'theatre': 'syria', 'edition': ed, 'ext': ext,
                        'passages': [{'nom': 'z8-z15', 'minNativeZoom': 8, 'maxNativeZoom': 15, 'bounds': [[31.0, 32.1], [38.25, 41.15]]}]})
 
@@ -170,11 +176,41 @@ def test_the_menu_keeps_its_rows_and_the_other_theatres_are_as_before(browser):
     got = pg.bench.log[n1:]
     assert got and all(u.startswith(ESRI) for u in got), got
     assert 'Esri' in attribution(fr) and 'Eagle Dynamics' not in attribution(fr)
-    # GermanyCW : Carte DCS avec ses niveaux de la base (5 couches avec le miroir)
+    # GermanyCW : Carte DCS avec ses niveaux de la base (5 couches avec le miroir) ; sans notre couche : le chemin du miroir reste dans le code (DCS_EXTRA), on le teste en retirant l'entrée de THEATRE_TILES
+    fr.evaluate("delete THEATRE_TILES.GermanyCW")
     set_theatre(fr, 'GermanyCW')
     choose(fr, 'dcs')
     attendre(fr, "__RP.baseLayers.length === 5", 'les cinq couches de GermanyCW', lu="__RP.baseLayers.length")
     assert fr.evaluate("__RP.baseLayers.map(l => [l.options.minNativeZoom, l.options.maxNativeZoom, l.options.minZoom, !!l.options.mirrorOnly])") == \
         [[1, 11, 1, False], [13, 13, 11, False], [14, 14, 14, True], [15, 15, 13, False], [16, 16, 16, True]]
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+def test_cold_war_germany_shows_only_our_tiles_with_their_credit_and_satellite_stays_esri(browser):
+    pg, fr = open_rp(browser)
+    serve_tiles(pg, True)
+    set_theatre(fr, 'GermanyCW')
+    n_choose = len(pg.bench.log)
+    choose(fr, 'dcs')
+    attendre(fr, "OT.got.has('alt-germanycoldwar') && __RP.baseLayers.length === 2 && __RP.baseLayers.every(l => l._url.indexOf('?e=20261218') !== -1)",
+             'le fichier tuiles.json lu, deux couches', lu='[[...OT.got.keys()], __RP.baseLayers.map(l => l._url)]')
+    n0 = len(pg.bench.log)
+    pose(fr, 52.4, 11.8, 10)
+    pose(fr, 52.4, 11.8, 14)
+    got = tile_urls(pg.bench.log, n0)
+    assert got and all(u.startswith(GCW) and u.endswith('.png?e=20261218') for u in got), got
+    assert not [u for u in pg.bench.log[n_choose:] if u.startswith((MIRROR_HOST, OLYMPUS, ESRI)) or '/alt-GermanyCW/' in u], pg.bench.log[n_choose:]
+    assert pg.bench.log[n_choose:].count(GCW + 'tuiles.json') == 1
+    assert ED_FR in attribution(fr).replace(' ', ' '), attribution(fr)
+    assert 'Olympus' not in attribution(fr)
+    assert fr.evaluate("theatreTiles('sat')") is None
+    n1 = len(pg.bench.log)
+    choose(fr, 'sat')
+    pose(fr, 52.4, 11.8, 10)
+    got = tile_urls(pg.bench.log, n1)
+    assert got and all(u.startswith(ESRI) for u in got), got
+    assert 'Esri' in attribution(fr) and 'Eagle Dynamics' not in attribution(fr)
     assert pg.errs == []
     close(pg)
