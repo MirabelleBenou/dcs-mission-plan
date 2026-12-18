@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+20` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+21` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -109,6 +109,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Relief and imported layers**
 - With Relief on, in Read mode, tapping or clicking a point of an imported layer (a point, a symbol, a recon report, a mission) opens its sheet again, as for an airfield; its zones, lines, routes and circles still show the ground elevation.
+
+**Paper maps on every theatre we serve**
+- *Paper* and *Dark paper* are offered on every theatre that has a paper map online, no longer only on Caucasus, Cold War Germany and Syria; on a theatre whose paper map is not online yet, they turn grey once tried and the map goes back to the DCS map.
+- When no map can be reached, the banner says *Map unreachable — grid only. Check the connection or pick another map.*
 
 ## MP-V2.4.0 — 2026-12-13
 5 updates since v2.3.0: the coordinates of any point of the map in the Route Planner, the METAR assistant in English, HQ that reads the theatre from the mission and writes missing liveries, and faster close-up maps over Syria.

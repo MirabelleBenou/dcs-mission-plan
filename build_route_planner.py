@@ -1640,7 +1640,7 @@ __CSS__
 <main class="app" id="app">
   <section class="mapwrap">
     <div id="map"></div>
-    <div class="fallback" id="fallback" role="status" data-i18n="fallback">Fond indisponible — grille seule</div>
+    <div class="fallback" id="fallback" role="status" data-i18n-title="fallback.tip" title="Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page." data-i18n="fallback">Fond injoignable — grille seule. Vérifiez la connexion ou choisissez un autre fond.</div>
     <div class="dr-ui" id="dr-ui" hidden>
       <div class="dr-hint" id="dr-hint" role="status" hidden><span class="dr-msg" id="dr-msg"></span><span class="dr-acts" id="dr-acts"></span></div>
       <div class="dr-bar" id="dr-bar" role="toolbar"></div>
@@ -2726,7 +2726,8 @@ const I18N = {
     'thr.fold': 'Replier',
     'nav.thr': '⚠ Vu par {l}',
     'nav.thr.item': '{n} sur {d}',
-    'fallback': 'Fond indisponible — grille seule',
+    'fallback': 'Fond injoignable — grille seule. Vérifiez la connexion ou choisissez un autre fond.',
+    'fallback.tip': 'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.',
     'sec.route': 'Route',
     'sec.points': '{n} points',
     'sum.refs.1': '{n} point',
@@ -3420,7 +3421,8 @@ const I18N = {
     'thr.fold': 'Fold',
     'nav.thr': '⚠ Seen by {l}',
     'nav.thr.item': '{n} over {d}',
-    'fallback': 'Map unavailable — grid only',
+    'fallback': 'Map unreachable — grid only. Check the connection or pick another map.',
+    'fallback.tip': 'In Chrome, on a local network: allow local network access for this page.',
     'sec.route': 'Route',
     'sec.points': '{n} waypoints',
     'sum.refs.1': '{n} point',
@@ -4361,7 +4363,7 @@ function ourLayerIds(theatre) { return Object.keys(OUR_LAYERS).filter(id => OUR_
 function resolveLayer() {
   const o = ourLayer(S.ui.layer);
   if (o && o.theatre !== S.theatre) S.ui.layer = dcsKey() ? 'dcs' : 'topo';
-  else if (isPaper(S.ui.layer) && (!paperHas(S.theatre) || !paperGl2())) S.ui.layer = dcsKey() ? 'dcs' : 'topo';       /* le fond papier : sur ses trois théâtres, avec WebGL 2 */
+  else if (isPaper(S.ui.layer) && (!paperOn(S.theatre) || !paperGl2())) S.ui.layer = dcsKey() ? 'dcs' : 'topo';       /* le fond papier : sur ses trois théâtres, avec WebGL 2 */
   else if (S.ui.layer === 'dcs' && !dcsKey()) S.ui.layer = 'topo';
 }
 
@@ -5153,24 +5155,25 @@ function tileLayersFor(id) {
 }
 
 /* ============= LE FOND PAPIER : une carte vectorielle (MapLibre GL JS, sous Leaflet par maplibre-gl-leaflet) =============
-   « Papier » et « Papier sombre », sur Caucasus, GermanyCW et Syria : le style que sert l'hôte (PUBLIC_TILES + « fonds/<théâtre>/style-clair.json », ou
+   « Papier » et « Papier sombre », sur chaque théâtre de PAPER_DIRS dont l'hôte sert le style : le style que sert l'hôte (PUBLIC_TILES + « fonds/<théâtre>/style-clair.json », ou
    « style-sombre.json »), ses données par le protocole pmtiles://. Les bibliothèques sont dans la page, inertes (<script type="text/plain">, en fin de page) :
    rien ne s'en lit ni ne s'exécute avant le premier choix d'un fond papier, puis une fois par ouverture du module. La carte MapLibre n'est jamais
    interactive : Leaflet seul reçoit gestes et clics. Le style est lu une fois par théâtre, par variante et par ouverture (un échec se relit au choix suivant). */
-const PAPER_THEATRES = ['Caucasus', 'GermanyCW', 'Syria'];
+const PAPER_DIRS = { Caucasus: 'caucasus', GermanyCW: 'germanycw', Syria: 'syria', PersianGulf: 'persiangulf', Normandy: 'normandy', TheChannel: 'thechannel', Nevada: 'nevada', MarianaIslands: 'marianaislands', MarianaIslandsWWII: 'marianaislands', Kola: 'kola', SinaiMap: 'sinai', Afghanistan: 'afghanistan', Falklands: 'southatlantic' };
 const PAPER_ATTR_SYRIA = ['© OpenStreetMap contributors (ODbL)', 'Copernicus WorldDEM-30 © DLR e.V., © Airbus DS'];       /* les mentions tant que le style n'est pas lu */
 const PAPER_IDLE_MS = 3000;    /* l'export attend la carte au plus 3 s */
 const PP = {
   libs: null,                  /* la promesse des bibliothèques (gardée si elle aboutit ; un échec se retente au choix suivant) */
   styles: new Map(),           /* adresse du style → promesse du style lu */
   read: new Map(),             /* adresse du style → style lu (pour les mentions) */
+  absent: new Set(),           /* les dossiers dont le style a répondu 404 pendant cette ouverture */
   gl2: null,                   /* WebGL 2 : testé une fois */
   proto: null,                 /* le protocole pmtiles (ses archives ouvertes, par adresse) ; ajouté une fois par ouverture */
   css: null, mod: null, scripts: false,       /* ce qui est déjà posé : un nouvel essai ne le repose pas */
   Layer: null                  /* la couche, une sous-classe de L.MaplibreGL */
 };
 function isPaper(id) { return id === 'papier' || id === 'papier-sombre'; }
-function paperHas(theatre) { return PAPER_THEATRES.indexOf(theatre) !== -1; }
+function paperOn(theatre) { return Object.prototype.hasOwnProperty.call(PAPER_DIRS, theatre) && !PP.absent.has(PAPER_DIRS[theatre]); }
 function paperGl2() {
   if (PP.gl2 === null) {
     let ok = false;
@@ -5184,7 +5187,7 @@ function paperGl2() {
   }
   return PP.gl2;
 }
-function paperStyleUrl(id, theatre) { return PUBLIC_TILES + 'fonds/' + String(theatre).toLowerCase() + '/' + (id === 'papier-sombre' ? 'style-sombre.json' : 'style-clair.json'); }
+function paperStyleUrl(id, theatre) { return PUBLIC_TILES + 'fonds/' + PAPER_DIRS[theatre] + '/' + (id === 'papier-sombre' ? 'style-sombre.json' : 'style-clair.json'); }
 
 /* La mention : l'attribution des sources « fond » puis « relief » du style lu, jointes par « · » ; sinon celles de Syria */
 function paperMention(id) {
@@ -5268,7 +5271,7 @@ function paperStyle(url) {
   let p = PP.styles.get(url);
   if (p) return p;
   p = fetch(url, { cache: 'no-cache', mode: 'cors' })
-    .then(r => { if (r.status !== 200) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(r => { if (r.status !== 200) { const er = new Error('HTTP ' + r.status); if (r.status === 404) er.absent = true; throw er; } return r.json(); })
     .then(j => {
       if (!j || typeof j !== 'object' || !j.sources || typeof j.sources !== 'object' || Array.isArray(j.sources) || !Array.isArray(j.layers)) throw new Error('style illisible');
       PP.read.set(url, j);
@@ -5349,6 +5352,12 @@ function paperBase(id, gen) {
     gl.on('style.load', () => { if (gen === baseGen) paperReliefSync(); });
   }).catch(e => {
     if (gen !== baseGen) return;
+    if (e && e.absent) {       /* le style en 404 : l'hôte n'a pas ce fond ; pas de bandeau, le fond revient à Carte DCS ou Topographique */
+      PP.absent.add(PAPER_DIRS[S.theatre]);
+      setBase();
+      if (DSP.open && DSP.panel) { dspBuild(); dspSync(); }
+      return;
+    }
     console.warn('[fond papier]', e);
     setFallback(true);
   });
@@ -10310,7 +10319,7 @@ function renderTheatreOptions() {
 function baseRows() {
   const rows = [{ id: 'dcs', l: 'bm.dcs', off: !dcsKey() }];
   ourLayerIds(S.theatre).forEach(id => rows.push({ id: id, l: 'layer.' + id }));
-  const pOff = !paperHas(S.theatre) ? 'bm.papier.off' : (!paperGl2() ? 'bm.papier.nogl' : '');       /* le fond papier : grisé hors de ses théâtres, ou sans WebGL 2 */
+  const pOff = !paperOn(S.theatre) ? 'bm.papier.off' : (!paperGl2() ? 'bm.papier.nogl' : '');       /* le fond papier : grisé hors de ses théâtres, ou sans WebGL 2 */
   rows.push({ id: 'papier', l: 'bm.papier', off: !!pOff, tip: pOff }, { id: 'papier-sombre', l: 'bm.papierSombre', off: !!pOff, tip: pOff });
   rows.push({ id: 'topo', l: 'bm.topo' }, { id: 'sat', l: 'bm.sat' }, { id: 'grid', l: 'bm.grid' });
   return rows;

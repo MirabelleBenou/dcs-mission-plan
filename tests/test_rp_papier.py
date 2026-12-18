@@ -67,7 +67,8 @@ class Bench:
     def __init__(self):
         self.log = []
         self.styles = {'syria/style-clair.json': lire('style-clair.json'), 'syria/style-sombre.json': lire('style-sombre.json'),
-                       'caucasus/style-clair.json': lire('caucasus-style-clair.json')}
+                       'caucasus/style-clair.json': lire('caucasus-style-clair.json'),
+                       'sinai/style-clair.json': lire('style-clair.json'), 'marianaislands/style-clair.json': lire('style-clair.json')}       # copies de celui de Syria
         self.style_status = {}                       # adresse relative → statut HTTP forcé
         self.data = {'fond.pmtiles': lire('fond.pmtiles'), 'relief.pmtiles': lire('relief.pmtiles')}
         self.mode = {'fond.pmtiles': 'ok', 'relief.pmtiles': 'ok'}       # ok · err (500)
@@ -249,7 +250,7 @@ def test_rows_in_place_greyed_off_their_theatres_and_nothing_loaded_before_a_cho
     # avant tout choix : rien de MapLibre (aucune URL blob:, pas de maplibregl, aucune requête du fond papier)
     assert fr.evaluate("[window.__blobUrls, typeof globalThis.maplibregl, PP.libs, document.querySelectorAll('.leaflet-gl-layer').length]") == [0, 'undefined', None, 0]
     assert pg.bench.fonds() == []
-    set_theatre(fr, 'MarianaIslands')
+    set_theatre(fr, 'Iraq')
     r = rows(fr)
     assert [x['id'] for x in r] == ['dcs', 'papier', 'papier-sombre', 'topo', 'sat', 'grid']
     off = fr.evaluate("t('bm.papier.off')")
@@ -338,7 +339,7 @@ def test_libraries_once_style_read_once_per_variant_transformed_and_its_credits(
 @needs_pw
 @pytest.mark.parametrize('w,h,touch', [(1280, 800, False), (412, 915, True)])
 def test_a_kept_paper_map_comes_back_as_the_dcs_map_where_it_cannot_be_drawn(browser, w, h, touch):
-    # un fond papier gardé dans route_state_v1, ouvert sur un théâtre sans papier
+    # un fond papier gardé dans route_state_v1, ouvert sur un théâtre sans papier (Iraq n'a pas non plus de Carte DCS : Topographique)
     pg, fr = open_rp(browser, w, h, touch)
     choose(fr, 'papier')
     paper_up(fr)
@@ -346,11 +347,11 @@ def test_a_kept_paper_map_comes_back_as_the_dcs_map_where_it_cannot_be_drawn(bro
     close(pg)
     st = json.loads(saved['route_state_v1'])
     assert st['ui']['layer'] == 'papier'
-    st['theatre'] = 'MarianaIslands'
-    seed = dict(saved, route_state_v1=json.dumps(st), mp_theatre_v1=json.dumps({'theatre': 'MarianaIslands'}))
+    st['theatre'] = 'Iraq'
+    seed = dict(saved, route_state_v1=json.dumps(st), mp_theatre_v1=json.dumps({'theatre': 'Iraq'}))
     pg, fr = open_rp(browser, w, h, touch, seed=seed)
-    attendre_theatre(fr, 'MarianaIslands')
-    assert fr.evaluate("S.ui.layer") == 'dcs' and json.loads(fr.evaluate("localStorage.getItem('route_state_v1')"))['ui']['layer'] == 'dcs'
+    attendre_theatre(fr, 'Iraq')
+    assert fr.evaluate("S.ui.layer") == 'topo' and json.loads(fr.evaluate("localStorage.getItem('route_state_v1')"))['ui']['layer'] == 'topo'
     assert fr.evaluate("[window.__blobUrls, typeof globalThis.maplibregl]") == [0, 'undefined'] and pg.bench.fonds() == []
     assert pg.errs == []
     close(pg)
@@ -386,8 +387,8 @@ def test_fallback_on_a_missing_or_bad_style_or_a_failing_base_and_back(browser):
         choose(fr, 'papier')
         return t0
 
-    # le style en 404
-    bench.style_status['syria/style-clair.json'] = 404
+    # le style en 500 (un 404 n'est pas un repli : le fond est absent, test suivant)
+    bench.style_status['syria/style-clair.json'] = 500
     choose(fr, 'papier')
     t0 = time.monotonic()
     assert wait_banner(t0) <= fms + 3000
@@ -420,6 +421,54 @@ def test_fallback_on_a_missing_or_bad_style_or_a_failing_base_and_back(browser):
     assert [u for u in bench.fonds() if u.endswith('relief.pmtiles')] and [u for u in bench.fonds() if 'sprite' in u or 'glyphs' in u]      # demandés, en échec
     assert fr.evaluate("[inFallback, tileErr, document.getElementById('fallback').classList.contains('show')]") == [False, 0, False]
     assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', [(1280, 800, False), (412, 915, True)])
+def test_a_style_in_404_means_no_such_map_here_grey_rows_no_banner_and_the_folders_of_the_host(browser, w, h, touch):
+    pg, fr = open_rp(browser, w, h, touch, theatre='Kola')               # Kola : sans Carte DCS, son style n'est pas servi (404)
+    assert fr.evaluate("[S.theatre, dcsKey()]") == ['Kola', '']
+    assert [(x['id'], x['off']) for x in rows(fr)[1:3]] == [('papier', False), ('papier-sombre', False)]
+    assert pg.bench.fonds() == []                                          # rien n'est lu avant un choix
+    fr.evaluate("dspSetBase('papier')")
+    attendre(fr, "PP.absent.has('kola') && S.ui.layer === 'topo'", 'le style en 404 : le fond revient à Topographique', lu="[S.ui.layer, [...PP.absent]]")
+    time.sleep(0.5)
+    assert json.loads(fr.evaluate("localStorage.getItem('route_state_v1')"))['ui']['layer'] == 'topo'
+    assert fr.evaluate("[inFallback, document.getElementById('fallback').classList.contains('show')]") == [False, False]
+    off = fr.evaluate("t('bm.papier.off')")
+    assert [(x['off'], x['title']) for x in rows(fr)[1:3]] == [(True, off), (True, off)]
+    # un second choix de « Papier » (la ligne est grisée) ne relit pas le style
+    menu(fr, True)
+    fr.evaluate("document.querySelector('#dsp-panel [data-base=papier]').click()")
+    menu(fr, False)
+    assert fr.evaluate("S.ui.layer") == 'topo' and pg.bench.fonds('/style-') == ['kola/style-clair.json']
+    # Sinaï et Mariannes (WWII) : le dossier de l'hôte n'est pas l'identifiant du théâtre
+    for th, d in (('SinaiMap', 'sinai'), ('MarianaIslandsWWII', 'marianaislands')):
+        set_theatre(fr, th)
+        assert [x['off'] for x in rows(fr)[1:3]] == [False, False]
+        choose(fr, 'papier')
+        paper_up(fr)
+        assert pg.bench.fonds('/style-')[-1] == d + '/style-clair.json' and fr.evaluate("S.ui.layer") == 'papier'
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+def test_the_fallback_banner_text_and_title_in_both_languages(browser):
+    for lang, txt, tip in (('fr', 'Fond injoignable — grille seule. Vérifiez la connexion ou choisissez un autre fond.',
+                            'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.'),
+                           ('en', 'Map unreachable — grid only. Check the connection or pick another map.',
+                            'In Chrome, on a local network: allow local network access for this page.')):
+        pg, fr = open_rp(browser, lang=lang)
+        assert fr.evaluate("[document.getElementById('fallback').textContent, document.getElementById('fallback').title]") == [txt, tip]
+        close(pg)
+    pg, fr = open_rp(browser)
+    for lang, txt, tip in (('en', 'Map unreachable — grid only. Check the connection or pick another map.', 'In Chrome, on a local network: allow local network access for this page.'),
+                           ('fr', 'Fond injoignable — grille seule. Vérifiez la connexion ou choisissez un autre fond.', 'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.')):
+        fr.evaluate("(l) => setLang(l)", lang)
+        attendre(fr, "document.getElementById('fallback').textContent === arg", 'le bandeau en ' + lang, lu="document.getElementById('fallback').textContent", arg=txt)
+        assert fr.evaluate("document.getElementById('fallback').title") == tip
     close(pg)
 
 
