@@ -562,6 +562,7 @@ path.rp-turn-bad { stroke: var(--mp-sig-orange-line); }
 .fallback .fb-dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: #b5ab94; }
 .fallback.short:not(.open) .fb-r { display: none; }
 .fallback.short { cursor: pointer; }
+body[data-theme] #fallback { color: #e8dcb8; }      /* la pastille garde son texte sous tous les thèmes (la Salle des cartes · jour colorait l'ancien bandeau) */
 
 /* ---------- panneau ---------- */
 .ed-section { border: 1px solid var(--khaki); background: rgba(20,24,12,.5); margin-bottom: 14px; min-width: 0; }
@@ -12870,7 +12871,7 @@ function loadDisplay() {
       Object.keys(DISP).forEach(k => { if (k !== 'routes' && typeof o[k] === 'boolean') DISP[k] = o[k]; });
       /* « routes » remplace « route » : un profil d'avant (route: false) s'ouvre sur « Aucune », (route: true) sur « Toutes » */
       if (Number.isInteger(o.thrStep) && o.thrStep >= 0 && o.thrStep <= 99) DISP.thrStep = o.thrStep;      /* le rang de la hauteur vérifiée (menaces) */
-      if (Number.isInteger(o.bgInt) && o.bgInt >= 20 && o.bgInt <= 100 && o.bgInt % 5 === 0) DISP.bgInt = o.bgInt;      /* l'intensité du fond : 20 à 100, de 5 en 5 */
+      DISP.bgInt = Number.isInteger(o.bgInt) && o.bgInt >= 20 && o.bgInt <= 100 && o.bgInt % 5 === 0 ? o.bgInt : 100;      /* l'intensité du fond : 20 à 100, de 5 en 5, sinon 100 */
       if (BND_SCALES.indexOf(o.bandScale) !== -1) DISP.bandScale = o.bandScale;      /* l'échelle des bandes de carte */
       if (ROUTES_SHOW.indexOf(o.routes) !== -1) DISP.routes = o.routes;
       else if (o.route === false) DISP.routes = 'none';

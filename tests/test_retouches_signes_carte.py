@@ -136,22 +136,18 @@ def test_souris_un_ancien_tampon_se_lit_comme_le_defaut_et_le_texte_saisi_garde_
 
 @needs_pw
 def test_souris_route_neuve_minimal_lisere_creme_et_villes_sur_papier(browser):
-    """une route neuve est en « min », une route lue sans réglage en « full » ; sous un tracé de couleur, le dessous est #f0e8d6 (9 px, .95), le tracé Noir ne change pas ;
+    """une route neuve est en « min », une route lue sans réglage en « full » ; le tracé est toujours à l'encre #1a1a1a (4 px) sur un liseré crème #f4ecd8 (8 px) ;
     sous Papier (et Papier sombre) affichés, la couche des villes ne dessine que le point ; sur les autres fonds, le point et le nom."""
     pg = shell(browser, 1366, 820, exemples=False)
     fr = rp_ouvert(pg)
     r = fr.evaluate("() => [S.legBoxes, defaultState().legBoxes, parseRoute({ format: FORMAT_ID, points: [] }).route.legBoxes, parseRoute({ format: FORMAT_ID, points: [], legBoxes: 'xx' }).route.legBoxes, parseRoute({ format: FORMAT_ID, points: [], legBoxes: 'none' }).route.legBoxes]")
     assert r == ['min', 'min', 'full', 'full', 'none'], r
     fr.evaluate("() => { S.points.push({ lat: 41.9, lon: 42.0, name: 'A', alt: 100 }, { lat: 42.1, lon: 42.3, name: 'B', alt: 100 }); drawRoute(); }")
-    couleur = fr.evaluate("() => { const o = linePair[0].options, d = linePair[1].options; return [o.color, o.weight, o.opacity, d.color === routeColor(), d.weight]; }")
-    assert couleur == ['#f0e8d6', 9, 0.95, True, 5], couleur
-    fr.evaluate("() => { S.ui.trace = 'black'; drawRoute(); }")
-    noir = fr.evaluate("() => { const o = linePair[0].options, d = linePair[1].options; return [o.color, o.weight, o.opacity, d.color, d.weight]; }")
-    assert noir == ['#f0e8d6', 8, 0.75, '#1f1c16', 4], noir
-    fr.evaluate("() => { S.ui.trace = 'route'; drawRoute(); }")
-    # les repères des minutes : cernés de crème (hors tracé Noir)
-    cerne = fr.evaluate("() => { const e = document.createElement('div'); e.className = 'rp-tick'; document.body.appendChild(e); const f = getComputedStyle(e).filter; e.className = 'rp-tick blk'; const b = getComputedStyle(e).filter; e.remove(); return [f, b]; }")
-    assert cerne[0].count('drop-shadow') == 2 and cerne[1] == 'none', cerne
+    trace = fr.evaluate("() => { const o = linePair[0].options, d = linePair[1].options; return [o.color, o.weight, o.opacity, d.color, d.weight, d.opacity]; }")
+    assert trace == ['#f4ecd8', 8, 1, '#1a1a1a', 4, 1], trace                                  # l'encre sur un liseré crème, sans réglage
+    # les repères des minutes : toujours à l'encre sur un liseré crème, sans cerne par filtre
+    cerne = fr.evaluate("() => { const e = document.createElement('div'); e.className = 'rp-tick'; document.body.appendChild(e); const f = getComputedStyle(e).filter, b = getComputedStyle(e).backgroundColor; e.remove(); return [f, b]; }")
+    assert cerne == ['none', 'rgb(244, 236, 216)'], cerne
     # les villes
     town = fr.evaluate("() => { const l = twList(S.theatre).find(c => c.n === 'TEMRYUK') || twList(S.theatre)[0]; return [l.lat, l.lon]; }")
     fr.evaluate("(t) => { S.ui.towns = true; __RP.map.setView(t, 11, { animate: false }); }", town)

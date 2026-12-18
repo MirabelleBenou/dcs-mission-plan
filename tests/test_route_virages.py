@@ -277,11 +277,11 @@ def test_the_bank_group_its_note_and_its_reflection(browser, w, h, touch):
     pg = shell(browser, w, h, touch=touch)
     fr = open_rp(pg)
     nav_open(fr)
-    # le groupe : après « Traits des minutes », dans .nav-set ; quatre boutons ; Aucun d'abord
+    # le groupe : après « Marge », dans .nav-set ; quatre boutons ; Aucun d'abord
     g = fr.evaluate("""() => { const set = document.querySelector('.nav-set'), cells = [...set.children], i = cells.findIndex(c => c.querySelector('[data-trn]')), lbl = cells[i].querySelector('.lbl');
       return { n: cells.length, i: i, prev: cells[i - 1].querySelector('.lbl').textContent, lbl: lbl.textContent, aria: cells[i].querySelector('[role=group]').getAttribute('aria-label'),
         btn: [...cells[i].querySelectorAll('[data-trn]')].map(b => [b.dataset.trn, b.textContent, b.getAttribute('aria-pressed'), b.classList.contains('on')]) }; }""")
-    assert g['prev'] == 'Traits des minutes' and g['lbl'] == 'Virages (inclinaison)' and g['aria'] == 'Virages (inclinaison)'
+    assert g['prev'] == 'Marge (±\u202f%)' and g['lbl'] == 'Virages (inclinaison)' and g['aria'] == 'Virages (inclinaison)'
     assert g['btn'] == [['0', 'Aucun', 'true', True], ['15', '15°', 'false', False], ['30', '30°', 'false', False], ['45', '45°', 'false', False]]
     note = lambda: fr.evaluate("() => { const n = document.getElementById('trn-note'); return { hidden: n.hidden, shown: n.getClientRects().length > 0, text: n.innerText, warn: !document.getElementById('trn-warn').hidden }; }")
     assert note()['hidden'] is True and note()['shown'] is False
@@ -439,11 +439,9 @@ def test_at_aucun_nothing_is_added_and_at_a_bank_the_arcs_the_dots_and_the_circl
     pick_bank(fr, 30, False)
     d = fr.evaluate("""() => { const ls = routeGroup.getLayers().filter(x => /rp-turn/.test(x.options.className || '')), q = n => ls.filter(x => x.options.className === n);
       const h = q('rp-turn-halo')[0].options, a = q('rp-turn-arc')[0].options, p = q('rp-turn-dot')[0].options;
-      return { halo: [h.color, h.weight, h.opacity], arc: [a.weight, a.dashArray, a.color], dot: [p.radius, p.weight, p.color, p.fillColor], black: S.ui.trace }; }""")
-    assert d['halo'] == ['#f0e8d6', 5, 0.8] and d['arc'][:2] == [2.4, '5 4'] and d['dot'][:3] == [4, 2, '#f0e8d6'] and d['dot'][3] == d['arc'][2]
-    fr.evaluate("() => { S.ui.trace = 'black'; persistState(); drawRoute(); syncControls(); }")
-    d = fr.evaluate("() => routeGroup.getLayers().filter(x => /rp-turn-(arc|dot)/.test(x.options.className || '')).map(x => x.options.color + '|' + x.options.fillColor)")
-    assert all(x in ('#1f1c16|null', '#f0e8d6|#1f1c16') for x in d), d                          # tracé Noir : l'arc et le point en #1f1c16
+      return { halo: [h.color, h.weight, h.opacity], arc: [a.weight, a.dashArray, a.color], dot: [p.radius, p.weight, p.color, p.fillColor], trace: 'trace' in S.ui, ticks: 'ticks' in S.ui }; }""")
+    assert d['halo'] == ['#f4ecd8', 5, 0.8] and d['arc'][:2] == [2.4, '5 4'] and d['dot'][:3] == [4, 2, '#f4ecd8'] and d['dot'][3] == d['arc'][2]
+    assert d['arc'][2] == '#1a1a1a' and d['trace'] is False and d['ticks'] is False                  # l'arc et le point à l'encre ; plus de réglage Tracé ni Traits des minutes
     assert pg.errs == []
 
 

@@ -393,6 +393,7 @@ def test_fallback_on_a_missing_or_bad_style_or_a_failing_base_and_back(browser):
     t0 = time.monotonic()
     assert wait_banner(t0) <= fms + 3000
     assert fr.evaluate("S.ui.layer") == 'papier' and json.loads(fr.evaluate("localStorage.getItem('route_state_v1')"))['ui']['layer'] == 'papier'
+    assert fr.evaluate("fbReason") == 'error' and fr.evaluate("document.getElementById('fallback').textContent") == 'Fond indisponible\u202f: grille seule · Papier injoignable'
     # le style illisible (JSON tronqué, puis sans sources) : relu à chaque choix (un échec ne se garde pas)
     bench.style_status.pop('syria/style-clair.json')
     bench.styles['syria/style-clair.json'] = b'{"version": 8, "sources": '
@@ -455,20 +456,21 @@ def test_a_style_in_404_means_no_such_map_here_grey_rows_no_banner_and_the_folde
 
 
 @needs_pw
-def test_the_fallback_banner_text_and_title_in_both_languages(browser):
-    for lang, txt, tip in (('fr', 'Fond injoignable — grille seule. Vérifiez la connexion ou choisissez un autre fond.',
-                            'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.'),
-                           ('en', 'Map unreachable — grid only. Check the connection or pick another map.',
-                            'In Chrome, on a local network: allow local network access for this page.')):
+def test_the_fallback_tag_text_and_title_in_both_languages(browser):
+    FR = ('Fond indisponible\u202f: grille seule', 'Le fond revient de lui-même dès qu’il répond. Affichage › Fond pour en choisir un autre.',
+          'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.')
+    EN = ('Base map unavailable: grid only', 'The base map comes back by itself as soon as it answers. Display › Base map to pick another.',
+          'In Chrome, on a local network: allow local network access for this page.')
+    for lang, (txt, back, tip) in (('fr', FR), ('en', EN)):
         pg, fr = open_rp(browser, lang=lang)
-        assert fr.evaluate("[document.getElementById('fallback').textContent, document.getElementById('fallback').title]") == [txt, tip]
+        assert fr.evaluate("[document.getElementById('fallback').textContent, document.getElementById('fallback').title]") == [txt, back + ' ' + tip]
         close(pg)
     pg, fr = open_rp(browser)
-    for lang, txt, tip in (('en', 'Map unreachable — grid only. Check the connection or pick another map.', 'In Chrome, on a local network: allow local network access for this page.'),
-                           ('fr', 'Fond injoignable — grille seule. Vérifiez la connexion ou choisissez un autre fond.', 'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.')):
+    for lang, (txt, back, tip), why in (('en', EN, 'Topo unreachable'), ('fr', FR, 'Topo injoignable')):
         fr.evaluate("(l) => setLang(l)", lang)
-        attendre(fr, "document.getElementById('fallback').textContent === arg", 'le bandeau en ' + lang, lu="document.getElementById('fallback').textContent", arg=txt)
-        assert fr.evaluate("document.getElementById('fallback').title") == tip
+        fr.evaluate("() => { S.ui.layer = 'topo'; setFallback(true, 'error'); }")
+        attendre(fr, "document.getElementById('fallback').textContent === arg", 'la pastille en ' + lang, lu="document.getElementById('fallback').textContent", arg=txt + ' · ' + why)
+        assert fr.evaluate("document.getElementById('fallback').title") == why + ' ' + back + ' ' + tip
     close(pg)
 
 
