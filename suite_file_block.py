@@ -555,6 +555,8 @@ function suiteBind() {
   /* le fond ignore les clics des 400 ms qui suivent l'ouverture : le 2e clic d'un double-clic sur « Sauvegarder » ne ferme pas la fenêtre */
   document.getElementById('mp-work-backdrop').addEventListener('click', () => { if (performance.now() - SUITE.at > 400) suiteModalClose(); });
   document.getElementById('mp-work-go').addEventListener('click', suiteSaveGo);
+  suiteClearBind();
+  document.getElementById('btn-work-clear').addEventListener('click', suiteClearGo);
   document.getElementById('mp-share-go').addEventListener('click', suiteShareGo);
   const f = document.getElementById('mp-work-name');
   f.addEventListener('input', e => { SUITE.name = e.target.value; suiteSaveSync(); });
@@ -922,6 +924,55 @@ window.MP_WORK_OPEN = function () {
   });
   inp.click();
 };
+/* Lot « shell-tout-effacer » : « Tout effacer » de la barre de l'accueil = ouvrir un travail vide, par le chemin de l'ouverture (suiteDo : photographie, toast « Restaurer », trame, indicateur de sauvegarde).
+   La portée : les clés de contenu de SUITE_KEYS, ni SUITE_LIBS, ni SUITE_SETTINGS, ni le théâtre (mp_theatre_v1) ; trame_mc_v1 et trame_fl_v1 en sont (leurs marques partent). fc_state_v1 reporte ses presets d'un état d'avant (suiteCarryMine).
+   Hors du travail rien ne bouge : le .miz ouvert, HQ (mission_snapshot_v1), la langue, le thème. */
+function suiteClearAll() {
+  const keys = SUITE_KEYS.filter(k => SUITE_LIBS.indexOf(k) < 0 && SUITE_SETTINGS.indexOf(k) < 0 && k !== 'mp_theatre_v1'), next = {};
+  keys.forEach(k => { next[k] = null; });
+  const carried = suiteCarryMine(null);
+  if (typeof carried === 'string') next.fc_state_v1 = carried;
+  const r = !!suiteDo(next, keys, SUITE_DROP, t('wc.toast'), true);
+  suiteSaveSoon();
+  return r;
+}
+/* La question : le shell n'a pas askConfirm (le script de ui_block n'y entre pas) ; cette fenêtre prend la feuille .ui-modal et les identifiants ui-confirm* que la navigation (navTopEl) reconnaît. Rend une promesse de vrai (le verbe) ou de faux. */
+function suiteClearAsk() {
+  const m = document.getElementById('ui-confirm'), opener = document.activeElement;
+  if (SUITE.cf) SUITE.cf(false);
+  return new Promise(resolve => {
+    SUITE.cfAt = performance.now();
+    SUITE.cf = v => {
+      SUITE.cf = null; m.hidden = true;
+      if (opener && opener.focus && opener.isConnected && !opener.disabled) { try { opener.focus({ preventScroll: true }); } catch (e) { /* rien */ } }
+      resolve(!!v);
+    };
+    m.hidden = false;
+    document.getElementById('ui-confirm-cancel').focus({ preventScroll: true });
+  });
+}
+async function suiteClearGo() {
+  if (SUITE.busy || SUITE.cf || !(await suiteClearAsk())) return;
+  suiteClearAll();
+}
+function suiteClearBind() {
+  const end = v => { if (SUITE.cf) SUITE.cf(v); };
+  document.getElementById('ui-confirm-close').addEventListener('click', () => end(false));
+  document.getElementById('ui-confirm-cancel').addEventListener('click', () => end(false));
+  document.getElementById('ui-confirm-ok').addEventListener('click', () => end(true));
+  document.getElementById('ui-confirm-backdrop').addEventListener('click', e => { if (e.detail >= 2 && performance.now() - SUITE.cfAt < 400) return; end(false); });
+  window.addEventListener('keydown', e => {
+    const m = document.getElementById('ui-confirm');
+    if (!m || m.hidden || e.defaultPrevented) return;
+    if (e.key === 'Escape') { e.preventDefault(); end(false); }
+    else if (e.key === 'Tab') {
+      const els = Array.prototype.filter.call(m.querySelectorAll('button'), x => !x.disabled && x.getClientRects().length > 0), a = document.activeElement;
+      if (!els.length) return;
+      if (e.shiftKey && (a === els[0] || !m.contains(a))) { e.preventDefault(); els[els.length - 1].focus(); }
+      else if (!e.shiftKey && (a === els[els.length - 1] || !m.contains(a))) { e.preventDefault(); els[0].focus(); }
+    }
+  }, true);
+}
 /* « Restaurer » : refusé si une clé a changé depuis la référence (une saisie, un autre geste) ; sinon la photographie revient, par le même chemin que l'ouverture, sans nouveau « Restaurer » */
 async function suiteRestore(r) {
   if (SUITE.restore !== r) return;
@@ -1404,6 +1455,18 @@ _HTML = r"""<div class="ui-modal" id="mp-work-modal" hidden role="dialog" aria-l
     </section>
   </div>
 </div>
+<div class="ui-modal" id="ui-confirm" hidden role="dialog" aria-labelledby="ui-confirm-title" aria-modal="true">
+  <div class="ui-backdrop" id="ui-confirm-backdrop"></div>
+  <div class="ui-panel" role="document">
+    <button type="button" class="ui-close" id="ui-confirm-close" data-i18n-aria="ui.close" aria-label="Fermer">×</button>
+    <h2 class="ui-title" id="ui-confirm-title" data-i18n="wc.title">Effacer tout le travail ?</h2>
+    <p class="ui-note" id="ui-confirm-text" data-i18n="wc.text">Le travail du Mission Commander et du Flight Leader est effacé : groupes, routes, calques, datacards, briefing, Recon Station, étapes de la check-list. Vos gabarits, vos presets, vos réglages et le théâtre restent ; « Restaurer » le rend.</p>
+    <div class="ui-actions">
+      <button type="button" class="ui-btn" id="ui-confirm-cancel" data-i18n="ui.cancel">Annuler</button>
+      <button type="button" class="ui-btn primary danger" id="ui-confirm-ok" data-i18n="wc.verb">Tout effacer</button>
+    </div>
+  </div>
+</div>
 """
 
 
@@ -1445,7 +1508,7 @@ def build_css():
     """Les variables de couleur et de police de ui_block et messages_block, thème par thème, posées sur la fenêtre du nom et sur #toast."""
     out = [CSS_BEGIN]
     for th, vs in THEME_VARS.items():
-        out.append('[data-theme="%s"] #mp-work-modal, [data-theme="%s"] #toast {' % (th, th))
+        out.append('[data-theme="%s"] #mp-work-modal, [data-theme="%s"] #ui-confirm, [data-theme="%s"] #toast {' % (th, th, th))
         out.append('  ' + ' '.join('%s: %s;' % (k, v) for k, v in vs.items()))
         out.append('}')
     out.append(_SHARE_CSS.strip('\n'))

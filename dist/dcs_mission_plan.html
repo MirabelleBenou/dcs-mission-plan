@@ -687,22 +687,22 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 @media print { .ui-tabbar { display: none !important; } }
 /* ===== FIN DE LA FEUILLE DE L'INTERFACE COMMUNE ===== */
 /* ===== FICHIER DE TRAVAIL : couleurs de la fenêtre du nom et du toast ===== */
-[data-theme="cw-nato"] #mp-work-modal, [data-theme="cw-nato"] #toast {
+[data-theme="cw-nato"] #mp-work-modal, [data-theme="cw-nato"] #ui-confirm, [data-theme="cw-nato"] #toast {
   --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --khaki: #807454; --khaki-light: #a89a72; --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; --olive: #4a5230; --olive-dark: #2c321e; --paper: #d8c9a5; --paper-light: #e3d6b5; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif;
 }
-[data-theme="cw-soviet"] #mp-work-modal, [data-theme="cw-soviet"] #toast {
+[data-theme="cw-soviet"] #mp-work-modal, [data-theme="cw-soviet"] #ui-confirm, [data-theme="cw-soviet"] #toast {
   --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --khaki: #3a4a2e; --khaki-light: #5a6a48; --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; --olive: #2f3a26; --olive-dark: #222b1b; --paper: #d9cfb0; --paper-light: #e6ddc4; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif;
 }
-[data-theme="modern-nato"] #mp-work-modal, [data-theme="modern-nato"] #toast {
+[data-theme="modern-nato"] #mp-work-modal, [data-theme="modern-nato"] #ui-confirm, [data-theme="modern-nato"] #toast {
   --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --khaki: #5c6b7a; --khaki-light: #7a8a98; --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; --olive: #2a3038; --olive-dark: #1c2026; --paper: #e8e3d8; --paper-light: #f0ece2; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif;
 }
-[data-theme="modern-east"] #mp-work-modal, [data-theme="modern-east"] #toast {
+[data-theme="modern-east"] #mp-work-modal, [data-theme="modern-east"] #ui-confirm, [data-theme="modern-east"] #toast {
   --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --khaki: #4a5238; --khaki-light: #6a7256; --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; --olive: #3d3024; --olive-dark: #2a2018; --paper: #cdc6b8; --paper-light: #ddd6c8; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif;
 }
-[data-theme="cartes-nuit"] #mp-work-modal, [data-theme="cartes-nuit"] #toast {
+[data-theme="cartes-nuit"] #mp-work-modal, [data-theme="cartes-nuit"] #ui-confirm, [data-theme="cartes-nuit"] #toast {
   --amber: var(--c-or); --amber-dark: var(--c-filet); --green-radar: var(--c-bleu); --khaki: var(--c-filet); --khaki-light: var(--c-tx2); --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; --olive: var(--c-surf2); --olive-dark: var(--c-surf); --paper: var(--c-tx); --paper-light: var(--c-tx); --f-ui: 'B612', Arial, sans-serif; --f-stencil: 'Barlow Condensed', 'Arial Narrow', sans-serif;
 }
-[data-theme="cartes-jour"] #mp-work-modal, [data-theme="cartes-jour"] #toast {
+[data-theme="cartes-jour"] #mp-work-modal, [data-theme="cartes-jour"] #ui-confirm, [data-theme="cartes-jour"] #toast {
   --amber: var(--c-or); --amber-dark: var(--c-filet); --green-radar: var(--c-bleu); --khaki: var(--c-filet); --khaki-light: var(--c-tx2); --mp-warn: #e8806a; --mp-sig-orange: #e07a12; --mp-sig-orange-line: #a95604; --mp-sig-red: #c0392b; --olive: var(--c-surf2); --olive-dark: var(--c-surf); --paper: var(--c-tx); --paper-light: var(--c-tx); --f-ui: 'B612', Arial, sans-serif; --f-stencil: 'Barlow Condensed', 'Arial Narrow', sans-serif;
 }
 .mp-share[hidden], .mp-share [hidden] { display: none !important; }
@@ -969,6 +969,7 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
       <button type="button" class="mp-railbtn tb-file" id="btn-checklist" aria-haspopup="menu" aria-expanded="false" data-i18n-title="cl.tip" data-i18n-aria="cl.btn" title="La check-list de la préparation" aria-label="Check-list"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg><span data-i18n="cl.btn">Check-list</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-example" aria-haspopup="menu" aria-expanded="false" data-i18n-title="ex.tip" data-i18n-aria="ex.tip" title="Charger l’exemple STEPPE WIND" aria-label="Charger l’exemple STEPPE WIND"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span data-i18n="ex.btn">Exemple</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
+      <button type="button" class="mp-railbtn tb-file" id="btn-work-clear" data-i18n-title="wc.tip" data-i18n-aria="wc.tip" title="Effacer tout le travail…" aria-label="Effacer tout le travail…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
       <span class="mp-sep tb-files-end" aria-hidden="true"></span>
       <button type="button" class="mp-railbtn tb-btn" id="btn-fm" data-i18n-title="fm.tip" data-i18n-aria="fm.tip" title="Le manuel de la suite" aria-label="Le manuel de la suite"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6"/></svg><span class="tb-btn-label" data-i18n="fm.btn">Field Manual</span></button>
       <select class="theme-sel" id="theme-sel" onchange="setTheme(this.value)" data-i18n-title="theme.sel" title="Thème">
@@ -1141,7 +1142,7 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
 
   <div class="foot">
     <span>DCS Mission Plan</span><span class="dot">·</span>
-    <span id="foot-version" data-dev-build>MP-V2.4.0+18</span><span class="dot">·</span>
+    <span id="foot-version" data-dev-build>MP-V2.4.0+19</span><span class="dot">·</span>
     <span>Open source · AGPL-3.0</span><span class="dot">·</span>
     <span id="foot-info">Cold War OTAN</span>
     <span class="right" id="foot-right">Mission Plan</span>
@@ -1172,6 +1173,18 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
       <p class="mp-share-note" id="mp-share-note" data-i18n="share.note" hidden>Visible des pilotes inscrits à la mission (présent ou peut-être) ; effacé 30 jours après la mission.</p>
       <div class="ui-actions" id="mp-share-act" hidden><button type="button" class="ui-btn" id="mp-share-go" data-i18n="share.go" disabled>Partager</button></div>
     </section>
+  </div>
+</div>
+<div class="ui-modal" id="ui-confirm" hidden role="dialog" aria-labelledby="ui-confirm-title" aria-modal="true">
+  <div class="ui-backdrop" id="ui-confirm-backdrop"></div>
+  <div class="ui-panel" role="document">
+    <button type="button" class="ui-close" id="ui-confirm-close" data-i18n-aria="ui.close" aria-label="Fermer">×</button>
+    <h2 class="ui-title" id="ui-confirm-title" data-i18n="wc.title">Effacer tout le travail ?</h2>
+    <p class="ui-note" id="ui-confirm-text" data-i18n="wc.text">Le travail du Mission Commander et du Flight Leader est effacé : groupes, routes, calques, datacards, briefing, Recon Station, étapes de la check-list. Vos gabarits, vos presets, vos réglages et le théâtre restent ; « Restaurer » le rend.</p>
+    <div class="ui-actions">
+      <button type="button" class="ui-btn" id="ui-confirm-cancel" data-i18n="ui.cancel">Annuler</button>
+      <button type="button" class="ui-btn primary danger" id="ui-confirm-ok" data-i18n="wc.verb">Tout effacer</button>
+    </div>
   </div>
 </div>
 
@@ -1257,6 +1270,11 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
       'ex.fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator',
       'work.example.mc': 'Exemple STEPPE WIND chargé : Mission Commander',
       'work.example.fl': 'Exemple STEPPE WIND chargé : Flight Leader',
+      'wc.tip': 'Effacer tout le travail…',
+      'wc.title': 'Effacer tout le travail ?',
+      'wc.text': 'Le travail du Mission Commander et du Flight Leader est effacé : groupes, routes, calques, datacards, briefing, Recon Station, étapes de la check-list. Vos gabarits, vos presets, vos réglages et le théâtre restent ; « Restaurer » le rend.',
+      'wc.verb': 'Tout effacer',
+      'wc.toast': 'Tout le travail est effacé',
       'work.open.btn': 'Ouvrir…',
       'work.open.tip': 'Ouvrir un travail de Mission Plan (JSON)',
       'work.save.btn': 'Sauvegarder',
@@ -1391,6 +1409,11 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
       'ex.fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator',
       'work.example.mc': 'STEPPE WIND example loaded: Mission Commander',
       'work.example.fl': 'STEPPE WIND example loaded: Flight Leader',
+      'wc.tip': 'Clear all the work…',
+      'wc.title': 'Clear all the work?',
+      'wc.text': 'The work of the Mission Commander and the Flight Leader is cleared: groups, routes, layers, datacards, briefing, Recon Station, checklist steps. Your templates, presets, settings and the theatre stay; “Restore” brings the work back.',
+      'wc.verb': 'Clear all',
+      'wc.toast': 'All the work is cleared',
       'work.open.btn': 'Open…',
       'work.open.tip': 'Open a Mission Plan work file (JSON)',
       'work.save.btn': 'Save',
@@ -2976,6 +2999,8 @@ function suiteBind() {
   /* le fond ignore les clics des 400 ms qui suivent l'ouverture : le 2e clic d'un double-clic sur « Sauvegarder » ne ferme pas la fenêtre */
   document.getElementById('mp-work-backdrop').addEventListener('click', () => { if (performance.now() - SUITE.at > 400) suiteModalClose(); });
   document.getElementById('mp-work-go').addEventListener('click', suiteSaveGo);
+  suiteClearBind();
+  document.getElementById('btn-work-clear').addEventListener('click', suiteClearGo);
   document.getElementById('mp-share-go').addEventListener('click', suiteShareGo);
   const f = document.getElementById('mp-work-name');
   f.addEventListener('input', e => { SUITE.name = e.target.value; suiteSaveSync(); });
@@ -3343,6 +3368,55 @@ window.MP_WORK_OPEN = function () {
   });
   inp.click();
 };
+/* Lot « shell-tout-effacer » : « Tout effacer » de la barre de l'accueil = ouvrir un travail vide, par le chemin de l'ouverture (suiteDo : photographie, toast « Restaurer », trame, indicateur de sauvegarde).
+   La portée : les clés de contenu de SUITE_KEYS, ni SUITE_LIBS, ni SUITE_SETTINGS, ni le théâtre (mp_theatre_v1) ; trame_mc_v1 et trame_fl_v1 en sont (leurs marques partent). fc_state_v1 reporte ses presets d'un état d'avant (suiteCarryMine).
+   Hors du travail rien ne bouge : le .miz ouvert, HQ (mission_snapshot_v1), la langue, le thème. */
+function suiteClearAll() {
+  const keys = SUITE_KEYS.filter(k => SUITE_LIBS.indexOf(k) < 0 && SUITE_SETTINGS.indexOf(k) < 0 && k !== 'mp_theatre_v1'), next = {};
+  keys.forEach(k => { next[k] = null; });
+  const carried = suiteCarryMine(null);
+  if (typeof carried === 'string') next.fc_state_v1 = carried;
+  const r = !!suiteDo(next, keys, SUITE_DROP, t('wc.toast'), true);
+  suiteSaveSoon();
+  return r;
+}
+/* La question : le shell n'a pas askConfirm (le script de ui_block n'y entre pas) ; cette fenêtre prend la feuille .ui-modal et les identifiants ui-confirm* que la navigation (navTopEl) reconnaît. Rend une promesse de vrai (le verbe) ou de faux. */
+function suiteClearAsk() {
+  const m = document.getElementById('ui-confirm'), opener = document.activeElement;
+  if (SUITE.cf) SUITE.cf(false);
+  return new Promise(resolve => {
+    SUITE.cfAt = performance.now();
+    SUITE.cf = v => {
+      SUITE.cf = null; m.hidden = true;
+      if (opener && opener.focus && opener.isConnected && !opener.disabled) { try { opener.focus({ preventScroll: true }); } catch (e) { /* rien */ } }
+      resolve(!!v);
+    };
+    m.hidden = false;
+    document.getElementById('ui-confirm-cancel').focus({ preventScroll: true });
+  });
+}
+async function suiteClearGo() {
+  if (SUITE.busy || SUITE.cf || !(await suiteClearAsk())) return;
+  suiteClearAll();
+}
+function suiteClearBind() {
+  const end = v => { if (SUITE.cf) SUITE.cf(v); };
+  document.getElementById('ui-confirm-close').addEventListener('click', () => end(false));
+  document.getElementById('ui-confirm-cancel').addEventListener('click', () => end(false));
+  document.getElementById('ui-confirm-ok').addEventListener('click', () => end(true));
+  document.getElementById('ui-confirm-backdrop').addEventListener('click', e => { if (e.detail >= 2 && performance.now() - SUITE.cfAt < 400) return; end(false); });
+  window.addEventListener('keydown', e => {
+    const m = document.getElementById('ui-confirm');
+    if (!m || m.hidden || e.defaultPrevented) return;
+    if (e.key === 'Escape') { e.preventDefault(); end(false); }
+    else if (e.key === 'Tab') {
+      const els = Array.prototype.filter.call(m.querySelectorAll('button'), x => !x.disabled && x.getClientRects().length > 0), a = document.activeElement;
+      if (!els.length) return;
+      if (e.shiftKey && (a === els[0] || !m.contains(a))) { e.preventDefault(); els[els.length - 1].focus(); }
+      else if (!e.shiftKey && (a === els[els.length - 1] || !m.contains(a))) { e.preventDefault(); els[0].focus(); }
+    }
+  }, true);
+}
 /* « Restaurer » : refusé si une clé a changé depuis la référence (une saisie, un autre geste) ; sinon la photographie revient, par le même chemin que l'ouverture, sans nouveau « Restaurer » */
 async function suiteRestore(r) {
   if (SUITE.restore !== r) return;

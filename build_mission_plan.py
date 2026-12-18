@@ -1174,6 +1174,7 @@ select[data-tbm-src] {{ display: none !important; }}
       <button type="button" class="mp-railbtn tb-file" id="btn-checklist" aria-haspopup="menu" aria-expanded="false" data-i18n-title="cl.tip" data-i18n-aria="cl.btn" title="La check-list de la préparation" aria-label="Check-list"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg><span data-i18n="cl.btn">Check-list</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-example" aria-haspopup="menu" aria-expanded="false" data-i18n-title="ex.tip" data-i18n-aria="ex.tip" title="Charger l’exemple STEPPE WIND" aria-label="Charger l’exemple STEPPE WIND"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span data-i18n="ex.btn">Exemple</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
+      <button type="button" class="mp-railbtn tb-file" id="btn-work-clear" data-i18n-title="wc.tip" data-i18n-aria="wc.tip" title="Effacer tout le travail…" aria-label="Effacer tout le travail…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
       <span class="mp-sep tb-files-end" aria-hidden="true"></span>
       <button type="button" class="mp-railbtn tb-btn" id="btn-fm" data-i18n-title="fm.tip" data-i18n-aria="fm.tip" title="Le manuel de la suite" aria-label="Le manuel de la suite"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6"/></svg><span class="tb-btn-label" data-i18n="fm.btn">Field Manual</span></button>
       <select class="theme-sel" id="theme-sel" onchange="setTheme(this.value)" data-i18n-title="theme.sel" title="Thème">
@@ -1434,6 +1435,11 @@ select[data-tbm-src] {{ display: none !important; }}
       'ex.fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator',
       'work.example.mc': 'Exemple STEPPE WIND chargé : Mission Commander',
       'work.example.fl': 'Exemple STEPPE WIND chargé : Flight Leader',
+      'wc.tip': 'Effacer tout le travail…',
+      'wc.title': 'Effacer tout le travail ?',
+      'wc.text': 'Le travail du Mission Commander et du Flight Leader est effacé : groupes, routes, calques, datacards, briefing, Recon Station, étapes de la check-list. Vos gabarits, vos presets, vos réglages et le théâtre restent ; « Restaurer » le rend.',
+      'wc.verb': 'Tout effacer',
+      'wc.toast': 'Tout le travail est effacé',
       'work.open.btn': 'Ouvrir…',
       'work.open.tip': 'Ouvrir un travail de Mission Plan (JSON)',
       'work.save.btn': 'Sauvegarder',
@@ -1568,6 +1574,11 @@ select[data-tbm-src] {{ display: none !important; }}
       'ex.fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator',
       'work.example.mc': 'STEPPE WIND example loaded: Mission Commander',
       'work.example.fl': 'STEPPE WIND example loaded: Flight Leader',
+      'wc.tip': 'Clear all the work…',
+      'wc.title': 'Clear all the work?',
+      'wc.text': 'The work of the Mission Commander and the Flight Leader is cleared: groups, routes, layers, datacards, briefing, Recon Station, checklist steps. Your templates, presets, settings and the theatre stay; “Restore” brings the work back.',
+      'wc.verb': 'Clear all',
+      'wc.toast': 'All the work is cleared',
       'work.open.btn': 'Open…',
       'work.open.tip': 'Open a Mission Plan work file (JSON)',
       'work.save.btn': 'Save',
