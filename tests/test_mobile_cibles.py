@@ -139,7 +139,7 @@ def test_on_a_phone_the_home_bar_folds_the_language_and_the_theme_under_more(bro
     pg.wait_for_timeout(400)
     rows = pg.evaluate(ROWS)
     names = [x['txt'].upper() for x in rows]
-    assert len(rows) == (3 if w == 345 else 2)                                # le thème (une liste) et la langue ; à 345 px, le Manuel en plus
+    assert len(rows) == (4 if w == 345 else 3)                                # le thème (une liste), « Tout effacer… » (R1633 : « Tout effacer » sous « ⋯ ») et la langue ; à 345 px, le Manuel en plus
     assert sum(1 for x in rows if x['chev']) == 1                             # « Thème ▸ » ouvre une liste
     assert any('THÈME' in n or 'THEME' in n for n in names) and any('LANGUE' in n or 'LANGUAGE' in n for n in names)
     assert pg.errs == []
