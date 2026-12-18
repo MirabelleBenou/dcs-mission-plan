@@ -45,6 +45,7 @@ from cols_block import build_block as build_cols_block, build_css as build_cols_
 from shell_only_block import build_block as build_shell_only_block
 import threats_block
 from relief_png_block import build_block as build_relief_png_block
+from coast_block import build_block as build_coast_block
 from brand_block import add_tab_icons as brand_tab_icons
 from tab_icons_block import add_tab_bar_icons
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
@@ -553,11 +554,14 @@ path.rp-turn-bad { stroke: var(--mp-sig-orange-line); }
 #rp-alt-x { position: absolute; left: 0; top: 0; z-index: 500; pointer-events: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--amber); border-radius: 50%; }
 .panel { overflow-y: auto; padding: 16px; background: var(--olive-deep); counter-reset: sec; }
 
-/* bandeau de repli */
-.fallback { position: absolute; z-index: 600; left: 56px; top: 12px; max-width: calc(100% - 56px - 180px);
-  background: rgba(31,28,22,.88); color: var(--paper-light); border-left: 3px solid var(--red-stamp);
-  font-size: 12px; letter-spacing: .5px; padding: 8px 12px; display: none; overflow-wrap: anywhere; }
-.fallback.show { display: block; }
+/* la pastille de repli : neutre, jamais de rouge */
+.fallback { position: absolute; z-index: 600; left: 56px; top: 12px; max-width: calc(100% - 56px - 180px); box-sizing: border-box;
+  background: rgba(26,28,20,.84); color: #e8dcb8; border: 1px solid rgba(232,220,184,.32); border-radius: 14px;
+  font: 500 12px var(--f-ui); letter-spacing: .03em; padding: 5px 12px 5px 9px; display: none; overflow-wrap: anywhere; }
+.fallback.show { display: flex; align-items: center; gap: 7px; }
+.fallback .fb-dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: #b5ab94; }
+.fallback.short:not(.open) .fb-r { display: none; }
+.fallback.short { cursor: pointer; }
 
 /* ---------- panneau ---------- */
 .ed-section { border: 1px solid var(--khaki); background: rgba(20,24,12,.5); margin-bottom: 14px; min-width: 0; }
@@ -667,15 +671,11 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .wp-time { position: absolute; left: 34px; top: 22px; white-space: nowrap; font-family: var(--f-mono); font-weight: 400; font-size: 11px;
   line-height: 16px; color: #f0e8d6; background: var(--route); padding: 0 5px; }
 .rp-tick-icon, .rp-tickn-icon { width: 0; height: 0; }
-.rp-tick { position: absolute; top: -2.25px; height: 4.5px; transform-origin: 50% 50%; background: rgba(31,28,22,.45); }
+.rp-tick { position: absolute; top: -2.25px; height: 4.5px; transform-origin: 50% 50%; background: #f4ecd8; }      /* le liseré crème */
 .rp-tick > i { position: absolute; left: 0; right: 0; top: 1px; height: 2.5px; background: var(--route); }
-.rp-tick.blk { background: rgba(240,232,214,.7); }
-.rp-tick:not(.blk) { filter: drop-shadow(0 0 1px #f0e8d6) drop-shadow(0 0 1px #f0e8d6); }      /* le cerne crème (le tracé Noir a déjà le sien) */
-.rp-tick.blk > i { background: #1f1c16; }
 .rp-tickn { display: inline-block; white-space: nowrap; transform: translate(-50%, -50%); font-family: var(--f-condensed); font-weight: 700; font-size: 12.5px; line-height: 1;
   color: var(--route); background: transparent;
   text-shadow: 0 0 2px rgba(240,232,214,.95), 0 0 2px rgba(240,232,214,.95), 0 0 3px rgba(240,232,214,.8); }
-.rp-tickn.blk { color: #1f1c16; }
 .lb-icon { width: 0; height: 0; }
 .lb-pos { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .lb { position: absolute; transform-origin: 50% 50%; box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none;
@@ -775,10 +775,7 @@ table.nav .co.diss .dv { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .sr-ring { animation: none; width: 32px; height: 32px; margin: -16px 0 0 -16px; } }
 .leaflet-control-attribution { font-family: var(--f-ui); font-weight: 500; font-size: 10px !important; background: rgba(240,232,214,.8) !important; }
 .leaflet-container { font-family: var(--f-ui); }
-body, body[data-theme="cw-nato"] { --route: #a83524; }
-body[data-theme="cw-soviet"] { --route: #841e1e; }
-body[data-theme="modern-nato"] { --route: #b03a2e; }
-body[data-theme="modern-east"] { --route: #7a2424; }
+body, body[data-theme] { --route: #1a1a1a; }      /* ma route est toujours à l'encre noire (ROUTE_INK), sur tous les thèmes */
 
 /* ---------- fenêtres du Route Tool (au style de la fenêtre d'import du Datacard Generator) ---------- */
 .rt-modal[hidden] { display: none !important; }
@@ -1071,6 +1068,9 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dsp-urow { display: flex; align-items: center; gap: 10px; padding: 4px 18px 6px; }
 .dsp-urow .ui-lbl { flex: 0 0 74px; margin: 0; }
 .dsp-urow .dsp-seg { flex: 1 1 auto; width: auto; }
+.dsp-urow input[type=range] { flex: 1 1 auto; min-width: 0; min-height: 28px; margin: 0; accent-color: var(--amber); }
+.dsp-urow output { flex: 0 0 48px; text-align: right; font: 500 12px var(--f-ui); color: var(--khaki-light); }
+@media (pointer: coarse) { .dsp-urow input[type=range] { min-height: 40px; } }
 .mn-hint { margin-left: auto; padding-left: 14px; flex: 0 1 auto; min-width: 0; text-align: right; }
 /* rien de coupé : le menu s'élargit à son contenu, dans la largeur de la vue ; au-delà, l'indice passe à la ligne */
 .tbm-panel.mn-panel { max-width: min(560px, calc(100vw - 16px)); }
@@ -1640,7 +1640,7 @@ __CSS__
 <main class="app" id="app">
   <section class="mapwrap">
     <div id="map"></div>
-    <div class="fallback" id="fallback" role="status" data-i18n-title="fallback.tip" title="Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page." data-i18n="fallback">Fond injoignable — grille seule. Vérifiez la connexion ou choisissez un autre fond.</div>
+    <div class="fallback" id="fallback" role="status" title="Le fond revient de lui-même dès qu’il répond. Affichage › Fond pour en choisir un autre. Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page."><i class="fb-dot"></i><span class="fb-t"><span class="fb-m">Fond indisponible : grille seule</span><span class="fb-r"></span></span></div>
     <div class="dr-ui" id="dr-ui" hidden>
       <div class="dr-hint" id="dr-hint" role="status" hidden><span class="dr-msg" id="dr-msg"></span><span class="dr-acts" id="dr-acts"></span></div>
       <div class="dr-bar" id="dr-bar" role="toolbar"></div>
@@ -1740,8 +1740,6 @@ __CSS__
           <div><div class="lbl" data-i18n="f.lbx">Boîtes de branche</div><span class="tb-group" role="group" data-i18n-aria-label="f.lbx" aria-label="Boîtes de branche"><button type="button" class="tb-btn" data-lbx="none" aria-pressed="false" data-i18n="lbx.none">Aucune</button><button type="button" class="tb-btn" data-lbx="min" aria-pressed="false" data-i18n="lbx.min">Minimale</button><button type="button" class="tb-btn" data-lbx="full" aria-pressed="true" data-i18n="lbx.full">Complète</button></span></div>
           <div class="gs"><label class="lbl" for="gs-def" id="gs-lbl"></label><input class="in" id="gs-def" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
           <div class="gs"><label class="lbl" for="mg-def" id="mg-lbl" data-i18n="nav.margin">Marge (± %)</label><input class="in" id="mg-def" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
-          <div><div class="lbl" data-i18n="f.trace">Tracé</div><span class="tb-group" role="group" data-i18n-aria-label="f.trace" aria-label="Tracé"><button type="button" class="tb-btn" data-trc="route" aria-pressed="true" data-i18n="col.route">Couleur</button><button type="button" class="tb-btn" data-trc="black" aria-pressed="false" data-i18n="col.black">Noir</button></span></div>
-          <div><div class="lbl" data-i18n="f.ticks">Traits des minutes</div><span class="tb-group" role="group" data-i18n-aria-label="f.ticks" aria-label="Traits des minutes"><button type="button" class="tb-btn" data-tck="route" aria-pressed="true" data-i18n="col.route">Couleur</button><button type="button" class="tb-btn" data-tck="black" aria-pressed="false" data-i18n="col.black">Noir</button></span></div>
           <div><div class="lbl" data-i18n="f.turns">Virages (inclinaison)</div><span class="tb-group" role="group" data-i18n-aria-label="f.turns" aria-label="Virages (inclinaison)"><button type="button" class="tb-btn" data-trn="0" aria-pressed="true" data-i18n="trn.none">Aucun</button><button type="button" class="tb-btn" data-trn="15" aria-pressed="false">15°</button><button type="button" class="tb-btn" data-trn="30" aria-pressed="false">30°</button><button type="button" class="tb-btn" data-trn="45" aria-pressed="false">45°</button></span></div>
         </div>
         <p class="ui-note" id="mg-note" data-i18n="nav.margin.n">Marge : variation permise des vitesses pour tenir les heures verrouillées.</p>
@@ -2275,7 +2273,7 @@ const MAX_ROUTES = 12;
 const DCS_MAX_JSON = 20480;     /* la source d'un point venu d'une mission (p.dcs) : 20 Kio de JSON au plus, sinon elle est retirée */
 const NM_KM = 1.852;
 const FT_M = 0.3048;
-const FALLBACK_MS = 4000;      /* délai avant le repli en grille seule */
+const FALLBACK_MS = 5000;      /* délai avant le repli en grille seule */
 const LEG_LABEL_MIN_PX = 120;  /* étiquette « cap · distance » : branche d'au moins 120 px */
 const INSERT_MIN_PX = 60;      /* « + » d'insertion : branche d'au moins 60 px */
 const INSERT_AT = 0.28;        /* position du « + » sur la branche */
@@ -2545,6 +2543,8 @@ const I18N = {
     'dsp.g.layers': 'Calques',
     'dsp.g.base': 'Repères',
     'dsp.g.fond': 'Fond',
+    'dsp.int': 'Intensité',
+    'dsp.int.aria': 'Intensité du fond',
     'dsp.routes': 'Routes',
     'dsp.routes.none': 'Aucune',
     'dsp.routes.active': 'Sélectionnée',
@@ -2727,7 +2727,11 @@ const I18N = {
     'thr.fold': 'Replier',
     'nav.thr': '⚠ Vu par {l}',
     'nav.thr.item': '{n} sur {d}',
-    'fallback': 'Fond injoignable — grille seule. Vérifiez la connexion ou choisissez un autre fond.',
+    'fallback': 'Fond indisponible : grille seule',
+    'fallback.offline': 'hors connexion',
+    'fallback.timeout': '{m} sans réponse après {s} s',
+    'fallback.error': '{m} injoignable',
+    'fallback.back': 'Le fond revient de lui-même dès qu’il répond. Affichage › Fond pour en choisir un autre.',
     'fallback.tip': 'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.',
     'sec.route': 'Route',
     'sec.points': '{n} points',
@@ -2749,8 +2753,6 @@ const I18N = {
     'lbx.min': 'Minimale',
     'lbx.full': 'Complète',
     'f.gs': 'Vitesse sol ({u})',
-    'f.trace': 'Tracé',
-    'f.ticks': 'Traits des minutes',
     'col.route': 'Couleur',
     'col.black': 'Noir',
     'lb.true': '°V',
@@ -3240,6 +3242,8 @@ const I18N = {
     'dsp.g.layers': 'Layers',
     'dsp.g.base': 'Overlays',
     'dsp.g.fond': 'Base map',
+    'dsp.int': 'Intensity',
+    'dsp.int.aria': 'Base map intensity',
     'dsp.routes': 'Routes',
     'dsp.routes.none': 'None',
     'dsp.routes.active': 'Selected',
@@ -3422,7 +3426,11 @@ const I18N = {
     'thr.fold': 'Fold',
     'nav.thr': '⚠ Seen by {l}',
     'nav.thr.item': '{n} over {d}',
-    'fallback': 'Map unreachable — grid only. Check the connection or pick another map.',
+    'fallback': 'Base map unavailable: grid only',
+    'fallback.offline': 'offline',
+    'fallback.timeout': '{m}: no answer after {s} s',
+    'fallback.error': '{m} unreachable',
+    'fallback.back': 'The base map comes back by itself as soon as it answers. Display › Base map to pick another.',
     'fallback.tip': 'In Chrome, on a local network: allow local network access for this page.',
     'sec.route': 'Route',
     'sec.points': '{n} waypoints',
@@ -3444,8 +3452,6 @@ const I18N = {
     'lbx.min': 'Minimal',
     'lbx.full': 'Full',
     'f.gs': 'Ground speed ({u})',
-    'f.trace': 'Route line',
-    'f.ticks': 'Minute marks',
     'col.route': 'Colour',
     'col.black': 'Black',
     'lb.true': '°T',
@@ -3937,6 +3943,7 @@ function applyI18nStatic() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelectorAll('[data-i18n-aria-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
   document.title = 'Route Planner — Mission Plan';       // le nom de l'outil, sans traduction
+  fallbackRender();
   barPhoneSync();
 }
 
@@ -3990,7 +3997,7 @@ function defaultState() {
     groundSpeed: GS_DEFAULT, speedMargin: RTM_MARGIN_DEFAULT, legBoxes: 'min', turnBank: 0,
     points: [],
     refs: [],
-    ui: { layer: 'topo', grid: true, places: false, towns: true, airfields: true, trace: 'route', ticks: 'route' }
+    ui: { layer: 'dcs', grid: true, places: false, towns: true, airfields: true }
   };
 }
 
@@ -3998,7 +4005,7 @@ let S = defaultState();
 let sel = -1;                 /* point sélectionné (non enregistré) */
 let selR = -1;                /* point de référence sélectionné (non enregistré) */
 const KEY_DISPLAY = 'rp_display_v1';
-const DISP = { routes: 'all', refs: true, draw: true, sym: true, cf: true, diss: false, relief: false, threats: true, profile: false, profFold: false, thrStep: 2, bandScale: 100000 };     /* ce que le menu « Affichage » montre ; gardé dans rp_display_v1, jamais dans route_state_v1 ; routes : 'none' | 'active' | 'all' */
+const DISP = { routes: 'all', refs: true, draw: true, sym: true, cf: true, diss: false, relief: false, threats: true, profile: false, profFold: false, thrStep: 2, bandScale: 100000, bgInt: 100 };     /* ce que le menu « Affichage » montre ; gardé dans rp_display_v1, jamais dans route_state_v1 ; routes : 'none' | 'active' | 'all' */
 const ROUTES_SHOW = ['none', 'active', 'all'];
 function routeShown() { return DISP.routes !== 'none'; }
 let tapMode = 'read';         /* ce que fait un toucher sur la carte : 'read' (ouvre les fiches des calques, ne pose rien : le mode de chaque ouverture), 'wp' (pose un point), 'ref' (pose une référence), 'draw' (dessine dans un calque) ou 'ruler' (mesure sur la carte, ne pose rien) — non enregistré */
@@ -4157,10 +4164,9 @@ function loadState() {
       if (res) {
         const ui = (o.ui && typeof o.ui === 'object') ? o.ui : {};
         S = Object.assign(res.route, { ui: {
-          layer: LAYER_IDS.indexOf(ui.layer) !== -1 ? ui.layer : 'topo', grid: typeof ui.grid === 'boolean' ? ui.grid : true,
+          layer: LAYER_IDS.indexOf(ui.layer) !== -1 ? ui.layer : 'dcs', grid: typeof ui.grid === 'boolean' ? ui.grid : true,
           places: typeof ui.places === 'boolean' ? ui.places : false, towns: typeof ui.towns === 'boolean' ? ui.towns : true,
-          airfields: typeof ui.airfields === 'boolean' ? ui.airfields : true,
-          trace: ui.trace === 'black' ? 'black' : 'route', ticks: ui.ticks === 'black' ? 'black' : 'route' } });
+          airfields: typeof ui.airfields === 'boolean' ? ui.airfields : true } });
         ok = true;
       }
     }
@@ -4526,6 +4532,7 @@ function setTheatre(id) {
   if (changed) renderAll();
   setTheatreView();
   if (wasDcs) setBase();        /* la couche DCS ou la nôtre change avec le théâtre (ou passe en Carte DCS, ou en Topographique) */
+  coastSync();
   syncAirfields();
   syncControls();
 }
@@ -4934,6 +4941,7 @@ let baseLayers = [];
 let baseGen = 0;
 let tileOk = 0, tileErr = 0, tileTimer = null, timerElapsed = false;
 let inFallback = false;
+let fbReason = '';           /* pourquoi le fond est replié : 'offline', 'timeout' ou 'error' (rien hors du repli) */
 
 function displayLayer() { return inFallback ? 'grid' : S.ui.layer; }
 
@@ -5360,7 +5368,7 @@ function paperBase(id, gen) {
       return;
     }
     console.warn('[fond papier]', e);
-    setFallback(true);
+    setFallback(true, 'error');
   });
 }
 
@@ -5386,31 +5394,86 @@ async function paperShoot(gl, ratio, shoot) {
 
 function updateMapClass() {
   $('map').classList.toggle('grid-only', displayLayer() === 'grid');
+  coastSync();
 }
 
-/* Le bandeau de repli ne passe jamais sous le contrôle #tapmode : son bord droit reste à 8 px au moins à gauche du contrôle
-   (il passe alors sur plusieurs lignes) ; si la place à gauche du contrôle est sous 90 px (écran de moins de 400 px), il se pose sous le contrôle */
-const FB_LEFT = 56, FB_GAP = 8, FB_MIN = 90;
+/* Le trait de côte (COAST, embarqué : il sert justement quand le réseau manque) : dans son panneau « coast » (au-dessus du relief et des noms, sous la grille),
+   seulement quand la carte montre la grille seule (le fond Grille, ou le repli) ; un fond montré la cache (il a sa côte). MarianaIslandsWWII lit les Mariannes. */
+let coastLine = null, coastKey = '';
+function coastSync() {
+  if (!mapCreated) return;
+  const th = S.theatre === 'MarianaIslandsWWII' ? 'MarianaIslands' : S.theatre;
+  const key = displayLayer() === 'grid' && COAST[th] ? th : '';
+  if (key === coastKey) return;
+  if (coastLine) { map.removeLayer(coastLine); coastLine = null; }
+  coastKey = key;
+  if (key) coastLine = L.polyline(COAST[key], { pane: 'coast', color: '#3b3326', weight: 1.3, opacity: .85, interactive: false }).addTo(map);
+}
+
+/* L'intensité du fond (Affichage › Fond) : l'opacité du panneau des tuiles (les tuiles et la carte MapLibre du Papier) et du relief ; le conteneur prend la couleur du papier
+   dessous pour que le fond s'adoucisse vers le papier. Rien d'autre ne change d'opacité (grille, côte, noms, villes, aérodromes, menaces, routes, étiquettes, calques) */
+function bgIntApply() {
+  if (!mapCreated) return;
+  const o = String(DISP.bgInt / 100);
+  map.getPane('tilePane').style.opacity = o;
+  map.getPane('relief').style.opacity = o;
+  $('map').style.backgroundColor = displayLayer() === 'grid' ? '' : S.ui.layer === 'papier-sombre' ? '#28221a' : '#e6dabb';
+}
+function bgIntText(v) { return v + (CURRENT_LANG === 'fr' ? '\u00a0%' : '%'); }
+
+/* La pastille de repli : son bord gauche à 8 px du contrôle de zoom ; elle ne passe jamais sous le contrôle #tapmode (8 px d'écart au moins) ;
+   si la place à gauche de #tapmode est sous 150 px, elle se pose sous lui. Carte de moins de 500 px : la raison se tait (elle reste au title),
+   un toucher la déplie (classe open), un second la replie */
+const FB_GAP = 8, FB_MIN = 150, FB_NARROW = 500;
+function fallbackName() {
+  const r = baseRows().find(x => x.id === S.ui.layer);
+  return t(r ? r.l : 'bm.' + S.ui.layer);
+}
+function fallbackText() {
+  if (!fbReason) return '';
+  const m = fallbackName();
+  const why = fbReason === 'offline' ? t('fallback.offline') : fbReason === 'timeout' ? t('fallback.timeout', { m: m, s: FALLBACK_MS / 1000 })
+    : fbReason === 'error' ? t('fallback.error', { m: m }) : '';
+  return why;
+}
+function fallbackRender() {
+  const f = $('fallback');
+  if (!f) return;
+  const why = fallbackText();
+  f.querySelector('.fb-m').textContent = t('fallback');
+  f.querySelector('.fb-r').textContent = why ? ' \u00b7 ' + why : '';
+  f.title = [why, t('fallback.back'), t('fallback.tip')].filter(Boolean).join(' ');
+}
 function fallbackLayout() {
   const f = $('fallback'), tm = $('tapmode');
   if (!f || !tm || !f.offsetParent) return;
   const host = f.offsetParent.getBoundingClientRect(), tr = tm.getBoundingClientRect();
+  const zc = document.querySelector('#map .leaflet-control-zoom');
+  const zr = zc ? zc.getBoundingClientRect() : null;
+  const left = zr && zr.width ? Math.ceil(zr.right - host.left + FB_GAP) : 56;
+  f.style.left = left + 'px';
+  const narrow = mapCreated && map.getSize().x < FB_NARROW;
+  f.classList.toggle('short', narrow);
+  if (!narrow) f.classList.remove('open');
   if (!tr.width) return;
-  const avail = Math.floor(tr.left - host.left - FB_GAP - FB_LEFT);
+  const avail = Math.floor(tr.left - host.left - FB_GAP - left);
   if (avail >= FB_MIN) {
     f.style.top = '';
     f.style.maxWidth = avail + 'px';
   } else {
     f.style.top = Math.ceil(tr.bottom - host.top + FB_GAP) + 'px';
-    f.style.maxWidth = Math.max(120, Math.floor(host.width - FB_LEFT - 10)) + 'px';
+    f.style.maxWidth = Math.max(120, Math.floor(host.width - left - 10)) + 'px';
   }
 }
 
-function setFallback(on) {
+function setFallback(on, why) {
   inFallback = on;
+  fbReason = on ? (why || fbReason || 'error') : '';
+  if (!on) $('fallback').classList.remove('open');
   $('fallback').classList.toggle('show', on);
-  if (on) fallbackLayout();
+  if (on) { fallbackRender(); fallbackLayout(); }
   updateMapClass();
+  bgIntApply();
   syncPlaces();
   syncTowns();
   dspSync();
@@ -5855,6 +5918,7 @@ function reliefBind() {
 
 @@RELIEF_PNG_BLOCK@@
 @@THREATS_BLOCK@@
+@@COAST_BLOCK@@
 
 /* ============= LE PROFIL DU SOL (lot mp-route-profil) =============
    La case « Profil du sol » du menu Affichage (DISP.profile, dans rp_display_v1) ouvre #rp-prof sous la carte, dans .mapwrap : la carte (#mapbox) rétrécit d'autant (--prof-h) et n'est jamais recouverte.
@@ -6823,7 +6887,9 @@ function clearBase() {
 }
 
 function checkFallback() {
-  if (timerElapsed && tileOk === 0 && tileErr > 0 && S.ui.layer !== 'grid') setFallback(true);
+  if (!(timerElapsed && tileOk === 0 && S.ui.layer !== 'grid')) return;
+  const why = tileErr > 0 ? 'error' : 'timeout';
+  if (!inFallback || fbReason !== why) setFallback(true, why);
 }
 
 /* (Re)crée le fond de ui.layer. Le repli en grille seule ne change pas ui.layer ; choisir à nouveau le fond retente. */
@@ -6836,7 +6902,7 @@ function setBase() {
   tileOk = 0; tileErr = 0; timerElapsed = false;
   const id = S.ui.layer;
   if (id === 'grid') { setFallback(false); return; }
-  if (navigator.onLine === false) { setFallback(true); return; }
+  if (navigator.onLine === false) { setFallback(true, 'offline'); return; }
   const gen = baseGen;
   if (isPaper(id)) paperBase(id, gen);       /* le fond papier : sa couche se pose quand ses bibliothèques et son style sont là */
   else { baseLayers = tileLayersFor(id); ownTilesRead(id); }
@@ -6847,6 +6913,7 @@ function setBase() {
   });
   tileTimer = setTimeout(() => { if (gen !== baseGen) return; timerElapsed = true; checkFallback(); }, FALLBACK_MS);
   updateMapClass();
+  bgIntApply();
   syncTowns();
   dspSync();
   scheduleGrid();
@@ -6919,6 +6986,10 @@ function createMap() {
   const thrRoutePane = map.createPane('thrroute');
   thrRoutePane.style.zIndex = 398;
   thrRoutePane.style.pointerEvents = 'none';
+  /* Le trait de côte (grille seule) : au-dessus du relief (250) et des noms (300), sous la grille (350) ; ne touche rien */
+  const coastPane = map.createPane('coast');
+  coastPane.style.zIndex = 345;
+  coastPane.style.pointerEvents = 'none';
   /* Le canevas de la grille : au-dessus des tuiles, sous la route */
   const pane = map.createPane('mgrs');
   pane.style.zIndex = 350;
@@ -7155,9 +7226,9 @@ function drawGrid() {
 }
 
 /* ============= ROUTE SUR LA CARTE ============= */
-function routeColor() {
-  return getComputedStyle(document.body).getPropertyValue('--route').trim() || '#a83524';
-}
+const ROUTE_INK = '#1a1a1a';          /* ma route : l'encre noire, sur tous les fonds et tous les thèmes */
+const ROUTE_CASING = '#f4ecd8';       /* son liseré crème */
+function routeColor() { return ROUTE_INK; }
 
 /* Un cadenas, dessiné (sans texte) : fermé ou ouvert */
 function lockSvg(closed) {
@@ -7241,7 +7312,7 @@ function drawTurns() {
   turnLayers = [];
   if (!routeGroup || S.turnBank === 0 || !routeShown() || S.points.length < 3) return;
   const tn = turnsOf(timing());
-  const col = S.ui.trace === 'black' ? '#1f1c16' : routeColor();
+  const col = ROUTE_INK;
   const add = l => { l.addTo(routeGroup); turnLayers.push(l); };
   tn.forEach(o => {
     if (!o || !o.turn) return;
@@ -7250,9 +7321,9 @@ function drawTurns() {
       return;
     }
     const arc = rtnArc(o);
-    add(L.polyline(arc, { color: '#f0e8d6', weight: 5, opacity: 0.8, lineCap: 'round', lineJoin: 'round', interactive: false, className: 'rp-turn-halo' }));
+    add(L.polyline(arc, { color: ROUTE_CASING, weight: 5, opacity: 0.8, lineCap: 'round', lineJoin: 'round', interactive: false, className: 'rp-turn-halo' }));
     add(L.polyline(arc, { color: col, weight: 2.4, opacity: 1, dashArray: '5 4', lineCap: 'butt', lineJoin: 'round', interactive: false, className: 'rp-turn-arc' }));
-    add(L.circleMarker(o.t1, { radius: 4, weight: 2, color: '#f0e8d6', opacity: 1, fillColor: col, fillOpacity: 1, interactive: false, className: 'rp-turn-dot' }));
+    add(L.circleMarker(o.t1, { radius: 4, weight: 2, color: ROUTE_CASING, opacity: 1, fillColor: col, fillOpacity: 1, interactive: false, className: 'rp-turn-dot' }));
   });
 }
 
@@ -7267,13 +7338,10 @@ function drawRoute() {
   const tm = timing();
   const ll = pts.map(p => [p.lat, p.lon]);
   if (ll.length > 1) {
-    /* Tracé noir : la ligne #1f1c16 de 4 px sur un liseré papier de 8 px ; sinon le tracé de la couleur du thème, sur un liseré crème de 9 px */
-    const black = S.ui.trace === 'black';
+    /* Le tracé : un trait d'encre de 4 px sur un liseré crème de 8 px, sur tous les fonds */
     linePair = [
-      L.polyline(ll, black ? { color: '#f0e8d6', weight: 8, opacity: 0.75, lineCap: 'round', lineJoin: 'round', interactive: false }
-                           : { color: '#f0e8d6', weight: 9, opacity: 0.95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeGroup),
-      L.polyline(ll, black ? { color: '#1f1c16', weight: 4, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }
-                           : { color: routeColor(), weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeGroup)
+      L.polyline(ll, { color: ROUTE_CASING, weight: 8, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeGroup),
+      L.polyline(ll, { color: ROUTE_INK, weight: 4, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeGroup)
     ];
   }
   turnLayers = [];
@@ -7334,7 +7402,6 @@ function drawTicks(i, pa, ux, uy, len, leg) {
   else if (5 * p >= TICK_DENSE_PX) step = 5;
   else return;
   const rx = -uy, ry = ux;                      /* à droite du sens du vol */
-  const black = S.ui.ticks === 'black';
   const nEvery = Math.max(1, Math.ceil(TICK_NUM_GAP / (step * p)));   /* un chiffre sur n traits */
   const size = map.getSize();
   const cull = T / step > TICK_CULL_ABOVE;
@@ -7354,7 +7421,7 @@ function drawTicks(i, pa, ux, uy, len, leg) {
     L.marker(tll, {
       pane: 'legticks', interactive: false, keyboard: false,
       icon: L.divIcon({ className: 'rp-tick-icon', iconSize: [0, 0],
-        html: '<div class="lb-pos" style="transform:translate(' + fx + 'px,' + fy + 'px)"><div class="rp-tick rp-leg' + i + (black ? ' blk' : '') + (tl === 18 ? ' rp-tick5' : '') +
+        html: '<div class="lb-pos" style="transform:translate(' + fx + 'px,' + fy + 'px)"><div class="rp-tick rp-leg' + i + (tl === 18 ? ' rp-tick5' : '') +
           '" data-leg="' + i + '" data-k="' + k + '" style="width:' + tl + 'px;left:' + (-tl / 2) + 'px;transform:rotate(' + ang + 'deg)"><i></i></div></div>' })
     }).addTo(decorGroup);
     if (j % nEvery === 0) {
@@ -7362,7 +7429,7 @@ function drawTicks(i, pa, ux, uy, len, leg) {
       const nl = map.containerPointToLatLng([cx - rx * TICK_NUM_OFF, cy - ry * TICK_NUM_OFF]);
       L.marker(nl, {
         pane: 'legnums', interactive: false, keyboard: false,
-        icon: L.divIcon({ className: 'rp-tickn-icon', iconSize: [0, 0], html: '<span class="rp-tickn' + (black ? ' blk' : '') + '">' + esc(t('tick.fmt', { k: k })) + '</span>' })
+        icon: L.divIcon({ className: 'rp-tickn-icon', iconSize: [0, 0], html: '<span class="rp-tickn">' + esc(t('tick.fmt', { k: k })) + '</span>' })
       }).addTo(decorGroup);
     }
   }
@@ -10342,8 +10409,6 @@ function syncControls() {
   mark('data-diss', DISP.diss ? 'on' : 'off');
   mark('data-lbx', S.legBoxes);
   mark('data-trn', String(S.turnBank));
-  mark('data-trc', S.ui.trace);
-  mark('data-tck', S.ui.ticks);
   $('gs-lbl').textContent = t('f.gs', { u: t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh') });
   const gsIn = $('gs-def');
   if (document.activeElement !== gsIn) gsIn.value = speedDisp(S.groundSpeed);
@@ -12805,6 +12870,7 @@ function loadDisplay() {
       Object.keys(DISP).forEach(k => { if (k !== 'routes' && typeof o[k] === 'boolean') DISP[k] = o[k]; });
       /* « routes » remplace « route » : un profil d'avant (route: false) s'ouvre sur « Aucune », (route: true) sur « Toutes » */
       if (Number.isInteger(o.thrStep) && o.thrStep >= 0 && o.thrStep <= 99) DISP.thrStep = o.thrStep;      /* le rang de la hauteur vérifiée (menaces) */
+      if (Number.isInteger(o.bgInt) && o.bgInt >= 20 && o.bgInt <= 100 && o.bgInt % 5 === 0) DISP.bgInt = o.bgInt;      /* l'intensité du fond : 20 à 100, de 5 en 5 */
       if (BND_SCALES.indexOf(o.bandScale) !== -1) DISP.bandScale = o.bandScale;      /* l'échelle des bandes de carte */
       if (ROUTES_SHOW.indexOf(o.routes) !== -1) DISP.routes = o.routes;
       else if (o.route === false) DISP.routes = 'none';
@@ -12813,7 +12879,7 @@ function loadDisplay() {
   } catch (e) { /* valeurs par défaut */ }
 }
 function saveDisplay() {
-  try { localStorage.setItem(KEY_DISPLAY, JSON.stringify({ routes: DISP.routes, refs: DISP.refs, draw: DISP.draw, sym: DISP.sym, cf: DISP.cf, diss: DISP.diss, relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale })); } catch (e) { /* stockage indisponible */ }
+  try { localStorage.setItem(KEY_DISPLAY, JSON.stringify({ routes: DISP.routes, refs: DISP.refs, draw: DISP.draw, sym: DISP.sym, cf: DISP.cf, diss: DISP.diss, relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale, bgInt: DISP.bgInt })); } catch (e) { /* stockage indisponible */ }
 }
 
 /* L'état d'une ligne : cochée, grisée, info-bulle */
@@ -12840,10 +12906,10 @@ function dspState(k) {
   return { on: !!DISP[k], off: false, tip: '' };
 }
 
-/* Le point ambre : au moins un réglage du panneau n'est pas à sa valeur par défaut (fond Topo, km et m, tout affiché, sauf Lieux masqué) */
+/* Le point ambre : au moins un réglage du panneau n'est pas à sa valeur par défaut (fond Carte DCS, intensité 100, km et m, tout affiché, sauf Lieux masqué) */
 function dspChanged() {
   return !(DISP.routes === 'all' && DISP.refs && DISP.draw && DISP.sym && DISP.cf && S.ui.grid && S.ui.towns && S.ui.airfields) || !!S.ui.places
-    || S.ui.layer !== 'topo' || S.units.distance !== 'km' || S.units.altitude !== 'm' || !!DISP.relief || !DISP.threats || !!DISP.profile;
+    || S.ui.layer !== (dcsKey() ? 'dcs' : 'topo') || DISP.bgInt !== 100 || S.units.distance !== 'km' || S.units.altitude !== 'm' || !!DISP.relief || !DISP.threats || !!DISP.profile;
 }
 
 function dspSync() {
@@ -12853,6 +12919,13 @@ function dspSync() {
   if (!DSP.open || !DSP.panel) return;
   const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
   DSP.panel.querySelectorAll('[data-base]').forEach(b => mark(b, b.getAttribute('data-base') === S.ui.layer));
+  const bi = DSP.panel.querySelector('#dsp-int');
+  if (bi) {
+    bi.disabled = displayLayer() === 'grid';
+    if (parseInt(bi.value, 10) !== DISP.bgInt) bi.value = String(DISP.bgInt);
+    const bo = DSP.panel.querySelector('#dsp-int-v');
+    if (bo) bo.textContent = bgIntText(DISP.bgInt);
+  }
   DSP.panel.querySelectorAll('[data-un]').forEach(b => mark(b, S.units[b.getAttribute('data-g')] === b.getAttribute('data-un')));
   DSP_ROWS.forEach(r => {
     const row = DSP.panel.querySelector('[data-k="' + r.k + '"]');
@@ -12910,6 +12983,27 @@ function dspBuild() {
   bm.className = 'dsp-routes dsp-base';
   bm.appendChild(mkSeg(t('dsp.g.fond'), seg => baseRows().forEach(r => seg.appendChild(mkBtn(t(r.l), { 'data-base': r.id }, r.off, r.off ? t(r.tip || 'layer.dcsOff') : '')))));
   ul.appendChild(bm);
+  /* l'intensité du fond, juste sous les boutons de Fond */
+  const ir = document.createElement('div');
+  ir.className = 'dsp-urow';
+  const il = document.createElement('label');
+  il.className = 'ui-lbl';
+  il.setAttribute('for', 'dsp-int');
+  il.textContent = t('dsp.int');
+  const ii = document.createElement('input');
+  ii.type = 'range'; ii.id = 'dsp-int'; ii.min = '20'; ii.max = '100'; ii.step = '5'; ii.value = String(DISP.bgInt);
+  ii.setAttribute('aria-label', t('dsp.int.aria'));
+  ii.disabled = displayLayer() === 'grid';
+  const io = document.createElement('output');
+  io.id = 'dsp-int-v'; io.setAttribute('for', 'dsp-int'); io.textContent = bgIntText(DISP.bgInt);
+  ii.addEventListener('input', () => {
+    const v = parseInt(ii.value, 10);
+    if (!(v >= 20 && v <= 100)) return;
+    DISP.bgInt = v; io.textContent = bgIntText(v);
+    saveDisplay(); bgIntApply(); dspSync();
+  });
+  ir.appendChild(il); ir.appendChild(ii); ir.appendChild(io);
+  ul.appendChild(ir);
   /* « Unités » : Distance km · NM, Altitude m · ft */
   mkHead(t('tb.units'));
   UN_SEGS.forEach(u => {
@@ -13052,7 +13146,7 @@ function dspClose(refocus) {
 }
 
 function dspKey(e) {
-  const rows = Array.prototype.slice.call(DSP.panel.querySelectorAll('.dsp-opt:not([aria-disabled="true"]), [data-routes], [data-base]:not([aria-disabled="true"]), [data-un]'));
+  const rows = Array.prototype.slice.call(DSP.panel.querySelectorAll('.dsp-opt:not([aria-disabled="true"]), [data-routes], [data-base]:not([aria-disabled="true"]), #dsp-int:not(:disabled), [data-un]'));
   const isSeg = el => el.hasAttribute('data-routes') || el.hasAttribute('data-base') || el.hasAttribute('data-un');
   const pick = el => { if (el.hasAttribute('data-routes')) dspSetRoutes(el.getAttribute('data-routes')); else if (el.hasAttribute('data-base')) dspSetBase(el.getAttribute('data-base')); else if (el.hasAttribute('data-un')) unChoose(el.getAttribute('data-un')); else dspToggle(el.getAttribute('data-k')); };
   const cur = rows.indexOf(document.activeElement);
@@ -13062,7 +13156,7 @@ function dspKey(e) {
   else if (k === 'ArrowUp') { e.preventDefault(); go(cur < 0 ? rows.length - 1 : Math.max(0, cur - 1)); }
   else if (k === 'Home') { e.preventDefault(); go(0); }
   else if (k === 'End') { e.preventDefault(); go(rows.length - 1); }
-  else if ((k === 'Enter' || k === ' ') && cur >= 0) {
+  else if ((k === 'Enter' || k === ' ') && cur >= 0 && rows[cur].id !== 'dsp-int') {
     e.preventDefault();
     pick(rows[cur]);
   }
@@ -14200,15 +14294,14 @@ function bndDrawPlaces(g, geo, obs) {
 /* La route entière (et ses virages), les traits des minutes de la branche, les références, les points ; rend les points et les traits (px de la bande) */
 function bndDrawRoute(g, geo, sp, tm, placed) {
   const w = geo.w, h = geo.h, pts = S.points.map(p => bndP(geo, p.lat, p.lon));
-  const black = S.ui.trace === 'black', col = routeColor(), tcol = S.ui.ticks === 'black' ? BND_INK : col;
+  const col = ROUTE_INK, tcol = ROUTE_INK;
   const line = (list, lw, c, dash) => {
     g.lineWidth = lw; g.strokeStyle = c; g.setLineDash(dash || []);
     g.beginPath(); list.forEach((q, k) => k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke(); g.setLineDash([]);
   };
   g.lineCap = 'round'; g.lineJoin = 'round';
   if (pts.length > 1) {
-    if (black) { line(pts, 14, 'rgba(240,232,214,.75)'); line(pts, 7, BND_INK); }
-    else { line(pts, 16, 'rgba(240,232,214,.95)'); line(pts, 9, col); }
+    line(pts, 14, ROUTE_CASING); line(pts, 7, ROUTE_INK);
   }
   /* les virages, si le réglage est actif : l'arc (un liseré papier puis un pointillé de la couleur du tracé) et le point où commencer à tourner */
   if (S.turnBank !== 0 && pts.length > 2) {
@@ -14216,10 +14309,10 @@ function bndDrawRoute(g, geo, sp, tm, placed) {
       if (!o || !o.turn || o.wide) return;
       const arc = rtnArc(o).map(p => bndP(geo, p[0], p[1]));
       g.lineCap = 'round'; line(arc, 9, 'rgba(240,232,214,.85)');
-      g.lineCap = 'butt'; line(arc, 4.5, black ? BND_INK : col, [10, 8]);
+      g.lineCap = 'butt'; line(arc, 4.5, col, [10, 8]);
       g.lineCap = 'round';
       const q = bndP(geo, o.t1[0], o.t1[1]);
-      g.fillStyle = black ? BND_INK : col; g.strokeStyle = BND_PAPER; g.lineWidth = 3;
+      g.fillStyle = col; g.strokeStyle = BND_PAPER; g.lineWidth = 3;
       g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.fill(); g.stroke();
     });
   }
@@ -14607,6 +14700,7 @@ function setLang(lang) {
 /* ============= CÂBLAGE ============= */
 function bindEvents() {
   dspBind();
+  $('fallback').addEventListener('click', () => { if ($('fallback').classList.contains('short')) $('fallback').classList.toggle('open'); });
   $('theatre').addEventListener('change', e => setTheatre(e.target.value));
   document.querySelectorAll('[data-ref]').forEach(b => b.addEventListener('click', () => {
     S.navDisplay.ref = b.dataset.ref === 'mag' ? 'mag' : 'true';
@@ -14623,14 +14717,6 @@ function bindEvents() {
   document.querySelectorAll('[data-trn]').forEach(b => b.addEventListener('click', () => {
     S.turnBank = rtnBank(parseInt(b.dataset.trn, 10));
     persistState(); drawRoute(); renderNav(); syncControls();
-  }));
-  document.querySelectorAll('[data-trc]').forEach(b => b.addEventListener('click', () => {
-    S.ui.trace = b.dataset.trc === 'black' ? 'black' : 'route';
-    persistState(); drawRoute(); syncControls();
-  }));
-  document.querySelectorAll('[data-tck]').forEach(b => b.addEventListener('click', () => {
-    S.ui.ticks = b.dataset.tck === 'black' ? 'black' : 'route';
-    persistState(); drawDecor(); syncControls();
   }));
   /* La vitesse sol de la route : mêmes règles que la colonne ; une saisie hors règle (ou vide) ne change rien, le champ reprend sa valeur en quittant */
   $('gs-def').addEventListener('input', e => {
@@ -14896,7 +14982,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     js = JS.replace('__AIRFIELDS__', airfields_js).replace('__TOWNS__', towns_js)
     js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block())
     js = js.replace('@@TBM_JS@@\n', build_tbm_block())
-    js = js.replace('@@RELIEF_PNG_BLOCK@@\n', build_relief_png_block()).replace('@@THREATS_BLOCK@@\n', threats_block.build_block())
+    js = js.replace('@@RELIEF_PNG_BLOCK@@\n', build_relief_png_block()).replace('@@THREATS_BLOCK@@\n', threats_block.build_block()).replace('@@COAST_BLOCK@@\n', build_coast_block())
     if '@@' in js:
         raise SystemExit("[ERREUR] Marqueur @@ non remplacé dans le script")
     if profile == 'mission-map':
@@ -14960,7 +15046,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     print("[OK] Route Planner : réglage DISS-15 (Masquer / Afficher, libellés FR et EN, gardé dans rp_display_v1)")
     # Le relief de DCS : la table des théâtres, le panneau, la ligne du menu (la première, sans sous-titre) et ses textes FR et EN, le réglage d'écran
     if ("const RELIEF_THEATRES = ['Caucasus', 'GermanyCW', 'Syria'];" not in js or "reliefPane.style.zIndex = 250;" not in js
-            or "{ g: '', k: 'relief', l: 'dsp.relief' }," not in js or "relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale })" not in js or '|| !!DISP.relief || !DISP.threats || !!DISP.profile;' not in js
+            or "{ g: '', k: 'relief', l: 'dsp.relief' }," not in js or "relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale, bgInt: DISP.bgInt })" not in js or '|| !!DISP.relief || !DISP.threats || !!DISP.profile;' not in js
             or len(re.findall(r"'attr\.relief': '", js)) != 2 or len(re.findall(r"'relief\.err\.(?:net|fmt)': '\u26a0 ", js)) != 4
             or js.index("{ g: '', k: 'relief'") > js.index("{ g: '', k: 'threats'") or js.index("{ g: '', k: 'threats'") > js.index("{ g: '', k: 'profile'") or js.index("{ g: '', k: 'profile'") > js.index("{ g: 'mission', k: 'routes'")
             or "async function reliefPng(buf) {" not in js or "createImageBitmap" in js or "getImageData" in js or "j.tileSize !== 256" not in js

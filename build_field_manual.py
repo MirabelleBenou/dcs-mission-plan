@@ -1302,8 +1302,8 @@ PAGES_SRC['rp'] = [
      "Le cap de la règle de l’éditeur — Le cap **Vrai** du Route Planner est un **cap grille**, compté depuis le nord du jeu : c’est celui de la règle de l’éditeur de mission de DCS, et le cap **Magnétique** est celui du compas du cockpit. Sur les cartes Mariannes (Seconde Guerre mondiale) et Irak, le cap reste géodésique.",
      "The editor ruler’s heading — The Route Planner’s **True** heading is a **grid heading**, measured from the game’s north: it is the heading of the DCS mission editor’s ruler, and the **Magnetic** heading is the cockpit compass heading. On the Mariana Islands (WWII) and Iraq maps, the heading stays geodesic."),
     ('note',
-     "Hors ligne — Sans connexion, les fonds de carte et les fiches ne se chargent pas : la carte n’affiche que sa grille, avec le bandeau **Fond indisponible — grille seule**. La route, les références, la navigation et les calques restent utilisables.",
-     "Offline — Without a connection, base maps and sheets do not load: the map shows only its grid, with the **Base map unavailable — grid only** banner. The route, references, navigation and layers stay usable."),
+     "Hors ligne — Sans connexion, les fonds de carte et les fiches ne se chargent pas : la carte n’affiche que sa grille et son trait de côte, avec la pastille **Fond indisponible : grille seule**. La route, les références, la navigation et les calques restent utilisables.",
+     "Offline — Without a connection, base maps and sheets do not load: the map shows only its grid and coastline, with the **Base map unavailable: grid only** tag. The route, references, navigation and layers stay usable."),
 ]
 
 # ── Datacard Generator ───────────────────────────────────────────────────────────
