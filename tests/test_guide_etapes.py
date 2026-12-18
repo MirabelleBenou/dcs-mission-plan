@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
-from banc_attente import attendre, attendre_barre_stable, attendre_outil, attendre_shell
+from banc_attente import attendre, attendre_accueil_stable, attendre_barre_stable, attendre_outil, attendre_shell
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -93,6 +93,7 @@ def retour(pg):
     """Le bouton retour de l'outil ouvert, puis l'accueil."""
     pg.evaluate("() => { const b = document.querySelector('iframe:not([style*=\"display: none\"])'); const x = b && b.contentDocument.querySelector('.mp-back-injected'); if (x) x.click(); }")
     attendre(pg, "document.getElementById('landing').style.display !== 'none' && !activeModule", "l'accueil")
+    attendre_accueil_stable(pg)       # la barre de l'accueil se replace au retour (réduction) : un menu ouvert avant qu'elle ait fini serait refermé ou refait sous le clic
 
 
 def liste_outil(pg, tid):
