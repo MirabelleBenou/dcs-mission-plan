@@ -76,6 +76,7 @@ LANDING_CSS = r"""
 #btn-work-save{background:var(--mp-action); border-color:var(--mp-action); color:var(--mp-on-action);}
 #btn-work-save:hover{background:color-mix(in srgb, var(--mp-action) 86%, #fff); border-color:var(--mp-action);}
 #btn-work-save svg, #btn-work-save .mp-sv-word{color:var(--mp-on-action);}
+#btn-work-clear .tb-btn-label{display:none;}       /* icône seule dans la barre ; sous « ⋯ », la ligne lit ce libellé */
 #btn-example .mp-chev, #btn-checklist .mp-chev{width:10px; height:6px;}
 #btn-example[aria-expanded="true"], #btn-checklist[aria-expanded="true"]{border-color:var(--mp-action);}
 #btn-example[aria-expanded="true"] .mp-chev, #btn-checklist[aria-expanded="true"] .mp-chev{transform:rotate(180deg);}
@@ -1174,7 +1175,6 @@ select[data-tbm-src] {{ display: none !important; }}
       <button type="button" class="mp-railbtn tb-file" id="btn-checklist" aria-haspopup="menu" aria-expanded="false" data-i18n-title="cl.tip" data-i18n-aria="cl.btn" title="La check-list de la préparation" aria-label="Check-list"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg><span data-i18n="cl.btn">Check-list</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-work-save" data-i18n-title="work.save.tip" data-i18n-aria="work.save.tip" title="Sauvegarder tout le travail de Mission Plan (JSON)" aria-label="Sauvegarder tout le travail de Mission Plan (JSON)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-i18n="work.save.btn">Sauvegarder</span></button>
       <button type="button" class="mp-railbtn tb-file" id="btn-example" aria-haspopup="menu" aria-expanded="false" data-i18n-title="ex.tip" data-i18n-aria="ex.tip" title="Charger l’exemple STEPPE WIND" aria-label="Charger l’exemple STEPPE WIND"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span data-i18n="ex.btn">Exemple</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
-      <button type="button" class="mp-railbtn tb-file" id="btn-work-clear" data-i18n-title="wc.tip" data-i18n-aria="wc.tip" title="Effacer tout le travail…" aria-label="Effacer tout le travail…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
       <span class="mp-sep tb-files-end" aria-hidden="true"></span>
       <button type="button" class="mp-railbtn tb-btn" id="btn-fm" data-i18n-title="fm.tip" data-i18n-aria="fm.tip" title="Le manuel de la suite" aria-label="Le manuel de la suite"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6M20 4v14h-6"/></svg><span class="tb-btn-label" data-i18n="fm.btn">Field Manual</span></button>
       <select class="theme-sel" id="theme-sel" onchange="setTheme(this.value)" data-i18n-title="theme.sel" title="Thème">
@@ -1185,6 +1185,7 @@ select[data-tbm-src] {{ display: none !important; }}
         <option value="cartes-nuit" data-i18n="theme.cartesnuit">Salle des cartes · nuit</option>
         <option value="cartes-jour" data-i18n="theme.cartesjour">Salle des cartes · jour</option>
       </select>
+      <button type="button" class="mp-railbtn tb-btn" id="btn-work-clear" data-i18n-title="wc.tip" data-i18n-aria="wc.tip" title="Effacer tout le travail…" aria-label="Effacer tout le travail…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span class="tb-btn-label" data-i18n="wc.row">Tout effacer…</span></button>
       <button class="flag tb-lang-btn" id="flag-btn" title="Passer en anglais" aria-label="Passer en anglais"><svg viewBox="0 0 20 14" width="22" height="15" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.8"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.6"/><rect x="8" width="4" height="14" fill="#fff"/><rect y="5" width="20" height="4" fill="#fff"/><rect x="9" width="2" height="14" fill="#C8102E"/><rect y="6" width="20" height="2" fill="#C8102E"/></svg></button>
     </div>
   </div>
@@ -1436,6 +1437,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'work.example.mc': 'Exemple STEPPE WIND chargé : Mission Commander',
       'work.example.fl': 'Exemple STEPPE WIND chargé : Flight Leader',
       'wc.tip': 'Effacer tout le travail…',
+      'wc.row': 'Tout effacer…',
       'wc.title': 'Effacer tout le travail ?',
       'wc.text': 'Le travail du Mission Commander et du Flight Leader est effacé : groupes, routes, calques, datacards, briefing, Recon Station, étapes de la check-list. Vos gabarits, vos presets, vos réglages et le théâtre restent ; « Restaurer » le rend.',
       'wc.verb': 'Tout effacer',
@@ -1575,6 +1577,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'work.example.mc': 'STEPPE WIND example loaded: Mission Commander',
       'work.example.fl': 'STEPPE WIND example loaded: Flight Leader',
       'wc.tip': 'Clear all the work…',
+      'wc.row': 'Clear all…',
       'wc.title': 'Clear all the work?',
       'wc.text': 'The work of the Mission Commander and the Flight Leader is cleared: groups, routes, layers, datacards, briefing, Recon Station, checklist steps. Your templates, presets, settings and the theatre stay; “Restore” brings the work back.',
       'wc.verb': 'Clear all',

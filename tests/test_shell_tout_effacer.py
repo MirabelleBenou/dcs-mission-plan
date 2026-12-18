@@ -71,8 +71,9 @@ def ouvrir_question(pg):
 @pytest.mark.parametrize('largeur', [1280, 1024])
 def test_the_button_sits_after_example_before_the_separator_on_one_line_in_the_six_themes(browser, largeur):
     pg = shell(browser, w=largeur)
-    assert pg.evaluate("() => { const b = document.getElementById('btn-work-clear'); return [b.previousElementSibling.id, b.nextElementSibling.className, b.className, b.getAttribute('aria-label'), b.title, b.disabled]; }") \
-        == ['btn-example', 'mp-sep tb-files-end', 'mp-railbtn tb-file', 'Effacer tout le travail…', 'Effacer tout le travail…', False]
+    # dans la barre à 1280 comme à 1024 : après la liste du thème, avant le drapeau, après le séparateur des fichiers ; icône seule (son libellé n'est lu que sous « ⋯ »)
+    assert pg.evaluate("() => { const b = document.getElementById('btn-work-clear'), r = b.getBoundingClientRect(); return [b.previousElementSibling.id, b.nextElementSibling.id, b.className, b.getAttribute('aria-label'), b.title, b.disabled, r.width > 0 && r.height > 0, b.querySelector('.tb-btn-label').getBoundingClientRect().width, (document.querySelector('.tb-files-end').compareDocumentPosition(b) & 4) !== 0]; }") \
+        == ['theme-sel', 'flag-btn', 'mp-railbtn tb-btn', 'Effacer tout le travail…', 'Effacer tout le travail…', False, True, 0, True]
     for th in THEMES:
         pg.evaluate("(t) => setTheme(t)", th)
         attendre_accueil_stable(pg)
@@ -143,4 +144,39 @@ def test_clear_all_with_a_legacy_preset_state_keeps_its_presets(browser):
     attendre(pg, "!!document.querySelector('.toast-action')", 'effacé')
     fc = pg.evaluate("() => localStorage.getItem('fc_state_v1')")
     assert fc is not None and 'ancien' in fc and 'sel' not in json.loads(fc)
+    assert not pg.errs
+
+
+# ---------------------------------------------------------------- 4. sur téléphone : sous « ⋯ »
+def telephone(br, w, h, lang='fr'):
+    ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, locale=lang + '-' + lang.upper())
+    ctx.add_init_script(SEED.replace('@@', lang))
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
+    pg = ctx.new_page()
+    pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+    pg.goto(SHELL, wait_until='commit')
+    attendre_shell(pg, 60000)
+    pg.wait_for_function("() => !!document.getElementById('tb-more-btn') && document.getElementById('tb-more-btn').getBoundingClientRect().width > 0", timeout=15000)
+    return pg
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(345, 590), (412, 915)])
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+def test_on_a_phone_clear_all_is_under_more_before_the_theme_and_its_row_opens_the_question(browser, w, h, lang):
+    pg = telephone(browser, w, h, lang)
+    assert pg.evaluate("() => { const b = document.getElementById('btn-work-clear'); return b.hasAttribute('data-mp-off') || b.getBoundingClientRect().width === 0; }")       # plus dans la barre
+    pg.locator('#tb-more-btn').tap()
+    pg.wait_for_timeout(400)
+    rows = [r.upper() for r in pg.evaluate("() => [...document.querySelectorAll('.tb-more-panel .tbm-opt')].map(li => li.innerText.replace(/\\s+/g, ' ').trim())")]
+    mot = 'TOUT EFFACER…' if lang == 'fr' else 'CLEAR ALL…'
+    assert any(mot in r for r in rows), rows
+    assert rows.index(next(r for r in rows if mot in r)) < rows.index(next(r for r in rows if r.startswith(('LANGUE', 'LANGUAGE'))))       # la ligne précède celle de la langue (ordre du DOM)
+    i = [k for k, r in enumerate(rows) if mot in r][0]
+    pg.locator('.tb-more-panel .tbm-opt').nth(i).tap()
+    attendre(pg, "!document.getElementById('ui-confirm').hidden", 'la question ouverte')
+    assert pg.evaluate("() => document.getElementById('ui-confirm-title').textContent") == ('Effacer tout le travail ?' if lang == 'fr' else 'Clear all the work?')
+    pg.locator('#ui-confirm-cancel').tap()
+    attendre(pg, "document.getElementById('ui-confirm').hidden", 'la question fermée')
     assert not pg.errs
