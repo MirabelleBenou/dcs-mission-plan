@@ -93,7 +93,7 @@ def test_cancel_escape_and_the_cross_change_nothing_and_the_focus_returns_to_the
     for geste in ('cancel', 'escape', 'cross'):
         ouvrir_question(pg)
         assert pg.evaluate("() => [document.getElementById('ui-confirm-title').textContent, document.getElementById('ui-confirm-ok').textContent, document.getElementById('ui-confirm-ok').classList.contains('danger'), document.activeElement.id]") \
-            == ['Effacer tout le travail ?', 'Tout effacer', True, 'ui-confirm-cancel']
+            == ['Effacer tout le travail ?', 'Tout effacer', True, 'ui-confirm-cancel']
         if geste == 'cancel':
             pg.locator('#ui-confirm-cancel').click()
         elif geste == 'escape':
@@ -115,7 +115,7 @@ def test_clear_all_empties_the_work_keeps_the_rest_and_restore_gives_it_back_byt
     avant = stock(pg)
     ouvrir_question(pg)
     if lang == 'en':
-        assert pg.evaluate("() => [document.getElementById('ui-confirm-title').textContent, document.getElementById('ui-confirm-ok').textContent, document.getElementById('ui-confirm-cancel').textContent]") == ['Clear all the work?', 'Clear all', 'Cancel']
+        assert pg.evaluate("() => [document.getElementById('ui-confirm-title').textContent, document.getElementById('ui-confirm-ok').textContent, document.getElementById('ui-confirm-cancel').textContent]") == ['Clear the whole work?', 'Clear everything', 'Cancel']
     pg.locator('#ui-confirm-ok').click()
     attendre(pg, "document.getElementById('ui-confirm').hidden && !!document.querySelector('.toast-action')", 'effacé, toast « Restaurer »')
     assert pg.evaluate("() => document.querySelector('.toast-action').textContent") == ('Restaurer' if lang == 'fr' else 'Restore')
@@ -170,13 +170,13 @@ def test_on_a_phone_clear_all_is_under_more_before_the_theme_and_its_row_opens_t
     pg.locator('#tb-more-btn').tap()
     pg.wait_for_timeout(400)
     rows = [r.upper() for r in pg.evaluate("() => [...document.querySelectorAll('.tb-more-panel .tbm-opt')].map(li => li.innerText.replace(/\\s+/g, ' ').trim())")]
-    mot = 'TOUT EFFACER…' if lang == 'fr' else 'CLEAR ALL…'
+    mot = 'TOUT EFFACER…' if lang == 'fr' else 'CLEAR EVERYTHING…'
     assert any(mot in r for r in rows), rows
     assert rows.index(next(r for r in rows if mot in r)) < rows.index(next(r for r in rows if r.startswith(('LANGUE', 'LANGUAGE'))))       # la ligne précède celle de la langue (ordre du DOM)
     i = [k for k, r in enumerate(rows) if mot in r][0]
     pg.locator('.tb-more-panel .tbm-opt').nth(i).tap()
     attendre(pg, "!document.getElementById('ui-confirm').hidden", 'la question ouverte')
-    assert pg.evaluate("() => document.getElementById('ui-confirm-title').textContent") == ('Effacer tout le travail ?' if lang == 'fr' else 'Clear all the work?')
+    assert pg.evaluate("() => document.getElementById('ui-confirm-title').textContent") == ('Effacer tout le travail ?' if lang == 'fr' else 'Clear the whole work?')
     pg.locator('#ui-confirm-cancel').tap()
     attendre(pg, "document.getElementById('ui-confirm').hidden", 'la question fermée')
     assert not pg.errs
