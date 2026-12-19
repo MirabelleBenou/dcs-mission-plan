@@ -21109,9 +21109,10 @@ function rtMatches(rt, f) {
 function rTh() { const tc = tcConflict(); return tc ? tc.F : S.theatre; }
 function routeGeo(f) {
   if (!f || !f.route || !has(TM_PARAMS, rTh())) return null;
-  const pts = [];
-  routeKeys(f.route.points).forEach(k => {
-    const p = f.route.points[k];
+  const pts = [], rp = fpRouteOut(f);
+  if (!rp) return null;
+  routeKeys(rp).forEach(k => {
+    const p = rp[k];
     if (!isObj(p) || !isNum(p.x) || !isNum(p.y)) return;
     const ll = dcsToLl(rTh(), p.x, p.y);
     pts.push({ name: (typeof p.name === 'string' && p.name.trim() !== '') ? p.name.replace(/\s+/g, ' ').trim() : 'WP' + k, lat: ll.lat, lon: ll.lon });
@@ -21651,7 +21652,7 @@ function buildPackage() {
   return Object.assign(pkg, {
     flights: S.flights.map((f, fi) => ({
       groupName: f.name.trim(), coalition: f.coalition || null, groupFrequency: null,
-      route: f.route ? { points: clone(f.route.points) } : null,
+      route: f.route ? { points: fpRouteOut(f) } : null,
       departure: fpDepartureOut(f),
       units: f.units.map((u, ui) => {
         const o = { name: unitLabel(f, fi, u, ui), type: u.type, callsign: csValue(u), liveryId: liveryShown(f, fi, u, ui) || null, radios: unitRadiosOut(f, u), payload: unitPayloadOut(f, u) };
@@ -21868,6 +21869,18 @@ function fpDepartureOut(f) {
   const b = fpBaseOf(f), start = fpStartOf(f);
   if (!b) return { start: start, airdromeId: null, airdrome: null, x: null, y: null, stands: [] };
   return { start: start, airdromeId: b.id, airdrome: b.name, x: b.x, y: b.y, stands: fpGroupStands(f, b).map(s => ({ parking: s.n, parking_id: s.id, x: s.x, y: s.y })) };
+}
+// Les points de la route que le Flight Configurator montre et exporte : une copie de f.route.points (la route elle-même n'est jamais modifiée) ; avec une base, le point 1 est posé sur la base, sous son nom
+function fpRouteOut(f) {
+  if (!isObj(f) || !isObj(f.route) || f.route.points === undefined || f.route.points === null) return null;
+  const pts = clone(f.route.points), b = fpBaseOf(f), k = routeKeys(pts)[0];
+  if (!b || k === undefined || !isObj(pts[k])) return pts;
+  const p = pts[k], hot = fpStartOf(f) === 'parkingHot';
+  p.x = b.x; p.y = b.y; p.airdromeId = b.id; p.name = b.name;
+  p.type = hot ? 'TakeOffParkingHot' : 'TakeOffParking';
+  p.action = hot ? 'From Parking Area Hot' : 'From Parking Area';
+  delete p.helipadId; delete p.linkUnit;
+  return pts;
 }
 function fpStandOut(f, u) { const s = fpStandOf(f, u); return s ? { parking: s.n, parking_id: s.id, x: s.x, y: s.y } : null; }
 // Ouvrir un paquet : le départ et les places que ses vols portent passent aux groupes construits par l'import commun (lus d'après le théâtre du paquet ; ce qui ne s'y trouve pas est laissé aux défauts)

@@ -147,6 +147,7 @@ PRELUDE = '\n'.join([
     const_line('FP_STARTS'), const_line('FP'),
     fn('fpTheatre'), fn('fpBaseOf'), fn('fpStartOf'), fn('fpStandOf'), fn('fpAc'), fn('fpIsHeli'), fn('fpFits'), fn('fpNat'), fn('fpGroupStands'), fn('fpTakenBy'),
     fn('fpSetBase'), fn('fpSetStart'), fn('fpSetStand'), fn('fpKeepStand'), fn('fpStampBases'), fn('fpDropStale'), fn('fpDepartureOut'), fn('fpStandOut'), fn('fpCarryDepartures'),
+    const_line('clone'), const_line('isNum'), fn('routeKeys'), fn('fpRouteOut'), fn('fpP1'),
     "function U(type, stand) { return { type: type, stand: stand === undefined ? null : stand }; }",
     "function F(name, base, start, units) { return { fcId: name, name: name, base: base, start: start, units: units }; }",
 ])
@@ -414,3 +415,29 @@ def test_drop_stale_can_judge_against_the_theatre_of_an_opened_file():
     assert out['dropped'] is True
     assert out['after'] == [[7, 'Alpha', 'parking', [1]], [7, 'Alpha', 'parkingHot', [3]], [None, '', 'air', [None]]]
     assert out['byDefault'] is True
+
+
+@needs_node
+def test_route_out_sets_point1_on_the_base_without_touching_the_route():
+    out = run("""
+      const route = () => ({ points: { '1': { type: 'TakeOffParking', action: 'From Parking Area', airdromeId: 8, helipadId: 3, linkUnit: 5, x: 500, y: 600, name: 'Base Huit', alt: 10, speed: 0, task: { id: 'ComboTask' } },
+                                       '2': { x: 1000, y: 2000, name: 'WP2' } } });
+      const r = {};
+      const g = F('G', 7, 'parking', [U('HeliA')]); g.route = route();
+      const before = JSON.stringify(g.route);
+      r.cold = fpRouteOut(g); r.untouched = JSON.stringify(g.route) === before; r.notSame = fpRouteOut(g) !== g.route.points;
+      const h = F('H', 7, 'parkingHot', [U('HeliA')]); h.route = route(); r.hot = fpRouteOut(h);
+      const a = F('A', null, 'air', [U('HeliA')]); a.route = route(); r.air = [fpRouteOut(a), JSON.stringify(fpRouteOut(a)) === JSON.stringify(a.route.points)];
+      const o = F('O', 7, 'parking', [U('HeliA')]); o.baseTh = 'Beta'; o.route = route();        // une base d'un autre théâtre se lit « aucune » (le théâtre courant est Alpha)
+      r.other = JSON.stringify(fpRouteOut(o)) === JSON.stringify(o.route.points);
+      const n = F('N', 7, 'parking', [U('HeliA')]); r.noRoute = [fpRouteOut(n), fpRouteOut(Object.assign(F('M', 7, 'parking', []), { route: {} }))];
+      r.p1 = [fpP1(g).x, fpP1(g).y];
+      console.log(JSON.stringify(r));
+    """)
+    base = {'type': 'TakeOffParking', 'action': 'From Parking Area', 'airdromeId': 7, 'x': 100, 'y': 200, 'name': 'Base Sept', 'alt': 10, 'speed': 0, 'task': {'id': 'ComboTask'}}
+    assert out['cold'] == {'1': base, '2': {'x': 1000, 'y': 2000, 'name': 'WP2'}}       # ni helipadId ni linkUnit ; le reste gardé ; le point 2 intact
+    assert out['untouched'] and out['notSame']      # la route du groupe n'est jamais modifiée
+    assert out['hot']['1']['type'] == 'TakeOffParkingHot' and out['hot']['1']['action'] == 'From Parking Area Hot' and out['hot']['1']['x'] == 100
+    assert out['air'][0]['1']['x'] == 500 and out['air'][1] and out['other']      # sans base, ou base d'un autre théâtre : la copie
+    assert out['noRoute'] == [None, None]
+    assert out['p1'] == [500, 600]       # fpP1 (le tri des bases) lit toujours le point 1 de la route
