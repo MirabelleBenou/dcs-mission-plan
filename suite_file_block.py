@@ -926,20 +926,27 @@ window.MP_WORK_OPEN = function () {
 };
 /* Lot « shell-tout-effacer » : « Tout effacer » de la barre de l'accueil = ouvrir un travail vide, par le chemin de l'ouverture (suiteDo : photographie, toast « Restaurer », trame, indicateur de sauvegarde).
    La portée : les clés de contenu de SUITE_KEYS, ni SUITE_LIBS, ni SUITE_SETTINGS, ni le théâtre (mp_theatre_v1) ; trame_mc_v1 et trame_fl_v1 en sont (leurs marques partent). fc_state_v1 reporte ses presets d'un état d'avant (suiteCarryMine).
-   Hors du travail rien ne bouge : le .miz ouvert, HQ (mission_snapshot_v1), la langue, le thème. */
+   Le .miz ouvert est fermé par HQ (MP_HQ.clear, même geste que « Effacer » d'HQ) et mission_snapshot_v1 s'en va avec lui : « Restaurer » rend le travail, pas le .miz. Hors du travail rien d'autre ne bouge : la langue, le thème. */
 function suiteClearAll() {
   const keys = SUITE_KEYS.filter(k => SUITE_LIBS.indexOf(k) < 0 && SUITE_SETTINGS.indexOf(k) < 0 && k !== 'mp_theatre_v1'), next = {};
   keys.forEach(k => { next[k] = null; });
   const carried = suiteCarryMine(null);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
   const r = !!suiteDo(next, keys, SUITE_DROP, t('wc.toast'), true);
+  const hq = mizHq();
+  if (hq && mizName() !== '') { try { hq.MP_HQ.clear(); } catch (e) { /* HQ garde sa mission */ } mizSync(); }
   suiteSaveSoon();
   return r;
 }
 /* La question : le shell n'a pas askConfirm (le script de ui_block n'y entre pas) ; cette fenêtre prend la feuille .ui-modal et les identifiants ui-confirm* que la navigation (navTopEl) reconnaît. Rend une promesse de vrai (le verbe) ou de faux. */
 function suiteClearAsk() {
-  const m = document.getElementById('ui-confirm'), opener = document.activeElement;
+  const m = document.getElementById('ui-confirm'), opener = document.activeElement, nm = mizName(), mz = document.getElementById('ui-confirm-miz');
   if (SUITE.cf) SUITE.cf(false);
+  if (mz) {
+    const w = mizHq(), n = nm !== '' && w ? Number(w.MP_HQ.dirty()) || 0 : 0;
+    mz.textContent = nm === '' ? '' : t('wc.miz').replace('{0}', nm) + (n > 0 ? ' ' + (n === 1 ? t('wc.miz.dirty.one') : t('wc.miz.dirty.many').replace('{0}', String(n))) : '');
+    mz.hidden = nm === '';
+  }
   return new Promise(resolve => {
     SUITE.cfAt = performance.now();
     SUITE.cf = v => {
@@ -952,7 +959,10 @@ function suiteClearAsk() {
   });
 }
 async function suiteClearGo() {
-  if (SUITE.busy || SUITE.cf || !(await suiteClearAsk())) return;
+  if (SUITE.busy || SUITE.cf) return;
+  const hq = mizHq();
+  if (MIZ.busy || (hq && hq.MP_HQ.busy())) { showToast(t('miz.busy')); return; }
+  if (!(await suiteClearAsk())) return;
   suiteClearAll();
 }
 function suiteClearBind() {
@@ -1461,6 +1471,7 @@ _HTML = r"""<div class="ui-modal" id="mp-work-modal" hidden role="dialog" aria-l
     <button type="button" class="ui-close" id="ui-confirm-close" data-i18n-aria="ui.close" aria-label="Fermer">×</button>
     <h2 class="ui-title" id="ui-confirm-title" data-i18n="wc.title">Effacer tout le travail ?</h2>
     <p class="ui-note" id="ui-confirm-text" data-i18n="wc.text">Le travail du Mission Commander et du Flight Leader est effacé : groupes, routes, calques, datacards, briefing, Recon Station, étapes de la check-list. Vos gabarits, vos presets, vos réglages et le théâtre restent ; « Restaurer » le rend.</p>
+    <p class="ui-note" id="ui-confirm-miz" hidden></p>
     <div class="ui-actions">
       <button type="button" class="ui-btn" id="ui-confirm-cancel" data-i18n="ui.cancel">Annuler</button>
       <button type="button" class="ui-btn primary danger" id="ui-confirm-ok" data-i18n="wc.verb">Tout effacer</button>

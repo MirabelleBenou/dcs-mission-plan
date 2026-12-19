@@ -7780,7 +7780,7 @@ async function hqClearAsk() {{
   if (!ok || _PK_BUSY || _mizLoading || !_HQ_MIZ_CONTEXT) return;
   hqClearRun();
 }}
-function hqClearRun() {{
+function hqClearRun(quiet) {{
   HQ_SNAPSHOT = null;
   _HQ_MIZ_CONTEXT = null;
   _HQ_DYN = null;
@@ -7799,6 +7799,7 @@ function hqClearRun() {{
   ['hq-left', 'hq-source', 'hq-dyn'].forEach(id => {{ const e = hqEl(id); if (e) e.textContent = ''; }});
   pkRender();
   hqChrome();
+  if (quiet) return;                        // appelé par « Tout effacer » du shell (MP_HQ.clear) : ni toast ni focus, le shell a les siens
   showToast(t('toast.hqCleared'), {{ type: 'ok' }});
   const op = hqEl('btn-open');
   if (op && !op.disabled) op.focus();       // « Effacer » est devenu inactif : le focus va à « Ouvrir .miz »
@@ -7928,6 +7929,8 @@ function init() {{
   // Ce que le shell de la suite lit : les modifications pas encore sauvegardées, le nom de la mission ouverte (le bouton « Ouvrir un .miz… » de l'accueil). Posé en dernier : sa présence dit que HQ a démarré.
   window.MP_HQ = {{
     dirty: () => _HQ_DIRTY,
+    busy: () => !!(_PK_BUSY || _mizLoading),
+    clear: () => {{ if (_PK_BUSY || _mizLoading || !_HQ_MIZ_CONTEXT || !HQ_SNAPSHOT) return false; hqClearRun(true); return true; }},
     name: () => (HQ_SNAPSHOT && HQ_SNAPSHOT.sourceMission && HQ_SNAPSHOT.sourceMission.filename) || _mizFilename || ''
   }};
 }}
@@ -8273,7 +8276,7 @@ grep_present('id="btn-clear"',      'bouton Effacer de la barre, après Exemple'
 grep_present("verb: t('hq.clear.verb'), danger: true", 'effacer : toujours une confirmation, en danger')
 grep_present("clearPersistedSnapshot();                 // mission_snapshot_v1", 'effacer : mission_snapshot_v1 retirée')
 # Effacer ne touche ni à la configuration Wing ni à sa clé : le contrôle arrête le build s'il en trouve une trace dans hqClearRun, ou s'il ne trouve pas la fonction
-_a = src.find('function hqClearRun() {')
+_a = src.find('function hqClearRun(quiet) {')
 _b = src.find('\n}\n', _a)
 if _a < 0 or _b < 0:
     raise SystemExit("[ERREUR] contrôle : hqClearRun introuvable (Effacer ne se contrôle plus)")
