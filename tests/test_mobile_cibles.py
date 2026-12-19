@@ -271,8 +271,7 @@ def _open(pg, tid, wait=2600):
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (412, 915)])
 def test_the_briefing_generator_bottom_tabs_keep_their_content_floor_and_the_phase_bar_has_44_px_columns(browser, w, h):
-    pg = new_page(browser, w, h, True)
-    f = _open(pg, 'bg')
+    pg, f = banc_outil.ouvert(browser, 'bg', w, h, touch=True)
     r = f.evaluate("""() => { const bs = [...document.querySelectorAll('.tab-bar button')].filter(b => b.getBoundingClientRect().width > 0);
         return { n: bs.length, floor: [...new Set(bs.map(b => getComputedStyle(b).minWidth))],
           spill: bs.filter(b => { const r = b.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(b); return [...g.getClientRects()].some(q => q.width > 0 && (r.left - q.left > 1 || q.right - r.right > 1)); }).map(b => b.innerText.trim()),
