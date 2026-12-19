@@ -458,7 +458,7 @@ button, input, select { font: inherit; }
 .mapwrap { position: relative; z-index: 0; min-width: 0; border-left: 2px solid var(--amber-dark); }
 #map { position: absolute; inset: 0 0 var(--prof-h, 0px) 0; background: #e8dfc6; }       /* --prof-h : la hauteur du profil du sol, posée sur .mapwrap quand il est ouvert (0 sinon) */
 /* le profil du sol (lot mp-route-profil) : sous la carte, dans .mapwrap ; la carte rétrécit d'autant (--prof-h), jamais recouverte */
-#rp-prof { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; box-sizing: border-box; background: #1a1c14; border-top: 2px solid var(--amber-dark); font-family: var(--f-ui); color: #e8dcb8; overflow: visible; }
+#rp-prof { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; box-sizing: border-box; background: #1a1c14; border-top: 2px solid var(--amber-dark); font-family: var(--f-ui); color: #e8dcb8; overflow: visible; clip-path: inset(1px 0 0 0); }
 #rp-prof .prof-h { display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: calc(var(--prof-head, 26px) - 2px); padding: 0 48px 0 10px; }
 #rp-prof .prof-t { flex: none; color: var(--amber); font: 700 12px/1 var(--f-ui); letter-spacing: .16em; white-space: nowrap; }
 #rp-prof .prof-leg { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 11px/1 var(--f-ui); letter-spacing: .03em; }

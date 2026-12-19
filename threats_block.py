@@ -766,11 +766,11 @@ function thrFoldApply() {
 }
 /* À chaque ouverture du RP (le shell le réaffiche) : repliée */
 function thrFoldReset() { THR.open = false; thrFoldApply(); }
-/* En pastille (calée à droite, right: 8px), en coordonnées de la carte : H la hauteur intérieure de la carte, h celle de la pastille (mesurée), B son bas d'aujourd'hui (8 px au-dessus du haut du « i » des crédits, 6 px au-dessus de la mention s'il n'y a pas de « i », mesuré ;
+/* En pastille (calée à droite, right: 8px), en coordonnées de la carte : H la hauteur intérieure de la carte, h celle de la pastille (mesurée), B son bas d'aujourd'hui (6 px au-dessus du haut du « i » des crédits (ou de la mention s'il n'y a pas de « i »), mesuré ;
    le bas de la feuille de style si aucune mention n'est vue), T0 le bas des boutons de mode (#tapmode) s'ils sont affichés et recoupent la pastille en largeur (repliée ou dépliée), sinon 0 ;
    la pastille ne passe jamais sur les boutons de mode ; le repli ne joue que sur un vrai recouvrement. Ordre de repli :
    1. H − B − h ≥ T0 (aucun recouvrement, même à 0 px) : le bas est B (6 px au-dessus des crédits), inchangé ;
-   2. sinon H − h ≥ T0 : le haut de la pastille est 6 px sous les boutons de mode si la place le permet, sinon contre eux (bas de la carte), sur le bout des crédits ; elle porte alors la classe thr-up, qui l'élève au-dessus de la mention ;
+   2. avec un « i » : sinon la pastille se pose sur la ligne du « i », son bas aligné sur le sien, 8 px à sa gauche (règle 3 si elle sortirait de la carte ou recouvrirait la légende ou les boutons de mode) ; sans « i », si H − h ≥ T0 : le haut de la pastille est 6 px sous les boutons de mode si la place le permet, sinon contre eux (bas de la carte), sur le bout des crédits ; elle porte alors la classe thr-up, qui l'élève au-dessus de la mention ;
    3. sinon la pastille se cache (classe thr-low, visibility: hidden : sa hauteur reste mesurable, elle ne capte aucun doigt, le repli est gardé) et revient dès que la carte est assez haute ;
    le cartouche large ne reçoit rien (ni classe, ni bas) */
 function thrBoxPlace() {
@@ -778,18 +778,19 @@ function thrBoxPlace() {
   if (!el) return;
   if (!el.classList.contains('thr-pill')) {
     el.classList.remove('thr-low', 'thr-up');
-    if (el.style.bottom) { el.style.removeProperty('bottom'); if (!el.getAttribute('style')) el.removeAttribute('style'); }
+    if (el.style.bottom || el.style.right) { el.style.removeProperty('bottom'); el.style.removeProperty('right'); if (!el.getAttribute('style')) el.removeAttribute('style'); }
     return;
   }
   const c = map.getContainer(), a = map.attributionControl && map.attributionControl.getContainer(), ic = c.querySelector('.rp-info');
   const H = c.clientHeight, h = el.offsetHeight;
-  let top = null;       /* ce qui se voit des crédits : le « i » (la pastille monte au-dessus de lui, 8 px) et la mention quand elle est ouverte ; seul le haut compte */
+  let top = null;       /* ce qui se voit des crédits : le « i » (la pastille monte au-dessus de lui, 6 px) et la mention quand elle est ouverte ; seul le haut compte */
   [ic, a].forEach(e => {
     const q = e ? e.getBoundingClientRect() : null;
     if (q && q.width > 0 && q.height > 0) top = top === null ? q.top : Math.min(top, q.top);
   });
   const ar = top === null ? null : { top: top, width: 1, height: 1 };
-  const gap = ic && ic.getBoundingClientRect().width > 0 ? 8 : 6;
+  const icr = ic && ic.getBoundingClientRect().width > 0 ? ic.getBoundingClientRect() : null, gap = 6;
+  el.style.removeProperty('right');
   const cr = c.getBoundingClientRect();
   let B;
   if (!ar || !ar.width || !ar.height) {       /* pas de mention vue : le bas de la feuille de style */
@@ -801,9 +802,18 @@ function thrBoxPlace() {
   if (tr && tr.width > 0 && tr.height > 0 && pr.width > 0 && tr.left < pr.right && pr.left < tr.right) T = Math.max(0, tr.bottom - (cr.top + c.clientTop));
   if (!(h > 0)) { if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, B) + 'px'; el.classList.remove('thr-low', 'thr-up'); return; }       /* hauteur non mesurable : la valeur d'aujourd'hui, sans borne */
   const low = H - h < T;
-  const up = !low && H - B - h < T;       /* règle 2 : la pastille est remontée sur la mention */
-  el.classList.toggle('thr-low', low);
+  const side = !low && !!icr && H - B - h < T;       /* règle 2 avec un « i » : sur la ligne du « i », son bas aligné sur le sien, 8 px à sa gauche, sans le recouvrir */
+  const up = !low && !side && H - B - h < T;       /* règle 2 sans « i » : la pastille est remontée sur la mention */
   el.classList.toggle('thr-up', up);
+  if (side) {
+    el.style.bottom = Math.max(0, cr.top + c.clientTop + c.clientHeight - icr.bottom) + 'px';
+    el.style.right = Math.max(0, cr.left + c.clientLeft + c.clientWidth - icr.left + 8) + 'px';
+    const q = el.getBoundingClientRect(), lg = c.querySelector('.rp-leg'), lr = lg && !lg.hidden ? lg.getBoundingClientRect() : null;
+    const hit = r => !!r && r.width > 0 && r.height > 0 && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom;
+    el.classList.toggle('thr-low', q.left < cr.left + c.clientLeft || q.top < cr.top + c.clientTop || hit(tr) || hit(lr));       /* règle 3 : hors de la carte, ou sur les boutons de mode ou la légende */
+    return;
+  }
+  el.classList.toggle('thr-low', low);
   if (low) return;
   if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, H - B - h >= T ? B : H - T - 6 - h) + 'px';
   else if (H - B - h < T) el.style.bottom = Math.max(0, H - T - 6 - h) + 'px';

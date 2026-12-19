@@ -1371,8 +1371,8 @@ def test_mixed_agl_to_msl_leg_is_judged_by_the_third_case_of_the_rule(browser):
 def test_field_manual_rp_threats_gives_the_checked_height_range():
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     rp = fm[fm.index('<section id="page-rp"'):fm.index('<!-- /page-rp -->')]
-    assert 'quand la carte est basse ou étroite (au téléphone, par exemple), c’est une pastille repliée, en bas à droite au-dessus des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>. Elle va de 0 à 20 000 ft (6 100 m) au moins, plus haut si un système affiché a un plafond plus haut\u202f; au-dessus de son plafond, un système ne teinte plus\u202f; sous son plancher non plus.' in rp
-    assert 'when the map is short or narrow (on a phone, for instance) it is a folded pill at the bottom right, above the map credits: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>. It goes from 0 to 20,000 ft (6,100 m) at least, higher if a system shown has a higher ceiling; above its ceiling, a system no longer tints; below its floor, neither.' in rp
+    assert 'quand la carte est basse ou étroite (au téléphone, par exemple), c’est une pastille repliée, en bas à droite au-dessus du «\u202fi\u202f» des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>. Elle va de 0 à 20 000 ft (6 100 m) au moins, plus haut si un système affiché a un plafond plus haut\u202f; au-dessus de son plafond, un système ne teinte plus\u202f; sous son plancher non plus.' in rp
+    assert "when the map is short or narrow (on a phone, for instance) it is a folded pill at the bottom right, above the map credits' *i*: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>. It goes from 0 to 20,000 ft (6,100 m) at least, higher if a system shown has a higher ceiling; above its ceiling, a system no longer tints; below its floor, neither." in rp
 
 
 def test_field_manual_rp_threats_says_the_values_without_naming_a_source():

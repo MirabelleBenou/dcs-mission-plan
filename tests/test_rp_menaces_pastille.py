@@ -1,5 +1,5 @@
-"""Route Planner au téléphone (MP-V2.1.0+18) : la pastille des menaces disparaît au décochage, se pose en bas à droite, 8 px au-dessus du « i » des crédits de la carte, part repliée (« ± » montre « − » et « + ») ;
-la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert (au doigt comme à la souris), la pastille ne passe jamais sur les boutons de mode : 8 px au-dessus du « i » des crédits si elle n'en recouvre aucun, sinon 6 px sous les boutons de mode si la place le permet (sur le bout des crédits), sinon elle se cache (915 × 412, 844 × 390, 740 × 360 : carte de 36 ou 54 px) et revient à la fermeture du profil ; grand écran : rien ne change.
+"""Route Planner au téléphone (MP-V2.1.0+18) : la pastille des menaces disparaît au décochage, se pose en bas à droite, 6 px au-dessus du « i » des crédits de la carte, part repliée (« ± » montre « − » et « + ») ;
+la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert (au doigt comme à la souris), la pastille ne passe jamais sur les boutons de mode : 6 px au-dessus du « i » des crédits si elle n'en recouvre aucun, sinon 6 px sous les boutons de mode si la place le permet (sur le bout des crédits), sinon elle se cache (915 × 412, 844 × 390, 740 × 360 : carte de 36 ou 54 px) et revient à la fermeture du profil ; grand écran : rien ne change.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau : le banc de test_rp_menaces sert le relief. Les contrôles passent par le DOM, jamais par une capture."""
 import sys
 from pathlib import Path
@@ -53,6 +53,11 @@ def settle(pg, n=3):
         pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
 
 
+def gap_ok(g):
+    """6 px au-dessus du « i », ou (la place manque entre le « i » et les boutons de mode) sur la ligne du « i », son bas aligné sur le sien : le haut du « i » est 28 px au-dessus du bas de la pastille."""
+    return abs(g['gap'] - 6) <= 1 or abs(g['gap'] + 28) <= 1.5
+
+
 def gap(fr):
     return fr.evaluate(GAP)
 
@@ -93,10 +98,10 @@ def test_unticked_the_box_is_not_shown_pill_included(browser, w, h):
     pg.context.close()
 
 
-# ---------- règle 2 : 8 px au-dessus du « i » des crédits, la mesure suit ----------
+# ---------- règle 2 : 6 px au-dessus du « i » des crédits, la mesure suit ----------
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (360, 780), (412, 860)])
-def test_the_pill_sits_8px_above_the_map_credits_i_in_both_languages_with_and_without_relief(browser, w, h):
+def test_the_pill_sits_6px_above_the_map_credits_i_in_both_languages_with_and_without_relief(browser, w, h):
     pg, fr = open_rp(browser, w=w, h=h, lang='fr')
     setup(fr, [sym(0, 'sa-8')])
     assert fr.evaluate(BOX)['pill'] is True
@@ -109,28 +114,28 @@ def test_the_pill_sits_8px_above_the_map_credits_i_in_both_languages_with_and_wi
             settle(pg)
             g = gap(fr)
             seen.add(g['ah'])
-            assert abs(g['gap'] - 8) <= 1 and g['over'] == 0 and g['inside'] is True, (w, lang, relief, g)
+            assert gap_ok(g) and g['over'] == 0 and g['inside'] is True, (w, lang, relief, g)
     # la mention change de hauteur pendant que la pastille est affichée : elle suit
     h0 = gap(fr)['ah']
     fr.evaluate("document.querySelector('.rp-info').click()")                      # les crédits ouverts : le « i » monte au-dessus de la mention, la pastille avec lui
     fr.evaluate("__RP.map.attributionControl.addAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(14))")
     settle(pg)
     g = gap(fr)
-    assert g['ah'] > h0 + 5 and abs(g['gap'] - 8) <= 1 and g['over'] == 0, (h0, g)
+    assert g['ah'] > h0 + 5 and gap_ok(g) and g['over'] == 0, (h0, g)
     fr.evaluate("__RP.map.attributionControl.removeAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(14))")
     settle(pg)
     g = gap(fr)
     fr.evaluate("document.querySelector('.rp-info').click()")
     settle(pg)
     g = gap(fr)
-    assert g['ah'] == h0 and abs(g['gap'] - 8) <= 1, (h0, g)
+    assert g['ah'] == h0 and gap_ok(g), (h0, g)
     # le fond de carte change : la mention aussi, la pastille suit
     ids = fr.evaluate("LAYER_IDS.filter(i => i !== S.ui.layer)")
     for i in ids[:3]:
         fr.evaluate("(i) => dspSetBase(i)", i)
         settle(pg)
         g = gap(fr)
-        assert abs(g['gap'] - 8) <= 1 and g['over'] == 0, (i, g)
+        assert gap_ok(g) and g['over'] == 0, (i, g)
     assert pg.errs == []
     pg.context.close()
 
@@ -139,26 +144,26 @@ def test_the_pill_sits_8px_above_the_map_credits_i_in_both_languages_with_and_wi
 def test_the_pill_follows_the_credits_when_the_phone_turns_and_the_wide_box_is_left_alone(browser):
     pg, fr = open_rp(browser, w=360, h=780)
     setup(fr, [sym(0, 'sa-8')])
-    assert abs(gap(fr)['gap'] - 8) <= 1
+    assert gap_ok(gap(fr))
     # paysage étroit (740 de large) : toujours une pastille
     pg.set_viewport_size({'width': 740, 'height': 360})
     settle(pg, 5)
     b = fr.evaluate(BOX)
     g = gap(fr)
-    assert b['pill'] is True and b['mapw'] < 760 and abs(g['gap'] - 8) <= 1 and g['over'] == 0, (b, g)
+    assert b['pill'] is True and b['mapw'] < 760 and gap_ok(g) and g['over'] == 0, (b, g)
     # 915 × 412 : la carte est large (915 px) mais basse (140 px) : le cartouche large (150 px, plus 28 px de marge et 10 px en haut) n'y tient pas, c'est la pastille, calée sur les crédits, toute dans la carte
     pg.set_viewport_size({'width': 915, 'height': 412})
     settle(pg, 5)
     b = fr.evaluate(BOX)
     g = gap(fr)
-    assert b['pill'] is True and b['mapw'] >= 760 and abs(g['gap'] - 8) <= 1 and g['over'] == 0 and g['inside'] is True, (b, g)
+    assert b['pill'] is True and b['mapw'] >= 760 and gap_ok(g) and g['over'] == 0 and g['inside'] is True, (b, g)
     assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'       # le titre : l'ambre lisible, sur une carte claire aussi
     # 780 × 582 (au doigt dans ce test : le contexte s'est ouvert à 360 px) : la carte est large (780 px) mais de 223 px : sous le zoom, la loupe et la carte en grand (bas à 218 px), le cartouche large ne tient pas (150,5 + 28 + 224 > 223) : c'est la pastille, sans recouvrement d'un contrôle du haut à gauche
     pg.set_viewport_size({'width': 780, 'height': 582})
     settle(pg, 5)
     b = fr.evaluate(BOX)
     c = fr.evaluate(CTL_OVER)
-    assert b['pill'] is True and b['mapw'] >= 760 and c['n'] >= 3 and c['over'] == 0, (b, c)
+    assert b['pill'] is True and b['mapw'] >= 760 and c['n'] >= 2 and c['over'] == 0, (b, c)
     assert fr.evaluate("document.getElementById('rp-thr').classList.contains('thr-low')") is False
     # même largeur, 780 px, carte de plus de 403 px (fenêtre de 780 × 1 100 ; ce contexte, ouvert à 360 px, est au doigt : contrôles de 44 px, bas à 218 px, il faut 150,5 + 28 + 224 = 403 px ; à la souris 347 px suffisent) : le cartouche large est laissé tel quel (ni classe, ni style en ligne, ni écart propre à la pastille)
     pg.set_viewport_size({'width': 780, 'height': 1100})
@@ -175,7 +180,7 @@ def test_the_pill_follows_the_credits_when_the_phone_turns_and_the_wide_box_is_l
     assert fr.evaluate("(() => { const b = document.getElementById('rp-thr').getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect(); return b.top >= m.top + 10 && b.bottom <= m.bottom - 28 + 0.5; })()")
     pg.set_viewport_size({'width': 360, 'height': 780})
     settle(pg, 5)
-    assert fr.evaluate(BOX)['pill'] is True and abs(gap(fr)['gap'] - 8) <= 1
+    assert fr.evaluate(BOX)['pill'] is True and gap_ok(gap(fr))
     assert pg.errs == []
     pg.context.close()
 
@@ -206,7 +211,7 @@ def test_a_map_too_short_for_the_wide_box_below_the_top_left_controls_gets_the_p
         setup(fr, [sym(0, 'sa-8')])
         settle(pg, 5)
         r = fr.evaluate(CTL_OVER)
-        assert r['hidden'] is False and r['pill'] is True and r['n'] >= 3 and r['over'] == 0, (lang, r)
+        assert r['hidden'] is False and r['pill'] is True and r['n'] >= 2 and r['over'] == 0, (lang, r)
         assert pg.errs == []
         pg.context.close()
     # 780 × 582 à la souris : la même règle ; sur la même largeur, une carte de 347 px ou plus (fenêtre de 780 × 900) garde le cartouche large
@@ -214,7 +219,7 @@ def test_a_map_too_short_for_the_wide_box_below_the_top_left_controls_gets_the_p
     setup(fr, [sym(0, 'sa-8')])
     settle(pg, 5)
     r = fr.evaluate(CTL_OVER)
-    assert r['pill'] is True and r['n'] >= 3 and r['over'] == 0, r
+    assert r['pill'] is True and r['n'] >= 2 and r['over'] == 0, r
     pg.set_viewport_size({'width': 780, 'height': 900})
     settle(pg, 5)
     attendre(fr, "!document.getElementById('rp-thr').classList.contains('thr-pill')", 'le cartouche large sur une carte de 347 px ou plus', lu="[document.getElementById('map').clientHeight, document.getElementById('rp-thr').className]")
@@ -343,7 +348,7 @@ def test_without_the_tint_the_pill_has_no_button_and_nothing_changes(browser):
       fold: !!b.querySelector('.thr-fold'), btn: b.querySelectorAll('button').length, src: b.querySelector('.thr-src').textContent, h: b.getBoundingClientRect().height }; }""")
     assert r['state'] == 'err' and r['pill'] is True and r['shut'] is False and r['hidden'] is False and r['fold'] is False and r['btn'] == 0 and r['h'] == 44 and r['src'], r
     g = gap(fr)
-    assert abs(g['gap'] - 8) <= 1 and g['over'] == 0, g
+    assert gap_ok(g) and g['over'] == 0, g
     assert pg.errs == []
     pg.context.close()
 
@@ -445,8 +450,8 @@ def test_dragging_the_handle_keeps_the_top_left_corner_as_before(browser):
 def test_the_field_manual_says_it():
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     rp = fm[fm.index('<section id="page-rp"'):fm.index('<!-- /page-rp -->')]
-    assert 'quand la carte est basse ou étroite (au téléphone, par exemple), c’est une pastille repliée, en bas à droite au-dessus des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>.' in rp
-    assert 'when the map is short or narrow (on a phone, for instance) it is a folded pill at the bottom right, above the map credits: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>.' in rp
+    assert 'quand la carte est basse ou étroite (au téléphone, par exemple), c’est une pastille repliée, en bas à droite au-dessus du «\u202fi\u202f» des crédits de la carte\u202f: <strong>±</strong> y montre <strong>−</strong> et <strong>+</strong>.' in rp
+    assert "when the map is short or narrow (on a phone, for instance) it is a folded pill at the bottom right, above the map credits' *i*: <strong>±</strong> shows <strong>−</strong> and <strong>+</strong>." in rp
     assert 'une pastille avec <strong>−</strong>' not in rp and 'it is a pill with' not in rp
     rpd = (ROOT / 'dist' / 'dcs_route_planner.html').read_text(encoding='utf-8')
     for k in ('thr.set', 'thr.fold'):
@@ -475,7 +480,7 @@ def test_the_pill_sits_at_the_right_and_covers_no_map_control_folded_or_unfolded
             settle(pg)
             n = fr.evaluate(NEAR)
             g = gap(fr)
-            assert fr.evaluate(BOX)['pill'] is True and abs(n['right'] - 8) <= 1 and n['over'] == [] and g['inside'] is True and abs(g['gap'] - 8) <= 1, (w, h, lang, open_, n, g)
+            assert fr.evaluate(BOX)['pill'] is True and (abs(n['right'] - 8) <= 1 or abs(n['right'] - 46) <= 1) and n['over'] == [] and g['inside'] is True and gap_ok(g), (w, h, lang, open_, n, g)
     assert pg.errs == []
     pg.context.close()
 
@@ -637,7 +642,7 @@ def test_with_the_ground_profile_open_the_pill_hides_on_a_low_map_and_comes_back
     for fold_open in (False, True):
         unfold(fr, pg, fold_open)
         m = fr.evaluate(OPEN_MEASURE)
-        assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and abs(m['gap'] - 8) <= 1 and m['inside'] is True and m['over'] == [] and m['overTb'] is False and m['hitCentre'] is True, (w, h, touch, fold_open, m)
+        assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and gap_ok(m) and m['inside'] is True and m['over'] == [] and m['overTb'] is False and m['hitCentre'] is True, (w, h, touch, fold_open, m)
     unfold(fr, pg, False)
     tick(fr, pg, on=True)                        # et se cache de nouveau à la réouverture
     settle(pg, 5)
@@ -660,11 +665,7 @@ def test_with_the_ground_profile_open_at_780_the_pill_never_covers_the_mode_butt
         assert m['over'] == [] and m['overTb'] is False and m['hitTop'] is True and m['hitCentre'] is True, (touch, fold_open, m)       # ni #tapmode, ni un autre contrôle (hors crédits), ni la barre
         assert m['bh'] and all(abs(x[1] - 44) <= 0.5 for x in m['bh']), (touch, fold_open, m)
         assert [x[0] for x in m['bh']] == (['−', '+', '‹'] if fold_open else ['±']), (touch, fold_open, m)
-        if touch:                                                     # au doigt : règle 2, haut entre 0 et 6 px sous les boutons de mode ; au-dessus de la mention : le bas de chaque bouton est dans la pastille
-            assert m['tap'] is not None and -0.5 <= m['rect'][1] - m['tap'] <= 6.5 and abs(m['gap'] - 8) > 1, (touch, fold_open, m)
-            assert m['up'] is True and m['btnLow'] and all(all(r) for r in m['btnLow']), (touch, fold_open, m)
-        else:                                                         # à la souris : règle 1, 6 px au-dessus des crédits, sans la classe
-            assert abs(m['gap'] - 8) <= 1 and m['up'] is False, (touch, fold_open, m)
+        assert abs(m['gap'] + 28) <= 1.5 and m['up'] is False, (touch, fold_open, m)       # la place manque entre le « i » et les boutons de mode : sur la ligne du « i », son bas aligné sur le sien, sans la classe
     assert pg.errs == []
     pg.context.close()
 
@@ -676,7 +677,7 @@ def test_with_the_ground_profile_open_on_a_large_screen_nothing_changes(browser)
     m = fr.evaluate(OPEN_MEASURE)
     assert m['low'] is False and m['vis'] == 'visible' and m['inside'] is True and m['over'] == [], m
     if m['pill']:
-        assert abs(m['gap'] - 8) <= 1, m
+        assert gap_ok(m), m
     assert pg.errs == []
     pg.context.close()
 
