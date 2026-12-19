@@ -349,6 +349,7 @@ def test_touch_in_read_mode_shows_the_tag_and_the_ring_and_nothing_else(browser)
     fr.evaluate("__RP.map.panBy([30, 20], {animate:false})")
     attendre(fr, "(document.getElementById('rp-alt') || { hidden: true }).hidden === true && (document.getElementById('rp-alt-x') || { hidden: true }).hidden === true", 'le cartouche et l\'anneau masqués par le déplacement', lu="[(document.getElementById('rp-alt') || { hidden: true }).hidden, (document.getElementById('rp-alt-x') || { hidden: true }).hidden]")
     assert read()['hidden'] is True and read()['ring'] is False                                    # un déplacement de la carte les masque
+    pg.wait_for_timeout(600)       # deux touchers au même endroit à moins de 300 ms sont un double toucher : en mode Lire il zoome (K15), et le zoom masque le cartouche
     pg.touchscreen.tap(*at(-60, 40))
     attendre(fr, "!(document.getElementById('rp-alt') || { hidden: true }).hidden", 'le cartouche posé au toucher', lu="(document.getElementById('rp-alt') || { hidden: true }).hidden")
     attendre_relief_repos(fr)
