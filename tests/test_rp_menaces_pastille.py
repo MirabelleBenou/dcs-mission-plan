@@ -1,5 +1,5 @@
-"""Route Planner au téléphone (MP-V2.1.0+18) : la pastille des menaces disparaît au décochage, se pose en bas à droite, 6 px au-dessus des crédits de la carte, part repliée (« ± » montre « − » et « + ») ;
-la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert (au doigt comme à la souris), la pastille ne passe jamais sur les boutons de mode : 6 px au-dessus des crédits si elle n'en recouvre aucun, sinon 6 px sous les boutons de mode si la place le permet (sur le bout des crédits), sinon elle se cache (915 × 412, 844 × 390, 740 × 360 : carte de 36 ou 54 px) et revient à la fermeture du profil ; grand écran : rien ne change.
+"""Route Planner au téléphone (MP-V2.1.0+18) : la pastille des menaces disparaît au décochage, se pose en bas à droite, 8 px au-dessus du « i » des crédits de la carte, part repliée (« ± » montre « − » et « + ») ;
+la carte en grand (cadre d'export, dessin) garde son centre et son zoom ; avec le Profil du sol ouvert (au doigt comme à la souris), la pastille ne passe jamais sur les boutons de mode : 8 px au-dessus du « i » des crédits si elle n'en recouvre aucun, sinon 6 px sous les boutons de mode si la place le permet (sur le bout des crédits), sinon elle se cache (915 × 412, 844 × 390, 740 × 360 : carte de 36 ou 54 px) et revient à la fermeture du profil ; grand écran : rien ne change.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium), sans réseau : le banc de test_rp_menaces sert le relief. Les contrôles passent par le DOM, jamais par une capture."""
 import sys
 from pathlib import Path
@@ -17,10 +17,10 @@ from banc_attente import (attendre, attendre_images, attendre_mise_en_page, atte
 
 BOX = """() => { const q = s => document.querySelector(s), b = q('#rp-thr'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), m = q('#map').getBoundingClientRect();
   return { hidden: b.hidden, display: cs.display, w: r.width, h: r.height, pill: b.classList.contains('thr-pill'), style: b.getAttribute('style'), mapw: m.width, bottom: parseFloat(cs.bottom) }; }"""
-GAP = """() => { const q = s => document.querySelector(s), b = q('#rp-thr').getBoundingClientRect(), a = q('.leaflet-control-attribution').getBoundingClientRect(), m = q('#map').getBoundingClientRect();
+GAP = """() => { const q = s => document.querySelector(s), b = q('#rp-thr').getBoundingClientRect(), a = q('.rp-info').getBoundingClientRect(), m = q('#map').getBoundingClientRect();
   const hit = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
   const ctl = Array.from(document.querySelectorAll('#map .leaflet-control, #map .rp-search-btn, #map #tapmode, #map .rl-bar, #map [role=status], #map [role=alert]')).filter(e => !e.contains(q('#rp-thr'))).map(e => e.getBoundingClientRect()).filter(e => e.width > 0 && e.height > 0);
-  return { gap: a.top - b.bottom, ah: a.height, over: ctl.filter(e => hit(e, b)).length, inside: b.top >= m.top && b.left >= m.left && b.right <= m.right && b.bottom <= m.bottom }; }"""
+  return { gap: a.top - b.bottom, ah: m.bottom - a.top, over: ctl.filter(e => hit(e, b)).length, inside: b.top >= m.top && b.left >= m.left && b.right <= m.right && b.bottom <= m.bottom }; }"""
 FOLD = """() => { const q = s => document.querySelector(s), b = q('#rp-thr'), f = q('#rp-thr .thr-fold'), r = e => { const x = e.getBoundingClientRect(); return [Math.round(x.width * 10) / 10, Math.round(x.height * 10) / 10]; };
   const vis = Array.from(b.querySelectorAll('.thr-b')).filter(e => getComputedStyle(e).display !== 'none');
   return { pill: r(b), fold: f ? r(f) : null, text: f ? f.textContent : null, exp: f ? f.getAttribute('aria-expanded') : null, label: f ? f.getAttribute('aria-label') : null,
@@ -93,10 +93,10 @@ def test_unticked_the_box_is_not_shown_pill_included(browser, w, h):
     pg.context.close()
 
 
-# ---------- règle 2 : 6 px au-dessus des crédits, la mesure suit ----------
+# ---------- règle 2 : 8 px au-dessus du « i » des crédits, la mesure suit ----------
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (360, 780), (412, 860)])
-def test_the_pill_sits_6px_above_the_map_credits_in_both_languages_with_and_without_relief(browser, w, h):
+def test_the_pill_sits_8px_above_the_map_credits_i_in_both_languages_with_and_without_relief(browser, w, h):
     pg, fr = open_rp(browser, w=w, h=h, lang='fr')
     setup(fr, [sym(0, 'sa-8')])
     assert fr.evaluate(BOX)['pill'] is True
@@ -109,24 +109,28 @@ def test_the_pill_sits_6px_above_the_map_credits_in_both_languages_with_and_with
             settle(pg)
             g = gap(fr)
             seen.add(g['ah'])
-            assert abs(g['gap'] - 6) <= 1 and g['over'] == 0 and g['inside'] is True, (w, lang, relief, g)
+            assert abs(g['gap'] - 8) <= 1 and g['over'] == 0 and g['inside'] is True, (w, lang, relief, g)
     # la mention change de hauteur pendant que la pastille est affichée : elle suit
     h0 = gap(fr)['ah']
+    fr.evaluate("document.querySelector('.rp-info').click()")                      # les crédits ouverts : le « i » monte au-dessus de la mention, la pastille avec lui
     fr.evaluate("__RP.map.attributionControl.addAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(14))")
     settle(pg)
     g = gap(fr)
-    assert g['ah'] > h0 + 5 and abs(g['gap'] - 6) <= 1 and g['over'] == 0, (h0, g)
+    assert g['ah'] > h0 + 5 and abs(g['gap'] - 8) <= 1 and g['over'] == 0, (h0, g)
     fr.evaluate("__RP.map.attributionControl.removeAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(14))")
     settle(pg)
     g = gap(fr)
-    assert g['ah'] == h0 and abs(g['gap'] - 6) <= 1, (h0, g)
+    fr.evaluate("document.querySelector('.rp-info').click()")
+    settle(pg)
+    g = gap(fr)
+    assert g['ah'] == h0 and abs(g['gap'] - 8) <= 1, (h0, g)
     # le fond de carte change : la mention aussi, la pastille suit
     ids = fr.evaluate("LAYER_IDS.filter(i => i !== S.ui.layer)")
     for i in ids[:3]:
         fr.evaluate("(i) => dspSetBase(i)", i)
         settle(pg)
         g = gap(fr)
-        assert abs(g['gap'] - 6) <= 1 and g['over'] == 0, (i, g)
+        assert abs(g['gap'] - 8) <= 1 and g['over'] == 0, (i, g)
     assert pg.errs == []
     pg.context.close()
 
@@ -135,19 +139,19 @@ def test_the_pill_sits_6px_above_the_map_credits_in_both_languages_with_and_with
 def test_the_pill_follows_the_credits_when_the_phone_turns_and_the_wide_box_is_left_alone(browser):
     pg, fr = open_rp(browser, w=360, h=780)
     setup(fr, [sym(0, 'sa-8')])
-    assert abs(gap(fr)['gap'] - 6) <= 1
+    assert abs(gap(fr)['gap'] - 8) <= 1
     # paysage étroit (740 de large) : toujours une pastille
     pg.set_viewport_size({'width': 740, 'height': 360})
     settle(pg, 5)
     b = fr.evaluate(BOX)
     g = gap(fr)
-    assert b['pill'] is True and b['mapw'] < 760 and abs(g['gap'] - 6) <= 1 and g['over'] == 0, (b, g)
+    assert b['pill'] is True and b['mapw'] < 760 and abs(g['gap'] - 8) <= 1 and g['over'] == 0, (b, g)
     # 915 × 412 : la carte est large (915 px) mais basse (140 px) : le cartouche large (150 px, plus 28 px de marge et 10 px en haut) n'y tient pas, c'est la pastille, calée sur les crédits, toute dans la carte
     pg.set_viewport_size({'width': 915, 'height': 412})
     settle(pg, 5)
     b = fr.evaluate(BOX)
     g = gap(fr)
-    assert b['pill'] is True and b['mapw'] >= 760 and abs(g['gap'] - 6) <= 1 and g['over'] == 0 and g['inside'] is True, (b, g)
+    assert b['pill'] is True and b['mapw'] >= 760 and abs(g['gap'] - 8) <= 1 and g['over'] == 0 and g['inside'] is True, (b, g)
     assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'       # le titre : l'ambre lisible, sur une carte claire aussi
     # 780 × 582 (au doigt dans ce test : le contexte s'est ouvert à 360 px) : la carte est large (780 px) mais de 223 px : sous le zoom, la loupe et la carte en grand (bas à 218 px), le cartouche large ne tient pas (150,5 + 28 + 224 > 223) : c'est la pastille, sans recouvrement d'un contrôle du haut à gauche
     pg.set_viewport_size({'width': 780, 'height': 582})
@@ -171,7 +175,7 @@ def test_the_pill_follows_the_credits_when_the_phone_turns_and_the_wide_box_is_l
     assert fr.evaluate("(() => { const b = document.getElementById('rp-thr').getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect(); return b.top >= m.top + 10 && b.bottom <= m.bottom - 28 + 0.5; })()")
     pg.set_viewport_size({'width': 360, 'height': 780})
     settle(pg, 5)
-    assert fr.evaluate(BOX)['pill'] is True and abs(gap(fr)['gap'] - 6) <= 1
+    assert fr.evaluate(BOX)['pill'] is True and abs(gap(fr)['gap'] - 8) <= 1
     assert pg.errs == []
     pg.context.close()
 
@@ -339,7 +343,7 @@ def test_without_the_tint_the_pill_has_no_button_and_nothing_changes(browser):
       fold: !!b.querySelector('.thr-fold'), btn: b.querySelectorAll('button').length, src: b.querySelector('.thr-src').textContent, h: b.getBoundingClientRect().height }; }""")
     assert r['state'] == 'err' and r['pill'] is True and r['shut'] is False and r['hidden'] is False and r['fold'] is False and r['btn'] == 0 and r['h'] == 44 and r['src'], r
     g = gap(fr)
-    assert abs(g['gap'] - 6) <= 1 and g['over'] == 0, g
+    assert abs(g['gap'] - 8) <= 1 and g['over'] == 0, g
     assert pg.errs == []
     pg.context.close()
 
@@ -471,7 +475,7 @@ def test_the_pill_sits_at_the_right_and_covers_no_map_control_folded_or_unfolded
             settle(pg)
             n = fr.evaluate(NEAR)
             g = gap(fr)
-            assert fr.evaluate(BOX)['pill'] is True and abs(n['right'] - 8) <= 1 and n['over'] == [] and g['inside'] is True and abs(g['gap'] - 6) <= 1, (w, h, lang, open_, n, g)
+            assert fr.evaluate(BOX)['pill'] is True and abs(n['right'] - 8) <= 1 and n['over'] == [] and g['inside'] is True and abs(g['gap'] - 8) <= 1, (w, h, lang, open_, n, g)
     assert pg.errs == []
     pg.context.close()
 
@@ -595,7 +599,7 @@ def test_export_moved_by_100px_then_another_tool_then_back_and_closed_the_last_s
 
 
 # ---------- le Profil du sol ouvert : cachée si la carte est plus basse qu'elle, entière en haut de la carte sinon ----------
-OPEN_MEASURE = """() => { const q = s => document.querySelector(s), b = q('#rp-thr'), r = b.getBoundingClientRect(), m = q('#map').getBoundingClientRect(), a = q('.leaflet-control-attribution').getBoundingClientRect();
+OPEN_MEASURE = """() => { const q = s => document.querySelector(s), b = q('#rp-thr'), r = b.getBoundingClientRect(), m = q('#map').getBoundingClientRect(), a = q('.rp-info').getBoundingClientRect();
   const hit = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
   const ctl = Array.from(document.querySelectorAll('#map .leaflet-control, #map .rp-search-btn, #map #tapmode, #map .rl-bar, #map [role=status], #map [role=alert]')).filter(e => !e.contains(b) && !e.closest('.leaflet-control-attribution'))
     .filter(e => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0).filter(e => hit(e.getBoundingClientRect(), r)).map(e => String(e.className).slice(0, 30));
@@ -633,7 +637,7 @@ def test_with_the_ground_profile_open_the_pill_hides_on_a_low_map_and_comes_back
     for fold_open in (False, True):
         unfold(fr, pg, fold_open)
         m = fr.evaluate(OPEN_MEASURE)
-        assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and abs(m['gap'] - 6) <= 1 and m['inside'] is True and m['over'] == [] and m['overTb'] is False and m['hitCentre'] is True, (w, h, touch, fold_open, m)
+        assert m['pill'] is True and m['low'] is False and m['vis'] == 'visible' and abs(m['gap'] - 8) <= 1 and m['inside'] is True and m['over'] == [] and m['overTb'] is False and m['hitCentre'] is True, (w, h, touch, fold_open, m)
     unfold(fr, pg, False)
     tick(fr, pg, on=True)                        # et se cache de nouveau à la réouverture
     settle(pg, 5)
@@ -657,10 +661,10 @@ def test_with_the_ground_profile_open_at_780_the_pill_never_covers_the_mode_butt
         assert m['bh'] and all(abs(x[1] - 44) <= 0.5 for x in m['bh']), (touch, fold_open, m)
         assert [x[0] for x in m['bh']] == (['−', '+', '‹'] if fold_open else ['±']), (touch, fold_open, m)
         if touch:                                                     # au doigt : règle 2, haut entre 0 et 6 px sous les boutons de mode ; au-dessus de la mention : le bas de chaque bouton est dans la pastille
-            assert m['tap'] is not None and -0.5 <= m['rect'][1] - m['tap'] <= 6.5 and abs(m['gap'] - 6) > 1, (touch, fold_open, m)
+            assert m['tap'] is not None and -0.5 <= m['rect'][1] - m['tap'] <= 6.5 and abs(m['gap'] - 8) > 1, (touch, fold_open, m)
             assert m['up'] is True and m['btnLow'] and all(all(r) for r in m['btnLow']), (touch, fold_open, m)
         else:                                                         # à la souris : règle 1, 6 px au-dessus des crédits, sans la classe
-            assert abs(m['gap'] - 6) <= 1 and m['up'] is False, (touch, fold_open, m)
+            assert abs(m['gap'] - 8) <= 1 and m['up'] is False, (touch, fold_open, m)
     assert pg.errs == []
     pg.context.close()
 
@@ -672,7 +676,7 @@ def test_with_the_ground_profile_open_on_a_large_screen_nothing_changes(browser)
     m = fr.evaluate(OPEN_MEASURE)
     assert m['low'] is False and m['vis'] == 'visible' and m['inside'] is True and m['over'] == [], m
     if m['pill']:
-        assert abs(m['gap'] - 6) <= 1, m
+        assert abs(m['gap'] - 8) <= 1, m
     assert pg.errs == []
     pg.context.close()
 

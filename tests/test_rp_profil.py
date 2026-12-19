@@ -535,9 +535,9 @@ def test_a3_the_graph_gives_way_so_that_the_map_keeps_its_room_on_a_small_phone(
     small = rects(fr)
     gh = max(60, min(130, small['wrap'][3] - 44 - 140))
     assert small['svg'][3] == gh == 60 and small['prof'][3] == 44 + gh and small['map'][3] == small['wrap'][3] - 44 - gh
-    z = fr.evaluate("""() => { const m = document.getElementById('map').getBoundingClientRect(), a = document.querySelector('.leaflet-control-zoom-out').getBoundingClientRect();
+    z = fr.evaluate("""() => { const m = document.getElementById('map').getBoundingClientRect(), a = document.querySelector('.rp-full-btn').getBoundingClientRect();
       return [a.top - m.top, m.bottom - a.bottom, a.left - m.left, m.right - a.right]; }""")
-    assert min(z) >= 0, z                                                                                  # le « − » du zoom est entier dans la carte
+    assert min(z) >= 0, z                                                                                  # le bas de la carte en grand (le dernier bouton de la colonne) est entier dans la carte
     # le calcul se refait quand .mapwrap change de taille
     pg.set_viewport_size({'width': 412, 'height': 915})
     attendre_fenetre(pg, 412, 915)

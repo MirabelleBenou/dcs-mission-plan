@@ -873,6 +873,10 @@ button, input, select { font: inherit; }
 select[data-tbm-src] { display: none !important; }
 .tbm-trigger { display: inline-block; text-align: left; white-space: nowrap; }
 .tbm-lbl { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding: 4px 0; margin: -3.25px 0 -2.75px; pointer-events: none; }
+.tbm-lbl.tbm-has-chip { position: relative; padding-left: 26px; }
+.tbm-chip { display: inline-block; box-sizing: border-box; flex: none; width: 18px; height: 18px; margin-right: 8px; border-radius: 3px; text-align: center; font: 700 11px/18px var(--f-ui); letter-spacing: 0; text-transform: none; color: #f4ecd8; }
+.tbm-lbl > .tbm-chip { position: absolute; left: 0; top: 50%; margin: -9px 0 0; }
+.tbm-chip.tbm-chip-ink { box-shadow: 0 0 0 1px #f4ecd8; }
 .tbm-lbl::after { content: attr(data-w); display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
 @supports (width: calc-size(max-content, round(up, size, 1px))) { .tbm-lbl::after { width: calc-size(max-content, round(up, size, 1px)); } }
 .tbm-trigger-open { border-color: var(--amber) !important; }
@@ -1253,7 +1257,7 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .tw-nm { position: absolute; display: block; white-space: nowrap; font-family: var(--f-condensed); font-weight: 500; font-size: 11px; line-height: 13px; color: #2e2a22;
   text-shadow: 0 0 2px rgba(240,232,214,.95), 0 0 2px rgba(240,232,214,.95), 0 0 3px rgba(240,232,214,.8); }
 .tw-nm.tw-cap { font-weight: 700; }     /* un nom entièrement en capitales (une grande ville) : Oswald 700, déjà embarquée */
-/* recherche sur la carte : la loupe sous le zoom, son panneau à sa droite, l'anneau qui signale le résultat */
+/* recherche sur la carte : la loupe en tête de la colonne du haut à gauche, son panneau à sa droite, l'anneau qui signale le résultat */
 .rp-search .rp-search-btn { display: flex; align-items: center; justify-content: center; color: #1f1c16; }
 .rp-search .rp-search-btn svg { display: block; width: 16px; height: 16px; flex: none; }
 .rp-full .rp-full-btn { display: flex; align-items: center; justify-content: center; color: #1f1c16; }
@@ -1289,6 +1293,37 @@ table.nav .co.diss .dv { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .sr-ring { animation: none; width: 32px; height: 32px; margin: -16px 0 0 -16px; } }
 .leaflet-control-attribution { font-family: var(--f-ui); font-weight: 500; font-size: 10px !important; background: rgba(240,232,214,.8) !important; }
+/* les crédits de la carte : repliés sous un petit « i » (bas à droite) tant que la carte n'a pas la classe rp-attr-open */
+.leaflet-container:not(.rp-attr-open) .leaflet-control-attribution { display: none; }
+.rp-info { position: relative; display: block; box-sizing: border-box; width: 28px; height: 28px; margin: 0; padding: 0; border-radius: 50%; background: rgba(26,28,20,.85); border: 1px solid rgba(232,220,184,.45);
+  color: #e8dcb8; font: italic 700 14px/26px Georgia, serif; text-align: center; cursor: pointer; }
+.rp-info:hover, .rp-info[aria-expanded="true"] { border-color: #e8dcb8; }
+.rp-info:focus-visible { outline: 2px solid #e8dcb8; outline-offset: 2px; }
+@media (pointer: coarse) { .rp-info::after { content: ''; position: absolute; inset: -9px; } }       /* 28 px visibles, 44 px de zone de toucher */
+/* les lettres des routes : un carré de 20 px au départ de chaque route (le fond est posé par le code : la couleur de la route) */
+.rp-letter { box-sizing: border-box; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border: 2px solid #f4ecd8; border-radius: 3px; box-shadow: 0 0 0 1px rgba(31,28,22,.55);
+  font: 700 12px/1 var(--f-ui); color: #f4ecd8; pointer-events: none; }
+/* la légende des routes (bas à gauche) : un filtre, une case par route */
+.rp-leg { display: flex; flex-direction: column; box-sizing: border-box; max-width: calc(100% - 20px); background: rgba(26,28,20,.92); color: #e8dcb8; border: 1px solid var(--amber); border-radius: 2px; font: 500 12px/1.3 var(--f-ui); }
+.rp-leg[hidden] { display: none; }
+.rp-leg-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 10px; }
+.rp-leg-t { font-weight: 700; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #c8923a; }
+.rp-leg-fold, .rp-leg-tab { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: transparent; color: #e8dcb8; font: 500 12px var(--f-ui); cursor: pointer; }
+.rp-leg-fold { width: 44px; height: 44px; font-size: 14px; }
+.rp-leg-tab { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px; }
+.rp-leg-fold:hover, .rp-leg-tab:hover { color: #fff; }
+.rp-leg-fold:focus-visible, .rp-leg-tab:focus-visible, .rp-leg-row input:focus-visible { outline: 2px solid #e8dcb8; outline-offset: -3px; }
+.rp-leg-sq { display: inline-block; flex: none; width: 10px; height: 10px; box-sizing: border-box; }
+.rp-leg-sq.mine { box-shadow: 0 0 0 1px #f4ecd8; margin: 0 1px; }
+.rp-leg-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.rp-leg-row { display: flex; align-items: center; gap: 8px; min-height: 28px; box-sizing: border-box; padding: 0 10px; cursor: pointer; }
+.rp-leg-row.mine { cursor: default; }
+.rp-leg-row input { flex: none; margin: 0; accent-color: var(--amber); }
+.rp-leg-sw { flex: none; display: block; }
+.rp-leg .tbm-chip { margin-right: 0; }
+.rp-leg-nm { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-leg-act { flex: none; color: #c8923a; white-space: nowrap; }
+@media (pointer: coarse) { .rp-leg-row { min-height: 44px; } }
 .leaflet-container { font-family: var(--f-ui); }
 body, body[data-theme] { --route: #1a1a1a; }      /* ma route est toujours à l'encre noire (ROUTE_INK), sur tous les thèmes */
 
@@ -2431,8 +2466,8 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 @media (pointer: coarse) {
   .in { min-height: 44px; }                                         /* les champs du panneau, ceux des lignes de point comprises (la hauteur seule : leurs largeurs sont celles de la base) */
   .tb-btn, .tapmode .tb-btn { min-width: 44px; }                    /* la barre des modes (Point · Réf. · Lire · Dessin · Règle) */
-  /* les commandes de la carte (dans .leaflet-container, que la règle commune n'atteint pas) : le zoom, le bouton de recherche (son champ et sa croix sont déjà à 44 px) et la barre des modes */
-  .leaflet-control-zoom a, .rp-search-btn, .rp-full-btn, .tapmode .tb-btn { min-width: 44px; min-height: 44px; }
+  /* les commandes de la carte (dans .leaflet-container, que la règle commune n'atteint pas) : le bouton de recherche (son champ et sa croix sont déjà à 44 px) et la barre des modes */
+  .rp-search-btn, .rp-full-btn, .tapmode .tb-btn { min-width: 44px; min-height: 44px; }
   .pt-num, .pt-del { min-width: 0; }                                /* les lignes de références gardent leurs largeurs ; la ligne de point d'une seule rangée a sa règle plus bas (44 × 44) */
   .gs-lock { width: 24px; }                                         /* le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; quatre chiffres à côté */
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
@@ -4104,8 +4139,12 @@ const I18N = {
     'toast.badHd': '⚠ Cap ou distance invalide.',
     'toast.opened': 'Route importée ✓',
     'toast.openedDropped': 'Route importée ✓ · {n} points écartés (30 au plus)',
-    'zoom.in': 'Zoom avant',
-    'zoom.out': 'Zoom arrière',
+    'leg.title': 'Routes',
+    'leg.active': 'active',
+    'leg.fold': 'Replier la légende',
+    'leg.open': 'Ouvrir la légende des routes',
+    'leg.show': 'Montrer {n} sur la carte',
+    'info.credits': 'Sources et crédits',
     'err.cf': '⚠ Fichier CombatFlite non reconnu.',
     'err.cfBrowser': '⚠ Ce navigateur ne sait pas lire les fichiers CombatFlite.',
     'err.layersQuota': '⚠ Calques trop lourds pour le navigateur : ils ne seront pas gardés après rechargement.',
@@ -4801,8 +4840,12 @@ const I18N = {
     'toast.badHd': '⚠ Invalid heading or distance.',
     'toast.opened': 'Route imported ✓',
     'toast.openedDropped': 'Route imported ✓ · {n} waypoints dropped (30 at most)',
-    'zoom.in': 'Zoom in',
-    'zoom.out': 'Zoom out',
+    'leg.title': 'Routes',
+    'leg.active': 'active',
+    'leg.fold': 'Fold the legend',
+    'leg.open': 'Open the route legend',
+    'leg.show': 'Show {n} on the map',
+    'info.credits': 'Sources and credits',
     'err.cf': '⚠ Unrecognised CombatFlite file.',
     'err.cfBrowser': '⚠ This browser cannot read CombatFlite files.',
     'err.layersQuota': '⚠ Layers too large for the browser: they will not be kept after reload.',
@@ -7301,7 +7344,7 @@ let S = defaultState();
 let sel = -1;                 /* point sélectionné (non enregistré) */
 let selR = -1;                /* point de référence sélectionné (non enregistré) */
 const KEY_DISPLAY = 'rp_display_v1';
-const DISP = { routes: 'all', refs: true, draw: true, sym: true, cf: true, diss: false, relief: false, threats: true, profile: false, profFold: false, thrStep: 2, bandScale: 100000, bgInt: 100 };     /* ce que le menu « Affichage » montre ; gardé dans rp_display_v1, jamais dans route_state_v1 ; routes : 'none' | 'active' | 'all' */
+const DISP = { routes: 'all', refs: true, draw: true, sym: true, cf: true, diss: false, relief: false, threats: true, profile: false, profFold: false, legFold: false, thrStep: 2, bandScale: 100000, bgInt: 100 };     /* ce que le menu « Affichage » montre ; gardé dans rp_display_v1, jamais dans route_state_v1 ; routes : 'none' | 'active' | 'all' */
 const ROUTES_SHOW = ['none', 'active', 'all'];
 function routeShown() { return DISP.routes !== 'none'; }
 let tapMode = 'read';         /* ce que fait un toucher sur la carte : 'read' (ouvre les fiches des calques, ne pose rien : le mode de chaque ouverture), 'wp' (pose un point), 'ref' (pose une référence), 'draw' (dessine dans un calque) ou 'ruler' (mesure sur la carte, ne pose rien) — non enregistré */
@@ -7589,6 +7632,11 @@ function routeTheatre(route, ref) {
 function routesOfTheatre(routes, C) {
   return routes.filter(r => routeTheatre(r, C) === C);
 }
+
+/* La marque d'une route : sa lettre, sa couleur et son motif de trait, selon son rang k parmi les routes de son théâtre (au-delà de huit, couleur et motif reviennent, la lettre continue) */
+const RT_MARKS = [['#7f5000', '9 5'], ['#1f6b45', '12 4 2.5 4'], ['#7a2f5a', '2.5 4.5'], ['#4f5a10', '20 6'],
+  ['#5a4632', '8 3 8 9'], ['#2f5f5f', '10 4 2.5 4 2.5 4'], ['#9a3d00', '5 4'], ['#6b2f8f', '16 4 2.5 4 2.5 4']];
+function routeMark(k) { return { letter: String.fromCharCode(65 + k), color: RT_MARKS[k % 8][0], dash: RT_MARKS[k % 8][1] }; }
 /* ===== FIN DU THÉÂTRE D'UNE ROUTE ===== */
 /* ===== ÉCRITURE D'UNE ROUTE (route_set_v1, route_state_v1, copie du groupe) ===== */
 const RW_KEY_SET = 'route_set_v1', RW_KEY_STATE = 'route_state_v1', RW_KEY_FLIGHT = 'flight_set_v1', RW_KEY_UNITS = 'mp_units_v1', RW_KEY_NAV = 'mp_nav_v1', RW_KEY_TH = 'mp_theatre_v1';
@@ -8994,7 +9042,7 @@ function bgIntApply() {
 }
 function bgIntText(v) { return v + (CURRENT_LANG === 'fr' ? '\u00a0%' : '%'); }
 
-/* La pastille de repli : son bord gauche à 8 px du contrôle de zoom ; elle ne passe jamais sous le contrôle #tapmode (8 px d'écart au moins) ;
+/* La pastille de repli : son bord gauche à 8 px de la colonne des commandes du haut à gauche (la loupe) ; elle ne passe jamais sous le contrôle #tapmode (8 px d'écart au moins) ;
    si la place à gauche de #tapmode est sous 150 px, elle se pose sous lui. Carte de moins de 500 px : la raison se tait (elle reste au title),
    un toucher la déplie (classe open), un second la replie */
 const FB_GAP = 8, FB_MIN = 150, FB_NARROW = 500;
@@ -9021,7 +9069,7 @@ function fallbackLayout() {
   const f = $('fallback'), tm = $('tapmode');
   if (!f || !tm || !f.offsetParent) return;
   const host = f.offsetParent.getBoundingClientRect(), tr = tm.getBoundingClientRect();
-  const zc = document.querySelector('#map .leaflet-control-zoom');
+  const zc = document.querySelector('#map .rp-search');
   const zr = zc ? zc.getBoundingClientRect() : null;
   const left = zr && zr.width ? Math.ceil(zr.right - host.left + FB_GAP) : 56;
   f.style.left = left + 'px';
@@ -10186,7 +10234,7 @@ function thrFoldApply() {
 }
 /* À chaque ouverture du RP (le shell le réaffiche) : repliée */
 function thrFoldReset() { THR.open = false; thrFoldApply(); }
-/* En pastille (calée à droite, right: 8px), en coordonnées de la carte : H la hauteur intérieure de la carte, h celle de la pastille (mesurée), B son bas d'aujourd'hui (6 px au-dessus du haut de la mention, mesuré ;
+/* En pastille (calée à droite, right: 8px), en coordonnées de la carte : H la hauteur intérieure de la carte, h celle de la pastille (mesurée), B son bas d'aujourd'hui (8 px au-dessus du haut du « i » des crédits, 6 px au-dessus de la mention s'il n'y a pas de « i », mesuré ;
    le bas de la feuille de style si aucune mention n'est vue), T0 le bas des boutons de mode (#tapmode) s'ils sont affichés et recoupent la pastille en largeur (repliée ou dépliée), sinon 0 ;
    la pastille ne passe jamais sur les boutons de mode ; le repli ne joue que sur un vrai recouvrement. Ordre de repli :
    1. H − B − h ≥ T0 (aucun recouvrement, même à 0 px) : le bas est B (6 px au-dessus des crédits), inchangé ;
@@ -10201,15 +10249,21 @@ function thrBoxPlace() {
     if (el.style.bottom) { el.style.removeProperty('bottom'); if (!el.getAttribute('style')) el.removeAttribute('style'); }
     return;
   }
-  const c = map.getContainer(), a = map.attributionControl && map.attributionControl.getContainer();
+  const c = map.getContainer(), a = map.attributionControl && map.attributionControl.getContainer(), ic = c.querySelector('.rp-info');
   const H = c.clientHeight, h = el.offsetHeight;
-  const ar = a ? a.getBoundingClientRect() : null;
+  let top = null;       /* ce qui se voit des crédits : le « i » (la pastille monte au-dessus de lui, 8 px) et la mention quand elle est ouverte ; seul le haut compte */
+  [ic, a].forEach(e => {
+    const q = e ? e.getBoundingClientRect() : null;
+    if (q && q.width > 0 && q.height > 0) top = top === null ? q.top : Math.min(top, q.top);
+  });
+  const ar = top === null ? null : { top: top, width: 1, height: 1 };
+  const gap = ic && ic.getBoundingClientRect().width > 0 ? 8 : 6;
   const cr = c.getBoundingClientRect();
   let B;
   if (!ar || !ar.width || !ar.height) {       /* pas de mention vue : le bas de la feuille de style */
     el.style.removeProperty('bottom'); if (!el.getAttribute('style')) el.removeAttribute('style');
     B = parseFloat(getComputedStyle(el).bottom) || 0;
-  } else B = cr.top + c.clientTop + c.clientHeight - ar.top + 6;
+  } else B = cr.top + c.clientTop + c.clientHeight - ar.top + gap;
   let T = 0;
   const tm = document.getElementById('tapmode'), tr = tm ? tm.getBoundingClientRect() : null, pr = el.getBoundingClientRect();
   if (tr && tr.width > 0 && tr.height > 0 && pr.width > 0 && tr.left < pr.right && pr.left < tr.right) T = Math.max(0, tr.bottom - (cr.top + c.clientTop));
@@ -11124,6 +11178,8 @@ function twObstacles() {
   if (boxes) boxes.querySelectorAll('.lb').forEach(e => push('box', e));
   const nums = map.getPane('legnums');          /* les chiffres des minutes (les traits et le tracé n'en sont pas) */
   if (nums) nums.querySelectorAll('.rp-tickn').forEach(e => push('tickn', e));
+  const lts = map.getPane('letters');          /* les carrés de lettre des routes */
+  if (lts) lts.querySelectorAll('.rp-letter').forEach(e => push('letter', e));
   if (afLayer) afLayer.eachLayer(m => {
     const el = m.getElement && m.getElement();
     if (!el) return;
@@ -11283,13 +11339,8 @@ function setBase() {
 }
 
 /* Langue : les attributions changent sans refaire les couches */
-function refreshZoomTitles() {
-  const zi = document.querySelector('.leaflet-control-zoom-in'), zo = document.querySelector('.leaflet-control-zoom-out');
-  if (zi) { zi.title = t('zoom.in'); zi.setAttribute('aria-label', t('zoom.in')); }
-  if (zo) { zo.title = t('zoom.out'); zo.setAttribute('aria-label', t('zoom.out')); }
-}
 function refreshAttribution() {
-  refreshZoomTitles();
+  infoTexts();
   const ctl = map.attributionControl;
   if (placesLayer) {
     ctl.removeAttribution(placesLayer.options.attribution);
@@ -11314,16 +11365,67 @@ function refreshAttribution() {
   reliefAltRender();
 }
 
+/* Les crédits sous un « i » : le contrôle d'attribution de Leaflet reste (texte, liens, export) mais n'est vu que lorsque la carte porte la classe rp-attr-open */
+function infoTexts() {
+  const b = document.querySelector('#map .rp-info');
+  if (b) { b.title = t('info.credits'); b.setAttribute('aria-label', t('info.credits')); }
+}
+function creditsOpen(on) {
+  if (!map) return;
+  map.getContainer().classList.toggle('rp-attr-open', on);
+  const b = map.getContainer().querySelector('.rp-info');
+  if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+  thrBoxRender();
+}
+function createInfoControl() {
+  const at = map.attributionControl.getContainer();
+  at.id = 'rp-credits';
+  const Ctl = L.Control.extend({
+    options: { position: 'bottomright' },
+    onAdd: function () {
+      const d = L.DomUtil.create('div', 'leaflet-control rp-infoctl');
+      d.innerHTML = '<button type="button" class="rp-info" aria-expanded="false" aria-controls="rp-credits">i</button>';
+      L.DomEvent.disableClickPropagation(d);
+      L.DomEvent.disableScrollPropagation(d);
+      d.querySelector('.rp-info').addEventListener('click', ev => { ev.preventDefault(); creditsOpen(!map.getContainer().classList.contains('rp-attr-open')); });
+      return d;
+    }
+  });
+  new Ctl().addTo(map);
+  infoTexts();
+  map.on('click', () => { if (map.getContainer().classList.contains('rp-attr-open')) creditsOpen(false); });
+  /* Échap ferme les crédits, quand rien d'autre ne prend la touche (la même garde que la carte en grand) */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || ev.defaultPrevented || !map.getContainer().classList.contains('rp-attr-open') || drOn() || EXP.on || SR.open || DSP.open || MN.cur || RT_MODALS.some(rtVisible) || uiModalsOpen().length) return;
+    ev.preventDefault();
+    creditsOpen(false);
+  });
+}
+
+/* La place des crédits en bas à droite : le « i » seul quand les crédits sont repliés, le « i » et la mention ouverte sinon (le visible des deux) */
+function creditsRect() {
+  let r = null;
+  [map.getContainer().querySelector('.rp-info'), map.attributionControl.getContainer()].forEach(e => {
+    if (!e) return;
+    const q = e.getBoundingClientRect();
+    if (!(q.width > 0 && q.height > 0)) return;
+    r = r ? { left: Math.min(r.left, q.left), top: Math.min(r.top, q.top), right: Math.max(r.right, q.right), bottom: Math.max(r.bottom, q.bottom) } : { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
+  });
+  if (r) { r.width = r.right - r.left; r.height = r.bottom - r.top; }
+  return r || { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+}
+
 function createMap() {
   map = L.map('map', {
-    zoomControl: true, attributionControl: true, worldCopyJump: false,
+    zoomControl: false, attributionControl: true, worldCopyJump: false,
     zoomSnap: 1, minZoom: 3, maxZoom: 18,
     zoomAnimation: false, markerZoomAnimation: false, fadeAnimation: false,
-    doubleClickZoom: false
+    doubleClickZoom: false       /* le double clic zoome en mode Lire seulement : setTapMode l'allume et l'éteint */
   });
   mapCreated = true;
+  if (tapMode === 'read') map.doubleClickZoom.enable();
   map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener" title="Leaflet">Leaflet</a>');
-  refreshZoomTitles();
+  createInfoControl();
   /* Une vue d'abord (le cadrage du théâtre), même si le conteneur n'a pas encore de taille */
   const th0 = theatreOf(S.theatre);
   map.setView(th0.c, th0.z, { animate: false });
@@ -11366,6 +11468,7 @@ function createMap() {
   ringPane.style.zIndex = 650;
   ringPane.style.pointerEvents = 'none';
   map.createPane('refs').style.zIndex = 450;
+  map.createPane('letters').style.zIndex = 450;       /* les carrés de lettre des routes : au départ de chaque route, au niveau des références, sous les points */
   /* Les autres routes : le liseré clair (355) et la zone de toucher (360) entre la grille (350) et les villes (370), donc sous les aérodromes, les calques et les points ;
      le tracé gris lui-même est dans le volet des tracés (400), sous la route active */
   map.createPane('otherhalo').style.zIndex = 355;
@@ -11406,6 +11509,7 @@ function createMap() {
   createRulerBar();
   createSearchControl();
   createFullControl();
+  createLegend();
   map.on('click', onMapClick);
   coBind();
   reliefBind();
@@ -11655,6 +11759,8 @@ function nlObstacles(legs) {
     O.rings.push({ x: p.x, y: p.y, r: Math.abs(map.latLngToContainerPoint([c.lat, c.lng + l.getRadius() / (111194.93 * Math.cos(c.lat * Math.PI / 180))]).x - p.x) });
   });
   if (legs) map.getContainer().querySelectorAll('.leg-label, .amb-solo').forEach(push);
+  const lts = map.getPane('letters');          /* les carrés de lettre des routes */
+  if (lts) lts.querySelectorAll('.rp-letter').forEach(push);
   return O;
 }
 
@@ -11834,6 +11940,7 @@ function drawRoute() {
   if (!routeGroup) return;
   routeGroup.clearLayers();
   drawOthers();
+  legSync();
   linePair = null;
   ptMarkers = [];
   if (!routeShown()) { drawDecor(); return; }      /* Routes sur « Aucune » : ni tracé, ni points, ni « + », ni traits, boîtes et étiquettes */
@@ -11847,6 +11954,7 @@ function drawRoute() {
       L.polyline(ll, { color: ROUTE_INK, weight: 4, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeGroup)
     ];
   }
+  rpLetter(pts, RSET.active, ROUTE_INK, 30, routeGroup);       /* sa lettre : hors de son disque de point */
   turnLayers = [];
   drawTurns();
   for (let i = 1; i < pts.length; i++) {
@@ -15211,16 +15319,15 @@ function rlSyncBar(on, segs) {
   rlFit();
 }
 
-/* Le bandeau tient dans la carte et ne masque pas l'attribution : à droite de la carte, en bas ; s'ils se touchent, il monte au-dessus */
+/* Le bandeau tient dans la carte et ne masque pas les crédits (le « i », ou la mention ouverte) : à droite de la carte, en bas ; s'ils se touchent, il monte au-dessus */
 function rlFit() {
   const d = $('rl-bar');
   if (!d || d.hidden || !map) return;
   const sz = map.getSize();
   d.style.maxWidth = Math.max(120, sz.x - 20) + 'px';
   d.style.marginBottom = '';
-  const at = map.attributionControl.getContainer();
-  const r = d.getBoundingClientRect(), ar = at.getBoundingClientRect();
-  if (ar.width && r.right + 8 > ar.left) d.style.marginBottom = (ar.height + 10) + 'px';
+  const r = d.getBoundingClientRect(), ar = creditsRect();
+  if (ar.width && r.right + 8 > ar.left) d.style.marginBottom = Math.round(map.getContainer().getBoundingClientRect().bottom - ar.top + 10) + 'px';
 }
 
 /* ============= CONTRÔLE DE LA CARTE : CE QUE POSE UN TOUCHER ============= */
@@ -15256,6 +15363,7 @@ function setTapMode(m, keep) {
   if (EXP.on && m !== 'read') return;      /* le mode cadre garde la carte en lecture : un toucher ne pose rien */
   const was = tapMode;
   tapMode = m === 'ref' ? 'ref' : m === 'read' ? 'read' : m === 'draw' ? 'draw' : m === 'ruler' ? 'ruler' : 'wp';
+  if (map) { if (tapMode === 'read') map.doubleClickZoom.enable(); else map.doubleClickZoom.disable(); }       /* en mode Point, un double clic pose deux points */
   syncTapControl();
   const shown = keep ? [] : dspReveal(tapMode);   /* le mode qui édite rend ce qu'il édite */
   if (tapMode !== was || shown.length) {
@@ -15974,9 +16082,10 @@ function routesRender() {
   const n = RSET.routes.length, r = RSET.routes[RSET.active];
   const list = $('route-list');
   const html = RSET.routes.map((x, i) =>
-    '<option value="' + i + '"' + (groupLabels(x.rid).length ? ' data-right="' + esc(groupLabels(x.rid).join(' · ')) + '"' : '') + '>' + esc((i + 1) + ' · ' + (x.name !== '' ? x.name : t('rs.unnamed'))) + '</option>').join('');
+    '<option value="' + i + '" data-chip="' + routeMark(i).letter + '" data-chip-bg="' + (i === RSET.active ? ROUTE_INK : routeMark(i).color) + '"' + (groupLabels(x.rid).length ? ' data-right="' + esc(groupLabels(x.rid).join(' · ')) + '"' : '') + '>' + esc((i + 1) + ' · ' + (x.name !== '' ? x.name : t('rs.unnamed'))) + '</option>').join('');
   if (list.getAttribute('data-sig') !== html) { list.innerHTML = html; list.setAttribute('data-sig', html); }
   list.value = String(RSET.active);
+  legSync();       /* la légende suit les noms et le rang de la route active */
   $('rs-count').textContent = t('rs.count', { a: RSET.active + 1, n: n });      /* le rang de la route choisie, le total ; la limite se dit sur « + » grisé */
   $('rs-add').disabled = n >= MAX_ROUTES;
   $('rs-add').title = t(n >= MAX_ROUTES ? 'rs.max' : 'rs.new');
@@ -15991,23 +16100,144 @@ function sideText(c) { return c === 'red' ? t('hq.red') : c === 'blue' ? t('hq.b
 function theatreText(id) { return THEATRE_IDS.indexOf(id) !== -1 ? t('th.' + id) : String(id); }
 
 /* ---------- les autres routes, sur la carte ---------- */
-/* Sous la route active : trait fin gris à tiret-point (un tracé par route, dans le volet des tracés) sur un liseré clair (volet « otherhalo », sous les villes), sans
-   marqueur ni boîte ; un toucher en mode Point la rend active (une zone de toucher invisible, plus large que le trait, volet « otherhit », sous les villes aussi).
-   « Sélectionnée » et « Aucune » ne les montrent pas. */
+/* Sous la route active : chaque autre route a son trait (sa couleur et son motif, routeMark), un tracé par route dans le volet des tracés, sur un liseré crème (volet « otherhalo », sous les villes),
+   ses points (de petits ronds de sa couleur) et son carré de lettre au départ ; un toucher en mode Point la rend active (une zone de toucher invisible, plus large que le trait, volet « otherhit », sous les villes aussi).
+   « Sélectionnée » et « Aucune » ne les montrent pas ; la légende peut en décocher (LEG.off, pour la séance). */
 function drawOthers() {
   if (!othersGroup) return;
   othersGroup.clearLayers();
+  legPrune();
   if (DISP.routes !== 'all') return;
   RSET.routes.forEach((r, i) => {
-    if (i === RSET.active || r.points.length < 2) return;
-    const ll = r.points.map(p => [p.lat, p.lon]);
-    L.polyline(ll, { pane: 'otherhalo', color: '#f0e8d6', weight: 6, opacity: 0.6, lineCap: 'butt', lineJoin: 'round', interactive: false, className: 'rp-other-halo' }).addTo(othersGroup);
-    L.polyline(ll, { color: '#5d5a4c', weight: 2.5, opacity: 0.95, dashArray: '12 5 2 5', lineCap: 'butt', lineJoin: 'round', interactive: false, className: 'rp-other' }).addTo(othersGroup);
+    if (i === RSET.active || r.points.length < 2 || LEG.off.has(r.rid)) return;
+    const mk = routeMark(i), ll = r.points.map(p => [p.lat, p.lon]);
+    L.polyline(ll, { pane: 'otherhalo', color: '#f4ecd8', weight: 6.5, opacity: 0.85, lineCap: 'butt', lineJoin: 'round', interactive: false, className: 'rp-other-halo' }).addTo(othersGroup);
+    L.polyline(ll, { color: mk.color, weight: 2.5, opacity: 1, dashArray: mk.dash, lineCap: 'butt', lineJoin: 'round', interactive: false, className: 'rp-other' }).addTo(othersGroup);
+    ll.forEach(q => L.circleMarker(q, { radius: 3.5, color: '#f4ecd8', weight: 1.5, opacity: 1, fillColor: mk.color, fillOpacity: 1, interactive: false, className: 'rp-other-pt' }).addTo(othersGroup));
+    rpLetter(r.points, i, mk.color, 17, othersGroup);
     if (tapMode === 'wp') {
       const hit = L.polyline(ll, { pane: 'otherhit', color: '#000', weight: 18, opacity: 0, lineCap: 'round', lineJoin: 'round', interactive: true, className: 'rp-other-hit' }).addTo(othersGroup);
       hit.on('click', ev => { L.DomEvent.stop(ev); if (tapMode === 'wp') activateRoute(i); });
     }
   });
+}
+
+/* Le carré de lettre d'une route (au moins deux points), en arrière de son premier point, dans l'axe de la première branche : à d px du point à l'écran (17 pour une autre route, 30 pour la mienne,
+   hors de son disque de point). Le décalage se calcule en pixels au dessin (la projection garde les angles) et se porte par l'ancre de l'icône ; le fond est la couleur de la route */
+function rpLetter(pts, k, color, d, group) {
+  if (pts.length < 2 || !map) return;
+  const p0 = map.latLngToContainerPoint([pts[0].lat, pts[0].lon]);
+  let ux = -1, uy = 0;
+  for (let j = 1; j < pts.length; j++) {
+    const q = map.latLngToContainerPoint([pts[j].lat, pts[j].lon]), len = Math.hypot(q.x - p0.x, q.y - p0.y);
+    if (len >= 1) { ux = (p0.x - q.x) / len; uy = (p0.y - q.y) / len; break; }
+  }
+  const ic = L.divIcon({ className: 'rp-letter', html: routeMark(k).letter, iconSize: [20, 20], iconAnchor: [Math.round(10 - ux * d), Math.round(10 - uy * d)] });
+  const make = ic.createIcon;
+  ic.createIcon = function (old) { const el = make.call(this, old); el.style.background = color; return el; };
+  L.marker([pts[0].lat, pts[0].lon], { pane: 'letters', icon: ic, interactive: false, keyboard: false }).addTo(group);
+}
+
+/* ---------- la légende des routes : le filtre ---------- */
+/* Un contrôle en bas à gauche : une case par route (ma route cochée, inactive) ; décocher une autre route la retire de la carte jusqu'à ce qu'on la recoche ou qu'on recharge (LEG.off, en mémoire, jamais enregistré).
+   Visible quand Routes est sur « Toutes » et qu'une autre route a deux points. Ouverte ou repliée (DISP.legFold) ; une carte de moins de 500 px de large ou de 420 px de haut la montre repliée, sans écrire legFold. */
+const LEG = { off: new Set(), el: null, sig: '', small: true, forced: false, ro: null };
+const LEG_NARROW = 500, LEG_SHORT = 420;
+function legPrune() {
+  const ids = new Set(RSET.routes.map(r => r.rid));
+  LEG.off.forEach(id => { if (!ids.has(id)) LEG.off.delete(id); });
+  const a = RSET.routes[RSET.active];
+  if (a) LEG.off.delete(a.rid);       /* une route décochée qui devient active sort de l'ensemble */
+}
+function legVisible() { return DISP.routes === 'all' && RSET.routes.some((r, i) => i !== RSET.active && r.points.length >= 2); }
+function legFolded() { return LEG.small ? !LEG.forced : !!DISP.legFold; }
+function legName(r) { return r.name !== '' ? r.name : t('rs.unnamed'); }
+function legSample(i, mine) {
+  const m = routeMark(i);
+  return '<svg class="rp-leg-sw" width="34" height="14" viewBox="0 0 34 14" aria-hidden="true" focusable="false">' + (mine
+    ? '<line x1="4" y1="7" x2="30" y2="7" stroke="#f4ecd8" stroke-width="8" stroke-linecap="round"/><line x1="4" y1="7" x2="30" y2="7" stroke="' + ROUTE_INK + '" stroke-width="4" stroke-linecap="round"/>'
+    : '<line x1="0" y1="7" x2="34" y2="7" stroke="#f4ecd8" stroke-width="4.5"/><line x1="0" y1="7" x2="34" y2="7" stroke="' + m.color + '" stroke-width="2.5" stroke-dasharray="' + m.dash + '"/>') + '</svg>';
+}
+function legHtml(fold) {
+  const t0 = esc(t('leg.title'));
+  if (fold) {
+    return '<button type="button" class="rp-leg-tab" aria-expanded="false" title="' + esc(t('leg.open')) + '" aria-label="' + esc(t('leg.open')) + '"><span class="rp-leg-t">' + t0 + '</span>'
+      + RSET.routes.map((r, i) => '<span class="rp-leg-sq' + (i === RSET.active ? ' mine' : '') + '" style="background:' + (i === RSET.active ? ROUTE_INK : routeMark(i).color) + '"></span>').join('') + '<span aria-hidden="true">\u25b4</span></button>';
+  }
+  return '<div class="rp-leg-h"><span class="rp-leg-t">' + t0 + '</span><button type="button" class="rp-leg-fold" aria-expanded="true" title="' + esc(t('leg.fold')) + '" aria-label="' + esc(t('leg.fold')) + '">\u25be</button></div><div class="rp-leg-rows">'
+    + RSET.routes.map((r, i) => {
+      const mine = i === RSET.active, mk = routeMark(i), nm = legName(r);
+      return '<label class="rp-leg-row' + (mine ? ' mine' : '') + '"><input type="checkbox" data-rid="' + esc(r.rid) + '"' + (mine ? ' disabled' : '') + ' title="' + esc(t('leg.show', { n: nm })) + '">'
+        + legSample(i, mine) + '<span class="tbm-chip' + (mine ? ' tbm-chip-ink' : '') + '" style="background:' + (mine ? ROUTE_INK : mk.color) + '" aria-hidden="true">' + mk.letter + '</span>'
+        + '<span class="rp-leg-nm" title="' + esc(nm) + '">' + esc(nm) + '</span>' + (mine ? '<span class="rp-leg-act">\u00b7 ' + esc(t('leg.active')) + '</span>' : '') + '</label>';
+    }).join('') + '</div>';
+}
+function legSync() {
+  const el = LEG.el;
+  if (!el || !map) return;
+  const z = map.getSize(), sm = z.x < LEG_NARROW || z.y < LEG_SHORT;
+  if (sm && !LEG.small) LEG.forced = false;       /* à chaque passage sous le seuil, la légende revient repliée */
+  LEG.small = sm;
+  const vis = legVisible();
+  el.hidden = !vis;
+  if (!vis) return;
+  const fold = legFolded();
+  const sig = [CURRENT_LANG, fold ? 1 : 0, RSET.active, RSET.routes.map(r => r.rid + '\u0001' + r.name + '\u0001' + (r.points.length >= 2 ? 1 : 0)).join('\u0002')].join('\u0003');
+  if (sig !== LEG.sig) {
+    const had = el.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON';
+    LEG.sig = sig;
+    el.innerHTML = legHtml(fold);
+    el.classList.toggle('rp-leg-folded', fold);
+    if (had) { const b = el.querySelector('button'); if (b) b.focus(); }
+  }
+  el.querySelectorAll('input[data-rid]').forEach(c => { c.checked = c.disabled || !LEG.off.has(c.getAttribute('data-rid')); });
+  legPlace();
+}
+/* Sa place : à 10 px du bord, au-dessus du cartouche des menaces (8 px d'écart) quand il est ouvert en cartouche ; sa hauteur ne dépasse pas la carte moins la colonne du haut à gauche moins 16 px */
+function legPlace() {
+  const el = LEG.el;
+  if (!el || el.hidden || !map) return;
+  const c = map.getContainer(), cr = c.getBoundingClientRect(), thr = THR.box;
+  let mb = 10;
+  if (thr && !thr.hidden && !thr.classList.contains('thr-pill') && thr.offsetHeight > 0) mb = (parseFloat(getComputedStyle(thr).bottom) || 28) + thr.offsetHeight + 8;
+  el.style.marginBottom = mb === 10 ? '' : mb + 'px';
+  const full = c.querySelector('.rp-full'), top = full ? full.getBoundingClientRect().bottom - cr.top : 0;
+  const maxH = Math.floor(c.clientHeight - top - 16 - mb);
+  el.style.maxHeight = maxH > 0 ? Math.max(maxH, 44) + 'px' : '';
+}
+function legToggle() {
+  if (LEG.small) LEG.forced = legFolded(); else { DISP.legFold = !legFolded(); saveDisplay(); }
+  legSync();
+}
+function createLegend() {
+  const Ctl = L.Control.extend({
+    options: { position: 'bottomleft' },
+    onAdd: function () {
+      const d = L.DomUtil.create('div', 'rp-leg');
+      d.hidden = true;
+      d.setAttribute('role', 'group');
+      d.setAttribute('aria-label', t('leg.title'));
+      L.DomEvent.disableClickPropagation(d);
+      L.DomEvent.disableScrollPropagation(d);
+      d.addEventListener('click', ev => {
+        if (ev.target.closest && ev.target.closest('.rp-leg-fold, .rp-leg-tab')) legToggle();
+      });
+      d.addEventListener('change', ev => {
+        const c = ev.target;
+        if (!c || !c.matches || !c.matches('input[data-rid]') || c.disabled) return;
+        const rid = c.getAttribute('data-rid');
+        if (c.checked) LEG.off.delete(rid); else LEG.off.add(rid);
+        drawRoute();
+      });
+      return d;
+    }
+  });
+  const ctl = new Ctl();
+  ctl.addTo(map);
+  LEG.el = ctl.getContainer();
+  if (window.ResizeObserver) { LEG.ro = new ResizeObserver(() => legPlace()); LEG.ro.observe(thrBoxEl()); }       /* le cartouche des menaces (posé, caché, dès maintenant) paraît, disparaît ou change de taille : la légende suit */
+  map.on('resize', legSync);
+  legSync();
 }
 
 /* ---------- l'ensemble de routes : lecture, enregistrement ---------- */
@@ -18981,7 +19211,7 @@ function loadDisplay() {
   } catch (e) { /* valeurs par défaut */ }
 }
 function saveDisplay() {
-  try { localStorage.setItem(KEY_DISPLAY, JSON.stringify({ routes: DISP.routes, refs: DISP.refs, draw: DISP.draw, sym: DISP.sym, cf: DISP.cf, diss: DISP.diss, relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale, bgInt: DISP.bgInt })); } catch (e) { /* stockage indisponible */ }
+  try { localStorage.setItem(KEY_DISPLAY, JSON.stringify({ routes: DISP.routes, refs: DISP.refs, draw: DISP.draw, sym: DISP.sym, cf: DISP.cf, diss: DISP.diss, relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, legFold: DISP.legFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale, bgInt: DISP.bgInt })); } catch (e) { /* stockage indisponible */ }
 }
 
 /* L'état d'une ligne : cochée, grisée, info-bulle */
@@ -19596,7 +19826,7 @@ function expLayout() {
   let fw, fh, x, y;
   if (document.body.classList.contains('rp-mapfull-exp')) {
     /* la carte en grand (sous 1 024 px) : la barre d'export est en bas de la carte, sur toute la largeur, au-dessus de la mention Leaflet ; le cadre se calcule dans la place au-dessus d'elle, jamais dessous */
-    const bar = $('export-bar'), host = $('export-layer').getBoundingClientRect(), at = map.attributionControl.getContainer().getBoundingClientRect();
+    const bar = $('export-bar'), host = $('export-layer').getBoundingClientRect(), at = creditsRect();
     bar.style.setProperty('--exp-bot', Math.max(0, at.width ? Math.round(host.bottom - at.top) : 0) + 'px');
     const room = Math.max(0, Math.floor(bar.getBoundingClientRect().top - host.top) - 6);
     fw = Math.floor(Math.min(W * 0.92, room * 0.92 * r));
@@ -20984,7 +21214,7 @@ function bindEvents() {
    Le libellé suit toujours le <select> : mutations du DOM (options reconstruites, traduites, désactivées,
    title) et affectations par le code (value, selectedIndex) interceptées sur l'instance.
    Ce que le <select> demande par ses attributs : data-search (une recherche en tête de la liste ; data-search-empty : le texte sans résultat), data-keep (une option qui reste malgré la recherche),
-   data-right (le texte à droite d'une option), data-repick (un choix identique à la valeur envoie quand même « change »), data-tbm-cats="<toutes>" (une rangée de catégories en tête de la liste ouverte quand elle a au moins deux groupes et plus de 12 choix groupés : un choix ne garde que son groupe, et les choix hors groupe ; gardé tant que le <select> existe), des <optgroup> (leur titre dans la liste).
+   data-right (le texte à droite d'une option), data-chip et data-chip-bg (un carré de 18 px avant le texte, dans la liste ouverte et sur le bouton fermé : la lettre, la couleur de fond ; sans eux, rien ne change), data-repick (un choix identique à la valeur envoie quand même « change »), data-tbm-cats="<toutes>" (une rangée de catégories en tête de la liste ouverte quand elle a au moins deux groupes et plus de 12 choix groupés : un choix ne garde que son groupe, et les choix hors groupe ; gardé tant que le <select> existe), des <optgroup> (leur titre dans la liste).
    Ce que le module règle, une fois, avant initToolbarMenus : TBM.cfg = { others, trig, short, fitTitle }
      others() : ferme ce qui doit l'être quand une liste s'ouvre (le menu, le panneau du module) ; trig : le sélecteur des boutons qui ouvrent une liste ou un menu (le clic hors de la liste sur l'un d'eux
      ne s'avale pas) ; short(select, option) : le libellé abrégé du bouton fermé, ou rien (le théâtre au téléphone) ; fitTitle : le bouton qui prend la largeur de l'option (fit) porte son nom entier en infobulle. */
@@ -21094,13 +21324,37 @@ function tbmAttach(sel, labelFn, mode, fit) {
 }
 
 /* Le libellé affiché = l'option choisie ; la largeur = l'option la plus large (comme le <select>) */
+/* Le carré d'une option qui porte data-chip (la lettre) et data-chip-bg (le fond) ; rien sans data-chip */
+function tbmChip(o) {
+  const l = o ? o.getAttribute('data-chip') : null;
+  if (!l) return null;
+  const c = document.createElement('span'), bg = o.getAttribute('data-chip-bg') || '';
+  c.className = 'tbm-chip' + (bg.toLowerCase() === '#1a1a1a' ? ' tbm-chip-ink' : '');
+  c.setAttribute('aria-hidden', 'true');
+  c.textContent = l;
+  if (bg) c.style.background = bg;
+  return c;
+}
 function tbmSync(m) {
   const sel = m.sel, o = sel.options, i = sel.selectedIndex;
   let txt = i >= 0 && o[i] ? o[i].label : '';
   if (txt && o[i].disabled && txt.indexOf(' — ') > 0) txt = txt.slice(0, txt.indexOf(' — '));       /* option grisée choisie : le libellé seul, la note reste à la liste ouverte */
   const full = txt;
   if (txt && TBM.cfg.short) txt = TBM.cfg.short(sel, o[i]) || txt;       /* le libellé abrégé du module (le théâtre au téléphone) */
-  if (m.lbl.textContent !== txt) m.lbl.textContent = txt;
+  const chip = tbmChip(i >= 0 ? o[i] : null);
+  if (chip) {
+    const sig = chip.textContent + '|' + chip.style.background + '|' + txt;
+    if (m.lbl.getAttribute('data-chip-sig') !== sig) {
+      m.lbl.textContent = '';
+      m.lbl.appendChild(chip);
+      m.lbl.appendChild(document.createTextNode(txt));
+      m.lbl.setAttribute('data-chip-sig', sig);
+      m.lbl.classList.add('tbm-has-chip');
+    }
+  } else {
+    if (m.lbl.hasAttribute('data-chip-sig')) { m.lbl.removeAttribute('data-chip-sig'); m.lbl.classList.remove('tbm-has-chip'); m.lbl.textContent = ''; }
+    if (m.lbl.textContent !== txt) m.lbl.textContent = txt;
+  }
   const all = [];
   for (let k = 0; k < o.length; k++) all.push(o[k].label);
   const w = m.fit ? txt : all.join(String.fromCharCode(10));       /* fit : le bouton prend la largeur de l'option choisie */
@@ -21219,6 +21473,8 @@ function tbmOpen(m) {
     if (o.hasAttribute('data-right')) note = o.getAttribute('data-right');      /* une option qui porte son texte de droite (le vol lié d'une route) */
     txt.textContent = label;
     li.appendChild(mark);
+    const chip = tbmChip(o);
+    if (chip) li.appendChild(chip);
     li.appendChild(txt);
     if (note) {
       const n = document.createElement('span');

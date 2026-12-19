@@ -238,7 +238,7 @@ def rect(fr, sel):
 
 def layout(fr):
     return {k: rect(fr, s) for k, s in (('map', '#map'), ('panel', '#panel'), ('split', '#rp-split'), ('tabs', '#tab-bar'), ('tapmode', '#tapmode'), ('bar', '#export-bar'), ('hint', '#export-bar .eb-hint'),
-                                         ('frame', '#export-frame'), ('attr', '.leaflet-control-attribution'), ('drui', '#dr-ui'), ('app', '#app'))}
+                                         ('frame', '#export-frame'), ('attr', '.rp-info'), ('drui', '#dr-ui'), ('app', '#app'))}
 
 
 def tap(pg, fr, sel, touch=True):

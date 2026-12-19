@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+24` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+25` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -91,6 +91,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Typing in the datacard needs a mouse**
 - Typing straight into the datacard now needs a mouse or a trackpad. On a touch screen, touching a value of the datacard opens it in the editor, so the on-screen keyboard no longer hides the datacard.
 
+### Flight Configurator
+
+**The routes' letters**
+- Each Route Planner route offered to a group shows its letter in its colour, as on the Route Planner's map.
+
 ### Route Planner
 
 **A clearer route on the map**
@@ -98,12 +103,18 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Your route is drawn in black ink on a cream outline, with its waypoints, minute ticks, turn arcs and leg boxes, on every background, in every theme and in the exported strip; the *Route line* and *Minute marks* settings are gone.
 - On the *Paper*, *Dark paper* and *Topo* backgrounds, which already print the town names, the towns layer keeps its dots and drops its names.
 - With leg boxes on *None*, each waypoint's name and time move clear of the route and of each other, with a thin leader line when they sit further from their point; a name longer than 16 characters is cut, in full in its tooltip. The heading and distance of each leg move aside the same way. *Minimal* and *Full* leg boxes are unchanged.
+- Each route of the set has its own letter, A for the first, B for the second and so on, at the start of the route, in the route list and in the legend. Your route stays in black ink; each other route takes a colour and a line pattern of its own (ochre dashes, green dash-dot, plum dots, and so on), never red or blue.
+- A *Routes* legend at the bottom left of the map lists them, with their line, letter and name; untick a route to hide it from the map until you tick it again or reload. It folds into a small tag, folded from the start on a small map.
 
 **A quieter base map**
 - *DCS map* is the default base map; *Topo* stays one of the choices.
 - *Intensity*, under *Base map* in *Display*, softens the base map and its relief from 20 to 100%; the grid, routes, threats and labels keep their full strength.
 - When the base map cannot be reached, a small neutral tag says *Base map unavailable: grid only* and why (offline, or no answer after 5 s) instead of a banner.
 - The grid always carries a simple coastline: the game's own sea on Syria, Natural Earth elsewhere.
+
+**Fewer buttons on the map**
+- The + and − buttons are gone: zoom with the wheel, a pinch, the + and − keys, or a double click in *Read* mode. The search and *Map on the whole window* buttons keep their place.
+- The sources and credits of the base map and its data sit behind a small *i* at the bottom right of the map.
 
 **The DCS Battleground layer**
 - Opened from a Squadron Ready Room, the Route Planner shows the server's DCS Battleground drawings as a read-only layer: points, zones, routes with their point names, circles, lines, borders, recon reports and missions, each with its author.

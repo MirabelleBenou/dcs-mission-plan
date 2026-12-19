@@ -766,7 +766,7 @@ function thrFoldApply() {
 }
 /* À chaque ouverture du RP (le shell le réaffiche) : repliée */
 function thrFoldReset() { THR.open = false; thrFoldApply(); }
-/* En pastille (calée à droite, right: 8px), en coordonnées de la carte : H la hauteur intérieure de la carte, h celle de la pastille (mesurée), B son bas d'aujourd'hui (6 px au-dessus du haut de la mention, mesuré ;
+/* En pastille (calée à droite, right: 8px), en coordonnées de la carte : H la hauteur intérieure de la carte, h celle de la pastille (mesurée), B son bas d'aujourd'hui (8 px au-dessus du haut du « i » des crédits, 6 px au-dessus de la mention s'il n'y a pas de « i », mesuré ;
    le bas de la feuille de style si aucune mention n'est vue), T0 le bas des boutons de mode (#tapmode) s'ils sont affichés et recoupent la pastille en largeur (repliée ou dépliée), sinon 0 ;
    la pastille ne passe jamais sur les boutons de mode ; le repli ne joue que sur un vrai recouvrement. Ordre de repli :
    1. H − B − h ≥ T0 (aucun recouvrement, même à 0 px) : le bas est B (6 px au-dessus des crédits), inchangé ;
@@ -781,15 +781,21 @@ function thrBoxPlace() {
     if (el.style.bottom) { el.style.removeProperty('bottom'); if (!el.getAttribute('style')) el.removeAttribute('style'); }
     return;
   }
-  const c = map.getContainer(), a = map.attributionControl && map.attributionControl.getContainer();
+  const c = map.getContainer(), a = map.attributionControl && map.attributionControl.getContainer(), ic = c.querySelector('.rp-info');
   const H = c.clientHeight, h = el.offsetHeight;
-  const ar = a ? a.getBoundingClientRect() : null;
+  let top = null;       /* ce qui se voit des crédits : le « i » (la pastille monte au-dessus de lui, 8 px) et la mention quand elle est ouverte ; seul le haut compte */
+  [ic, a].forEach(e => {
+    const q = e ? e.getBoundingClientRect() : null;
+    if (q && q.width > 0 && q.height > 0) top = top === null ? q.top : Math.min(top, q.top);
+  });
+  const ar = top === null ? null : { top: top, width: 1, height: 1 };
+  const gap = ic && ic.getBoundingClientRect().width > 0 ? 8 : 6;
   const cr = c.getBoundingClientRect();
   let B;
   if (!ar || !ar.width || !ar.height) {       /* pas de mention vue : le bas de la feuille de style */
     el.style.removeProperty('bottom'); if (!el.getAttribute('style')) el.removeAttribute('style');
     B = parseFloat(getComputedStyle(el).bottom) || 0;
-  } else B = cr.top + c.clientTop + c.clientHeight - ar.top + 6;
+  } else B = cr.top + c.clientTop + c.clientHeight - ar.top + gap;
   let T = 0;
   const tm = document.getElementById('tapmode'), tr = tm ? tm.getBoundingClientRect() : null, pr = el.getBoundingClientRect();
   if (tr && tr.width > 0 && tr.height > 0 && pr.width > 0 && tr.left < pr.right && pr.left < tr.right) T = Math.max(0, tr.bottom - (cr.top + c.clientTop));

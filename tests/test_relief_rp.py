@@ -493,7 +493,7 @@ def test_the_pointer_on_a_map_control_hides_the_tag(browser):
     attendre(fr, "!(document.getElementById('rp-alt') || { hidden: true }).hidden", 'le cartouche posé à la souris', lu="(document.getElementById('rp-alt') || { hidden: true }).hidden")
     attendre_relief_repos(fr)
     assert fr.evaluate(TAG)['tag'] is True
-    for sel in ('.leaflet-control-zoom-in', '.leaflet-control-attribution'):
+    for sel in ('.rp-search-btn', '.rp-info'):
         r = fr.evaluate("(s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }", sel)
         pg.mouse.move(box['x'] + mb['w'] / 2 + mb['l'], box['y'] + mb['t'] + mb['h'] / 2)
         attendre(fr, "!(document.getElementById('rp-alt') || { hidden: true }).hidden", 'le cartouche posé à la souris', lu="(document.getElementById('rp-alt') || { hidden: true }).hidden")

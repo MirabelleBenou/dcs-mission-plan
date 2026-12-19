@@ -1839,6 +1839,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .rt-tag.full { background: var(--olive); border-color: var(--olive); color: var(--paper-light); }
 .rt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .rt-hl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; flex: 1 1 240px; }
+.rt-chip { display: inline-block; box-sizing: border-box; width: 18px; height: 18px; margin: 0 8px 2px 0; border-radius: 3px; vertical-align: middle; text-align: center; font: 700 11px/18px var(--f-ui); letter-spacing: 0; text-transform: none; color: #f4ecd8; }
 .rt-name { font-family: var(--f-ui); font-weight: 500; font-size: 22px; letter-spacing: 1px; line-height: 1.2; text-transform: uppercase; color: var(--paper-light); overflow-wrap: anywhere; }
 .rt-sub { font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); }
 .rt-hb { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -3552,7 +3553,13 @@ function routeStatus(f, rp) {
   return rt.points.length < 2 ? { k: 'few' } : null;
 }
 function rpGeo(rt) { return rt.points.map((p, i) => ({ name: (p.name || '').replace(/\s+/g, ' ').trim() || 'WP' + (i + 1), lat: p.lat, lon: p.lon })); }
-function routeCardHtml(rt, f, off) {
+// Le carré de la lettre d'une route du Route Planner (k : son rang parmi les routes de son théâtre, dans l'ordre du jeu) ; toujours à la couleur de la palette : le FC n'a pas de route active
+function rtChipHtml(k) {
+  if (!(k >= 0)) return '';
+  const m = routeMark(k);
+  return `<span class="rt-chip" style="background:${m.color}" aria-hidden="true">${m.letter}</span>`;
+}
+function routeCardHtml(rt, f, off, th) {
   const geo = rpGeo(rt), on = f.routeLink && f.routeLink.rid === rt.rid && ridOk(rt.rid), linked = rtMatches(rt, f);
   off = off || !ridOk(rt.rid);
   const tcb = tcConflict(), tcTip = tcb ? ' title="' + esc(tf('tc.banner', theatreName(tcb.F), theatreName(tcb.C))) + '"' : '';
@@ -3560,7 +3567,7 @@ function routeCardHtml(rt, f, off) {
   const name = rt.name.trim() !== '' ? rt.name.trim() : t('route.unnamed');
   return `<button type="button" class="rt-card${on ? ' on' : ''}" data-act="route-pick" data-rid="${esc(rt.rid)}"${off ? ' disabled' : ''}${tcTip}>
     <span class="rt-mini">${rtSketch(geo, { mini: true, W: 160, H: 100, mx: 10, my: 10 })}</span>
-    <span class="rt-cn">${esc(name)}</span>
+    <span class="rt-cn">${rtChipHtml(th ? th.indexOf(rt) : -1)}${esc(name)}</span>
     <span class="rt-cm">${esc(ptsLabel(geo.length) + ' · ' + fmtDist(routeNm(geo)) + ' ' + udLabel())}</span>
     <span class="snap-flight-tag rt-tag${linked ? ' full' : ''}">${esc(tag)}</span></button>`;
 }
@@ -3575,9 +3582,9 @@ function routeChooseHtml(f, rp) {
   let h = usable.length ? `<p class="rt-note">${esc(t(hasRoute(f) ? 'route.choose.other' : 'route.choose.none'))}</p>` : `<p class="rt-note">${esc(t('route.empty'))}</p>`;
   if (msg) h += `<p class="rt-note">${esc(msg)}</p>`;
   if (usable.some(r => !ridOk(r.rid))) h += `<p class="rt-note">${esc(t('route.noid'))}</p>`;
-  const linked = usable.filter(r => rtMatches(r, f)), other = usable.filter(r => !rtMatches(r, f));
+  const linked = usable.filter(r => rtMatches(r, f)), other = usable.filter(r => !rtMatches(r, f)), thr = routesOfTheatre(rp.routes, S.theatre);
   [['route.list.linked', linked], ['route.list.other', other]].forEach(g => {
-    if (g[1].length) h += `<div class="rt-h">${esc(t(g[0]))}</div><div class="rt-grid">${g[1].map(r => routeCardHtml(r, f, off)).join('')}</div>`;
+    if (g[1].length) h += `<div class="rt-h">${esc(t(g[0]))}</div><div class="rt-grid">${g[1].map(r => routeCardHtml(r, f, off, thr)).join('')}</div>`;
   });
   if (hasRoute(f)) h += `<div class="miz-btn-row" style="margin-top:0"><button type="button" class="miz-btn fc-small" data-act="route-keep">${esc(t('route.keep'))}</button></div>`;
   return h;
@@ -3594,7 +3601,7 @@ function routeViewHtml(f, fi, rp) {
   }
   let note = '';
   if (st) note = `<p class="rt-note rt-warn">${esc(st.k === 'theatre' ? tf('route.theatre.other', theatreName(st.th), theatreName(rTh())) : t(st.k === 'norp' ? 'route.norp' : (st.k === 'gone' ? 'route.gone' : 'route.few')))}</p>`;
-  return `<div class="rt-head"><div class="rt-hl"><span class="rt-name">${esc(routeTitle(f))}</span><span class="rt-sub">${esc(sub)}</span></div>
+  return `<div class="rt-head"><div class="rt-hl"><span class="rt-name">${f.routeLink ? rtChipHtml(routesOfTheatre(rp.routes, S.theatre).findIndex(r => r.rid === f.routeLink.rid && ridOk(r.rid))) : ''}${esc(routeTitle(f))}</span><span class="rt-sub">${esc(sub)}</span></div>
       <div class="rt-hb"><button type="button" class="miz-btn fc-small" data-act="route-change">${esc(t('route.change'))}</button><button type="button" class="miz-btn fc-small" data-act="route-remove">${esc(t('route.remove'))}</button></div></div>
     ${note}${geo ? '<div class="rt-paper" id="rt-paper"></div>' + table : `<p class="rt-note">${esc(t('route.nosketch'))}</p>`}`;
 }

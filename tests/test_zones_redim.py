@@ -331,7 +331,7 @@ def test_the_briefing_page_scales_to_the_room_and_stays_unscaled_at_the_original
     assert pg.errs == []
 
 
-BTN = """() => { const c = document.querySelector('.rp-full'), a = document.querySelector('.rp-full-btn'), z = document.querySelector('.leaflet-control-zoom'), l = document.querySelector('.rp-search'), r = e => e.getBoundingClientRect();
+BTN = """() => { const c = document.querySelector('.rp-full'), a = document.querySelector('.rp-full-btn'), l = document.querySelector('.rp-search'), r = e => e.getBoundingClientRect();
   return { outer: [r(c).width, r(c).height], a: [r(a).width, r(a).height], pressed: a.getAttribute('aria-pressed'), title: a.title, label: a.getAttribute('aria-label'), role: a.getAttribute('role'), svg: a.querySelector('svg') ? [r(a.querySelector('svg')).width, r(a.querySelector('svg')).height] : null,
     below: r(c).top >= r(l).bottom - 0.01, sameColumn: Math.abs(r(c).left - r(l).left) < 0.01, bg: getComputedStyle(a).backgroundColor, amber: getComputedStyle(document.body).getPropertyValue('--amber') }; }"""
 STATE = """() => { const b = document.body.classList, app = document.querySelector('.app').getBoundingClientRect(), mw = document.querySelector('.mapwrap').getBoundingClientRect(), p = document.getElementById('panel'), m = __RP.map, c = m.getCenter(), s = m.getSize();

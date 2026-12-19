@@ -257,7 +257,7 @@ def test_the_strip_follows_the_mouse_hides_when_it_leaves_and_does_not_cover_the
     x, y = page_xy(fr, mb['w'] / 2, mb['h'] / 2)
     pg.mouse.move(x, y)
     attendre(fr, "document.getElementById('co-bar').hidden === false", 'le bandeau revient', lu="document.getElementById('co-bar').hidden")
-    zx, zy = fr.evaluate("(() => { const r = document.querySelector('.leaflet-control-zoom-in').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+    zx, zy = fr.evaluate("(() => { const r = document.querySelector('.rp-search-btn').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
     bx, by = fr.frame_element().bounding_box()['x'], fr.frame_element().bounding_box()['y']
     pg.mouse.move(bx + zx, by + zy)
     attendre(fr, "document.getElementById('co-bar').hidden === true", 'le bandeau est caché sur un contrôle de la carte', lu="document.getElementById('co-bar').hidden")
@@ -319,7 +319,7 @@ def test_long_press_on_a_phone_opens_the_bubble_inside_the_map_under_the_top_con
     assert nb_points(fr) == n0
     attendre_element_stable(fr, BULLE)
     r = fr.evaluate("""(() => { const b = document.querySelector('.co-popup .leaflet-popup-content-wrapper').getBoundingClientRect(), m = __RP.map.getContainer().getBoundingClientRect();
-        const rects = Array.from(document.querySelectorAll('.leaflet-control-zoom, .leaflet-control-search, .rp-full-btn, #tapmode')).filter(e => e.getBoundingClientRect().width > 0).map(e => { const q = e.getBoundingClientRect(); return [e.className || e.id, q.left, q.top, q.right, q.bottom]; });
+        const rects = Array.from(document.querySelectorAll('.leaflet-control-search, .rp-search-btn, .rp-full-btn, #tapmode')).filter(e => e.getBoundingClientRect().width > 0).map(e => { const q = e.getBoundingClientRect(); return [e.className || e.id, q.left, q.top, q.right, q.bottom]; });
         return { b: [b.left, b.top, b.right, b.bottom], m: [m.left, m.top, m.right, m.bottom], rects: rects, h: document.querySelector('.co-cp').getBoundingClientRect().height }; })()""")
     b, m = r['b'], r['m']
     assert b[0] >= m[0] and b[2] <= m[2] and b[1] >= m[1] and b[3] <= m[3], r              # entièrement dans la carte

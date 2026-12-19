@@ -243,9 +243,9 @@ def test_the_route_planner_map_controls_and_the_handle_are_44_px_with_a_finger(b
     m = f.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; };
         const search = [...document.querySelectorAll('button, a, [role=button]')].find(e => /Rechercher sur la carte|Search the map/i.test(e.getAttribute('aria-label') || e.title || ''));
         const sp = document.getElementById('rp-split'), g = sp.querySelector('.grip'), a = sp.getBoundingClientRect(), b = g.getBoundingClientRect();
-        return { zin: R(document.querySelector('.leaflet-control-zoom-in')), zout: R(document.querySelector('.leaflet-control-zoom-out')), search: R(search),
+        return { nozoom: document.querySelectorAll('#map .leaflet-control-zoom').length, search: R(search),
           modes: [...document.querySelectorAll('#tapmode .tb-btn')].map(R), split: R(sp), centered: Math.abs((b.top + b.height / 2) - (a.top + a.height / 2)) <= 3 }; }""")
-    assert m['zin'] == [44, 44] and m['zout'] == [44, 44] and m['search'] == [44, 44]
+    assert m['nozoom'] == 0 and m['search'] == [44, 44]      # ni « + » ni « − » sur la carte (K15) ; la loupe à 44 px
     assert len(m['modes']) == 5 and all(h == 44 and w >= 43.5 for w, h in m['modes'])
     assert m['split'][1] == 44 and m['centered']
     assert pg.errs == []
@@ -329,8 +329,8 @@ def test_the_44_px_rule_does_not_reach_inside_a_map_except_the_controls_the_rout
         const out = document.createElement('button'); out.textContent = 'x'; document.body.appendChild(out); const outside = getComputedStyle(out).minHeight; out.remove();
         const R = e => { const q = e.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; };
         return { inButton: mk('button'), inRole: mk('a', 'button'), inSelect: mk('select'), outside: outside,
-          zoom: R(document.querySelector('.leaflet-control-zoom-in')), search: R(document.querySelector('.rp-search-btn')), modes: [...document.querySelectorAll('#tapmode .tb-btn')].map(b => R(b)[1]) }; }""")
+          search: R(document.querySelector('.rp-search-btn')), modes: [...document.querySelectorAll('#tapmode .tb-btn')].map(b => R(b)[1]) }; }""")
     assert r['inButton'] != '44px' and r['inRole'] != '44px' and r['inSelect'] != '44px'      # un bouton, une croix de fiche (a role=button) ou une liste dans la carte : la règle ne les atteint pas
     assert r['outside'] == '44px'                                                              # hors de la carte, elle joue
-    assert r['zoom'] == [44, 44] and r['search'] == [44, 44] and r['modes'] == [44] * 5       # les commandes que le RP demande
+    assert r['search'] == [44, 44] and r['modes'] == [44] * 5       # les commandes que le RP demande
     assert pg.errs == []

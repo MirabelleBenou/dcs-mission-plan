@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bloc « THÉÂTRE D'UNE ROUTE » : routeTheatre, routesOfTheatre — une seule source pour le Route Planner, le Flight Configurator et le Datacard Generator.
+"""Bloc « THÉÂTRE D'UNE ROUTE » : routeTheatre, routesOfTheatre, routeMark — une seule source pour le Route Planner, le Flight Configurator et le Datacard Generator.
 
 Le théâtre d'une route est celui où elle a été créée : il se pose une fois, à sa naissance (route neuve : le théâtre courant ; route ouverte d'un fichier, d'un jeu de routes, de l'exemple, reprise
 d'un groupe : le théâtre sous lequel elle entre), et ne change plus. Il n'est jamais déduit de la position de ses points. Ce qui est visible d'un jeu de routes (route_set_v1) ne dépend que de deux
@@ -28,6 +28,11 @@ function routeTheatre(route, ref) {
 function routesOfTheatre(routes, C) {
   return routes.filter(r => routeTheatre(r, C) === C);
 }
+
+/* La marque d'une route : sa lettre, sa couleur et son motif de trait, selon son rang k parmi les routes de son théâtre (au-delà de huit, couleur et motif reviennent, la lettre continue) */
+const RT_MARKS = [['#7f5000', '9 5'], ['#1f6b45', '12 4 2.5 4'], ['#7a2f5a', '2.5 4.5'], ['#4f5a10', '20 6'],
+  ['#5a4632', '8 3 8 9'], ['#2f5f5f', '10 4 2.5 4 2.5 4'], ['#9a3d00', '5 4'], ['#6b2f8f', '16 4 2.5 4 2.5 4']];
+function routeMark(k) { return { letter: String.fromCharCode(65 + k), color: RT_MARKS[k % 8][0], dash: RT_MARKS[k % 8][1] }; }
 """
 
 

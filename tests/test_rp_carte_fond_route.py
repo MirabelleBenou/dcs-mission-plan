@@ -13,7 +13,7 @@ from banc_attente import attendre
 needs_pw = P.needs_pw
 INK, CASING = 'rgb(26, 26, 26)', 'rgb(244, 236, 216)'
 THEMES = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour']
-GEOM = """() => { const f = document.getElementById('fallback').getBoundingClientRect(), z = document.querySelector('#map .leaflet-control-zoom').getBoundingClientRect(),
+GEOM = """() => { const f = document.getElementById('fallback').getBoundingClientRect(), z = document.querySelector('#map .rp-search').getBoundingClientRect(),
   tm = document.getElementById('tapmode').getBoundingClientRect(), inter = !(f.right <= tm.left || f.left >= tm.right || f.bottom <= tm.top || f.top >= tm.bottom);
   return { gap: f.left - z.right, inter: inter, shown: document.getElementById('fallback').classList.contains('show') }; }"""
 

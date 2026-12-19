@@ -346,6 +346,10 @@ body {
 select[data-tbm-src] { display: none !important; }
 .tbm-trigger { display: inline-block; text-align: left; white-space: nowrap; }
 .tbm-lbl { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding: 4px 0; margin: -3.25px 0 -2.75px; pointer-events: none; }
+.tbm-lbl.tbm-has-chip { position: relative; padding-left: 26px; }
+.tbm-chip { display: inline-block; box-sizing: border-box; flex: none; width: 18px; height: 18px; margin-right: 8px; border-radius: 3px; text-align: center; font: 700 11px/18px var(--f-ui); letter-spacing: 0; text-transform: none; color: #f4ecd8; }
+.tbm-lbl > .tbm-chip { position: absolute; left: 0; top: 50%; margin: -9px 0 0; }
+.tbm-chip.tbm-chip-ink { box-shadow: 0 0 0 1px #f4ecd8; }
 .tbm-lbl::after { content: attr(data-w); display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
 @supports (width: calc-size(max-content, round(up, size, 1px))) { .tbm-lbl::after { width: calc-size(max-content, round(up, size, 1px)); } }
 .tbm-trigger-open { border-color: var(--amber) !important; }
@@ -6160,6 +6164,11 @@ function routeTheatre(route, ref) {
 function routesOfTheatre(routes, C) {
   return routes.filter(r => routeTheatre(r, C) === C);
 }
+
+/* La marque d'une route : sa lettre, sa couleur et son motif de trait, selon son rang k parmi les routes de son théâtre (au-delà de huit, couleur et motif reviennent, la lettre continue) */
+const RT_MARKS = [['#7f5000', '9 5'], ['#1f6b45', '12 4 2.5 4'], ['#7a2f5a', '2.5 4.5'], ['#4f5a10', '20 6'],
+  ['#5a4632', '8 3 8 9'], ['#2f5f5f', '10 4 2.5 4 2.5 4'], ['#9a3d00', '5 4'], ['#6b2f8f', '16 4 2.5 4 2.5 4']];
+function routeMark(k) { return { letter: String.fromCharCode(65 + k), color: RT_MARKS[k % 8][0], dash: RT_MARKS[k % 8][1] }; }
 /* ===== FIN DU THÉÂTRE D'UNE ROUTE ===== */
 /* ===== GROUPES PARTAGÉS (flight_set_v1) ===== */
 const KEY_FLIGHT_SET = 'flight_set_v1', KEY_FLIGHT_SET_BAD = 'flight_set_v1_illisible', FLIGHT_SET_FORMAT = 'dcs-flight-set-v1';
@@ -14261,7 +14270,7 @@ function dgCardMoreOpen(btn) {
    Le libellé suit toujours le <select> : mutations du DOM (options reconstruites, traduites, désactivées,
    title) et affectations par le code (value, selectedIndex) interceptées sur l'instance.
    Ce que le <select> demande par ses attributs : data-search (une recherche en tête de la liste ; data-search-empty : le texte sans résultat), data-keep (une option qui reste malgré la recherche),
-   data-right (le texte à droite d'une option), data-repick (un choix identique à la valeur envoie quand même « change »), data-tbm-cats="<toutes>" (une rangée de catégories en tête de la liste ouverte quand elle a au moins deux groupes et plus de 12 choix groupés : un choix ne garde que son groupe, et les choix hors groupe ; gardé tant que le <select> existe), des <optgroup> (leur titre dans la liste).
+   data-right (le texte à droite d'une option), data-chip et data-chip-bg (un carré de 18 px avant le texte, dans la liste ouverte et sur le bouton fermé : la lettre, la couleur de fond ; sans eux, rien ne change), data-repick (un choix identique à la valeur envoie quand même « change »), data-tbm-cats="<toutes>" (une rangée de catégories en tête de la liste ouverte quand elle a au moins deux groupes et plus de 12 choix groupés : un choix ne garde que son groupe, et les choix hors groupe ; gardé tant que le <select> existe), des <optgroup> (leur titre dans la liste).
    Ce que le module règle, une fois, avant initToolbarMenus : TBM.cfg = { others, trig, short, fitTitle }
      others() : ferme ce qui doit l'être quand une liste s'ouvre (le menu, le panneau du module) ; trig : le sélecteur des boutons qui ouvrent une liste ou un menu (le clic hors de la liste sur l'un d'eux
      ne s'avale pas) ; short(select, option) : le libellé abrégé du bouton fermé, ou rien (le théâtre au téléphone) ; fitTitle : le bouton qui prend la largeur de l'option (fit) porte son nom entier en infobulle. */
@@ -14371,13 +14380,37 @@ function tbmAttach(sel, labelFn, mode, fit) {
 }
 
 /* Le libellé affiché = l'option choisie ; la largeur = l'option la plus large (comme le <select>) */
+/* Le carré d'une option qui porte data-chip (la lettre) et data-chip-bg (le fond) ; rien sans data-chip */
+function tbmChip(o) {
+  const l = o ? o.getAttribute('data-chip') : null;
+  if (!l) return null;
+  const c = document.createElement('span'), bg = o.getAttribute('data-chip-bg') || '';
+  c.className = 'tbm-chip' + (bg.toLowerCase() === '#1a1a1a' ? ' tbm-chip-ink' : '');
+  c.setAttribute('aria-hidden', 'true');
+  c.textContent = l;
+  if (bg) c.style.background = bg;
+  return c;
+}
 function tbmSync(m) {
   const sel = m.sel, o = sel.options, i = sel.selectedIndex;
   let txt = i >= 0 && o[i] ? o[i].label : '';
   if (txt && o[i].disabled && txt.indexOf(' — ') > 0) txt = txt.slice(0, txt.indexOf(' — '));       /* option grisée choisie : le libellé seul, la note reste à la liste ouverte */
   const full = txt;
   if (txt && TBM.cfg.short) txt = TBM.cfg.short(sel, o[i]) || txt;       /* le libellé abrégé du module (le théâtre au téléphone) */
-  if (m.lbl.textContent !== txt) m.lbl.textContent = txt;
+  const chip = tbmChip(i >= 0 ? o[i] : null);
+  if (chip) {
+    const sig = chip.textContent + '|' + chip.style.background + '|' + txt;
+    if (m.lbl.getAttribute('data-chip-sig') !== sig) {
+      m.lbl.textContent = '';
+      m.lbl.appendChild(chip);
+      m.lbl.appendChild(document.createTextNode(txt));
+      m.lbl.setAttribute('data-chip-sig', sig);
+      m.lbl.classList.add('tbm-has-chip');
+    }
+  } else {
+    if (m.lbl.hasAttribute('data-chip-sig')) { m.lbl.removeAttribute('data-chip-sig'); m.lbl.classList.remove('tbm-has-chip'); m.lbl.textContent = ''; }
+    if (m.lbl.textContent !== txt) m.lbl.textContent = txt;
+  }
   const all = [];
   for (let k = 0; k < o.length; k++) all.push(o[k].label);
   const w = m.fit ? txt : all.join(String.fromCharCode(10));       /* fit : le bouton prend la largeur de l'option choisie */
@@ -14496,6 +14529,8 @@ function tbmOpen(m) {
     if (o.hasAttribute('data-right')) note = o.getAttribute('data-right');      /* une option qui porte son texte de droite (le vol lié d'une route) */
     txt.textContent = label;
     li.appendChild(mark);
+    const chip = tbmChip(o);
+    if (chip) li.appendChild(chip);
     li.appendChild(txt);
     if (note) {
       const n = document.createElement('span');
