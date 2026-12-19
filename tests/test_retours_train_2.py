@@ -606,6 +606,7 @@ def test_a_file_that_arrives_during_a_strip_changes_nothing_in_the_sheet_and_the
     files = Files()
     files.hold = True
     serve(pg, files)
+    fr.evaluate("() => { OT.asked.clear(); OT.got.clear(); S.ui.layer = 'topo'; persistState(); setBase(); }")      # l'exemple s'ouvre sur la Carte DCS ; ce test part de Topo, avant le choix du fond
     choose(fr, 'dcs')
     attendre(fr, "OT.asked.size === 1", 'la lecture en cours', lu='[OT.asked.size, OT.got.size]')
     assert len(files.held) == 1

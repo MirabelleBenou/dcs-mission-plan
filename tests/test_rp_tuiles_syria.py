@@ -17,7 +17,18 @@ sys.path.insert(0, str(ROOT / 'tests' / 'fixtures' / 'rp_papier'))
 from banc_attente import attendre, attendre_images, viser  # noqa: E402
 import fabriquer as FAB  # noqa: E402
 import test_rp_papier as TP  # noqa: E402
-from test_rp_papier import PT, needs_pw, open_rp, close, set_theatre, choose, attribution  # noqa: E402,F401
+from test_rp_papier import PT, needs_pw, close, set_theatre, choose, attribution  # noqa: E402,F401
+
+
+TOPO_A_L_OUVERTURE = """(() => { const w = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) {
+  if (k === 'route_state_v1' && typeof v === 'string') v = v.replace('"layer":"dcs"', '"layer":"topo"'); return w.call(this, k, v); }; })();"""
+
+
+def open_rp(br, *a, **k):
+    """Le Route Planner sur l'exemple, au fond Topographique dès l'ouverture : l'exemple s'ouvre sur la Carte DCS (fond par défaut), ces tests contrôlent ce qui suit le choix d'un fond."""
+    pg, fr = TP.open_rp(br, *a, avant=TOPO_A_L_OUVERTURE, **k)
+    assert fr.evaluate("S.ui.layer") == 'topo'
+    return pg, fr
 
 browser = TP.browser
 ALT = PT + 'alt-syria/'

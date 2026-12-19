@@ -126,10 +126,12 @@ def browser():
         br.close()
 
 
-def open_rp(br, w=1280, h=800, touch=False, lang='fr', nogl=False, seed=None, theatre=None):
+def open_rp(br, w=1280, h=800, touch=False, lang='fr', nogl=False, seed=None, theatre=None, avant=''):
     ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch)
     ctx.add_init_script(INIT % ('true' if nogl else 'false'))
     ctx.add_init_script("try{localStorage.setItem('lang_v1','%s')}catch(e){}" % lang)
+    if avant:
+        ctx.add_init_script(avant)
     if seed:
         ctx.add_init_script("(() => { if (!sessionStorage.getItem('seeded')) { const d = %s; for (const k in d) localStorage.setItem(k, d[k]); sessionStorage.setItem('seeded', '1'); } })()" % json.dumps(seed))
     pg = ctx.new_page()
@@ -706,7 +708,7 @@ def test_level_14_of_the_mirror_over_cold_war_germany_between_levels_13_and_15(b
 @needs_pw
 def test_404s_of_a_mirror_only_layer_do_not_cut_the_mirror(browser):
     """Au zoom 14 sur GermanyCW : les 404 du niveau 14 (miroir seul) arrivent d'abord, quinze au moins, avant le premier 200 du miroir ; il n'est pas coupé."""
-    pg, fr = open_rp(browser)
+    pg, fr = open_rp(browser, avant="(() => { const w = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'route_state_v1' && typeof v === 'string') v = v.replace('\"layer\":\"dcs\"', '\"layer\":\"topo\"'); return w.call(this, k, v); }; })();")        # l'exemple s'ouvre sur la Carte DCS ; ce test contrôle le miroir, sous Topo
     fr.evaluate("delete THEATRE_TILES.GermanyCW")        # le miroir sur GermanyCW se teste sans notre couche : on retire l'entrée de THEATRE_TILES (le chemin du miroir reste dans le code)
     set_theatre(fr, 'GermanyCW')
     lat, lon = FAB.tile_ll(4096, 4096, z=14, x=T14[0], y=T14[1])
