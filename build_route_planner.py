@@ -458,7 +458,7 @@ button, input, select { font: inherit; }
 .mapwrap { position: relative; z-index: 0; min-width: 0; border-left: 2px solid var(--amber-dark); }
 #map { position: absolute; inset: 0 0 var(--prof-h, 0px) 0; background: #e8dfc6; }       /* --prof-h : la hauteur du profil du sol, posée sur .mapwrap quand il est ouvert (0 sinon) */
 /* le profil du sol (lot mp-route-profil) : sous la carte, dans .mapwrap ; la carte rétrécit d'autant (--prof-h), jamais recouverte */
-#rp-prof { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; box-sizing: border-box; background: #1a1c14; border-top: 2px solid var(--amber-dark); font-family: var(--f-ui); color: #e8dcb8; overflow: visible; clip-path: inset(1px 0 0 0); }
+#rp-prof { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; box-sizing: border-box; background: #1a1c14; border-top: 2px solid var(--amber-dark); font-family: var(--f-ui); color: #e8dcb8; overflow: visible; }
 #rp-prof .prof-h { display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: calc(var(--prof-head, 26px) - 2px); padding: 0 48px 0 10px; }
 #rp-prof .prof-t { flex: none; color: var(--amber); font: 700 12px/1 var(--f-ui); letter-spacing: .16em; white-space: nowrap; }
 #rp-prof .prof-leg { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 11px/1 var(--f-ui); letter-spacing: .03em; }
@@ -6023,7 +6023,7 @@ function profGeom() {
   const gh = Math.max(PROF_GH_MIN, Math.min(narrow ? PROF_GH_NARROW : PROF_GH, WH - head - PROF_MAP_MIN));
   /* la colonne du curseur du haut : elle tient dans un graphique d'au moins 100 px ; AUTO y fait 44 px au doigt */
   const touch = coarse;
-  return { W: W, WH: WH, narrow: narrow, leg2: leg2, gh: gh, head: head, fold: fold, H: head + (fold ? 0 : gh), slOk: gh >= PROF_SL_MIN_GH, btn: touch ? 44 : PROF_SL_AUTO };
+  return { W: W, WH: WH, narrow: narrow, leg2: leg2, gh: gh, head: head, fold: fold, H: Math.round(head + (fold ? 0 : gh)), slOk: gh >= PROF_SL_MIN_GH, btn: touch ? 44 : PROF_SL_AUTO };
 }
 /* Le haut réglé revient à Auto à chaque changement de route choisie (une autre, une neuve, la choisie supprimée) et de théâtre : la clé est le théâtre et le rid de la route active */
 function profGuard() {
@@ -10993,7 +10993,7 @@ function setTapMode(m, keep) {
   if (EXP.on && m !== 'read') return;      /* le mode cadre garde la carte en lecture : un toucher ne pose rien */
   const was = tapMode;
   tapMode = m === 'ref' ? 'ref' : m === 'read' ? 'read' : m === 'draw' ? 'draw' : m === 'ruler' ? 'ruler' : 'wp';
-  if (map) { if (tapMode === 'read') map.doubleClickZoom.enable(); else map.doubleClickZoom.disable(); }       /* en mode Point, un double clic pose deux points */
+  if (map) { if (tapMode === 'read') map.doubleClickZoom.enable(); else map.doubleClickZoom.disable(); }       /* en mode Point, un double clic pose un point, comme aujourd'hui */
   syncTapControl();
   const shown = keep ? [] : dspReveal(tapMode);   /* le mode qui édite rend ce qu'il édite */
   if (tapMode !== was || shown.length) {
@@ -11809,8 +11809,9 @@ function legSync() {
   if (sm && !LEG.small) LEG.forced = false;       /* à chaque passage sous le seuil, la légende revient repliée */
   LEG.small = sm;
   const vis = legVisible();
+  const was = !el.hidden;
   el.hidden = !vis;
-  if (!vis) return;
+  if (!vis) { if (was && typeof thrBoxPlace === 'function') thrBoxPlace(); return; }
   const fold = legFolded();
   const sig = [CURRENT_LANG, fold ? 1 : 0, RSET.active, RSET.routes.map(r => r.rid + '\u0001' + r.name + '\u0001' + (r.points.length >= 2 ? 1 : 0)).join('\u0002')].join('\u0003');
   if (sig !== LEG.sig) {
@@ -11822,6 +11823,7 @@ function legSync() {
   }
   el.querySelectorAll('input[data-rid]').forEach(c => { c.checked = c.disabled || !LEG.off.has(c.getAttribute('data-rid')); });
   legPlace();
+  if (typeof thrBoxPlace === 'function') thrBoxPlace();       /* la légende paraît, se replie ou change de largeur : la pastille des menaces est rejugée */
 }
 /* Sa place : à 10 px du bord, au-dessus du cartouche des menaces (8 px d'écart) quand il est ouvert en cartouche ; sa hauteur ne dépasse pas la carte moins la colonne du haut à gauche moins 16 px */
 function legPlace() {
@@ -11838,6 +11840,7 @@ function legPlace() {
 function legToggle() {
   if (LEG.small) LEG.forced = legFolded(); else { DISP.legFold = !legFolded(); saveDisplay(); }
   legSync();
+  if (typeof thrBoxPlace === 'function') thrBoxPlace();
 }
 function createLegend() {
   const Ctl = L.Control.extend({

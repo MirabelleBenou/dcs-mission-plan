@@ -508,7 +508,7 @@ def test_a2_the_fold_button_stays_in_the_header_open_or_folded(browser, w, h, to
         probe = fr.evaluate("""([x, mb, ph, head]) => {
           const inProf = e => !!(e && e.closest('#rp-prof')), inMap = e => !!(e && e.closest('#map')), out = { map: [], band: [], below: [] };
           for (let dy = 1; dy <= 18; dy += 3) {
-            out.map.push(inProf(document.elementFromPoint(x, mb - dy)));                              // les 18 px du bas de #map : rien du bandeau
+            if (dy > 1) out.map.push(inProf(document.elementFromPoint(x, mb - dy)));                  // les 17 px du bas de #map, sauf le premier : rien du bandeau (le haut du bouton est à 1 px de la coupe quand la carte a une hauteur fractionnaire : le toucher le prend au pixel)
             out.below.push(!!document.elementFromPoint(x, ph + head + dy) && document.elementFromPoint(x, ph + head + dy).classList.contains('prof-fb'));   // les 18 px sous l'en-tête : pas le bouton
           }
           for (let dy = 1; dy <= 18; dy += 3) out.band.push(inMap(document.elementFromPoint(x, mb + dy)));

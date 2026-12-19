@@ -802,7 +802,7 @@ function thrBoxPlace() {
   if (tr && tr.width > 0 && tr.height > 0 && pr.width > 0 && tr.left < pr.right && pr.left < tr.right) T = Math.max(0, tr.bottom - (cr.top + c.clientTop));
   if (!(h > 0)) { if (ar && ar.width && ar.height) el.style.bottom = Math.max(0, B) + 'px'; el.classList.remove('thr-low', 'thr-up'); return; }       /* hauteur non mesurable : la valeur d'aujourd'hui, sans borne */
   const low = H - h < T;
-  const side = !low && !!icr && H - B - h < T;       /* règle 2 avec un « i » : sur la ligne du « i », son bas aligné sur le sien, 8 px à sa gauche, sans le recouvrir */
+  const side = !!icr && (low || H - B - h < T);       /* règle 2 avec un « i » : sur la ligne du « i », son bas aligné sur le sien, 8 px à sa gauche, sans le recouvrir */
   const up = !low && !side && H - B - h < T;       /* règle 2 sans « i » : la pastille est remontée sur la mention */
   el.classList.toggle('thr-up', up);
   if (side) {
