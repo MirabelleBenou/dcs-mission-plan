@@ -41,9 +41,9 @@ PRELUDE = '\n'.join([
     fn('uiKeyOk'),       # la garde commune de ui_block.py, telle que la page la porte
     "function t(k) { return k; }", "function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;'); }",
     "function tf(k) { return [k].concat(Array.prototype.slice.call(arguments, 1)).join('|'); }",
-    const_line('PK_STAND_R'), const_line('PK_CALLSIGNS'), const_line('PK_CS_RE'), const_line('DEL_ALL_CATS'), const_line('PK_SPEED_HELI'),
+    const_line('PK_STAND_R'), const_line('PK_REPLACE_FIRST_M'), const_line('PK_CALLSIGNS'), const_line('PK_CS_RE'), const_line('DEL_ALL_CATS'), const_line('PK_SPEED_HELI'),
     fn('pkNum'), fn('pkStandOf'), fn('pkDepartureOf'), fn('pkOnStand'), fn('pkStandKey'), fn('pkStandTaken'), fn('pkStandNat'), fn('pkStandPlan'), fn('pkStandLinesHtml'),
-    fn('pkNameKey'), fn('pkIsNum'), fn('pkRoutePoint'), fn('pkClean'), fn('pkUnitName'), fn('pkAirStart'), fn('pkGroupFlags'), fn('pkCsOfNode'),
+    fn('pkNameKey'), fn('pkIsNum'), fn('pkRoutePoint'), fn('pkClean'), fn('pkUnitName'), fn('pkAirStart'), fn('pkReplaceFirst'), fn('pkPassPoint'), fn('pkGroupFlags'), fn('pkCsOfNode'),
     fn('_astGetKey'), fn('dynNum'), fn('dynStr'), fn('delRoot'), fn('delEachList'), fn('pkMissionScan'), fn('pkBuildGroup'),
     # une arborescence Lua fabriquée : des tables, des nombres et des chaînes, comme le lecteur du .miz les donne
     """function N(v) {
@@ -354,3 +354,46 @@ def test_build_group_on_the_stand_refuses_a_plan_without_a_place():
     """], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
     assert r.stdout.splitlines() == ['error [{"key":"pk.e.created","args":[]}]'] * 2
+
+
+def test_plan_existing_flight_takes_part_keeps_its_places_and_is_not_blocked_by_its_own_aircraft():
+    out = run(STANDS + """
+      // NEUF est déjà dans la mission (gid 7) : ses deux appareils sont sur H1 et H2 ; un appareil d'un autre groupe (gid 9) est sur H3
+      const sc = { air: [{ x: 0, y: 0, gid: 7 }, { x: 40, y: 0, gid: 7 }, { x: 0, y: 60, gid: 9 }] };
+      const ex = F('NEUF', [U('H4'), U('H2'), U('H5')], { found: true, gid: 7, depOn: true, inMiz: [true, true, false], create: undefined, canCreate: false, side: undefined, offer: false });
+      const nw = F('AUTRE', [U('H4')]);       // un vol à créer qui demande H4 : NEUF la retient avant lui
+      pkStandPlan(seqOf([ex, nw]), sc);
+      const idsN = f => f.sp.map(e => e && e.chosen && e.chosen.id);
+      console.log(JSON.stringify({ ex: idsN(ex), exTaken: ex.sp.map(e => e && e.taken), nw: ids(nw), nwHeld: nw.sp[0].heldBy, depNoStand: ex.depNoStand, why: ex.why }));
+    """)
+    assert out['ex'] == ['H4', 'H2', None] and out['exTaken'][:2] == [False, False]       # ses propres appareils ne prennent pas les places ; la 3e unité n'a pas d'unité dans la mission : pas de place
+    assert out['ex'][2] is None and out['nwHeld'] == 'NEUF' and out['nw'] == ['H5'] and not out.get('depNoStand') and out.get('why') is None
+
+
+def test_plan_existing_flight_without_a_free_stand_keeps_the_mission_departure_and_returns_its_places():
+    out = run(STANDS + """
+      const sc = { air: S.filter(s => s.id !== 'H2').map(s => ({ x: s.x, y: s.y, gid: 3 })) };      // toutes prises par le groupe 3, sauf H2
+      const dd = dep(); dd.stands = [byId('H1'), byId('H2')];
+      const ex = F('EXIST', [U('H2'), U('H1')], { found: true, gid: 7, depOn: true, inMiz: [true, true], dep: dd, create: undefined, canCreate: false, side: undefined });
+      const nw = F('NOUVEAU', [U('H2')], { dep: dd });
+      pkStandPlan(seqOf([ex, nw]), sc);
+      console.log(JSON.stringify({ noStand: ex.depNoStand, why: ex.why, nw: ids(nw), nwWhy: nw.why, nwDepNoStand: nw.depNoStand }));
+    """)
+    assert out['noStand'] is True and out.get('why') is None        # un vol existant : le départ de la mission est gardé, rien n'est « refusé »
+    assert out['nw'] == ['H2'] and out['nwWhy'] is None         # H2, qu'il retenait, est rendue
+
+
+def test_no_stand_for_a_created_flight_never_says_mission_departure_kept():
+    out = run(STANDS + """
+      const sc = { air: S.map(s => ({ x: s.x, y: s.y, gid: 3 })) };
+      const a = F('ABSENT', [U('H1')]);
+      pkStandPlan(seqOf([a]), sc);
+      console.log(JSON.stringify({ why: a.why, args: a.whyArgs, depNoStand: !!a.depNoStand, can: a.canCreate }));
+    """)
+    assert out == {'why': 'noStand', 'args': ['Akrotiri'], 'depNoStand': False, 'can': False}
+    # pk.w.noStandDep ne s'écrit que sous la condition du vol existant (fl.depOn) : jamais pour un vol créé
+    lines = HQ.splitlines()
+    uses = [i for i, ln in enumerate(lines) if "pk.w.noStandDep" in ln and "'pk.w.noStandDep':" not in ln]
+    assert len(uses) == 2 and all('fl.found && fl.depOn' in ' '.join(lines[max(0, i - 3):i + 1]) or 'fl.depOn' in lines[i] for i in uses), uses
+    fr = re.search(r"'pk\.why\.noStand': '([^']*)'", HQ).group(1)
+    assert 'Départ' not in fr and 'gardé' not in fr

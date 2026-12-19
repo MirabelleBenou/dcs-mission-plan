@@ -1788,7 +1788,7 @@ const I18N = {{
     'pk.st.none': '{{0}} : sans place',
     'pk.st.free': 'Place libre',
     'pk.st.opt': '{{0}} · {{1}} m',
-    'pk.why.noStand': 'absent de la mission · aucune place libre à {{0}} : ne peut pas être créé',
+    'pk.why.noStand': 'absent de la mission · aucune place libre à {{0}} : vol non créé ; libérez une place dans la mission ou changez de base dans le Flight Configurator',
     'pk.cf.air': 'En vol, au 1er point',
     'pk.cf.ground': 'Au sol, au 1er point',
     'pk.cf.hintAir': '1er point de la route : {{0}} m {{1}}, {{2}} km/h',
@@ -1811,6 +1811,7 @@ const I18N = {{
     'pk.rep.created': '+ {{0}} ({{1}}) : créé — {{2}}, {{3}} au 1er point, {{4}}',
     'pk.rep.createdStand': '+ {{0}} ({{1}}) : créé — {{2}}, sur la place à {{3}} ({{4}}), {{5}}, {{6}}',
     'pk.rep.cold': 'à froid',
+    'pk.rep.dep': 'départ {{0}}, places {{1}}, {{2}}',
     'pk.rep.hot': 'moteurs en route',
     'pk.rep.startAir': 'en vol',
     'pk.rep.startGround': 'au sol',
@@ -1913,7 +1914,8 @@ const I18N = {{
     'toast.pkFail': '⚠ Vérification échouée : {{0}} — rien n’a changé',
     'pk.join': '{{0}} : {{1}}',
     'pk.w.prefix': '{{0}} : {{1}}',
-    'pk.w.departure': '{{0}} : départ de la mission conservé — le paquet part d’ailleurs',
+    'pk.w.noBase': '{{0}} : le paquet n’a pas de base de départ. Départ de la mission gardé : point 1 et places inchangés.',
+    'pk.w.noStandDep': '{{0}} : aucune place libre à {{1}}. Départ de la mission gardé (point 1 et places inchangés) ; libérez une place ou changez de base dans le Flight Configurator.',
     'pk.w.pointRef': '{{0}} : point {{1}} : référence à une unité de la mission du paquet ({{2}} = {{3}}) — à vérifier',
     'pk.w.pointRefDropped': '{{0}} : point {{1}} : référence à une unité de la mission du paquet ({{2}} = {{3}}) — retirée',
     'pk.w.routeEmpty': '{{0}} : la route du groupe n’a pas de point dans le .miz, route du paquet écrite en entier',
@@ -2288,7 +2290,7 @@ const I18N = {{
     'pk.st.none': '{{0}}: no stand',
     'pk.st.free': 'Free stand',
     'pk.st.opt': '{{0}} · {{1}} m',
-    'pk.why.noStand': 'not in the mission · no free stand at {{0}}: cannot be created',
+    'pk.why.noStand': 'not in the mission · no free stand at {{0}}: flight not created; free a stand in the mission or change the base in the Flight Configurator',
     'pk.cf.air': 'In the air, at waypoint 1',
     'pk.cf.ground': 'On the ground, at waypoint 1',
     'pk.cf.hintAir': 'Waypoint 1 of the route: {{0}} m {{1}}, {{2}} km/h',
@@ -2311,6 +2313,7 @@ const I18N = {{
     'pk.rep.created': '+ {{0}} ({{1}}): created — {{2}}, {{3}} at waypoint 1, {{4}}',
     'pk.rep.createdStand': '+ {{0}} ({{1}}): created — {{2}}, on the stand at {{3}} ({{4}}), {{5}}, {{6}}',
     'pk.rep.cold': 'cold',
+    'pk.rep.dep': 'departure {{0}}, stands {{1}}, {{2}}',
     'pk.rep.hot': 'engines running',
     'pk.rep.startAir': 'in the air',
     'pk.rep.startGround': 'on the ground',
@@ -2413,7 +2416,8 @@ const I18N = {{
     'toast.pkFail': '⚠ Verification failed: {{0}} — nothing changed',
     'pk.join': '{{0}}: {{1}}',
     'pk.w.prefix': '{{0}}: {{1}}',
-    'pk.w.departure': '{{0}}: mission departure kept — the package starts elsewhere',
+    'pk.w.noBase': '{{0}}: the package has no departure base. Mission departure kept: waypoint 1 and stands unchanged.',
+    'pk.w.noStandDep': '{{0}}: no free stand at {{1}}. Mission departure kept (waypoint 1 and stands unchanged); free a stand or change the base in the Flight Configurator.',
     'pk.w.pointRef': '{{0}}: point {{1}}: refers to a unit of the package’s mission ({{2}} = {{3}}) — check it',
     'pk.w.pointRefDropped': '{{0}}: point {{1}}: refers to a unit of the package’s mission ({{2}} = {{3}}) — removed',
     'pk.w.routeEmpty': '{{0}}: the group’s route has no point in the .miz, the package’s route is written in full',
@@ -4050,6 +4054,7 @@ function _extractRouteAndPayloads(ast, targetGroupId) {{
             }}
           }}
           return {{
+            groupNode: g,
             pointsNode,
             pointsPos: pointsNode ? pointsNode.pos : null,
             unitPayloads,
@@ -4629,6 +4634,34 @@ function buildPatchesFromPackage(pkg, ctx) {{
     }}
   }}
 
+  // replacements.depart → les clés de départ du groupe (x, y) et de ses unités (x, y, heading, psi, alt, alt_type, speed, parking, parking_id) : remplacées en place, créées dans leur table si absentes
+  if (repl.depart) {{
+    if (rpTarget === undefined) rpTarget = _extractRouteAndPayloads(ctx.ast, fl.groupId);
+    const setKeys = (node, vals) => {{
+      for (const [k, v] of Object.entries(vals)) {{
+        const cur = _astGetKey(node, k);
+        const lua = serializeLua(v);
+        if (lua === null) {{ warnings.push({{ key: 'pk.w.serialize', args: [] }}); continue; }}
+        if (cur) {{
+          if (seenOffsets.has(cur.pos.start.offset)) {{ warnings.push({{ key: 'pk.w.dup', args: [cur.pos.start.offset] }}); continue; }}
+          seenOffsets.add(cur.pos.start.offset);
+          patches.push({{ pos: cur.pos, newValueStr: lua }});
+        }} else {{
+          let made;
+          try {{ made = pkInsertEntry(ctx.missionText, node, k, v); }}
+          catch (e) {{ warnings.push({{ key: 'pk.w.serialize', args: [] }}); continue; }}
+          made.forEach(function(pt) {{ patches.push(pt); }});
+        }}
+      }}
+    }};
+    if (rpTarget && rpTarget.groupNode) setKeys(rpTarget.groupNode, repl.depart.group);
+    for (const uo of repl.depart.units) {{
+      const ln = rpTarget && rpTarget.unitAddProps ? rpTarget.unitAddProps[uo.unitId] : null;
+      if (!ln || !ln.unitNode) {{ warnings.push({{ key: 'pk.w.unitGone', args: [uo.unitId] }}); continue; }}
+      setKeys(ln.unitNode, uo.vals);
+    }}
+  }}
+
   // replacements.payloads[] → par unité
   for (const pOv of (repl.payloads || [])) {{
     const found = findUnitById(pOv.unitId, ctx);
@@ -4678,6 +4711,14 @@ function buildPatchesFromPackage(pkg, ctx) {{
     }}
     mine[0].addPropUnitId = aOv.unitId; mine[0].addPropWritten = merged;
     mine.forEach(function(pt) {{ patches.push(pt); }});
+  }}
+
+  // Plusieurs clés créées dans la même table demandent chacune la virgule qui manque après la dernière entrée : une seule suffit
+  const commas = new Set();
+  for (let i = patches.length - 1; i >= 0; i--) {{
+    const pt = patches[i];
+    if (pt.newValueStr !== ',' || pt.pos.end.offset !== pt.pos.start.offset) continue;
+    if (commas.has(pt.pos.start.offset)) patches.splice(i, 1); else commas.add(pt.pos.start.offset);
   }}
 
   // Tri offset décroissant (obligatoire pour splice sans décalage)
@@ -4742,6 +4783,16 @@ function verifyPatch(patchedSrc, pkg, patches) {{
     const wr = (patches || []).find(pt => pt.payloadUnitId === pOv.unitId && pt.payloadWritten !== undefined);
     if (!deepEqValues(wr ? wr.payloadWritten : pOv.payload, astToValue(rpCheck.unitPayloads[pOv.unitId].payloadNode))) {{
       errors.push({{ key: 'pk.e.payload', args: [pOv.unitId] }});
+    }}
+  }}
+
+  // Vérifier replacements.depart, en valeur : les clés du groupe et de ses unités, relues, sont celles qui devaient être écrites
+  if (repl.depart) {{
+    const chk = (node, vals) => Object.entries(vals).every(([k, v]) => {{ const n = node ? _astGetKey(node, k) : null; return !!n && deepEqValues(v, astToValue(n)); }});
+    if (!rpCheck || !chk(rpCheck.groupNode, repl.depart.group)) errors.push({{ key: 'pk.e.route', args: [] }});
+    for (const uo of repl.depart.units) {{
+      const ln = rpCheck && rpCheck.unitAddProps ? rpCheck.unitAddProps[uo.unitId] : null;
+      if (!ln || !chk(ln.unitNode, uo.vals)) errors.push({{ key: 'pk.e.route', args: [] }});
     }}
   }}
 
@@ -5130,7 +5181,13 @@ async function pkLoadFiles(files) {{
   for (const file of files) {{
     let r;
     try {{ r = await pkReadFile(file); }} catch (e) {{ console.warn('[HQ] paquet illisible :', e); r = {{ reason: {{ key: 'pk.err.parse', args: [] }} }}; }}
-    if (r.pk) {{ _PK_LIST.push(r.pk); ok++; skipped += r.pk.skipped; }}
+    if (r.pk) {{
+      // Le dernier paquet chargé remplace, sans message, les vols de même nom des paquets déjà chargés ; un paquet qui n'a plus aucun vol sort de la liste
+      const names = new Set(r.pk.flights.map(f => pkNameKey(f.groupName)));
+      _PK_LIST.forEach(p0 => {{ p0.flights = p0.flights.filter(f => !names.has(pkNameKey(f.groupName))); }});
+      _PK_LIST = _PK_LIST.filter(p0 => p0.flights.length > 0);
+      _PK_LIST.push(r.pk); ok++; skipped += r.pk.skipped;
+    }}
     else _PK_REFUSED.push({{ name: file.name, reason: r.reason }});
   }}
   pkRender();
@@ -5237,11 +5294,12 @@ function pkCreateState(ctx, fl, pk, sc) {{
 }}
 
 // Le 1er point en vol : altitude, type d'altitude et vitesse (m/s) du paquet ; ce qu'il ne porte pas prend une valeur de repli (un point au sol, à 0 m, ne sert pas de départ en vol)
-function pkAirStart(fl) {{
+function pkAirStart(fl, heliArg) {{
+  const heli = heliArg === undefined ? fl.heli : heliArg;      // un vol trouvé n'a pas de fl.heli : l'appelant le donne
   const p = pkRoutePoint(fl.route, '1') || {{}};
-  const alt = (typeof p.alt === 'number' && isFinite(p.alt) && p.alt > 0) ? p.alt : (fl.heli ? 100 : 1000);
-  const altType = (p.alt_type === 'BARO' || p.alt_type === 'RADIO') ? p.alt_type : (fl.heli ? 'RADIO' : 'BARO');
-  const speed = (typeof p.speed === 'number' && isFinite(p.speed) && p.speed > 0) ? p.speed : (fl.heli ? PK_SPEED_HELI : PK_SPEED_PLANE);
+  const alt = (typeof p.alt === 'number' && isFinite(p.alt) && p.alt > 0) ? p.alt : (heli ? 100 : 1000);
+  const altType = (p.alt_type === 'BARO' || p.alt_type === 'RADIO') ? p.alt_type : (heli ? 'RADIO' : 'BARO');
+  const speed = (typeof p.speed === 'number' && isFinite(p.speed) && p.speed > 0) ? p.speed : (heli ? PK_SPEED_HELI : PK_SPEED_PLANE);
   return {{ alt: alt, altType: altType, speed: speed }};
 }}
 function pkStartHint(fl) {{
@@ -5277,8 +5335,8 @@ function pkMissionScan(ctx) {{
         if (un !== null) sc.units.add(pkNameKey(un));
         const ax = dynNum(_astGetKey(ue.value, 'x')), ay = dynNum(_astGetKey(ue.value, 'y'));
         if (ax !== null && ay !== null) {{
-          if (L.cat === 'plane' || L.cat === 'helicopter') sc.air.push({{ x: ax, y: ay }});
-          else if (L.cat === 'static') {{ const sk = dynStr(_astGetKey(ue.value, 'category')); if (sk === 'Planes' || sk === 'Helicopters') sc.air.push({{ x: ax, y: ay }}); }}
+          if (L.cat === 'plane' || L.cat === 'helicopter') sc.air.push({{ x: ax, y: ay, gid: gid }});      // gid : le groupe de l'appareil (un vol existant n'est pas gêné par les siens, pkStandPlan)
+          else if (L.cat === 'static') {{ const sk = dynStr(_astGetKey(ue.value, 'category')); if (sk === 'Planes' || sk === 'Helicopters') sc.air.push({{ x: ax, y: ay, gid: gid }}); }}
         }}
         if (L.cat !== 'plane' && L.cat !== 'helicopter') continue;
         const cs = _astGetKey(ue.value, 'callsign');
@@ -5399,6 +5457,18 @@ function pkCallsigns(fl, sc, form, label, warns) {{
   return out;
 }}
 
+// Départ sur la place : le point 1 du paquet disparaît s'il est à moins de 3 000 m de la base (dep), sinon il devient un point de passage en vol (pkPassPoint).
+// Règle commune au vol créé (pkBuildGroup) et au vol existant (pkPlanFlight).
+const PK_REPLACE_FIRST_M = 3000;
+function pkReplaceFirst(pt, dep) {{ return !!pt && pkIsNum(pt.x) && pkIsNum(pt.y) && Math.hypot(pt.x - dep.x, pt.y - dep.y) < PK_REPLACE_FIRST_M; }}
+// Le point 1 du paquet gardé en point 2 : un point de passage en vol, aux valeurs de départ en vol du paquet (a0, pkAirStart) à défaut des siennes
+function pkPassPoint(pt, a0) {{
+  pt.type = 'Turning Point'; pt.action = 'Turning Point';
+  if (!(typeof pt.alt === 'number' && isFinite(pt.alt) && pt.alt > 0)) pt.alt = a0.alt;
+  if (pt.alt_type !== 'BARO' && pt.alt_type !== 'RADIO') pt.alt_type = a0.altType;
+  if (!(typeof pt.speed === 'number' && isFinite(pt.speed) && pt.speed > 0)) pt.speed = a0.speed;
+}}
+
 // Le groupe (objet JS) d'un vol à créer ; {{ group, warns, side, country, nUnits }}. L'état de la mission (work) donne les identifiants, les noms et les indicatifs.
 function pkBuildGroup(work, fl) {{
   const warns = [];
@@ -5419,7 +5489,7 @@ function pkBuildGroup(work, fl) {{
   let nPts = 0;
   // Sur la place, le point 1 est celui de la place (TakeOffParking) ; le point 1 du paquet est remplacé s'il est à moins de 3 000 m de la base, sinon gardé en point 2
   const pk1 = keys.find(k => pkIsNum(fl.route[k].x) && pkIsNum(fl.route[k].y));
-  const replaceFirst = onStand && pk1 !== undefined && Math.hypot(fl.route[pk1].x - fl.dep.x, fl.route[pk1].y - fl.dep.y) < 3000;
+  const replaceFirst = onStand && pk1 !== undefined && pkReplaceFirst(fl.route[pk1], fl.dep);
   if (onStand) {{
     const hot = fl.start === 'parkingHot', s1 = fl.sp[0].chosen;
     pts[++nPts] = {{ type: hot ? 'TakeOffParkingHot' : 'TakeOffParking', action: hot ? 'From Parking Area Hot' : 'From Parking Area', airdromeId: fl.dep.airdromeId, x: s1.x, y: s1.y,
@@ -5444,10 +5514,7 @@ function pkBuildGroup(work, fl) {{
       if (uiKeyOk(kk)) pt[kk] = v;
     }}
     if (isFirst && onStand) {{      // le point 1 du paquet, gardé en point 2 : un point de passage en vol, aux valeurs de départ en vol du paquet à défaut des siennes
-      pt.type = 'Turning Point'; pt.action = 'Turning Point';
-      if (!(typeof pt.alt === 'number' && isFinite(pt.alt) && pt.alt > 0)) pt.alt = a0.alt;
-      if (pt.alt_type !== 'BARO' && pt.alt_type !== 'RADIO') pt.alt_type = a0.altType;
-      if (!(typeof pt.speed === 'number' && isFinite(pt.speed) && pt.speed > 0)) pt.speed = a0.speed;
+      pkPassPoint(pt, a0);
     }} else if (i === 0) {{
       if (air) {{ pt.type = 'Turning Point'; pt.action = 'Turning Point'; pt.alt = a0.alt; pt.alt_type = a0.altType; pt.speed = a0.speed; }}
       else {{ pt.type = 'TakeOffGround'; pt.action = 'From Ground Area'; pt.alt = 0; pt.alt_type = 'RADIO'; pt.speed = 0; }}
@@ -5611,36 +5678,41 @@ function pkStandNat(a, b) {{ return a.s.id.localeCompare(b.s.id, 'en', {{ numeri
 // Le plan des places de chaque vol à créer sur une base, dans l'ordre du paquet : par unité {{ req (la place demandée), taken (prise dans la mission ou retenue plus haut), chosen, cands (les places libres, la plus proche en tête) }}.
 // Une unité dont la place est libre la garde. Une unité dont la place est prise, ou sans place, reçoit la plus proche des places libres du paquet (de la place demandée ; sans place, de celle de l'unité d'avant, sinon de la base),
 // que la personne change dans la liste (u.pick). Sont exclues : les places de la mission, celles que les unités d'avant retiennent, celles que les unités d'après demandent. Un vol dont une unité n'a plus aucune place libre : why = noStand.
+// Un vol déjà dans la mission (fl.found), dont le départ du paquet s'applique (fl.depOn), entre dans le même plan : ses appareils ne prennent pas de place (ils vont être déplacés), seules ses unités appariées
+// à une unité de la mission (fl.inMiz) comptent, et sans place libre il garde le départ de la mission (fl.depNoStand), sans why : il n'est pas à créer.
 function pkStandPlan(seq, sc) {{
   const later = new Map();      // clé de place → le nombre d'unités, pas encore passées, qui la demandent
-  const eligible = fl => fl.create && fl.canCreate && !fl.supBy && pkOnStand(fl);
-  // Seuls les vols que l'application créera retiennent des places et pèsent sur les autres (real) : un vol coché sans coalition (fl.side vide) n'est pas créé, son plan n'est que montré.
+  const eligible = fl => fl.found ? !!fl.depOn : (fl.create && fl.canCreate && !fl.supBy && pkOnStand(fl));
+  const live = (fl, i) => !fl.found || !!fl.inMiz[i];
+  // Seuls les vols que l'application créera ou réécrira retiennent des places et pèsent sur les autres (real) : un vol coché sans coalition (fl.side vide) n'est pas créé, son plan n'est que montré.
   // Une place demandée que le paquet ne donne pas dans departure.stands compte pour « sans place ».
-  const real = fl => eligible(fl) && !!fl.side;
+  const real = fl => eligible(fl) && (fl.found || !!fl.side);
   const reqOf = (fl, u) => (u.stand && fl.dep.stands.some(s => s.n === u.stand.n)) ? u.stand : null;
-  seq.forEach(x => {{ if (real(x.fl)) x.fl.units.forEach(u => {{ const r = reqOf(x.fl, u); if (r) {{ const k = pkStandKey(x.fl, r); later.set(k, (later.get(k) || 0) + 1); }} }}); }});
+  seq.forEach(x => {{ if (real(x.fl)) x.fl.units.forEach((u, i) => {{ if (!live(x.fl, i)) return; const r = reqOf(x.fl, u); if (r) {{ const k = pkStandKey(x.fl, r); later.set(k, (later.get(k) || 0) + 1); }} }}); }});
   const retained = new Map();      // clé de place → le nom du groupe qui la retient
   seq.forEach(x => {{
     const fl = x.fl;
     if (!eligible(fl)) return;
     const keeps = real(fl), mine = [], plan = [];
+    const scf = fl.found ? {{ air: sc.air.filter(a => a.gid !== fl.gid) }} : sc;      // un vol existant : ses propres appareils ne prennent aucune place
     // Un vol qui ne sera pas créé ne retient rien pour les autres, mais ses propres unités ne se partagent pas une place : ses demandes à venir et ses choix sont tenus à part (own*)
     const ownLater = new Map(), ownRet = new Set();
     if (!keeps) fl.units.forEach(u => {{ const r = reqOf(fl, u); if (r) {{ const k = pkStandKey(fl, r); ownLater.set(k, (ownLater.get(k) || 0) + 1); }} }});
     const heldNow = k => retained.has(k) || ownRet.has(k), laterNow = k => (later.get(k) || 0) + (ownLater.get(k) || 0);
     let prev = null, fail = false;
-    fl.units.forEach(u => {{
+    fl.units.forEach((u, ui) => {{
+      if (!live(fl, ui)) {{ plan.push(null); return; }}      // une unité du paquet sans unité dans la mission : pas de place
       const req = reqOf(fl, u);
       if (req) {{ const k = pkStandKey(fl, req); if (keeps) later.set(k, later.get(k) - 1); else ownLater.set(k, ownLater.get(k) - 1); }}      // ce qui reste dans later : les demandes des unités d'après
       const e = {{ req: req, taken: false, heldBy: null, chosen: null, cands: null }};
-      const inMission = !!req && pkStandTaken(sc, req);
+      const inMission = !!req && pkStandTaken(scf, req);
       if (req && !inMission && heldNow(pkStandKey(fl, req))) e.heldBy = retained.has(pkStandKey(fl, req)) ? retained.get(pkStandKey(fl, req)) : fl.groupName;      // libre dans la mission, retenue par une unité d'un vol d'avant (ou d'avant dans ce vol)
       e.taken = inMission || e.heldBy !== null;
       if (req && !e.taken) e.chosen = req;
       else {{
         const ref = req || prev || {{ x: fl.dep.x, y: fl.dep.y }};
         e.cands = fl.dep.stands
-          .filter(s => !pkStandTaken(sc, s) && !heldNow(pkStandKey(fl, s)) && !(laterNow(pkStandKey(fl, s)) > 0))
+          .filter(s => !pkStandTaken(scf, s) && !heldNow(pkStandKey(fl, s)) && !(laterNow(pkStandKey(fl, s)) > 0))
           .map(s => ({{ s: s, d: Math.hypot(s.x - ref.x, s.y - ref.y) }}))
           .sort((a, b) => a.d - b.d || pkStandNat(a, b));
         const c = e.cands.find(c => c.s.n === u.pick) || e.cands[0];
@@ -5651,9 +5723,10 @@ function pkStandPlan(seq, sc) {{
       plan.push(e);
     }});
     fl.sp = plan;
-    if (fail) {{      // le vol ne sera pas créé : ce qu'il retenait est rendu
+    if (fail) {{      // le vol ne sera pas créé (ou, déjà dans la mission, garde son départ) : ce qu'il retenait est rendu
       mine.forEach(k => retained.delete(k));
-      fl.why = 'noStand'; fl.whyArgs = [fl.dep.airdrome]; fl.canCreate = false; fl.offer = true;
+      if (fl.found) fl.depNoStand = true;
+      else {{ fl.why = 'noStand'; fl.whyArgs = [fl.dep.airdrome]; fl.canCreate = false; fl.offer = true; }}
     }}
   }});
 }}
@@ -5662,11 +5735,14 @@ function pkStandPlan(seq, sc) {{
 function pkComputeState() {{
   const ctx = _HQ_MIZ_CONTEXT;
   const seq = [];
-  let scan = null;      // les noms de la mission, lus une fois, au premier vol absent
+  const tgOf = new Map();      // vol du paquet → le groupe de la mission qu'il vise
+  let scan = null;      // les noms de la mission, lus une fois, au premier vol absent ou au premier vol existant qui part de la place
   for (const pk of _PK_LIST) {{
     for (const fl of pk.flights) {{
       const ms = ctx ? pkMatchGroups(ctx, fl.groupName, fl.coalition) : [];
       const tg = ms.length === 1 ? ms[0] : null;
+      if (tg) tgOf.set(fl, tg);
+      fl.depOn = false; fl.depNoStand = false; fl.inMiz = [];      // le départ du paquet s'applique-t-il à ce vol existant (voir plus bas) ; sa place par unité : fl.sp (pkStandPlan)
       fl.multi = ms.length > 1 ? ms.length : 0;      // plusieurs groupes de même nom : rien n'est appliqué
       fl.found = !!tg;
       fl.gid = tg ? tg.group.groupId : null;
@@ -5701,6 +5777,19 @@ function pkComputeState() {{
     const w = lastAbs.get(pkNameKey(s.fl.groupName));
     if (w !== s) {{ s.fl.supBy = w.pk; s.fl.canCreate = false; }}
   }}
+  // Un vol existant dont le départ du paquet s'applique : la case Route cochée et disponible, même théâtre, un départ sur la place, un point 1 de la mission réécrivable, au moins une unité appariée
+  if (ctx) for (const s of seq) {{
+    const fl = s.fl;
+    if (!fl.found) continue;
+    fl.sp = null;
+    if (fl.supBy || !fl.chk.route || !fl.avail.route || !pkOnStand(fl) || s.pk.theatre !== pkTheatreOf(ctx)) continue;
+    const tg = tgOf.get(fl);
+    fl.inMiz = pkUnitMap(fl, tg).map.map(x => !!x);
+    const h = pkRouteHead(ctx, tg);
+    if (!fl.inMiz.some(Boolean) || !tg.group.pointsPos || !h.e1 || !luaTableReproducible(h.e1.value)) continue;
+    fl.depOn = true;
+    if (scan === null) scan = pkMissionScan(ctx);
+  }}
   if (ctx && scan !== null) pkStandPlan(seq, scan);
   return seq;
 }}
@@ -5717,6 +5806,7 @@ function pkStandLinesHtml(fl, mk, busy) {{
   const h = escapeHtml;
   let html = '';
   fl.sp.forEach((e, ui) => {{
+    if (!e) return;      // une unité du paquet sans unité dans la mission
     const name = pkUnitName(fl, fl.units[ui], ui);
     if (!e.cands) {{ html += '<div class="pk-stl"><span class="pk-stt">' + h(tf('pk.st.ok', name, e.chosen.id)) + '</span></div>'; return; }}
     const txt = e.req ? (e.heldBy !== null ? tf('pk.st.held', name, e.req.id, e.heldBy) : tf('pk.st.taken', name, e.req.id)) : tf('pk.st.none', name);
@@ -5785,6 +5875,11 @@ function pkRender() {{
             if (pkOnStand(fl) && fl.sp) html += pkStandLinesHtml(fl, mk, busy);
           }}
         }}
+        if (ctx && fl.found && fl.depOn && fl.sp) {{      // un vol déjà dans la mission dont le départ du paquet s'applique (case Route) : la même ligne et les mêmes listes de places qu'un vol créé
+          html += '<div class="pk-dep">' + h(tf('pk.cf.dep', pkDepText(fl))) + '</div>';
+          if (fl.depNoStand) html += '<div class="pk-chint pk-why">' + h(tf('pk.w.noStandDep', fl.groupName, fl.dep.airdrome)) + '</div>';
+          html += pkStandLinesHtml(fl, mk, busy);
+        }}
         if (fl.multi) html += '<div class="ui-avert">⚠ ' + h(tf('pk.w.multi', fl.groupName, fl.multi)) + '</div>';
         if (fl.supBy) html += '<div class="ui-avert">' + h(tf('pk.replacedBy', fl.supBy.filename)) + '</div>';
         html += '<div class="pk-parts' + (mkOn ? ' pk-in' : '') + '">';
@@ -5835,14 +5930,8 @@ function pkStartsElsewhere(q, p) {{
   return false;
 }}
 
-// Plan d'écriture d'un vol trouvé : le « paquet » interne que buildPatchesFromPackage sait lire (identifiants de la mission du MC)
-function pkPlanFlight(ctx, pk, fl, tg) {{
-  const warns = [];                       // {{ key, args }}
-  const done = {{ route: 0, chan: 0, radioUnits: 0, payload: 0, livery: 0 }};
-  const name = fl.groupName;
-  const plan = {{ flight: {{ groupId: tg.group.groupId }}, overrides: {{ radios: [], liveries: [] }}, replacements: {{ payloads: [], addProps: [] }} }};
-
-  // Les unités : par name exact, sinon par rang
+// L'appariement des unités du paquet aux unités du groupe de la mission : par name exact, sinon par rang ; null pour une unité du paquet sans unité dans la mission
+function pkUnitMap(fl, tg) {{
   const used = new Set();
   const map = new Array(fl.units.length).fill(null);
   fl.units.forEach((u, i) => {{
@@ -5853,17 +5942,34 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
     if (map[i]) return;
     const j = tg.units.findIndex((tu, k) => !used.has(k));
     if (j >= 0) {{ used.add(j); map[i] = tg.units[j]; }}
-    else warns.push({{ key: 'pk.w.extraUnit', args: [name, u.name] }});
   }});
+  return {{ map: map }};
+}}
+// Les points de la route du groupe de la mission : le nœud des points et l'entrée du point 1 (null si absente)
+function pkRouteHead(ctx, tg) {{
+  const rp = _extractRouteAndPayloads(ctx.ast, tg.group.groupId);
+  const pn = rp && rp.pointsNode;
+  const e1 = pn && pn.kind === 'table' ? pn.entries.find(e => e.key && e.key.kind === 'int' && e.key.value === 1) : null;
+  return {{ pn: pn, e1: e1 }};
+}}
+
+// Plan d'écriture d'un vol trouvé : le « paquet » interne que buildPatchesFromPackage sait lire (identifiants de la mission du MC)
+function pkPlanFlight(ctx, pk, fl, tg) {{
+  const warns = [];                       // {{ key, args }}
+  const done = {{ route: 0, chan: 0, radioUnits: 0, payload: 0, livery: 0 }};
+  const name = fl.groupName;
+  const plan = {{ flight: {{ groupId: tg.group.groupId }}, overrides: {{ radios: [], liveries: [] }}, replacements: {{ payloads: [], addProps: [] }} }};
+
+  // Les unités : par name exact, sinon par rang
+  const map = pkUnitMap(fl, tg).map;
+  fl.units.forEach((u, i) => {{ if (!map[i]) warns.push({{ key: 'pk.w.extraUnit', args: [name, u.name] }}); }});
 
   if (fl.chk.route && fl.avail.route) {{
     if (pk.theatre !== pkTheatreOf(ctx)) warns.push({{ key: 'pk.w.theatreRoute', args: [name, pk.theatre || '?', pkTheatreOf(ctx)] }});
     else if (!tg.group.pointsPos) warns.push({{ key: 'pk.w.noRoute', args: [name] }});
     else {{
       // Le point 1 est celui de la mission : les points du paquet remplacent la route à partir du point 2
-      const rp = _extractRouteAndPayloads(ctx.ast, tg.group.groupId);
-      const pn = rp && rp.pointsNode;
-      const e1 = pn && pn.kind === 'table' ? pn.entries.find(e => e.key && e.key.kind === 'int' && e.key.value === 1) : null;
+      const e1 = pkRouteHead(ctx, tg).e1;
       const pkgPts = fl.route;
       if (!e1) {{
         // la route du groupe visé n'a pas de point : celle du paquet, en entier
@@ -5875,9 +5981,40 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
       }} else {{
         const p1 = astToValue(e1.value);
         const pts = {{ 1: p1 }};
-        for (const [k, v] of Object.entries(pkgPts)) if (k !== '1' && uiKeyOk(k)) pts[k] = v;
-        if (pkgPts['1'] && typeof pkgPts['1'] === 'object' && pkStartsElsewhere(pkgPts['1'], p1)) {{
-          warns.push({{ key: 'pk.w.departure', args: [name] }});
+        // Le départ du paquet sur la place (fl.depOn) : le point 1 de la mission devient le point de la place de la 1re unité ; le point 1 du paquet suit la règle des 3 000 m (disparaît, ou devient le point 2 et décale les suivants)
+        const standOn = fl.depOn && fl.sp && !fl.depNoStand;
+        const first = standOn ? fl.units.findIndex((u, i) => map[i]) : -1;
+        const st1 = first >= 0 && fl.sp[first] ? fl.sp[first].chosen : null;
+        if (standOn && st1) {{
+          const hot = fl.dep.start === 'parkingHot';
+          p1.type = hot ? 'TakeOffParkingHot' : 'TakeOffParking'; p1.action = hot ? 'From Parking Area Hot' : 'From Parking Area';
+          p1.airdromeId = fl.dep.airdromeId; p1.x = st1.x; p1.y = st1.y; p1.alt = 0; p1.alt_type = 'BARO'; p1.speed = 0;
+          delete p1.helipadId; delete p1.linkUnit;
+          const q1 = pkgPts['1'] && typeof pkgPts['1'] === 'object' ? pkClean(pkgPts['1']) : null;
+          const keep = !!q1 && pkIsNum(q1.x) && pkIsNum(q1.y) && !pkReplaceFirst(q1, fl.dep);
+          const shift = keep ? 1 : 0;
+          if (keep) {{
+            const heli = pkTpl(fl.units[0].type) ? !!pkTpl(fl.units[0].type).heli : false;
+            for (const kk of ['linkUnit', 'helipadId']) if (q1[kk] !== undefined) {{ warns.push({{ key: 'pk.w.pointRefDropped', args: [name, '1', kk, q1[kk]] }}); delete q1[kk]; }}      // comme pkBuildGroup : ils désignent des unités de la mission du paquet
+            delete q1.airdromeId;      // le point 1 ne part plus d'un terrain
+            pkPassPoint(q1, pkAirStart(fl, heli));
+            pts[2] = q1;
+          }}
+          for (const [k, v] of Object.entries(pkgPts)) if (k !== '1' && uiKeyOk(k)) pts[/^\d+$/.test(k) ? String(Number(k) + shift) : k] = v;
+          const p2 = pts[2];
+          const hd = p2 && pkIsNum(p2.x) && pkIsNum(p2.y) ? Math.atan2(p2.y - p1.y, p2.x - p1.x) : 0;      // le cap du segment point 1 → point 2 de la route écrite, comme pkBuildGroup
+          const units = [];
+          fl.units.forEach((u, i) => {{
+            const tu = map[i], e = fl.sp[i];
+            if (!tu || !e || !e.chosen) return;
+            units.push({{ unitId: tu.unitId, vals: {{ x: e.chosen.x, y: e.chosen.y, heading: hd, psi: -hd, alt: 0, alt_type: 'BARO', speed: 0, parking: e.chosen.n, parking_id: e.chosen.id }} }});
+          }});
+          plan.replacements.depart = {{ group: {{ x: p1.x, y: p1.y }}, units: units }};
+          done.dep = {{ base: fl.dep.airdrome, ids: units.map(x => x.vals.parking_id).join(', '), how: hot ? 'pk.rep.hot' : 'pk.rep.cold' }};
+        }} else {{
+          for (const [k, v] of Object.entries(pkgPts)) if (k !== '1' && uiKeyOk(k)) pts[k] = v;
+          if (fl.depOn && fl.depNoStand) warns.push({{ key: 'pk.w.noStandDep', args: [name, fl.dep.airdrome] }});
+          else if (!pkOnStand(fl) && pkgPts['1'] && typeof pkgPts['1'] === 'object' && pkStartsElsewhere(pkgPts['1'], p1)) warns.push({{ key: 'pk.w.noBase', args: [name] }});
         }}
         for (const [k, v] of Object.entries(pkgPts)) {{
           if (k === '1' || !v || typeof v !== 'object') continue;
@@ -5953,6 +6090,7 @@ function pkDoneText(done) {{
     if (done.chan) bits.push(tn('pk.rep.chan', done.chan));
     parts.push(tf('pk.rep.radios', bits.join(' ; ')));
   }}
+  if (done.dep) parts.push(tf('pk.rep.dep', done.dep.base, done.dep.ids, t(done.dep.how)));
   if (done.payload) parts.push(tn('pk.rep.loadout', done.payload));
   if (done.livery) parts.push(tn('pk.rep.livery', done.livery));
   if (done.kb) parts.push(pkKbText(done.kb, done.kbTypes));
@@ -6037,6 +6175,8 @@ async function pkApply() {{
     let work = {{ missionText: base.missionText, ast: base.ast, model: base.model, otherFilesMap: base.otherFilesMap, theatre: base.theatre }};
     const lines = [];
     let applied = 0, absent = 0, warnN = 0, patchesN = 0, started = 0, same = 0, created = 0, kbN = 0;
+    const wrote = new Map();      // paquet → le nombre de ses vols écrits (appliqués, créés, kneeboard seul, déjà identiques)
+    const written = pk0 => wrote.set(pk0, (wrote.get(pk0) || 0) + 1);
     for (const s of seq) {{
       const {{ pk, fl }} = s;
       const label = fl.groupName;
@@ -6082,7 +6222,7 @@ async function pkApply() {{
               throw e;
             }}
             work = made.next;
-            created++; patchesN += made.nPatches;
+            created++; patchesN += made.nPatches; written(pk);
             // le kneeboard du groupe créé : les types de ses unités
             let kbTail = () => '';
             if (fl.chk.kneeboard && fl.avail.kneeboard) {{
@@ -6136,7 +6276,7 @@ async function pkApply() {{
         }}
         const kbOnly = () => {{      // seul le kneeboard change : les fichiers du .miz, pas le texte de la mission
           work = Object.assign({{}}, work, {{ otherFilesMap: kr.files }});
-          applied++; kbN++;
+          applied++; kbN++; written(pk);
           lines.push({{ cls: 'ok', text: () => tf('pk.rep.ok', label, pk.filename, pkDoneText({{ kb: done.kb, kbTypes: done.kbTypes }})) }});
         }};
         if (built.patches.length === 0) {{
@@ -6145,7 +6285,7 @@ async function pkApply() {{
         }} else if (built.patches.every(pt => pkPatchSame(work.missionText, pt))) {{
           // Le groupe porte déjà, valeur pour valeur, ce que le paquet écrirait : le texte de la mission ne change pas, rien n'est écrit ni compté
           if (kr) kbOnly();
-          else {{ same++; lines.push({{ cls: 'a', text: () => tf('pk.rep.nothing', label, pk.filename) }}); }}
+          else {{ same++; written(pk); lines.push({{ cls: 'a', text: () => tf('pk.rep.nothing', label, pk.filename) }}); }}
         }} else {{
           const patchedSrc = applyPatches(work.missionText, built.patches);
           try {{ retokenizeSafety(patchedSrc); }}
@@ -6156,7 +6296,7 @@ async function pkApply() {{
           const rAst = DCS_PARSER.parse(rTk);
           const rModel = DCS_EXTRACTOR.extract(rAst, patchedSrc, _mizFilename || '', work.otherFilesMap, patchedSrc.split('\\n'));
           work = {{ missionText: patchedSrc, ast: rAst, model: rModel, otherFilesMap: kr ? kr.files : work.otherFilesMap, theatre: work.theatre }};
-          applied++; patchesN += built.patches.length;
+          applied++; patchesN += built.patches.length; written(pk);
           if (kr) kbN++;
           lines.push({{ cls: 'ok', text: () => tf('pk.rep.ok', label, pk.filename, pkDoneText(done)) }});
         }}
@@ -6191,6 +6331,7 @@ async function pkApply() {{
     _HQ_MIZ_CONTEXT = {{ missionText: work.missionText, ast: work.ast, model: work.model, otherFilesMap: work.otherFilesMap, theatre: work.theatre }};
     HQ_SNAPSHOT = snap;
     if (changed) _HQ_DIRTY += 1;
+    _PK_LIST = _PK_LIST.filter(p0 => wrote.get(p0) !== p0.flights.length);      // un paquet dont tous les vols sont écrits sort de la liste ; le compte rendu reste
     renderSnapshot(HQ_SNAPSHOT);
     _PK_REPORT = {{ lines, total: () => pkTotalText(applied, absent, warnN, created) }};
     showToast((applied || !created ? tn('pk.rep.applied', applied) : '') + (applied && created ? ' · ' : '') + (created ? tn('pk.rep.createdN', created) : '') + ' ✔', {{ type: 'ok' }});
@@ -7559,6 +7700,11 @@ function initPackagesUI() {{
       const pk = _PK_LIST.find(p => p.id === Number(cb.getAttribute('data-pk')));
       const fl = pk && pk.flights[Number(cb.getAttribute('data-fi'))];
       if (fl) fl.chk[cb.getAttribute('data-part')] = cb.checked;
+      if (fl && cb.getAttribute('data-part') === 'route') {{      // la case Route montre ou cache le départ du paquet (ligne et places) sous un vol déjà dans la mission
+        pkRender();
+        const again = listEl.querySelector('input[data-part="route"][data-pk="' + cb.getAttribute('data-pk') + '"][data-fi="' + cb.getAttribute('data-fi') + '"]');
+        if (again) again.focus();
+      }}
     }});
   }}
   const snapEl = document.getElementById('hq-page');   // les deux colonnes : les filtres et la liste à gauche, les boutons des groupes cochés et le panneau Dynamic Spawn à droite
@@ -8302,7 +8448,7 @@ grep_present("repl.payloads",       'replacements.payloads géré (P4.3)')
 # Appliquer un paquet ne change jamais la date ni l'heure de départ de la mission : aucune écriture de `date` ni de `start_time`
 # dans le chemin d'application (buildPatchesFromPackage, pkPlanFlight, pkApply) ; le contrôle arrête le build s'il en trouve une, ou s'il ne trouve pas l'une des trois fonctions
 _APPLY_PATH = ''
-for _fn in ('function buildPatchesFromPackage(', 'function pkPlanFlight(', 'async function pkApply(', 'function pkBuildGroup(', 'function pkInsertEntry(', 'function pkCreateFlight('):
+for _fn in ('function buildPatchesFromPackage(', 'function pkPlanFlight(', 'async function pkApply(', 'function pkBuildGroup(', 'function pkInsertEntry(', 'function pkCreateFlight(', 'function pkUnitMap(', 'function pkRouteHead(', 'function pkReplaceFirst(', 'function pkPassPoint('):
     _a = src.find(_fn)
     if _a < 0:
         raise SystemExit("[ERREUR] contrôle : %s introuvable (le chemin d'application d'un paquet ne se contrôle plus)" % _fn)

@@ -553,7 +553,7 @@ def hq_fn(src, name):
 @pytest.mark.skipif(NODE is None, reason='node absent')
 def test_hq_plans_a_package_route_without_special_keys():
     src = (ROOT / 'dist' / 'dcs_hq.html').read_text(encoding='utf-8')
-    pre = '\n'.join([hq_fn(src, n) for n in ('uiKeyOk', 'pkPlanFlight', 'pkIsNum', 'pkStartsElsewhere', 'pkTheatreOf')] + [
+    pre = '\n'.join([hq_fn(src, n) for n in ('uiKeyOk', 'pkPlanFlight', 'pkIsNum', 'pkStartsElsewhere', 'pkTheatreOf', 'pkUnitMap', 'pkRouteHead', 'pkOnStand')] + [
         "function _extractRouteAndPayloads() { return { pointsNode: { kind: 'table', entries: [{ key: { kind: 'int', value: 1 }, value: {} }] } }; }",
         "function luaTableReproducible() { return true; }", "function astToValue() { return { x: 0, y: 0, type: 'Turning Point' }; }",
     ])
