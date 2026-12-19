@@ -5338,6 +5338,7 @@ function paperReliefSync() {
    source « fond » est en échec (l'archive, pas une tuile) : FALLBACK_MS passé, checkFallback() replie, comme pour les tuiles. Le premier « idle » d'un fond
    qui se lit vaut une tuile chargée ; le relief en échec ne replie pas (la carte reste utilisable) */
 function paperBase(id, gen) {
+  fallbackArm(gen);
   const url = paperStyleUrl(id, S.theatre);
   Promise.all([paperLibs(), paperStyle(url)]).then(res => {
     if (gen !== baseGen) return;
@@ -6883,8 +6884,15 @@ function townsReport() {
 function clearBase() {
   baseGen++;
   clearTimeout(tileTimer);
+  tileTimer = null;
   baseLayers.forEach(l => map.removeLayer(l));
   baseLayers = [];
+}
+
+/* Le délai de repli ne court qu'à partir de la première demande d'une tuile (ou du style du papier) du fond en cours : un module caché n'en demande aucune, sans pastille de délai */
+function fallbackArm(gen) {
+  if (gen !== baseGen || tileTimer !== null) return;
+  tileTimer = setTimeout(() => { if (gen !== baseGen) return; timerElapsed = true; checkFallback(); }, FALLBACK_MS);
 }
 
 function checkFallback() {
@@ -6909,10 +6917,10 @@ function setBase() {
   else { baseLayers = tileLayersFor(id); ownTilesRead(id); }
   baseLayers.forEach(l => {
     l.on('tileload', () => { if (gen !== baseGen) return; tileOk++; if (inFallback) setFallback(false); });
+    l.on('tileloadstart', () => fallbackArm(gen));
     l.on('tileerror', () => { if (gen !== baseGen) return; tileErr++; checkFallback(); });
     l.addTo(map);
   });
-  tileTimer = setTimeout(() => { if (gen !== baseGen) return; timerElapsed = true; checkFallback(); }, FALLBACK_MS);
   updateMapClass();
   bgIntApply();
   syncTowns();

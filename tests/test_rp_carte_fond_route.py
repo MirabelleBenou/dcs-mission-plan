@@ -127,7 +127,13 @@ def test_k5_k10_k12_k17_and_the_coast_at_1280(browser):
     pg.unroute('**/*')
     pg.route('**/*', lambda route: route.continue_() if route.request.url.startswith(('file:', 'data:', 'blob:')) else None)       # jamais répondu
     assert fr.evaluate("FALLBACK_MS") == 5000
+    # un fond dont aucune tuile n'est demandée (rien ne lui demande de se dessiner) : le délai ne court pas, aucune pastille de délai
+    fr.evaluate("() => { window.__upd = L.GridLayer.prototype._update; L.GridLayer.prototype._update = function () {}; }")
     P.choose(fr, 'dcs')
+    pg.wait_for_timeout(5800)
+    assert fr.evaluate("[inFallback, timerElapsed, tileTimer]") == [False, False, None]
+    # la première demande de tuile arme le délai
+    fr.evaluate("() => { L.GridLayer.prototype._update = window.__upd; __RP.baseLayers.forEach(l => l._update()); }")
     assert fr.evaluate("inFallback") is False
     attendre(fr, "inFallback && fbReason === 'timeout'", 'le repli du fond muet', lu="[inFallback, fbReason, tileOk, tileErr, timerElapsed]", delai=12000)
     assert fr.evaluate("[tileOk, tileErr]") == [0, 0]
@@ -166,6 +172,19 @@ def test_k12_the_tag_on_a_phone_390(browser):
     assert g['gap'] >= 7.5 and not g['inter'], g
     fr.locator('#fallback').tap()
     attendre(fr, "!document.getElementById('fallback').classList.contains('open')", 'la raison repliée par un second toucher', lu="document.getElementById('fallback').className")
+    # aux autres largeurs : ni le zoom ni #tapmode ne sont couverts ; sous 500 px de carte, la raison n'est que dans le title
+    for w in (820, 760, 360):
+        pg.set_viewport_size({'width': w, 'height': 844})
+        attendre(fr, "document.getElementById('map').getBoundingClientRect().width > 0 && document.getElementById('fallback').classList.contains('show')", 'la pastille à %d' % w, lu="document.getElementById('fallback').className")
+        pg.wait_for_timeout(300)
+        g = fr.evaluate(GEOM)
+        assert g['shown'] and g['gap'] >= 7.5 and not g['inter'], (w, g)
+        st = fr.evaluate("""() => { const f = document.getElementById('fallback'); return { mw: __RP.map.getSize().x, short: f.classList.contains('short'), open: f.classList.contains('open'),
+          vis: f.querySelector('.fb-r').getClientRects().length > 0, text: f.innerText, title: f.title }; }""")
+        if st['mw'] < 500:
+            assert st['short'] and not st['vis'] and 'hors connexion' not in st['text'] and st['title'].startswith('hors connexion '), (w, st)
+        else:
+            assert not st['short'] and st['vis'] and st['text'].endswith('hors connexion'), (w, st)
     # le curseur d'intensité au doigt : 40 px de haut au moins
     P.menu(fr, True)
     assert fr.evaluate("document.getElementById('dsp-int').getBoundingClientRect().height") >= 40
