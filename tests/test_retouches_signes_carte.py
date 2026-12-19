@@ -137,7 +137,7 @@ def test_souris_un_ancien_tampon_se_lit_comme_le_defaut_et_le_texte_saisi_garde_
 @needs_pw
 def test_souris_route_neuve_minimal_lisere_creme_et_villes_sur_papier(browser):
     """une route neuve est en « min », une route lue sans réglage en « full » ; le tracé est toujours à l'encre #1a1a1a (4 px) sur un liseré crème #f4ecd8 (8 px) ;
-    sous Papier (et Papier sombre) affichés, la couche des villes ne dessine que le point ; sur les autres fonds, le point et le nom."""
+    sous Papier, Papier sombre et Topo affichés, la couche des villes ne dessine que le point ; sur les autres fonds, le point et le nom."""
     pg = shell(browser, 1366, 820, exemples=False)
     fr = rp_ouvert(pg)
     r = fr.evaluate("() => [S.legBoxes, defaultState().legBoxes, parseRoute({ format: FORMAT_ID, points: [] }).route.legBoxes, parseRoute({ format: FORMAT_ID, points: [], legBoxes: 'xx' }).route.legBoxes, parseRoute({ format: FORMAT_ID, points: [], legBoxes: 'none' }).route.legBoxes]")
@@ -151,14 +151,14 @@ def test_souris_route_neuve_minimal_lisere_creme_et_villes_sur_papier(browser):
     # les villes
     town = fr.evaluate("() => { const l = twList(S.theatre).find(c => c.n === 'TEMRYUK') || twList(S.theatre)[0]; return [l.lat, l.lon]; }")
     fr.evaluate("(t) => { S.ui.towns = true; __RP.map.setView(t, 11, { animate: false }); }", town)
-    for fond, sans_nom in (('topo', False), ('papier', True), ('papier-sombre', True), ('dcs', False), ('topo', False)):
+    for fond, sans_nom in (('topo', True), ('papier', True), ('papier-sombre', True), ('dcs', False), ('topo', True)):
         fr.evaluate("(f) => { S.ui.layer = f; twSig = ''; syncTowns(); }", fond)
         attendre(fr, "document.querySelectorAll('.tw-dot').length > 0", 'des villes sur %s' % fond, delai=15000, polling=100)
         n = fr.evaluate("() => [document.querySelectorAll('.tw-dot').length, document.querySelectorAll('.tw-nm').length, townsNameless(), townsReport().candidates.filter(x => x.side).length]")
         assert n[2] is sans_nom and n[0] == n[3], (fond, n)
         assert (n[1] == 0) if sans_nom else (n[1] == n[0]), (fond, n)
-    # sous Papier, la place est celle du point seul : au moins autant de villes posées qu'avec les noms
-    fr.evaluate("() => { S.ui.layer = 'topo'; twSig = ''; syncTowns(); }")
+    # sans les noms (Papier), la place est celle du point seul : au moins autant de villes posées qu'avec les noms (la Carte DCS : l'appli nomme)
+    fr.evaluate("() => { S.ui.layer = 'dcs'; twSig = ''; syncTowns(); }")
     avec = fr.evaluate("() => document.querySelectorAll('.tw-dot').length")
     fr.evaluate("() => { S.ui.layer = 'papier'; twSig = ''; syncTowns(); }")
     sans = fr.evaluate("() => document.querySelectorAll('.tw-dot').length")

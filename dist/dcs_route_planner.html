@@ -1061,7 +1061,7 @@ path.rp-turn-bad { stroke: var(--mp-sig-orange-line); }
 .co-cp.ok { background: var(--amber); border-color: var(--amber-dark); color: var(--ink); }
 @media (pointer: coarse) { .co-cp { min-height: 40px; } }
 @media (max-width: 500px) { .co-row { padding: 2px 0; gap: 2px 6px; } .co-h { margin-bottom: 4px; } .co-popup .leaflet-popup-content { margin: 8px 10px 8px; } }
-/* La bulle compacte : la carte est plus étroite que la bulle large ; valeur sur deux lignes, bouton à icône */
+/* La bulle compacte : la carte est plus étroite que la bulle large ; valeur sur deux lignes */
 .co-compact .co-p { display: block; }
 #rp-alt-x { position: absolute; left: 0; top: 0; z-index: 500; pointer-events: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--amber); border-radius: 50%; }
 .panel { overflow-y: auto; padding: 16px; background: var(--olive-deep); counter-reset: sec; }
@@ -1205,6 +1205,8 @@ table.nav .co.diss .dv { white-space: nowrap; }
   font-family: var(--f-stencil); font-weight: 700; color: var(--route); display: flex; align-items: center; justify-content: center;
   font-size: 13px; box-shadow: 0 0 0 2px rgba(31,28,22,.55); }
 .wp-dot.sel { background: var(--route); color: #f0e8d6; }
+.wp-lbl { position: absolute; left: 34px; top: 2px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }      /* « Aucune » : le nom et l'heure d'un seul tenant */
+.wp-lbl .wp-name, .wp-lbl .wp-time { position: static; }
 .wp-name { position: absolute; left: 34px; top: 2px; white-space: nowrap; font-family: var(--f-ui); font-weight: 700; font-size: 12px;
   letter-spacing: 1px; color: #1f1c16; background: rgba(240,232,214,.88); padding: 1px 6px; border-left: 3px solid var(--route); }
 .leg-label { white-space: nowrap; font-family: var(--f-mono); font-size: 11.5px; font-weight: 400; color: #f0e8d6; background: rgba(31,28,22,.86);
@@ -3854,7 +3856,7 @@ const I18N = {
     'fallback.timeout': '{m} sans réponse après {s} s',
     'fallback.error': '{m} injoignable',
     'fallback.back': 'Le fond revient de lui-même dès qu’il répond. Affichage › Fond pour en choisir un autre.',
-    'fallback.tip': 'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.',
+    'fallback.tip': 'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.',
     'sec.route': 'Route',
     'sec.points': '{n} points',
     'sum.refs.1': '{n} point',
@@ -3875,8 +3877,6 @@ const I18N = {
     'lbx.min': 'Minimale',
     'lbx.full': 'Complète',
     'f.gs': 'Vitesse sol ({u})',
-    'col.route': 'Couleur',
-    'col.black': 'Noir',
     'lb.true': '°V',
     'lb.mag': '°M',
     'lb.ete': 'ETE',
@@ -4574,8 +4574,6 @@ const I18N = {
     'lbx.min': 'Minimal',
     'lbx.full': 'Full',
     'f.gs': 'Ground speed ({u})',
-    'col.route': 'Colour',
-    'col.black': 'Black',
     'lb.true': '°T',
     'lb.mag': '°M',
     'lb.ete': 'ETE',
@@ -11172,12 +11170,13 @@ function twIcon(e, side, w) {
 /* Sous le fond « Carte de navigation (Flappie) » affiché (pas en repli), la carte porte déjà les noms de villes : la surcouche ne se
    dessine pas et le bouton « Villes » est grisé ; S.ui.towns ne change pas */
 function townsOnChart() { return displayLayer() === 'flappie'; }
-/* Sous un fond Papier affiché (pas en repli), la carte porte déjà les noms de villes : la couche des villes ne dessine que le point, sur la carte comme dans l'export de la bande */
-function townsNameless() { return isPaper(displayLayer()); }
+/* Sous un fond Papier ou Topo affiché (pas en repli), la carte porte déjà les noms de villes : la couche des villes ne dessine que le point, sur la carte comme dans l'export de la bande */
+function townsNameless() { return isPaper(displayLayer()) || displayLayer() === 'topo'; }
 
 /* Recalculé au zoom et au déplacement, à toute modification de la route, des références ou d'une boîte de branche, au changement
    de théâtre et à l'interrupteur — jamais pendant un glisser */
 function syncTowns() {
+  placeNoneLabels();       /* mon vol d'abord : les blocs des points sont posés avant les villes, qui les lisent comme obstacles */
   if (!mapCreated || !twLayer || twHold) return;
   const list = S.ui.towns && !townsOnChart() ? twList(S.theatre) : null;
   if (!list || map.getZoom() < TOWNS_ZOOM || !mapSized()) {
@@ -11375,6 +11374,9 @@ function createMap() {
   map.createPane('legticks').style.zIndex = 420;        /* les traits des minutes : au-dessus de la route, sous les références */
   map.createPane('legnums').style.zIndex = 455;
   map.createPane('legboxes').style.zIndex = 620;
+  const leadPane = map.createPane('wpleads');       /* les traits de rappel des étiquettes de points (« Aucune ») : sous les points et leurs blocs */
+  leadPane.style.zIndex = 590;
+  leadPane.style.pointerEvents = 'none';
   /* Les calques CombatFlite : au-dessus du fond, de la grille et des villes, sous les aérodromes, la route, les références et les boîtes de branche */
   map.createPane('layers').style.zIndex = LAYERS_Z;
   /* Le mode Dessin : poignées, contour de sélection et tracé en cours, au-dessus des boîtes de branche (620) et sous l'anneau de la recherche (650) */
@@ -11610,7 +11612,143 @@ function wpTimeInner(tm, i) {
 }
 function wpTimeCls(tm, i) { return 'wp-time' + (timeRed(tm, i) ? ' red' : timeAmb(tm, i) ? ' amb' : ''); }
 
+/* ---- Les étiquettes de la carte quand les boîtes de branche valent « Aucune » ----
+   Le nom (16 caractères au plus) et l'heure d'un point forment un bloc (.wp-lbl), posé hors du tracé et sans chevauchement ; les « cap · distance » des branches
+   s'écartent de même. Tout est calculé en pixels de la carte, sans hasard et sans itération : mêmes points, même vue, même pose. */
+const LBL_MAX_CHARS = 16;
+const NL_GAPS = [4, 34];        /* l'écart du bloc au bord du point : la place d'aujourd'hui, puis le second anneau */
+const NL_MARGIN = 2;            /* la marge autour d'un bloc ; le tracé compte pour 8 px d'épaisseur */
+let nlLeads = null;             /* les traits de rappel des blocs du second anneau */
+
+function nlArea(c, O) {       /* l'aire d'obstacles que recouvre le rectangle c (marge comprise) : 0 = libre */
+  const g = twGrow(c, NL_MARGIN), gs = twGrow(c, NL_MARGIN + 4);
+  let a = 0;
+  O.rects.forEach(o => { const w = Math.min(g.r, o.r) - Math.max(g.l, o.l), h = Math.min(g.b, o.b) - Math.max(g.t, o.t); if (w > 0 && h > 0) a += w * h; });
+  O.segs.forEach(s => {       /* le tracé : le segment coupé par le rectangle agrandi de la moitié de son épaisseur */
+    const dx = s.bx - s.ax, dy = s.by - s.ay;
+    let t0 = 0, t1 = 1;
+    const cl = (p, q) => { if (p === 0) return q >= 0; const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
+    if (cl(-dx, s.ax - gs.l) && cl(dx, gs.r - s.ax) && cl(-dy, s.ay - gs.t) && cl(dy, gs.b - s.ay) && t1 > t0) a += (t1 - t0) * Math.hypot(dx, dy) * 8;
+  });
+  O.rings.forEach(o => {        /* le cercle d'une menace : le rectangle le coupe */
+    const near = Math.hypot(Math.max(g.l - o.x, 0, o.x - g.r), Math.max(g.t - o.y, 0, o.y - g.b));
+    const far = Math.hypot(Math.max(Math.abs(g.l - o.x), Math.abs(g.r - o.x)), Math.max(Math.abs(g.t - o.y), Math.abs(g.b - o.y)));
+    if (near <= o.r + 1 && far >= o.r - 1) a += 3 * Math.min(g.r - g.l, g.b - g.t);
+  });
+  return a;
+}
+
+/* Les obstacles : mon tracé (en segments), les points de ma route, les références (point et nom), les menaces (leurs cercles) ; avec les étiquettes « cap · distance » déjà posées si legs */
+function nlObstacles(legs) {
+  const base = map.getContainer().getBoundingClientRect();
+  const O = { rects: [], segs: [], rings: [] };
+  const px = S.points.map(p => map.latLngToContainerPoint([p.lat, p.lon]));
+  px.forEach((q, i) => {
+    O.rects.push({ l: q.x - 15, t: q.y - 15, r: q.x + 15, b: q.y + 15 });
+    if (i) O.segs.push({ ax: px[i - 1].x, ay: px[i - 1].y, bx: q.x, by: q.y });
+  });
+  const push = e => { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) O.rects.push({ l: r.left - base.left, t: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top }); };
+  if (refGroup) refGroup.eachLayer(m => { if (m.update && m._icon) m.update(); const el = m.getElement && m.getElement(); if (el) el.querySelectorAll('.rf-dot, .wp-name').forEach(push); });
+  if (THR.circ) THR.circ.eachLayer(l => {
+    if (!l.getLatLng) return;
+    const c = l.getLatLng(), p = map.latLngToContainerPoint(c);
+    O.rings.push({ x: p.x, y: p.y, r: Math.abs(map.latLngToContainerPoint([c.lat, c.lng + l.getRadius() / (111194.93 * Math.cos(c.lat * Math.PI / 180))]).x - p.x) });
+  });
+  if (legs) map.getContainer().querySelectorAll('.leg-label, .amb-solo').forEach(push);
+  return O;
+}
+
+/* La première candidate libre ; sinon celle qui recouvre la plus petite aire (la première à égalité). cands : une liste de listes de rectangles */
+function nlPick(cands, O) {
+  let best = 0, ba = Infinity;
+  for (let k = 0; k < cands.length; k++) {
+    let a = 0;
+    cands[k].forEach(r => { a += nlArea(r, O); });
+    if (a === 0) return k;
+    if (a < ba) { ba = a; best = k; }
+  }
+  return best;
+}
+
+/* Les huit places autour d'un point (cx, cy), à l'écart g du bord du point : droite, gauche, haut droite, haut gauche, bas droite, bas gauche, au-dessus, au-dessous */
+function nlSpots(cx, cy, w, h, g) {
+  const d = 15 + g, tp = cy - 13;
+  return [[cx + d, tp], [cx - d - w, tp], [cx + 2, cy - d - h], [cx - 2 - w, cy - d - h], [cx + 2, cy + d], [cx - 2 - w, cy + d], [cx - w / 2, cy - d - h], [cx - w / 2, cy + d]]
+    .map(q => ({ l: q[0], t: q[1], r: q[0] + w, b: q[1] + h }));
+}
+
+/* Les blocs en place pour la vue : un seul passage, lectures puis écritures */
+function placeNoneLabels() {
+  if (S.legBoxes !== 'none') { if (nlLeads) nlLeads.clearLayers(); return; }
+  if (twHold || !mapCreated) return;
+  if (nlLeads) nlLeads.clearLayers();
+  if (!ptMarkers.length || !mapSized()) return;
+  if (nlIcons()) return;
+  const lbls = ptMarkers.map(m => { const e = m.getElement && m.getElement(); return e && e.querySelector('.wp-lbl'); });
+  if (lbls.some(e => !e)) return;
+  const size = lbls.map(e => ({ w: e.offsetWidth, h: e.offsetHeight }));
+  const O = nlObstacles(true);
+  if (!nlLeads) nlLeads = L.layerGroup().addTo(map);
+  const put = [];
+  S.points.forEach((p, k) => {
+    const c = map.latLngToContainerPoint([p.lat, p.lon]), w = size[k].w, h = size[k].h;
+    const cands = nlSpots(c.x, c.y, w, h, NL_GAPS[0]).concat(nlSpots(c.x, c.y, w, h, NL_GAPS[1])).map(r => [r]);
+    const n = nlPick(cands, O), r = cands[n][0];
+    O.rects.push(r);
+    put.push({ k: k, left: r.l - (c.x - 15), top: r.t - (c.y - 15) });
+    if (n >= 8) {       /* le second anneau : un trait fin du bord du point au bord du bloc */
+      const q = { x: Math.min(Math.max(c.x, r.l), r.r), y: Math.min(Math.max(c.y, r.t), r.b) }, d = Math.hypot(q.x - c.x, q.y - c.y) || 1;
+      const a = { x: c.x + (q.x - c.x) / d * 15, y: c.y + (q.y - c.y) / d * 15 };
+      L.polyline([map.containerPointToLatLng([a.x, a.y]), map.containerPointToLatLng([q.x, q.y])], { pane: 'wpleads', color: ROUTE_INK, weight: 1, opacity: 0.7, interactive: false, className: 'rp-lead' }).addTo(nlLeads);
+    }
+  });
+  put.forEach(o => { lbls[o.k].style.left = o.left + 'px'; lbls[o.k].style.top = o.top + 'px'; });
+}
+
+/* L'étiquette « cap · distance » (lab, ou null) et l'étiquette orange (amb, ou vide), au milieu de la branche puis à ses tiers, de chaque côté du tracé, d'abord à droite dans le sens de la route */
+function nlLegLabels(a, b, pa, pb, len, lab, amb, O) {
+  const mk = (cls, html) => {
+    const m = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'leg-label-icon', iconSize: [0, 0], html: '<span class="' + cls + '">' + html + '</span>' }) }).addTo(decorGroup);
+    const e = m.getElement() && m.getElement().firstChild;
+    return { m: m, w: e && e.offsetWidth || html.length * 7 + 14, h: e && e.offsetHeight || 20 };
+  };
+  const items = [];
+  if (lab !== null) items.push(Object.assign(mk('leg-label', lab), { dy: 0 }));
+  if (amb) items.push(Object.assign(mk('amb-lab amb-solo', esc(amb)), { dy: 14 }));
+  if (!items.length || !O) return;
+  const ux = len > 0 ? (pb.x - pa.x) / len : 1, uy = len > 0 ? (pb.y - pa.y) / len : 0;
+  const bw = Math.max.apply(null, items.map(x => x.w)) / 2, bt = Math.min.apply(null, items.map(x => x.dy === 0 ? -x.h / 2 : x.dy)), bb = Math.max.apply(null, items.map(x => x.dy === 0 ? x.h / 2 : x.dy + x.h));
+  const rectsAt = q => items.map(x => { const t = q.y + (x.dy === 0 ? -x.h / 2 : x.dy); return { l: q.x - x.w / 2, t: t, r: q.x + x.w / 2, b: t + x.h }; });
+  const cands = [];
+  [0.5, 1 / 3, 2 / 3].forEach(f => [1, -1].forEach(sd => {
+    const sx = -uy * sd, sy = ux * sd, s = 14 - Math.min(-bw * sx + bt * sy, bw * sx + bt * sy, -bw * sx + bb * sy, bw * sx + bb * sy);
+    cands.push({ x: pa.x + (pb.x - pa.x) * f + sx * s, y: pa.y + (pb.y - pa.y) * f + sy * s });
+  }));
+  const q = cands[nlPick(cands.map(rectsAt), O)];
+  rectsAt(q).forEach(r => O.rects.push(r));
+  const ll = map.containerPointToLatLng([q.x, q.y]);
+  items.forEach(x => x.m.setLatLng(ll));
+}
+
+/* Les icônes des points suivent le réglage : le bloc en « Aucune », les deux éléments d'avant ailleurs ; un écart (le réglage vient de changer) redessine la route */
+function nlIcons() {
+  const want = S.legBoxes === 'none';
+  const bad = ptMarkers.some(m => { const e = m.getElement && m.getElement(); return !!e && !!e.querySelector('.wp-lbl') !== want; });
+  if (!bad) return false;
+  drawRoute();
+  return true;
+}
+
 function wpIcon(p, i, tm) {
+  if (S.legBoxes === 'none') {       /* « Aucune » : le nom (16 caractères au plus) et l'heure forment un bloc, posé par placeNoneLabels */
+    const cs = Array.from(String(p.name == null ? '' : p.name)), cut = cs.length > LBL_MAX_CHARS;
+    return L.divIcon({
+      className: 'wp-icon', iconSize: [30, 30], iconAnchor: [15, 15],
+      html: '<div class="wp-dot' + (i === sel ? ' sel' : '') + '">' + i + '</div><div class="wp-lbl"' + (cut ? ' title="' + esc(p.name) + '"' : '') + '><div class="wp-name">' +
+        esc(cut ? cs.slice(0, LBL_MAX_CHARS - 1).join('') + '\u2026' : cs.join('')) + '</div><div class="' + wpTimeCls(tm, i) + '">' + wpTimeInner(tm, i) + '</div></div>'
+    });
+  }
   return L.divIcon({
     className: 'wp-icon', iconSize: [30, 30], iconAnchor: [15, 15],
     html: '<div class="wp-dot' + (i === sel ? ' sel' : '') + '">' + i + '</div><div class="wp-name">' + esc(p.name) + '</div>' +
@@ -11626,6 +11764,7 @@ function updateTimes() {
     const n = el && el.querySelector('.wp-time');
     if (n) { n.className = wpTimeCls(tm, k); n.innerHTML = wpTimeInner(tm, k); }
   });
+  placeNoneLabels();       /* la largeur d'une heure change : le bloc est reposé (jamais pendant un glisser) */
   zoneTrimSoon();
 }
 
@@ -11875,13 +12014,14 @@ function drawBox(i, pa, pb, len, leg, amb) {
 
 /* Tout ce qui se dessine le long des branches ; redessiné au zoom, à chaque changement de la route ou des réglages */
 function drawDecorNow() {
-  if (!decorGroup) return;
+  if (!decorGroup || nlIcons()) return;
   decorGroup.clearLayers();
   if (!routeShown()) return;
   const pts = S.points;
   if (pts.length < 2) return;
   const tm = timing();
   const px = pts.map(p => map.latLngToContainerPoint([p.lat, p.lon]));
+  const none = S.legBoxes === 'none', O = none && mapSized() ? nlObstacles(false) : null;
   for (let i = 1; i < pts.length; i++) {
     const pa = px[i - 1], pb = px[i];
     const len = pa.distanceTo(pb);
@@ -11895,16 +12035,9 @@ function drawDecorNow() {
         icon: L.divIcon({ className: 'leg-label-icon', iconSize: [0, 0], html: '<span class="amb-lab amb-solo">' + esc(amb) + '</span>' })
       }).addTo(decorGroup);
     };
-    if (S.legBoxes === 'none') {
-      /* « Aucune » : l'étiquette « cap · distance » de toujours (branche d'au moins 120 px) */
-      if (len >= LEG_LABEL_MIN_PX) {
-        const a = pts[i - 1], b = pts[i];
-        L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], {
-          interactive: false, keyboard: false,
-          icon: L.divIcon({ className: 'leg-label-icon', iconSize: [0, 0], html: '<span class="leg-label">' + leg.cap + '° · ' + esc(fmtDist(leg.km)) + '</span>' })
-        }).addTo(decorGroup);
-      }
-      if (amb) solo();
+    if (none) {
+      /* « Aucune » : l'étiquette « cap · distance » de toujours (branche d'au moins 120 px), et l'orange seule ; posées à côté du tracé */
+      nlLegLabels(pts[i - 1], pts[i], pa, pb, len, len >= LEG_LABEL_MIN_PX ? leg.cap + '° · ' + esc(fmtDist(leg.km)) : null, amb, O);
     } else if (len >= BOX_MIN_PX) {
       drawBox(i, pa, pb, len, leg, amb);
     } else if (amb) solo();
