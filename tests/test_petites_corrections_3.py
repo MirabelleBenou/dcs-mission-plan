@@ -275,6 +275,7 @@ def test_the_more_menu_walks_from_the_keyboard_at_345(browser, tool):
     attendre(fr, "CURRENT_LANG !== arg && !document.querySelector('.tb-more-panel') && document.activeElement.id === 'tb-more-btn'", 'la langue changée, le menu fermé, le focus rendu à « ⋯ »', lu="[CURRENT_LANG, !!document.querySelector('.tb-more-panel'), document.activeElement.id]", arg=lang0)
     assert fr.evaluate('() => CURRENT_LANG') != lang0 and fr.evaluate("() => !document.querySelector('.tb-more-panel')")
     assert fr.evaluate("() => document.activeElement.id") == 'tb-more-btn'
+    attendre_suite_a_jour(pg, fr)       # la langue change les textes de la barre : le shell et la barre se remettent en place (« ⋯ » refait) avant la suite ; sans cela le focus rendu à « ⋯ » peut aller à un bouton remplacé
     # Espace ouvre, Échap ferme et rend le focus à « ⋯ »
     pg.keyboard.press(' ')
     attendre(fr, "!!document.querySelector('.tb-more-panel') && document.activeElement.classList.contains('tbm-opt')", 'le menu « ⋯ » ouvert par Espace, une ligne a le focus', lu="[!!document.querySelector('.tb-more-panel'), document.activeElement.className]")
