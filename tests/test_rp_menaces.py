@@ -796,7 +796,7 @@ def test_box_desktop_layout_and_hidden_in_draw_ruler_and_export_modes(browser):
         accent: getComputedStyle(b.querySelector('input')).accentColor, min: b.querySelector('input').min, max: b.querySelector('input').max, step: b.querySelector('input').step,
         small: Array.from(b.querySelectorAll('*')).filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 10).length,
         legend: Array.from(b.querySelectorAll('.thr-leg > span')).map(e => e.textContent), parent: b.parentNode.id, mapw: m.width }; })()""")
-    assert box['hidden'] is False and box['parent'] == 'map' and box['mapw'] >= 760 and box['left'] <= 12 and box['z'] == '500'
+    assert box['hidden'] is False and box['parent'] == 'map' and box['mapw'] >= 760 and box['left'] == 36 and box['z'] == '500'
     assert box['bg'] == 'rgba(26, 28, 20, 0.92)' and box['color'] == 'rgb(232, 220, 184)' and box['font'] == 'Oswald'
     assert box['title'] == 'MENACES' and box['src'] == 'relief DCS' and box['label'] == 'Hauteur vérifiée' and box['val'] == '30 m sol'
     assert (box['min'], box['max'], box['step']) == ('0', '12', '1') and box['small'] == 0 and box['accent'] != 'auto'

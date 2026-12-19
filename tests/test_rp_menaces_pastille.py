@@ -193,7 +193,7 @@ def test_the_wide_box_is_the_same_as_before_at_1280_and_1440(browser):
         r = fr.evaluate("""() => { const b = document.getElementById('rp-thr'), cs = getComputedStyle(b), q = b.getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect();
           return { cls: b.className, style: b.getAttribute('style'), left: q.left - m.left, bottom: m.bottom - q.bottom, w: q.width, h: q.height, cb: cs.bottom, disp: cs.display, kids: b.children.length,
             fold: !!b.querySelector('.thr-fold'), btn: b.querySelectorAll('.thr-b').length, range: !!document.getElementById('thr-range') }; }""")
-        assert r['cls'] == '' and r['style'] is None and r['left'] == 10 and r['bottom'] == 28 and r['w'] == 280 and r['cb'] == '28px' and r['fold'] is False and r['btn'] == 0 and r['range'] is True, r
+        assert r['cls'] == '' and r['style'] is None and r['left'] == 36 and r['bottom'] == 28 and r['w'] == 280 and r['cb'] == '28px' and r['fold'] is False and r['btn'] == 0 and r['range'] is True, r
         assert fr.evaluate("getComputedStyle(document.querySelector('#rp-thr .thr-t')).color") == 'rgb(200, 146, 58)'       # le titre en ambre lisible (5 : 1 sur le fond du cartouche posé sur une carte blanche)
         pg.context.close()
 

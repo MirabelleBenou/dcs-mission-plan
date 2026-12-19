@@ -1459,10 +1459,11 @@ _TBM_CSS = r"""
 select[data-tbm-src] { display: none !important; }
 .tbm-trigger { display: inline-block; text-align: left; white-space: nowrap; }
 .tbm-lbl { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding: 4px 0; margin: -3.25px 0 -2.75px; pointer-events: none; }
-.tbm-lbl.tbm-has-chip { position: relative; padding-left: 26px; }
+.tbm-lbl.tbm-has-chip { position: relative; padding-left: 27px; }
 .tbm-chip { display: inline-block; box-sizing: border-box; flex: none; width: 18px; height: 18px; margin-right: 8px; border-radius: 3px; text-align: center; font: 700 11px/18px var(--f-ui); letter-spacing: 0; text-transform: none; color: #f4ecd8; }
-.tbm-lbl > .tbm-chip { position: absolute; left: 0; top: 50%; margin: -9px 0 0; }
+.tbm-lbl > .tbm-chip { position: absolute; left: 1px; top: 50%; margin: -9px 0 0; }
 .tbm-chip.tbm-chip-ink { box-shadow: 0 0 0 1px #f4ecd8; }
+.tbm-opt > .tbm-chip { margin-right: -2px; }       /* dans la liste ouverte : 10 px d'écart de la ligne moins 2 = 8 px entre le carré et le texte */
 .tbm-lbl::after { content: attr(data-w); display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
 @supports (width: calc-size(max-content, round(up, size, 1px))) { .tbm-lbl::after { width: calc-size(max-content, round(up, size, 1px)); } }
 .tbm-trigger-open { border-color: var(--amber) !important; }

@@ -40,6 +40,15 @@ LEG = """() => { const e = document.querySelector('#map .rp-leg'); if (!e) retur
     rect: [r.left - m.left, r.top - m.top, m.right - r.right, m.bottom - r.bottom], title: (e.querySelector('.rp-leg-t') || {}).textContent, fold: (e.querySelector('.rp-leg-fold, .rp-leg-tab') || {}).getAttribute && e.querySelector('.rp-leg-fold, .rp-leg-tab').getAttribute('aria-expanded') }; }"""
 
 
+CHIP_TXT = """(s) => { const lb = document.querySelector(s), c = lb.querySelector('.tbm-chip'), n = [...lb.childNodes].filter(x => x.nodeType === 3).pop() || lb.querySelector('.tbm-txt').firstChild;
+  const r = document.createRange(); r.setStart(n, 0); r.setEnd(n, 1); const t = r.getBoundingClientRect(), q = c.getBoundingClientRect(), l = lb.getBoundingClientRect();
+  return { gap: t.left - q.right, ring: q.left - 1 - l.left, dy: Math.abs((q.top + q.bottom) / 2 - (t.top + t.bottom) / 2), text: n.textContent.slice(0, 4) }; }"""
+
+
+GRID_CLEAR = """() => { const m = __RP.map.getContainer().getBoundingClientRect(), l = document.querySelector('#map .rp-leg').getBoundingClientRect();
+  return { grid: !!S.ui.grid, legL: l.left - m.left, legB: m.bottom - l.bottom, colR: 16 + 13, rowH: 20 }; }"""
+
+
 def xy(fr, x, y):
     """Un point du conteneur de la carte, dans la fenêtre de la page."""
     b = fr.frame_element().bounding_box()
@@ -94,10 +103,17 @@ def test_k6_k15_a_letter_a_colour_and_a_pattern_per_route_the_legend_filter_no_p
     btn = "[aria-controls='tbm-list-route-list']"
     assert fr.evaluate("(s) => { const c = document.querySelector(s + ' .tbm-chip'); return c ? [c.textContent, c.style.background, getComputedStyle(c).width] : null; }", btn) == ['A', 'rgb(26, 26, 26)', '18px']
     assert fr.evaluate("(s) => document.querySelector(s + ' .tbm-lbl').textContent", btn).endswith('1 · ' + fr.evaluate("RSET.routes[0].name"))
+    cb = fr.evaluate(CHIP_TXT, btn + ' .tbm-lbl')
+    assert cb['text'] == '1 · ' and 7 <= cb['gap'] <= 9.5 and cb['ring'] >= -0.01 and cb['dy'] <= 3, cb          # le carré ne recouvre pas « 1 · », anneau compris dans le libellé
+    fr.evaluate("(s) => { const l = document.querySelector(s + ' .tbm-lbl'); l.style.maxWidth = '120px'; }", btn)       # un nom long se coupe par « … », après le carré
+    assert fr.evaluate("(s) => { const l = document.querySelector(s + ' .tbm-lbl'); return [l.scrollWidth > l.clientWidth, getComputedStyle(l).textOverflow]; }", btn) == [True, 'ellipsis']
+    fr.evaluate("(s) => { document.querySelector(s + ' .tbm-lbl').style.maxWidth = ''; }", btn)
     fr.evaluate("(s) => document.querySelector(s).click()", btn)
     attendre(fr, "!!document.querySelector('#tbm-list-route-list .tbm-opt')", 'la liste des routes ouverte')
     opts = fr.evaluate("[...document.querySelectorAll('#tbm-list-route-list .tbm-opt')].map(o => { const c = o.querySelector('.tbm-chip'); return [c.textContent, c.style.background, o.querySelector('.tbm-txt').textContent.slice(0, 4)]; })")
     assert [o[0] for o in opts] == list('ABCD') and [o[1] for o in opts] == ['rgb(26, 26, 26)'] + [rgb(COLS[k]) for k in (1, 2, 3)], opts
+    co = fr.evaluate(CHIP_TXT, '#tbm-list-route-list .tbm-opt')
+    assert 7 <= co['gap'] <= 9.5 and co['ring'] >= -0.01 and co['dy'] <= 3, co
     assert [o[2] for o in opts] == ['1 · ', '2 · ', '3 · ', '4 · '], opts                                   # le « 1 · » reste
     pg.keyboard.press('Escape')
     attendre(fr, "!document.querySelector('#tbm-list-route-list .tbm-opt')", 'la liste fermée')
@@ -108,7 +124,7 @@ def test_k6_k15_a_letter_a_colour_and_a_pattern_per_route_the_legend_filter_no_p
     assert [r['letter'] for r in lg['rows']] == list('ABCD') and [r['name'] for r in lg['rows']] == ['Route %s' % c if k else fr.evaluate("RSET.routes[0].name") for k, c in enumerate('ABCD')]
     assert [r['checked'] for r in lg['rows']] == [True] * 4 and [r['disabled'] for r in lg['rows']] == [True, False, False, False] and [r['act'] for r in lg['rows']] == [True, False, False, False]
     assert all(r['h'] >= 28 and r['sw'] == 34 for r in lg['rows']), lg
-    assert lg['rect'][0] <= 12 and lg['rect'][3] <= 40, lg['rect']                                           # en bas à gauche
+    assert lg['rect'][0] <= 40 and lg['rect'][3] <= 40, lg['rect']                                           # en bas à gauche
     assert fr.evaluate("document.querySelector('.rp-leg input[disabled]').title") == 'Montrer %s sur la carte' % fr.evaluate("RSET.routes[0].name")
     # décocher C retire son trait, ses points et son carré
     fr.locator('.rp-leg-row:nth-of-type(3) input').uncheck()
@@ -144,6 +160,13 @@ def test_k6_k15_a_letter_a_colour_and_a_pattern_per_route_the_legend_filter_no_p
     assert json.loads(fr.evaluate("localStorage.getItem('rp_display_v1')"))['legFold'] is True
     assert fr.evaluate("[...document.querySelectorAll('.rp-leg-sq')].map(e => e.style.background)") == [INK] + [rgb(COLS[k]) for k in (1, 2, 3)]
     assert fr.evaluate("document.querySelector('.rp-leg-tab').getBoundingClientRect().height") == 44
+    assert abs(fr.evaluate("document.querySelector('#map .rp-leg').getBoundingClientRect().height") - 44) <= 1       # repliée : 44 px, rien d'autre
+    gr = fr.evaluate(GRID_CLEAR)
+    assert gr['grid'] is True and gr['legL'] >= gr['colR'] + 5 and gr['legB'] >= gr['rowH'] + 5, gr       # la grille affichée : la légende ne recouvre aucun chiffre
+    fr.evaluate("S.ui.grid = false; drawGrid()")
+    gr = fr.evaluate(GRID_CLEAR)
+    assert gr['grid'] is False and abs(gr['legL'] - 10) <= 1 and abs(gr['legB'] - 10) <= 1, gr          # grille cachée : à 10 px des bords comme avant
+    fr.evaluate("S.ui.grid = true; drawGrid()")
     banc_stockage.reopen(pg, attendre_shell, outil='rp')
     pg.evaluate("openModule('rp')")
     fr = attendre_rp(pg)
@@ -159,8 +182,8 @@ def test_k6_k15_a_letter_a_colour_and_a_pattern_per_route_the_legend_filter_no_p
     assert g['pill'] is False and g['hidden'] is False and 7 <= g['gap'] <= 9, g
     fr.evaluate("DISP.threats = false; thrSync();")
     attendre(fr, "document.getElementById('rp-thr').hidden === true", 'le cartouche caché')
-    attendre(fr, "LEG.el.style.marginBottom === ''", 'la légende redescendue sans le cartouche', lu='LEG.el.style.marginBottom')
-    assert fr.evaluate(LEG)['rect'][3] <= 12
+    attendre(fr, "LEG.el.style.marginBottom === '26px'", 'la légende redescendue sans le cartouche', lu='LEG.el.style.marginBottom')
+    assert abs(fr.evaluate(LEG)['rect'][3] - 26) <= 1       # la grille est affichée : au-dessus de la rangée des chiffres
 
     # douze routes : la lettre L existe, la route I a la couleur et le motif de A
     fr.evaluate("DISP.threats = true; saveDisplay(); thrSync();")

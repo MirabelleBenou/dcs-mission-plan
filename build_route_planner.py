@@ -797,6 +797,10 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .rp-leg-tab { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px; }
 .rp-leg-fold:hover, .rp-leg-tab:hover { color: #fff; }
 .rp-leg-fold:focus-visible, .rp-leg-tab:focus-visible, .rp-leg-row input:focus-visible { outline: 2px solid #e8dcb8; outline-offset: -3px; }
+.rp-leg-folded { height: 44px; }
+.rp-leg-folded .rp-leg-tab { margin: -1px 0; }
+.rp-gridpad .rp-leg { margin-left: 36px; }       /* la grille affichée : la légende à droite de la colonne des chiffres, au-dessus de la rangée du bas */
+.rp-gridpad #rp-thr:not(.thr-pill) { left: 36px; max-width: calc(100% - 46px); }
 .rp-leg-sq { display: inline-block; flex: none; width: 10px; height: 10px; box-sizing: border-box; }
 .rp-leg-sq.mine { box-shadow: 0 0 0 1px #f4ecd8; margin: 0 1px; }
 .rp-leg-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -1131,6 +1135,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 }
 .rs-pick .tbm-trigger:hover, .rs-pick .tbm-trigger.tbm-trigger-open { border-color: var(--amber); background: var(--olive); }
 .rs-pick .tbm-trigger .tbm-lbl { margin: 0; padding: 0; line-height: 42px; }
+.rs-pick .tbm-trigger .tbm-lbl.tbm-has-chip { padding-left: 27px; }       /* le carré (18 px, anneau compris dans le libellé) puis 8 px avant le texte */
 .rs-pick .tbm-trigger .tbm-lbl::after { display: none; }
 .rs-pick .tbm-trigger::after {
   content: ''; position: absolute; right: 15px; top: 50%; width: 7px; height: 7px; margin-top: -6px;
@@ -7222,6 +7227,8 @@ function drawGrid() {
   const g = gridCanvas.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, size.x, size.y);
+  const gc = map.getContainer();
+  if (gc.classList.contains('rp-gridpad') !== !!S.ui.grid) { gc.classList.toggle('rp-gridpad', !!S.ui.grid); legSync(); }       /* la légende et le cartouche font place aux chiffres de la grille */
   if (!S.ui.grid) return;
 
   const z = map.getZoom();
@@ -11830,7 +11837,7 @@ function legPlace() {
   const el = LEG.el;
   if (!el || el.hidden || !map) return;
   const c = map.getContainer(), cr = c.getBoundingClientRect(), thr = THR.box;
-  let mb = 10;
+  let mb = S.ui.grid ? 26 : 10;
   if (thr && !thr.hidden && !thr.classList.contains('thr-pill') && thr.offsetHeight > 0) mb = (parseFloat(getComputedStyle(thr).bottom) || 28) + thr.offsetHeight + 8;
   el.style.marginBottom = mb === 10 ? '' : mb + 'px';
   const full = c.querySelector('.rp-full'), top = full ? full.getBoundingClientRect().bottom - cr.top : 0;
