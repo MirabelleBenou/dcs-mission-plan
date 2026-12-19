@@ -460,7 +460,7 @@ def test_a_style_in_404_means_no_such_map_here_grey_rows_no_banner_and_the_folde
 @needs_pw
 def test_the_fallback_tag_text_and_title_in_both_languages(browser):
     FR = ('Fond indisponible\u202f: grille seule', 'Le fond revient de lui-même dès qu’il répond. Affichage › Fond pour en choisir un autre.',
-          'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.')
+          'Sous Chrome, depuis un réseau local\u00a0: autorisez l’accès au réseau local pour cette page.')
     EN = ('Base map unavailable: grid only', 'The base map comes back by itself as soon as it answers. Display › Base map to pick another.',
           'In Chrome, on a local network: allow local network access for this page.')
     for lang, (txt, back, tip) in (('fr', FR), ('en', EN)):
