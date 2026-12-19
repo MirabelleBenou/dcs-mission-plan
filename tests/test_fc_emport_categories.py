@@ -12,7 +12,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
+import banc_outil  # noqa: E402
+from banc_attente import attendre, attendre_element_stable, attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -147,10 +148,18 @@ def open_tool(pg, tid, wait=2600, touch=False):
     return fr
 
 
+def _console(pg):
+    pg.on('console', lambda m: pg.errs.append('console: ' + m.text[:200]) if m.type == 'error' else None)
+
+
+def outil_seul(br, tid, w=1280, h=800, lang='fr', touch=False):
+    """L'outil par son fichier (banc_outil), sans le shell : ces tests lisent les listes de l'outil, pas ce qui le relie au shell. Rend (page, cadre)."""
+    kw = dict(device_scale_factor=2) if touch else {}
+    return banc_outil.ouvert(br, tid, w, h, groupe=('mc', 'fl'), lang=lang, touch=touch, contextes=CONTEXTS, avant=_console, **kw)
+
+
 def fc_frame(br, w=1280, h=800, lang='fr', touch=False):
-    pg = shell(br, w, h, lang, touch)
-    examples(pg)
-    return pg, open_tool(pg, 'fc', touch=touch)
+    return outil_seul(br, 'fc', w, h, lang, touch)
 
 
 # Pose un type et un emport (un objet { station: CLSID } ou null) sur l'unité choisie et redessine le composeur
@@ -172,7 +181,7 @@ def open_list(pg, fr, st, touch=False):
     t.scroll_into_view_if_needed()
     t.tap() if touch else t.click()
     fr.wait_for_selector('.tbm-panel')
-    pg.wait_for_timeout(250)
+    attendre_element_stable(fr, '.tbm-panel')
 
 
 def labels(rows):
@@ -365,7 +374,7 @@ def test_the_open_list_has_the_row_of_categories_and_each_button_keeps_only_its_
         seen.append(a['i'])
     assert all(opts[i]['group'] == 'ROCKETS' for i in seen) and seen == sorted(seen) and len(set(seen)) == 4
     pg.keyboard.press('Enter')
-    pg.wait_for_timeout(300)
+    attendre(fr, "!document.querySelector('.tbm-panel')", 'la liste fermée par Entrée', lu="!!document.querySelector('.tbm-panel')")
     chosen = fr.evaluate("() => { const r = document.querySelector('#blk-cmp .cmp-row[data-st=\"2\"]'); return { v: r.querySelector('select').value, kg: r.querySelector('.cmp-kg').textContent }; }")
     assert chosen['v'] == opts[seen[-1]]['value'] and chosen['kg'] != ''
     assert fr.evaluate("() => !document.querySelector('.tbm-panel')")
@@ -452,11 +461,11 @@ def test_on_a_phone_the_buttons_are_44_px_wrap_inside_the_panel_and_never_take_t
     assert fr.evaluate("() => document.activeElement.className") == 'tbm-q'
     for label in ('PODS', 'BOMBS', 'ALL'):
         fr.locator('.tbm-cats .tbm-cat', has_text=re.compile(r'^%s\b' % label)).first.tap()
-        pg.wait_for_timeout(150)
+        attendre_images(fr, 3)       # le focus ne doit pas avoir quitté le champ
         assert fr.evaluate("() => document.activeElement.className") == 'tbm-q', label
         assert fr.evaluate("() => !!document.querySelector('.tbm-panel')")
     fr.locator('.tbm-cats .tbm-cat', has_text=re.compile(r'^PODS\b')).first.tap()
-    pg.wait_for_timeout(150)
+    attendre(fr, "[...document.querySelectorAll('.tbm-opt')].filter(li => !li.classList.contains('tbm-off')).length === 11", 'les 11 options de PODS visibles', lu="[...document.querySelectorAll('.tbm-opt')].filter(li => !li.classList.contains('tbm-off')).length")
     assert fr.evaluate("() => [...document.querySelectorAll('.tbm-opt')].filter(li => !li.classList.contains('tbm-off')).length") == 2 + 9
     assert pg.errs == []
 
@@ -550,9 +559,7 @@ def test_lists_without_the_attribute_have_the_panel_they_had(browser):
     got = {'fc_utype': panel_sha(fr, 'select[data-k="utype"]'), 'fc_st7': panel_sha(fr, '#blk-cmp select.cmp-sel[data-st="7"]')}
     html = fr.evaluate(PANEL_JS, 'select[data-k="utype"]')
     assert 'tbm-group' in html and 'tbm-search' in html and 'tbm-cats' not in html                 # (a) des groupes et la recherche, sans rangée
-    pg2 = shell(browser, 1280, 800)            # le Datacard Generator : un second shell (deux fenêtres, pas plus)
-    examples(pg2)
-    dg = open_tool(pg2, 'dg')
+    pg2, dg = outil_seul(browser, 'dg')            # le Datacard Generator : une seconde fenêtre (deux fenêtres, pas plus)
     got['dg_type'] = panel_sha(dg, 'select[data-gs="u.0.type"]')
     html = dg.evaluate(PANEL_JS, 'select[data-gs="u.0.type"]')
     assert html.count('class="tbm-opt"') > 12 and 'tbm-search' in html and 'tbm-cats' not in html   # (c) la liste des types du Datacard Generator : plus de 12 choix

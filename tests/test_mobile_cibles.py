@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+import banc_outil  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_lecture_stable, attendre_menu, attendre_outil, attendre_shell, exemple
 from _changelog import section_contenant  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
@@ -136,7 +137,7 @@ def test_on_a_phone_the_home_bar_folds_the_language_and_the_theme_under_more(bro
         if size:
             assert size[0] >= 43.5 and size[1] >= 43.5, (k, size)
     pg.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(400)
+    attendre_menu(pg, '.tb-more-panel')
     rows = pg.evaluate(ROWS)
     names = [x['txt'].upper() for x in rows]
     assert len(rows) == (4 if w == 345 else 3)                                # le thème (une liste), « Tout effacer… » (R1633 : « Tout effacer » sous « ⋯ ») et la langue ; à 345 px, le Manuel en plus
@@ -149,27 +150,27 @@ def test_on_a_phone_the_home_bar_folds_the_language_and_the_theme_under_more(bro
 def test_on_a_phone_a_theme_is_chosen_from_the_menu_and_the_language_toggles(browser):
     pg = new_page(browser, 345, 590, True)
     pg.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(300)
+    attendre_menu(pg, '.tb-more-panel')
     rows = pg.evaluate(ROWS)
     t = [i for i, x in enumerate(rows) if x['chev']][0]
     pg.locator('.tb-more-panel .tbm-opt').nth(t).tap()
-    pg.wait_for_timeout(400)
+    attendre_menu(pg, '.tbm-panel'); attendre_menu(pg, '.tb-more-panel', ouvert=False)
     assert pg.evaluate(ROWS) is None                                          # la liste remplace le menu
     pg.locator('.tbm-panel .tbm-opt').nth(2).tap()
-    pg.wait_for_timeout(400)
+    attendre(pg, "document.body.getAttribute('data-theme') === 'modern-nato'", 'le thème modern-nato posé', lu="document.body.getAttribute('data-theme')")
     assert pg.evaluate("() => document.body.getAttribute('data-theme')") == 'modern-nato'
     pg.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(300)
+    attendre_menu(pg, '.tb-more-panel')
     before = pg.evaluate("() => document.documentElement.lang")
     lang = [i for i, x in enumerate(pg.evaluate(ROWS)) if not x['chev'] and x['txt'].upper().startswith(('LANGUE', 'LANGUAGE'))][0]
     pg.locator('.tb-more-panel .tbm-opt').nth(lang).tap()
-    pg.wait_for_timeout(500)
+    attendre(pg, 'document.documentElement.lang !== arg', 'la langue changée', lu='document.documentElement.lang', arg=before)
     assert pg.evaluate("() => document.documentElement.lang") != before
     pg.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(300)
+    attendre_menu(pg, '.tb-more-panel')
     assert pg.evaluate(ROWS) is not None
     pg.mouse.click(172, 570)                                                  # un toucher dehors ferme le menu
-    pg.wait_for_timeout(300)
+    attendre_menu(pg, '.tb-more-panel', ouvert=False)
     assert pg.evaluate(ROWS) is None
     assert pg.errs == []
 
@@ -193,7 +194,7 @@ def test_a_command_that_cannot_be_used_says_why_under_its_text(browser, lang):
     attendre_images(attendre_outil(pg, 'hq', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2600 ms fixes
     f = pg.query_selector('#iframe-hq').content_frame()
     f.evaluate("() => document.getElementById('tb-more-btn').click()")
-    pg.wait_for_timeout(500)
+    attendre_menu(f, '.tb-more-panel')
     rows = f.evaluate("""() => [...document.querySelectorAll('.tb-more-panel .tbm-opt')].map(li => ({ txt: li.innerText.replace(/\\s+/g, ' ').trim().toUpperCase(),
         off: li.getAttribute('aria-disabled') === 'true', why: (li.querySelector('.tb-more-why') || {}).innerText || '',
         size: li.querySelector('.tb-more-why') ? getComputedStyle(li.querySelector('.tb-more-why')).fontSize : '',
@@ -206,7 +207,7 @@ def test_a_command_that_cannot_be_used_says_why_under_its_text(browser, lang):
     # un toucher sur la ligne grisée n'ouvre rien et laisse le menu ouvert
     idx = rows.index(ex)
     f.locator('.tb-more-panel .tbm-opt').nth(idx).dispatch_event('click')
-    pg.wait_for_timeout(500)
+    attendre_images(f, 3)       # la ligne grisée ne doit rien ouvrir : les images de rendu sont passées
     assert f.evaluate("() => [...document.querySelectorAll('.ui-modal')].filter(m => m.getBoundingClientRect().height > 0).length") == 0
     assert f.evaluate("() => !!document.querySelector('.tb-more-panel')")
     # les lignes actives n'ont pas de seconde ligne
@@ -225,7 +226,7 @@ def test_without_a_managed_wing_the_example_row_is_active_and_has_no_second_line
     attendre_images(attendre_outil(pg, 'hq', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2600 ms fixes
     f = pg.query_selector('#iframe-hq').content_frame()
     f.evaluate("() => document.getElementById('tb-more-btn').click()")
-    pg.wait_for_timeout(500)
+    attendre_menu(f, '.tb-more-panel')
     rows = f.evaluate("""() => [...document.querySelectorAll('.tb-more-panel .tbm-opt')].map(li => ({ txt: li.innerText.replace(/\\s+/g, ' ').trim().toUpperCase(),
         off: li.getAttribute('aria-disabled') === 'true', col: !!li.querySelector('.tb-more-col') }))""")
     ex = [x for x in rows if x['txt'].startswith(('EXEMPLE', 'EXAMPLE'))][0]
@@ -235,11 +236,7 @@ def test_without_a_managed_wing_the_example_row_is_active_and_has_no_second_line
 
 @needs_pw
 def test_the_route_planner_map_controls_and_the_handle_are_44_px_with_a_finger(browser):
-    pg = new_page(browser, 412, 915, True)
-    pg.evaluate("() => openModule('rp')")
-    pg.wait_for_selector('#iframe-rp', state='attached')
-    attendre_images(attendre_outil(pg, 'rp', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2800 ms fixes
-    f = pg.query_selector('#iframe-rp').content_frame()
+    pg, f = banc_outil.ouvert(browser, 'rp', 412, 915, touch=True)
     m = f.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; };
         const search = [...document.querySelectorAll('button, a, [role=button]')].find(e => /Rechercher sur la carte|Search the map/i.test(e.getAttribute('aria-label') || e.title || ''));
         const sp = document.getElementById('rp-split'), g = sp.querySelector('.grip'), a = sp.getBoundingClientRect(), b = g.getBoundingClientRect();
@@ -253,19 +250,11 @@ def test_the_route_planner_map_controls_and_the_handle_are_44_px_with_a_finger(b
 
 @needs_pw
 def test_on_a_phone_fields_are_16_px_and_with_a_mouse_they_are_not_touched(browser):
-    pg = new_page(browser, 345, 590, True)
-    pg.evaluate("() => openModule('bg')")
-    pg.wait_for_selector('#iframe-bg', state='attached')
-    attendre_images(attendre_outil(pg, 'bg', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2600 ms fixes
-    f = pg.query_selector('#iframe-bg').content_frame()
+    pg, f = banc_outil.ouvert(browser, 'bg', 345, 590, touch=True)
     small = f.evaluate("""() => [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]):not([type=color]), select, textarea')]
         .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && parseFloat(getComputedStyle(e).fontSize) < 16; }).length""")
     assert small == 0
-    pg2 = new_page(browser, 1280, 800, False)
-    pg2.evaluate("() => openModule('bg')")
-    pg2.wait_for_selector('#iframe-bg', state='attached')
-    attendre_images(attendre_outil(pg2, 'bg', delai=30000), 2)        # un état (cadre chargé, barre posée, deux images), plus 2600 ms fixes
-    g = pg2.query_selector('#iframe-bg').content_frame()
+    pg2, g = banc_outil.ouvert(browser, 'bg', 1280, 800, touch=False)
     sizes = g.evaluate("""() => [...document.querySelectorAll('input[type=text], select')].filter(e => e.getBoundingClientRect().width > 0).map(e => parseFloat(getComputedStyle(e).fontSize))""")
     assert sizes and max(sizes) < 16
     assert pg.errs == [] and pg2.errs == []
@@ -290,9 +279,10 @@ def test_the_briefing_generator_bottom_tabs_keep_their_content_floor_and_the_pha
           widths: bs.map(b => Math.round(b.getBoundingClientRect().width * 10) / 10) }; }""")
     assert r['n'] >= 4 and r['floor'] == ['auto'] and r['spill'] == []             # le texte reste dans sa case ; les onglets ne sont pas égalisés par un plancher de 44 px
     f.evaluate("() => { setFormat('full'); }")
-    pg.wait_for_timeout(600)
+    attendre(f, "state.meta.format === 'full' && !previewTimer && !!document.querySelector('.tab-bar button[data-tab=\"mission\"]')", 'le format complet posé, ses onglets affichés', lu="[state.meta.format, !!previewTimer]")
     f.evaluate("() => { document.querySelector('.tab-bar button[data-tab=\"mission\"]').click(); }")
-    pg.wait_for_timeout(800)
+    attendre(f, "[...document.querySelectorAll('.phase-bar')].some(b => b.getBoundingClientRect().width > 0)", "la barre de phases de l'onglet Mission affichée", lu="[...document.querySelectorAll('.phase-bar')].map(b => b.getBoundingClientRect().width)")
+    attendre_lecture_stable(f, "() => [...document.querySelectorAll('.phase-bar')].filter(b => b.getBoundingClientRect().width > 0).map(b => [getComputedStyle(b).gridTemplateColumns, [...b.children].map(c => c.getBoundingClientRect().width)])", 'la barre de phases au repos (colonnes, largeurs)')
     p = f.evaluate("""() => { const bar = [...document.querySelectorAll('.phase-bar')].find(b => b.getBoundingClientRect().width > 0);
         const cols = getComputedStyle(bar).gridTemplateColumns.split(' ').map(parseFloat);
         return { cols: cols, over: [...bar.children].some((c, i) => i < cols.length && c.getBoundingClientRect().width > cols[i] + 0.5) }; }""")
@@ -302,8 +292,7 @@ def test_the_briefing_generator_bottom_tabs_keep_their_content_floor_and_the_pha
 
 @needs_pw
 def test_the_recon_station_sliders_are_44_px_tall_and_draw_their_rail_on_the_track(browser):
-    pg = new_page(browser, 412, 915, True)
-    f = _open(pg, 'rs')
+    pg, f = banc_outil.ouvert(browser, 'rs', 412, 915, touch=True)
     r = f.evaluate("""() => { const e = document.getElementById('contrast-slider'); const cs = getComputedStyle(e); return { minH: cs.minHeight, bg: cs.backgroundColor }; }""")
     assert r['minH'] == '44px' and r['bg'] == 'rgba(0, 0, 0, 0)'                      # l'élément ne porte plus le dessin
     # la piste (4 px, khaki, 2 px d'arrondi) et le pouce recentré : le CSS du module (le rendu est comparé au pixel près à la base par le banc du lot)
@@ -313,8 +302,7 @@ def test_the_recon_station_sliders_are_44_px_tall_and_draw_their_rail_on_the_tra
     assert '::-webkit-slider-runnable-track {{ height: 4px; background: var(--khaki); border-radius: 2px; }}' in blk
     assert '::-moz-range-track {{ height: 4px; background: var(--khaki); border-radius: 2px; }}' in blk
     assert '::-webkit-slider-thumb {{ margin-top: -5px; }}' in blk
-    pg2 = new_page(browser, 1280, 800, False)                                          # à la souris, la base : le rail est sur l'élément, 4 px
-    g = _open(pg2, 'rs')
+    pg2, g = banc_outil.ouvert(browser, 'rs', 1280, 800, touch=False)                  # à la souris, la base : le rail est sur l'élément, 4 px
     m = g.evaluate("""() => { const e = document.getElementById('contrast-slider'); const cs = getComputedStyle(e); return { h: cs.height, minH: cs.minHeight, bg: cs.backgroundColor }; }""")
     assert m['h'] == '4px' and m['minH'] != '44px' and m['bg'] != 'rgba(0, 0, 0, 0)'
     assert pg.errs == [] and pg2.errs == []
@@ -322,8 +310,7 @@ def test_the_recon_station_sliders_are_44_px_tall_and_draw_their_rail_on_the_tra
 
 @needs_pw
 def test_the_44_px_rule_does_not_reach_inside_a_map_except_the_controls_the_route_planner_asks_for(browser):
-    pg = new_page(browser, 412, 915, True)
-    f = _open(pg, 'rp', 2800)
+    pg, f = banc_outil.ouvert(browser, 'rp', 412, 915, touch=True)
     r = f.evaluate("""() => { const m = document.querySelector('.leaflet-container');
         const mk = (tag, role) => { const e = document.createElement(tag); if (role) e.setAttribute('role', role); e.textContent = 'x'; m.appendChild(e); const h = getComputedStyle(e).minHeight; e.remove(); return h; };
         const out = document.createElement('button'); out.textContent = 'x'; document.body.appendChild(out); const outside = getComputedStyle(out).minHeight; out.remove();

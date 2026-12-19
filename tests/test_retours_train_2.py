@@ -186,7 +186,7 @@ def test_the_preview_of_a_kneeboard_page(browser, w, h, lang):
     attendre(fc, "!document.getElementById('kbv-modal')", 'fermée par la croix')
     fc.locator('#blk-kb .kb-row:nth-child(1) .kb-tx').click()
     attendre(fc, "!!document.getElementById('kbv-modal')", 'rouverte')
-    fc.wait_for_timeout(450)                    # le fond ne ferme qu'après le geste qui a ouvert (400 ms)
+    attendre(fc, 'KBV.md && performance.now() - KBV.md.at > 400', "la garde du fond passée (le fond ne ferme qu'après le geste qui a ouvert : 400 ms)", lu='KBV.md && performance.now() - KBV.md.at')
     fc.evaluate("() => document.querySelector('#kbv-modal .ui-backdrop').click()")
     attendre(fc, "!document.getElementById('kbv-modal')", 'fermée par le fond')
     fc.locator('#blk-kb .kb-row:nth-child(1) .kb-tx').click()
@@ -531,7 +531,7 @@ def test_a_kept_page_not_yet_read_says_so_once_and_is_drawn_when_its_image_arriv
     want = {'fr': 'Rendu de la page…', 'en': 'Rendering the page…'}[lang]
     attendre(fc, "!!document.querySelector('#kbv-modal .kbv-msg') && document.querySelector('#kbv-modal .kbv-msg').textContent === arg", 'le message posé', arg=want, lu='(' + PAGE + ')()')
     fc.evaluate("() => { document.querySelector('#kbv-modal .kbv-msg').__mark = 1; }")
-    fc.wait_for_timeout(450)                    # plus de quatre fois l'ancienne relecture (100 ms) : le message n'a pas été redessiné
+    fc.wait_for_timeout(450)                    # délai voulu : plus de quatre fois l'ancienne relecture (100 ms) : le message n'a pas été redessiné
     assert fc.evaluate("() => document.querySelector('#kbv-modal .kbv-msg').__mark") == 1
     # l'image est lue : la boîte se redessine (kbPaintSoon) et l'aperçu avec elle
     fc.evaluate("""async () => { const c = document.createElement('canvas'); c.width = 100; c.height = 140; const x = c.getContext('2d'); x.fillStyle = '#c8d0b8'; x.fillRect(0, 0, 100, 140);

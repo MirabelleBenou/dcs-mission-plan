@@ -11,9 +11,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from banc_attente import attendre  # noqa: E402
+from banc_attente import attendre, attendre_accueil_stable, attendre_theme  # noqa: E402
 from test_lisibilite import browser, shell, ouvre, montre, theme, needs_pw  # noqa: E402,F401
-from test_v3_nuit import ouvre_bg, empreinte, BASE_JOUR, APERCU_PRET, STATE_KEY  # noqa: E402,F401
+from test_v3_nuit import ouvre_bg, empreinte, BASE_JOUR, APERCU_PRET, STATE_KEY, apercu_repos  # noqa: E402,F401
 
 NUIT = dict(fond='#0d1626', surf='#132036', surf2='#1a2a45', filet='#2a3d5e', tx='#e9e4d6', tx2='#a9b4c6', fg_or='#d4af55', prim_bg='#d4af55', prim_fg='#0d1626', mag='#f07cc4', rouge='#ff7a6b',
             pg='#0f192c', pg_ink='#e9e4d6', pg_ink2='#a9b4c6', pg_rule='#2a3d5e', pg_head='#16243d')
@@ -54,7 +54,7 @@ def ecrit_mesures():
 
 def pose_theme(pg, th):
     pg.evaluate("(t) => setTheme(t)", th)
-    pg.wait_for_timeout(300)
+    attendre_theme(pg, th)
 
 
 # ---------------------------------------------------------------- Les deux thèmes : les options, le thème transmis, les polices
@@ -156,7 +156,7 @@ CACHES = ".atmos, .soviet-star, .pin, .tape, .props, #bigstamp, .print .shot, .p
 @pytest.mark.parametrize('th', NEUFS)
 def test_accueil(browser, th, w, h, touch):
     pg = shell(browser, w, h, touch=touch, seed={'theme_v1': th})
-    pg.wait_for_timeout(800)
+    attendre_accueil_stable(pg)
     assert pg.evaluate("() => document.body.getAttribute('data-theme')") == th
     d = pg.evaluate("""(sel) => { const vis = e => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0;
       const de = document.documentElement, h1 = document.querySelector('.wall-head h1'), rb = document.querySelector('.ribbon');
@@ -210,7 +210,8 @@ def test_titres_du_panneau(browser, lang, premier, radio):
 
 PAGE_JS = """async ([fmt, groupes]) => { setFormat(fmt);
   await new Promise(r => { const t = setInterval(() => { if (document.querySelectorAll('#preview .page').length >= 1 && !previewTimer) { clearInterval(t); r(); } }, 100); });
-  await new Promise(r => setTimeout(r, 600));
+  await document.fonts.ready;
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));       /* la page est posée : polices chargées, deux images de rendu passées */
   const q = (s) => [...document.querySelectorAll('#preview ' + s)];
   const pgs = q('.page');
   return { pages: pgs.length, logos: pgs.map(p => p.querySelectorAll('.p-header-logo').length), h1: q('.p-header h1').map(e => e.textContent), sub: q('.p-sub').map(e => e.textContent),
@@ -277,7 +278,7 @@ def test_la_casse_des_valeurs_saisies(browser):
     fr.evaluate(CASSE_POSE)
     fr.evaluate("() => setFormat('full')")
     attendre(fr, "document.querySelectorAll('#preview .page').length >= 4 && !previewTimer && !!document.querySelector('#preview .p-dmeta')", 'le format complet refait', delai=30000)
-    fr.wait_for_timeout(500)
+    apercu_repos(fr)
     d = fr.evaluate(CASSE_LIT)
     assert d['h1'] == ['ALPHA WING · Briefing'], d['h1']                                       # le nom court du wing, tel que tapé
     assert d['sub'] == 'Opération Steppe Wind · Mission M3', d['sub']                          # une valeur toute en capitales : casse de titre
@@ -347,7 +348,7 @@ def test_les_cases_et_les_selecteurs_du_panneau_gardent_leur_forme(browser):
     pg, fr = ouvre_bg(browser)
     theme(pg, {'bg': fr}, 'cartes-nuit')
     fr.evaluate("() => setFormat('full')")
-    fr.wait_for_timeout(600)
+    attendre(fr, "state.meta.format === 'full' && !previewTimer", 'le format complet posé', lu="[state.meta.format, !!previewTimer]"); apercu_repos(fr)
     t = fr.evaluate(TYPES_PANNEAU)
     MESURES.append({'quoi': 'types de champs du panneau (nombre)', 'types': {k: len(v) for k, v in t.items()}})
     assert 'text' in t and all(v[0] == rgb(NUIT['surf2']) and v[1] == 'solid 2px' for v in t['text']), t.get('text')
@@ -365,11 +366,11 @@ def test_innerhtml_cold_war_otan_egal_a_la_base(browser):
         fr = montre(pg, 'bg')
         fr.evaluate("(f) => setFormat(f)", fmt)
         attendre(fr, APERCU_PRET, "l'aperçu affiché", delai=30000)
-        fr.wait_for_timeout(300)
+        apercu_repos(fr)
         assert empreinte(fr.evaluate("() => document.getElementById('preview').innerHTML")) == BASE_JOUR['bg_' + fmt], fmt
     dg = montre(pg, 'dg')
     attendre(dg, "document.querySelectorAll('#preview .dc-page').length >= 1", 'DG', delai=30000)
-    dg.wait_for_timeout(300)
+    apercu_repos(dg)
     assert empreinte(dg.evaluate("() => document.getElementById('preview').innerHTML")) == BASE_JOUR['dg']
 
 
@@ -390,7 +391,7 @@ def test_format_complet_les_couleurs_de_la_page_du_mode(browser, th, mode):
     theme(pg, {'bg': fr}, th)
     fr.evaluate("(m) => { setFormat('full'); setMode(m); }", mode)
     attendre(fr, "document.querySelectorAll('#preview .page').length >= 2 && !previewTimer && (document.getElementById('preview').getAttribute('data-mode') === 'night') === (arg === 'night')", 'le format complet', arg=mode, delai=30000)
-    fr.wait_for_timeout(500)
+    apercu_repos(fr)
     p = PAL['cartes-nuit' if mode == 'night' else 'cartes-jour']
     permis = {p[k] for k in ('pg', 'pg_ink', 'pg_ink2', 'pg_rule', 'pg_head', 'fg_or', 'rouge')}
     r = fr.evaluate(COULEURS_JS)
@@ -407,7 +408,7 @@ def clique_mode(fr, mode):
         fr.click('#btn-display')
         attendre(fr, "!!document.querySelector('.dsp-panel [data-mode]')", 'le panneau Affichage', delai=15000)
     fr.click('.dsp-panel [data-mode="%s"]' % mode)
-    fr.wait_for_timeout(400)
+    attendre(fr, "!previewTimer && (document.getElementById('preview').getAttribute('data-mode') === 'night') === (arg === 'night')", "la page refaite dans le mode %s" % mode, lu="[!!previewTimer, document.getElementById('preview').getAttribute('data-mode')]", arg=mode); apercu_repos(fr)
 
 
 def etat(fr):
@@ -420,7 +421,7 @@ def test_le_mode(browser, th, defaut, autre):
     pg, fr = ouvre_bg(browser)
     theme(pg, {'bg': fr}, th)
     attendre(fr, APERCU_PRET, 'la page', delai=30000)
-    fr.wait_for_timeout(400)
+    apercu_repos(fr)
     pj, pn = PAL['cartes-jour']['pg'], PAL['cartes-nuit']['pg']
     e = etat(fr)
     if th.startswith('cartes-'):
@@ -451,7 +452,7 @@ def test_le_clone_d_export(browser, th, mode):
     if mode:
         fr.evaluate("(m) => setMode(m)", mode)
     attendre(fr, APERCU_PRET, 'la page', delai=30000)
-    fr.wait_for_timeout(500)
+    apercu_repos(fr)
     fr.evaluate("""() => { const orig = window.html2canvas; window.__clones = []; window.html2canvas = (el, o) => { const cs = getComputedStyle(el);
       window.__clones.push({ mode: el.getAttribute('data-mode'), bg: cs.backgroundColor, dmeta: el.querySelectorAll('.p-dmeta dt').length, logos: el.querySelectorAll('.p-header-logo').length,
         foot: (el.querySelector('.p-footer') || {}).textContent || '', cls: el.className }); return orig(el, o); }; }""")
@@ -524,7 +525,7 @@ CLES = {'fond': '--c-fond', 'surf': '--c-surf', 'surf2': '--c-surf2', 'tx': '--c
 @pytest.mark.parametrize('th', NEUFS)
 def test_lisibilite_accueil_et_bg(browser, th):
     pa = shell(browser, 1366, 820, seed={'theme_v1': th})
-    pa.wait_for_timeout(800)
+    attendre_accueil_stable(pa)
     pg, fr = ouvre_bg(browser)
     theme(pg, {'bg': fr}, th)
     for ou, cible in (('accueil', pa), ('bg', fr)):
@@ -548,7 +549,7 @@ def test_lisibilite_accueil_et_bg(browser, th):
 @needs_pw
 def test_cibles_au_toucher_et_focus(browser):
     pg = shell(browser, 390, 844, touch=True, seed={'theme_v1': 'cartes-nuit'})
-    pg.wait_for_timeout(800)
+    attendre_accueil_stable(pg)
     h = pg.evaluate("() => [...document.querySelectorAll('.print .cta, #theme-sel, .tbm-trigger')].filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().height))")
     assert h and min(h) >= 44, h
     f = pg.evaluate("() => { const e = document.querySelector('#card-bg'); e.focus(); const cs = getComputedStyle(e); return [cs.outlineStyle, cs.outlineWidth, cs.boxShadow]; }")

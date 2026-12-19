@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
-from banc_attente import attendre, attendre_accueil_stable, attendre_shell
+from banc_attente import attendre, attendre_accueil_stable, attendre_menu, attendre_shell
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -168,7 +168,7 @@ def test_on_a_phone_clear_all_is_under_more_before_the_theme_and_its_row_opens_t
     pg = telephone(browser, w, h, lang)
     assert pg.evaluate("() => { const b = document.getElementById('btn-work-clear'); return b.hasAttribute('data-mp-off') || b.getBoundingClientRect().width === 0; }")       # plus dans la barre
     pg.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(400)
+    attendre_menu(pg, '.tb-more-panel')
     rows = [r.upper() for r in pg.evaluate("() => [...document.querySelectorAll('.tb-more-panel .tbm-opt')].map(li => li.innerText.replace(/\\s+/g, ' ').trim())")]
     mot = 'TOUT EFFACER…' if lang == 'fr' else 'CLEAR EVERYTHING…'
     assert any(mot in r for r in rows), rows

@@ -105,7 +105,8 @@ def run_w(body):
 
 # ---------- Q1 : la note suit l'état de sa rangée (DOM, dans le shell) ----------
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+import banc_outil  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -116,34 +117,30 @@ except ImportError:
 @pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent')
 def test_stale_note_is_removed_when_the_row_loses_its_runway_list():
     from playwright.sync_api import sync_playwright
-    shell = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
     with sync_playwright() as p:
         br = p.chromium.launch(executable_path=str(CHROMIUM), args=['--no-sandbox'])
         try:
             def fresh():
-                pg = br.new_page(viewport={'width': 1280, 'height': 900})
-                pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-                pg.goto(shell, wait_until='commit'); attendre_shell(pg, 60000)
-                exemple(pg, 'fl')
-                pg.evaluate("MP_OPEN_MODULE('dg')"); attendre_images(attendre_outil(pg, 'dg', delai=30000), 2)        # des états, plus 3 × 2,5 s fixes
-                return pg, pg.frames[1]
+                pg, f = banc_outil.ouvert(br, 'dg', 1280, 900, groupe='fl')        # le Datacard Generator par son fichier : ce test lit sa note de piste, pas le lien au shell
+                return pg, f
             wind = """(w)=>{const e=document.querySelector('[data-path="weather.wind"]'); e.value=w; e.dispatchEvent(new Event('input',{bubbles:true}));}"""
             pick = """(v)=>{const s=document.querySelector('select[data-af="0"]'); s.value=v; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true}));}"""
             count = "()=>document.querySelectorAll('#editor [data-afwarn=\"0\"]').length"
+            nwarn = "document.querySelectorAll('#editor [data-afwarn=\"0\"]').length"
             for gesture in ('@other', '', 'Naqoura'):
                 pg, f = fresh()
-                f.evaluate(wind, '280/08'); pg.wait_for_timeout(150)
+                f.evaluate(wind, '280/08'); attendre(f, nwarn + ' === 1', "l'avertissement de piste affiché au vent 280/08", lu=nwarn)
                 assert f.evaluate(count) == 1
-                f.evaluate(pick, gesture); pg.wait_for_timeout(200)
+                f.evaluate(pick, gesture); attendre(f, nwarn + ' === 0', "l'avertissement retiré par le choix « %s »" % gesture, lu=nwarn)
                 assert f.evaluate(count) == 0, gesture
                 for w in ('100/12', '280/08'):
-                    f.evaluate(wind, w); pg.wait_for_timeout(150)
+                    f.evaluate(wind, w); attendre(f, 'curCard().weather.wind === arg', 'le vent %s écrit dans la carte' % w, lu='curCard().weather.wind', arg=w); attendre_images(f, 3)
                     assert f.evaluate(count) == 0, (gesture, w)
-                f.evaluate(pick, 'Akrotiri'); pg.wait_for_timeout(200)
+                f.evaluate(pick, 'Akrotiri'); attendre(f, "curCard().fields[0].runway === '28'", 'la piste 28 posée par le choix Akrotiri', lu='curCard().fields[0].runway'); attendre_images(f, 3)
                 assert f.evaluate("()=>curCard().fields[0].runway") == '28' and f.evaluate(count) == 0
-                f.evaluate("()=>{const s=document.querySelector('select[data-afr=\"0\"]'); s.value='10'; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true}));}"); pg.wait_for_timeout(200)
+                f.evaluate("()=>{const s=document.querySelector('select[data-afr=\"0\"]'); s.value='10'; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true}));}"); attendre(f, nwarn + ' === 1', "l'avertissement affiché pour la piste 10", lu=nwarn)
                 assert f.evaluate(count) == 1
                 assert f.evaluate("()=>document.querySelector('#editor [data-afwarn=\"0\"]').getAttribute('role')") == 'status'
-                pg.close()
+                pg.context.close()
         finally:
             br.close()

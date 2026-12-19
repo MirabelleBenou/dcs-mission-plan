@@ -813,7 +813,7 @@ def test_choosing_the_chosen_option_closes_and_a_click_on_the_field_keeps_the_li
     assert fr.evaluate(STATE) == before
     open_value(fr, '#preview .dc-pill >> nth=0', True)
     fr.locator('.dge-ed .tbm-trigger').click(force=True)
-    pg.wait_for_timeout(100)
+    attendre_images(fr, 3)
     attendre(fr, '!!DGE.ed', 'la saisie reste ouverte après un appui sur le champ', lu='[!!DGE.ed, document.querySelectorAll(".dge-ed").length]')
     pg.keyboard.press('Escape')
     closed(fr)

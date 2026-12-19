@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 import banc_outil  # noqa: E402
-from banc_attente import attendre, attendre_ecoute_storage, attendre_images, attendre_menaces, attendre_profil_repos, attendre_rp, attendre_shell, exemple  # noqa: E402
+from banc_attente import attendre, attendre_ecoute_storage, attendre_element_stable, attendre_images, attendre_menaces, attendre_profil_repos, attendre_relief_pose, attendre_route_menaces, attendre_rp, attendre_shell, attendre_theatre, exemple, viser  # noqa: E402
 
 from _navigateur import CHROMIUM
 try:
@@ -219,9 +219,17 @@ def display(fr, pg, on):
     attendre_images(fr, 2)
 
 
+def basculer(fr, k, on):
+    """Clique la case `k` du menu Affichage et attend qu'elle ait pris l'état voulu (DISP) ; éteinte, la couche des menaces n'a plus de zone ni de grille."""
+    fr.evaluate("(k) => document.querySelector('#dsp-panel [data-k=' + k + ']').click()", k)
+    attendre(fr, '!!DISP[arg[0]] === arg[1] && (arg[0] !== "threats" || arg[1] || (!__RP.thr.zone && __RP.thr.grids.size === 0))', 'la case %s %s (DISP)' % (k, 'cochée' if on else 'décochée'), lu='[DISP[arg[0]], !!__RP.thr.zone, __RP.thr.grids.size]', arg=[k, on])
+    attendre_images(fr, 2)
+
+
 def set_rank(fr, pg, r):
     fr.evaluate("(r) => { const el = document.getElementById('thr-range'); el.value = String(r); el.dispatchEvent(new Event('input', { bubbles: true })); }", r)
-    pg.wait_for_timeout(250)
+    attendre(fr, "!__RP.thr.raf && document.getElementById('thr-range').value === String(thrRank()) && (!__RP.thr.zone || __RP.thr.paint.H === thrH())", 'le rang posé : zone repeinte à la hauteur du rang', lu="[__RP.thr.raf, document.getElementById('thr-range').value, thrRank(), __RP.thr.paint.H, thrH()]")
+    attendre_images(fr, 2)
 
 
 def tile_alpha(fr, px, py, tx=TX, ty=TY, z=11):
@@ -236,8 +244,8 @@ def tile_alpha(fr, px, py, tx=TX, ty=TY, z=11):
 
 
 def view_threat(fr, pg, z=11):
-    fr.evaluate("([la, lo, z]) => __RP.map.setView([la, lo], z, { animate: false })", [T_LAT, T_LON, z])
-    pg.wait_for_timeout(900)
+    viser(fr, T_LAT, T_LON, z)
+    attendre_images(fr, 2)
 
 
 def east(fr, lat, lon, km):
@@ -373,7 +381,7 @@ def test_route_seen_distance_halo_and_navigation_line(browser):
     assert m and abs(float(m.group(1).replace(',', '.')) - want) <= 0.2
     # l'anglais, en milles marins
     fr.evaluate("unChoose('nm'); setLang('en')")
-    pg.wait_for_timeout(300)
+    attendre(fr, "CURRENT_LANG === 'en' && /Seen by/.test((document.querySelector('#nav-body tr.thr') || {}).textContent || '')", 'la ligne de menace de la feuille en anglais, en milles marins', lu="[CURRENT_LANG, (document.querySelector('#nav-body tr.thr') || {}).textContent]")
     txt = fr.evaluate("document.querySelector('#nav-body tr.thr').textContent")
     m = re.fullmatch(r'⚠ Seen by SA-8 over ([\d.]+) NM', txt)
     assert m and abs(float(m.group(1)) * 1.852 - want) <= 0.2
@@ -402,7 +410,7 @@ def test_route_is_judged_at_its_own_altitude_and_only_the_chosen_route_when_show
     # au-dessus du plafond : plus vue
     pts = route_over_the_crest(fr, alt=6000, ref='MSL')
     setup(fr, items, pts)
-    pg.wait_for_timeout(600)
+    attendre_route_menaces(fr)
     assert fr.evaluate("Object.keys(__RP.thr.seen || {}).length") == 0 and fr.evaluate("__RP.thr.halo.getLayers().length") == 0
     pg.context.close()
 
@@ -439,7 +447,7 @@ def test_a_route_sample_below_the_floor_above_the_ground_is_not_seen_by_that_sys
     fr.wait_for_function("__RP.thr.seen && Object.keys(__RP.thr.seen).length > 0", timeout=20000)
     assert fr.evaluate("__RP.thr.seen['1'][0].name") == 'SA-2'                         # à 30 m du sol, au-dessus du plancher de 25 m : vue
     setup(fr, items, route_over_the_crest(fr, alt=10))                                 # à 10 m du sol : sous le plancher
-    pg.wait_for_timeout(600)
+    attendre_route_menaces(fr)
     assert fr.evaluate("Object.keys(__RP.thr.seen || {}).length") == 0 and fr.evaluate("__RP.thr.halo.getLayers().length") == 0
     # un système sans plancher voit la même route à 10 m
     zsu = [sym(0, 'zsu-23-4', name='ZSU', kind='aaa')]
@@ -644,8 +652,7 @@ def test_display_row_default_storage_and_dot(browser):
                    'title': 'Zones de tir et de détection des symboles ennemis SAM, AAA et Radar qui ont un système', 'txt': 'Menaces'}
     fr.evaluate("persistLayers()")                                             # route_layers_v1 existe : on y vérifie que l'affichage n'entre pas
     before = fr.evaluate("localStorage.getItem('route_state_v1')")
-    fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').click()")
-    pg.wait_for_timeout(300)
+    basculer(fr, 'threats', False)
     assert fr.evaluate("DISP.threats") is False and fr.evaluate("document.getElementById('dsp-dot').hidden") is False
     st = json.loads(fr.evaluate("localStorage.getItem('rp_display_v1')"))
     assert st['threats'] is False and st['thrStep'] == 2
@@ -655,7 +662,7 @@ def test_display_row_default_storage_and_dot(browser):
     display(fr, pg, False)
     # jamais grisée, même sans relief
     fr.evaluate("(id) => { const s = document.getElementById('theatre'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); }", 'Nevada')
-    pg.wait_for_timeout(600)
+    attendre_theatre(fr, 'Nevada'); attendre_relief_pose(fr)
     display(fr, pg, True)
     assert fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').getAttribute('aria-disabled')") is None
     assert pg.errs == []
@@ -673,11 +680,11 @@ def test_height_is_kept_read_back_in_ft_and_the_last_step_follows_the_ceilings(b
     assert fr.evaluate("DISP.thrStep") == 7 and json.loads(fr.evaluate("localStorage.getItem('rp_display_v1')"))['thrStep'] == 7
     assert fr.evaluate("document.getElementById('thr-v').textContent") == '500 m sol'
     fr.evaluate("unChoose('ft')")
-    pg.wait_for_timeout(300)
+    attendre(fr, "S.units.altitude === 'ft' && document.getElementById('thr-range').max === '12' && /ft sol$/.test(document.getElementById('thr-v').textContent)", "l'altitude en pieds : échelle et valeur du rang", lu="[S.units.altitude, document.getElementById('thr-range').max, document.getElementById('thr-v').textContent]"); attendre_images(fr, 2)
     assert ticks() == ['0', '100', '300', '1' + NBSP + '000', '6' + NBSP + '500', '20' + NBSP + '000']
     assert fr.evaluate("document.getElementById('thr-range').max") == '12' and fr.evaluate("document.getElementById('thr-v').textContent") == '1' + NBSP + '500 ft sol'
     fr.evaluate("setLang('en')")
-    pg.wait_for_timeout(300)
+    attendre(fr, "/AGL$/.test(document.getElementById('thr-v').textContent)", 'la valeur du rang en anglais', lu="document.getElementById('thr-v').textContent")
     assert fr.evaluate("document.getElementById('thr-v').textContent") == '1,500 ft AGL'
     assert fr.evaluate("Math.abs(__RP.thrH() - 1500 * FT_M) < 1e-9")
     fr.evaluate("setLang('fr'); unChoose('m')")
@@ -707,8 +714,7 @@ def test_display_settings_are_read_back_at_the_next_opening(browser):
     setup(fr, [sym(0, 'sa-8')])
     set_rank(fr, pg, 5)
     display(fr, pg, True)
-    fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').click()")
-    pg.wait_for_timeout(300)
+    basculer(fr, 'threats', False)
     saved = fr.evaluate("Object.fromEntries(Object.entries(localStorage))")
     pg.context.close()
     pg2, fr2 = open_rp(browser, seed=saved)
@@ -724,15 +730,13 @@ def test_unticking_removes_the_panes_content_the_zone_and_the_box(browser):
     view_threat(fr, pg)
     assert fr.evaluate("document.querySelectorAll('.leaflet-threats-pane path').length") == 2 and fr.evaluate("!document.getElementById('rp-thr').hidden")
     display(fr, pg, True)
-    fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').click()")
-    pg.wait_for_timeout(500)
+    basculer(fr, 'threats', False)
     display(fr, pg, False)
     assert fr.evaluate("""({ zone: __RP.thr.zone, circles: __RP.thr.circ.getLayers().length, halo: __RP.thr.halo.getLayers().length, hidden: document.getElementById('rp-thr').hidden,
         tiles: document.querySelectorAll('.leaflet-threats-pane canvas').length, paths: document.querySelectorAll('.leaflet-threats-pane path, .leaflet-thrroute-pane path').length,
         grids: __RP.thr.grids.size, row: !!document.querySelector('#nav-body tr.thr') })""") == {'zone': None, 'circles': 0, 'halo': 0, 'hidden': True, 'tiles': 0, 'paths': 0, 'grids': 0, 'row': False}
     display(fr, pg, True)
-    fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').click()")
-    pg.wait_for_timeout(500)
+    basculer(fr, 'threats', True)
     ready(fr)
     assert fr.evaluate("__RP.thr.circ.getLayers().length") == 2 and fr.evaluate("!document.getElementById('rp-thr').hidden")
     pg.context.close()
@@ -757,7 +761,9 @@ def test_theatre_without_relief_has_the_circles_only(browser):
     pg, fr = open_rp(browser)
     setup(fr, [sym(0, 'sa-6')], wait=False)
     fr.evaluate("(id) => { const s = document.getElementById('theatre'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); }", 'Nevada')
-    pg.wait_for_timeout(1200)
+    attendre_theatre(fr, 'Nevada')
+    attendre(fr, "__RP.thr.state === 'none' && __RP.thr.circ.getLayers().length === 2 && !!document.querySelector('#rp-thr .thr-src') && document.querySelector('#rp-thr .thr-src').textContent !== ''", 'les cercles seuls : état sans relief, deux cercles, légende de source', lu="[__RP.thr.state, __RP.thr.circ.getLayers().length, (document.querySelector('#rp-thr .thr-src') || {}).textContent]")
+    attendre_images(fr, 2)
     n0 = len([u for u in pg.bench.log if '/relief/' in u])
     state = fr.evaluate("""({ state: __RP.thr.state, circles: __RP.thr.circ.getLayers().length, zone: __RP.thr.zone, grids: __RP.thr.grids.size, range: !!document.getElementById('thr-range'),
         src: document.querySelector('#rp-thr .thr-src').textContent, grid: document.querySelectorAll('.leaflet-threats-pane .leaflet-layer').length, toasts: document.querySelectorAll('.toast, .mp-toast').length })""")
@@ -766,7 +772,7 @@ def test_theatre_without_relief_has_the_circles_only(browser):
     assert fr.evaluate("document.querySelectorAll('#rp-thr .thr-sw').length") == 2                              # la légende des seuls cercles
     assert not [u for u in pg.bench.log if 'Nevada' in u]
     fr.evaluate("setLang('en')")
-    pg.wait_for_timeout(300)
+    attendre(fr, "document.querySelector('#rp-thr .thr-src').textContent === 'no relief: ranges only'", 'la légende de source en anglais', lu="document.querySelector('#rp-thr .thr-src').textContent")
     assert fr.evaluate("document.querySelector('#rp-thr .thr-src').textContent") == 'no relief: ranges only'
     assert pg.errs == []
     pg.context.close()
@@ -810,7 +816,7 @@ def test_box_desktop_layout_and_hidden_in_draw_ruler_and_export_modes(browser):
     rp = (ROOT / 'dist' / 'dcs_route_planner.html').read_text(encoding='utf-8')
     assert re.search(r'#rp-thr input\[type="range"\]::-moz-range-thumb \{[^}]*appearance: none;[^}]*width: 16px;', rp)       # Firefox : lu dans la source, Chromium ignore ce pseudo-élément
     fr.evaluate("setLang('en')")
-    pg.wait_for_timeout(200)
+    attendre(fr, "document.querySelector('#rp-thr .thr-t').textContent === 'THREATS' && document.querySelector('#rp-thr label').textContent === 'Checked height' && document.getElementById('thr-v').textContent === '30 m AGL'", 'le cartouche des menaces en anglais', lu="[document.querySelector('#rp-thr .thr-t').textContent, document.querySelector('#rp-thr label').textContent, document.getElementById('thr-v').textContent]")
     assert fr.evaluate("[document.querySelector('#rp-thr .thr-t').textContent, document.querySelector('#rp-thr label').textContent, document.getElementById('thr-v').textContent]") == ['THREATS', 'Checked height', '30 m AGL']
     fr.evaluate("setLang('fr')")
     # mode Dessin, mode Règle : caché ; le retour le rend
@@ -829,12 +835,12 @@ def test_box_desktop_layout_and_hidden_in_draw_ruler_and_export_modes(browser):
     off = pg.evaluate("(() => { const f = document.querySelector('iframe#iframe-rp, iframe[name=iframe-rp]').getBoundingClientRect(); return [f.left, f.top]; })()")
     inr = fr.evaluate("(() => { const r = document.querySelector('#rp-thr .thr-t').getBoundingClientRect(); return [r.left + 4, r.top + 4]; })()")
     pg.mouse.click(off[0] + inr[0], off[1] + inr[1])
-    pg.wait_for_timeout(200)
+    attendre_images(fr, 2)                                                         # un clic sur la carte part à l'évènement mousedown : deux images de rendu l'ont laissé passer
     assert fr.evaluate("window.__clicks") == 0
     # l'image exportée l'exclut
     fr.evaluate("""window.__ig = null; { const o = window.html2canvas; window.html2canvas = (el, opts) => { window.__ig = opts.ignoreElements; return o(el, opts); }; } 0""")
     fr.evaluate("expShoot({ x: 0, y: 0, w: 300, h: 200 }).catch(() => 0)")
-    pg.wait_for_timeout(300)
+    attendre(fr, 'typeof window.__ig === "function"', "html2canvas appelé avec ses options d'export (ignoreElements)", lu='typeof window.__ig')
     assert fr.evaluate("window.__ig(document.getElementById('rp-thr'))") is True and fr.evaluate("window.__ig(document.getElementById('map'))") is False
     assert pg.errs == []
     pg.context.close()
@@ -849,7 +855,7 @@ def test_ticks_do_not_overlap_at_760_and_at_the_last_ranks_12_14_and_18(browser)
         assert fr.evaluate("__RP.thrTop()") == top
         for unit in ('m', 'ft'):
             fr.evaluate("(u) => unChoose(u === 'm' ? 'm' : 'ft')", unit)
-            pg.wait_for_timeout(200)
+            attendre(fr, 'S.units.altitude === arg', "l'unité d'altitude posée", lu='S.units.altitude', arg=unit); attendre_images(fr, 2)
             boxes = fr.evaluate("Array.from(document.querySelectorAll('#rp-thr .thr-tk')).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width]; })")
             assert len(boxes) == len(ranks), (top, unit)
             assert fr.evaluate("Math.round(document.getElementById('rp-thr').getBoundingClientRect().width)") == 280
@@ -887,15 +893,15 @@ def test_box_on_a_phone_is_a_pill_with_two_44px_buttons(browser):
     i = info()
     assert i['step'] == 12 and i['v'] == '6' + NBSP + '100 m sol' and [b[4] for b in i['btn']] == [False, True]    # grisé au haut bout (plafond 5 100 m)
     fr.evaluate("setLang('en')")
-    pg.wait_for_timeout(200)
+    attendre(fr, "Array.from(document.querySelectorAll('#rp-thr .thr-b')).map(b => b.getAttribute('aria-label')).join() === 'Lower,Higher'", 'les boutons « − » et « + » en anglais', lu="Array.from(document.querySelectorAll('#rp-thr .thr-b')).map(b => b.getAttribute('aria-label'))")
     assert [b[2] for b in info()['btn']] == ['Lower', 'Higher']
     # un vrai toucher sur « + » : le rang monte, la carte ne reçoit rien
     fr.evaluate("DISP.thrStep = 4; saveDisplay(); thrBoxRender(); thrBoxValue(); window.__taps = 0; __RP.map.on('click mousedown', () => { window.__taps++; });")
-    pg.wait_for_timeout(200)
+    attendre_element_stable(fr, '#rp-thr .thr-b[data-d="1"]')
     off = pg.evaluate("(() => { const f = document.getElementById('iframe-rp').getBoundingClientRect(); return [f.left, f.top]; })()")
     bt = fr.evaluate("(() => { const r = document.querySelector('#rp-thr .thr-b[data-d=\"1\"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
     pg.touchscreen.tap(off[0] + bt[0], off[1] + bt[1])
-    pg.wait_for_timeout(300)
+    attendre(fr, 'DISP.thrStep === 5', 'le rang monté à 5 par le toucher sur « + »', lu='DISP.thrStep')
     assert fr.evaluate("DISP.thrStep") == 5 and fr.evaluate("window.__taps") == 0
     assert pg.errs == []
     pg.context.close()
@@ -1016,7 +1022,7 @@ def test_relief_credit_follows_the_zone_even_with_relief_unticked_and_is_shown_o
     assert fr.evaluate("__RP.thr.zone.options.attribution") == RELIEF_CREDIT_FR
     assert attrib(fr).count(RELIEF_CREDIT_FR) == 1 and RELIEF_CREDIT_FR in fr.evaluate("expAttribution()")      # sur la carte et dans l'image exportée
     fr.evaluate("setLang('en')")
-    pg.wait_for_timeout(300)
+    attendre(fr, "document.querySelector('.leaflet-control-attribution').textContent.includes('non-commercial use')", 'la mention du relief en anglais', lu="document.querySelector('.leaflet-control-attribution').textContent")
     assert attrib(fr).count('Relief: DCS World, Eagle Dynamics SA (non-commercial use)') == 1 and 'usage non' not in attrib(fr)
     assert fr.evaluate("__RP.thr.zone.options.attribution") == 'Relief: DCS World, Eagle Dynamics SA (non-commercial use)'
     fr.evaluate("setLang('fr')")
@@ -1028,11 +1034,10 @@ def test_relief_credit_follows_the_zone_even_with_relief_unticked_and_is_shown_o
     assert attrib(fr).count(RELIEF_CREDIT_FR) == 1 and fr.evaluate("expAttribution()").count(RELIEF_CREDIT_FR) == 1
     # la zone retirée : la mention reste pour le Relief ; Relief décoché aussi, elle part
     display(fr, pg, True)
-    fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').click()")
-    pg.wait_for_timeout(400)
+    basculer(fr, 'threats', False)
     assert attrib(fr).count(RELIEF_CREDIT_FR) == 1
     fr.evaluate("document.querySelector('#dsp-panel [data-k=relief]').click()")
-    pg.wait_for_timeout(400)
+    attendre_relief_pose(fr)
     display(fr, pg, False)
     assert RELIEF_CREDIT_FR not in attrib(fr)
     # la zone seule, puis retirée : la mention part
@@ -1040,8 +1045,7 @@ def test_relief_credit_follows_the_zone_even_with_relief_unticked_and_is_shown_o
     fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').click()")
     fr.wait_for_function("!!__RP.thr.zone", timeout=15000)
     assert RELIEF_CREDIT_FR in attrib(fr)
-    fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').click()")
-    pg.wait_for_timeout(400)
+    basculer(fr, 'threats', False)
     assert RELIEF_CREDIT_FR not in attrib(fr)
     assert pg.errs == []
     pg.context.close()
@@ -1054,12 +1058,11 @@ def test_no_grid_that_left_the_set_is_kept_anywhere(browser):
     setup(fr, [sym(0, 'sa-8'), sym(1, 'sa-8', la, lo)])
     assert fr.evaluate("__RP.thr.paint.list.length") == 2
     fr.evaluate("CF_LAYERS[0].items.pop(); renderAll();")                      # une menace s'en va : sa grille ne reste dans aucune structure
-    pg.wait_for_timeout(400)
+    attendre(fr, '__RP.thr.grids.size === 1 && __RP.thr.paint.list.length === 1', 'la grille de la menace retirée, une seule restée', lu='[__RP.thr.grids.size, __RP.thr.paint.list.length]'); attendre_images(fr, 2)
     assert fr.evaluate("__RP.thr.grids.size") == 1 and fr.evaluate("__RP.thr.paint.list.every(g => Array.from(__RP.thr.grids.values()).includes(g))")
     assert fr.evaluate("__RP.thr.paint.list.length") == 1
     display(fr, pg, True)
-    fr.evaluate("document.querySelector('#dsp-panel [data-k=threats]').click()")
-    pg.wait_for_timeout(500)
+    basculer(fr, 'threats', False)
     assert fr.evaluate("[__RP.thr.grids.size, __RP.thr.paint.list.length, __RP.thr.paint.H, __RP.thr.zone]") == [0, 0, 0, None]
     pg.context.close()
 
@@ -1125,7 +1128,7 @@ def test_no_tile_is_requested_outside_the_bounds_for_a_route_or_a_grid_and_groun
     pts = [{'name': 'A', 'lat': a[0], 'lon': a[1], 'alt': 30, 'altRef': 'AGL'}, {'name': 'B', 'lat': b[0], 'lon': b[1], 'alt': 30, 'altRef': 'AGL'}]
     n0 = len(pg.bench.log)
     setup(fr, [sym(0, 'sa-8', lat=T_LAT, lon=lon_edge)], pts)
-    pg.wait_for_timeout(1500)
+    attendre_route_menaces(fr)
     new = [tile_xy(u) for u in pg.bench.log[n0:] if tile_xy(u)]
     assert all(x0 <= x <= x1 and y0 <= y <= y1 for _, x, y in new), new
     assert fr.evaluate("__RP.thr.routeSeq") >= 1 and pg.errs == []
@@ -1147,7 +1150,7 @@ def test_a_stale_calculation_terminates_its_worker(browser):
     fr.wait_for_function("__RP.thr.jobs.size === 1 && window.__made === 1", timeout=15000)
     assert fr.evaluate("window.__term") == 0
     fr.evaluate("CF_LAYERS[0].items.length = 0; renderAll();")                 # la menace s'en va : le calcul est périmé
-    pg.wait_for_timeout(400)
+    attendre(fr, 'window.__term === 1 && __RP.thr.jobs.size === 0 && __RP.thr.grids.size === 0', 'le calcul périmé arrêté (Worker terminé, ni travail ni grille)', lu='[window.__term, __RP.thr.jobs.size, __RP.thr.grids.size]')
     assert fr.evaluate("[window.__term, __RP.thr.jobs.size, __RP.thr.grids.size]") == [1, 0, 0]
     # la clé remplacée (la menace déplacée) : le Worker du calcul périmé s'arrête aussi
     setup(fr, [sym(0, 'sa-8')], wait=False)

@@ -13,7 +13,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT))
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
+import banc_outil  # noqa: E402
+from banc_attente import attendre_images, attendre_lu, attendre_outil, attendre_shell, exemple  # noqa: E402
 from test_rp_menaces import SHELL, browser, needs_pw  # noqa: E402,F401
 from projection_block import build_block  # noqa: E402
 
@@ -38,20 +39,10 @@ def d3(s):
 
 
 def open_mod(br, mod, probe, example=False):
-    ctx = br.new_context(viewport={'width': 1280, 'height': 900})
-    ctx.add_init_script("try{localStorage.setItem('lang_v1','fr')}catch(e){}")
-    pg = ctx.new_page()
-    pg.errs = []
-    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-    pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-    pg.goto(SHELL, wait_until='commit')
-    attendre_shell(pg, 60000)        # des états, plus 0,6 + 1,2 + 2,3 s fixes
-    if example:
-        exemple(pg, 'fl')
-    pg.evaluate("openModule('%s')" % mod)
-    attendre_images(attendre_outil(pg, mod, delai=30000), 2)
-    fr = next(f for f in pg.frames if f != pg.main_frame and f.evaluate("typeof %s !== 'undefined'" % probe))
-    return ctx, pg, fr
+    # l'outil s'ouvre par son fichier (banc_outil) : ces tests lisent les caps d'un outil, pas ce qui le relie au shell ; `probe` n'a plus à chercher le cadre
+    pg, fr = banc_outil.ouvert(br, mod, 1280, 900, groupe='fl' if example else None, lang='fr')
+    assert fr.evaluate("typeof %s !== 'undefined'" % probe), "l'outil %s n'expose pas %s" % (mod, probe)
+    return pg.context, pg, fr
 
 
 RP_SET = """([th, pts, ref, year]) => { setTheatre(th);
@@ -92,7 +83,7 @@ def test_displayed_headings_follow_the_grid_in_the_route_planner(browser):
     ctx, pg, fr = open_mod(browser, 'rp', '__RP')
     for k, pts in ROUTES.items():
         fr.evaluate(RP_SET, [k, pts, 'true', ''])
-        pg.wait_for_timeout(200)
+        attendre_lu(fr, lambda: [d3(x) for x in fr.evaluate(RP_NAV)], lambda v: v == WANT[k], 'les caps du tableau de navigation suivent la grille (%s)' % k)
         assert [d3(x) for x in fr.evaluate(RP_NAV)] == WANT[k], k
         assert [d3(x) for x in fr.evaluate(RP_RULER, pts)] == WANT[k], k
     assert pg.errs == []
@@ -104,7 +95,7 @@ def test_displayed_headings_follow_the_grid_in_the_datacard_generator(browser):
     ctx, pg, d = open_mod(browser, 'dg', 'navLegs')
     for k, pts in ROUTES.items():
         d.evaluate(DG_SET, [k, pts, 'true', ''])
-        pg.wait_for_timeout(250)
+        attendre_lu(d, lambda: d.evaluate(DG_CAPS), lambda r: r['calc'][1:] == WANT[k] and r['dom'][-len(WANT[k]):] == WANT[k], 'les caps du Datacard Generator suivent la grille (%s)' % k)
         r = d.evaluate(DG_CAPS)
         assert r['calc'][1:] == WANT[k] and r['dom'][-len(WANT[k]):] == WANT[k], k
     assert pg.errs == []
@@ -135,7 +126,7 @@ def test_mahlwinkel_first_leg_true_278_magnetic_follows_the_cockpit_compass(brow
     ctx, pg, d = open_mod(browser, 'dg', 'navLegs')
     for year, want in (('2020', 274), ('1985', 278)):
         d.evaluate(DG_SET, ['GermanyCW', pts, 'mag', year])
-        pg.wait_for_timeout(250)
+        attendre_lu(d, lambda: d.evaluate(DG_CAPS), lambda r: abs(int(r['calc'][1]) - want) <= 1, 'le premier cap calculé vaut %d à ±1 (%s)' % (want, year))
         assert abs(int(d.evaluate(DG_CAPS)['calc'][1]) - want) <= 1, year
     ctx.close()
     ctx, pg, f = open_mod(browser, 'fc', 'routeLegs', example=True)
@@ -152,7 +143,7 @@ def test_typed_heading_and_distance_place_the_point_at_the_grid_heading_in_the_r
         for ref in ('true', 'mag'):
             fr.evaluate(RP_SET, [k, [pts[0]], ref, ''])
             fr.evaluate("() => { setAddMode('hd'); document.getElementById('add-hdg').value = '045'; document.getElementById('add-dist').value = '30'; document.getElementById('btn-add-wp').click(); }")
-            pg.wait_for_timeout(250)
+            attendre_lu(fr, lambda: fr.evaluate("() => Array.from(document.querySelectorAll('#nav-body tr.leg td[colspan=\"2\"], #nav-body tr.leg td.r')).map(e => e.textContent)"), lambda c: d3(c[0]) == '045' and c[1].startswith('30,0'), 'la jambe saisie (cap 045, 30 NM) affichée (%s, %s)' % (k, ref))
             cells = fr.evaluate("() => Array.from(document.querySelectorAll('#nav-body tr.leg td[colspan=\"2\"], #nav-body tr.leg td.r')).map(e => e.textContent)")
             assert d3(cells[0]) == '045' and cells[1].startswith('30,0'), (k, ref, cells)
     assert pg.errs == []

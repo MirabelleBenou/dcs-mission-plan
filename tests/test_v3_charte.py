@@ -12,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT))
-from banc_attente import attendre, attendre_barre_stable, attendre_images, attendre_outil  # noqa: E402
+from banc_attente import attendre, attendre_barre_stable, attendre_element_stable, attendre_images, attendre_outil, attendre_style_pose, attendre_theme  # noqa: E402
 import test_zones_redim as zr  # noqa: E402
 from test_lisibilite import browser, shell, ouvre, montre, theme, THEMES, SEUIL, needs_pw  # noqa: E402,F401
 
@@ -182,7 +182,7 @@ def test_home_screen(browser, lang):
     pg = shell(browser, 1366, 820, lang=lang)
     for th in THEMES:
         pg.evaluate("(t) => setTheme(t)", th)
-        pg.wait_for_timeout(150)
+        attendre_theme(pg, th)
         a = pg.evaluate(ACCUEIL_JS)
         assert a['pins'] == [1] * 6 and all(d < 8 for d in a["pinsCentre"]), (th, a['pins'], a['pinsCentre'])
         assert a['tape'] == 0 and a['props'] == 0 and a['classif'] == 0 and a['pinTr'] == 0, a
@@ -213,7 +213,7 @@ def test_tool_inks_read_on_the_card_paper(browser):
     pires = {}
     for th in THEMES:
         pg.evaluate("(t) => setTheme(t)", th)
-        pg.wait_for_timeout(150)
+        attendre_theme(pg, th)
         papier = pg.evaluate("() => getComputedStyle(document.getElementById('card-hq')).getPropertyValue('--paper').trim()")
         for k, ink in ENCRES.items():
             r = ratio(rgb(ink), rgb(papier))
@@ -232,11 +232,11 @@ def test_tool_abbreviation_reads_on_the_rendered_pixels(browser):
     pires = {}
     for th in THEMES:
         pg.evaluate("(t) => setTheme(t)", th)
-        pg.wait_for_timeout(200)
+        attendre_theme(pg, th)
         for k, ink in ENCRES.items():
             pg.add_style_tag(content='.logo { color: transparent !important; border-color: transparent !important; }')
             pg.evaluate("(k) => document.querySelector('#card-' + k + ' .logo').scrollIntoView({ block: 'center' })", k)
-            pg.wait_for_timeout(100)
+            attendre_element_stable(pg, '#card-%s .logo' % k)
             r = pg.evaluate("(k) => { const b = document.querySelector('#card-' + k + ' .logo').getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; }", k)
             px = png_pixels(pg.screenshot(clip=r))
             pg.evaluate("() => { const s = [...document.querySelectorAll('style')].pop(); if (s.textContent.indexOf('color: transparent') >= 0) s.remove(); }")
@@ -281,7 +281,7 @@ def test_amber_is_for_actions(browser):
     for tid, fr in frs.items():
         fr = montre(pg, tid)
         fr.evaluate("() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); document.querySelectorAll('.ed-section[data-open=\"false\"]').forEach(s => s.setAttribute('data-open', 'true')); }")
-        fr.wait_for_timeout(300)
+        attendre_style_pose(fr)
         r = fr.evaluate(SONDE)
         assert r['bad'] == [], (tid, r['bad'])
         assert r['save'] and r['save']['bg'] == AMBRE and r['save']['color'] == SUR_AMBRE, (tid, r['save'])           # HQ aussi : son bouton est plein même désactivé
@@ -290,7 +290,7 @@ def test_amber_is_for_actions(browser):
         if tid == 'hq':
             assert fr.evaluate("() => document.getElementById('btn-save').disabled")                                    # rien d'ouvert : le bouton est désactivé
             fr.locator('#btn-save').hover(force=True)
-            fr.wait_for_timeout(300)
+            attendre_style_pose(fr)
             assert fr.evaluate("() => getComputedStyle(document.getElementById('btn-save')).backgroundColor") == AMBRE   # désactivé, il ne s'éclaircit pas au survol
             pg.mouse.move(5, 5)
         if tid in ('fc', 'hq'):
@@ -331,9 +331,9 @@ def test_focus_keeps_its_shadow(browser):
     for tid, sel in (('bg', '.ed-field input[type=text]'), ('rp', '.in')):
         fr = montre(pg, tid)
         fr.evaluate("() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); }")
-        fr.wait_for_timeout(200)
+        attendre_style_pose(fr)
         fr.locator(sel).first.click()                          # un vrai focus : la page doit l'avoir, un .focus() de script ne suffit pas
-        fr.wait_for_timeout(500)
+        attendre(fr, "['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)", 'le champ a le focus', lu='document.activeElement.tagName'); attendre_style_pose(fr)
         r = fr.evaluate("() => { const cs = getComputedStyle(document.activeElement); return { sh: cs.boxShadow, bord: cs.borderTopColor, tag: document.activeElement.tagName }; }")
         assert r['tag'] in ('INPUT', 'TEXTAREA', 'SELECT') and r['sh'] not in ('none', '') and AMBRE in r['sh'] and r['bord'] == AMBRE, (tid, r)
     pg.context.close()
@@ -363,7 +363,7 @@ def test_typefaces(browser, w, h, touch):
     for tid in frs:
         fr = montre(pg, tid)
         fr.evaluate("() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); }")
-        fr.wait_for_timeout(200)
+        attendre_style_pose(fr)
         assert fr.evaluate(POLICES) == [], tid
         if tid == 'fm':
             continue
@@ -476,10 +476,10 @@ CAUCASE = """() => { const s = document.querySelector('.tb-sel'); s.click(); ret
 
 def choisit_caucase(fr):
     fr.evaluate(CAUCASE)
-    fr.wait_for_timeout(300)
+    attendre(fr, "[...document.querySelectorAll('[role=option], .tbm-opt, li')].some(e => /Caucase|Caucasus/i.test(e.textContent) && e.getClientRects().length)", 'la liste des théâtres ouverte, Caucase présent', lu="document.querySelectorAll('.tbm-opt').length")
     ok = fr.evaluate("""() => { const o = [...document.querySelectorAll('[role=option], .tbm-opt, li')].find(e => /Caucase|Caucasus/i.test(e.textContent) && e.getClientRects().length); if (!o) return false; o.click(); return true; }""")
     assert ok
-    fr.wait_for_timeout(600)
+    attendre(fr, "!document.querySelector('.tbm-panel')", 'la liste des théâtres fermée', lu="!!document.querySelector('.tbm-panel')"); attendre_style_pose(fr)
 
 
 RESSERRE = """() => { const bar = document.querySelector('.toolbar'), cs = getComputedStyle(bar), vis = e => getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
@@ -573,7 +573,7 @@ def test_section_titles_one_style(browser, w, h, touch):
         for fmt in (('simple', 'full') if tid == 'bg' else (None,)):
             if fmt:
                 fr.evaluate("(f) => setFormat(f)", fmt)
-                fr.wait_for_timeout(400)
+                attendre(fr, "state.meta.format === arg && !previewTimer", 'le format %s posé' % fmt, lu="[state.meta.format, !!previewTimer]", arg=fmt); attendre_images(fr, 2)
             fr.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = true; })")
             if tid == 'hq':
                 fr.evaluate("() => { document.getElementById('hq-page').hidden = false; }")
@@ -581,7 +581,7 @@ def test_section_titles_one_style(browser, w, h, touch):
             for i in (range(onglets) if onglets else [None]):
                 if i is not None:
                     fr.evaluate("(i) => { [...document.querySelectorAll('#tab-bar [role=tab], .ui-tabbar [role=tab], .tab-bar .tab-btn')].filter(e => e.getClientRects().length)[i].click(); document.querySelectorAll('details').forEach(d => { d.open = true; }); }", i)
-                    fr.wait_for_timeout(150)
+                    attendre_images(fr, 2)
                 n += verifie_titres(fr, tid, (fmt, i)) if fr.evaluate(TITRE_JS) else 0
     assert n >= 20, n
     # le second niveau du FC garde son rang : plus petit que le premier niveau, et le résumé et le compte gardent leur casse
@@ -693,10 +693,10 @@ def test_preview_is_unchanged_to_the_byte(browser):
         fr = montre(pg, 'bg')
         fr.evaluate("(f) => setFormat(f)", fmt)
         attendre(fr, N.APERCU_PRET, "l'aperçu affiché", delai=30000)
-        fr.wait_for_timeout(300)
+        N.apercu_repos(fr)
         assert N.empreinte(fr.evaluate("() => document.getElementById('preview').innerHTML")) == N.BASE_JOUR['bg_' + fmt], fmt
     dg = montre(pg, 'dg')
     attendre(dg, "document.querySelectorAll('#preview .dc-page').length >= 1", 'DG', delai=30000)
-    dg.wait_for_timeout(300)
+    N.apercu_repos(dg)
     assert N.empreinte(dg.evaluate("() => document.getElementById('preview').innerHTML")) == N.BASE_JOUR['dg']
     pg.context.close()

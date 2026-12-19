@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _navigateur import CHROMIUM  # noqa: E402
-from banc_attente import attendre_etat, attendre_outil, attendre_shell, exemple  # noqa: E402
+from banc_attente import attendre_etat, attendre_images, attendre_outil, attendre_shell, exemple  # noqa: E402
 
 try:
     import playwright.sync_api  # noqa: F401
@@ -281,7 +281,7 @@ def test_a_photo_too_heavy_for_the_briefing_sends_nothing_and_says_so(browser):
     pick(fr, 'bg')
     attendre_etat(fr, "() => { const e = document.querySelector('.toast.show'); return !!e && e.textContent === t('toast.bg.tooBig'); }", 'le toast « trop lourde »',
                   lecture="() => { const e = document.querySelector('.toast'); return e ? e.textContent : null; }")
-    pg.wait_for_timeout(500)
+    attendre_images(pg, 3)
     assert pg.evaluate("() => window.__sent.length") == 0
     assert pg.evaluate("() => iframes.bg.contentDocument.getElementById('rpmap-modal').hidden")
     assert pg.evaluate(RS_STORE, RS_KEYS) == store

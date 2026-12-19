@@ -93,6 +93,16 @@ def attendre_menaces(fr, delai=30000):
     attendre_etat(fr, MENACES, 'les menaces prêtes (état ok, aucun calcul en cours, une grille par menace active)', lecture=MENACES_LU, delai=delai)
 
 
+ROUTE_MENACES = "() => { const T = __RP.thr; return !!T.spans && T.spans.pk === JSON.stringify(S.points.map(p => [p.lat, p.lon, p.alt, p.altRef])) && T.routeSig === thrRouteSig(); }"
+ROUTE_MENACES_LU = "() => { const T = __RP.thr; return { spans: T.spans && T.spans.pk, points: JSON.stringify(S.points.map(p => [p.lat, p.lon, p.alt, p.altRef])), signature_lue: T.routeSig === thrRouteSig(), etat: T.state, jobs: T.jobs.size }; }"
+
+
+def attendre_route_menaces(fr, delai=30000):
+    """La route courante est jugée par les menaces : les suites vues (THR.spans) sont celles des points d'aujourd'hui et la signature de la route est à jour ; puis des images de rendu."""
+    attendre_etat(fr, ROUTE_MENACES, 'la route jugée par les menaces (suites vues calculées pour les points courants)', lecture=ROUTE_MENACES_LU, delai=delai)
+    attendre_images(fr, 2, delai)
+
+
 def attendre_profil(fr, delai=60000):
     attendre_etat(fr, PROFIL, 'le profil prêt (données de la clé courante, vue posée)', lecture=PROFIL_LU, delai=delai)
 
@@ -207,6 +217,19 @@ def attendre_barre_stable(pg, delai=DELAI):
                   lecture='() => ({ sig: UIMORE.sig, classes: document.querySelector(".toolbar").className, derniere_lecture: String(window.__banc_barre).slice(0, 160) })', delai=delai, polling=100)
 
 
+SUITE_A_JOUR = "SUITE_KEYS.map(suiteGet).join('|') === (SUITE.sv.last || []).join('|') && document.fonts.status === 'loaded'"
+SUITE_A_JOUR_LU = "[SUITE_KEYS.map(suiteGet).join('|') === (SUITE.sv.last || []).join('|'), document.fonts.status]"
+
+
+def attendre_suite_a_jour(pg, fr=None, delai=DELAI):
+    """Le shell a relu le travail que l'outil ouvert vient d'écrire (trame, listes des outils : la relecture, sinon, vient seule, au plus 2 s plus tard, et réécrit la barre de l'outil), les polices sont chargées,
+    puis la barre de l'outil `fr` est au repos : plus rien ne doit écrire dans la barre sans geste."""
+    pg.evaluate('() => suiteSaveRecalc()')
+    attendre(pg, SUITE_A_JOUR, 'le shell a relu les clés du travail (sa dernière relecture est celle du stockage), polices chargées', lu=SUITE_A_JOUR_LU, delai=delai)
+    if fr is not None:
+        attendre_barre_stable(fr, delai)
+
+
 # --- la barre de l'accueil du shell (.rail .ctrl) : elle se place (étapes de réduction, ligne de l'indicateur de sauvegarde) après le chargement, les polices et chaque changement de largeur ---
 ACCUEIL = """() => { const c = document.querySelector('.rail .ctrl'), l = document.getElementById('mp-sv-hub'); if (!c || !l) return false; const b = e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
   const k = JSON.stringify([c.className, c.scrollWidth, c.clientWidth, l.hidden, b(l), b(document.querySelector('.rail')), b(document.getElementById('dir-wall')), document.fonts.status]);
@@ -314,3 +337,111 @@ def attendre_ecoute_storage(pg, fr, delai=3000):
         entendu = False
     pg.evaluate("localStorage.removeItem('banc_ecoute')")
     return entendu
+
+
+def attendre_lu(page, lire, accepte, etat, delai=DELAI):
+    """Attend que ce que `lire()` rend (une lecture de l'application, côté Python) soit accepté par `accepte(valeur)` ; une lecture qui lève (page en cours de changement) ou un `accepte` qui lève (valeur pas encore posée) comptent comme « pas encore ».
+    À l'échec : l'état attendu (`etat`) et la dernière valeur lue. Les tours de la page se font entre deux lectures (dialogues et fermeture traités), jamais une durée fixe."""
+    import time
+    fin = time.monotonic() + delai / 1000.0
+    lu = '(rien lu)'
+    while True:
+        try:
+            lu = lire()
+            if accepte(lu):
+                return lu
+        except Exception as e:
+            if isinstance(e, KeyboardInterrupt):
+                raise
+            lu = lu if lu != '(rien lu)' else '(illisible : %s)' % str(e).split('\n')[0][:120]
+        if time.monotonic() > fin:
+            raise AssertionError('état attendu : %s ; état lu : %r (délai %d ms)' % (etat, lu, delai))
+        page.evaluate('() => new Promise(r => setTimeout(r, 25))')
+
+
+def attendre_menu(cible, sel, ouvert=True, delai=DELAI):
+    """Le menu `sel` (`.tb-more-panel` pour « ⋯ », `.tbm-panel` pour une liste) est ouvert, rempli de lignes et au repos (deux lectures égales de son rectangle à 100 ms), ou fermé (`ouvert=False`)."""
+    if ouvert:
+        attendre(cible, "!!document.querySelector(arg) && document.querySelectorAll(arg + ' .tbm-opt').length > 0", 'le menu %s ouvert et rempli' % sel, lu="[!!document.querySelector(arg), document.querySelectorAll(arg + ' .tbm-opt').length]", arg=sel, delai=delai)
+        attendre_element_stable(cible, sel, delai)
+    else:
+        attendre(cible, '!document.querySelector(arg)', 'le menu %s fermé' % sel, lu='!!document.querySelector(arg)', arg=sel, delai=delai)
+
+
+def attendre_onglet(fr, onglet, delai=DELAI):
+    """L'onglet `onglet` de la barre du bas est le courant (aria-selected) et deux images de rendu sont passées (sections montrées ou cachées)."""
+    attendre(fr, "(() => { const b = document.querySelector('.ui-tabbar > [data-tab=\"' + arg + '\"]'); return !!b && b.getAttribute('aria-selected') === 'true'; })()", "l'onglet %s courant" % onglet,
+             lu="[...document.querySelectorAll('.ui-tabbar > [role=tab]')].map(b => b.dataset.tab + ':' + b.getAttribute('aria-selected'))", arg=onglet, delai=delai)
+    attendre_images(fr, 2, delai)
+
+
+def attendre_details_ouverts(fr, delai=DELAI):
+    """Toutes les sections `details` de la page sont ouvertes et deux images de rendu sont passées."""
+    attendre(fr, "[...document.querySelectorAll('details')].every(d => d.open)", 'toutes les sections details ouvertes', lu="[...document.querySelectorAll('details')].filter(d => !d.open).length", delai=delai)
+    attendre_images(fr, 2, delai)
+
+
+STYLE_POSE = "() => document.fonts.status === 'loaded' && document.getAnimations().filter(a => a.playState === 'running').length === 0"
+STYLE_POSE_LU = "() => ({ polices: document.fonts.status, animations: document.getAnimations().filter(a => a.playState === 'running').map(a => (a.transitionProperty || a.animationName || a.constructor.name)) })"
+
+
+def attendre_style_pose(cible, delai=DELAI):
+    """Les styles calculés de la page ou du cadre sont posés : polices chargées, aucune transition ni animation en cours (document.getAnimations()), puis deux images de rendu."""
+    attendre_etat(cible, STYLE_POSE, 'les polices chargées, aucune transition ni animation en cours', lecture=STYLE_POSE_LU, delai=delai)
+    attendre_images(cible, 2, delai)
+
+
+def attendre_theme(cible, theme, delai=DELAI):
+    """Le thème `theme` est posé sur la page ou le cadre (body[data-theme]) et ses styles aussi : polices chargées, aucune transition en cours, deux images de rendu."""
+    attendre(cible, "document.body.getAttribute('data-theme') === arg", 'le thème %s posé' % theme, lu="document.body.getAttribute('data-theme')", arg=theme, delai=delai)
+    attendre_style_pose(cible, delai)
+
+
+# --- HQ : la mission, les paquets, l'écriture du .miz (états de la page : _mizLoading, _PK_LIST, _PK_BUSY, _PK_REPORT, le bouton « Appliquer », la question du nom du fichier) ---
+def attendre_miz(hq, delai=30000):
+    """La mission (.miz) est lue par HQ : l'instantané et le contexte sont posés, plus aucun chargement ni application en cours."""
+    attendre(hq, '!!HQ_SNAPSHOT && !!_HQ_MIZ_CONTEXT && !_mizLoading && !_PK_BUSY', 'la mission chargée dans HQ (instantané et contexte posés, plus de chargement)', lu='[!!HQ_SNAPSHOT, !!_HQ_MIZ_CONTEXT, _mizLoading, _PK_BUSY]', delai=delai)
+
+
+def attendre_paquet(hq, delai=30000):
+    """Le paquet est lu et listé : un paquet dans la liste, plus de lecture en cours, le bouton « Appliquer » actif."""
+    attendre(hq, "_PK_LIST.length >= 1 && !_PK_BUSY && !document.getElementById('pk-apply-btn').disabled", 'le paquet lu et listé, « Appliquer » actif', lu="[_PK_LIST.length, _PK_BUSY, document.getElementById('pk-apply-btn').disabled]", delai=delai)
+
+
+def attendre_creation(hq, delai=DELAI):
+    """La case « créer le vol » du paquet est cochée, la liste redessinée."""
+    attendre(hq, "!_PK_BUSY && !!document.querySelector('[data-pkc=create]') && document.querySelector('[data-pkc=create]').checked", 'le vol créé coché', lu="[_PK_BUSY, !!document.querySelector('[data-pkc=create]') && document.querySelector('[data-pkc=create]').checked]", delai=delai)
+
+
+def attendre_application(hq, delai=60000):
+    """Le paquet est appliqué : plus d'occupation, le compte rendu posé."""
+    attendre(hq, '!_PK_BUSY && !!_PK_REPORT', 'le paquet appliqué (plus occupé, compte rendu posé)', lu='[_PK_BUSY, !!_PK_REPORT]', delai=delai)
+
+
+def attendre_nom_fichier(hq, delai=DELAI):
+    """La question du nom du fichier est ouverte et son bouton actif."""
+    attendre(hq, "(() => { const g = document.getElementById('fn-go'); return !!g && !g.disabled && g.offsetParent !== null; })()", 'la question du nom du fichier ouverte, son bouton actif',
+             lu="(() => { const g = document.getElementById('fn-go'); return g ? [g.disabled, g.offsetParent !== null] : null; })()", delai=delai)
+
+
+# --- le toast de l'application (showToast) : un compteur posé par le test, sans rien changer à ce que l'application fait ---
+def compter_toasts(cible):
+    """Pose un compteur des appels de showToast dans la page ou le cadre (une seule fois) et le remet à zéro ; `attendre_toast` attend qu'un toast soit venu depuis."""
+    cible.evaluate("() => { window.__banc_toasts = 0; if (!window.__banc_hook) { window.__banc_hook = true; const o = showToast; showToast = function () { window.__banc_toasts++; return o.apply(this, arguments); }; } }")
+
+
+def attendre_toast(cible, delai=DELAI):
+    """Un toast a été annoncé depuis `compter_toasts`."""
+    attendre(cible, 'window.__banc_toasts > 0', 'un toast annoncé', lu='window.__banc_toasts', delai=delai)
+
+
+def attendre_lu_stable(page, lire, etat, delai=DELAI):
+    """Attend que deux lectures successives de `lire()` (côté Python, une valeur comparable) soient égales ; un tour de la page (25 ms) sépare deux lectures. À l'échec : l'état attendu et la dernière valeur lue."""
+    precedent = []
+
+    def egal(v):
+        ok = bool(precedent) and precedent[-1] == v
+        precedent.append(v)
+        del precedent[:-1]
+        return ok
+    return attendre_lu(page, lire, egal, etat, delai)

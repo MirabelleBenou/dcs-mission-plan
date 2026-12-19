@@ -10,8 +10,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+import banc_outil  # noqa: E402
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+from banc_attente import (attendre, attendre_barre_stable, attendre_images, attendre_lu_stable, attendre_menu, attendre_mise_en_page, attendre_outil, attendre_shell, cadre_export, exemple,  # noqa: E402
+                          poser_mode)
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -58,6 +60,14 @@ def shell(br, w, h, lang='fr', touch=False, init=''):
     pg.wait_for_function("() => typeof window.MP_WORK_EXAMPLE === 'function' && !!document.getElementById('card-hq')", timeout=60000)
     attendre_shell(pg, 60000)        # un état (le shell chargé), plus 1,3 s fixes
     return pg
+
+
+def outil_seul(br, tid, w, h, lang='fr', touch=False, graine=None, groupes=None):
+    """Un outil ouvert par son fichier (banc_outil), sans le shell : les tests qui s'en servent ne portent pas sur ce qui le relie au shell. Rend (page, cadre)."""
+    return banc_outil.ouvert(br, tid, w, h, groupe=groupes, lang=lang, touch=touch, graine=graine, contextes=CONTEXTS)
+
+
+SPLIT_GRAINE = {'rp_split_v1': '263', 'rp_split_land_v1': '151'}
 
 
 def examples(pg):
@@ -153,8 +163,7 @@ FC_JS = """() => {
 
 @needs_pw
 def test_the_flight_configurator_and_the_group_store_copy_a_work_file_without_its_special_keys(browser):
-    pg = shell(browser, 1200, 800)
-    fr = open_tool(pg, 'fc')
+    pg, fr = outil_seul(browser, 'fc', 1200, 800)
     o = fr.evaluate(FC_JS)
     assert o['flight'] == [True, None, True, None], o
     assert o['flightSame'] is True
@@ -172,8 +181,7 @@ def test_the_flight_configurator_and_the_group_store_copy_a_work_file_without_it
 
 @needs_pw
 def test_the_datacard_generator_copies_a_datacard_file_without_its_special_keys(browser):
-    pg = shell(browser, 1200, 800)
-    fr = open_tool(pg, 'dg')
+    pg, fr = outil_seul(browser, 'dg', 1200, 800)
     o = fr.evaluate("""() => {
       const P = Object.prototype, proto = o => Object.getPrototypeOf(o) === P;
       const c = JSON.parse('{"__proto__": {"x": 1}, "name": "c", "gsId": "g1", "radioSel": {"__proto__": {"w": {"on": true}}, "t|1|1": {"on": true, "label": "a", "mod": ""}}}');
@@ -188,8 +196,7 @@ def test_the_datacard_generator_copies_a_datacard_file_without_its_special_keys(
 
 @needs_pw
 def test_the_route_planner_replays_a_route_state_without_its_special_keys(browser):
-    pg = shell(browser, 1200, 800)
-    fr = open_tool(pg, 'rp')
+    pg, fr = outil_seul(browser, 'rp', 1200, 800)
     o = fr.evaluate("""() => {
       const P = Object.prototype, proto = o => Object.getPrototypeOf(o) === P;
       const base = { a: 1, points: [{ pid: 'p1', name: 'x' }], refs: [] };
@@ -207,8 +214,7 @@ def test_the_route_planner_replays_a_route_state_without_its_special_keys(browse
 
 @needs_pw
 def test_hq_reads_a_mission_table_and_a_package_without_special_keys(browser):
-    pg = shell(browser, 1200, 800)
-    fr = open_tool(pg, 'hq')
+    pg, fr = outil_seul(browser, 'hq', 1200, 800)
     o = fr.evaluate("""() => {
       const P = Object.prototype, proto = o => Object.getPrototypeOf(o) === P;
       const node = { kind: 'table', entries: [{ key: { value: '__proto__' }, value: { kind: 'table', entries: [{ key: { value: 'x' }, value: { kind: 'number', value: 1 } }] } },
@@ -236,6 +242,12 @@ def rect(fr, sel):
     return fr.evaluate(RECT_JS, sel)
 
 
+def attendre_layout(fr):
+    """Le Route Planner est mis en page (SP au repos, vue stable) et deux lectures de la boîte de chaque élément mesuré, à 25 ms d'écart, sont égales."""
+    attendre_mise_en_page(fr)
+    attendre_lu_stable(fr, lambda: layout(fr), 'la mise en page du Route Planner au repos (cartes, panneaux, barres : deux lectures égales)')
+
+
 def layout(fr):
     return {k: rect(fr, s) for k, s in (('map', '#map'), ('panel', '#panel'), ('split', '#rp-split'), ('tabs', '#tab-bar'), ('tapmode', '#tapmode'), ('bar', '#export-bar'), ('hint', '#export-bar .eb-hint'),
                                          ('frame', '#export-frame'), ('attr', '.rp-info'), ('drui', '#dr-ui'), ('app', '#app'))}
@@ -248,7 +260,7 @@ def tap(pg, fr, sel, touch=True):
     # le cadre de l'outil est dans la page du shell : ses coordonnées sont celles de la fenêtre de l'outil, décalées de l'iframe
     off = fr.evaluate("() => { const f = window.frameElement; const q = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; return [q.left, q.top]; }")
     (pg.touchscreen.tap if touch else pg.mouse.click)(x + off[0], y + off[1])
-    pg.wait_for_timeout(500)
+    attendre_layout(fr)
 
 
 def assert_full(fr, L, before, inner_h, label):
@@ -262,17 +274,14 @@ def assert_full(fr, L, before, inner_h, label):
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (915, 412)])
 def test_the_frame_of_the_export_takes_the_whole_map_and_everything_comes_back(browser, w, h):
-    pg = shell(browser, w, h, touch=True, init=SPLIT_SEED)
-    examples(pg)
-    fr = open_tool(pg, 'rp', touch=True)
+    pg, fr = outil_seul(browser, 'rp', w, h, touch=True, graine=SPLIT_GRAINE, groupes=('mc', 'fl'))
     hide_toasts(pg, fr)
     ls0 = fr.evaluate(LS_JS)
     assert ls0 == ['263', '151']
     B = layout(fr)
     assert B['panel'] and B['split'] and B['tabs'] and B['tapmode'], B
     inner_h = fr.evaluate('() => innerHeight')
-    fr.evaluate('() => expOpen()')
-    pg.wait_for_timeout(700)
+    cadre_export(fr, True); attendre_layout(fr)
     for orient in ('landscape', 'portrait'):
         if orient == 'portrait':
             tap(pg, fr, '#export-bar [data-exo="portrait"]')
@@ -289,16 +298,16 @@ def test_the_frame_of_the_export_takes_the_whole_map_and_everything_comes_back(b
         assert fr.evaluate("() => EXP.rect && EXP.rect.w > 0") is True
     # un changement de taille de la fenêtre recalcule le cadre dans la place au-dessus de la barre
     pg.set_viewport_size({'width': w + 15, 'height': h + 40})
-    pg.wait_for_timeout(900)
+    attendre(fr, 'innerHeight > arg', 'la fenêtre agrandie de 40 px', lu='innerHeight', arg=inner_h); attendre_layout(fr)
     L = layout(fr)
     inner2 = fr.evaluate('() => innerHeight')
     assert_full(fr, L, ls0, inner2, 'redimensionné')
     assert L['frame']['b'] <= L['bar']['t'] + 0.5 and L['frame']['t'] >= L['map']['t'] - 0.5, ('redimensionné', L['frame'], L['bar'])
     pg.set_viewport_size({'width': w, 'height': h})
-    pg.wait_for_timeout(900)
+    attendre(fr, 'innerHeight === arg', 'la fenêtre revenue à sa taille', lu='innerHeight', arg=inner_h); attendre_layout(fr)
     tap(pg, fr, '#export-bar [data-exo="landscape"]')
     tap(pg, fr, '#exp-cancel')
-    pg.wait_for_timeout(500)
+    attendre(fr, '!EXP.on', "le cadre d'export fermé", lu='EXP.on'); attendre_layout(fr)
     A = layout(fr)
     assert A['frame'] is None and A['bar'] is None
     assert abs(A['map']['h'] - B['map']['h']) <= 1, ('la carte ne retrouve pas sa hauteur', A['map'], B['map'])
@@ -311,22 +320,20 @@ def test_the_frame_of_the_export_takes_the_whole_map_and_everything_comes_back(b
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (915, 412)])
 def test_drawing_takes_the_whole_map_and_leaves_it_back(browser, w, h):
-    pg = shell(browser, w, h, touch=True, init=SPLIT_SEED)
-    examples(pg)
-    fr = open_tool(pg, 'rp', touch=True)
+    pg, fr = outil_seul(browser, 'rp', w, h, touch=True, graine=SPLIT_GRAINE, groupes=('mc', 'fl'))
     hide_toasts(pg, fr)
     ls0 = fr.evaluate(LS_JS)
     B = layout(fr)
     inner_h = fr.evaluate('() => innerHeight')
     tap(pg, fr, '#tapmode [data-tap="draw"]')
-    pg.wait_for_timeout(500)
+    attendre(fr, "tapMode === 'draw'", 'le mode Dessin posé', lu='tapMode'); attendre_layout(fr)
     L = layout(fr)
     assert_full(fr, L, ls0, inner_h, 'dessin')
     assert L['tapmode'] is not None, 'la barre des modes sert à sortir du dessin'
     assert L['drui'] and L['drui']['b'] <= L['map']['b'] + 0.5 and L['drui']['t'] >= L['map']['t'] - 0.5 and L['drui']['h'] < L['map']['h'], L['drui']
     assert fr.evaluate("() => !document.body.classList.contains('rp-mapfull-exp') && document.body.classList.contains('rp-mapfull')")
     tap(pg, fr, '#tapmode [data-tap="read"]')
-    pg.wait_for_timeout(500)
+    attendre(fr, "tapMode === 'read'", 'le mode Lire posé', lu='tapMode'); attendre_layout(fr)
     A = layout(fr)
     assert abs(A['map']['h'] - B['map']['h']) <= 1
     for k in ('panel', 'split', 'tabs'):
@@ -334,15 +341,14 @@ def test_drawing_takes_the_whole_map_and_leaves_it_back(browser, w, h):
     assert fr.evaluate(LS_JS) == ls0
     # le dessin ouvert puis l'export : l'export sort du dessin (la carte reste en grand, pour l'export) ; l'annuler rend le dessin, donc la carte en grand ; en sortir rend la hauteur gardée
     tap(pg, fr, '#tapmode [data-tap="draw"]')
-    fr.evaluate('() => expOpen()')
-    pg.wait_for_timeout(600)
+    cadre_export(fr, True); attendre_layout(fr)
     assert fr.evaluate("() => document.body.classList.contains('rp-mapfull-exp')") and rect(fr, '#tapmode') is None
     tap(pg, fr, '#exp-cancel')
-    pg.wait_for_timeout(500)
+    attendre(fr, "!EXP.on && tapMode === 'draw'", "le cadre d'export fermé, le dessin rendu", lu='[EXP.on, tapMode]'); attendre_layout(fr)
     assert fr.evaluate("() => tapMode === 'draw' && document.body.classList.contains('rp-mapfull') && !document.body.classList.contains('rp-mapfull-exp')")
     assert abs(layout(fr)['map']['h'] - (inner_h - L['app']['t'])) <= 1 and rect(fr, '#tapmode') is not None
     tap(pg, fr, '#tapmode [data-tap="read"]')
-    pg.wait_for_timeout(500)
+    attendre(fr, "tapMode === 'read'", 'le mode Lire posé', lu='tapMode'); attendre_layout(fr)
     assert abs(layout(fr)['map']['h'] - B['map']['h']) <= 1 and fr.evaluate(LS_JS) == ls0
     assert pg.errs == []
 
@@ -350,21 +356,17 @@ def test_drawing_takes_the_whole_map_and_leaves_it_back(browser, w, h):
 @needs_pw
 def test_above_1100_px_nothing_changes_for_the_export_or_the_drawing(browser):
     for w, h in ((1440, 900), (1101, 700)):
-        pg = shell(browser, w, h, touch=False, init=SPLIT_SEED)
-        examples(pg)
-        fr = open_tool(pg, 'rp')
+        pg, fr = outil_seul(browser, 'rp', w, h, touch=False, graine=SPLIT_GRAINE, groupes=('mc', 'fl'))
         hide_toasts(pg, fr)
         B = layout(fr)
-        fr.evaluate('() => expOpen()')
-        pg.wait_for_timeout(600)
+        cadre_export(fr, True); attendre_layout(fr)
         L = layout(fr)
         assert not fr.evaluate("() => document.body.classList.contains('rp-mapfull') || document.body.classList.contains('rp-mapfull-exp')")
         for k in ('map', 'panel', 'tapmode'):
             assert L[k] == B[k], (w, k, L[k], B[k])
         assert L['bar']['w'] < L['map']['w'] and L['frame']['b'] < L['bar']['t'] + L['bar']['h']
-        fr.evaluate('() => expClose()')
-        fr.evaluate("() => setTapMode('draw')")
-        pg.wait_for_timeout(500)
+        cadre_export(fr, False); poser_mode(fr, 'draw')
+        attendre_layout(fr)
         D = layout(fr)
         assert not fr.evaluate("() => document.body.classList.contains('rp-mapfull')")
         for k in ('map', 'panel', 'tapmode'):
@@ -375,13 +377,10 @@ def test_above_1100_px_nothing_changes_for_the_export_or_the_drawing(browser):
 
 @needs_pw
 def test_a_phone_export_gives_an_image_of_the_frame_ratio(browser):
-    pg = shell(browser, 345, 590, touch=True)
-    examples(pg)
-    fr = open_tool(pg, 'rp', touch=True)
+    pg, fr = outil_seul(browser, 'rp', 345, 590, touch=True, groupes=('mc', 'fl'))
     hide_toasts(pg, fr)
     pg.evaluate("() => { window.__sent = []; window.MP_SEND_MAP = d => { window.__sent.push(d); return true; }; }")
-    fr.evaluate('() => expOpen()')
-    pg.wait_for_timeout(600)
+    cadre_export(fr, True); attendre_layout(fr)
     sent = []
     for orient, want in (('landscape', 1.5), ('portrait', 2 / 3)):
         tap(pg, fr, '#export-bar [data-exo="%s"]' % orient)
@@ -392,10 +391,9 @@ def test_a_phone_export_gives_an_image_of_the_frame_ratio(browser):
         d = got[len(sent)]
         sent = got
         assert abs(d['width'] / (d['height'] - 64) - want) < 0.01, (orient, d['width'], d['height'])       # l'image : la carte du cadre (3:2 ou 2:3) et le bandeau de 64 px dessous
-        pg.wait_for_timeout(800)
+        attendre(fr, '!EXP.busy', "l'export fini (plus occupé)", lu='EXP.busy'); attendre_layout(fr)
         if not fr.evaluate('() => EXP.on'):
-            fr.evaluate('() => expOpen()')
-            pg.wait_for_timeout(600)
+            cadre_export(fr, True); attendre_layout(fr)
     assert pg.errs == []
 
 
@@ -411,23 +409,23 @@ def test_the_home_theme_list_gives_the_focus_back_to_the_more_button(browser):
     def open_theme_list():
         pg.locator('#tb-more-btn').focus()
         pg.keyboard.press('Enter')
-        pg.wait_for_timeout(250)
+        attendre_menu(pg, '.tb-more-panel')
         rows = pg.evaluate(rows_js)
         k = next(i for i, t in enumerate(rows) if re.match(r'(Thème|Theme)', t))
         for _ in range(k):
             pg.keyboard.press('ArrowDown')
         pg.keyboard.press('Enter')                                  # Entrée sur « Thème ▸ » : la liste s'ouvre
-        pg.wait_for_timeout(350)
+        attendre_menu(pg, '.tbm-panel'); attendre(pg, "!document.querySelector('.tb-more-panel')", '« ⋯ » fermé', lu="!!document.querySelector('.tb-more-panel')")
         assert pg.evaluate("() => !document.querySelector('.tb-more-panel') && !!document.querySelector('.tbm-panel')")
 
     open_theme_list()
     pg.keyboard.press('Escape')
-    pg.wait_for_timeout(250)
+    attendre(pg, "!document.querySelector('.tbm-panel') && document.activeElement.id === 'tb-more-btn'", 'la liste fermée par Échap, le focus rendu à « ⋯ »', lu="[!!document.querySelector('.tbm-panel'), document.activeElement.id]")
     assert pg.evaluate("() => !document.querySelector('.tbm-panel')") and pg.evaluate(focus_js) == 'tb-more-btn', pg.evaluate(focus_js)
     open_theme_list()
     pg.keyboard.press('ArrowDown')
     pg.keyboard.press('Enter')                                       # un choix
-    pg.wait_for_timeout(350)
+    attendre(pg, "!document.querySelector('.tbm-panel') && document.activeElement.id === 'tb-more-btn'", 'la liste fermée par un choix, le focus rendu à « ⋯ »', lu="[!!document.querySelector('.tbm-panel'), document.activeElement.id]")
     assert pg.evaluate("() => !document.querySelector('.tbm-panel')") and pg.evaluate(focus_js) == 'tb-more-btn', pg.evaluate(focus_js)
     assert pg.errs == []
 
@@ -439,7 +437,7 @@ def test_a_greyed_row_of_the_more_menu_never_takes_the_focus(browser, how):
     fr = open_tool(pg, 'rp', touch=(how == 'touch'))
     hide_toasts(pg, fr)
     fr.evaluate("() => { const b = document.getElementById('btn-clear'); b.disabled = true; b.setAttribute('data-mp-why', 'une raison'); uiBarFit(); }")
-    pg.wait_for_timeout(300)
+    attendre_barre_stable(fr)
     tap(pg, fr, '#tb-more-btn', touch=(how == 'touch'))
     state_js = "() => [...document.querySelectorAll('.tb-more-panel .tbm-opt')].map(r => ({ dis: r.getAttribute('aria-disabled') === 'true', act: r.classList.contains('active'), foc: r === document.activeElement }))"
     rows = fr.evaluate(state_js)
@@ -449,7 +447,7 @@ def test_a_greyed_row_of_the_more_menu_never_takes_the_focus(browser, how):
     rows = fr.evaluate(state_js)
     assert len(rows) and not any(r['act'] or r['foc'] for r in rows), rows            # le toucher sur la ligne grisée ne lui donne ni le focus ni .active
     fr.evaluate("() => { document.getElementById('btn-clear').setAttribute('data-mp-why', 'une autre raison'); uiBarFit(); }")       # un recalcul : les lignes se refont
-    pg.wait_for_timeout(400)
+    attendre_barre_stable(fr)
     rows = fr.evaluate(state_js)
     assert any(r['dis'] for r in rows) and not any(r['act'] or r['foc'] for r in rows), rows
     assert fr.evaluate("() => !document.activeElement || !document.activeElement.closest || !document.activeElement.closest('.tb-more-panel')")
@@ -457,7 +455,7 @@ def test_a_greyed_row_of_the_more_menu_never_takes_the_focus(browser, how):
     fr.evaluate("() => { uiBarMoreClose(); }")
     fr.locator('#tb-more-btn').focus()
     pg.keyboard.press('Enter')
-    pg.wait_for_timeout(250)
+    attendre_menu(fr, '.tb-more-panel')
     rows = fr.evaluate(state_js)
     assert sum(r['act'] for r in rows) == 1 and any(r['foc'] and not r['dis'] for r in rows)
     assert pg.errs == []
@@ -467,8 +465,7 @@ def test_a_greyed_row_of_the_more_menu_never_takes_the_focus(browser, how):
 
 @needs_pw
 def test_opening_a_route_set_keeps_the_units_and_the_settings_of_the_route_planner(browser):
-    pg = shell(browser, 1200, 800)
-    fr = open_tool(pg, 'rp')
+    pg, fr = outil_seul(browser, 'rp', 1200, 800)
     o = fr.evaluate("""() => {
       const P = Object.prototype, units0 = JSON.stringify(defaultState().units), gs0 = defaultState().groundSpeed;
       const pt = (n, la, lo) => '{"__proto__": {"alt": 9999}, "name": "' + n + '", "lat": ' + la + ', "lon": ' + lo + ', "alt": 100, "altRef": "AGL"}';
@@ -487,8 +484,7 @@ def test_opening_a_route_set_keeps_the_units_and_the_settings_of_the_route_plann
 
 @needs_pw
 def test_the_datacard_generator_copies_its_documents_and_routes_without_special_keys(browser):
-    pg = shell(browser, 1200, 800)
-    fr = open_tool(pg, 'dg')
+    pg, fr = outil_seul(browser, 'dg', 1200, 800)
     o = fr.evaluate("""() => {
       const P = Object.prototype, proto = x => Object.getPrototypeOf(x) === P;
       const d = dgCanonDoc(JSON.parse('{"__proto__": {"x": 1}, "format": "f", "cards": []}'));
@@ -512,8 +508,7 @@ def test_the_datacard_generator_copies_its_documents_and_routes_without_special_
 
 @needs_pw
 def test_a_failed_migration_note_keeps_the_work_state_without_special_keys(browser):
-    pg = shell(browser, 1200, 800)
-    fr = open_tool(pg, 'fc')
+    pg, fr = outil_seul(browser, 'fc', 1200, 800)
     o = fr.evaluate("""() => {
       localStorage.setItem(GS_KEY_FC, '{"__proto__": {"a": 1}, "constructor": 5, "v": 2, "sel": "k"}');
       gsMigrateFail();
@@ -526,8 +521,7 @@ def test_a_failed_migration_note_keeps_the_work_state_without_special_keys(brows
 
 @needs_pw
 def test_the_recon_station_reads_its_saved_fields_without_special_keys(browser):
-    pg = shell(browser, 1200, 800)
-    fr = open_tool(pg, 'rs')
+    pg, fr = outil_seul(browser, 'rs', 1200, 800)
     o = fr.evaluate("""() => {
       const keys0 = Object.keys(STATE.fields).sort();
       localStorage.setItem(KEY_STATE, '{"fields": {"__proto__": {"x": 1}, "constructor": "c", "' + keys0[0] + '": "valeur"}}');
@@ -580,12 +574,10 @@ def test_hq_plans_a_package_route_without_special_keys():
 
 @needs_pw
 def test_the_on_screen_keyboard_keeps_the_drawing_bar_above_it(browser):
-    pg = shell(browser, 345, 590, touch=True, init=SPLIT_SEED)
-    examples(pg)
-    fr = open_tool(pg, 'rp', touch=True)
+    pg, fr = outil_seul(browser, 'rp', 345, 590, touch=True, graine=SPLIT_GRAINE, groupes=('mc', 'fl'))
     hide_toasts(pg, fr)
     tap(pg, fr, '#tapmode [data-tap="draw"]')
-    pg.wait_for_timeout(500)
+    attendre(fr, "tapMode === 'draw'", 'le mode Dessin posé', lu='tapMode'); attendre_layout(fr)
     o = fr.evaluate("""() => {
       const root = document.documentElement;
       root.classList.add('ui-kb'); root.style.setProperty('--ui-kb-bottom', '250px'); spSync();       /* ce que fait le clavier à l'écran : la classe, la marge, puis la mise en page */

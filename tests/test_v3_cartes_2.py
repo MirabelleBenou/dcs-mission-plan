@@ -12,10 +12,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from banc_attente import attendre  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_style_pose  # noqa: E402
 from test_lisibilite import browser, shell, ouvre, montre, theme, needs_pw  # noqa: E402,F401
 from test_v3_cartes import PAL, NEUFS, rgb, ratio  # noqa: E402,F401
-from test_v3_nuit import ouvre_bg, empreinte, BASE_JOUR, APERCU_PRET  # noqa: E402,F401
+from test_v3_nuit import ouvre_bg, empreinte, BASE_JOUR, APERCU_PRET, apercu_repos  # noqa: E402,F401
 from test_dg_saisie import in_place, value_is, editor_type  # noqa: E402,F401
 import miz_fixture  # noqa: E402
 
@@ -269,7 +269,7 @@ def test_r1_les_titres_les_tetes_les_champs(browser, tmp_path, th, lang):
     echecs = []
     for tid in OUTILS5:
         fr = montre(pg, tid)
-        fr.wait_for_timeout(300)
+        attendre_style_pose(fr)
         r = fr.evaluate(TITRE_JS, TITRE[tid])
         if r is None:
             echecs.append('%s : pas de titre (%s)' % (tid, TITRE[tid]))
@@ -331,7 +331,7 @@ def test_r1_telephone_cibles_et_debordement(browser, tmp_path, th):
     echecs = []
     for tid in OUTILS5:
         fr = montre(pg, tid)
-        fr.wait_for_timeout(300)
+        attendre_style_pose(fr)
         r = fr.evaluate("""(sel) => { const h = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length), hh = h && h.closest('summary, button, .ui-fold-head') || h;
           return { head: hh ? Math.round(hh.getBoundingClientRect().height) : null, over: document.documentElement.scrollWidth > innerWidth + 1 }; }""", TITRE[tid])
         if (r['head'] is None and tid != 'rp') or (r['head'] is not None and r['head'] < 44):       # au téléphone, le RP n'a plus de tête : sa barre d'onglets les remplace
@@ -352,7 +352,7 @@ def test_r1_le_panneau_du_bg_garde_ses_valeurs(browser, th):
     frs = ouvre(pg, ['bg'])
     theme(pg, frs, th)
     fr = frs['bg']
-    fr.wait_for_timeout(500)
+    attendre_style_pose(fr)
     vu = fr.evaluate(BG_PANNEAU_JS)
     assert vu == BG_PANNEAU[th], [(a, b) for a, b in zip(vu, BG_PANNEAU[th]) if a != b]
 
@@ -380,7 +380,7 @@ def test_a3_les_boutons_choisis_et_principaux_gardent_leur_etat(browser, tmp_pat
     def plein(tid, sel, quoi, trait=False):
         fr = montre(pg, tid)
         fr.evaluate("() => { document.querySelectorAll('.editor details, .panel details').forEach(d => { d.open = true; }); document.querySelectorAll('.ed-section').forEach(d => d.setAttribute('data-open', 'true')); }")
-        fr.wait_for_timeout(200)
+        attendre_style_pose(fr)
         r = fr.evaluate(BOUTON_JS, sel)
         if r is None:
             echecs.append('%s : %s absent (%s)' % (tid, quoi, sel))
@@ -415,7 +415,7 @@ def test_a3_le_bg_aplatit_ses_boutons_comme_avant(browser, th):
     frs = ouvre(pg, ['bg'])
     theme(pg, frs, th)
     fr = frs['bg']
-    fr.wait_for_timeout(400)
+    attendre_style_pose(fr)
     r = fr.evaluate("""() => { const host = document.querySelector('.editor details.ed-section'); host.open = true; const out = [];
       ['aria-pressed', 'on', 'active', 'primary'].forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'x'; if (k === 'aria-pressed') b.setAttribute(k, 'true'); else b.className = k; host.appendChild(b);
         const c = getComputedStyle(b); out.push([k, c.backgroundColor, c.color, c.borderTopColor]); b.remove(); });
@@ -432,7 +432,7 @@ def test_a2_le_texte_d_attente_de_l_image_du_rs(browser, th):
     frs = ouvre(pg, ['rs'])
     theme(pg, frs, th)
     fr = montre(pg, 'rs')
-    fr.wait_for_timeout(300)
+    attendre_style_pose(fr)
     r = fr.evaluate("() => { const e = document.querySelector('#preview-placeholder'); if (!e) return null; e.hidden = false; if (!e.getClientRects().length) return null; const c = getComputedStyle(e), q = window.__contraste(e); return { color: c.color, ratio: q.ratio, fond: q.fond }; }")
     assert r is not None, "le texte d'attente n'est pas affiché"
     assert r['ratio'] >= 4.5, r
@@ -447,7 +447,7 @@ def test_a5_les_etiquettes_du_hq_sont_les_seules_au_trait(browser, tmp_path, th)
     pg, frs = ouvre_cinq(browser, tmp_path)
     theme(pg, frs, th)
     fr = montre(pg, 'hq')
-    fr.wait_for_timeout(300)
+    attendre_style_pose(fr)
     r = fr.evaluate("""() => { const h = document.createElement('div'); h.className = 'snap-flight-header'; h.innerHTML = '<span class="dyn-name">Groupe</span> <span class="snap-flight-tag">Mi-24P</span> <span class="snap-meta">· chaud</span>';
       document.querySelector('.snap-flight').appendChild(h); const f = (e) => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderTopColor, c.backgroundColor, c.color]; };
       const out = { nom: f(h.children[0]), tag: f(h.children[1]), meta: f(h.children[2]), vrai: [...document.querySelectorAll('.snap-flight-header .snap-flight-tag')].slice(0, 3).map(f) }; h.remove(); return out; }""")
@@ -468,7 +468,7 @@ def test_a4_les_icones_ne_sont_reposees_que_pour_salle_des_cartes(browser):
     suite = [('cw-nato', 0), ('cw-soviet', 0), ('modern-nato', 0), ('modern-east', 0), ('cartes-nuit', 1), ('cartes-jour', 2), ('cw-nato', 3), ('modern-nato', 3)]
     for th, attendu in suite:
         theme(pg, frs, th)
-        fr.wait_for_timeout(200)
+        attendre(fr, 'window.__fold === arg', 'les icônes de pli placées %d fois en tout' % attendu, lu='window.__fold', arg=attendu); attendre_images(fr, 3)       # et pas une fois de plus
         assert fr.evaluate("() => window.__fold") == attendu, (th, attendu)
     assert pg.errs == []
 
@@ -678,10 +678,10 @@ def test_r4_les_noms_de_l_annexe_tels_que_tapes(browser, th):
     JS = """() => { const pg = document.querySelector('#preview .page'), h = document.createElement('div'); h.innerHTML = '<span class="rmt-group-name">Caesar Flight</span><span class="squadron-chip"><span class="sq-id">Hind</span></span>'; pg.appendChild(h);
       const r = [...h.querySelectorAll('.rmt-group-name, .sq-id')].map(e => { const c = getComputedStyle(e); return [e.className, c.textTransform, c.letterSpacing]; }); h.remove(); return r; }"""
     theme(pg, {'bg': fr}, th)
-    fr.wait_for_timeout(500)
+    attendre_style_pose(fr)
     assert fr.evaluate(JS) == [['rmt-group-name', 'none', 'normal'], ['sq-id', 'none', 'normal']]
     theme(pg, {'bg': fr}, 'cw-nato')
-    fr.wait_for_timeout(500)
+    attendre_style_pose(fr)
     assert fr.evaluate(JS) == [['rmt-group-name', 'uppercase', '2px'], ['sq-id', 'uppercase', '3px']]
 
 
@@ -765,7 +765,7 @@ def test_r5_les_zones_de_document_du_fc_sont_hors_du_panneau(browser, th):
     fr.evaluate("() => document.querySelector('.fc-flight .fc-route .fc-see').click()")
     attendre(fr, "!!document.querySelector('#rt-paper')", 'la fiche de la route', delai=15000)
     theme(pg, frs, th)
-    fr.wait_for_timeout(400)
+    attendre_style_pose(fr)
     assert fr.evaluate("() => !!document.querySelector('#rt-paper').closest('.editor')")
     v = fr.evaluate(FC_ZONES_JS)
     assert v == {k: list(x) for k, x in FC_ZONES_BASE[th].items()}, v
@@ -784,7 +784,7 @@ def test_r6_contraste_des_panneaux(browser, tmp_path, th):
     for tid in OUTILS5:
         fr = montre(pg, tid)
         fr.evaluate("() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); document.querySelectorAll('.ed-section').forEach(d => d.setAttribute('data-open', 'true')); }")
-        fr.wait_for_timeout(300)
+        attendre_style_pose(fr)
         r = fr.evaluate(TEXTES_JS)
         MESURES.append({'ou': tid, 'theme': th, 'quoi': 'panneau, texte le plus faible', 'ratio': round(r['pire'], 2), 'qui': r['qui'], 'n': r['n']})
         if r['n'] == 0 or r['pire'] < 4.5:
@@ -816,11 +816,11 @@ def test_r7_cold_war_otan_l_apercu_est_celui_de_la_base(browser):
     """Sous Cold War OTAN, l'innerHTML de #preview du BG (exemple « mc », jour) et du DG est celui de la base, à l'octet."""
     pg, fr = ouvre_bg(browser)
     attendre(fr, APERCU_PRET, "l'aperçu affiché", delai=30000)
-    fr.wait_for_timeout(300)
+    apercu_repos(fr)
     assert empreinte(fr.evaluate("() => document.getElementById('preview').innerHTML")) == BASE_JOUR['bg_simple']
     ouvre(pg, ['dg'])
     dg = montre(pg, 'dg')
     attendre(dg, "document.querySelectorAll('#preview .dc-page').length >= 1", 'DG', delai=30000)
-    dg.wait_for_timeout(300)
+    apercu_repos(dg)
     assert empreinte(dg.evaluate("() => document.getElementById('preview').innerHTML")) == BASE_JOUR['dg']
     assert dg.evaluate("() => document.querySelectorAll('#preview .dc-page').length") == BASE_JOUR['dg_pages']

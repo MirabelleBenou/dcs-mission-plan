@@ -67,7 +67,7 @@ def test_a_deaf_datacard_generator_reads_back_theatre_units_and_heading_settings
     assert avant != SUIVI
     fr = open_rp(pg)
     rp_changes(fr)
-    pg.wait_for_timeout(400)                                                                         # T0 : le temps qu'un évènement aurait mis ; le cadre sourd n'a rien suivi
+    pg.wait_for_timeout(400)                                                                         # délai voulu : T0, le temps qu'un évènement aurait mis ; le cadre sourd n'a rien suivi
     assert dg_state(dg) == avant
     dg = open_dg(pg)
     attendre(dg, "doc.theatre === 'Syria' && dgU.distance === 'nm' && dgN.decl === '7'", 'le Datacard Generator a relu le stockage', lu='[doc.theatre, dgU.distance, dgN.decl]')
@@ -86,7 +86,7 @@ def test_a_deaf_datacard_generator_reads_back_a_changed_route_point_when_it_is_s
     dg.evaluate(SOURD)
     fr = open_rp(pg)
     fr.evaluate("() => { S.points[0].name = 'CHANGE-RP'; persistState(); }")
-    pg.wait_for_timeout(400)
+    pg.wait_for_timeout(400)       # délai voulu : T0, le temps qu'un évènement aurait mis ; le cadre sourd n'a rien suivi
     assert dg.evaluate(ligne) == avant and 'CHANGE-RP' not in avant                                  # T0
     dg = open_dg(pg)
     attendre(dg, "curCard().nav.some(l => l.name === 'CHANGE-RP')", 'la ligne de route porte le changement', lu=ligne.replace('() =>', '(() =>') + ')()')
@@ -102,7 +102,7 @@ def test_a_deaf_datacard_generator_reads_back_by_the_focus_event_alone(browser):
     dg.evaluate("() => { window.__show = 0; window.mpOnShow = () => { window.__show++; }; }")        # le retour ne passe pas par mpOnShow
     avant = dg_state(dg)
     fr.evaluate("() => { S.units.distance = 'nm'; S.units.altitude = 'ft'; mpUnitsWrite(); }")       # le RP, caché, écrit les unités
-    pg.wait_for_timeout(400)
+    pg.wait_for_timeout(400)       # délai voulu : T0, le temps qu'un évènement aurait mis ; le cadre sourd n'a rien suivi
     assert dg_state(dg) == avant and avant['u'] == ['km', 'm']                                       # T0
     dg.evaluate("() => window.dispatchEvent(new Event('focus'))")
     attendre(dg, "dgU.distance === 'nm' && dgU.altitude === 'ft'", 'le focus a fait relire les unités', lu='[dgU.distance, dgU.altitude, window.__show]')
@@ -119,7 +119,7 @@ def test_a_deaf_route_planner_reads_back_theatre_units_and_heading_settings_when
     assert avant != SUIVI
     dg = open_dg(pg)
     dg.evaluate("""(nav) => { dgSetTheatre('Syria', false); dgUnitsSet({ mass: 'kg', distance: 'nm', altitude: 'ft' }, false); dgNavSet(nav, false); }""", NAV_AUTRE)
-    pg.wait_for_timeout(400)
+    pg.wait_for_timeout(400)       # délai voulu : T0, le temps qu'un évènement aurait mis ; le cadre sourd n'a rien suivi
     assert rp_state(fr) == avant                                                                     # T0
     fr = open_rp(pg)
     attendre(fr, "S.theatre === 'Syria' && S.units.distance === 'nm' && S.navDisplay.decl === '7'", 'le Route Planner a relu le stockage', lu='[S.theatre, S.units.distance, S.navDisplay.decl]')
@@ -137,7 +137,7 @@ def test_a_deaf_route_planner_does_not_overwrite_a_change_the_datacard_made_to_a
     dg = open_dg(pg)
     ok = dg.evaluate("""() => { const set = rwReadSet(); const r = rwUpdateRoute(set.routes[0].rid, route => { route.name = 'CHANGE-DG'; }); return r.ok; }""")
     assert ok is True
-    pg.wait_for_timeout(400)
+    pg.wait_for_timeout(400)       # délai voulu : T0, le temps qu'un évènement aurait mis ; le cadre sourd n'a rien suivi
     assert fr.evaluate("() => __RP.routes.routes[0].name") != 'CHANGE-DG'                            # T0
     fr.evaluate("() => { S.name = 'AUTRE'; persistState(); }")
     noms = dg.evaluate("() => { const o = JSON.parse(localStorage.getItem('route_set_v1')); return [o.routes[0].name, o.routes[o.active].name, o.active]; }")
@@ -157,10 +157,10 @@ def test_coming_back_with_nothing_changed_elsewhere_writes_nothing(browser):
     dg = open_dg(pg)
     fr = open_rp(pg)
     dg = open_dg(pg)
-    pg.wait_for_timeout(600)
+    pg.wait_for_timeout(600)       # attente gardée : rien dans le DOM ni dans l'état ne dit que les écritures différées des ouvertures sont finies (le test compte ensuite les écritures)
     for nom, cadre in (('dg', dg), ('rp', fr)):
         cadre.evaluate(COMPTE)
         cadre.evaluate("() => { mpOnShow(); window.dispatchEvent(new Event('focus')); }")
-    pg.wait_for_timeout(800)
+    pg.wait_for_timeout(800)       # délai voulu : le test vérifie qu'aucune écriture ne vient dans les 800 ms qui suivent le retour
     assert [dg.evaluate("() => window.__ecr"), fr.evaluate("() => window.__ecr")] == [0, 0]
     assert pg.errs == []

@@ -12,7 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
-from banc_attente import attendre, attendre_images, attendre_rp, attendre_shell, exemple, poser_mode, viser  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_relief_repos, attendre_rp, attendre_shell, exemple, poser_mode, viser  # noqa: E402
 from banc_stockage import reopen  # noqa: E402
 from _navigateur import CHROMIUM  # noqa: E402
 from test_partage_mission import APP, CTX, RR, FauxRR, contexte, page, rr_shell  # noqa: E402
@@ -551,7 +551,7 @@ def test_4_avec_relief_les_points_gardent_leur_fiche(browser):
         pg.mouse.move(x - 4, y - 4)
         pg.mouse.move(x, y)
         pg.mouse.click(x, y)
-        pg.wait_for_timeout(500)
+        attendre_relief_repos(fr)
         return fr.evaluate("() => document.querySelectorAll('.leaflet-popup.cf-popup').length")
     n = fr.evaluate('() => __RP.S.points.length')
     # la mission est posée sur l'aérodrome d'Al Qusayr, qui la recouvre : on la déplace de 0,06° vers le nord-est pour la toucher

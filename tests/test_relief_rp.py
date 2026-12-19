@@ -26,6 +26,7 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests'))
 from public_host_block import build_block  # noqa: E402
+import banc_outil  # noqa: E402
 from banc_attente import (attendre, attendre_images, attendre_relief_pose, attendre_relief_cle, attendre_relief_repos, attendre_rp, attendre_shell, attendre_theatre, exemple, viser)  # noqa: E402
 
 PT = re.search(r"PUBLIC_TILES = '([^']+)'", build_block()).group(1)        # l'adresse publique des tuiles, lue du bloc que le Route Planner insère
@@ -106,7 +107,17 @@ def browser():
         br.close()
 
 
-def open_rp(br, w=1280, h=800, touch=False, lang='fr'):
+def open_rp(br, w=1280, h=800, touch=False, lang='fr', shell=False):
+    # Le Route Planner s'ouvre par son fichier (banc_outil) ; shell=True garde le shell (un test qui passe par le shell lui-même)
+    toasts = "window.__toasts = []; { const o = window.showToast; window.showToast = function (m, op) { window.__toasts.push(String(m)); return o.apply(this, arguments); }; } 0"
+    if not shell:
+        def avant(pg):
+            pg.bench = Bench()
+            pg.route('**/*', pg.bench.handler)
+        pg, fr = banc_outil.ouvrir(br, 'rp', w, h, 'fl', lang, touch, avant=avant)       # l'exemple, théâtre Syria
+        fr = banc_outil.attendre_rp_ouvert(pg, fr)
+        fr.evaluate(toasts)
+        return pg, fr
     ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch)
     ctx.add_init_script("try{localStorage.setItem('lang_v1','%s')}catch(e){}" % lang)
     pg = ctx.new_page()
@@ -120,7 +131,7 @@ def open_rp(br, w=1280, h=800, touch=False, lang='fr'):
     exemple(pg, 'fl')                                     # l'exemple, théâtre Syria
     pg.evaluate("openModule('rp')")
     fr = attendre_rp(pg)
-    fr.evaluate("window.__toasts = []; { const o = window.showToast; window.showToast = function (m, op) { window.__toasts.push(String(m)); return o.apply(this, arguments); }; } 0")
+    fr.evaluate(toasts)
     return pg, fr
 
 
@@ -349,7 +360,7 @@ def test_touch_in_read_mode_shows_the_tag_and_the_ring_and_nothing_else(browser)
     fr.evaluate("__RP.map.panBy([30, 20], {animate:false})")
     attendre(fr, "(document.getElementById('rp-alt') || { hidden: true }).hidden === true && (document.getElementById('rp-alt-x') || { hidden: true }).hidden === true", 'le cartouche et l\'anneau masqués par le déplacement', lu="[(document.getElementById('rp-alt') || { hidden: true }).hidden, (document.getElementById('rp-alt-x') || { hidden: true }).hidden]")
     assert read()['hidden'] is True and read()['ring'] is False                                    # un déplacement de la carte les masque
-    pg.wait_for_timeout(600)       # deux touchers au même endroit à moins de 300 ms sont un double toucher : en mode Lire il zoome (K15), et le zoom masque le cartouche
+    pg.wait_for_timeout(600)       # délai voulu : deux touchers au même endroit à moins de 300 ms sont un double toucher (en mode Lire il zoome, K15, et le zoom masque le cartouche) ; le second doit venir plus tard
     pg.touchscreen.tap(*at(-60, 40))
     attendre(fr, "!(document.getElementById('rp-alt') || { hidden: true }).hidden", 'le cartouche posé au toucher', lu="(document.getElementById('rp-alt') || { hidden: true }).hidden")
     attendre_relief_repos(fr)

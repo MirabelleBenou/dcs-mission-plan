@@ -16,8 +16,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_hq_addprop as hqp  # noqa: E402
 
+import banc_outil  # noqa: E402
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+from banc_attente import (attendre, attendre_application, attendre_creation, attendre_images, attendre_lu, attendre_miz, attendre_navigation_stable, attendre_outil, attendre_paquet,  # noqa: E402
+                          attendre_shell, attendre_toast, compter_toasts, exemple)
 from _changelog import section_contenant  # noqa: E402
 import banc_stockage  # noqa: E402
 try:
@@ -213,6 +215,12 @@ def shell(browser, lang='fr', w=1280, h=800, touch=False):
     return ctx, pg, errs
 
 
+def outil_seul(browser, tid, lang='fr', w=1280, h=800, touch=False, groupes=None):
+    """Un outil ouvert par son fichier (banc_outil), sans le shell : ces tests ne portent pas sur ce qui le relie au shell. Rend (contexte, page, erreurs de page, cadre), comme shell() puis open_tool()."""
+    pg, fr = banc_outil.ouvert(browser, tid, w, h, groupe=groupes, lang=lang, touch=touch)
+    return pg.context, pg, pg.errs, fr
+
+
 def examples(pg):
     for g in ('mc', 'fl'):
         exemple(pg, g)        # rend vrai quand les clés du groupe sont écrites : plus 0,9 s fixes
@@ -233,7 +241,7 @@ def open_tool(pg, mod):
 
 def back_to_wall(pg):
     pg.evaluate("() => { const f = document.querySelector('iframe:not([style*=\"display: none\"])'); const b = f && f.contentDocument.querySelector('.mp-back-injected'); if (b) b.click(); }")
-    pg.wait_for_timeout(500)
+    attendre(pg, 'activeModule === null', "l'accueil du shell (aucun outil actif)", lu='activeModule'); attendre_navigation_stable(pg)
 
 
 TOAST = """() => { const t = document.getElementById('toast'); if (!t) return null; const b = t.querySelector('.toast-action');
@@ -242,9 +250,10 @@ STO = "() => localStorage.getItem('briefing_state_v2')"
 BRIEF = {'meta': {'title': 'Sonde', 'operation': 'OpSonde', 'classification': 'unclass'}, 'phases': [{'title': 'P1'}]}
 
 
-def load_bg(fr, obj, wait=1300):
+def load_bg(fr, obj):
+    compter_toasts(fr)
     fr.evaluate("""([txt, name]) => loadJsonFile(new File([txt], name, { type: 'application/json' }))""", [obj if isinstance(obj, str) else json.dumps(obj), 'x.json'])
-    fr.wait_for_timeout(wait)
+    attendre_toast(fr, delai=30000); attendre(fr, '!previewTimer', 'la page du briefing refaite', lu='!!previewTimer'); attendre_images(fr, 2)
 
 
 # ---------- BG : Ouvrir un briefing… se restaure ----------
@@ -253,49 +262,47 @@ def load_bg(fr, obj, wait=1300):
     ('fr', 'Briefing chargé ✓ · ', 'Restaurer', 'Restauration impossible : les données ont changé depuis.'),
     ('en', 'Briefing loaded ✓ · ', 'Restore', 'Cannot restore: the data has changed since.')])
 def test_bg_open_a_briefing_offers_restore(browser, lang, loaded, label, refused):
-    ctx, pg, errs = shell(browser, lang)
+    ctx, pg, errs, bg = outil_seul(browser, 'bg', lang, groupes=('mc', 'fl'))
     try:
-        examples(pg)
-        bg = open_tool(pg, 'bg')
         before = bg.evaluate(STO)
         state_before = bg.evaluate("() => JSON.stringify(state)")
         load_bg(bg, BRIEF)
         t = bg.evaluate(TOAST)
         assert t['text'] == loaded and t['action'] == label and t['show']
         assert bg.evaluate("() => state.meta.operation") == 'OpSonde'
-        bg.wait_for_timeout(8700)
+        bg.wait_for_timeout(10000)                                   # délai voulu : le toast à bouton « Restaurer » dure 12 s : il est encore là 10 s après le chargement
         t = bg.evaluate(TOAST)
         assert t['action'] == label and t['show']                           # encore là à 10 s
         bg.evaluate("() => document.querySelector('#toast .toast-action').click()")
-        bg.wait_for_timeout(1500)
+        attendre_lu(bg, lambda: (bg.evaluate("() => JSON.stringify(state)"), bg.evaluate(STO)), lambda r: r == (state_before, before), "le briefing d'avant restauré (état et stockage)")
         assert bg.evaluate("() => JSON.stringify(state)") == state_before
         assert bg.evaluate(STO) == before                                   # à l'octet
         # ouvrir, modifier, restaurer : refus, rien ne change
-        load_bg(bg, BRIEF, 800)
+        load_bg(bg, BRIEF)
         bg.evaluate("() => { const e = document.querySelector('[data-bind=\"meta.operation\"]'); e.value = 'Modifie'; e.dispatchEvent(new Event('input', { bubbles: true })); }")
-        bg.wait_for_timeout(600)
+        attendre(bg, "JSON.parse(localStorage.getItem('briefing_state_v2')).meta.operation === 'Modifie'", 'la modification écrite au stockage', lu="localStorage.getItem('briefing_state_v2').slice(0, 120)")
         mid = bg.evaluate(STO)
         bg.evaluate("() => { const b = document.querySelector('#toast .toast-action'); if (b) b.click(); }")
-        bg.wait_for_timeout(800)
+        attendre(bg, "!!document.querySelector('#toast span') && document.querySelector('#toast span').textContent === uiT('ui.restore.refused')", 'le toast du refus de restaurer', lu="document.querySelector('#toast') ? document.querySelector('#toast').textContent : null")
         t = bg.evaluate(TOAST)
         assert t['text'] == bg.evaluate("() => uiT('ui.restore.refused')") and t['text'].replace(NB, ' ') == refused and t['action'] is None
         assert bg.evaluate("() => state.meta.operation") == 'Modifie' and bg.evaluate(STO) == mid
         # un escadron absent du wing : son texte suit, dans le même toast
         b2 = copy.deepcopy(BRIEF)
         b2['phases'][0]['squadron'] = 'zzz_absent'
-        load_bg(bg, b2, 1000)
+        load_bg(bg, b2)
         t = bg.evaluate(TOAST)
         assert t['text'].startswith(loaded) and 'zzz_absent' in t['text'] and t['text'].endswith(' · ') and t['action'] == label
         # des images recompressées : le texte suit aussi
         bg.evaluate("() => { window.__r = recompressOversizedImagesInState; recompressOversizedImagesInState = async () => 2; }")
-        load_bg(bg, BRIEF, 1000)
+        load_bg(bg, BRIEF)
         t = bg.evaluate(TOAST)
         assert t['text'].startswith(loaded) and '2' in t['text'] and t['text'].endswith(' · ') and t['action'] == label
         bg.evaluate("() => { recompressOversizedImagesInState = window.__r; }")
         # les refus ne changent pas : toast d'erreur sans action, briefing et stockage inchangés
         s, js = bg.evaluate(STO), bg.evaluate("() => JSON.stringify(state)")
         for bad in ('{pas du json', '{"foo": 1}'):
-            load_bg(bg, bad, 800)
+            load_bg(bg, bad)
             t = bg.evaluate(TOAST)
             assert t['action'] is None and t['text'].startswith('⚠')
             assert bg.evaluate(STO) == s and bg.evaluate("() => JSON.stringify(state)") == js
@@ -306,10 +313,9 @@ def test_bg_open_a_briefing_offers_restore(browser, lang, loaded, label, refused
 
 @needs_pw
 def test_bg_proto_key_in_a_file_or_in_storage_pollutes_nothing(browser):
-    ctx, pg, errs = shell(browser, 'fr')
+    ctx, pg, errs, bg = outil_seul(browser, 'bg', 'fr')
     try:
-        bg = open_tool(pg, 'bg')
-        load_bg(bg, '{"meta":{"title":"P","operation":"OpP"},"phases":[{"title":"Q"}],"__proto__":{"pollue":1},"sitac":{"__proto__":{"pollue2":1},"metar":"M"}}', 1000)
+        load_bg(bg, '{"meta":{"title":"P","operation":"OpP"},"phases":[{"title":"Q"}],"__proto__":{"pollue":1},"sitac":{"__proto__":{"pollue2":1},"metar":"M"}}')
         assert bg.evaluate("() => [({}).pollue, ({}).pollue2, state.meta.operation, state.phases[0].title, state.sitac.metar]") == [None, None, 'OpP', 'Q', 'M']
         bg.evaluate("""() => localStorage.setItem('briefing_state_v2', '{"meta":{"title":"S","operation":"OpS"},"phases":[{"title":"Z"}],"__proto__":{"polluS":1},"constructor":{"prototype":{"polluC":1}}}')""")
         bg.evaluate("() => loadState()")
@@ -321,16 +327,15 @@ def test_bg_proto_key_in_a_file_or_in_storage_pollutes_nothing(browser):
 
 @needs_pw
 def test_bg_inherited_keys_in_a_file_leave_the_native_functions_alone(browser):
-    ctx, pg, errs = shell(browser, 'fr')
+    ctx, pg, errs, bg = outil_seul(browser, 'bg', 'fr')
     try:
-        bg = open_tool(pg, 'bg')
         check = "() => [Object.prototype.hasOwnProperty.call === window.__call, ({}).toString === window.__ts, typeof ({}).toString]"
         bg.evaluate("() => { window.__call = Object.prototype.hasOwnProperty.call; window.__ts = ({}).toString; }")
-        load_bg(bg, '{"meta":{"title":"H1","operation":"OpH1"},"phases":[{"title":"Q"}],"hasOwnProperty":{"call":1}}', 1000)
+        load_bg(bg, '{"meta":{"title":"H1","operation":"OpH1"},"phases":[{"title":"Q"}],"hasOwnProperty":{"call":1}}')
         assert bg.evaluate("() => state.meta.operation") == 'OpH1' and bg.evaluate(check) == [True, True, 'function']
-        load_bg(bg, '{"meta":{"title":"H2","operation":"OpH2"},"phases":[{"title":"Q"}],"toString":{"x":1}}', 1000)
+        load_bg(bg, '{"meta":{"title":"H2","operation":"OpH2"},"phases":[{"title":"Q"}],"toString":{"x":1}}')
         assert bg.evaluate("() => state.meta.operation") == 'OpH2' and bg.evaluate(check) == [True, True, 'function']
-        load_bg(bg, BRIEF, 1000)                                            # un briefing normal s'ouvre encore
+        load_bg(bg, BRIEF)                                            # un briefing normal s'ouvre encore
         assert bg.evaluate("() => [state.meta.operation, state.phases[0].title]") == ['OpSonde', 'P1']
         assert errs == []
     finally:
@@ -339,16 +344,14 @@ def test_bg_inherited_keys_in_a_file_leave_the_native_functions_alone(browser):
 
 @needs_pw
 def test_bg_an_error_in_the_middle_brings_back_the_briefing_and_its_toast_comes_last(browser):
-    ctx, pg, errs = shell(browser, 'fr')
+    ctx, pg, errs, bg = outil_seul(browser, 'bg', 'fr', groupes=('mc', 'fl'))
     try:
-        examples(pg)
-        bg = open_tool(pg, 'bg')
-        load_bg(bg, BRIEF, 1200)                                            # un briefing A ouvert : « Briefing chargé ✓ · Restaurer »
+        load_bg(bg, BRIEF)                                            # un briefing A ouvert : « Briefing chargé ✓ · Restaurer »
         assert bg.evaluate(TOAST)['action'] == 'Restaurer'
-        bg.wait_for_timeout(500)
+        attendre(bg, '!previewTimer', 'la page du briefing refaite', lu='!!previewTimer')
         before, js = bg.evaluate(STO), bg.evaluate("() => JSON.stringify(state)")
         op = bg.evaluate("() => document.querySelector('[data-bind=\"meta.operation\"]').value")
-        load_bg(bg, '{"meta":{},"phases":[null]}', 1500)
+        load_bg(bg, '{"meta":{},"phases":[null]}'); attendre(bg, "!!document.querySelector('#toast span') && document.querySelector('#toast span').textContent === t('msg.failed')", "le toast de l'erreur (il vient en dernier)", lu="document.querySelector('#toast') ? document.querySelector('#toast').textContent : null")
         t = bg.evaluate(TOAST)
         assert t['show'] and t['action'] is None and t['text'].startswith('⚠') and t['text'] == bg.evaluate("() => t('msg.failed')")   # l'erreur, pas « Restaurer »
         assert bg.evaluate("() => JSON.stringify(state)") == js and bg.evaluate(STO) == before
@@ -373,7 +376,7 @@ def test_hq_wing_button_keeps_its_place(browser, lang):
         assert hq.evaluate("() => document.getElementById('btn-wing').classList.contains('primary')") is True
         assert hq.evaluate("() => document.querySelectorAll('.tb-lead').length") == 0
         hq.evaluate("() => document.getElementById('btn-example').click()")           # la configuration d'exemple d'HQ : le wing est configuré
-        hq.wait_for_timeout(1500)
+        attendre(hq, "!document.getElementById('btn-wing').classList.contains('primary')", "la configuration d'exemple posée (le bouton du wing n'est plus le principal)", lu="document.getElementById('btn-wing').className")
         assert hq.evaluate(BAR) == want
         assert hq.evaluate("() => document.getElementById('btn-wing').classList.contains('primary')") is False
         assert hq.evaluate("() => document.querySelectorAll('.tb-lead').length") == 0
@@ -399,23 +402,23 @@ def test_hq_toolbar_on_a_phone_nothing_off_screen(browser, w, h):
 
 
 # ---------- DG : une carte libre qui perd ses types ----------
+NB_EQUIPAGE = "document.querySelectorAll('#editor [data-dg-type]').length"
 SNAP = """() => { const c = doc.cards[curIdx]; const g = p => { const e = document.querySelector('#editor [data-path="' + p + '"]'); return e ? { v: e.value, ro: e.readOnly } : null; };
   return { aircraft: g('flight.aircraft'), count: g('flight.count'), fa: c.flight.aircraft, fc: c.flight.count }; }"""
 
 
 def set_type(dg, i, v):
     dg.evaluate("""([i, v]) => { const el = document.querySelector('#editor [data-dg-type="' + i + '"]'); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }""", [i, v])
-    dg.wait_for_timeout(300)
+    attendre_images(dg, 3)       # le changement est écrit et l'éditeur redessiné
 
 
 @needs_pw
 def test_dg_free_card_that_loses_its_types_empties_aircraft_and_count(browser):
-    ctx, pg, errs = shell(browser, 'fr')
+    ctx, pg, errs, dg = outil_seul(browser, 'dg', 'fr')
     try:
-        dg = open_tool(pg, 'dg')
         for _ in range(2):
-            dg.evaluate("() => document.querySelector('#editor [data-act=\"add\"][data-list=\"crew\"]').click()")
-            dg.wait_for_timeout(300)
+            n = dg.evaluate(NB_EQUIPAGE); dg.evaluate("() => document.querySelector('#editor [data-act=\"add\"][data-list=\"crew\"]').click()")
+            attendre(dg, NB_EQUIPAGE + ' === arg', "une ligne d'équipage de plus", lu=NB_EQUIPAGE, arg=n + 1)
         set_type(dg, 0, 'F-14B')
         set_type(dg, 1, 'FA-18C_hornet')
         s = dg.evaluate(SNAP)
@@ -430,10 +433,10 @@ def test_dg_free_card_that_loses_its_types_empties_aircraft_and_count(browser):
         # les lignes vidées
         set_type(dg, 0, 'F-14B')
         assert dg.evaluate(SNAP)['fa'] == 'F-14B'
-        dg.evaluate("() => document.querySelector('#editor [data-act=\"remove\"][data-list=\"crew\"][data-i=\"1\"]').click()")
-        dg.wait_for_timeout(300)
-        dg.evaluate("() => document.querySelector('#editor [data-act=\"remove\"][data-list=\"crew\"][data-i=\"0\"]').click()")
-        dg.wait_for_timeout(300)
+        n = dg.evaluate(NB_EQUIPAGE); dg.evaluate("() => document.querySelector('#editor [data-act=\"remove\"][data-list=\"crew\"][data-i=\"1\"]').click()")
+        attendre(dg, NB_EQUIPAGE + ' === arg', "une ligne d'équipage de moins", lu=NB_EQUIPAGE, arg=n - 1)
+        n = dg.evaluate(NB_EQUIPAGE); dg.evaluate("() => document.querySelector('#editor [data-act=\"remove\"][data-list=\"crew\"][data-i=\"0\"]').click()")
+        attendre(dg, NB_EQUIPAGE + ' === arg', "une ligne d'équipage de moins", lu=NB_EQUIPAGE, arg=n - 1)
         s = dg.evaluate(SNAP)
         assert s['fa'] == '' and s['fc'] is None and s['aircraft']['ro'] is False
         assert errs == []
@@ -443,16 +446,15 @@ def test_dg_free_card_that_loses_its_types_empties_aircraft_and_count(browser):
 
 @needs_pw
 def test_dg_free_card_never_deduced_keeps_a_typed_aircraft(browser):
-    ctx, pg, errs = shell(browser, 'fr')
+    ctx, pg, errs, dg = outil_seul(browser, 'dg', 'fr')
     try:
-        dg = open_tool(pg, 'dg')
         dg.evaluate("() => { const e = document.querySelector('#editor [data-path=\"flight.aircraft\"]'); e.value = 'Mi-24P custom'; e.dispatchEvent(new Event('input', { bubbles: true })); }")
-        dg.wait_for_timeout(300)
-        dg.evaluate("() => document.querySelector('#editor [data-act=\"add\"][data-list=\"crew\"]').click()")
-        dg.wait_for_timeout(300)
+        attendre(dg, "curCard().flight.aircraft === 'Mi-24P custom'", "l'appareil saisi écrit dans la carte", lu='curCard().flight.aircraft')
+        n = dg.evaluate(NB_EQUIPAGE); dg.evaluate("() => document.querySelector('#editor [data-act=\"add\"][data-list=\"crew\"]').click()")
+        attendre(dg, NB_EQUIPAGE + ' === arg', "une ligne d'équipage de plus", lu=NB_EQUIPAGE, arg=n + 1)
         assert dg.evaluate(SNAP)['fa'] == 'Mi-24P custom'
-        dg.evaluate("() => document.querySelector('#editor [data-act=\"remove\"][data-list=\"crew\"][data-i=\"0\"]').click()")
-        dg.wait_for_timeout(300)
+        n = dg.evaluate(NB_EQUIPAGE); dg.evaluate("() => document.querySelector('#editor [data-act=\"remove\"][data-list=\"crew\"][data-i=\"0\"]').click()")
+        attendre(dg, NB_EQUIPAGE + ' === arg', "une ligne d'équipage de moins", lu=NB_EQUIPAGE, arg=n - 1)
         s = dg.evaluate(SNAP)
         assert s['fa'] == 'Mi-24P custom' and s['aircraft']['v'] == 'Mi-24P custom' and s['aircraft']['ro'] is False
         assert errs == []
@@ -462,6 +464,11 @@ def test_dg_free_card_never_deduced_keeps_a_typed_aircraft(browser):
 
 # ---------- FC : le repli d'un groupe se garde ----------
 OPEN = "() => S.flights.map((f, i) => flightOpen(f, i))"
+
+
+def attendre_plis(fc, attendu):
+    """Les plis des groupes sont écrits au stockage (fc_folds_v1) comme `attendu`."""
+    attendre_lu(fc, lambda: json.loads(fc.evaluate("() => localStorage.getItem('fc_folds_v1')") or 'null'), lambda v: v == attendu, 'fc_folds_v1 écrit : %r' % (attendu,))
 
 
 def work_text(pg):
@@ -487,29 +494,29 @@ def test_fc_folded_group_stays_folded_after_a_reload(browser):
         assert fc.evaluate(OPEN) == [True] and fc.evaluate("() => localStorage.getItem('fc_folds_v1')") is None
         w0 = work_text(pg)
         fc.evaluate("() => document.querySelector('.fc-flight[data-f=\"0\"] .fc-fold').click()")
-        fc.wait_for_timeout(400)
+        attendre_plis(fc, {'g:' + fcid: False})
         assert json.loads(fc.evaluate("() => localStorage.getItem('fc_folds_v1')")) == {'g:' + fcid: False}
         assert work_text(pg) == w0                                          # le fichier de travail n'en porte rien
         fc = reopen_fc(pg)
         assert fc.evaluate(OPEN) == [False]
         fc.evaluate("() => document.querySelector('.fc-flight[data-f=\"0\"] .fc-fold').click()")
-        fc.wait_for_timeout(400)
+        attendre_plis(fc, {'g:' + fcid: True})
         assert json.loads(fc.evaluate("() => localStorage.getItem('fc_folds_v1')")) == {'g:' + fcid: True}
         fc = reopen_fc(pg)
         assert fc.evaluate(OPEN) == [True]
         fc.evaluate("() => document.querySelector('#col-flights .fc-fhead .ui-foldic').click()")        # « Tout replier »
-        fc.wait_for_timeout(400)
+        attendre_lu(fc, lambda: fc.evaluate(OPEN), lambda o: o == [False], 'le groupe replié par « Tout replier »')
         assert work_text(pg) == w0
         fc = reopen_fc(pg)
         assert fc.evaluate(OPEN) == [False]
         fc.evaluate("() => document.querySelector('#col-flights .fc-fhead .ui-foldic').click()")        # « Tout déplier »
-        fc.wait_for_timeout(400)
+        attendre_lu(fc, lambda: fc.evaluate(OPEN), lambda o: o == [True], 'le groupe déplié par « Tout déplier »')
         fc = reopen_fc(pg)
         assert fc.evaluate(OPEN) == [True]
         # une clé de groupe disparu s'en va à la prochaine écriture ; les boîtes gardent la leur
         fc.evaluate("() => localStorage.setItem('fc_folds_v1', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('fc_folds_v1')), { 'g:disparu': false, route: false })))")
         fc.evaluate("() => document.querySelector('.fc-flight[data-f=\"0\"] .fc-fold').click()")
-        fc.wait_for_timeout(400)
+        attendre_plis(fc, {'g:' + fcid: False, 'route': False})
         assert json.loads(fc.evaluate("() => localStorage.getItem('fc_folds_v1')")) == {'g:' + fcid: False, 'route': False}
         assert errs == []
     finally:
@@ -523,18 +530,18 @@ def test_fc_restore_after_opening_a_configuration_brings_back_the_fold(browser):
         examples(pg)
         fc = open_tool(pg, 'fc')
         fc.evaluate("() => document.querySelector('.fc-flight[data-f=\"0\"] .fc-fold').click()")
-        fc.wait_for_timeout(400)
+        attendre_lu(fc, lambda: fc.evaluate(OPEN), lambda o: o == [False], 'le groupe replié')
         assert fc.evaluate(OPEN) == [False]
         cfg = fc.evaluate("""() => { const f = JSON.parse(JSON.stringify(S.flights[0])); f.fcId = 'autre-groupe-1'; f.name = 'AUTRE';
           return JSON.stringify({ fc: { state: { theatre: S.theatre, flights: [f], sel: { f: 0, u: 0 } } } }); }""")
         fc.evaluate("([txt]) => openFile(new File([txt], 'config.json', { type: 'application/json' }))", [cfg])
-        fc.wait_for_timeout(2500)
+        attendre(fc, "S.flights.length === 1 && S.flights[0].name === 'AUTRE' && !!document.querySelector('#toast .toast-action')", 'la configuration ouverte (groupe AUTRE), le toast « Restaurer » posé', lu="[S.flights.map(f => f.name), !!document.querySelector('#toast .toast-action')]")
         assert fc.evaluate("() => S.flights.map(f => f.name)") == ['AUTRE']
         assert fc.evaluate(OPEN) == [True]                                  # le groupe du fichier suit la règle (un seul groupe : ouvert)
         t = fc.evaluate(TOAST)
         assert t['action'] == 'Restaurer'
         fc.evaluate("() => document.querySelector('#toast .toast-action').click()")
-        fc.wait_for_timeout(1500)
+        attendre(fc, "S.flights.length === 1 && S.flights[0].name !== 'AUTRE'", 'la configuration d\'avant restaurée', lu='S.flights.map(f => f.name)'); attendre_lu(fc, lambda: fc.evaluate(OPEN), lambda o: o == [False], 'le groupe replié, comme après un rechargement')
         assert fc.evaluate("() => S.flights.length") == 1 and fc.evaluate("() => S.flights[0].name") != 'AUTRE'
         assert fc.evaluate(OPEN) == [False]                                 # comme après un rechargement : replié
         assert errs == []
@@ -552,17 +559,16 @@ def test_hq_created_flight_reports_a_dropped_point_reference_a_found_one_stays_t
     miz, pkg = tmp_path / 'essai.miz', tmp_path / 'paquet.json'
     hqp.miz_fixture.make(str(miz), False)
     pkg.write_text(json.dumps(pk), encoding='utf-8')
-    ctx, pg, errs = shell(browser, 'en')
+    ctx, pg, errs, hq = outil_seul(browser, 'hq', 'en')
     try:
-        hq = open_tool(pg, 'hq')
         hq.set_input_files('#miz-file-input', str(miz))
-        pg.wait_for_timeout(2500)
+        attendre_miz(hq)
         hq.set_input_files('#pk-file-input', str(pkg))
-        pg.wait_for_timeout(1500)
+        attendre_paquet(hq)
         hq.evaluate("document.querySelector('[data-pkc=create]').click()")
-        pg.wait_for_timeout(400)
+        attendre_creation(hq)
         hq.evaluate("document.getElementById('pk-apply-btn').click()")
-        pg.wait_for_timeout(3000)
+        attendre_application(hq)
         lines = hq.evaluate("() => Array.from(document.querySelectorAll('#pk-report .pk-rep > .w')).map(e => e.innerText)")
     finally:
         ctx.close()

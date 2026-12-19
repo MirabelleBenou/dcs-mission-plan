@@ -8,7 +8,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+import banc_outil  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_lecture_stable, attendre_outil, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -97,7 +98,7 @@ def test_the_tool_switch_is_44_px_at_the_finger_and_unchanged_at_the_mouse(brows
             assert size[0] == pytest.approx(size[2], abs=0.11) and size[1] == pytest.approx(44.0, abs=0.01) and size[4] == 24 and size[3] >= 25, (tool, w, size)
         if tool == 'fm':
             fr.evaluate("() => fmTocSet(true, false)")
-            pg.wait_for_timeout(500)
+            attendre_lecture_stable(fr, SEC_JS, 'les hauteurs des sections et des chapitres du sommaire au repos')
             m = fr.evaluate(SEC_JS)
             assert m['sec'] and m['ch'], m
             if touch:
@@ -112,10 +113,9 @@ def test_the_tool_switch_is_44_px_at_the_finger_and_unchanged_at_the_mouse(brows
 
 @needs_pw
 def test_in_english_no_index_plaque_is_named_by_its_french_text(browser):
-    pg = shell(browser, 1280, 900, lang='en')
-    fr = open_tool(pg, 'fm')
+    pg, fr = banc_outil.ouvert(browser, 'fm', 1280, 900, lang='en')       # le manuel par son fichier : ce test lit ses plaques, pas le lien au shell
     fr.evaluate("() => navigate('index')")
-    pg.wait_for_timeout(500)
+    attendre(fr, "document.querySelectorAll('.fm-plaque[aria-label]').length > 0", "l'index du manuel affiché (ses plaques)", lu="document.querySelectorAll('.fm-plaque').length")
     snap = """() => Array.from(document.querySelectorAll('.fm-plaque[aria-label]')).map(e => [e.getAttribute('data-module'), e.getAttribute('aria-label'),
         (e.querySelector('.fm-plaque-name') || {}).textContent])"""
     en = fr.evaluate(snap)
@@ -149,9 +149,7 @@ def test_the_home_credits_threats_names_its_four_sources(browser, lang):
 # ----- le carburant en kg : la borne affichée est celle qui est permise -----
 
 def open_fc(br, lang):
-    pg = shell(br, 1280, 900, lang=lang)
-    exemple(pg, 'fl')
-    fr = open_tool(pg, 'fc')
+    pg, fr = banc_outil.ouvert(br, 'fc', 1280, 900, groupe='fl', lang=lang)       # l'outil par son fichier : ces tests lisent la borne du carburant, pas le lien au shell
     fr.evaluate("() => { window.__t = []; const o = showToast; showToast = function (m, x) { window.__t.push(String(m)); return o.apply(this, arguments); }; }")
     return pg, fr
 
@@ -176,8 +174,8 @@ def test_fuel_in_kg_shows_the_rounded_bound_and_allows_exactly_that(browser, lan
     assert whole
     for t, fm in frac + whole[:6]:
         fr.evaluate(TYPE_JS, t)
-        pg.wait_for_timeout(120)
         bound = fr.evaluate("(fm) => Math.round(fm)", fm)
+        attendre(fr, "document.querySelector('#blk-cmp input[data-k=fuel]').getAttribute('max') === arg", 'la borne du plein à %s' % bound, lu="document.querySelector('#blk-cmp input[data-k=fuel]').getAttribute('max')", arg=str(bound))
         shown = fr.evaluate("(n) => cmpNum(n)", bound)
         s = fr.evaluate(READ_JS)
         assert s['label'].endswith('max ' + shown), (t, s)                   # la note : la borne arrondie, au format de cmpNum
@@ -205,11 +203,11 @@ def test_fuel_in_kg_shows_the_rounded_bound_and_allows_exactly_that(browser, lan
 def test_fuel_in_lb_is_unchanged(browser):
     pg, fr = open_fc(browser, 'en')
     fr.evaluate("() => { UMASS = 'lb'; renderRight(); }")
-    pg.wait_for_timeout(300)
+    attendre_images(fr, 2)
     for t, fm in fr.evaluate("() => PAYLOAD_TYPES.filter(t => payloadKnown(t, 'fuel')).slice(0, 14).map(t => [t, AIRCRAFT_LIMITS[t].fuel_max])"):
         fr.evaluate(TYPE_JS, t)
-        pg.wait_for_timeout(120)
         lb = fr.evaluate("(fm) => Math.round(payloadMassIn(fm, 'lb'))", fm)
+        attendre(fr, "document.querySelector('#blk-cmp input[data-k=fuel]').getAttribute('max') === arg", 'la borne du plein à %s lb' % lb, lu="document.querySelector('#blk-cmp input[data-k=fuel]').getAttribute('max')", arg=str(lb))
         s = fr.evaluate(READ_JS)
         assert s['label'].endswith('max ' + str(lb)) and s['max'] == str(lb), (t, s)       # la note et la borne : la livre arrondie, sans séparateur dans la note
         assert fr.evaluate(TRY_JS, str(lb))['toast'] is None, t

@@ -41,7 +41,7 @@ def url(outil):
 
 
 def stockage_exemple(br, groupe, lang='fr'):
-    """Les clés de localStorage après MP_WORK_EXAMPLE(groupe) dans le shell de langue `lang` (relevé une fois par processus)."""
+    """Les clés de localStorage après MP_WORK_EXAMPLE(groupe) dans le shell de langue `lang` (relevé une fois par processus) ; `groupe` est un nom, ou un tuple de noms."""
     cle = (groupe, lang)
     if cle not in _EXEMPLES:
         from banc_attente import attendre_shell, exemple
@@ -51,8 +51,8 @@ def stockage_exemple(br, groupe, lang='fr'):
         pg = ctx.new_page()
         pg.goto(SHELL, wait_until='commit')
         attendre_shell(pg, 60000)
-        if groupe:
-            exemple(pg, groupe)
+        for g in ((groupe,) if isinstance(groupe, str) else (groupe or ())):       # un groupe, ou plusieurs (un tuple : ils se posent l'un après l'autre, comme le shell)
+            exemple(pg, g)
         _EXEMPLES[cle] = pg.evaluate(LS_SEULEMENT)
         ctx.close()
     return _EXEMPLES[cle]
@@ -95,3 +95,11 @@ def attendre_rp_ouvert(pg, fr, delai=15000):
     attendre_etat(fr, RP_PRET, 'le Route Planner prêt (window.__RP posé, carte créée à une taille non nulle)', lecture=RP_PRET_LU, delai=delai)
     attendre_images(fr, 2, delai)
     return fr
+
+
+def ouvert(br, outil, w, h, groupe=None, lang='fr', touch=False, **kw):
+    """ouvrir, puis l'attente de l'outil prêt : le Route Planner a sa carte créée (attendre_rp_ouvert). Rend (page, cadre)."""
+    pg, fr = ouvrir(br, outil, w, h, groupe=groupe, lang=lang, touch=touch, **kw)
+    if outil == 'rp':
+        attendre_rp_ouvert(pg, fr)
+    return pg, fr

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tab_icons_block import ICONS, MAP  # noqa: E402
-from banc_attente import attendre, attendre_rp, exemple  # noqa: E402
+from banc_attente import attendre, attendre_details_ouverts, attendre_images, attendre_onglet, attendre_rp, attendre_vue_stable, exemple  # noqa: E402
 from test_lisibilite import browser, shell, ouvre, montre, theme, mesure, SEUIL, CSS_FIGE, CONTRASTE_JS, needs_pw, note  # noqa: E402,F401
 
 SOURCES = ['build_briefing_generator.py', 'build_datacard_generator.py', 'build_field_manual.py', 'build_flight_configurator.py', 'build_hq.py', 'build_mission_plan.py',
@@ -241,7 +241,7 @@ def test_souris_la_region_annoncee_dit_la_phrase_une_seule_fois_dans_le_shell(br
     pg.evaluate("() => { window.__muts = 0; new MutationObserver(m => { window.__muts += m.length; }).observe(document.getElementById('mp-sv-live'), { childList: true, characterData: true, subtree: true }); }")
     for _ in range(5):
         pg.evaluate("() => suiteSaveRecalc()")
-        pg.wait_for_timeout(120)
+        attendre_images(pg, 2)       # le recalcul est synchrone : aucune écriture ne doit suivre
     assert pg.evaluate("() => window.__muts") == 0
     # un changement d'état : la nouvelle phrase, et toujours une seule région qui parle
     pg.evaluate("() => { localStorage.setItem('mp_work_saved_v1', JSON.stringify({ sig: '00000000:0', at: 1, dirtyAt: null })); suiteSaveRecalc(); }")
@@ -312,7 +312,7 @@ LABELS = """() => { const R = e => { const r = e.getBoundingClientRect(); return
 
 def ouvre_tout(fr):
     fr.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = true; })")
-    fr.wait_for_timeout(250)
+    attendre_details_ouverts(fr)
 
 
 @needs_pw
@@ -328,7 +328,7 @@ def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
         for onglet in onglets:
             if onglet:
                 fr.evaluate("(t) => document.querySelector('.ui-tabbar [data-tab=\"' + t + '\"]').click()", onglet)
-                fr.wait_for_timeout(250)
+                attendre_onglet(fr, onglet)
             ouvre_tout(fr)
             r = fr.evaluate(LABELS)
             note(echecs, not r['courtes'], '%s %s : zones trop petites %s' % (tid, onglet, r['courtes'][:4]))
@@ -342,10 +342,10 @@ def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
     # le BG au format Avancé : les cases de la table radio (16 px) et celles des aérodromes
     fr = montre(pg, 'bg')
     fr.evaluate("() => setFormat('full')")
-    fr.wait_for_timeout(500)
+    attendre(fr, "state.meta.format === 'full' && !previewTimer", 'le format complet posé', lu="[state.meta.format, !!previewTimer]"); attendre_images(fr, 2)
     for onglet in ('mission', 'radio'):
         fr.evaluate("(t) => document.querySelector('.ui-tabbar [data-tab=\"' + t + '\"]').click()", onglet)
-        fr.wait_for_timeout(250)
+        attendre_onglet(fr, onglet)
         ouvre_tout(fr)
         r = fr.evaluate(LABELS)
         note(echecs, not r['courtes'] and not r['chev'] and not r['debord'], 'bg avancé %s : %s' % (onglet, r))
@@ -353,7 +353,7 @@ def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
     rp = rp_ouvert(pg)
     rp.evaluate("() => { document.querySelector('.ui-tabbar [data-tab=\"refs\"]').click(); }")
     rp.evaluate("() => { S.refs.length = 0; S.refs.push({ lat: S.points.length ? S.points[0].lat : 41.9, lon: S.points.length ? S.points[0].lon + 0.2 : 42.2, name: 'REF1' }); __RP.map.fitBounds(L.latLngBounds(S.points.map(p => [p.lat, p.lon]).concat([[S.refs[0].lat, S.refs[0].lon]])).pad(0.3), { animate: false }); }")
-    rp.wait_for_timeout(800)
+    attendre(rp, "!!document.querySelector('.wp-icon') && !!document.querySelector('.rf-icon')", 'les repères et les références dessinés sur la carte', lu="[document.querySelectorAll('.wp-icon').length, document.querySelectorAll('.rf-icon').length]"); attendre_vue_stable(rp)
     m = rp.evaluate("""() => { const o = {}; document.querySelectorAll('.leaflet-marker-icon').forEach(m => { const k = ['wp-icon', 'rf-icon', 'af-icon'].find(c => m.classList.contains(c)); if (!k) return; const r = m.getBoundingClientRect(); if (!r.width) return;
       const p = getComputedStyle(m, '::before'); o[k] = o[k] || { n: 0, w: Math.round(r.width), h: Math.round(r.height), pw: p.width, ph: p.height, pc: p.content, pos: p.position }; o[k].n++; }); return o; }""")
     note(echecs, 'wp-icon' in m and 'rf-icon' in m, 'repères du RP absents : %s' % m)
@@ -434,7 +434,7 @@ def test_souris_rien_ne_bouge_a_la_souris(browser):
     assert r['cases'] == ['14x14'] and r['courtes'], r                                  # le libellé de la case, 17 px de haut, comme avant
     rp = rp_ouvert(pg)
     rp.evaluate("() => { S.points.push({ lat: 41.9, lon: 42.0, name: 'A', alt: 100 }, { lat: 42.1, lon: 42.3, name: 'B', alt: 100 }); drawRoute(); __RP.map.setView([42, 42.15], 9, { animate: false }); }")
-    rp.wait_for_timeout(600)
+    attendre(rp, "!!document.querySelector('.wp-icon')", 'les repères dessinés sur la carte', lu="document.querySelectorAll('.wp-icon').length"); attendre_vue_stable(rp)
     m = rp.evaluate("() => { const m = document.querySelector('.wp-icon'); if (!m) return null; const p = getComputedStyle(m, '::before'); return [Math.round(m.getBoundingClientRect().width), p.content, p.width]; }")
     assert m is not None and m[0] == 30 and m[1] in ('none', 'normal') and m[2] != '44px', m
     assert pg.errs == []
@@ -465,18 +465,18 @@ def test_toucher_aucune_zone_de_case_ne_recouvre_un_autre_controle(browser):
         for onglet in onglets:
             if onglet:
                 fr.evaluate("(t) => document.querySelector('.ui-tabbar [data-tab=\"' + t + '\"]').click()", onglet)
-                fr.wait_for_timeout(250)
+                attendre_onglet(fr, onglet)
             ouvre_tout(fr)
             if tid == 'rs':                                                   # les lignes du cartouche : de quoi mesurer la ligne case + ✕
                 fr.evaluate("() => { if (typeof STATE !== 'undefined' && STATE.cartouche && !STATE.cartouche.length) { STATE.cartouche.push({ label: 'A', point: true }, { label: 'B', point: false }); } if (typeof renderCartoucheEditor === 'function') renderCartoucheEditor(); }")
-                fr.wait_for_timeout(250)
+                attendre_images(fr, 2)       # renderCartoucheEditor est synchrone : les lignes du cartouche sont dessinées
             r = fr.evaluate(AUTRES)
             vus[tid] = vus.get(tid, 0) + r['n']
             note(echecs, not r['mal'], '%s %s : zones qui recouvrent un autre contrôle %s' % (tid, onglet, r['mal'][:5]))
     rp = rp_ouvert(pg)
     for onglet in ('route', 'refs', 'layers', 'nav'):
         rp.evaluate("(t) => document.querySelector('.ui-tabbar [data-tab=\"' + t + '\"]').click()", onglet)
-        rp.wait_for_timeout(250)
+        attendre_onglet(rp, onglet)
         ouvre_tout(rp)
         r = rp.evaluate(AUTRES)
         vus['rp'] = vus.get('rp', 0) + r['n']
@@ -503,11 +503,11 @@ def test_toucher_la_zone_d_un_repere_passe_sous_l_heure_des_autres_et_reste_de_4
     pg = shell(browser, 412, 915, touch=True)
     rp = rp_ouvert(pg)
     rp.evaluate("() => { document.querySelector('.ui-tabbar [data-tab=\"route\"]').click(); }")
-    rp.wait_for_timeout(1000)
+    attendre_onglet(rp, 'route')
     # quelques références, serrées contre les points : de quoi rogner d'autres zones
     rp.evaluate("""() => { const p = S.points; S.refs.length = 0; for (let k = 0; k < Math.min(3, p.length); k++) S.refs.push({ lat: p[k].lat + 0.01, lon: p[k].lon + 0.012, name: 'R' + k });
       if (typeof drawRefs === 'function') drawRefs(); }""")
-    rp.wait_for_timeout(1200)
+    attendre(rp, "document.querySelectorAll('.rf-icon').length > 0", 'les références dessinées sur la carte', lu="document.querySelectorAll('.rf-icon').length"); attendre_vue_stable(rp)
     r = rp.evaluate("""() => {
       const marks = [...document.querySelectorAll('.wp-icon, .rf-icon')].filter(m => m.getClientRects().length);
       const mk = e => e && e.closest('.wp-icon, .rf-icon');

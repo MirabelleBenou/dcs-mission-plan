@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import miz_fixture  # noqa: E402
 
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+import banc_outil  # noqa: E402
+from banc_attente import attendre_application, attendre_creation, attendre_images, attendre_miz, attendre_nom_fichier, attendre_outil, attendre_paquet, attendre_shell, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -56,24 +57,19 @@ def props_of(miz_path, unit):
 
 
 def open_hq(p, tmp_path, mixed=False, package=None):
-    shell = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
+    # Le Hangar (HQ) s'ouvre par son fichier (banc_outil) : ce test lit ce que l'outil écrit dans la mission, pas ce qui le relie au shell
     br = p.chromium.launch(executable_path=str(CHROMIUM), args=['--no-sandbox'])
-    ctx = br.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US', accept_downloads=True)
-    pg = ctx.new_page()
-    pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
-    pg.goto(shell, wait_until='commit'); attendre_shell(pg, 60000)
-    pg.click('#card-hq'); attendre_images(attendre_outil(pg, 'hq', delai=30000), 2)        # des états, plus 2,5 + 1,5 s fixes
-    hq = pg.query_selector('#iframe-hq').content_frame()
+    pg, hq = banc_outil.ouvert(br, 'hq', 1280, 900, groupe=None, lang='en', accept_downloads=True)
     miz = tmp_path / 'essai.miz'
     miz_fixture.make(str(miz), mixed)
     pkg = tmp_path / 'paquet.json'
     pkg.write_text(json.dumps(package or PACKAGE), encoding='utf-8')
-    hq.set_input_files('#miz-file-input', str(miz)); pg.wait_for_timeout(2500)
+    hq.set_input_files('#miz-file-input', str(miz)); attendre_miz(hq)
     return br, pg, hq, pkg
 
 
 def save_miz(pg, hq, dest):
-    hq.evaluate("document.getElementById('btn-save').click()"); pg.wait_for_timeout(600)
+    hq.evaluate("document.getElementById('btn-save').click()"); attendre_nom_fichier(hq)
     with pg.expect_download(timeout=20000) as dl:
         hq.evaluate("document.getElementById('fn-go').click()")
     dl.value.save_as(str(dest))
@@ -90,11 +86,11 @@ def test_snapshot_applied_package_and_unticked_loadout(tmp_path):
             assert snap[1][0]['has'] is False
             assert hq.evaluate('HQ_SNAPSHOT.schema') == 'dcs-mission-snapshot-v2'
             # sans la partie Emport : rien d'écrit sur les vols trouvés, le vol créé garde les défauts du gabarit
-            hq.set_input_files('#pk-file-input', str(pkg)); pg.wait_for_timeout(1500)
-            hq.evaluate("document.querySelector('[data-pkc=create]').click()"); pg.wait_for_timeout(400)
+            hq.set_input_files('#pk-file-input', str(pkg)); attendre_paquet(hq)
+            hq.evaluate("document.querySelector('[data-pkc=create]').click()"); attendre_creation(hq)
             n = hq.evaluate("() => { let n = 0; document.querySelectorAll('input[data-part=\"loadout\"]').forEach(i => { if (i.checked && !i.disabled) { i.click(); n++; } }); return n; }")
             assert n == 3
-            hq.evaluate("document.getElementById('pk-apply-btn').click()"); pg.wait_for_timeout(3000)
+            hq.evaluate("document.getElementById('pk-apply-btn').click()"); attendre_application(hq)
             out1 = tmp_path / 'sans_emport.miz'
             save_miz(pg, hq, out1)
         finally:
@@ -111,9 +107,9 @@ def test_applied_with_the_loadout_part(tmp_path):
     with sync_playwright() as p:
         br, pg, hq, pkg = open_hq(p, tmp_path)
         try:
-            hq.set_input_files('#pk-file-input', str(pkg)); pg.wait_for_timeout(1500)
-            hq.evaluate("document.querySelector('[data-pkc=create]').click()"); pg.wait_for_timeout(400)
-            hq.evaluate("document.getElementById('pk-apply-btn').click()"); pg.wait_for_timeout(3000)
+            hq.set_input_files('#pk-file-input', str(pkg)); attendre_paquet(hq)
+            hq.evaluate("document.querySelector('[data-pkc=create]').click()"); attendre_creation(hq)
+            hq.evaluate("document.getElementById('pk-apply-btn').click()"); attendre_application(hq)
             out2 = tmp_path / 'avec_emport.miz'
             save_miz(pg, hq, out2)
         finally:
@@ -153,8 +149,8 @@ def test_options_follow_the_loadout_a_unit_without_one_writes_nothing(tmp_path):
     with sync_playwright() as p:
         br, pg, hq, pkg = open_hq(p, tmp_path, mixed=True, package=package)
         try:
-            hq.set_input_files('#pk-file-input', str(pkg)); pg.wait_for_timeout(1500)
-            hq.evaluate("document.getElementById('pk-apply-btn').click()"); pg.wait_for_timeout(3000)
+            hq.set_input_files('#pk-file-input', str(pkg)); attendre_paquet(hq)
+            hq.evaluate("document.getElementById('pk-apply-btn').click()"); attendre_application(hq)
             out = tmp_path / 'sortie.miz'
             save_miz(pg, hq, out)
         finally:

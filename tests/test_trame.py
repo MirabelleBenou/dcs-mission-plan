@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from _navigateur import CHROMIUM
-from banc_attente import attendre_barre_stable, attendre_outil, attendre_shell
+from banc_attente import attendre_barre_stable, attendre_fenetre, attendre_lecture_stable, attendre_outil, attendre_shell, attendre_suite_a_jour
 from banc_stockage import reopen
 try:
     import playwright.sync_api  # noqa: F401
@@ -239,6 +239,7 @@ def ouvrir_outil(pg, tid):
     pg.evaluate("(t) => openModule(t)", tid)
     fr = attendre_outil(pg, tid)
     attendre_barre_stable(fr)
+    attendre_suite_a_jour(pg, fr)       # le shell relit le travail que l'outil écrit à son ouverture (relecture de 2 s) : sa trame réécrit la barre ; on attend cette relecture avant de compter les mutations
     return fr
 
 
@@ -326,7 +327,7 @@ def test_the_button_of_every_card_stays_inside_the_card_and_its_state_stays_on_o
             attendre_etats(pg, ['mc1:option', 'mc2:fait', 'mc3:suivante', 'fl1:suivante', 'fl2:afaire', 'fl3:option', 'fl4:afaire'])
         for w in (1391, 1280, 1100, 900, 760, 390):
             pg.set_viewport_size({'width': w, 'height': 900})
-            pg.wait_for_timeout(250)
+            attendre_fenetre(pg, w, 900); attendre_lecture_stable(pg, PIED, 'les fiches de l\'accueil au repos à cette largeur (boutons, états, lignes)')
             for c in pg.evaluate(PIED):
                 assert c['dr'] <= 1 and c['dl'] >= -1, (th, etat, w, c)
                 assert c['lignes'] == 1 and not c['coupe'] and not c['hors'], (th, etat, w, c)

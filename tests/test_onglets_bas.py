@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from tab_icons_block import ICONS as IC  # noqa: E402
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+import banc_outil  # noqa: E402
+from banc_attente import attendre, attendre_element_stable, attendre_images, attendre_lu, attendre_lecture_stable, attendre_navigation_stable, attendre_outil, attendre_shell, exemple
 from _changelog import section_contenant  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
@@ -59,12 +60,17 @@ def shell(br, w, h, touch=True, lang='fr'):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(SHELL, wait_until='commit')
     pg.wait_for_function("() => typeof window.MP_WORK_EXAMPLE === 'function' && !!document.getElementById('card-hq')", timeout=60000)
-    pg.wait_for_timeout(1300)
+    attendre_shell(pg, 60000); attendre_images(pg, 2)
     for g in ('mc', 'fl'):
-        pg.evaluate('(g) => window.MP_WORK_EXAMPLE(g)', g)
-        pg.wait_for_timeout(700)
+        exemple(pg, g)
+        attendre_images(pg, 3)
     pg.errs = errs
     return pg
+
+
+def outil_seul(br, tid, w, h, touch=True, lang='fr'):
+    """L'outil par son fichier (banc_outil), sans le shell : ces tests lisent la barre du bas de l'outil, pas ce qui le relie au shell. Rend (page, cadre)."""
+    return banc_outil.ouvert(br, tid, w, h, groupe=('mc', 'fl'), lang=lang, touch=touch)
 
 
 def open_card(pg, tid, wait=2300):
@@ -99,22 +105,20 @@ def test_the_datacard_and_briefing_bars_have_seven_equal_tabs(browser, w, h):
     f = open_card(pg, 'dg')
     check_bar(f.evaluate(BAR), DG_FR)
     pg.evaluate("() => { const f = document.querySelector('iframe:not([style*=\"display: none\"])'); f.contentDocument.querySelector('.mp-back-injected').click(); }")
-    pg.wait_for_timeout(500)
+    attendre(pg, 'activeModule === null', "l'accueil du shell (aucun outil actif)", lu='activeModule'); attendre_navigation_stable(pg)
     f = open_card(pg, 'bg')
     check_bar(f.evaluate(BAR), [('header', IC['doc'], 'En-tête'), ('s-situation', IC['carte'], 'Sitac'), ('s-mission', IC['cible'], 'Mission'), ('s-coord', IC['radio'], 'Coord.'), ('s-photos', IC['photo'], 'Photos'), ('meta', IC['reglages'], 'Méta'), ('preview', IC['oeil'], 'Aperçu')])
     f.evaluate("() => setFormat('full')")
-    pg.wait_for_timeout(400)
+    attendre(f, "state.meta.format === 'full' && !previewTimer", 'le format complet posé', lu="[state.meta.format, !!previewTimer]"); attendre_lecture_stable(f, BAR, 'la barre du bas au repos (onglets, largeurs)')
     check_bar(f.evaluate(BAR), BGF_FR)
     assert pg.errs == []
 
 
 @needs_pw
 def test_the_english_labels_and_no_bar_with_a_mouse(browser):
-    pg = shell(browser, 345, 590, True, 'en')
-    f = open_card(pg, 'bg')
+    pg, f = outil_seul(browser, 'bg', 345, 590, True, 'en')
     check_bar(f.evaluate(BAR), BGS_EN)
-    pg2 = shell(browser, 1280, 800, False)
-    g = open_card(pg2, 'dg')
+    pg2, g = outil_seul(browser, 'dg', 1280, 800, False)
     assert g.evaluate("() => getComputedStyle(document.getElementById('tab-bar')).display") == 'none'
     assert g.evaluate("() => document.documentElement.style.getPropertyValue('--mp-toast-bottom')") == ''
     assert pg.errs == [] and pg2.errs == []
@@ -126,8 +130,7 @@ SECS = """() => [...document.querySelectorAll('#editor details.ed-section')].fil
 
 @needs_pw
 def test_a_tab_shows_its_sections_foldable_and_keeps_the_wide_screen_state(browser):
-    pg = shell(browser, 412, 915)
-    f = open_card(pg, 'dg')
+    pg, f = outil_seul(browser, 'dg', 412, 915)
     before = f.evaluate("() => localStorage.getItem('dg_folds_v1')")
     f.evaluate("() => document.querySelector('#tab-bar [data-tab=\"group\"]').click()")
     s = f.evaluate(SECS)
@@ -136,7 +139,7 @@ def test_a_tab_shows_its_sections_foldable_and_keeps_the_wide_screen_state(brows
     s = f.evaluate(SECS)
     assert [x['id'] for x in s] == ['nav', 'refs', 'fields'] and all(x['head'] and x['icon'] and x['open'] for x in s)
     f.evaluate("() => document.querySelector('#editor details[data-section=\"nav\"] > summary .ui-foldic').click()")
-    pg.wait_for_timeout(300)
+    attendre_lu(f, lambda: f.evaluate(SECS), lambda s: [x['open'] for x in s] == [False, False, False], 'les trois sections repliées')
     assert [x['open'] for x in f.evaluate(SECS)] == [False, False, False]
     f.evaluate("() => document.querySelector('#tab-bar [data-tab=\"weather\"]').click()")
     assert all(x['open'] for x in f.evaluate(SECS))                 # « Tout replier » n'agit que sur les sections de l'onglet
@@ -147,8 +150,7 @@ def test_a_tab_shows_its_sections_foldable_and_keeps_the_wide_screen_state(brows
 
 @needs_pw
 def test_the_briefing_keeps_the_place_of_the_tab_when_the_format_changes_and_folds_meta_in_advanced(browser):
-    pg = shell(browser, 412, 915)
-    f = open_card(pg, 'bg')
+    pg, f = outil_seul(browser, 'bg', 412, 915)
     f.evaluate("() => setActiveTab('s-photos')")
     f.evaluate("() => setFormat('full')")
     assert f.evaluate("() => document.body.dataset.activeTab") == 'annexes'
@@ -167,7 +169,7 @@ def test_the_toast_sits_12_px_above_the_bar(browser):
     pg = shell(browser, 345, 590)
     open_card(pg, 'dg')
     pg.evaluate("() => window.MP_WORK_EXAMPLE('fl')")
-    pg.wait_for_timeout(450)
+    attendre(pg, "document.getElementById('toast').classList.contains('show')", 'le toast affiché', lu="document.getElementById('toast').className"); attendre_element_stable(pg, '#toast')
     t = pg.evaluate("() => { const r = document.getElementById('toast').getBoundingClientRect(); return { show: document.getElementById('toast').classList.contains('show'), bottom: r.bottom, vh: innerHeight }; }")
     assert t['show'] and abs((t['vh'] - 68) - t['bottom'] - 12) <= 1
     assert pg.errs == []
@@ -178,18 +180,18 @@ def test_a_touch_on_another_toolbar_menu_opens_it_and_the_name_follows_the_langu
     pg = shell(browser, 412, 915)
     f = open_card(pg, 'rp')
     f.locator('.toolbar .tb-brand').tap()
-    pg.wait_for_timeout(350)
+    attendre(f, "!!document.querySelector('.tb-sw-panel')", 'la liste des outils ouverte', lu='[...document.querySelectorAll(".tbm-panel")].length'); attendre_element_stable(f, '.tb-sw-panel')
     assert f.evaluate("() => !!document.querySelector('.tb-sw-panel')")
     f.locator('#btn-export-menu').tap()
-    pg.wait_for_timeout(500)
+    attendre(f, "!document.querySelector('.tb-sw-panel') && document.getElementById('btn-export-menu').getAttribute('aria-expanded') === 'true'", "la liste des outils fermée, le menu d'export ouvert", lu="[!!document.querySelector('.tb-sw-panel'), document.getElementById('btn-export-menu').getAttribute('aria-expanded')]")
     assert f.evaluate("() => !document.querySelector('.tb-sw-panel') && document.getElementById('btn-export-menu').getAttribute('aria-expanded') === 'true'")
     f.evaluate("() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
-    pg.wait_for_timeout(250)
+    attendre(f, "document.getElementById('btn-export-menu').getAttribute('aria-expanded') !== 'true'", "le menu d'export fermé par Échap", lu="document.getElementById('btn-export-menu').getAttribute('aria-expanded')")
     name = "() => { const b = document.querySelector('.toolbar .tb-brand'); return [b.getAttribute('aria-label'), b.title, [...b.children].filter(c => getComputedStyle(c).display !== 'none').map(c => c.textContent.replace(/░/g, ' ').replace(/\\s+/g, ' ').trim()).join(' ')]; }"
     a = f.evaluate(name)
     assert a[0] == a[2] + ', check-list et changement d’outil' and a[1] == 'Check-list : changer d’outil'
     f.evaluate("() => document.getElementById('btn-lang').click()")
-    pg.wait_for_timeout(500)
+    attendre(f, "document.querySelector('.toolbar .tb-brand').title === 'Checklist: switch tool'", 'la marque nommée en anglais', lu="document.querySelector('.toolbar .tb-brand').title")
     b = f.evaluate(name)
     assert b[0] == b[2] + ', checklist and tool switch' and b[1] == 'Checklist: switch tool'
     assert pg.errs == []
@@ -205,16 +207,16 @@ def test_a_content_button_does_not_open_from_an_open_list_or_more(browser, tool,
     f = open_card(pg, tool)
     st = "(s) => { const e = document.querySelector(s); return [e.getAttribute('aria-expanded'), !!document.querySelector('.tb-sw-panel'), !!document.querySelector('.tb-more-panel'), [...document.querySelectorAll('.tbm-panel:not(.tb-sw-panel):not(.tb-more-panel)')].filter(x => x.getClientRects().length).length]; }"
     f.locator('.toolbar .tb-brand').tap()
-    pg.wait_for_timeout(350)
+    attendre(f, "!!document.querySelector('.tb-sw-panel')", 'la liste des outils ouverte', lu='[...document.querySelectorAll(".tbm-panel")].length'); attendre_element_stable(f, '.tb-sw-panel')
     f.evaluate(TOUCH, trig)
-    pg.wait_for_timeout(500)
+    attendre(f, "!document.querySelector('.tb-sw-panel')", 'la liste des outils fermée par le toucher', lu='!!document.querySelector(".tb-sw-panel")'); attendre_images(f, 3)       # et le bouton du contenu ne doit rien avoir ouvert
     a = f.evaluate(st, trig)
     assert a[0] in (None, 'false') and not a[1] and a[3] == 0, a
     f.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(350)
+    attendre(f, "!!document.querySelector('.tb-more-panel')", 'le menu « ⋯ » ouvert', lu='!!document.querySelector(".tb-more-panel")'); attendre_element_stable(f, '.tb-more-panel')
     assert f.evaluate("() => !!document.querySelector('.tb-more-panel')")
     f.evaluate(TOUCH, trig)
-    pg.wait_for_timeout(500)
+    attendre(f, "!document.querySelector('.tb-more-panel')", 'le menu « ⋯ » fermé par le toucher', lu='!!document.querySelector(".tb-more-panel")'); attendre_images(f, 3)       # et le bouton du contenu ne doit rien avoir ouvert
     b = f.evaluate(st, trig)
     assert b[0] in (None, 'false') and not b[2] and b[3] == 0, b
     assert pg.errs == []

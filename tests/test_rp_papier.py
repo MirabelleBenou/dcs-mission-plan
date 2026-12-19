@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(FIX))
 from public_host_block import build_block  # noqa: E402
+import banc_outil  # noqa: E402
 from banc_attente import attendre, attendre_images, attendre_rp, attendre_shell, attendre_theatre, exemple, viser, cadre_export  # noqa: E402
 import fabriquer as FAB  # noqa: E402
 
@@ -127,6 +128,16 @@ def browser():
 
 
 def open_rp(br, w=1280, h=800, touch=False, lang='fr', nogl=False, seed=None, theatre=None, avant=''):
+    # Le Route Planner s'ouvre par son fichier (banc_outil) ; le shell reste pour un état posé avant l'exemple (seed : l'adresse #rp ; avant : un script qui réécrit ce que l'exemple écrit)
+    if not seed and not avant:
+        def pose(pg):
+            pg.bench = Bench()
+            pg.route('**/*', pg.bench.handler)
+        pg, fr = banc_outil.ouvrir(br, 'rp', w, h, 'fl', lang, touch, init=(INIT % ('true' if nogl else 'false'),), avant=pose)       # l'exemple, théâtre Syria
+        fr = banc_outil.attendre_rp_ouvert(pg, fr)
+        if theatre:
+            set_theatre(fr, theatre)
+        return pg, fr
     ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch)
     ctx.add_init_script(INIT % ('true' if nogl else 'false'))
     ctx.add_init_script("try{localStorage.setItem('lang_v1','%s')}catch(e){}" % lang)
@@ -436,7 +447,7 @@ def test_a_style_in_404_means_no_such_map_here_grey_rows_no_banner_and_the_folde
     assert pg.bench.fonds() == []                                          # rien n'est lu avant un choix
     fr.evaluate("dspSetBase('papier')")
     attendre(fr, "PP.absent.has('kola') && S.ui.layer === 'topo'", 'le style en 404 : le fond revient à Topographique', lu="[S.ui.layer, [...PP.absent]]")
-    time.sleep(0.5)
+    attendre(fr, "JSON.parse(localStorage.getItem('route_state_v1')).ui.layer === 'topo'", 'le fond Topographique écrit dans la route', lu="localStorage.getItem('route_state_v1')")
     assert json.loads(fr.evaluate("localStorage.getItem('route_state_v1')"))['ui']['layer'] == 'topo'
     assert fr.evaluate("[inFallback, document.getElementById('fallback').classList.contains('show')]") == [False, False]
     off = fr.evaluate("t('bm.papier.off')")

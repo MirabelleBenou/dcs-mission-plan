@@ -8,8 +8,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+import banc_outil  # noqa: E402
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+from banc_attente import attendre, attendre_images, attendre_lecture_stable, attendre_menu, attendre_outil, attendre_shell, attendre_style_pose, exemple
 import banc_stockage  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
@@ -83,6 +84,11 @@ def shell(br, w, h, lang='fr', touch=False):
     pg.wait_for_function("() => typeof window.MP_WORK_EXAMPLE === 'function' && !!document.getElementById('card-hq')", timeout=60000)
     attendre_shell(pg, 60000)        # un état (le shell chargé), plus 1,3 s fixes
     return pg
+
+
+def outil_seul(br, tid, w, h, lang='fr', touch=False, graine=None, groupes=None):
+    """Un outil ouvert par son fichier (banc_outil), sans le shell : ces tests ne portent pas sur ce qui le relie au shell. Rend (page, cadre)."""
+    return banc_outil.ouvert(br, tid, w, h, groupe=groupes, lang=lang, touch=touch, graine=graine, contextes=CONTEXTS)
 
 
 def examples(pg):
@@ -179,10 +185,10 @@ def test_the_line_reached_with_the_keyboard_reads_in_the_four_themes(browser, to
         else:
             fr.locator(trigger).focus()
             pg.keyboard.press('ArrowDown')
-            pg.wait_for_timeout(250)
+            attendre_images(fr, 2)       # la touche est traitée : le menu est ouvert ou ne l'est pas
             if not fr.evaluate("() => !!document.querySelector('.tbm-panel')"):
                 fr.locator(trigger).click()
-        pg.wait_for_timeout(300)
+        attendre_menu(fr, '.tbm-panel'); attendre_style_pose(fr)
         n = fr.evaluate(ROWS_JS)
         assert n >= 1, (theme, n)
         for i in range(min(n, 3)):
@@ -191,7 +197,7 @@ def test_the_line_reached_with_the_keyboard_reads_in_the_four_themes(browser, to
             fr.evaluate("(i) => { const r = [...document.querySelectorAll('.tbm-panel .tbm-opt')].filter(r => getComputedStyle(r).display !== 'none' && r.getAttribute('aria-disabled') !== 'true')[i]; r.classList.add('active'); window.__q = window.__ratio(r); r.classList.remove('active'); }", i)
             assert fr.evaluate('() => window.__q') >= 4.5, (tool, trigger, theme, i, 'active')
         pg.keyboard.press('Escape')
-        pg.wait_for_timeout(250)
+        attendre_menu(fr, '.tbm-panel', ouvert=False)
 
 
 @needs_pw
@@ -204,13 +210,13 @@ def test_the_display_line_read_under_the_more_menu_and_its_menu_read_in_the_four
     for theme in THEMES:
         fr.evaluate("(t) => document.body.setAttribute('data-theme', t)", theme)
         fr.locator('#tb-more-btn').first.click()
-        pg.wait_for_timeout(300)
+        attendre_menu(fr, '.tbm-panel'); attendre_style_pose(fr)
         lignes = fr.evaluate("() => [...document.querySelectorAll('.tbm-panel .tbm-opt')].map(r => r.textContent.trim().toLowerCase())")
         assert lignes[0].startswith(('affichage', 'display')), (theme, lignes)
         q, fv = reach_row(pg, fr, 0)
         assert fv and q >= 4.5, (tool, theme, 'ligne Affichage', q)
         fr.locator('.tbm-panel .tbm-opt').first.click()                  # la ligne ouvre le même menu Affichage, sous « ⋯ »
-        pg.wait_for_timeout(300)
+        attendre(fr, "document.getElementById('btn-display').getAttribute('aria-expanded') === 'true'", 'le menu Affichage ouvert sous « ⋯ »', lu="document.getElementById('btn-display').getAttribute('aria-expanded')"); attendre_style_pose(fr)
         assert fr.evaluate("() => document.getElementById('btn-display').getAttribute('aria-expanded')") == 'true'
         n = fr.evaluate(ROWS_JS)
         assert n >= 1, (theme, n)
@@ -229,15 +235,16 @@ def test_the_example_menu_of_the_home_screen_reads_in_the_four_themes(browser):
         pg.evaluate("(t) => document.body.setAttribute('data-theme', t)", theme)
         pg.locator('#btn-example').focus()
         pg.keyboard.press('ArrowDown')
-        pg.wait_for_timeout(300)
-        if not pg.evaluate("() => !!document.querySelector('.tbm-panel')"):
+        try:
+            attendre_menu(pg, '.tbm-panel', delai=3000)       # la flèche ouvre le menu (un menu resté ouvert du thème d'avant compte aussi) ; sinon, le clic l'ouvre
+        except AssertionError:
             pg.locator('#btn-example').click()
-            pg.wait_for_timeout(300)
+        attendre_menu(pg, '.tbm-panel'); attendre_style_pose(pg)
         assert pg.evaluate(ROWS_JS) == 2
         q, fv = reach_row(pg, pg, 0)
         assert fv and q >= 4.5, (theme, q)
         pg.keyboard.press('Escape')
-        pg.wait_for_timeout(250)
+        attendre_images(pg, 2)       # la touche est traitée
 
 
 # ----- la règle des leurres -----
@@ -261,9 +268,7 @@ def expected_rule(lang, lim):
 
 @needs_pw
 def test_the_charge_rule_never_writes_times_zero_and_the_other_types_do_not_change(browser):
-    pg = shell(browser, 1280, 900)
-    examples(pg)
-    fr = open_tool(pg, 'fc')
+    pg, fr = outil_seul(browser, 'fc', 1280, 900, groupes=('mc', 'fl'))
     got = {}
     for lang in ('fr', 'en'):
         got[lang] = fr.evaluate("(l) => { CURRENT_LANG = l; const o = {}; Object.keys(AIRCRAFT_LIMITS).forEach(k => { const cl = chargeLimit(AIRCRAFT_LIMITS[k]); o[k] = cl ? chargeRule(cl) : null; }); return o; }", lang)
@@ -286,9 +291,7 @@ def test_the_charge_rule_never_writes_times_zero_and_the_other_types_do_not_chan
 
 @needs_pw
 def test_the_refusal_toast_of_the_mi8mt_says_the_same_rule(browser):
-    pg = shell(browser, 1280, 900)
-    examples(pg)
-    fr = open_tool(pg, 'fc')
+    pg, fr = outil_seul(browser, 'fc', 1280, 900, groupes=('mc', 'fl'))
     out = fr.evaluate("""() => { const o = {}; ['fr', 'en'].forEach(l => { CURRENT_LANG = l; o[l] = [loCheck('Mi-8MT', null, 'flare', '200', false).err, loCheck('A-10A', null, 'flare', '300', false).err, loCheck('Mi-24P', null, 'flare', '300', false).err]; }); CURRENT_LANG = 'fr'; return o; }""")
     assert out['fr'][0] == '⚠ Au-delà du maximum : max 128 (200 demandé)'
     assert out['en'][0] == '⚠ Above the maximum: max 128 (200 requested)' and out['en'][2].startswith('⚠ Above the maximum: flares + chaff ≤ 192 (')
@@ -322,9 +325,7 @@ GOLDEN_JS = r"""() => {
 
 @needs_pw
 def test_payload_rule_conflicts_gives_the_same_values_and_reports_only_the_two_doors(browser):
-    pg = shell(browser, 1280, 900)
-    examples(pg)
-    fr = open_tool(pg, 'fc')
+    pg, fr = outil_seul(browser, 'fc', 1280, 900, groupes=('mc', 'fl'))
     r = fr.evaluate(GOLDEN_JS)
     assert (r['types'], r['calls'], r['entries'], r['hash']) == (55, 9643, 1222, '676dadac')      # tables de Mission Tools c1f2617
     assert r['raw'] == [[], [], [{'st': '8', 'rule': 'oneof'}], [{'st': '7', 'rule': 'oneof'}], []] and r['other']
@@ -365,17 +366,15 @@ def test_a_received_loadout_with_the_kord_on_both_doors_is_reported_under_both(b
 
 @needs_pw
 def test_the_gesture_on_the_two_doors_is_unchanged(browser):
-    pg = shell(browser, 1280, 900)
-    examples(pg)
-    fr = open_tool(pg, 'fc')
+    pg, fr = outil_seul(browser, 'fc', 1280, 900, groupes=('mc', 'fl'))
     fr.evaluate("() => { selUnit().u.loadout = null; renderRight(); }")
-    pg.wait_for_timeout(500)
+    attendre_images(fr, 2)
 
     def pick(n):
         fr.locator('#blk-cmp .cmp-row[data-st="%s"] .tbm-trigger' % n).click()
-        pg.wait_for_timeout(300)
+        attendre_menu(fr, '.tbm-panel')
         fr.locator('.tbm-panel .tbm-opt').filter(has_text='Kord').first.click()
-        pg.wait_for_timeout(400)
+        attendre_menu(fr, '.tbm-panel', ouvert=False); attendre_images(fr, 3)
     pick(7)
     a = fr.evaluate(KORD_DOM)
     assert a['rows']['7']['sel'] == 'KORD_12_7_MI24_L' and a['rows']['8']['sel'] == '' and not a['blocked']
@@ -393,6 +392,11 @@ SPLIT_GEOM = "() => document.querySelector('.mapwrap').getBoundingClientRect().h
 SPLIT_KEY = "() => localStorage.getItem('rp_split_v1')"
 
 
+def attendre_poignee(fr):
+    """La poignée du Route Planner est au repos : deux lectures égales, à 100 ms d'écart, de la hauteur de la carte et de la clé écrite."""
+    attendre_lecture_stable(fr, "() => [document.querySelector('.mapwrap').getBoundingClientRect().height, localStorage.getItem('rp_split_v1')]", 'la poignée au repos (hauteur de la carte, clé écrite)')
+
+
 def handle_xy(pg, fr):
     off = pg.evaluate("() => { const r = document.getElementById('iframe-rp').getBoundingClientRect(); return [r.left, r.top]; }")
     b = fr.evaluate("() => { const r = document.getElementById('rp-split').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
@@ -406,38 +410,36 @@ def drag(pg, fr, dy):
     for i in range(1, 9):
         pg.mouse.move(x, y + dy * i / 8)
     pg.mouse.up()
-    pg.wait_for_timeout(300)
+    attendre_poignee(fr)
 
 
 def double_tap(pg, fr):
     x, y = handle_xy(pg, fr)
     pg.mouse.move(x, y)
     pg.mouse.down(); pg.mouse.up()
-    pg.wait_for_timeout(80)
+    pg.wait_for_timeout(80)       # délai voulu : l'écart entre les deux touchers d'un double toucher (moins de 300 ms)
     pg.mouse.down(); pg.mouse.up()
-    pg.wait_for_timeout(400)
+    attendre_poignee(fr)
 
 
 def kb_open(pg, fr):
     fr.evaluate("(id) => document.getElementById(id).focus()", 'route-name')
-    pg.wait_for_timeout(200)
+    attendre(fr, "document.activeElement.id === 'route-name'", 'le champ du nom de la route a le focus', lu='document.activeElement.id')
     pg.set_viewport_size({'width': W, 'height': H - D})
-    pg.wait_for_timeout(900)
+    attendre(fr, "document.documentElement.classList.contains('ui-kb')", 'le clavier de l\'écran vu ouvert (html.ui-kb)', lu='document.documentElement.className'); attendre_poignee(fr)
     assert fr.evaluate("() => document.documentElement.classList.contains('ui-kb')")
 
 
 def kb_close(pg, fr):
     fr.evaluate("() => document.activeElement.blur()")
-    pg.wait_for_timeout(400)
+    attendre(fr, "document.activeElement.id !== 'route-name'", 'le champ du nom de la route a perdu le focus', lu='document.activeElement.id')
     pg.set_viewport_size({'width': W, 'height': H})
-    pg.wait_for_timeout(900)
+    attendre(fr, "!document.documentElement.classList.contains('ui-kb')", 'le clavier de l\'écran vu fermé (html.ui-kb retiré)', lu='document.documentElement.className'); attendre_poignee(fr)
 
 
 @needs_pw
 def test_the_handle_writes_nothing_while_the_keyboard_is_open_and_the_map_comes_back(browser):
-    pg = shell(browser, W, H, touch=True)
-    examples(pg)
-    fr = open_tool(pg, 'rp', touch=True, wait=2800)
+    pg, fr = outil_seul(browser, 'rp', W, H, touch=True, groupes=('mc', 'fl'))
     drag(pg, fr, 40)                                        # clavier fermé : la hauteur est gardée
     kept_map, kept_key = fr.evaluate(SPLIT_GEOM), fr.evaluate(SPLIT_KEY)
     assert kept_key is not None and abs(float(kept_key) - kept_map) <= 1

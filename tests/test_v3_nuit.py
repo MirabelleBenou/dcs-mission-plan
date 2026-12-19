@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import miz_fixture  # noqa: E402
-from banc_attente import attendre  # noqa: E402
+from banc_attente import attendre, attendre_lecture_stable  # noqa: E402
 from test_lisibilite import browser, shell, ouvre, montre, theme, THEMES, SEUIL, needs_pw, note, CONTRASTE_JS  # noqa: E402,F401
 
 STATE_KEY = 'briefing_state_v2'
@@ -29,6 +29,12 @@ BASE_JOUR = {'bg_simple': '4ae3c8559c07b69ba72f01c8ac16f3bdad3aff2b09705faf77799
 MESURES = []                                            # { taille, outil, thème, quoi, ratio }
 PAGE_NUIT = 'rgb(28, 25, 18)'                            # #1c1912
 APERCU_PRET = "document.querySelectorAll('#preview .page').length >= 1 && !previewTimer"
+APERCU_LECTURE = "() => [document.getElementById('preview').innerHTML.length, document.querySelectorAll('#preview .page, #preview .dc-page').length, document.fonts.status]"
+
+
+def apercu_repos(fr):
+    """L'aperçu ne change plus : deux lectures égales à 100 ms d'écart (contenu, pages, polices) après qu'il est affiché."""
+    attendre_lecture_stable(fr, APERCU_LECTURE, "l'aperçu au repos (contenu, nombre de pages, polices)")
 
 # Tout champ visible hors aperçu, carte et barre (un champ désactivé n'est pas une saisie : il garde son trait pointillé) : le fond, le texte peint, l'indice, le chevron
 CHAMPS_JS = r"""() => {
@@ -317,8 +323,11 @@ def ouvre_affichage(fr):
     attendre(fr, "!!document.querySelector('.dsp-panel [data-mode]')", 'le panneau Affichage ouvert', delai=15000)
 
 
+ETAT_NUIT = "() => ({ attr: document.getElementById('preview').getAttribute('data-mode'), mode: state.meta.mode, has: 'mode' in state.meta, bg: getComputedStyle(document.querySelector('#preview .page')).backgroundColor })"
+
+
 def etat_nuit(fr):
-    return fr.evaluate("() => ({ attr: document.getElementById('preview').getAttribute('data-mode'), mode: state.meta.mode, has: 'mode' in state.meta, bg: getComputedStyle(document.querySelector('#preview .page')).backgroundColor })")
+    return fr.evaluate(ETAT_NUIT)
 
 
 @needs_pw
@@ -368,7 +377,7 @@ def test_nuit_en_jour_rien_ne_change_a_l_octet(browser):
         fr = montre(pg, 'bg')
         fr.evaluate("(f) => setFormat(f)", fmt)
         attendre(fr, APERCU_PRET, "l'aperçu affiché", delai=30000)
-        fr.wait_for_timeout(300)
+        apercu_repos(fr)
         for passe in ('base', 'aller-retour'):
             if passe == 'aller-retour':
                 fr.evaluate("() => setMode('night')")
@@ -377,13 +386,13 @@ def test_nuit_en_jour_rien_ne_change_a_l_octet(browser):
                 attendre(fr, "!document.getElementById('preview').hasAttribute('data-mode')", 'jour', delai=15000)
                 fr.evaluate("() => schedulePreview()")
                 attendre(fr, APERCU_PRET, "l'aperçu refait", delai=30000)
-                fr.wait_for_timeout(300)
+                apercu_repos(fr)
             assert empreinte(fr.evaluate("() => document.getElementById('preview').innerHTML")) == BASE_JOUR['bg_' + fmt], (fmt, passe)
             assert empreinte(fr.evaluate("(k) => localStorage.getItem(k)", STATE_KEY)) == BASE_JOUR['bg_%s_state' % fmt], (fmt, passe)
             assert fr.evaluate("() => document.querySelectorAll('#preview .page').length") == BASE_JOUR['bg_%s_pages' % fmt]
     dg = montre(pg, 'dg')
     attendre(dg, "document.querySelectorAll('#preview .dc-page').length >= 1", 'DG', delai=30000)
-    dg.wait_for_timeout(300)
+    apercu_repos(dg)
     assert empreinte(dg.evaluate("() => document.getElementById('preview').innerHTML")) == BASE_JOUR['dg']
     assert dg.evaluate("() => document.querySelectorAll('#preview .dc-page').length") == BASE_JOUR['dg_pages']
 
@@ -412,12 +421,12 @@ def test_nuit_la_lecture(browser, valeur, nuit):
     for contenu, attendu in ((briefing_json(valeur), nuit), (briefing_json('night'), True), (briefing_json('dark'), False)):
         fr.evaluate("""(txt) => { window.__ouvert = false; loadJsonFile(new File([txt], 'b.json', { type: 'application/json' })); }""", contenu)
         attendre(fr, "state.meta.operation === 'NUIT' && !previewTimer", 'le briefing relu', delai=30000)
-        fr.wait_for_timeout(300)
+        attendre_lecture_stable(fr, ETAT_NUIT, 'le mode nuit du briefing relu (attribut, état, fond de la page)')
         e = etat_nuit(fr)
         assert (e['attr'] == 'night') is attendu and e['has'] is (attendu or contenu == briefing_json('day')), (valeur, contenu[:60], e)
         fr.evaluate("() => { state = structuredClone(DEFAULTS); renderEditorBindings(); schedulePreview(); }")
         attendre(fr, "state.meta.operation === '' && !previewTimer", 'remis à zéro', delai=30000)
-        fr.wait_for_timeout(200)
+        apercu_repos(fr)
 
 
 @needs_pw
@@ -507,7 +516,7 @@ def test_nuit_la_page_de_nuit(browser):
             fr.evaluate("(f) => setFormat(f)", fmt)
             fr.evaluate("() => setMode('night')")
             attendre(fr, APERCU_PRET, "l'aperçu affiché", delai=30000)
-            fr.wait_for_timeout(300)
+            apercu_repos(fr)
             mauvais = balayage(fr, '1366', fmt) if th == 'cw-nato' else None
             if mauvais is None:
                 res = fr.evaluate("""() => { const o = []; document.querySelectorAll('#preview .page').forEach(pg => { const w = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue; const e = n.parentElement; if (e.closest('.p-overflow-warning')) continue; const r = window.__contraste(e); if (r.ratio < 4.5) o.push([e.className, r.ratio]); } }); return o; }""")

@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import banc_outil  # noqa: E402
+from banc_attente import attendre, attendre_relief_pose, attendre_relief_repos, attendre_rp, attendre_shell, exemple, poser_mode, viser  # noqa: E402
 from test_relief_rp import (CHANGELOG_LINE, DOC, PT, ROOT, SHELL, Bench, browser, menu, needs_pw, open_rp, theatre, tick_relief, tick_relief_pose, tile_ll)  # noqa: E402,F401
 from _changelog import section_contenant  # noqa: E402
 
@@ -41,14 +43,13 @@ def layer(lat, lon):
 
 def import_layer(fr, pg):
     fr.evaluate("(l) => { const res = { theatre: 'Syria', layers: [cfLayer(l)], pre: [true] }; openCfImport('essai.cf', res); }", layer(*CENTER))
-    pg.wait_for_timeout(300)
+    attendre(fr, "!!document.getElementById('cf-import-go') && document.getElementById('cf-import-go').getClientRects().length > 0 && !document.getElementById('cf-import-go').disabled", "la fenêtre d'import ouverte, son bouton « Afficher » actif", lu="!!document.getElementById('cf-import-go')")
     fr.evaluate("document.getElementById('cf-import-go').click()")
-    pg.wait_for_timeout(500)
+    attendre(fr, 'CF_LAYERS.length === 1', 'le calque importé et affiché', lu='CF_LAYERS.length'); attendre_relief_repos(fr)
 
 
 def view(fr, pg, z=11):
-    fr.evaluate("([a, b, z]) => __RP.map.setView([a, b], z, {animate:false})", [CENTER[0], CENTER[1], z])
-    pg.wait_for_timeout(1000)
+    viser(fr, CENTER[0], CENTER[1], z)
 
 
 def spot(fr, dx, dy):
@@ -60,7 +61,7 @@ def spot(fr, dx, dy):
 
 def tap(pg, fr, dx, dy):
     pg.touchscreen.tap(*spot(fr, dx, dy))
-    pg.wait_for_timeout(500)
+    attendre_relief_repos(fr)
 
 
 def tap_point(pg, fr):
@@ -68,12 +69,12 @@ def tap_point(pg, fr):
     box = fr.frame_element().bounding_box()
     p = fr.evaluate("(() => { const q = __RP.map.latLngToContainerPoint([%f, %f]), r = __RP.map.getContainer().getBoundingClientRect(); return [r.left + q.x, r.top + q.y]; })()" % (CENTER[0], CENTER[1] + .07))
     pg.touchscreen.tap(box['x'] + p[0], box['y'] + p[1])
-    pg.wait_for_timeout(500)
+    attendre_relief_repos(fr)
 
 
 def close_fiche(fr, pg):
     fr.evaluate("__RP.map.closePopup()")
-    pg.wait_for_timeout(200)
+    attendre(fr, FICHE + ' === 0', 'la fiche fermée', lu=FICHE)
 
 
 def setup(browser, touch, w, h, bench=None):
@@ -147,16 +148,16 @@ def test_mouse_click_with_relief_opens_nothing_and_the_hover_tag_stays(browser):
     x, y = spot(fr, 0, 0)
     pg.mouse.move(x - 5, y - 5)
     pg.mouse.move(x, y)
-    pg.wait_for_timeout(600)
+    attendre(fr, "!!document.getElementById('rp-alt') && !document.getElementById('rp-alt').hidden", 'le cartouche posé sous le pointeur', lu="document.getElementById('rp-alt') ? document.getElementById('rp-alt').hidden : null"); attendre_relief_repos(fr)
     assert fr.evaluate(TAG)['tag'] is True
     text = fr.evaluate(TAG)['text']
     pg.mouse.click(x, y)
-    pg.wait_for_timeout(500)
+    attendre_relief_repos(fr)
     assert fr.evaluate(FICHE) == 0 and fr.evaluate(TAG) == {'tag': True, 'ring': False, 'text': text}
     # Relief décoché : le clic ouvre la fiche
     tick_relief_pose(fr, pg)
     pg.mouse.click(x, y)
-    pg.wait_for_timeout(500)
+    attendre(fr, FICHE + ' === 1', 'la fiche ouverte au clic (Relief décoché)', lu=FICHE)
     assert fr.evaluate(FICHE) == 1
     assert pg.errs == []
     pg.context.close()
@@ -170,16 +171,16 @@ def test_mouse_click_with_relief_the_point_opens_its_sheet_the_zone_does_not(bro
     x, y = spot(fr, point_dx(fr), 0)
     pg.mouse.move(x - 5, y - 5)
     pg.mouse.move(x, y)
-    pg.wait_for_timeout(400)
+    attendre_relief_repos(fr)
     pg.mouse.click(x, y)
-    pg.wait_for_timeout(500)
+    attendre(fr, FICHE + ' === 1', 'la fiche du point ouverte au clic', lu=FICHE); attendre_relief_repos(fr)
     assert fr.evaluate(FICHE) == 1 and fr.evaluate(TAG)['ring'] is False
     close_fiche(fr, pg)
     x, y = spot(fr, 0, 0)
     pg.mouse.move(x - 5, y - 5)
     pg.mouse.move(x, y)
     pg.mouse.click(x, y)
-    pg.wait_for_timeout(500)
+    attendre_relief_repos(fr)       # la zone ne doit ouvrir aucune fiche
     assert fr.evaluate(FICHE) == 0
     assert pg.errs == []
     pg.context.close()
@@ -209,7 +210,7 @@ def test_no_relief_on_the_theatre_the_sheet_opens_as_before(browser, tid):
     pg, fr = setup(browser, True, 412, 900)
     tick_relief_pose(fr, pg)                                                                           # la case reste cochée sur le théâtre suivant
     theatre(fr, pg, tid)
-    pg.wait_for_timeout(600)
+    attendre(fr, 'DISP.relief === true && reliefLive() === false', 'la case Relief cochée, aucun relief sur ce théâtre', lu='[DISP.relief, reliefLive()]')
     assert fr.evaluate("DISP.relief") is True and fr.evaluate("reliefLive()") is False
     view(fr, pg)
     tap(pg, fr, 0, 0)
@@ -223,33 +224,23 @@ def test_no_relief_on_the_theatre_the_sheet_opens_as_before(browser, tid):
 
 @needs_pw
 def test_relief_json_late_the_sheet_opens_before_and_not_after(browser):
-    ctx = browser.new_context(viewport={'width': 412, 'height': 900}, has_touch=True, is_mobile=True)
-    ctx.add_init_script("try{localStorage.setItem('lang_v1','fr')}catch(e){}")
-    pg = ctx.new_page()
-    pg.errs = []
-    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-    pg.bench = HeldBench()
-    pg.bench.held = []
-    pg.route('**/*', pg.bench.handler)
-    pg.goto('about:blank')
-    pg.goto(SHELL, wait_until='commit')
-    pg.wait_for_function("typeof NAV !== 'undefined' && typeof openModule === 'function'", timeout=30000)
-    pg.wait_for_timeout(600)
-    pg.evaluate("MP_WORK_EXAMPLE('fl')")
-    pg.wait_for_timeout(1200)
-    pg.evaluate("openModule('rp')")
-    pg.wait_for_timeout(2300)
-    fr = next(f for f in pg.frames if f != pg.main_frame and f.evaluate("typeof window.__RP !== 'undefined'"))
+    def avant(pg):
+        pg.bench = HeldBench()
+        pg.bench.held = []
+        pg.route('**/*', pg.bench.handler)
+    pg, fr = banc_outil.ouvrir(browser, 'rp', 412, 900, 'fl', 'fr', True, avant=avant)       # le Route Planner par son fichier : ce test ne porte pas sur le shell
+    fr = banc_outil.attendre_rp_ouvert(pg, fr)
+    ctx = pg.context
     import_layer(fr, pg)
     view(fr, pg)
     tick_relief(fr, pg)                                                                           # relief.json est tenu en retard : la couche ne peut pas être posée
     assert len(pg.bench.held) == 1 and fr.evaluate("reliefLive()") is False
-    pg.wait_for_timeout(2000)                                                                     # relief.json en retard de 2 s
+    pg.wait_for_timeout(2000)       # délai voulu : relief.json tenu en retard de 2 s (le toucher d'avant son arrivée ouvre la fiche)
     tap(pg, fr, 0, 0)
     assert fr.evaluate(FICHE) == 1 and fr.evaluate(TAG)['tag'] is False                           # avant son arrivée : la fiche
     r = pg.bench.held.pop()
     r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}, body=json.dumps(DOC))
-    pg.wait_for_timeout(1500)
+    attendre_relief_pose(fr); attendre(fr, 'reliefLive() === true && ' + FICHE + ' === 0', "la couche de relief posée, la fiche ouverte fermée à l'arrivée", lu='[reliefLive(), ' + FICHE + ']')
     assert fr.evaluate("reliefLive()") is True and fr.evaluate(FICHE) == 0                        # à son arrivée, la fiche ouverte se ferme
     close_fiche(fr, pg)
     tap(pg, fr, 0, 0)
@@ -262,8 +253,7 @@ def test_relief_json_late_the_sheet_opens_before_and_not_after(browser):
 def test_point_mode_with_relief_a_touch_on_the_layer_lays_a_point(browser):
     pg, fr = setup(browser, True, 412, 900)
     tick_relief_pose(fr, pg)
-    fr.evaluate("setTapMode('wp')")
-    pg.wait_for_timeout(300)
+    poser_mode(fr, 'wp')
     n = fr.evaluate("__RP.S.points.length")
     tap(pg, fr, 0, 0)
     assert fr.evaluate("__RP.S.points.length") == n + 1 and fr.evaluate(TAG)['tag'] is False and fr.evaluate(FICHE) == 0
@@ -277,8 +267,7 @@ def test_point_mode_with_relief_a_touch_on_the_layer_lays_a_point(browser):
 def test_an_airfield_keeps_its_sheet_with_relief(browser):
     pg, fr = setup(browser, True, 412, 900)
     tick_relief_pose(fr, pg)
-    fr.evaluate("([a, b]) => __RP.map.setView([a, b], 11, {animate:false})", [33.852, 35.987])    # Rayak
-    pg.wait_for_timeout(1000)
+    viser(fr, 33.852, 35.987, 11)       # Rayak
     tap(pg, fr, 0, 0)
     assert fr.evaluate("rtVisible('fiche')") is True and fr.evaluate(TAG)['tag'] is False
     assert pg.errs == []

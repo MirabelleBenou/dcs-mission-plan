@@ -625,7 +625,7 @@ def test_the_route_planner_reads_back_what_the_datacard_wrote_when_it_is_shown_a
     fr.evaluate(DEAF)
     dg = open_dg(pg)
     assert dg.evaluate(DG_WRITES_POINT_3) is True
-    pg.wait_for_timeout(400)                                                                                       # le temps qu'un évènement « storage » aurait mis (150 ms) : il ne vient pas, le Route Planner caché n'a rien relu
+    pg.wait_for_timeout(400)                                                                                       # délai voulu : le temps qu'un évènement « storage » aurait mis (150 ms) : il ne vient pas, le Route Planner caché n'a rien relu
     assert fr.evaluate("() => S.points.map(p => [p.t || null, p.tLock === true])") == [[None, False]] * 4 + [['10:17:00', True], [None, False]]
     fr = open_rp(pg)                                                                                               # il redevient visible : il se relit
     attendre(fr, "S.points[3].tLock === true", 'le Route Planner a relu la route du Datacard Generator', lu="S.points.map(p => [p.t || null, p.tLock === true])")

@@ -12,6 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT))
+import banc_outil  # noqa: E402
 from banc_attente import (attendre, attendre_images, attendre_lecture_stable, attendre_mise_en_page, attendre_outil, attendre_rp, attendre_shell,  # noqa: E402
                           attendre_vue_stable, cadre_export, exemple, poser_mode, quitter_rp, revenir_rp, viser)
 from _navigateur import CHROMIUM
@@ -129,6 +130,17 @@ def ready(pg, tid):
         attendre_images(fr, 3)
     fr.wait_for_selector('.ui-vsplit', state='attached')
     return fr
+
+
+def outil_seul(br, tid, w, h, touch=False, lang='fr'):
+    """L'outil ouvert par son fichier (banc_outil), sans le shell : ces tests lisent la poignée de l'outil, pas ce qui le relie au shell. Rend (page, cadre), la poignée posée."""
+    pg, fr = banc_outil.ouvert(br, tid, w, h, groupe=('mc', 'fl'), lang=lang, touch=touch)
+    if tid == 'rp':
+        attendre_mise_en_page(fr)
+    else:
+        attendre_images(fr, 3)
+    fr.wait_for_selector('.ui-vsplit', state='attached')
+    return pg, fr
 
 
 def back(pg):
@@ -314,8 +326,7 @@ def test_nothing_changes_at_1023_and_below(browser, w, h, touch):
 
 @needs_pw
 def test_the_briefing_page_scales_to_the_room_and_stays_unscaled_at_the_original_width(browser):
-    pg = shell(browser, 1440, 900)
-    fr = open_tool(pg, 'bg')
+    pg, fr = outil_seul(browser, 'bg', 1440, 900)
     PAGE = "() => { const w = document.getElementById('preview-wrap'), p = document.querySelector('#preview .page'), wr = w.getBoundingClientRect(), pr = p.getBoundingClientRect(); return { tf: p.style.transform, mb: p.style.marginBottom, right: pr.right, wrapRight: wr.left + w.clientWidth, left: pr.left, wrapLeft: wr.left, w: pr.width, wrapW: w.clientWidth }; }"
     p0 = fr.evaluate(PAGE)
     assert p0['tf'] == '' and p0['mb'] == '' and abs(p0['w'] - 794) < 0.01                      # à def : aucune échelle
@@ -470,8 +481,7 @@ def test_the_keys_are_display_preferences_outside_the_work_file(browser):
 
 @needs_pw
 def test_the_rp_map_keeps_its_centre_and_zoom_when_the_handle_is_dragged_and_with_the_arrow_keys(browser):
-    pg = shell(browser, 1440, 900)
-    fr = open_tool(pg, 'rp')
+    pg, fr = outil_seul(browser, 'rp', 1440, 900)
     viser(fr, 34.75, 32.45, 10)
     attendre_vue_stable(fr)
     VIEW = "() => { const c = __RP.map.getCenter(); return { lat: c.lat, lng: c.lng, zoom: __RP.map.getZoom() }; }"
@@ -556,7 +566,7 @@ def test_nothing_is_written_when_the_window_is_resized_or_the_tool_is_hidden_and
         back(pg)
         assert fr.evaluate(NOW) == '948' and fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)
         pg.set_viewport_size({'width': 1200, 'height': 800})
-        pg.wait_for_timeout(300)
+        pg.wait_for_timeout(300)       # délai voulu : l'outil est caché, la fenêtre change : rien ne doit bouger dans les 300 ms qui suivent (le recalage se ferait sur ce délai)
         assert fr.evaluate(NOW) == '948' and fr.evaluate(KEYS_NOW) == ['948'] * len(KEYS)        # caché : rien ne change
         fr = open_tool(pg, tid)
         attendre(fr, "document.querySelector('.ui-vsplit').getAttribute('aria-valuenow') === '708'", 'la largeur bornée au retour, 708', lu=NOW)
@@ -609,8 +619,7 @@ RS_PNG = """async () => {
 
 @needs_pw
 def test_the_rs_photo_and_a_selected_annotation_follow_the_handle(browser):
-    pg = shell(browser, 1440, 900)
-    fr = open_tool(pg, 'rs')
+    pg, fr = outil_seul(browser, 'rs', 1440, 900)
     attendre(fr, "SOURCE_READY === true && !document.getElementById('preview-canvas').hidden", 'une photo chargée', lu="[SOURCE_READY, document.getElementById('preview-canvas').hidden]")
     fr.evaluate("() => { const a = STATE.annotations.find(x => x.type === 'rect' && !x.angle); rsdSelect(a.id); if (RSD.ro) RSD.ro.disconnect(); }")        # une annotation choisie (l'observateur de taille de RS coupé : le recalage ne peut venir que de onWidth) : ses poignées sont sur elle
     hi = 1440 - 12 - 480

@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+import banc_outil  # noqa: E402
 from _navigateur import CHROMIUM
-from banc_attente import attendre_images, attendre_outil, attendre_shell, exemple
+from banc_attente import attendre, attendre_barre_stable, attendre_images, attendre_lu, attendre_menu, attendre_outil, attendre_shell, attendre_style_pose, attendre_suite_a_jour, exemple
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -86,6 +87,11 @@ def shell(br, w, h, lang='fr', touch=False):
     return pg
 
 
+def outil_seul(br, tid, w, h, lang='fr', touch=False, graine=None, groupes=None):
+    """Un outil ouvert par son fichier (banc_outil), sans le shell : ces tests ne portent pas sur ce qui le relie au shell. Rend (page, cadre)."""
+    return banc_outil.ouvert(br, tid, w, h, groupe=groupes, lang=lang, touch=touch, graine=graine, contextes=CONTEXTS)
+
+
 def examples(pg):
     for g in ('mc', 'fl'):
         exemple(pg, g)        # rend vrai quand les clés du groupe sont écrites : plus 0,8 s fixes
@@ -130,9 +136,9 @@ def test_the_delete_line_turns_to_the_warning_fill_in_the_four_themes(browser, t
     fr.evaluate(PROBE_JS)
     for theme in THEMES:
         fr.evaluate("(t) => document.body.setAttribute('data-theme', t)", theme)
-        pg.wait_for_timeout(150)
+        attendre_style_pose(fr)
         fr.locator(trigger).click()
-        pg.wait_for_timeout(300)
+        attendre_menu(fr, '.tbm-panel'); attendre_style_pose(fr)
         danger = fr.locator('.tbm-panel .tbm-opt.mn-danger')
         assert danger.count() == 1
         other = fr.locator('.tbm-panel .tbm-opt:not(.mn-danger):not([aria-disabled="true"])').first
@@ -142,7 +148,7 @@ def test_the_delete_line_turns_to_the_warning_fill_in_the_four_themes(browser, t
         assert rest['fg'] == fr.evaluate("() => window.__var('--mp-warn')") == WARN and rest['bgA'] == 0, (theme, rest)
         # survolée
         danger.hover()
-        pg.wait_for_timeout(150)
+        attendre_style_pose(fr)
         got = fr.evaluate("() => window.__probe(document.querySelector('.tbm-panel .tbm-opt.mn-danger'))")
         assert got['bg'] == WARN and got['fg'] == DARK and got['mark'] in (None, DARK) and got['ratio'] >= 6.9, (theme, 'hover', got)
         # au clavier (:focus-visible)
@@ -157,11 +163,11 @@ def test_the_delete_line_turns_to_the_warning_fill_in_the_four_themes(browser, t
         assert got['bg'] == WARN and got['fg'] == DARK and got['mark'] in (None, DARK) and got['ratio'] >= 6.9, (theme, 'active', got)
         # les autres lignes ne changent pas : le fond olive du thème, jamais le fond d'avertissement
         other.hover()
-        pg.wait_for_timeout(150)
+        attendre_style_pose(fr)
         got = fr.evaluate("() => window.__probe(document.querySelector('.tbm-panel .tbm-opt:not(.mn-danger):not([aria-disabled=\"true\"]):hover'))")
         assert got['bg'] == fr.evaluate("() => window.__var('--olive')") and got['bg'] != WARN, (theme, 'other', got)
         pg.keyboard.press('Escape')
-        pg.wait_for_timeout(200)
+        attendre_menu(fr, '.tbm-panel', ouvert=False)
     assert pg.errs == []
 
 
@@ -181,9 +187,7 @@ LABELS_JS = """([type, lang]) => {
 
 @needs_pw
 def test_only_the_greyed_chaff_field_says_not_carried(browser):
-    pg = shell(browser, 1280, 900)
-    examples(pg)
-    fr = open_tool(pg, 'fc')
+    pg, fr = outil_seul(browser, 'fc', 1280, 900, groupes=('mc', 'fl'))
     word = {'fr': 'non emportées', 'en': 'not carried'}
     names = {'fr': ('Leurres', 'Paillettes'), 'en': ('Flares', 'Chaff')}
     seen = {'fr': {}, 'en': {}}
@@ -231,12 +235,14 @@ def focused_row(fr):
 def test_the_more_menu_walks_from_the_keyboard_at_345(browser, tool):
     pg = shell(browser, 345, 800)
     fr = open_tool(pg, tool)
+    attendre_suite_a_jour(pg, fr)       # le shell a relu le travail écrit par l'outil à son ouverture : sa relecture de 2 s ne réécrit plus la barre pendant la marche au clavier
     if tool == 'rp':
         fr.evaluate("() => { document.getElementById('btn-clear').disabled = true; uiBarFit(); }")       # une ligne grisée au milieu : jamais atteinte
-        pg.wait_for_timeout(300)
+        attendre_barre_stable(fr)       # la barre refait sa décision : « ⋯ » ne bouge plus avant le focus
+    attendre_barre_stable(fr)
     fr.locator('#tb-more-btn').focus()
     pg.keyboard.press('Enter')
-    pg.wait_for_timeout(250)
+    attendre(fr, "!!document.querySelector('.tb-more-panel') && document.activeElement.classList.contains('tbm-opt')", 'le menu « ⋯ » ouvert au clavier, une ligne a le focus', lu="[!!document.querySelector('.tb-more-panel'), document.activeElement.className]"); attendre_menu(fr, '.tb-more-panel')
     rows, cur = focused_row(fr)
     n = len(rows)
     assert n >= 2 and all(r['ti'] == '-1' for r in rows)
@@ -266,22 +272,22 @@ def test_the_more_menu_walks_from_the_keyboard_at_345(browser, tool):
     while focused_row(fr)[1] != langrow:
         pg.keyboard.press('ArrowDown')
     pg.keyboard.press('Enter')
-    pg.wait_for_timeout(400)
+    attendre(fr, "CURRENT_LANG !== arg && !document.querySelector('.tb-more-panel') && document.activeElement.id === 'tb-more-btn'", 'la langue changée, le menu fermé, le focus rendu à « ⋯ »', lu="[CURRENT_LANG, !!document.querySelector('.tb-more-panel'), document.activeElement.id]", arg=lang0)
     assert fr.evaluate('() => CURRENT_LANG') != lang0 and fr.evaluate("() => !document.querySelector('.tb-more-panel')")
     assert fr.evaluate("() => document.activeElement.id") == 'tb-more-btn'
     # Espace ouvre, Échap ferme et rend le focus à « ⋯ »
     pg.keyboard.press(' ')
-    pg.wait_for_timeout(250)
+    attendre(fr, "!!document.querySelector('.tb-more-panel') && document.activeElement.classList.contains('tbm-opt')", 'le menu « ⋯ » ouvert par Espace, une ligne a le focus', lu="[!!document.querySelector('.tb-more-panel'), document.activeElement.className]")
     assert fr.evaluate("() => !!document.querySelector('.tb-more-panel') && document.activeElement.classList.contains('tbm-opt')")
     pg.keyboard.press('Escape')
-    pg.wait_for_timeout(200)
+    attendre(fr, "!document.querySelector('.tb-more-panel') && document.activeElement.id === 'tb-more-btn'", 'le menu fermé par Échap, le focus rendu à « ⋯ »', lu="[!!document.querySelector('.tb-more-panel'), document.activeElement.id]")
     assert fr.evaluate("() => !document.querySelector('.tb-more-panel') && document.activeElement.id") == 'tb-more-btn'
     # ↓ ouvre aussi ; Tab ferme
     pg.keyboard.press('ArrowDown')
-    pg.wait_for_timeout(250)
+    attendre(fr, "!!document.querySelector('.tb-more-panel')", 'le menu « ⋯ » ouvert par la flèche bas', lu="!!document.querySelector('.tb-more-panel')")
     assert fr.evaluate("() => !!document.querySelector('.tb-more-panel')")
     pg.keyboard.press('Tab')
-    pg.wait_for_timeout(200)
+    attendre(fr, "!document.querySelector('.tb-more-panel')", 'le menu « ⋯ » fermé par Tab', lu="!!document.querySelector('.tb-more-panel')")
     assert fr.evaluate("() => !document.querySelector('.tb-more-panel')")
     assert pg.errs == []
 
@@ -291,21 +297,21 @@ def test_the_more_menu_opened_with_a_finger_has_no_active_row_and_the_list_row_o
     pg = shell(browser, 345, 800, touch=True)
     fr = open_tool(pg, 'rp', touch=True)
     fr.locator('#tb-more-btn').tap()
-    pg.wait_for_timeout(300)
+    attendre_menu(fr, '.tb-more-panel')
     rows = fr.evaluate(MORE_ROWS_JS)
     assert rows and not any(r['act'] or r['foc'] for r in rows)
     pg.keyboard.press('Escape')
-    pg.wait_for_timeout(200)
+    attendre_menu(fr, '.tb-more-panel', ouvert=False)
     fr.locator('#tb-more-btn').focus()
     pg.keyboard.press('Enter')
-    pg.wait_for_timeout(250)
+    attendre_menu(fr, '.tb-more-panel')
     first = fr.evaluate(MORE_ROWS_JS)[0]['t']
     assert first.lower().startswith(('affichage', 'display'))         # A1 : Affichage est la première ligne, le théâtre la suivante
     pg.keyboard.press('ArrowDown')
     rows, cur = focused_row(fr)
     assert rows[cur]['t'].lower().startswith(('théâtre', 'theatre'))
     pg.keyboard.press('Enter')                                        # « Théâtre ▸ » : la liste s'ouvre comme au clic
-    pg.wait_for_timeout(400)
+    attendre(fr, "!document.querySelector('.tb-more-panel') && !!document.querySelector('.tbm-panel')", 'la liste des théâtres ouverte, « ⋯ » fermé', lu="[!!document.querySelector('.tb-more-panel'), !!document.querySelector('.tbm-panel')]")
     assert fr.evaluate("() => !document.querySelector('.tb-more-panel') && !!document.querySelector('.tbm-panel')")
     assert pg.errs == []
 
@@ -325,7 +331,7 @@ def press(pg, fr, sel, touch):
     box = fr.locator(sel).first.bounding_box()
     x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
     pg.touchscreen.tap(x, y) if touch else pg.mouse.click(x, y)
-    pg.wait_for_timeout(450)
+    attendre_style_pose(fr)
 
 
 def visible(fr, sel):
@@ -384,7 +390,7 @@ def test_one_tap_on_export_closes_what_is_open_and_opens_the_window(browser, too
         mods = fr.evaluate(MODAL_JS)
         assert len(mods) == 1 and mods[0] in ('export-modal', 'fn-modal'), (tool, name, mods)
         pg.keyboard.press('Escape')
-        pg.wait_for_timeout(300)
+        attendre_lu(fr, lambda: fr.evaluate(MODAL_JS), lambda m: m == [], 'plus aucune fenêtre ouverte')
         assert fr.evaluate(MODAL_JS) == []
         # un toucher sur une zone neutre : fermé, le clic est avalé ; le toucher suivant agit normalement
         press(pg, fr, sel, touch)
@@ -445,7 +451,7 @@ def walk_tabs(pg, fr, expect_active_visible):
     i = names.index(cur[0]['tab'])
     for key, j in (('ArrowRight', (i + 1) % len(names)), ('ArrowLeft', i), ('End', len(names) - 1), ('Home', 0), ('ArrowLeft', len(names) - 1), ('ArrowRight', 0)):
         pg.keyboard.press(key)
-        pg.wait_for_timeout(150)
+        attendre_lu(fr, lambda: fr.evaluate(TABS_JS), lambda now: [t['tab'] for t in now if t['sel'] == 'true'] == [names[j]] and all(t['foc'] for t in now if t['sel'] == 'true'), "l'onglet %s choisi et focalisé (%s)" % (names[j], key))
         now = fr.evaluate(TABS_JS)
         sel = [t for t in now if t['sel'] == 'true']
         assert len(sel) == 1 and sel[0]['tab'] == names[j] and sel[0]['foc'] and [t['tab'] for t in now if t['ti'] == '0'] == [names[j]], (key, names[j], sel)
@@ -457,12 +463,10 @@ def walk_tabs(pg, fr, expect_active_visible):
 @needs_pw
 @pytest.mark.parametrize('tool,fmt', [('dg', None), ('rp', None), ('bg', 'full'), ('bg', 'simple')])
 def test_the_bottom_tabs_follow_the_tabs_pattern_at_412(browser, tool, fmt):
-    pg = shell(browser, 412, 915, touch=True)
-    examples(pg)
-    fr = open_tool(pg, tool, touch=True)
+    pg, fr = outil_seul(browser, tool, 412, 915, touch=True, groupes=('mc', 'fl'))
     if fmt:
         fr.evaluate("(f) => { state.meta.format = f; applyFormatUi(); }", fmt)
-        pg.wait_for_timeout(500)
+        attendre_images(fr, 3)       # applyFormatUi est synchrone : la barre d'onglets du format est posée
     names = walk_tabs(pg, fr, True)
     want = {'dg': ['mission', 'group', 'nav', 'radio', 'weather', 'meta', 'preview'], 'rp': ['route', 'refs', 'layers', 'nav'],
             'bg': ['header', 'sitac', 'mission', 'radio', 'annexes', 'meta', 'preview'] if fmt == 'full' else ['header', 's-situation', 's-mission', 's-coord', 's-photos', 'meta', 'preview']}[tool]
@@ -480,9 +484,7 @@ def test_the_bottom_tabs_follow_the_tabs_pattern_at_412(browser, tool, fmt):
 @needs_pw
 @pytest.mark.parametrize('tool', ['dg', 'rp', 'bg'])
 def test_above_1100_px_there_is_no_tab_bar_and_the_arrow_keys_do_nothing_to_it(browser, tool):
-    pg = shell(browser, 1440, 900)
-    examples(pg)
-    fr = open_tool(pg, tool)
+    pg, fr = outil_seul(browser, tool, 1440, 900, groupes=('mc', 'fl'))
     assert fr.evaluate("() => getComputedStyle(document.querySelector('.ui-tabbar')).display") == 'none'
     before = fr.evaluate(SHOWN_JS)
     pg.keyboard.press('ArrowRight')

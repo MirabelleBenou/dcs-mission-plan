@@ -8,7 +8,7 @@ import pytest
 
 import test_rp_papier as P
 from test_rp_papier import browser  # noqa: F401  (la fixture du module)
-from banc_attente import attendre
+from banc_attente import attendre, attendre_lecture_stable
 
 needs_pw = P.needs_pw
 INK, CASING = 'rgb(26, 26, 26)', 'rgb(244, 236, 216)'
@@ -130,7 +130,7 @@ def test_k5_k10_k12_k17_and_the_coast_at_1280(browser):
     # un fond dont aucune tuile n'est demandée (rien ne lui demande de se dessiner) : le délai ne court pas, aucune pastille de délai
     fr.evaluate("() => { window.__upd = L.GridLayer.prototype._update; L.GridLayer.prototype._update = function () {}; }")
     P.choose(fr, 'dcs')
-    pg.wait_for_timeout(5800)
+    pg.wait_for_timeout(5800)       # délai voulu : plus que FALLBACK_MS (5000) : le délai de repli ne court pas, aucune tuile n'étant demandée
     assert fr.evaluate("[inFallback, timerElapsed, tileTimer]") == [False, False, None]
     # la première demande de tuile arme le délai
     fr.evaluate("() => { L.GridLayer.prototype._update = window.__upd; __RP.baseLayers.forEach(l => l._update()); }")
@@ -176,7 +176,7 @@ def test_k12_the_tag_on_a_phone_390(browser):
     for w in (820, 760, 360):
         pg.set_viewport_size({'width': w, 'height': 844})
         attendre(fr, "document.getElementById('map').getBoundingClientRect().width > 0 && document.getElementById('fallback').classList.contains('show')", 'la pastille à %d' % w, lu="document.getElementById('fallback').className")
-        pg.wait_for_timeout(300)
+        attendre_lecture_stable(fr, GEOM, 'la pastille de repli au repos à %d px (position, écart, recouvrement)' % w)
         g = fr.evaluate(GEOM)
         assert g['shown'] and g['gap'] >= 7.5 and not g['inter'], (w, g)
         st = fr.evaluate("""() => { const f = document.getElementById('fallback'); return { mw: __RP.map.getSize().x, short: f.classList.contains('short'), open: f.classList.contains('open'),

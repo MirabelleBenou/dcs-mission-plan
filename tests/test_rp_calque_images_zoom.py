@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
-from banc_attente import attendre  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_lu, attendre_style_pose  # noqa: E402
 from test_rp_calque_images import (CHEMIN, HAS_PW, RRImg, browser, calque, close_contexts, entree, fiche, ouvrir, ouvrir_vue, png, attendre_vue, requetes_ok, vue)  # noqa: E402,F401
 from test_rp_calque_battleground import attendre_bg  # noqa: E402,F401
 
@@ -34,7 +34,7 @@ def doigt(fr, type_, id_, x, y, ptype='touch'):
 
 
 def attendre_fin(fr):
-    fr.wait_for_timeout(260)                                       # la transition de .15 s est finie
+    attendre_style_pose(fr)                                        # la transition de .15 s est finie : aucune animation en cours
 
 
 def calque_zoom():
@@ -83,14 +83,14 @@ def test_1_la_souris(browser):
     avant = fr.evaluate("([x, y]) => { const i = document.querySelector('.cf-view-img').getBoundingClientRect(); return [(x - i.left) / i.width, (y - i.top) / i.height]; }", [px, py])
     pg.mouse.move(x, y)
     pg.mouse.wheel(0, -200)
-    fr.wait_for_timeout(120)
+    attendre(fr, 'CFV.z > 1.4', 'le zoom de la molette appliqué (×1,49)', lu='CFV.z'); attendre_style_pose(fr)
     e = etat(fr)
     assert 1.4 < e['z'] < 1.6 and e['repere'].startswith('×1,') and e['fit'] == 'Taille ajustée'      # exp(.4) ≈ ×1,49
     apres = fr.evaluate("([x, y]) => { const i = document.querySelector('.cf-view-img').getBoundingClientRect(); return [(x - i.left) / i.width, (y - i.top) / i.height]; }", [px, py])
     assert abs(avant[0] - apres[0]) < 0.005 and abs(avant[1] - apres[1]) < 0.005, (avant, apres)
     # la molette vers le bas ramène, jamais sous l'ajusté
     pg.mouse.wheel(0, 2000)
-    fr.wait_for_timeout(120)
+    attendre(fr, 'CFV.z === 1', "la molette vers le bas ramenée à l'ajusté", lu='CFV.z'); attendre_style_pose(fr)
     e = etat(fr)
     assert e['z'] == 1 and e['repere'] is None and e['fit'] is None and e['tx'] == 0 and e['ty'] == 0 and e['transform'] == ''
     # double clic : ×2 à l'endroit cliqué, puis l'ajusté
@@ -105,7 +105,7 @@ def test_1_la_souris(browser):
     pg.mouse.down()
     pg.mouse.move(*souris(pg, fr, cx + 5000, cy + 5000), steps=6)
     pg.mouse.up()
-    fr.wait_for_timeout(100)
+    attendre(fr, 'CFV.ptr.size === 0', 'le glissé fini (aucun pointeur posé)', lu='CFV.ptr.size'); attendre_style_pose(fr)
     e = etat(fr)
     assert e['n'] == '1 / 3' and e['z'] == 2
     i, c = e['image'], e['cadre']
@@ -119,7 +119,7 @@ def test_1_la_souris(browser):
     pg.mouse.down()
     pg.mouse.move(*souris(pg, fr, cx - 400, cy), steps=6)
     pg.mouse.up()
-    fr.wait_for_timeout(150)
+    attendre(fr, 'CFV.ptr.size === 0', 'le glissé fini (aucun pointeur posé)', lu='CFV.ptr.size'); attendre_images(fr, 3)       # et il ne change pas d'image
     assert etat(fr)['n'] == '1 / 3' and etat(fr)['z'] == 1
     requetes_ok(pg, rr)
     assert pg.errs == []
@@ -137,7 +137,7 @@ def test_2_le_doigt(browser):
     avant = fr.evaluate("([x, y]) => { const i = document.querySelector('.cf-view-img').getBoundingClientRect(); return [(x - i.left) / i.width, (y - i.top) / i.height]; }", [tx, ty])
     for _ in range(2):
         doigt(fr, 'pointerdown', 1, tx, ty); doigt(fr, 'pointerup', 1, tx, ty)
-        fr.wait_for_timeout(50)
+        fr.wait_for_timeout(50)       # délai voulu : l'écart entre les deux touchers d'un double toucher (bien moins de 300 ms)
     attendre_fin(fr)
     e = etat(fr)
     assert e['z'] == 2 and e['repere'] == '×2'
@@ -146,16 +146,16 @@ def test_2_le_doigt(browser):
     # un second double toucher : retour à l'ajusté
     for _ in range(2):
         doigt(fr, 'pointerdown', 1, 200, 400); doigt(fr, 'pointerup', 1, 200, 400)
-        fr.wait_for_timeout(50)
+        fr.wait_for_timeout(50)       # délai voulu : l'écart entre les deux touchers d'un double toucher (bien moins de 300 ms)
     attendre_fin(fr)
     assert etat(fr)['z'] == 1
     # deux touchers trop espacés, ou trop éloignés : pas un double toucher
     doigt(fr, 'pointerdown', 1, 200, 400); doigt(fr, 'pointerup', 1, 200, 400)
-    fr.wait_for_timeout(500)
+    fr.wait_for_timeout(500)       # délai voulu : deux touchers espacés de plus de 300 ms ne sont pas un double toucher
     doigt(fr, 'pointerdown', 1, 200, 400); doigt(fr, 'pointerup', 1, 200, 400)
     attendre_fin(fr)
     assert etat(fr)['z'] == 1
-    fr.wait_for_timeout(500)
+    fr.wait_for_timeout(500)       # délai voulu : deux touchers espacés de plus de 300 ms ne sont pas un double toucher
     doigt(fr, 'pointerdown', 1, 100, 400); doigt(fr, 'pointerup', 1, 100, 400)
     doigt(fr, 'pointerdown', 1, 300, 400); doigt(fr, 'pointerup', 1, 300, 400)
     attendre_fin(fr)
@@ -189,7 +189,7 @@ def test_2_le_doigt_pincement_et_glisse(browser):
     for k in range(1, 7):
         doigt(fr, 'pointermove', 1, 300 - k * 30, 402)
     doigt(fr, 'pointerup', 1, 120, 402)
-    fr.wait_for_timeout(150)
+    attendre(fr, 'CFV.ptr.size === 0 && CFV.tx < arg', "le glissé agrandi fini, l'image déplacée", lu='[CFV.ptr.size, CFV.tx]', arg=tx0); attendre_style_pose(fr)
     e3 = etat(fr)
     assert e3['n'] == '1 / 3' and e3['tx'] < tx0
     # remis à l'ajusté, le même glissé change d'image
@@ -208,7 +208,7 @@ def test_2_le_doigt_pincement_et_glisse(browser):
     doigt(fr, 'pointerup', 2, 230, 420)
     doigt(fr, 'pointermove', 1, 20, 420)
     doigt(fr, 'pointerup', 1, 20, 420)
-    fr.wait_for_timeout(150)
+    attendre_images(fr, 3)       # le pincement ne doit pas avoir changé d'image
     assert etat(fr)['n'] == '2 / 3'
     requetes_ok(pg, rr)
     assert pg.errs == []
@@ -251,7 +251,7 @@ def test_3_le_clavier(browser):
     assert etat(fr)['z'] == 1
     # Maj + flèches : à l'ajusté, rien (ni zoom ni changement d'image)
     pg.keyboard.press('Shift+ArrowRight')
-    fr.wait_for_timeout(150)
+    attendre_images(fr, 3)       # Maj + flèche ne doit rien avoir changé
     assert etat(fr)['n'] == '2 / 3' and etat(fr)['z'] == 1
     pg.keyboard.press('ArrowLeft')
     attendre(fr, "document.querySelector('.cf-view-n').textContent === '1 / 3'", "l'image 1")
@@ -364,7 +364,7 @@ def test_4_les_boutons_moins_et_plus(browser):
     assert fr.evaluate("() => !!document.querySelector('.cf-view .cf-img-off')") is True and e['moins'] is None and e['plus'] is None
     pg.keyboard.press('+')
     pg.mouse.wheel(0, -300)
-    fr.wait_for_timeout(150)
+    attendre_images(fr, 3)       # ni le + ni la molette ne doivent rien avoir changé
     assert etat(fr)['z'] == 1 and etat(fr)['repere'] is None
     assert pg.errs == []
 
@@ -426,7 +426,7 @@ def test_5_remise_a_l_ajuste(browser):
     fr.evaluate("() => { CFV.tx = 99999; cfZApply(false); }")
     tx = etat(fr)['tx']
     pg.set_viewport_size({'width': 900, 'height': 700})
-    fr.wait_for_timeout(300)
+    attendre_lu(fr, lambda: etat(fr), lambda e: e['tx'] != tx, "l'image agrandie reprise par le cadre redimensionné"); attendre_style_pose(fr)
     e = etat(fr)
     i, c = e['image'], e['cadre']
     assert i[0] <= c[0] + 1 and i[0] + i[2] >= c[0] + c[2] - 1 and e['tx'] != tx

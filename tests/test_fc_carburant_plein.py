@@ -7,6 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_release_v2_2 import READ_JS, TYPE_JS, browser, needs_pw, open_fc  # noqa: E402,F401
+from banc_attente import attendre, attendre_images  # noqa: E402
 
 TYPES_JS = "() => PAYLOAD_TYPES.filter(t => payloadKnown(t, 'fuel')).map(t => [t, AIRCRAFT_LIMITS[t].fuel_max])"
 BAR_JS = """(v) => { const b = document.querySelector('#blk-cmp input[data-k=fuel-bar]'); b.value = String(v); b.dispatchEvent(new Event('input', { bubbles: true })); return null; }"""
@@ -23,21 +24,26 @@ def pick(types):
     return frac + whole[:3]
 
 
+def attendre_max(fr, v):
+    """Le champ du plein porte la borne attendue (le type posé, la zone de droite redessinée)."""
+    attendre(fr, "document.querySelector('#blk-cmp input[data-k=fuel]').getAttribute('max') === arg", 'la borne du plein à %s' % v, lu="document.querySelector('#blk-cmp input[data-k=fuel]').getAttribute('max')", arg=str(v))
+
+
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
 def test_full_fuel_in_kg_shows_the_rounded_maximum_and_keeps_the_exact_one(browser, lang):
     pg, fr = open_fc(browser, lang)
     for t, fm in pick(fr.evaluate(TYPES_JS)):
         fr.evaluate(TYPE_JS, t)
-        pg.wait_for_timeout(120)
         bound = fr.evaluate("(fm) => Math.round(fm)", fm)
+        attendre_max(fr, bound)
         exact = fr.evaluate("(fm) => String(fm)", fm)
         shown = fr.evaluate("(n) => cmpNum(n)", bound)
         fr.evaluate(BAR_JS, 100)
         for step in ('bar', 'rerender'):
             if step == 'rerender':
                 fr.evaluate("() => renderRight()")
-                pg.wait_for_timeout(120)
+                attendre_max(fr, bound)
             s = fr.evaluate(STATE_JS)
             assert s['value'] == str(bound), (t, step, s)             # le champ : le maximum arrondi
             assert s['max'] == str(bound) and s['label'].endswith('max ' + shown), (t, step, s)
@@ -54,15 +60,15 @@ def test_full_fuel_in_kg_shows_the_rounded_maximum_and_keeps_the_exact_one(brows
 def test_fuel_in_lb_shows_what_it_showed_before(browser):
     pg, fr = open_fc(browser, 'en')
     fr.evaluate("() => { UMASS = 'lb'; renderRight(); }")
-    pg.wait_for_timeout(300)
+    attendre_images(fr, 2)
     for t, fm in pick(fr.evaluate(TYPES_JS)):
         fr.evaluate(TYPE_JS, t)
-        pg.wait_for_timeout(120)
         lb = str(fr.evaluate("(fm) => Math.round(payloadMassIn(fm, 'lb'))", fm))
+        attendre_max(fr, lb)
         fr.evaluate(BAR_JS, 100)
         assert fr.evaluate(STATE_JS)['value'] == lb, t
         fr.evaluate("() => renderRight()")
-        pg.wait_for_timeout(120)
+        attendre_max(fr, lb)
         s = fr.evaluate(STATE_JS)
         assert s['value'] == lb and s['max'] == lb, (t, s)
     assert pg.errs == []

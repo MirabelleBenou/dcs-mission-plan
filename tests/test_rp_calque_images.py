@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT))
 from version_block import SUITE_VERSION, DEV_BUILD  # noqa: E402
-from banc_attente import attendre, viser  # noqa: E402
+from banc_attente import attendre, attendre_images, viser  # noqa: E402
 from _navigateur import CHROMIUM  # noqa: E402
 from test_partage_mission import CTX, RR, APP, FauxRR, contexte, page  # noqa: E402
 from test_rp_calque_battleground import BASE, BG_PATH, FIXTURE, FIXTURE_PATH, OUVRIR_FICHE, SANS_CHAMP, attendre_bg, attendre_calque, classes, ouvrir_rp, texte  # noqa: E402
@@ -422,7 +422,7 @@ def glisser(pg, fr, dx, dy=0):
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     finally:
         cdp.detach()
-    fr.wait_for_timeout(250)                       # le doigt est levé : le geste suivant est un autre geste
+    fr.wait_for_timeout(250)                       # délai voulu : le doigt est levé, le geste suivant est un autre geste (hors de la fenêtre du double toucher)
 
 
 def test_5_la_vue_au_doigt(browser):
@@ -450,7 +450,7 @@ def test_5_la_vue_au_doigt(browser):
     # un glissé court, ou plus vertical qu'horizontal, ne change rien
     glisser(pg, fr, -20)
     glisser(pg, fr, -60, 120)
-    fr.wait_for_timeout(300)
+    attendre_images(fr, 3)       # le glissé court ou vertical est jugé au doigt levé : aucune image de plus ne doit avoir changé la page
     assert vue(fr)['n'] == '2 / 3'
     fr.tap('.cf-view .ui-close')
     attendre(fr, "document.querySelector('.cf-view').hidden", 'la vue fermée au doigt')
