@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import banc_outil  # noqa: E402
 from banc_attente import attendre, attendre_relief_pose, attendre_relief_repos, attendre_rp, attendre_shell, exemple, poser_mode, viser  # noqa: E402
-from test_relief_rp import (CHANGELOG_LINE, DOC, PT, ROOT, SHELL, Bench, browser, menu, needs_pw, open_rp, theatre, tick_relief, tick_relief_pose, tile_ll)  # noqa: E402,F401
+from test_relief_rp import (attendre_clic_carte, clics_carte, CHANGELOG_LINE, DOC, PT, ROOT, SHELL, Bench, browser, menu, needs_pw, open_rp, theatre, tick_relief, tick_relief_pose, tile_ll)  # noqa: E402,F401
 from _changelog import section_contenant  # noqa: E402
 
 LINE = ('- With it on, the ground elevation is shown next to the mouse pointer (on a phone, tap the map in Read mode), in the altitude unit you chose; '
@@ -60,7 +60,9 @@ def spot(fr, dx, dy):
 
 
 def tap(pg, fr, dx, dy):
+    avant = clics_carte(fr)
     pg.touchscreen.tap(*spot(fr, dx, dy))
+    attendre_clic_carte(fr, avant)
     attendre_relief_repos(fr)
 
 
@@ -68,7 +70,9 @@ def tap_point(pg, fr):
     """Un toucher sur le point du calque, là où il est à présent : une fiche ouverte recadre la carte (sous les boutons de mode), le point n'est plus forcément à la hauteur du centre."""
     box = fr.frame_element().bounding_box()
     p = fr.evaluate("(() => { const q = __RP.map.latLngToContainerPoint([%f, %f]), r = __RP.map.getContainer().getBoundingClientRect(); return [r.left + q.x, r.top + q.y]; })()" % (CENTER[0], CENTER[1] + .07))
+    avant = clics_carte(fr)
     pg.touchscreen.tap(box['x'] + p[0], box['y'] + p[1])
+    attendre_clic_carte(fr, avant)
     attendre_relief_repos(fr)
 
 

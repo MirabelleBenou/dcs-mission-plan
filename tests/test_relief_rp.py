@@ -402,10 +402,25 @@ def test_relief_never_changes_the_fallback_and_credits_its_source_only_while_sho
     pg.context.close()
 
 
+def attendre_clic_carte(fr, avant):
+    """Le clic que le navigateur tire d'un toucher est arrivé sur la carte (il vient après le toucher, et le cartouche et la fiche n'en dépendent qu'à son arrivée) ; rien ne l'annonce sinon."""
+    try:
+        attendre(fr, 'window.__banc_clics > ' + str(avant), 'le clic du toucher arrivé sur la carte', lu='window.__banc_clics', delai=3000)
+    except AssertionError:
+        pass       # pas de clic tiré (le toucher a été pris en entier) : les assertions du test disent ce qui manque
+
+
+def clics_carte(fr):
+    """Compte les clics de la carte (écouteur en capture, posé une fois) et rend le compte d'avant le toucher."""
+    return fr.evaluate("() => { if (window.__banc_clics === undefined) { window.__banc_clics = 0; __RP.map.getContainer().addEventListener('click', () => { window.__banc_clics++; }, true); } return window.__banc_clics; }")
+
+
 def tap_at(pg, fr, dx, dy):
     box = fr.frame_element().bounding_box()
     mb = fr.evaluate("(() => { const r = __RP.map.getContainer().getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; })()")
+    avant = clics_carte(fr)
     pg.touchscreen.tap(box['x'] + mb['l'] + mb['w'] / 2 + dx, box['y'] + mb['t'] + mb['h'] / 2 + dy)
+    attendre_clic_carte(fr, avant)
     attendre_relief_repos(fr)
 
 
