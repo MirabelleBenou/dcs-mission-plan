@@ -6000,7 +6000,7 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
             pkPassPoint(q1, pkAirStart(fl, heli));
             pts[2] = q1;
           }}
-          for (const [k, v] of Object.entries(pkgPts)) if (k !== '1' && uiKeyOk(k)) pts[/^\d+$/.test(k) ? String(Number(k) + shift) : k] = v;
+          for (const [k, v] of Object.entries(pkgPts)) if (k !== '1' && uiKeyOk(k)) pts[/^\\d+$/.test(k) ? String(Number(k) + shift) : k] = v;
           const p2 = pts[2];
           const hd = p2 && pkIsNum(p2.x) && pkIsNum(p2.y) ? Math.atan2(p2.y - p1.y, p2.x - p1.x) : 0;      // le cap du segment point 1 → point 2 de la route écrite, comme pkBuildGroup
           const units = [];
