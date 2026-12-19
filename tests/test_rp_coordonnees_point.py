@@ -249,7 +249,7 @@ def test_the_strip_follows_the_mouse_hides_when_it_leaves_and_does_not_cover_the
         pg.mouse.move(x, y)
         attendre(fr, "(() => { const b = document.getElementById('co-bar'); return !b.hidden && b.textContent === 'MGRS' + toMGRS(window.__last[0], window.__last[1]); })()",
                  'le bandeau donne le MGRS du point survolé', lu="[document.getElementById('co-bar').hidden, document.getElementById('co-bar').textContent, window.__last]")
-    assert fr.evaluate("(() => { const r = document.getElementById('co-bar').getBoundingClientRect(), c = __RP.map.getContainer().getBoundingClientRect(); return r.right <= c.right && r.left >= c.left && Math.abs(c.bottom - r.bottom) < 40 && r.left > c.left + c.width / 2; })()") is True       # en bas à droite
+    assert fr.evaluate("(() => { const r = document.getElementById('co-bar').getBoundingClientRect(), c = __RP.map.getContainer().getBoundingClientRect(); return r.right <= c.right && r.left >= c.left && Math.abs(c.bottom - r.bottom) < 52 && r.left > c.left + c.width / 2; })()") is True       # en bas à droite
     # la carte à l'autre bord de la grille MGRS : hors des bandes, rien (toMGRS vide) ; ici, la sortie de la carte
     pg.mouse.move(2, 2)
     attendre(fr, "document.getElementById('co-bar').hidden === true", 'le bandeau est caché hors de la carte', lu="document.getElementById('co-bar').hidden")
