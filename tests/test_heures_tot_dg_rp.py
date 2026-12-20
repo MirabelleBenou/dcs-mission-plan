@@ -374,23 +374,19 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     assert roles == ['su', 'to', None, None, 'rtb']
     pids = dg.evaluate("() => { const rt = dgRTcalc(curCard()); return curCard().times.map(x => x.pid === undefined ? null : rt.pts.findIndex(p => p.pid === x.pid)); }")
     assert pids[1] == 0 and pids[4] == 2 and pids[0] is None and pids[2] is None and pids[3] is None          # Décollage suit le point 0, RTB le dernier, avec ou sans heure
-    dg_show(dg, 'times')
-    assert dg.evaluate("() => [0, 1, 2, 4].map(i => document.querySelector('#editor select[data-tpt=\"' + i + '\"]').disabled)") == [True, True, False, True]       # la Mise en route (un T0 sans point), le Décollage et RTB
-    assert dg.evaluate("() => document.querySelector('#editor select[data-tpt=\"0\"]').value") == '' and dg.evaluate("() => curCard().times[0].pid === undefined || curCard().times[0].pid === ''") is True
+    dg_show(dg, 'nav')
+    assert dg.evaluate("() => [...document.querySelectorAll('#editor .pt-tm .pt-role')].map(e => e.textContent)") == ['Décollage', 'RTB']       # Décollage sur le premier point, RTB sur le dernier : figés
+    assert dg.evaluate("() => [document.querySelectorAll('#editor .pt-tm input.pt-tl').length, !!document.querySelector('#editor .nav-su input[data-path=\"times.0.value\"]')]") == [1, True]       # un libellé au point du milieu ; la Mise en route (un T0 sans point) en tête de la Navigation
+    assert dg.evaluate("() => curCard().times[0].pid === undefined || curCard().times[0].pid === ''") is True
     rows = dg.evaluate(TIMES_ROWS)
     assert rows[1] == 'Décollage09:00:00' and rows[4] == 'RTB—'                 # le point n'est pas atteint : « — »
     assert dg.evaluate("() => [...document.querySelectorAll('#preview table.dc-nav tbody tr')].slice(0, 3).map(r => r.children[r.children.length - 2].textContent)") == ['09:00', '—', '—']
-    # la liste d'un rôle grisé ne se change pas, même par un événement
-    dg.evaluate("() => { const s = document.querySelector('#editor select[data-tpt=\"1\"]'); s.disabled = false; s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); }")
-    assert dg.evaluate("() => { const rt = dgRTcalc(curCard()); return curCard().times[1].pid === rt.pts[0].pid; }") is True
-    dg.evaluate("() => { const s = document.querySelector('#editor select[data-tpt=\"0\"]'); s.disabled = false; s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); }")
-    assert dg.evaluate("() => curCard().times[0].pid === undefined || curCard().times[0].pid === ''") is True       # la Mise en route refuse un point, même par un événement
     # une ligne de nav en erreur : le message de la branche au bandeau de la section Navigation
     dg_show(dg, 'nav')
     msgs = dg.evaluate("() => dgRedMsgs(dgRTcalc(curCard())).map(m => m.text)")
     assert msgs == ['2 branches sans vitesse ont un point sans heure. Saisissez une vitesse ou une heure.']       # lot B : un message regroupé (t.red.gaps, {n} = 2)
     # la Mise en route : après le Décollage, son champ est rouge (⚠, infobulle) ; avant, il ne l'est pas ; l'aperçu la rougit, jamais l'export
-    dg_show(dg, 'times')
+    dg_show(dg, 'nav')
     dg_type(dg, pg, 'times.0.value', '10:00')
     attendre(dg, "document.querySelector('#editor input[data-path=\"times.0.value\"]').classList.contains('tm-redin')", 'la Mise en route rouge')
     assert dg.evaluate("() => { const e = document.querySelector('#editor input[data-path=\"times.0.value\"]'); return [e.title, e.getAttribute('aria-invalid'), !!e.parentElement.querySelector('.tm-warn')]; }") == ['La mise en route doit précéder le décollage.', 'true', True]
@@ -406,7 +402,7 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     dg_type(dg, pg, 'times.0.value', '21:00')
     attendre(dg, "!document.querySelector('#editor input[data-path=\"times.0.value\"]').classList.contains('tm-redin')", 'la Mise en route 12 h avant : juste')
     # une heure tapée sur la ligne RTB va au dernier point, ne le verrouille pas, et le DG écrit d'office la vitesse des deux branches (comme le Route Planner)
-    dg_type(dg, pg, 'times.4.value', '09:30')
+    dg_type(dg, pg, 'nav.2.tos', '09:30')
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[2].t === '09:30:00'", 'le dernier point porte 09:30:00', lu=SETROUTE.replace('() => ', ''))
     got = dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => [p.t || null, p.tLock === true, p.gs === undefined ? null : p.gs, p.gsAuto === true])")
     km = dg.evaluate("() => dgRTcalc(curCard()).tm.legs.slice(1).map(l => l.km)")

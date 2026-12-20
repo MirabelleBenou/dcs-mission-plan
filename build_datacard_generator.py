@@ -1155,6 +1155,7 @@ body {
 @media (pointer: fine) { .li .pt-pos input.in, .li .pt-tm input.in { min-height: 38px; } }
 .li .pt-tm { padding-bottom: 0; border-bottom: 0; margin: 0 0 6px; }
 .li .pt-tm-n { background: color-mix(in srgb, var(--amber) 14%, transparent); }
+@media (max-width: 519.98px) { .li .pt-pos { grid-template-columns: 12px auto minmax(0, 1fr) auto minmax(0, 1fr); } .li .pt-tm { grid-template-columns: 12px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } .li .pt-tm .pt-role { font-size: 10px; letter-spacing: 0; padding: 0 2px; } }       /* la cellule du n° se resserre : le champ du libellé garde sa largeur dans la ligne étroite du DG */
 .li .pt-tm .tm-lock { background: var(--olive); }
 .li .pt-tm .tm-lock[aria-pressed="true"] { color: #1f1c16; background: var(--amber); border-color: var(--amber); }
 .ui-bandeau.amb .amb-t { display: block; }

@@ -543,22 +543,22 @@ def test_datacard_orange_equals_the_route_planner_and_the_route_is_read_back_wit
     lock_speed(fr, 3, touch)                                                                                     # une vitesse verrouillée suit la route jusqu'au DG
     nav_open(fr)
     set_margin(fr, 20)
-    rp = fr.evaluate("() => ({ secs: timing().h.t.map(x => rtmClock(x)), mins: timing().h.t.map(x => rtmClockMin(x)), amb: timing().h.amb.map(r => !!r), red: timing().h.red.map(r => !!r), margin: S.speedMargin })")
+    rp = fr.evaluate("() => ({ secs: timing().h.t.map(x => rtmClock(x)), mins: timing().h.t.map(x => rtmClockMin(x)), amb: timing().h.amb.map(r => !!r), red: timing().h.red.map(r => !!r), margin: S.speedMargin, ban: [...document.querySelectorAll('#nav-amb .ui-bandeau.amb .amb-t')].map(e => e.textContent) })")
     assert rp['margin'] == 20 and rp['amb'] == [False, False, False, False, True, False]
     dg = open_dg(pg)
     attendre(dg, "dgRTcalc(curCard()).tm.has === true", 'la route a des heures')
     dg_pick(dg, 3, 5)                                                                                            # TOT : le point 4
     d = dg.evaluate("""() => { const rt = dgRTcalc(curCard()); return { secs: rt.tm.t.map(x => rtmClock(x)), amb: rt.tm.amb.map(r => !!r), red: rt.tm.red.map(r => !!r), margin: rt.margin, lock: rt.pts.map(p => p.gsLock === true), gs: rt.pts.map(p => p.gs === undefined ? null : p.gs),
       pastilles: [...document.querySelectorAll('#preview .tm-amb')].map(e => e.textContent), bg: getComputedStyle(document.querySelector('#preview .tm-amb')).backgroundColor, rouges: document.querySelectorAll('#preview .tm-red').length,
-      ban: [...document.querySelectorAll('#editor [data-nav-amb]')].map(e => e.className + '|' + e.textContent), banRed: document.querySelectorAll('#editor [data-nav-red]').length, ambin: document.querySelectorAll('#editor .tm-ambin').length,
+      ban: [...document.querySelectorAll('#editor [data-nav-amb] .ui-bandeau.amb')].map(e => e.className + '|' + e.querySelector('.amb-t').textContent + '|' + (e.querySelector('.amb-apply') ? e.querySelector('.amb-apply').textContent : '')), banRed: document.querySelectorAll('#editor [data-nav-red]').length, ambin: document.querySelectorAll('#editor .pt-tm input.pt-t.amb').length,
       tos: [...document.querySelectorAll('#preview table.dc-nav tbody tr')].map(r => r.children[r.children.length - 2].textContent).slice(0, 6) }; }""")
     assert d['secs'] == rp['secs'] and d['amb'] == rp['amb'] and d['red'] == rp['red'] and d['margin'] == 20                      # les heures égales à la seconde, l'orange compris
     assert d['lock'] == [False, False, False, True, False, False] and d['gs'][3] == 220                              # gsLock et p.gs suivent la route jusqu'au DG
     assert d['tos'] == rp['mins'] and d['pastilles'] == ['10:14:00', '10:14'] and d['bg'] == ORANGE and d['rouges'] == 0
     names = dg.evaluate("() => dgRTcalc(curCard()).pts.map(p => p.name)")
     f = expect(fr.evaluate(READ)['pts'], 0, 4, secs('09:45:00'), secs('10:14:00'), 20)['f']
-    assert len(d['ban']) == 1 and 'ui-bandeau amb' in d['ban'][0] and 'err' not in d['ban'][0].split('|')[0] and d['banRed'] == 0 and d['ambin'] >= 2
-    assert d['ban'][0].split('|', 1)[1] == '%s à 10:14:00 : à tenir par les vitesses d’%s à %s (%s) ; appliquez-les au Route Planner.' % (names[4], names[0], names[4], pct(f, True))
+    assert len(d['ban']) == 1 and 'ui-bandeau amb' in d['ban'][0] and 'err' not in d['ban'][0].split('|')[0] and d['banRed'] == 0 and d['ambin'] >= 1
+    assert d['ban'][0].split('|')[1] == rp['ban'][0] and d['ban'][0].split('|')[2] == 'Appliquer'                      # le message du Route Planner, mot pour mot, et « Appliquer »
     assert '⚠' not in d['pastilles'][0] + d['pastilles'][1]
     # les exports : ni pastille, ni classe orange, aucune confirmation
     html = dg.evaluate("() => allExportPages().map(p => p.html).join('')")

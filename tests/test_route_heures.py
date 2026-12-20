@@ -503,10 +503,23 @@ DGT_ = "() => { const rt = dgRTcalc(curCard()); return rt.tm.t.map(x => x === nu
 TIMES_ROWS = "() => [...document.querySelectorAll('#preview section[data-block=\"times\"] .dc-trow')].map(r => r.textContent)"
 
 
+def dg_label(fr, i, text):
+    """Le libellé horaire du point i, tapé dans la Navigation du Datacard Generator : il s'écrit dans la route (sortie du champ)"""
+    dg_show(fr, 'nav')
+    f = fr.locator('#editor [data-ntl="%d"]' % i)
+    f.scroll_into_view_if_needed()
+    f.click()
+    f.fill(text)
+    f.press('Tab')
+    attendre(fr, "(rwReadSet().routes[rwReadSet().active].points[arg[0]].tl || '') === arg[1]", 'le point %d porte le libellé %r' % (i, text), arg=[i, text], lu="rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || '')")
+
+
 def dg_pick(fr, i, k):
-    """La liste « Point » de la ligne i : la ligne k de la route (0 : « — aucun — » est le choix vide ; k >= 1 : le point k − 1)"""
-    pid = fr.evaluate("(k) => k < 1 ? '' : dgRTcalc(curCard()).pts[k - 1].pid", k)
-    fr.evaluate("([i, pid]) => { const s = document.querySelector('#editor select[data-tpt=\"' + i + '\"]'); s.value = pid; s.dispatchEvent(new Event('change', { bubbles: true })); }", [i, pid])
+    """La ligne i d'Horaires suit le point k − 1 de la route : le point prend le libellé de la ligne (la règle de dgLabelTimes) ; Décollage et RTB sont reliés d'office (pas de champ de libellé)"""
+    lab = fr.evaluate("(i) => rtmTlFromTag(curCard().times[i].label)", i)
+    if fr.locator('#editor [data-ntl="%d"]' % (k - 1)).count():
+        dg_label(fr, k - 1, lab)
+    pid = fr.evaluate("(k) => dgRTcalc(curCard()).pts[k - 1].pid", k)
     attendre(fr, "curCard().times[arg[0]].pid === arg[1]", 'la ligne %d suit le point choisi' % i, arg=[i, pid], lu='curCard().times[arg[0]].pid')
 
 
@@ -531,7 +544,7 @@ def dg_show(fr, sec):
 
 
 def times_section(fr):
-    dg_show(fr, 'times')
+    dg_show(fr, 'nav')                                                    # les heures sont dans la Navigation
 
 
 @needs_pw
@@ -554,27 +567,23 @@ def test_datacard_times_rows_follow_the_route_with_the_same_times_as_the_route_p
         dg_pick(dg, i, k)
     assert dg.evaluate(TIMES_ROWS) == ['Mise en route09:30', 'Décollage09:45:24', 'IP10:11:35', 'TOT10:17:00', 'RTB10:27:19']
     assert dg.evaluate("() => curCard().times.map(x => x.value)") == ['09:30', '09:45', '10:11', '10:17', '10:27']              # « value » reste ce qu'elle était
-    assert dg.evaluate("() => [...document.querySelectorAll('#editor [data-path$=\".value\"][data-path^=\"times.\"]')].map(e => e.value)") == ['09:30', '09:45:24', '10:11:35', '10:17:00', '10:27:19']
+    assert dg.evaluate("() => [document.querySelector('#editor [data-path=\"times.0.value\"]').value].concat([0, 3, 4, 5].map(i => document.querySelector('#editor [data-path=\"nav.' + i + '.tos\"]').value))") == ['09:30', '09:45:24', '10:11:35', '10:17:00', '10:27:19']
     # la colonne TOS se calcule à la minute ; une ligne propre reste ce qu'elle était
     assert dg.evaluate("() => [...document.querySelectorAll('#preview table.dc-nav tbody tr')].map(r => r.children[r.children.length - 2].textContent)")[:6] == ['09:45', '09:54', '10:06', '10:12', '10:17', '10:27']
     # taper l'heure d'une ligne liée (éditeur) : le point reçoit l'heure, pas « value »
     times_section(dg)
-    dg_type(dg, pg, 'times.2.value', '10:12:30')
+    dg_type(dg, pg, 'nav.3.tos', '10:12:30')
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[3].t === '10:12:30'", 'le point 3 porte 10:12:30', lu=SETROUTE.replace('() => ', ''))
     assert dg.evaluate("() => curCard().times[2].value") == '10:11' and dg.evaluate(SETROUTE) == '[[null,false],[null,false],[null,false],["10:12:30",false],["10:17:00",true],[null,false]]'
     # le cadenas de la ligne verrouille l'heure affichée ; le Route Planner relit la même route
-    dg.locator('#editor [data-tpl="2"]').click()
+    dg.locator('#editor [data-tnl="3"]').click()
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[3].tLock === true", 'le point 3 verrouillé')
-    assert dg.evaluate("() => document.querySelector('#editor [data-tpl=\"2\"]').hasAttribute('aria-pressed') + '|' + document.querySelector('#editor [data-tpl=\"2\"]').getAttribute('aria-label')") == 'false|Déverrouiller l’heure'
+    assert dg.evaluate("() => document.querySelector('#editor [data-tnl=\"3\"]').getAttribute('aria-pressed') + '|' + document.querySelector('#editor [data-tnl=\"3\"]').getAttribute('aria-label')") == 'true|Déverrouiller l’heure'
     dg_route = dg.evaluate(SETROUTE)
     fr = open_rp(pg)
     attendre(fr, "S.points[3].tLock === true", 'le Route Planner a relu la route', lu=PTS.replace('() => ', ''))
     assert json.dumps(fr.evaluate(PTS)).replace(' ', '') .count('10:12:30') == 1 and json.loads(dg_route) == [[a, b] for a, b in fr.evaluate("() => S.points.map(p => [p.t || null, p.tLock === true])")]
     assert [x.replace('\u26a0', '') for x in fr.evaluate(NAVT)] == dg.evaluate(DGT_)
-    # « — aucun — » : la ligne redevient libre et n'est plus liée d'office (la ligne IP : Décollage et RTB restent reliés, leur liste est grisée)
-    dg = open_dg(pg)
-    dg_pick(dg, 2, 0)
-    assert dg.evaluate("() => curCard().times[2].pid") == '' and dg.evaluate(TIMES_ROWS)[2] == 'IP10:11'
     assert pg.errs == []
 
 
@@ -585,20 +594,20 @@ def test_datacard_no_padlock_without_times_a_retyped_shown_time_is_a_pivot_and_i
     assert dg.evaluate("() => dgRTcalc(curCard()) !== null && dgRTcalc(curCard()).tm.has") is False
     dg_pick(dg, 2, 4)
     dg_pick(dg, 3, 5)
-    assert dg.evaluate("() => document.querySelectorAll('#editor [data-tpl], #editor [data-tnl]').length") == 0              # aucune heure dans la route : aucun cadenas
-    assert dg.evaluate("() => [document.querySelector('#editor select[data-tpt=\"2\"]').getAttribute('aria-label'), t('f.times.pt')]") == ['Point', 'Point']
-    assert dg.evaluate("() => document.querySelector('#editor input[data-path=\"times.2.value\"]').getAttribute('placeholder')") == 'hh:mm:ss'
+    assert dg.evaluate("() => [document.querySelectorAll('#editor [data-tnl]').length, document.querySelectorAll('#editor [data-tnl]:not([disabled])').length]") == [6, 0]              # aucune heure dans la route : six cadenas, tous grisés
+    assert dg.evaluate("() => [document.querySelector('#editor input[data-ntl=\"3\"]').getAttribute('aria-label'), t('tm.lbl')]") == ['Libellé horaire', 'Libellé horaire']
+    assert dg.evaluate("() => document.querySelector('#editor input[data-path=\"nav.3.tos\"]').getAttribute('placeholder')") == 'hh:mm:ss'
     times_section(dg)
-    dg_type(dg, pg, 'times.2.value', '10:17')                                    # la première heure de la route : le cadenas paraît
+    dg_type(dg, pg, 'nav.3.tos', '10:17')                                    # la première heure de la route : le cadenas paraît
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[3].t === '10:17:00'", 'le point 3 porte 10:17:00', lu=SETROUTE.replace('() => ', ''))
-    assert dg.evaluate("() => document.querySelectorAll('#editor [data-tpl]').length") == 4       # Décollage et RTB reliés d'office, plus IP et TOT : quatre cadenas
-    shown = dg.evaluate("() => document.querySelector('#editor input[data-path=\"times.3.value\"]').value")      # l'heure calculée du point 4, à la seconde
-    dg_type(dg, pg, 'times.3.value', shown)                                      # retapée à l'identique : le point 4 devient le pivot, le point 3 perd la sienne
+    assert dg.evaluate("() => document.querySelectorAll('#editor [data-tnl]:not([disabled])').length") == 6       # la route a des heures : le cadenas de chaque point s'ouvre
+    shown = dg.evaluate("() => document.querySelector('#editor input[data-path=\"nav.4.tos\"]').value")      # l'heure calculée du point 4, à la seconde
+    dg_type(dg, pg, 'nav.4.tos', shown)                                      # retapée à l'identique : le point 4 devient le pivot, le point 3 perd la sienne
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[4].t === arg", 'le point 4 porte l\'heure retapée', arg=shown, lu=SETROUTE.replace('() => ', ''))
     got = json.loads(dg.evaluate(SETROUTE))
     assert got[4] == [shown, False] and got[3] == [None, False]
     # la saisie sur place : la même chose que dans l'éditeur, même retapée à l'identique
-    shown3 = dg.evaluate("() => document.querySelector('#editor input[data-path=\"times.2.value\"]').value")
+    shown3 = dg.evaluate("() => document.querySelector('#editor input[data-path=\"nav.3.tos\"]').value")
     tv = '#preview section[data-block="times"] .dc-trow:nth-child(3) .dc-tv'
     dg.locator(tv).click()
     attendre(dg, '!!DGE.ed && !!document.activeElement.closest(".dge-ed")', 'la saisie sur place ouverte')
@@ -658,7 +667,8 @@ def test_datacard_tos_field_is_computed_typed_locked_and_a_moved_point_keeps_its
     attendre(dg, "dgRTcalc(curCard()).tm.has === true", 'la route a des heures')
     assert dg.evaluate("() => curCard().nav.map(l => l.tos)") == ['', '', '', '', '', '']                     # rien n'est stocké à la ligne
     dg_show(dg, 'nav')
-    assert dg.evaluate("() => [...document.querySelectorAll('#editor [data-path$=\".tos\"]')].map(e => e.value)") == ['09:45', '09:53', '10:06', '10:11', '10:17', '10:27']
+    tosall = dg.evaluate("() => [...document.querySelectorAll('#editor [data-path$=\".tos\"]')].map(e => e.value)")
+    assert tosall == dg.evaluate(DGT_) and [x[:5] for x in tosall][:1] == ['09:45'] and all(len(x) == 8 for x in tosall)      # les heures de la route, à la seconde
     assert dg.evaluate("() => document.querySelectorAll('#editor [data-tnl]').length") == 6
     dg_type(dg, pg, 'nav.3.tos', '10:11')                                                                     # retaper l'heure affichée (10:11) fait le pivot : 10:11:00
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[3].t === '10:11:00'", 'retaper l\'heure affichée pose 10:11:00', lu=SETROUTE.replace('() => ', ''))
@@ -666,7 +676,7 @@ def test_datacard_tos_field_is_computed_typed_locked_and_a_moved_point_keeps_its
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[3].t === '10:12:00'", 'le point 3 porte 10:12:00', lu=SETROUTE.replace('() => ', ''))
     assert dg.evaluate("() => curCard().nav[3].tos") == '' and dg.evaluate(SETROUTE) == '[["09:45:00",true],[null,false],[null,false],["10:12:00",false],[null,false],[null,false]]'
     tosv = dg.evaluate("() => [...document.querySelectorAll('#editor [data-path$=\".tos\"]')].map(e => e.value)")
-    assert tosv[0] == '09:45' and tosv[3] == '10:12' and len(tosv) == 6
+    assert tosv[0] == '09:45:00' and tosv[3] == '10:12:00' and len(tosv) == 6
     dg.locator('#editor [data-tnl="3"]').click()
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[3].tLock === true", 'le point 3 verrouillé')
     # le point déplacé au DG garde son heure : sa coordonnée change, son t et son tLock restent
@@ -697,7 +707,7 @@ def test_datacard_red_time_is_a_pastille_on_screen_and_never_in_the_exports(brow
     assert dg.evaluate("() => getComputedStyle(document.querySelector('#preview .tm-red')).backgroundColor") == 'rgb(192, 57, 43)'
     msg = dg.evaluate("() => document.querySelector('#editor [data-nav-red]').textContent")
     assert msg == RED_FR                                                     # le même texte qu'au Route Planner
-    assert dg.evaluate("() => document.querySelectorAll('#editor .tm-redin').length") >= 2
+    assert dg.evaluate("() => document.querySelectorAll('#editor .pt-tm input.pt-t.red').length") >= 1
     # les exports : la page reconstruite n'a ni pastille, ni ⚠ ; la confirmation avant, « Annuler » n'exporte pas
     html = dg.evaluate("() => allExportPages().map(p => p.html).join('')")
     assert 'tm-red' not in html and '⚠' not in html and 'tm-warn' not in html and '10:14:00' in html and '>10:14<' in html
@@ -726,40 +736,28 @@ def test_datacard_red_time_is_a_pastille_on_screen_and_never_in_the_exports(brow
 
 @needs_pw
 @pytest.mark.parametrize('w,h,touch', [(1280, 800, False), (412, 915, True)])
-def test_datacard_point_list_padlock_and_tos_field_are_aligned_at_two_widths(browser, w, h, touch):
+def test_datacard_time_line_padlock_and_tos_field_are_aligned_at_two_widths(browser, w, h, touch):
     pg = shell(browser, w, h, touch=touch)
     fr = open_rp(pg)
     nav_open(fr)
     tm_type(fr, pg, 0, '09:45'); tm_lock(fr, 0); tm_type(fr, pg, 4, '10:14'); tm_lock(fr, 4); set_margin(fr, 1)       # un tronçon rouge au point 4
     dg = open_dg(pg)
     attendre(dg, "dgRTcalc(curCard()).tm.has === true", 'la route a des heures')
-    dg_pick(dg, 3, 5)
+    dg_pick(dg, 3, 5)                                                       # le point 4 prend le libellé TGT
     times_section(dg)
-    dg.evaluate("() => document.querySelector('#editor [data-tpl=\"3\"]').scrollIntoView({ block: 'center' })")
-    lk = geom(dg, '#editor [data-tpl="3"]')[0]
-    trig = dg.evaluate("() => { const e = document.querySelector('#editor [data-tpt=\"3\"]').parentNode.querySelector('.tbm-trigger'); const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, h: r.height, w: r.width }; }")
-    assert abs(lk['w'] - 44) < 0.6 and abs(lk['h'] - 44) < 0.6                                              # le cadenas : 44 × 44, au doigt comme à la souris
-    assert abs(trig['h'] - lk['h']) < 0.6 and abs((trig['t'] + trig['b']) / 2 - (lk['t'] + lk['b']) / 2) < 1      # « Point ▾ » : même hauteur, même axe
-    label = dg.evaluate("() => { const r = document.querySelector('#editor [data-tpl=\"3\"]').closest('.li').querySelector('input[data-path$=\".value\"]').getBoundingClientRect(); return [r.height, r.left, r.right]; }")
-    assert label[0] >= 43.9 and label[2] <= w + 0.5 and lk['l'] + lk['w'] <= w + 0.5
-    # une heure d'Horaires ne se coupe jamais (libre, liée, rouge) ; sous 520 px : trois rangées (libellé, heure sur toute la largeur, « Point » et cadenas)
-    cut = dg.evaluate("() => [...document.querySelectorAll('#editor [data-path^=\"times.\"][data-path$=\".value\"]')].map(e => [e.dataset.path, e.scrollWidth, e.clientWidth, e.classList.contains('tm-redin')])")
-    assert cut and all(sw <= cw for _, sw, cw, _r in cut) and any(r for *_x, r in cut), cut
-    if w < 520:
-        lay = dg.evaluate("""() => { const li = document.querySelector('#editor [data-tpl=\"3\"]').closest('.li'), r = e => e.getBoundingClientRect(),
-          lab = li.querySelector('input[data-path$=\".label\"]'), val = li.querySelector('input[data-path$=\".value\"]'), pt = li.querySelector('.tbm-trigger'), ctl = li.querySelector('.li-ctl');
-          return { lab: r(lab).bottom <= r(val).top + 1, val: r(val).bottom <= r(pt).top + 1, full: r(val).width, li: r(li).width, ctl: Math.abs((r(ctl).top + r(ctl).bottom) / 2 - (r(lab).top + r(lab).bottom) / 2) < 8 }; }""")
-        assert lay['lab'] and lay['val'] and lay['ctl'] and lay['full'] > lay['li'] - 30, lay
-    else:
-        two = dg.evaluate("() => { const li = document.querySelector('#editor [data-tpl=\"3\"]').closest('.li'), a = li.querySelector('input[data-path$=\".label\"]').getBoundingClientRect(), b = li.querySelector('input[data-path$=\".value\"]').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2; }")
-        assert two                                                           # large : le libellé et l'heure côte à côte, comme avant
-    # le champ TOS d'un point de route et son cadenas
-    dg_show(dg, 'nav')
     dg.evaluate("() => document.querySelector('#editor [data-tnl=\"4\"]').scrollIntoView({ block: 'center' })")
-    lk2 = geom(dg, '#editor [data-tnl="4"]')[0]
+    lk = geom(dg, '#editor [data-tnl="4"]')[0]
     tos = geom(dg, '#editor [data-path="nav.4.tos"]')[0]
-    note = geom(dg, '#editor [data-path="nav.4.note"]')[0]
-    assert abs(lk2['w'] - 44) < 0.6 and abs(lk2['h'] - 44) < 0.6 and tos['h'] >= 43.9
-    assert abs((tos['t'] + tos['b']) / 2 - (lk2['t'] + lk2['b']) / 2) < 1 and abs(tos['h'] - note['h']) < 0.6       # même hauteur et même ligne que le champ voisin
-    assert tos['l'] >= -0.5 and lk2['l'] + lk2['w'] <= w + 0.5 and tos['w'] > 30
+    lab = geom(dg, '#editor [data-ntl="4"]')[0]
+    side = 44 if touch else 34
+    assert abs(lk['w'] - side) < 0.6 and abs(lk['h'] - side) < 0.6                                          # le cadenas du bloc commun : 34 px à la souris, 44 au doigt
+    assert tos['h'] >= (43.9 if touch else 37.9) and abs((tos['t'] + tos['b']) / 2 - (lk['t'] + lk['b']) / 2) < 1.5      # le champ d'heure et le cadenas : même axe
+    assert abs((lab['t'] + lab['b']) / 2 - (lk['t'] + lk['b']) / 2) < 1.5 and lab['w'] >= 48 and lab['h'] >= (43.9 if touch else 37.9)
+    assert tos['l'] >= -0.5 and lab['l'] + lab['w'] <= w + 0.5 and lk['l'] + lk['w'] <= w + 0.5
+    # une heure de la Navigation ne se coupe jamais (libre, liée, rouge)
+    cut = dg.evaluate("() => [...document.querySelectorAll('#editor .pt-tm input.pt-t')].map(e => [e.dataset.path, e.scrollWidth, e.clientWidth, e.classList.contains('red')])")
+    assert cut and all(sw <= cw for _, sw, cw, _r in cut) and any(r for *_x, r in cut), cut
+    # la ligne Position et la ligne d'heure : une rangée sous le point, dans le cadre
+    rows = dg.evaluate("() => [...document.querySelectorAll('#editor .pt-pos, #editor .pt-tm')].map(e => [e.scrollWidth, e.clientWidth])")
+    assert rows and all(sw <= cw for sw, cw in rows), rows
     assert pg.errs == []

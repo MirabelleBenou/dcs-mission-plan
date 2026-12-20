@@ -2653,7 +2653,7 @@ body.mp-ml-on { --mp-top: 86px; }
 @media (max-width: 519.98px) {
   .pt-pos { grid-template-columns: 44px auto minmax(0, 1fr) auto minmax(0, 1fr); }
   .pt-pos .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; }
-  .pt-pos input.in[data-pk="coord"] { grid-column: 2 / -1; grid-row: 1; }
+  .pt-pos > input.in:first-of-type { grid-column: 2 / -1; grid-row: 1; }       /* les coordonnées : le premier champ de la ligne */
 }
 @media (pointer: coarse) and (min-width: 520.02px) { .pt-pos { grid-template-columns: 44px minmax(0, 1fr) auto 46px auto 54px; } }
 @media (pointer: coarse) { .pt-pos input.in { min-height: 44px; } }
@@ -2682,7 +2682,7 @@ body.mp-ml-on { --mp-top: 86px; }
 @media (pointer: coarse) and (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
 @media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in, .pt-tm .pt-role { min-height: 44px; } }
 /* sous 519,98 px le mot du libellé horaire tient sur deux lignes */
-@media (max-width: 519.98px) { .pt-tm .pt-tm-w.pt-tm-2l { white-space: normal; line-height: 1.15; max-width: 9ch; } }
+@media (max-width: 519.98px) { .pt-tm .pt-tm-w.pt-tm-2l { white-space: normal; line-height: 1.15; max-width: 9ch; } .pt-tm .pt-role { padding: 0 1px; letter-spacing: 0; } }       /* le mot plus large rend la colonne du rôle plus étroite : Décollage garde sa place */
 /* le pied d'une liste : « + Point » sous les points, « + Réf. » sous les références */
 .pts-add { display: flex; margin: 6px 0 10px; }
 .pts-add .tb-btn { flex: 1; }

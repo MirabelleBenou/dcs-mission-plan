@@ -236,7 +236,7 @@ def test_side_by_side_on_a_touch_screen_the_whole_window_is_left_and_a_calculate
     fr.evaluate("() => dgFullSet(true)")
     attendre(fr, 'DG_FULL', "l'aperçu sur toute la fenêtre")
     fr.locator(TV).nth(1).tap()
-    attendre(fr, "!DG_FULL && document.activeElement.dataset.path === 'times.1.value'", "le plein écran quitté, le champ de l'éditeur focalisé", lu='[DG_FULL, document.activeElement.dataset.path]')
+    attendre(fr, "!DG_FULL && document.activeElement.dataset.path === 'nav.0.tos'", "le plein écran quitté, le champ de l'éditeur focalisé", lu='[DG_FULL, document.activeElement.dataset.path]')
     assert fr.evaluate("() => DGE.ed === null") and fr.evaluate(OVERLAY) == 0
     fr.locator('#preview section[data-block="fuel"] .dc-fuel .fv').first.tap()
     attendre(fr, '!!DGE.calc && !DGE.ed', 'la bulle de la valeur calculée')
@@ -298,7 +298,7 @@ def test_when_the_pointer_criterion_stops_matching_an_open_field_is_committed_an
     value_is(fr, 'times.0.value', '05:45')
     assert fr.evaluate("() => JSON.parse(localStorage.getItem('datacard_state_v1')).cards[curIdx].times[0].value") == '05:45'
     fr.locator(TV).nth(1).click()
-    attendre(fr, "document.activeElement.dataset.path === 'times.1.value' && !!document.activeElement.closest('#editor')", "au doigt, le champ de l'éditeur", lu='document.activeElement.dataset.path')
+    attendre(fr, "document.activeElement.dataset.path === 'nav.0.tos' && !!document.activeElement.closest('#editor')", "au doigt, le champ de l'éditeur", lu='document.activeElement.dataset.path')
     assert fr.evaluate("() => DGE.ed === null") and fr.evaluate(OVERLAY) == 0
     assert pg.errs == []
 
@@ -349,7 +349,7 @@ def test_on_a_phone_a_touched_box_gets_its_button(browser):
     btn = fr.evaluate("() => { const b = document.querySelector('.dge-go'); const r = b.getBoundingClientRect(), z = document.querySelector('#preview section[data-block=\"times\"]').getBoundingClientRect(); return { text: b.textContent, h: r.height, below: r.top >= z.bottom - 1 }; }")
     assert btn['text'] == '✎ Modifier HORAIRES' and btn['h'] >= 44 and btn['below']
     fr.locator('.dge-go').tap()
-    attendre(fr, "document.body.dataset.activeTab === 'mission' && document.activeElement.dataset.path === 'times.2.value'", "l'onglet Mission, le champ focalisé",
+    attendre(fr, "document.body.dataset.activeTab === 'nav' && document.activeElement.dataset.path === 'times.2.value'", "l'onglet Mission, le champ focalisé",
              lu='[document.body.dataset.activeTab, document.activeElement.dataset.path]')
     assert fr.evaluate(OVERLAY) == 0
     assert fr.evaluate(DOC) == before

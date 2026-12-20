@@ -285,9 +285,9 @@ def test_datacard_a_times_line_follows_the_labelled_point_a_pick_labels_it_and_a
     got = dg.evaluate("() => { const rt = dgRTcalc(curCard()); return curCard().times.map(x => [x.label, x.role || null, x.pid === undefined || x.pid === '' ? null : rt.pts.findIndex(p => p.pid === x.pid)]); }")
     assert [g for g in got if g[0] == 'TOT'] == [['TOT', None, 2]] and [g for g in got if g[0] == 'IP'] == [['IP', None, None]]
     # le point 2 n'a pas d'heure (branche sans vitesse après la seule heure fixe) : le champ de sa ligne est vide, son exemple et son infobulle le disent
-    dg_show(dg, 'times')
+    dg_show(dg, 'nav')
     i = [k for k, g in enumerate(got) if g[0] == 'TOT'][0]
-    fld = dg.evaluate("(i) => { const e = document.querySelector('#editor input[data-path=\"times.' + i + '.value\"]'); return [e.value, e.placeholder, e.title]; }", i)
+    fld = dg.evaluate("(i) => { const e = document.querySelector('#editor input[data-path=\"nav.' + curCard().nav.findIndex(l => l.pid === curCard().times[i].pid) + '.tos\"]'); return [e.value, e.placeholder, e.title]; }", i)
     assert fld == ['', 'point sans heure', 'Ce point n’a pas d’heure : une branche sans vitesse le sépare des heures de la route.']
     assert dg.evaluate("(i) => { const r = [...document.querySelectorAll('#preview section[data-block=\"times\"] .dc-trow')].find(x => x.textContent.startsWith('TOT')); return r ? r.textContent : null; }", i) in (None, 'TOT\u2014')       # l'aperçu garde « — »
     # choisir le point 1 pour la ligne « IP » le libelle au Route Planner
@@ -295,12 +295,8 @@ def test_datacard_a_times_line_follows_the_labelled_point_a_pick_labels_it_and_a
     dg_pick(dg, j, 2)
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[1].tl === 'IP'", 'le point 1 porte IP', lu="rwReadSet().routes[rwReadSet().active].points.map(p => p.tl)")
     assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || null)") == [None, 'IP', 'TGT', None]
-    # « — aucun — » retire le libellé de l'ancien point, s'il est le sien
-    dg_pick(dg, j, 0)
-    attendre(dg, "rwReadSet().routes[rwReadSet().active].points[1].tl === undefined", 'IP retiré du point 1')
-    assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || null)") == [None, None, 'TGT', None]
     # un point libellé qu'aucune ligne ne suit (le point 0 a la ligne Décollage) reçoit sa ligne, avant la ligne RTB
-    fr2 = dg.evaluate("() => { rwUpdateRoute(rwReadSet().routes[rwReadSet().active].rid, r => { rtmSetTl(r.points, 1, 'PUSH'); }); dgAfterRouteWrite(true); const rt = dgRTcalc(curCard()); return curCard().times.map(x => [x.label, x.pid === undefined || x.pid === '' ? null : rt.pts.findIndex(p => p.pid === x.pid), x.role || null]); }")
+    fr2 = dg.evaluate("() => { curCard().times.find(x => x.label === 'IP').pid = ''; rwUpdateRoute(rwReadSet().routes[rwReadSet().active].rid, r => { rtmSetTl(r.points, 1, 'PUSH'); }); dgAfterRouteWrite(true); const rt = dgRTcalc(curCard()); return curCard().times.map(x => [x.label, x.pid === undefined || x.pid === '' ? null : rt.pts.findIndex(p => p.pid === x.pid), x.role || null]); }")
     assert ['PUSH', 1, None] in fr2 and fr2.index(['PUSH', 1, None]) == len(fr2) - 2 and fr2[-1][2] == 'rtb'
     # la migration : une ligne sans rôle reliée à un point sans libellé lui donne le sien, une écriture
     mig = dg.evaluate("""() => { const rid = rwReadSet().routes[rwReadSet().active].rid; rwUpdateRoute(rid, r => { r.points.forEach(p => { delete p.tl; }); });
