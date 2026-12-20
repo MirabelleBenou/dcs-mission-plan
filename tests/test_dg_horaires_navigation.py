@@ -113,6 +113,16 @@ def test_the_navigation_holds_the_times_under_each_point_the_padlock_keeps_its_c
     assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points[3].tl") == 'IP'
     dg_label(dg, 4, 'IP')
     assert dg.evaluate(ROUTE.replace('() =>', '() => (') + ").map(p => p.tl || '')") == ['', '', '', '', 'IP', '']
+    # un horaire suit son libellé : une seule ligne IP, liée au point 4
+    assert dg.evaluate("() => { const rt = dgRTcalc(curCard()); return curCard().times.filter(x => x.label === 'IP').map(x => rt.pts.findIndex(q => q.pid === x.pid)); }") == [4]
+    t4 = dg.evaluate("() => rtmClock(dgRTcalc(curCard()).tm.t[4])")
+    dg_label(dg, 4, '')                                                                  # IP vidé : plus aucun libellé, la ligne IP passe sous « Autres horaires » avec l'heure du point 4
+    assert dg.evaluate(ROUTE.replace('() =>', '() => (') + ").every(p => !p.tl)") is True
+    ip = "() => curCard().times.filter(x => x.label === 'IP').map(x => [x.pid === undefined || x.pid === '' ? null : x.pid, x.value])"
+    assert dg.evaluate(ip) == [[None, t4]]
+    dg.evaluate("() => { renderEditor(); renderPreview(); }")                           # un nouveau rendu : elle y reste
+    dg_label_after = dg.evaluate(ip)
+    assert dg_label_after == [[None, t4]] and dg.evaluate("() => [...document.querySelectorAll('#editor .li[data-list=\"times\"] input[data-path$=\".label\"]')].some(e => e.value === 'IP')") is True
     # 6. un horaire sans point : sous « Autres horaires », pas sous un point
     dg.locator('#editor button[data-act="add"][data-list="times"]').click()
     k = dg.evaluate("() => curCard().times.length - 1")
@@ -154,22 +164,52 @@ def test_a_route_without_a_time_takes_the_first_typed_time_and_the_phone_lines_f
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[1].t === '10:00:00' && dgRTcalc(curCard()).tm.has === true", 'la route a des heures', lu=SETROUTE.replace('() => ', ''))
     assert dg.evaluate("() => curCard().nav.map(l => l.tos)") == [''] * 6
     pg.context.close()
-    # 9. au doigt, 390 × 844 : aucune ligne ne déborde, le mot du libellé tient sur deux lignes, le champ du libellé garde sa place
+    # 9. au doigt, 390 puis 360 puis 412 px (la même fenêtre redimensionnée) : aucune ligne ne déborde, le mot du libellé tient sur deux lignes, le champ du libellé garde sa place
     pg = shell(browser, 390, 844, touch=True)
     PG['pg'] = pg
     dg = open_dg(pg)
     dg_show(dg, 'nav')
-    m = dg.evaluate("""() => { const li = document.querySelector('#editor .li[data-list="nav"][data-i="2"]'), w = li.querySelector('.pt-tm-2l'), l = li.querySelector('input.pt-tl'), lh = parseFloat(getComputedStyle(w).lineHeight);
-      const rows = [...document.querySelectorAll('#editor .pt-pos, #editor .pt-tm')].map(e => [e.scrollWidth, e.clientWidth]);
-      const wide = [...document.querySelectorAll('#editor .pt-pos input, #editor .pt-tm input')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1 && e.type !== 'text').length;
-      const out = [...document.querySelectorAll('#editor .pt-pos input, #editor .pt-tm input, #editor .pt-tm button')].filter(e => { const r = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect(); return r.right > p.right + 0.5 || r.left < p.left - 0.5; }).length;
-      return { n: rows.length, over: rows.filter(r => r[0] > r[1]).length, overs: [...document.querySelectorAll('#editor .pt-pos, #editor .pt-tm')].filter(e => e.scrollWidth > e.clientWidth).map(e => [e.className, e.scrollWidth, e.clientWidth, e.parentElement.dataset.i]), out: out, lines: w.getBoundingClientRect().height / lh, label: l.getBoundingClientRect().width, labelH: l.getBoundingClientRect().height }; }""")
-    assert m['n'] == 12 and m['over'] == 0 and m['out'] == 0 and m['lines'] > 1.5 and m['label'] >= 48 and m['labelH'] >= 43.9, m
-    fr = open_rp(pg)
-    route_open(fr)
-    r = fr.evaluate("""() => { const w = document.querySelector('#pts .pt-tm-2l'), l = document.querySelector('#pts input.pt-tl'), lh = parseFloat(getComputedStyle(w).lineHeight);
-      const rows = [...document.querySelectorAll('#pts .pt-pos, #pts .pt-tm')].filter(e => e.getClientRects().length).map(e => [e.scrollWidth, e.clientWidth]);
-      return { n: rows.length, over: rows.filter(x => x[0] > x[1]).length, lines: w.getBoundingClientRect().height / lh, label: l.getBoundingClientRect().width, labelH: l.getBoundingClientRect().height }; }""")
-    assert r['n'] > 0 and r['over'] == 0 and r['lines'] > 1.5 and r['label'] >= 48 and r['labelH'] >= 43.9, r
+    dg.locator('#editor button[data-act="add"][data-list="times"]').click()
+    k = dg.evaluate("() => curCard().times.length - 1")
+    dg_type(dg, pg, 'times.%d.label' % k, 'Briefing')
+    dg_type(dg, pg, 'times.%d.value' % k, '08:30')
+    MES = "(sel) => { const pr = [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length), w = document.querySelector('.pt-tm-2l');\n" \
+          "  const fl = [...document.querySelectorAll(sel.split(',').map(x => x.trim() + ' input, ' + x.trim() + ' button').join(','))].filter(e => e.getClientRects().length);\n" \
+          "  const lbl = fl.filter(e => e.classList.contains('pt-tl')).map(e => e.getBoundingClientRect()); const lh = parseFloat(getComputedStyle(w).lineHeight);\n" \
+          "  const wide = fl.filter(e => { const r = e.getBoundingClientRect(), p = e.parentElement; return r.width > p.clientWidth + 0.5 || r.right > p.getBoundingClientRect().right + 0.5 || r.left < p.getBoundingClientRect().left - 0.5; }).length;\n" \
+          "  return { n: pr.length, over: pr.filter(e => e.scrollWidth > e.clientWidth).length, wide: wide, content: Math.max(...pr.map(e => e.scrollWidth)), box: Math.min(...pr.map(e => e.clientWidth)), lines: w.getBoundingClientRect().height / lh, label: Math.min(...lbl.map(r => r.width)), labelH: Math.min(...lbl.map(r => r.height)) }; }"
+    OTH = "() => { const rows = [...document.querySelectorAll('#editor .li[data-list=\"times\"]')].filter(e => e.getClientRects().length); return { n: rows.length, over: rows.filter(e => e.scrollWidth > e.clientWidth).length, wide: rows.filter(e => [...e.querySelectorAll('input, button, select')].some(x => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 0.5)).length }; }"
+    mes = {}
+    for w in (390, 360, 412):
+        pg.set_viewport_size({'width': w, 'height': 844})
+        dg = open_dg(pg)
+        dg_show(dg, 'nav')
+        m = dg.evaluate(MES, '#editor .pt-pos, #editor .pt-tm')
+        o = dg.evaluate(OTH)
+        fr = open_rp(pg)
+        route_open(fr)
+        r = fr.evaluate(MES, '#pts .pt-pos, #pts .pt-tm')
+        mes[w] = {'dg': m, 'dg_autres': o, 'rp': r}
+    Path('/tmp/mesures_dg_horaires.json').write_text(json.dumps(mes, indent=1))
+    for w, v in mes.items():
+        m, o, r = v['dg'], v['dg_autres'], v['rp']
+        assert m['n'] == 12 and m['over'] == 0 and m['wide'] == 0 and m['lines'] > 1.5 and m['label'] >= 48 and m['labelH'] >= 43.9, (w, mes)
+        assert o['n'] >= 1 and o['over'] == 0 and o['wide'] == 0, (w, mes)
+        assert r['n'] > 0 and r['over'] == 0 and r['wide'] == 0 and r['lines'] > 1.5 and r['label'] >= 48 and r['labelH'] >= 43.9, (w, mes)
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_a_touch_on_the_crew_navigation_references_radio_and_fields_boxes_of_the_preview_still_opens_their_section(browser):
+    pg = shell(browser, 390, 844, touch=True)
+    PG['pg'] = pg
+    dg = open_dg(pg)
+    got = dg.evaluate("""() => { const out = {}; ['crew', 'nav', 'refs', 'radio', 'fields'].forEach(b => {
+        const z = document.querySelector('#preview section.dc-block[data-block="' + b + '"]');
+        if (!z) { out[b] = null; return; }
+        const el = z.querySelector('tbody td, .rc-row, .rc, .dc-bh') || z.querySelector('.dc-bh'), r = dgeTargetBase(el, z);
+        out[b] = r ? r.sec : false; }); return out; }""")
+    assert got == {'crew': 'group', 'nav': 'nav', 'refs': 'refs', 'radio': 'radio', 'fields': 'fields'}, got
     assert pg.errs == []
     pg.context.close()

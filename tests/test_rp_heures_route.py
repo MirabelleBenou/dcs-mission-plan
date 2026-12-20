@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre  # noqa: E402
 from test_route_heures import (  # noqa: E402,F401
-    browser, dg_pick, dg_show, eq_points, nav_open, needs_node, needs_pw, node, open_dg, open_rp, shell, tm_lock, tm_type)
+    browser, dg_label, dg_pick, dg_show, eq_points, nav_open, needs_node, needs_pw, node, open_dg, open_rp, shell, tm_lock, tm_type)
 
 STORED = "() => JSON.parse(localStorage.getItem('route_state_v1')).points.map(p => [p.t || null, p.tLock === true, p.tl || null])"
 TL_OPTS = {'t': lambda k, v=None: k}
@@ -295,8 +295,12 @@ def test_datacard_a_times_line_follows_the_labelled_point_a_pick_labels_it_and_a
     dg_pick(dg, j, 2)
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[1].tl === 'IP'", 'le point 1 porte IP', lu="rwReadSet().routes[rwReadSet().active].points.map(p => p.tl)")
     assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || null)") == [None, 'IP', 'TGT', None]
+    # le libellé vidé dans la Navigation retire IP du point 1 ; la ligne IP se détache
+    dg_label(dg, 1, '')
+    assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || null)") == [None, None, 'TGT', None]
+    assert dg.evaluate("() => curCard().times.find(x => x.label === 'IP').pid") in (None, '')
     # un point libellé qu'aucune ligne ne suit (le point 0 a la ligne Décollage) reçoit sa ligne, avant la ligne RTB
-    fr2 = dg.evaluate("() => { curCard().times.find(x => x.label === 'IP').pid = ''; rwUpdateRoute(rwReadSet().routes[rwReadSet().active].rid, r => { rtmSetTl(r.points, 1, 'PUSH'); }); dgAfterRouteWrite(true); const rt = dgRTcalc(curCard()); return curCard().times.map(x => [x.label, x.pid === undefined || x.pid === '' ? null : rt.pts.findIndex(p => p.pid === x.pid), x.role || null]); }")
+    fr2 = dg.evaluate("() => { rwUpdateRoute(rwReadSet().routes[rwReadSet().active].rid, r => { rtmSetTl(r.points, 1, 'PUSH'); }); dgAfterRouteWrite(true); const rt = dgRTcalc(curCard()); return curCard().times.map(x => [x.label, x.pid === undefined || x.pid === '' ? null : rt.pts.findIndex(p => p.pid === x.pid), x.role || null]); }")
     assert ['PUSH', 1, None] in fr2 and fr2.index(['PUSH', 1, None]) == len(fr2) - 2 and fr2[-1][2] == 'rtb'
     # la migration : une ligne sans rôle reliée à un point sans libellé lui donne le sien, une écriture
     mig = dg.evaluate("""() => { const rid = rwReadSet().routes[rwReadSet().active].rid; rwUpdateRoute(rid, r => { r.points.forEach(p => { delete p.tl; }); });

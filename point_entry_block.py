@@ -72,6 +72,7 @@ _CSS = r"""
 @media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in, .pt-tm .pt-role { min-height: 44px; } }
 /* sous 519,98 px le mot du libellé horaire tient sur deux lignes */
 @media (max-width: 519.98px) { .pt-tm .pt-tm-w.pt-tm-2l { white-space: normal; line-height: 1.15; max-width: 9ch; } .pt-tm .pt-role { padding: 0 1px; letter-spacing: 0; } }       /* le mot plus large rend la colonne du rôle plus étroite : Décollage garde sa place */
+@media (max-width: 379.98px) { .pt-tm .pt-role { font-size: 10px; } .pt-tm .pt-tm-w.pt-tm-2l { max-width: 7ch; } }       /* les téléphones les plus étroits (360 px) */
 /* le pied d'une liste : « + Point » sous les points, « + Réf. » sous les références */
 .pts-add { display: flex; margin: 6px 0 10px; }
 .pts-add .tb-btn { flex: 1; }

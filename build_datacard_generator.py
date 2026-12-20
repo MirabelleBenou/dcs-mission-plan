@@ -1155,7 +1155,6 @@ body {
 @media (pointer: fine) { .li .pt-pos input.in, .li .pt-tm input.in { min-height: 38px; } }
 .li .pt-tm { padding-bottom: 0; border-bottom: 0; margin: 0 0 6px; }
 .li .pt-tm-n { background: color-mix(in srgb, var(--amber) 14%, transparent); }
-@media (max-width: 519.98px) { .li .pt-pos { grid-template-columns: 12px auto minmax(0, 1fr) auto minmax(0, 1fr); } .li .pt-tm { grid-template-columns: 12px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } .li .pt-tm .pt-role { font-size: 10px; letter-spacing: 0; padding: 0 2px; } }       /* la cellule du n° se resserre : le champ du libellé garde sa largeur dans la ligne étroite du DG */
 .li .pt-tm .tm-lock { background: var(--olive); }
 .li .pt-tm .tm-lock[aria-pressed="true"] { color: #1f1c16; background: var(--amber); border-color: var(--amber); }
 .ui-bandeau.amb .amb-t { display: block; }
@@ -2121,6 +2120,7 @@ const I18N = {
     'f.nav.distance': 'Distance',
     'f.nav.altitude': 'Altitude',
     'f.nav.tos': 'Heure',
+    't.of': 'Heure de {p}',
     'u.kmh': 'km/h',
     'u.kt': 'kt',
     't.lock': 'Verrouiller l\u2019heure',
@@ -2709,6 +2709,7 @@ const I18N = {
     'f.nav.distance': 'Distance',
     'f.nav.altitude': 'Altitude',
     'f.nav.tos': 'Time',
+    't.of': 'Time of {p}',
     'u.kmh': 'km/h',
     'u.kt': 'kt',
     't.lock': 'Lock time',
@@ -4007,12 +4008,13 @@ function dgSyncRoutes() {
   need.forEach(rid => rwUpdateRoute(rid, null));
   if (rs.st && Array.isArray(rs.st.refs) && rs.st.refs.some(p => rwObj(p) && !rwPidValid(p.pid))) rwUpdateRefs(null);
   if (need.size || (rs.st && Array.isArray(rs.st.refs) && rs.st.refs.some(p => rwObj(p) && !rwPidValid(p.pid)))) rs = dgRouteSet();
+  DG_RT.moved = false;
   if (dgLabelMigrate(rs)) rs = dgRouteSet();       /* le libellé d'une ligne d'Horaires liée passe au point, une écriture par route ; la route est relue */
   Object.keys(DG_ALTREF).forEach(k => { delete DG_ALTREF[k]; });
   Object.keys(DG_ALTREFR).forEach(k => { delete DG_ALTREFR[k]; });
   if (rs.set) rs.set.routes.forEach(r => r.points.forEach(p => { if (rwObj(p) && rwPidValid(p.pid)) DG_ALTREF[r.rid + ':' + p.pid] = p.altRef === 'MSL' ? 'MSL' : 'AGL'; }));
   if (rs.st && Array.isArray(rs.st.refs)) rs.st.refs.forEach(p => { if (rwObj(p) && rwPidValid(p.pid)) DG_ALTREFR[p.pid] = p.altRef === 'AGL' ? 'AGL' : 'MSL'; });
-  let changed = false;
+  let changed = DG_RT.moved === true;
   doc.cards.forEach(c => {
     const before = JSON.stringify([c.nav, c.refs, c.refsOff, c.times]);
     dgSyncCardNav(c, rs);
@@ -4184,7 +4186,7 @@ function dgPtTimeHtml(x, i, rt) {
   const cls = (calc && rtmValid(rt.pts[k].t) ? ' typed' : '') + (dgTimeRed(rt, k) ? ' red' : dgTimeAmb(rt, k) ? ' amb' : '');
   const lbl = esc(t(lk ? 't.unlock' : 't.lock')), role = calc ? (k === 0 ? 'to' : k === rt.pts.length - 1 ? 'rtb' : '') : '';
   return peTimeHtml({ word: t('tm.h'),
-    time: { value: calc ? dgTosShown(rt, k, x) : str(x.tos), cls: cls, ph: no ? t('t.nopt') : t('t.ph'), title: no ? t('t.nopt.tip') : '', label: t('f.nav.tos'), attr: 'data-path="nav.' + i + '.tos"' },
+    time: { value: calc ? dgTosShown(rt, k, x) : str(x.tos), cls: cls, ph: no ? t('t.nopt') : t('t.ph'), title: no ? t('t.nopt.tip') : '', label: t('t.of', { p: hasText(x.name) ? x.name.trim() : 'WP' + (i + 1) }), attr: 'data-path="nav.' + i + '.tos"' },
     lockHtml: '<button type="button" class="tm-lock" data-tnl="' + i + '"' + (off ? ' disabled' : '') + ' aria-pressed="' + (lk ? 'true' : 'false') + '" aria-label="' + lbl + '" title="' + lbl + '">' + dgLockSvg(lk) + '</button>',
     lblWord: t('tm.lbl'),
     role: role !== '' ? { text: t('tl.' + role), title: t('tip.tl.' + role) } : null,
@@ -4228,11 +4230,24 @@ function dgPtLabel(c, i, el) {
   if (k < 0) { el.value = ''; return; }
   const cur = rtmTlValid(rt.pts[k].tl) ? rt.pts[k].tl.trim() : '', v = el.value.trim(), info = dgRouteInfo(c);
   if (v === cur || (v !== '' && !rtmTlValid(v))) { el.value = cur; return; }
-  const pid = x.pid;
+  const pid = x.pid, key = v === '' ? '' : rtmTlTagKey(v), curKey = cur === '' ? '' : rtmTlTagKey(cur), shown = dgPtShown(rt, k);
+  const from = key === '' ? -1 : rt.pts.findIndex(q => q.pid !== pid && rtmTlValid(q.tl) && rtmTlTagKey(q.tl) === key);       /* le point qui perd ce libellé (le transfert de rtmSetTl) */
   const r = rwUpdateRoute(info.rid, route => { const q = route.points.findIndex(p => rwObj(p) && p.pid === pid); if (q < 0 || !rtmSetTl(route.points, q, v)) return false; });
   if (!r.ok) { if (r.why === 'abort') el.value = cur; else if (r.why !== 'gone') dgRouteFail(r.why); return; }
+  /* un horaire suit son libellé : la carte est écrite avec la route (même geste, avant la synchro) */
+  const here = c.times.filter(t => t.role === undefined && t.pid === pid);
+  if (v === '') here.forEach(t => dgDetachTime(t, shown));
+  else {
+    let moved = null;
+    if (from >= 0) { moved = c.times.find(t => t.role === undefined && t.pid === rt.pts[from].pid && rtmTlTagKey(t.label) === key) || null; if (moved) moved.pid = pid; }
+    here.filter(t => t !== moved && curKey !== '' && rtmTlTagKey(t.label) === curKey).forEach(t => { if (moved) dgDetachTime(t, shown); else t.label = rtmTlTag(v); });
+  }
   dgAfterRouteWrite(true);
 }
+/* L'heure affichée d'un point de la route (rtmClock), vide si la route n'a pas d'heure ou si le point n'est pas atteint */
+function dgPtShown(rt, k) { return rt && k >= 0 && rt.tm.has && rt.tm.t[k] !== null && rt.tm.t[k] !== undefined ? rtmClock(rt.tm.t[k]) : ''; }
+/* Une ligne d'horaire qui quitte son point : elle garde son libellé, prend l'heure affichée du point et passe sous « Autres horaires » */
+function dgDetachTime(t, shown) { delete t.pid; t.value = shown; }
 /* « Appliquer » d'un bandeau orange : les vitesses recommandées du tronçon qui arrive au point b, écrites (entier de l'unité affichée) dans les branches libres de la route */
 function dgApplyAmb(c, b) {
   const info = dgRouteInfo(c);
@@ -4259,13 +4274,23 @@ function dgRoleTimes(c, rs) {
 /* La migration : une ligne d'Horaires sans rôle, reliée par pid à un point sans libellé, dont le libellé est valide et qu'aucun autre point de la route ne porte, donne son libellé au point (une écriture par route). Vrai si une route a été écrite. */
 function dgLabelMigrate(rs) {
   const jobs = new Map();
+  let moved = false;
   doc.cards.forEach(c => {
     const rt = dgRTcalc(c, rs);
     if (!rt) return;
     let job = jobs.get(rt.info.rid);
     if (!job) { job = { keys: new Set(rt.pts.filter(p => rtmTlValid(p.tl)).map(p => rtmTlTagKey(p.tl))), pids: new Set(), w: [] }; jobs.set(rt.info.rid, job); }
+    const labelled = rt.pts.some(p => rtmTlValid(p.tl));
     c.times.forEach(x => {
       const k = x.role === undefined ? dgPtOf(rt, x) : -1;
+      if (k >= 0 && labelled) {       /* une route qui porte des libellés : un horaire suit son libellé (il passe au point qui le porte, sinon il se détache) */
+        const xk = rtmTlValid(x.label) ? rtmTlTagKey(x.label) : '';
+        if (xk !== '' && rtmTlValid(rt.pts[k].tl) && rtmTlTagKey(rt.pts[k].tl) === xk) return;
+        const m = xk === '' ? null : rt.pts.find(q => rtmTlValid(q.tl) && rtmTlTagKey(q.tl) === xk);
+        if (m) x.pid = m.pid; else dgDetachTime(x, dgPtShown(rt, k));
+        moved = true;
+        return;
+      }
       if (k < 0 || !rtmTlValid(x.label) || rtmTlValid(rt.pts[k].tl) || job.pids.has(x.pid)) return;
       const lab = rtmTlFromTag(x.label), kk = rtmTlTagKey(lab);       /* la ligne « TOT » donne le libellé TGT */
       if (job.keys.has(kk)) return;
@@ -4282,6 +4307,7 @@ function dgLabelMigrate(rs) {
     });
     if (r.ok) wrote = true;
   });
+  if (moved) DG_RT.moved = true;       /* des lignes de cartes ont changé de point : dgSyncRoutes le sait */
   return wrote;
 }
 /* Une carte liée à une route qui a des points : une ligne d'Horaires sans rôle (et sans point de cette route) dont le libellé est celui d'un point de la route se relie à ce point ; un point libellé qu'aucune ligne ne suit
@@ -6866,6 +6892,29 @@ function dgeTargetBase(el, z) {
     if (inn('.dc-tl')) return pp.label ? simple('nav', [pp.label], inn('.dc-tl'), 'l', 150) : sect('nav');
     return pp.value ? simple('nav', [pp.value], tr.querySelector('.dc-tv'), 'r', 130) : sect('nav');
   }
+  if (b === 'crew') {
+    const tr = blkCrew(c) === '' ? null : inn('tbody > tr');
+    const i = tr ? dgeNth(c.crew, r => anyText(r, CREW_KEYS), dgeIdx(tr, 'tr')) : -1;
+    return sect('group', i < 0 ? '' : (c.gsId ? '.li[data-unit="' + i + '"]' : li('crew', i)));
+  }
+  if (b === 'nav') {
+    const tr = blkNav(c) === '' ? null : inn('tbody > tr');
+    return sect('nav', tr ? li('nav', dgeNth(c.nav, r => anyText(r, NAV_KEYS), dgeIdx(tr, 'tr'))) : '');
+  }
+  if (b === 'refs') {
+    const tr = blkRefs(c) === '' ? null : inn('tbody > tr');
+    const r = tr ? refRows(c)[dgeIdx(tr, 'tr')] : null;
+    return sect('refs', r ? li('refs', c.refs.indexOf(r)) : '');
+  }
+  if (b === 'radio') return sect('radio', c.gsId ? '' : dgeRadioSel(c, el, z));
+  if (b === 'fields') {
+    const tr = blkFields(c) === '' ? null : inn('tbody > tr');
+    return sect('fields', tr ? li('fields', dgeNth(c.fields, f => anyText(f, ['icao', 'name', 'runway', 'frequency']), dgeIdx(tr, 'tr'))) : '');
+  }
+  if (b === 'beacons') {
+    const tr = inn('tbody > tr'), l = tr ? dgBeaconLines(c)[dgeIdx(tr, 'tr')] : null;
+    return sect('fields', l ? li('fields', l.fi) : '');
+  }
   if (b === 'weather') {
     if (blkWeather(c) === '') return sect('weather');
     if (inn('.dc-metar')) return simple('weather', ['weather.metar'], inn('.dc-metar'), 'l', 300);
@@ -8055,6 +8104,7 @@ function dgFocusSel(el) {
   if (d.rs) return '[data-rs="' + q(d.rs) + '"][data-rk="' + q(d.rk) + '"]';
   if (d.path) return '[data-path="' + q(d.path) + '"]';
   if (d.navset) return '[data-navset="' + q(d.navset) + '"]';
+  if (d.ntl !== undefined) return '[data-ntl="' + q(d.ntl) + '"]';
   return '';
 }
 /* keep : le redessin vient d'un autre module ; le champ qu'on est en train de saisir est gardé tel quel (même nœud : sa valeur, son focus, son curseur et sa saisie
@@ -8247,6 +8297,12 @@ function dgOtherDone() {
 function onEditorKeyDown(e) {
   const el = e.target;
   if (el && el._dgEd === true && e.key === 'Enter' && el.tagName === 'INPUT') { e.preventDefault(); onEditorInput({ target: el, type: 'commit' }); return; }
+  if (el && el.dataset && el.dataset.ntl !== undefined && e.key === 'Escape') {       /* Échap rend au libellé horaire sa valeur, sans écrire (comme au Route Planner) */
+    e.preventDefault(); e.stopPropagation();
+    const c = curCard(), x = c.nav[parseInt(el.dataset.ntl, 10)], rt = dgRTcalc(c), k = x ? dgPtOf(rt, x) : -1;
+    el.value = k >= 0 && rtmTlValid(rt.pts[k].tl) ? rt.pts[k].tl.trim() : '';
+    return;
+  }
   if (!el || !el.dataset || el.dataset.dgOther === undefined || (e.key !== 'Enter' && e.key !== 'Escape')) return;
   e.preventDefault();
   dgOtherDone();

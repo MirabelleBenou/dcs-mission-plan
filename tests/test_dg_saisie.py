@@ -349,7 +349,7 @@ def test_on_a_phone_a_touched_box_gets_its_button(browser):
     btn = fr.evaluate("() => { const b = document.querySelector('.dge-go'); const r = b.getBoundingClientRect(), z = document.querySelector('#preview section[data-block=\"times\"]').getBoundingClientRect(); return { text: b.textContent, h: r.height, below: r.top >= z.bottom - 1 }; }")
     assert btn['text'] == '✎ Modifier HORAIRES' and btn['h'] >= 44 and btn['below']
     fr.locator('.dge-go').tap()
-    attendre(fr, "document.body.dataset.activeTab === 'nav' && document.activeElement.dataset.path === 'times.2.value'", "l'onglet Mission, le champ focalisé",
+    attendre(fr, "document.body.dataset.activeTab === 'nav' && document.activeElement.dataset.path === 'times.2.value'", "l'onglet Navigation, le champ focalisé",
              lu='[document.body.dataset.activeTab, document.activeElement.dataset.path]')
     assert fr.evaluate(OVERLAY) == 0
     assert fr.evaluate(DOC) == before

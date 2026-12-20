@@ -584,6 +584,12 @@ def test_datacard_times_rows_follow_the_route_with_the_same_times_as_the_route_p
     attendre(fr, "S.points[3].tLock === true", 'le Route Planner a relu la route', lu=PTS.replace('() => ', ''))
     assert json.dumps(fr.evaluate(PTS)).replace(' ', '') .count('10:12:30') == 1 and json.loads(dg_route) == [[a, b] for a, b in fr.evaluate("() => S.points.map(p => [p.t || null, p.tLock === true])")]
     assert [x.replace('\u26a0', '') for x in fr.evaluate(NAVT)] == dg.evaluate(DGT_)
+    # le libellé vidé dans la Navigation : la ligne IP se détache (un horaire suit son libellé), garde son libellé et l'heure qu'avait son point, et passe sous « Autres horaires »
+    dg = open_dg(pg)
+    j = dg.evaluate("() => { const c = curCard(); return c.nav.findIndex(l => l.pid === c.times[2].pid); }")
+    assert j >= 0
+    dg_label(dg, j, '')
+    assert dg.evaluate("() => curCard().times[2].pid") in (None, '') and dg.evaluate(TIMES_ROWS)[2] == 'IP10:12:30'
     assert pg.errs == []
 
 
@@ -705,6 +711,7 @@ def test_datacard_red_time_is_a_pastille_on_screen_and_never_in_the_exports(brow
     dg_pick(dg, 3, 5)                                                       # la ligne TOT suit le point 4 (KARAVOSTASI)
     assert dg.evaluate("() => [document.querySelectorAll('#preview .tm-red').length, [...document.querySelectorAll('#preview .tm-red')].map(e => e.textContent)]") == [2, ['10:14:00⚠', '10:14⚠']]
     assert dg.evaluate("() => getComputedStyle(document.querySelector('#preview .tm-red')).backgroundColor") == 'rgb(192, 57, 43)'
+    assert dg.evaluate("() => document.querySelectorAll('#editor [data-nav-red]').length") == 1
     msg = dg.evaluate("() => document.querySelector('#editor [data-nav-red]').textContent")
     assert msg == RED_FR                                                     # le même texte qu'au Route Planner
     assert dg.evaluate("() => document.querySelectorAll('#editor .pt-tm input.pt-t.red').length") >= 1

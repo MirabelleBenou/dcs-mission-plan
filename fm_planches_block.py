@@ -358,6 +358,11 @@ D_EXCEPTIONS = {
     ('hq', 'red'): 'le même, par mot (K1) : valeur brute de coalition affichée par l’outil',
     # le nom de la mission d'exemple, STEPPE WIND, est une donnée ; « wind » est aussi un libellé de météo du dictionnaire du DG
     ('dg', 'wind'): 'mot du nom de la mission d’exemple STEPPE WIND, pas le libellé de la météo',
+    # la ligne d'heure de la planche du RP écrit « Libellé horaire » / « Time label » sur deux lignes (le mot n'a que 33 px avant le champ) : les deux moitiés du libellé tm.lbl
+    ('rp', 'Libellé'): 'première ligne du libellé tm.lbl coupé en deux pour la place',
+    ('rp', 'libellé'): 'le même, par mot (K1)',
+    ('rp', 'Time'): 'première ligne du libellé tm.lbl (EN) coupé en deux pour la place',
+    ('rp', 'time'): 'le même, par mot (K1)',
     # valeur d'exemple de la ligne Paillettes : le reste du gabarit « {0} % » une fois l'argument retiré
     ('fc', '0'): 'nombre d’exemple, égal au résidu du gabarit lo.pct',
     # la boîte Kneeboard (lot mp-kneeboard) : le numéro d'une page est écrit par l'outil (pad2), hors dictionnaire ; il égale le résidu « _01 » des gabarits kb.dest.*
@@ -1893,7 +1898,8 @@ def _rp_wide(P):
         o.append(P.field(a + 42, ty, 44, 12))
         o.append(P.text(a + 47, ty + 9, 8, D(tm), anchor='start', op=.85, extra=' font-weight="700"' if typed else ''))
         o.append(_rp_padlock(a + 89, ty - .5, lk))
-        o.append(P.text(a + 106, ty + 9, 7.5, L('rp', 'tm.lbl'), anchor='start', op=.7))
+        o.append(P.text(a + 106, ty + 5.2, 6.5, D('Libellé', 'Time'), anchor='start', op=.7))         # « Libellé horaire » / « Time label » sur deux lignes : le mot n'a que 33 px avant le champ
+        o.append(P.text(a + 106, ty + 11.2, 6.5, D('horaire', 'label'), anchor='start', op=.7))
         if i in (0, len(_RP_ROWS) - 1):         # le premier et le dernier point : Décollage et RTB posés d'office, l'étiquette figée en tirets
             o.append(_rp_rect(a + 139, ty, 55, 12, op=.7, dash=True))
             o.append(P.text(a + 166.5, ty + 9, 7, L('rp', 'tl.to' if i == 0 else 'tl.rtb', up=True), op=.85, extra=' font-weight="700"'))
