@@ -249,24 +249,35 @@ def nav_open(fr, touch=False):
         attendre(fr, "document.querySelector('#panel > .ed-section[data-section=\"nav\"]').dataset.open === 'true'", 'la section Navigation dépliée')
 
 
+def route_open(fr):
+    """L'onglet Route montré (l'heure et son cadenas se saisissent sous chaque point) : l'onglet Route quand la barre d'onglets est affichée, sinon rien à faire"""
+    if fr.evaluate("() => { const b = document.getElementById('tab-bar'); return !!b && getComputedStyle(b).display !== 'none'; }"):
+        fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"route\"]').click()")
+        attendre(fr, "document.body.dataset.activeTab === 'route'", "l'onglet Route ouvert")
+
+
 def tm_type(fr, pg, i, text, enter=True):
+    nav_open(fr)                                                          # le temps du point se touche à la Navigation : il ouvre le champ du bloc, dans l'onglet Route
     fr.locator('#nav-body [data-tm="%d"]' % i).click()
-    attendre(fr, "TMX.i === arg && document.activeElement.classList.contains('tm-in')", 'le champ du point %d ouvert, le focus dedans' % i, arg=i, lu='[TMX.i, document.activeElement.className]')
+    attendre(fr, "document.activeElement.classList.contains('pt-t') && document.activeElement.dataset.tmi === String(arg)", 'le champ du point %d (onglet Route) ouvert, le focus dedans' % i, arg=i, lu='[document.activeElement.className, document.activeElement.dataset.tmi]')
     pg.keyboard.press('Control+A')
     pg.keyboard.type(text) if text else pg.keyboard.press('Backspace')
     if enter:
         pg.keyboard.press('Enter')
-        attendre(fr, 'TMX.i === -1', 'le champ refermé')
+        attendre(fr, 'PTT.i === -1', 'la saisie validée')
 
 
 def set_margin(fr, v):
+    nav_open(fr)                                                          # la marge est dans la Navigation
     fr.locator('#mg-def').fill(str(v))
     fr.locator('#mg-def').press('Tab')                                    # un chiffre de 1 à 5 attend la suite : il s'écrit en quittant le champ
     attendre(fr, 'S.speedMargin === arg', 'la marge à %s' % v, arg=v, lu='S.speedMargin')
 
 
 def tm_lock(fr, i):
-    fr.locator('#nav-body [data-tl="%d"]' % i).click()
+    route_open(fr)
+    fr.locator('#pts [data-tl="%d"]' % i).click()
+    nav_open(fr)                                                          # et la Navigation reste l'onglet montré, comme avant
 
 
 PTS = "() => S.points.map(p => [p.t || null, p.tLock === true])"
@@ -281,21 +292,21 @@ def test_route_planner_typing_locking_and_the_map_follow_each_other_with_a_mouse
     fr = open_rp(pg)
     nav_open(fr)
     before = fr.evaluate("() => document.getElementById('nav-total').textContent")
-    assert before == '154 km · 00+41+55' and fr.evaluate("() => document.querySelectorAll('.tm-lock').length") == 0       # sans heure : aucun cadenas
+    assert before == '154 km · 00+41+55' and fr.evaluate("() => document.querySelectorAll('#nav-body .tm-lock').length") == 0       # sans heure : aucun cadenas
     tm_type(fr, pg, 4, '10:17')                                           # « hh:mm » se lit hh:mm:00 ; taper ne verrouille pas
     assert fr.evaluate(PTS) == [OFF, OFF, OFF, OFF, ['10:17:00', False], OFF]
     assert fr.evaluate(NAVT) == ['09:45:24', '09:53:37', '10:06:29', '10:11:35', '10:17:00', '10:27:19'] == fr.evaluate(MAPT)
     assert fr.evaluate("() => document.getElementById('nav-total').textContent") == '154 km · 00+41+55 · arrivée 10:27:19'
     tm_lock(fr, 4)
     assert fr.evaluate(PTS)[4] == ['10:17:00', True]
-    assert fr.evaluate("() => [...document.querySelectorAll('.tm-lock')].map(b => b.hasAttribute('aria-pressed') + '|' + b.getAttribute('aria-label') + '|' + b.title)")[4] == 'false|Déverrouiller l’heure|Déverrouiller l’heure'
+    assert fr.evaluate("() => [...document.querySelectorAll('#nav-body .tm-lock')].map(b => b.hasAttribute('aria-pressed') + '|' + b.getAttribute('aria-label') + '|' + b.title)")[4] == 'false|Déverrouiller l’heure|Déverrouiller l’heure'
     assert fr.evaluate("() => document.querySelectorAll('.wp-time svg').length") == 1                      # un cadenas fermé devant l'heure verrouillée seulement
     # une saisie illisible ne s'écrit pas, Échap non plus ; vider retire l'heure
     tm_type(fr, pg, 2, '25:99')
     assert fr.evaluate(PTS)[2] == OFF
     tm_type(fr, pg, 2, '10:00:00', enter=False)
     pg.keyboard.press('Escape')
-    attendre(fr, 'TMX.i === -1', 'le champ annulé')
+    attendre(fr, 'PTT.i === -1', 'la saisie abandonnée')
     assert fr.evaluate(PTS)[2] == OFF
     tm_type(fr, pg, 2, '10:00:00')                                        # le pivot : le point 4 verrouillé garde son heure
     assert fr.evaluate(PTS) == [OFF, OFF, ['10:00:00', False], OFF, ['10:17:00', True], OFF]
@@ -305,7 +316,7 @@ def test_route_planner_typing_locking_and_the_map_follow_each_other_with_a_mouse
     assert fr.evaluate(PTS)[4] == ['10:17:00', False]
     # le temps sous un point de la carte ouvre le champ au tableau ; les heures suivent un point déplacé
     fr.locator('.wp-time').nth(1).click()
-    attendre(fr, "TMX.i === 1 && document.activeElement.classList.contains('tm-in')", "le champ du point 1 ouvert par la carte", lu='[TMX.i, document.activeElement.className]')
+    attendre(fr, "document.activeElement.classList.contains('pt-t') && document.activeElement.dataset.tmi === '1'", "le champ du point 1 (onglet Route) ouvert par la carte", lu='[document.activeElement.className, document.activeElement.dataset.tmi]')
     pg.keyboard.press('Escape')
     fr.evaluate("() => { const m = ptMarkers[2]; const q = m.getLatLng(); m.setLatLng([q.lat + 0.05, q.lng]); m.fire('drag'); }")
     assert fr.evaluate(NAVT) == fr.evaluate(MAPT) and fr.evaluate(NAVT)[4] == '10:17:00'
@@ -389,15 +400,16 @@ def test_route_planner_at_the_finger_on_a_phone_field_and_padlock_are_44_px_and_
     nav_open(fr, touch=True)
     tm_type(fr, pg, 3, '10:11:35')
     tm_lock(fr, 3)
+    nav_open(fr, touch=True)                                              # le cadenas de la Navigation se mesure dans l'onglet Nav.
     locks = geom(fr, '#nav-body .tm-lock')
     assert len(locks) == 6 and all(abs(g['w'] - 44) < 0.6 and abs(g['h'] - 44) < 0.6 for g in locks)
     tx = geom(fr, '#nav-body .tm-t')
     assert all(abs(((a['t'] + a['b']) - (b['t'] + b['b'])) / 2) < 1 for a, b in zip(tx, locks))             # le temps et son cadenas : même axe
     fr.locator('#nav-body [data-tm="1"]').click()
-    attendre(fr, 'TMX.i === 1 && document.activeElement.classList.contains("tm-in")', 'le champ ouvert')
-    inp, lk = geom(fr, '#nav-body .tm-in')[0], geom(fr, '#nav-body [data-tl="1"]')[0]
+    attendre(fr, 'document.activeElement.classList.contains("pt-t") && document.activeElement.dataset.tmi === "1"', 'le champ du point 1 (onglet Route) ouvert')
+    inp, lk = geom(fr, '#pts .pt-t[data-tmi="1"]')[0], geom(fr, '#pts [data-tl="1"]')[0]
     assert abs(inp['h'] - lk['h']) < 0.6 and abs((inp['t'] + inp['b']) / 2 - (lk['t'] + lk['b']) / 2) < 1 and abs(lk['w'] - 44) < 0.6
-    assert fr.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#nav-body .tm-in')).fontSize)") == 16
+    assert fr.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#pts .pt-t')).fontSize)") == 16
     pg.keyboard.press('Escape')
     # toucher l'heure sous un point de la carte : l'onglet Nav. et le champ
     fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"route\"]').click()")
@@ -405,7 +417,7 @@ def test_route_planner_at_the_finger_on_a_phone_field_and_padlock_are_44_px_and_
     k = free_wp_time(fr)
     x, y = wp_center(fr, k)
     pg.touchscreen.tap(x, y)                                              # un vrai toucher sur l'heure de la carte
-    attendre(fr, "document.body.dataset.activeTab === 'nav' && TMX.i === arg", "l'onglet Nav. et le champ du point ouverts", arg=k, lu='[document.body.dataset.activeTab, TMX.i]')
+    attendre(fr, "document.body.dataset.activeTab === 'route' && document.activeElement.classList.contains('pt-t') && document.activeElement.dataset.tmi === String(arg)", "l'onglet Route et le champ du point ouverts", arg=k, lu='[document.body.dataset.activeTab, document.activeElement.className]')
     assert pg.errs == []
 
 
@@ -437,10 +449,10 @@ def test_route_planner_a_real_click_on_the_map_time_opens_its_field_and_the_fiel
     k = free_wp_time(fr)
     x, y = wp_center(fr, k)
     pg.mouse.click(x, y)                                                  # un vrai clic de souris au centre
-    attendre(fr, "TMX.i === arg && document.activeElement.classList.contains('tm-in')", 'le champ du point ouvert par la carte', arg=k, lu='[TMX.i, document.activeElement.className]')
+    attendre(fr, "document.activeElement.classList.contains('pt-t') && document.activeElement.dataset.tmi === String(arg)", 'le champ du point ouvert par la carte', arg=k, lu='[document.activeElement.className, document.activeElement.dataset.tmi]')
     # le champ : aucun inputmode (les claviers numériques n'ont pas de « : »), un nom accessible « Heure de <point> »
-    assert fr.evaluate("() => { const e = document.querySelector('#nav-body .tm-in'); return [e.hasAttribute('inputmode'), e.getAttribute('aria-label'), S.points[TMX.i].name]; }")[0:1] == [False]
-    lab = fr.evaluate("() => [document.querySelector('#nav-body .tm-in').getAttribute('aria-label'), S.points[TMX.i].name]")
+    assert fr.evaluate("() => { const e = document.activeElement; return [e.hasAttribute('inputmode'), e.getAttribute('aria-label'), S.points[+e.dataset.tmi].name]; }")[0:1] == [False]
+    lab = fr.evaluate("() => [document.activeElement.getAttribute('aria-label'), S.points[+document.activeElement.dataset.tmi].name]")
     assert lab[0] == 'Heure de ' + lab[1]
     pg.keyboard.press('Escape')
     assert pg.errs == []
@@ -451,17 +463,17 @@ def test_route_planner_retyping_the_displayed_time_makes_it_the_pivot_and_no_pad
     pg = shell(browser, 1280, 800)
     fr = open_rp(pg)
     nav_open(fr)
-    assert fr.evaluate("() => document.querySelectorAll('.tm-lock, .wp-time svg').length") == 0
+    assert fr.evaluate("() => document.querySelectorAll('#nav-body .tm-lock, .wp-time svg').length") == 0
     tm_type(fr, pg, 0, '09:45')
-    assert fr.evaluate("() => document.querySelectorAll('.tm-lock').length") == 6                          # dès la première heure
+    assert fr.evaluate("() => document.querySelectorAll('#nav-body .tm-lock').length") == 6                          # dès la première heure
     shown = fr.evaluate(NAVT)[1]
     tm_type(fr, pg, 1, shown)                                              # retaper à l'identique l'heure affichée du point 1 : il devient le pivot
     assert fr.evaluate(PTS) == [OFF, [shown, False], OFF, OFF, OFF, OFF]
     # ouvrir et valider sans rien taper : rien ne change
     fr.locator('#nav-body [data-tm="3"]').click()
-    attendre(fr, 'TMX.i === 3', 'le champ ouvert')
+    attendre(fr, "document.activeElement.classList.contains('pt-t') && document.activeElement.dataset.tmi === '3'", 'le champ du point 3 (onglet Route) ouvert')
     pg.keyboard.press('Enter')
-    attendre(fr, 'TMX.i === -1', 'le champ refermé')
+    attendre(fr, 'PTT.i === -1', 'la saisie validée')
     assert fr.evaluate(PTS) == [OFF, [shown, False], OFF, OFF, OFF, OFF]
     # une route lue avec plusieurs heures sans verrou ne garde que le pivot du plus petit rang
     got = fr.evaluate("""() => readPoints([{ lat: 34.5, lon: 32.5, t: '09:00:00' }, { lat: 34.6, lon: 32.6, t: '09:10:00', tLock: true }, { lat: 34.7, lon: 32.7, t: '09:20:00' }, { lat: 34.8, lon: 32.8, t: '09:30:00', tLock: true }]).points.map(p => [p.t || null, p.tLock === true])""")

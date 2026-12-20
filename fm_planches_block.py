@@ -1658,6 +1658,10 @@ _RP_PTS = [(0, 'AKROTIRI', .86, .87), (1, 'WP1', .50, .83), (2, 'POLIS', .25, .4
        (4, 'KARAVOSTASI', .80, .30), (5, 'POLIS', .25, .49)]
 _RP_ROWS = [('AKROTIRI', '0', '—', 'ref.MSL'), ('WP1', '30', '220', 'ref.AGL'), ('POLIS', '30', '220', 'ref.AGL'),
         ('IP', '50', '220', 'ref.AGL'), ('KARAVOSTASI', '50', '220', 'ref.AGL'), ('POLIS', '0', '220', 'ref.AGL')]
+# la ligne d'heure sous chaque rangée : (heure, libellé, cadenas fermé, heure tapée en gras)
+_RP_TIMES = [('10:00:00', '', False, False), ('10:04:54', '', False, False), ('10:09:48', '', False, False), ('10:12:30', 'IP', False, False),
+             ('10:14:00', 'TGT', True, True), ('10:19:20', '', False, False)]
+_RP_PITCH = 34           # un point et sa ligne d'heure : la rangée (12), la ligne d'heure (12) et l'espace entre deux blocs
 _RP_MODES = (('tap.wp', 30), ('tap.ref', 26), ('tap.read', 26), ('tap.draw', 34), ('tap.ruler', 32))
 _RP_MODE_ON = 2          # le mode actif à l'ouverture : Lire
 
@@ -1669,6 +1673,14 @@ def _rp_rect(x, y, w, h, op=.7, sw=1, dash=False):
 
 def _rp_chev_closed(x, y):
     return f'<path d="M{_n(x)},{_n(y)} l5,3 l-5,3 z" fill="currentColor" opacity=".8"/>'
+
+
+def _rp_padlock(x, y, closed):
+    """Un petit cadenas au trait (13 × 13), dans son cadre."""
+    arc = 'M%s,%s v-2.4 a2.2,2.2 0 0 1 4.4,0 v2.4' % (_n(x + 4.3), _n(y + 6.4)) if closed else 'M%s,%s v-2.4 a2.2,2.2 0 0 1 4.2,-.8' % (_n(x + 4.3), _n(y + 6.4))
+    return (f'<rect x="{_n(x)}" y="{_n(y)}" width="13" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>'
+            f'<rect x="{_n(x + 3.6)}" y="{_n(y + 6)}" width="5.8" height="3.8" rx=".6" fill="currentColor" opacity=".8"/>'
+            f'<path d="{arc}" fill="none" stroke="currentColor" stroke-width="1" opacity=".8"/>')
 
 
 def _rp_active(P, x, y, w, h, parts, size=8):
@@ -1834,25 +1846,42 @@ def _rp_wide(P):
     o.append(P.text(a + 48, y3, 8.5, D('CAESAR'), anchor='start'))
     y4 = y3 + 6
     o.append(P.btn(a, y4, aw, 16, [L('rp', 'rs.assign')]))
-    y5 = y4 + 30
+    yg = y4 + 24
+    o.append(P.text(a, yg + 9, 8, L('rp', 'f.gs.def'), anchor='start', op=.75))      # la vitesse par défaut, en tête du tableau
+    o.append(P.field(a + 84, yg, 34, 12, [D('220')]))
+    o.append(P.text(a + 122, yg + 9, 8, L('rp', 'u.kmh'), anchor='start', op=.7))
+    y5 = yg + 26
     cols = ((0, [L('rp', 'th.no')]), (20, [L('rp', 'th.name')]), (84, [L('rp', 'th.alt', args={'u': 'm'})]),
             (122, [L('rp', 'th.spd.kmh')]), (168, [L('rp', 'th.ref')]))
     for dx, parts in cols:
         o.append(P.text(a + dx, y5, 8, *parts, anchor='start', op=.7))
     y6 = y5 + 6
     for i, (name, alt, spd, ref) in enumerate(_RP_ROWS):
-        yy = y6 + i * 15
+        yy = y6 + i * _RP_PITCH
         o.append(P.field(a, yy, 15, 12, [D(str(i))]))
         o.append(P.field(a + 20, yy, 60, 12, [D(name)]))
         o.append(P.field(a + 84, yy, 34, 12, [D(alt)]))
         if spd == '—':
             o.append(_rp_rect(a + 122, yy, 42, 12, op=.45, dash=True))
             o.append(P.text(a + 143, yy + 9, 8, D('—'), op=.6))
+        elif i == 4:         # la vitesse déduite des deux heures : en italique ambre
+            o.append(P.field(a + 122, yy, 42, 12))
+            o.append(P.text(a + 127, yy + 9, 8, D(spd), anchor='start', op=.85, extra=' font-style="italic"'))
         else:
             o.append(P.field(a + 122, yy, 42, 12, [D(spd)]))
         o.append(P.field(a + 168, yy, 26, 12, [L('rp', ref)]))
         o.append(P.text(a + aw - 2, yy + 9, 8, D('✕'), op=.7))
-    y7 = y6 + len(_RP_ROWS) * 15 + 14
+        tm, lbl, lk, typed = _RP_TIMES[i]       # la ligne d'heure : Heure + champ + cadenas + Libellé + champ
+        ty = yy + 15
+        o.append(P.text(a + 19, ty + 9, 7.5, L('rp', 'tm.h'), anchor='start', op=.7))
+        o.append(P.field(a + 42, ty, 44, 12))
+        o.append(P.text(a + 47, ty + 9, 8, D(tm), anchor='start', op=.85, extra=' font-weight="700"' if typed else ''))
+        o.append(_rp_padlock(a + 89, ty - .5, lk))
+        o.append(P.text(a + 106, ty + 9, 7.5, L('rp', 'tm.lbl'), anchor='start', op=.7))
+        o.append(P.field(a + 139, ty, 55, 12, [D(lbl)] if lbl else None))
+        if i < len(_RP_ROWS) - 1:
+            o.append(f'<line x1="{_n(a)}" y1="{_n(yy + 29)}" x2="{_n(a + aw)}" y2="{_n(yy + 29)}" stroke="currentColor" stroke-width=".6" opacity=".25"/>')
+    y7 = y6 + len(_RP_ROWS) * _RP_PITCH + 10
     o.append(P.text(a, y7, 8, L('rp', 'add.title', up=True), anchor='start', op=.75))
     y8 = y7 + 6
     hw = (aw - 4) / 2

@@ -52,6 +52,35 @@ function rtmClockMin(sec) {
 /* Les champs d'heure d'un point lu (src) recopiés sur dst s'ils sont valides, écartés sinon */
 function rtmRead(src, dst) {
   if (src && rtmValid(src.t)) { dst.t = src.t; if (src.tLock === true) dst.tLock = true; }
+  if (src && rtmTlValid(src.tl)) dst.tl = src.tl.trim();       /* le libellé de l'heure, avec ou sans heure */
+}
+/* Le libellé d'heure d'un point (p.tl) : une chaîne de 1 à RTM_TL_MAX caractères après trim */
+const RTM_TL_MAX = 12;
+function rtmTlValid(s) {
+  if (typeof s !== 'string') return false;
+  const n = Array.from(s.trim()).length;
+  return n >= 1 && n <= RTM_TL_MAX;
+}
+/* La clé de comparaison d'un libellé : trim puis minuscules (un libellé est unique dans la route, sans casse ; TGT, tgt et TOT sont le même : rtmTlTagKey) */
+function rtmTlKey(s) { return String(s).trim().toLowerCase(); }
+/* Le nom de l'heure d'un point libellé : l'heure d'un point TGT se lit « TOT » (Time On Target) ; sinon le libellé après trim */
+function rtmTlTag(s) { return rtmTlKey(s) === 'tgt' ? 'TOT' : String(s).trim(); }
+function rtmTlTagKey(s) { return rtmTlKey(rtmTlTag(s)); }
+/* L'inverse, pour un nom d'heure (la ligne « TOT » du Datacard Generator) : la clé « tot » donne le libellé « TGT », sinon le libellé après trim */
+function rtmTlFromTag(s) { return rtmTlKey(s) === 'tot' ? 'TGT' : String(s).trim(); }
+/* Poser le libellé s sur le point i : s vide ou invalide, le libellé du point part ; sinon il est posé (trim) et retiré de tout autre point qui le porte (même clé). Vrai si un point a changé */
+function rtmSetTl(points, i, s) {
+  const p = points[i];
+  if (!p) return false;
+  let changed = false;
+  if (!rtmTlValid(s)) {
+    if (p.tl !== undefined) { delete p.tl; changed = true; }
+    return changed;
+  }
+  const v = s.trim(), key = rtmTlTagKey(v);
+  if (p.tl !== v) { p.tl = v; changed = true; }
+  points.forEach((q, k) => { if (k !== i && q && rtmTlValid(q.tl) && rtmTlTagKey(q.tl) === key) { delete q.tl; changed = true; } });
+  return changed;
 }
 /* La vitesse d'une branche lue (src) recopiée sur dst : p.gs (nombre fini > 0, jamais au point 0, k : son rang), son verrou p.gsLock et la marque p.gsAuto (une vitesse écrite d'office par rtmSettle), seulement avec un p.gs valide */
 function rtmReadGs(src, dst, k) {
@@ -301,6 +330,17 @@ function rtmGapMsg(points, tm, i, o) {
   const nm = k => { const s = o.name(k); return typeof s === 'string' && s.trim() !== '' ? s.trim() : String(k); };
   const vars = { a: nm(i - 1), b: nm(i), n: '' };
   return rtmFinish(o.t('t.red.gap', vars), vars, o, []);
+}
+/* Les messages des branches en erreur (une branche sans vitesse dont un point n'a pas d'heure) : une seule, son message (rtmGapMsg) ; deux ou plus, un seul message (t.red.gaps, {n} leur nombre) ; [] sans branche en erreur. o : le même objet */
+function rtmGapList(points, tm, o) {
+  const ix = [];
+  tm.err.forEach((e, i) => { if (e) ix.push(i); });
+  if (ix.length === 0) return [];
+  if (ix.length === 1) return [rtmGapMsg(points, tm, ix[0], o)];
+  const vars = { n: String(ix.length) };
+  const m = rtmFinish(o.t('t.red.gaps', vars), vars, o, []);
+  m.n = '';       /* le nombre n'est pas mis en gras : rtmRedHtml ne cherche rien */
+  return [m];
 }
 /* Le message d'un tronçon orange (b = i) : « Heures verrouillées {a} {ha} → {b} {hb} : tenues à {n} ({v}) sur les {k} branches, dans la marge ±{m} % » ; une seule branche libre : « sur la branche » (t.amb.1) */
 function rtmAmbMsg(points, tm, i, o) {

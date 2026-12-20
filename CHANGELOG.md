@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+31` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+32` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -94,6 +94,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Take-off, RTB and start-up**
 - Take-off always follows the route's first waypoint and RTB its last. Start-up is typed and turns red when it does not come before take-off.
 
+**Labelled times**
+- A Times line follows the route waypoint that carries its label, and choosing a waypoint for a line labels it in the Route Planner. A time missing because of a leg without a speed says so.
+
 ### Flight Configurator
 
 **The routes' letters**
@@ -157,6 +160,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Legs without a speed**
 - The default ground speed can be left empty. A leg without a speed takes the speed that meets the times at both its ends, written into the route and shown in italics; it turns red when one of its waypoints has no time.
+
+**Times and labels in the Route tab**
+- Each waypoint has a time line in the Route tab: its time, its padlock and a label (IP, TGT or your own). The map shows the label before the time (TOT for a TGT), the Navigation as a tag, and the Datacard Generator picks it up in its Times.
+- The default speed moves above the waypoints and fills the speed fields: a typed speed is in bold, a computed one in amber italics. Legs in error are outlined in red, and several of them share one message.
 
 ## MP-V2.4.0 — 2026-12-13
 5 updates since v2.3.0: the coordinates of any point of the map in the Route Planner, the METAR assistant in English, HQ that reads the theatre from the mission and writes missing liveries, and faster close-up maps over Syria.

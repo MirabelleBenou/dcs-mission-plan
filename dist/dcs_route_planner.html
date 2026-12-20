@@ -1121,8 +1121,28 @@ select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
 .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 22px; }
 .gs-lock { position: absolute; right: 0; top: 0; bottom: 0; width: 20px; min-width: 0; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--mp-field-hint); opacity: .65; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
 .gs-lock.on { opacity: 1; color: var(--mp-field-fg); }
-.pt-row.pts input.in.gs-auto { font-style: italic; color: var(--khaki-light); }       /* une vitesse déduite des deux heures : en italique, la couleur atténuée des notes */
-.pt-row.pts input.in.gs-err { color: #fff; background: var(--mp-sig-red); border-color: var(--mp-sig-red); }       /* une branche sans vitesse dont un point n'a pas d'heure : le rouge des heures intenables */
+.pt-row.pts input.in.gs-own { font-weight: 700; }       /* une vitesse saisie : en gras ; la vitesse par défaut (gs-dflt) est au poids normal */
+.pt-row.pts input.in.gs-auto { font-style: italic; color: var(--mp-sig-orange); }       /* une vitesse déduite des deux heures : en italique ambre, sans fond */
+.pt-row.pts input.in.gs-err { color: var(--mp-sig-red); border-color: var(--mp-sig-red); }       /* une branche sans vitesse dont un point n'a pas d'heure : contour et texte rouges, le fond du champ ne change pas */
+/* la vitesse par défaut, en tête du tableau des points */
+.gs-def-row { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.gs-def-row .lbl { margin: 0; white-space: nowrap; }
+.gs-def-row .in { width: 84px; flex: none; }
+.gs-def-u { font-size: 12px; color: var(--khaki-light); white-space: nowrap; }
+/* un point et sa ligne d'heure forment un bloc */
+.pt-blk { margin-bottom: 10px; }
+.pt-blk > .pt-row { margin-bottom: 6px; }
+.pt-tm { display: grid; grid-template-columns: 30px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
+.pt-blk:last-child .pt-tm { border-bottom: 0; padding-bottom: 0; }
+.pt-tm .pt-tm-n { align-self: stretch; }
+.pt-blk.sel .pt-tm-n { background: var(--amber-dark); }
+.pt-tm .pt-tm-w { font-size: 10px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; white-space: nowrap; }
+.pt-tm input.in.pt-t { padding: 8px 6px; min-width: 0; width: 100%; box-sizing: border-box; font-family: var(--f-mono); }
+.pt-tm input.in.pt-t.typed { font-weight: 700; }
+.pt-tm input.in.pt-t.red { color: var(--mp-sig-red); border-color: var(--mp-sig-red); }
+.pt-tm input.in.pt-t.amb { color: var(--mp-sig-orange); border-color: var(--mp-sig-orange); }
+.pt-tm .tm-lock { width: 34px; height: 34px; color: var(--khaki-light); border-color: var(--khaki); }
+.pt-tm input.in.pt-tl { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; }
 .gs-lock .tm-ico { width: 13px; height: 13px; }
 .gs-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; opacity: 1; }
 .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--khaki-light); -webkit-text-fill-color: var(--khaki-light);
@@ -1205,6 +1225,9 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .lb-ln { fill: none; stroke: var(--route); stroke-width: 1.6; }
 .lb-r { position: absolute; z-index: 1; left: 0; width: 100%; height: 19px; line-height: 19px; text-align: center; white-space: nowrap; }
 .lb-r.lb-ete { color: var(--route); }
+.lb-r.lb-auto { font-style: italic; color: var(--mp-sig-orange); }
+.lb-r.lb-auto.lb-plain { color: inherit; }
+.lb-r.lb-err { color: var(--mp-sig-red); }
 .lb-nm { position: absolute; z-index: 1; left: 0; width: 100%; height: 16px; line-height: 16px; padding: 0 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-family: var(--f-condensed); font-weight: 700; font-size: 12px; letter-spacing: 1px; color: var(--route); }
 .wp-icon { width: 30px; height: 30px; }
@@ -2443,10 +2466,14 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .tm-wrap { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .tm-t { box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 6px; margin: 0 0 0 -6px; font: inherit; letter-spacing: 0; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 0; cursor: pointer; }
 .tm-t:hover { border-color: #463f30; }
-.tm-t:focus-visible, .tm-lock:focus-visible, .tm-in:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.tm-t:focus-visible, .tm-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 .tm-t.red { margin-left: 0; color: #fff; background: var(--mp-sig-red); border-color: var(--mp-sig-red); }
 .tm-t.amb { margin-left: 0; color: var(--ink); background: var(--mp-sig-orange); border-color: var(--mp-sig-orange); }
-.tm-in { box-sizing: border-box; width: 9em; height: 28px; padding: 0 6px; font: 400 12px var(--f-mono); letter-spacing: 0; color: #1f1c16; background: #fffdf6; border: 2px solid var(--amber); border-radius: 0; }
+.tl-chip { display: inline-block; box-sizing: border-box; margin-right: 6px; padding: 0 4px; font-size: 10px; line-height: 15px; letter-spacing: .8px; text-transform: uppercase; color: var(--khaki-light); border: 1px solid currentColor; }
+.v-auto { font-style: italic; color: var(--mp-sig-orange); }
+.v-err { color: var(--mp-sig-red); }
+.v-auto.v-plain { color: inherit; }
+.v-err.v-plain { color: inherit; }
 .tm-lock { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; color: #1f1c16; background: transparent; border: 1px solid #463f30; border-radius: 0; cursor: pointer; }
 .tm-lock .tm-ico { width: 16px; height: 16px; }
 .tm-lock[aria-pressed="true"] { color: #f0e8d6; background: #1f1c16; }
@@ -2465,10 +2492,10 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .nav-red div + div { margin-top: 4px; }
 .nav-red b { font-weight: 700; }
 @media (pointer: coarse) {
-  .tm-t, .tm-in { min-height: 44px; }
+  .tm-t { min-height: 44px; }
   .tm-lock { width: 44px; height: 44px; }
 }
-@media (pointer: coarse) and (max-width: 759px) { .tm-in { font-size: 16px; } }
+@media (pointer: coarse) and (max-width: 759px) { .pt-tm input.in { font-size: 16px; } }
 
 /* ---------- au doigt : 44 px (le bloc d'interface commun pose min-height et min-width à spécificité zéro ; ce que ce module disait plus bas l'emporte et se corrige ici, sous la même condition) ---------- */
 @media (pointer: coarse) {
@@ -2485,6 +2512,11 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   .gs-lock { width: 28px; }
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 28px; }
 }
+/* la ligne d'heure sous chaque point suit la colonne du n° (44 px sous 520 px et au doigt) */
+@media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 4px; } }
+@media (pointer: coarse) and (min-width: 520.02px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
+@media (pointer: coarse) and (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
+@media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in { min-height: 44px; } }
 /* la ligne de point d'une seule rangée (à partir de 520,02 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT., VIT. et RÉF. inchangées, le nom prend le reste */
 @media (pointer: coarse) and (min-width: 520.02px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 62px 66px 44px; }
@@ -3064,8 +3096,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <p class="rs-groups" id="rs-groups"></p>
           <div class="rs-btns"><button type="button" class="tb-btn" id="rs-assign" data-i18n="rs.assign">Groupes…</button></div>
         </div>
+        <div class="gs-def-row"><label class="lbl" for="gs-def" id="gs-lbl" data-i18n="f.gs.def">Vitesse par défaut</label><input class="in" id="gs-def" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"><span class="gs-def-u" id="gs-unit"></span></div>
         <div class="pt-head pts"><span data-i18n="th.no">N°</span><span data-i18n="th.name">Nom</span><span id="alt-unit"></span><span id="spd-unit"></span><span data-i18n="th.ref">Réf.</span><span></span></div>
         <div id="pts"></div>
+        <datalist id="tl-sugg"><option value="IP"></option><option value="TGT"></option></datalist>
         <div class="add-block" id="add-block">
           <div class="lbl" data-i18n="add.title">Ajouter</div>
           <span class="tb-group" role="group"><button type="button" class="tb-btn" data-addmode="coord" aria-pressed="true" data-i18n="add.coord">Coordonnées</button><button type="button" class="tb-btn" data-addmode="hd" aria-pressed="false" data-i18n="add.hd">Cap et distance</button></span>
@@ -3112,7 +3146,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="ed-body">
         <div class="hdg nav-set">
           <div><div class="lbl" data-i18n="f.lbx">Boîtes de branche</div><span class="tb-group" role="group" data-i18n-aria-label="f.lbx" aria-label="Boîtes de branche"><button type="button" class="tb-btn" data-lbx="none" aria-pressed="false" data-i18n="lbx.none">Aucune</button><button type="button" class="tb-btn" data-lbx="min" aria-pressed="false" data-i18n="lbx.min">Minimale</button><button type="button" class="tb-btn" data-lbx="full" aria-pressed="true" data-i18n="lbx.full">Complète</button></span></div>
-          <div class="gs"><label class="lbl" for="gs-def" id="gs-lbl"></label><input class="in" id="gs-def" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
           <div class="gs"><label class="lbl" for="mg-def" id="mg-lbl" data-i18n="nav.margin">Marge (± %)</label><input class="in" id="mg-def" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
           <div><div class="lbl" data-i18n="f.turns">Virages (inclinaison)</div><span class="tb-group" role="group" data-i18n-aria-label="f.turns" aria-label="Virages (inclinaison)"><button type="button" class="tb-btn" data-trn="0" aria-pressed="true" data-i18n="trn.none">Aucun</button><button type="button" class="tb-btn" data-trn="15" aria-pressed="false">15°</button><button type="button" class="tb-btn" data-trn="30" aria-pressed="false">30°</button><button type="button" class="tb-btn" data-trn="45" aria-pressed="false">45°</button></span></div>
         </div>
@@ -3921,7 +3954,12 @@ const I18N = {
     'lbx.none': 'Aucune',
     'lbx.min': 'Minimale',
     'lbx.full': 'Complète',
-    'f.gs': 'Vitesse sol ({u})',
+    'f.gs.def': 'Vitesse par défaut',
+    'tm.h': 'Heure',
+    'tm.lbl': 'Libellé',
+    'tl.none': '—',
+    'tip.tl': 'Le rôle du point (IP, TGT…) ; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.',
+    't.nopt': 'sans heure',
     'lb.true': '°V',
     'lb.mag': '°M',
     'lb.ete': 'ETE',
@@ -3958,6 +3996,7 @@ const I18N = {
     'v.unlock': 'Déverrouiller la vitesse',
     't.red.0': '{p} \u00e0 {h} intenable\u202f: m\u00eame heure que {a}. Aux vitesses de la route\u202f: {r}.',
     't.red.gap': 'Branche {a} → {b} sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.',
+    't.red.gaps': '{n} branches sans vitesse ont un point sans heure. Saisissez une vitesse ou une heure.',
     't.red.v0': '{p} à {h} intenable\u202f: les branches qui ont une vitesse de {a} à {b} prennent déjà {d}.',
     't.red.vx': '{p} à {h} intenable\u202f: il faudrait {v} de {a} à {b}, hors des vitesses possibles.',
     't.red.ord': '{p} à {h} intenable\u202f: heure antérieure à celle de {a}.',
@@ -4628,7 +4667,12 @@ const I18N = {
     'lbx.none': 'None',
     'lbx.min': 'Minimal',
     'lbx.full': 'Full',
-    'f.gs': 'Ground speed ({u})',
+    'f.gs.def': 'Default speed',
+    'tm.h': 'Time',
+    'tm.lbl': 'Label',
+    'tl.none': '—',
+    'tip.tl': 'The waypoint’s role (IP, TGT…); a TGT’s time reads TOT, and the Datacard Generator picks it up in its Times.',
+    't.nopt': 'no time',
     'lb.true': '°T',
     'lb.mag': '°M',
     'lb.ete': 'ETE',
@@ -4665,6 +4709,7 @@ const I18N = {
     'v.unlock': 'Unlock speed',
     't.red.0': '{p} at {h} cannot be met: same time as {a}. At the route\u2019s speeds: {r}.',
     't.red.gap': 'Leg {a} → {b} has no speed: one of its waypoints has no time. Enter a speed or a time.',
+    't.red.gaps': '{n} legs without a speed have a waypoint with no time. Enter a speed or a time.',
     't.red.v0': '{p} at {h} cannot be met: the legs with a speed from {a} to {b} already take {d}.',
     't.red.vx': '{p} at {h} cannot be met: it would take {v} from {a} to {b}, outside possible speeds.',
     't.red.ord': '{p} at {h} cannot be met: earlier than the time at {a}.',
@@ -6754,6 +6799,35 @@ function rtmClockMin(sec) {
 /* Les champs d'heure d'un point lu (src) recopiés sur dst s'ils sont valides, écartés sinon */
 function rtmRead(src, dst) {
   if (src && rtmValid(src.t)) { dst.t = src.t; if (src.tLock === true) dst.tLock = true; }
+  if (src && rtmTlValid(src.tl)) dst.tl = src.tl.trim();       /* le libellé de l'heure, avec ou sans heure */
+}
+/* Le libellé d'heure d'un point (p.tl) : une chaîne de 1 à RTM_TL_MAX caractères après trim */
+const RTM_TL_MAX = 12;
+function rtmTlValid(s) {
+  if (typeof s !== 'string') return false;
+  const n = Array.from(s.trim()).length;
+  return n >= 1 && n <= RTM_TL_MAX;
+}
+/* La clé de comparaison d'un libellé : trim puis minuscules (un libellé est unique dans la route, sans casse ; TGT, tgt et TOT sont le même : rtmTlTagKey) */
+function rtmTlKey(s) { return String(s).trim().toLowerCase(); }
+/* Le nom de l'heure d'un point libellé : l'heure d'un point TGT se lit « TOT » (Time On Target) ; sinon le libellé après trim */
+function rtmTlTag(s) { return rtmTlKey(s) === 'tgt' ? 'TOT' : String(s).trim(); }
+function rtmTlTagKey(s) { return rtmTlKey(rtmTlTag(s)); }
+/* L'inverse, pour un nom d'heure (la ligne « TOT » du Datacard Generator) : la clé « tot » donne le libellé « TGT », sinon le libellé après trim */
+function rtmTlFromTag(s) { return rtmTlKey(s) === 'tot' ? 'TGT' : String(s).trim(); }
+/* Poser le libellé s sur le point i : s vide ou invalide, le libellé du point part ; sinon il est posé (trim) et retiré de tout autre point qui le porte (même clé). Vrai si un point a changé */
+function rtmSetTl(points, i, s) {
+  const p = points[i];
+  if (!p) return false;
+  let changed = false;
+  if (!rtmTlValid(s)) {
+    if (p.tl !== undefined) { delete p.tl; changed = true; }
+    return changed;
+  }
+  const v = s.trim(), key = rtmTlTagKey(v);
+  if (p.tl !== v) { p.tl = v; changed = true; }
+  points.forEach((q, k) => { if (k !== i && q && rtmTlValid(q.tl) && rtmTlTagKey(q.tl) === key) { delete q.tl; changed = true; } });
+  return changed;
 }
 /* La vitesse d'une branche lue (src) recopiée sur dst : p.gs (nombre fini > 0, jamais au point 0, k : son rang), son verrou p.gsLock et la marque p.gsAuto (une vitesse écrite d'office par rtmSettle), seulement avec un p.gs valide */
 function rtmReadGs(src, dst, k) {
@@ -7003,6 +7077,17 @@ function rtmGapMsg(points, tm, i, o) {
   const nm = k => { const s = o.name(k); return typeof s === 'string' && s.trim() !== '' ? s.trim() : String(k); };
   const vars = { a: nm(i - 1), b: nm(i), n: '' };
   return rtmFinish(o.t('t.red.gap', vars), vars, o, []);
+}
+/* Les messages des branches en erreur (une branche sans vitesse dont un point n'a pas d'heure) : une seule, son message (rtmGapMsg) ; deux ou plus, un seul message (t.red.gaps, {n} leur nombre) ; [] sans branche en erreur. o : le même objet */
+function rtmGapList(points, tm, o) {
+  const ix = [];
+  tm.err.forEach((e, i) => { if (e) ix.push(i); });
+  if (ix.length === 0) return [];
+  if (ix.length === 1) return [rtmGapMsg(points, tm, ix[0], o)];
+  const vars = { n: String(ix.length) };
+  const m = rtmFinish(o.t('t.red.gaps', vars), vars, o, []);
+  m.n = '';       /* le nombre n'est pas mis en gras : rtmRedHtml ne cherche rien */
+  return [m];
 }
 /* Le message d'un tronçon orange (b = i) : « Heures verrouillées {a} {ha} → {b} {hb} : tenues à {n} ({v}) sur les {k} branches, dans la marge ±{m} % » ; une seule branche libre : « sur la branche » (t.amb.1) */
 function rtmAmbMsg(points, tm, i, o) {
@@ -8327,8 +8412,10 @@ function readSpeed(s) {
   return S.units.distance === 'nm' ? r4(n * NM_KM) : n;
 }
 
-/* L'état de la saisie d'une heure : i, le point dont le champ est ouvert (-1 : aucun) ; init, l'heure qu'il montrait ; val, ce qui y est tapé ; plain : l'export (l'heure seule, sans cadenas ni couleur) */
-const TMX = { i: -1, init: '', val: '', dirty: false, plain: false };
+/* plain : l'export (l'heure seule, sans cadenas ni couleur) ; la saisie d'une heure vit dans l'onglet Route (PTT) */
+const TMX = { plain: false };
+/* La saisie d'une heure sous un point (onglet Route) : i, le point dont le champ est en cours de frappe (-1 : aucun) ; dirty : une frappe a eu lieu depuis la dernière validation */
+const PTT = { i: -1, dirty: false };
 
 /* Le minutage de la route : par branche (cap, distance, vitesse, durée non arrondie en secondes) et temps écoulé à chaque point
    (somme non arrondie des durées qui précèdent) */
@@ -11825,9 +11912,11 @@ function timeText(tm, i) { return tm.h.has ? clockText(tm.h.t[i]) : elapsedText(
 function timeRed(tm, i) { return tm.h.has && !!tm.h.red[i] && !TMX.plain; }
 function timeAmb(tm, i) { return tm.h.has && !!tm.h.amb[i] && !TMX.plain; }       /* orange : à reprendre (la pastille orange, sans ⚠) */
 /* Sous un point de la carte : un cadenas fermé devant une heure verrouillée, ⚠ derrière une heure rouge */
+function tlText(i) { const p = S.points[i]; return p && rtmTlValid(p.tl) ? p.tl.trim() : ''; }       /* le libellé d'un point, tel que stocké ('' sans) */
+function tlTag(i) { const l = tlText(i); return l !== '' ? rtmTlTag(l) : ''; }       /* le nom de son heure (carte, Navigation) : un point TGT se lit « TOT » */
 function wpTimeInner(tm, i) {
-  const lk = tm.h.has && tm.h.lock[i] && !TMX.plain;
-  return (lk ? lockSvg(true) : '') + esc(timeText(tm, i)) + (timeRed(tm, i) ? '<span class="tm-warn" aria-hidden="true">\u26a0</span>' : '');
+  const lk = tm.h.has && tm.h.lock[i] && !TMX.plain, tl = tlTag(i);
+  return (lk ? lockSvg(true) : '') + esc((tl !== '' ? tl + ' ' : '') + timeText(tm, i)) + (timeRed(tm, i) ? '<span class="tm-warn" aria-hidden="true">\u26a0</span>' : '');
 }
 function wpTimeCls(tm, i) { return 'wp-time' + (timeRed(tm, i) ? ' red' : timeAmb(tm, i) ? ' amb' : ''); }
 
@@ -12169,6 +12258,13 @@ function boxLines(i, leg, mode) {
   return lines;
 }
 
+/* La classe de la ligne de vitesse d'une boîte : italique ambre (branche déduite), texte rouge (branche en erreur) ; à l'export, italique seul et normal */
+function boxSpeedCls(leg) {
+  if (leg.err) return TMX.plain ? '' : ' lb-err';
+  if (leg.auto) return TMX.plain ? ' lb-auto lb-plain' : ' lb-auto';
+  return '';
+}
+
 /* La boîte en maison : toit (le nom du point d'arrivée) puis les lignes. Toit en haut (up), ou toit en bas avec le nom au-dessus du toit
    et les lignes au-dessus du nom, dans le même ordre ; rot : l'angle appliqué ; (fx, fy) : le reste sous-pixel du centre */
 function boxHtml(i, leg, mode, up, rot, fx, fy, amb) {
@@ -12186,7 +12282,7 @@ function boxHtml(i, leg, mode, up, rot, fx, fy, amb) {
   const ln = ys.map(y => 'M' + e + ',' + y + ' H' + (w - e)).join(' ');
   const nm = '<div class="lb-nm" style="top:' + (up ? roof - 17 : rows * BOX_ROW_H + 1) + 'px">' + (mode === 'full' ? esc(S.points[i].name.toUpperCase()) : '') + '</div>';
   const rowsHtml = lines.map((tx, k) =>
-    '<div class="lb-r' + (mode === 'full' && k === 4 ? ' lb-ete' : '') + '" style="top:' + ((up ? roof : 0) + k * BOX_ROW_H) + 'px">' + esc(tx) + '</div>').join('');
+    '<div class="lb-r' + (mode === 'full' && k === 4 ? ' lb-ete' : '') + (mode === 'full' && k === 2 ? boxSpeedCls(leg) : '') + '" style="top:' + ((up ? roof : 0) + k * BOX_ROW_H) + 'px">' + esc(tx) + '</div>').join('');
   return '<div class="lb-pos" style="transform:translate(' + fx + 'px,' + fy + 'px)">' +
     '<div class="lb lb-' + mode + (up ? ' lb-up' : ' lb-down') + (amb ? ' lb-amb' : '') + '" data-leg="' + i + '" data-rot="' + rot + '" style="width:' + w + 'px;height:' + H + 'px;left:' + (-w / 2) + 'px;top:' + (-H / 2) + 'px;transform:rotate(' + rot + 'deg)">' +
     '<svg class="lb-shape" width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" aria-hidden="true"><path class="lb-bg" d="' + d + '"/><path class="lb-ln" d="' + ln + '"/></svg>' +
@@ -14840,6 +14936,7 @@ function gsLockSync(lb, p) {
 function renderPts() {
   const tm = timing();
   $('pts').innerHTML = S.points.map((p, i) => { const gf = i > 0 ? gsFieldInfo(p, i, tm) : null; return (
+    '<div class="pt-blk' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">' +
     '<div class="pt-row pts' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + i + '</button>' +
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
     '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off" value="' + altValue(p.alt) + '">' +
@@ -14847,7 +14944,7 @@ function renderPts() {
              : '<span class="gs-wrap"><input class="in' + gf.cls + '" data-k="gs" type="text" inputmode="numeric" autocomplete="off" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + gf.value + '" placeholder="' + gf.ph + '" title="' + esc(gf.title) + '">' + gsLockHtml(p, i) + '</span>') +
     '<select class="in" data-k="altRef"><option value="AGL"' + (p.altRef === 'AGL' ? ' selected' : '') + '>' + esc(t('ref.AGL')) + '</option>' +
     '<option value="MSL"' + (p.altRef === 'MSL' ? ' selected' : '') + '>' + esc(t('ref.MSL')) + '</option></select>' +
-    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>'); }).join('');
+    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>' + ptTmHtml(p, i, tm) + '</div>'); }).join('');
   $('alt-unit').textContent = t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') });
   $('spd-unit').textContent = t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh');
   $('pt-count').textContent = t('sec.points', { n: S.points.length });
@@ -14881,14 +14978,18 @@ function gsErrTip(tm, i) {
   if (lg && lg.v0 !== undefined && tm.h.red[lg.v0]) return rtmRedMsg(S.points, tm.h, lg.v0, o).text;
   return '';
 }
-/* Ce que le champ VIT. de la branche qui arrive au point i montre : sa valeur, sa classe (gs-auto : vitesse déduite des deux heures, en italique ; gs-err : branche en erreur, en rouge), son exemple et son infobulle */
+/* Ce que le champ VIT. de la branche qui arrive au point i montre : sa valeur, sa classe (une seule : gs-dflt la vitesse par défaut, poids normal ; gs-own une vitesse saisie, en gras ; gs-auto une vitesse déduite des deux heures, en italique ambre ;
+   gs-err une branche en erreur, contour et texte rouges), son exemple et son infobulle */
 function gsFieldInfo(p, i, tm) {
-  const lg = tm.legs[i], r = { value: typeof p.gs === 'number' ? String(speedDisp(p.gs)) : '', cls: '', ph: gsDefaultText(), title: gsDefaultTip() };
-  if (lg && lg.err) { r.cls = ' gs-err'; r.title = gsErrTip(tm, i) || r.title; if (p.gsAuto === true) r.value = ''; }
+  const lg = tm.legs[i], r = { value: '', cls: '', ph: '', title: gsDefaultTip() };
+  const own = typeof p.gs === 'number' && isFinite(p.gs) && p.gs > 0 && p.gsAuto !== true;
+  if (lg && lg.err) { r.cls = ' gs-err'; r.ph = '\u2014'; r.title = gsErrTip(tm, i) || r.title; }
   else if (lg && lg.auto) { r.cls = ' gs-auto'; r.title = t('tip.gs.auto'); r.value = String(speedDisp(p.gsAuto === true && typeof p.gs === 'number' ? p.gs : lg.v)); }
-  else if (p.gsAuto === true) r.value = '';       /* une vitesse déduite qui ne sert plus (la prochaine écriture la retire) */
+  else if (own) { r.cls = ' gs-own'; r.value = String(speedDisp(p.gs)); }
+  else if (S.groundSpeed > 0) { r.cls = ' gs-dflt'; r.value = String(speedDisp(S.groundSpeed)); }
   return r;
 }
+const GS_CLS = ['gs-dflt', 'gs-own', 'gs-auto', 'gs-err'];
 /* Les champs VIT. suivent le calcul sans refaire les rangées : valeur (sauf dans le champ qui a le focus), classe, exemple, infobulle */
 function syncSpeedFields(tm) {
   tm = tm || timing();
@@ -14896,19 +14997,83 @@ function syncSpeedFields(tm) {
     const i = parseInt(row.dataset.i, 10), el = row.querySelector('input[data-k="gs"]:not(:disabled)'), p = S.points[i];
     if (!el || !p || i < 1) return;
     const g = gsFieldInfo(p, i, tm);
-    el.classList.toggle('gs-auto', g.cls === ' gs-auto');
-    el.classList.toggle('gs-err', g.cls === ' gs-err');
+    GS_CLS.forEach(c => el.classList.toggle(c, g.cls === ' ' + c));
     if (document.activeElement !== el && el.value !== g.value) el.value = g.value;
     el.placeholder = g.ph;
     el.title = g.title;
     const lb = row.querySelector('.gs-lock');
     if (lb) gsLockSync(lb, p);
   });
+  syncTimeFields(tm);
+}
+
+/* ---- La ligne d'heure sous chaque point (onglet Route) : Heure + cadenas + Libellé ---- */
+/* Ce que le champ d'heure du point i montre : sa valeur (vide sans heures, ou point non atteint), son exemple, son infobulle, sa classe (typed : le point porte une heure ; red, amb : comme le temps de la Navigation) */
+function ptTimeInfo(tm, i) {
+  const p = S.points[i], has = tm.h.has, tv = has ? tm.h.t[i] : null;
+  const r = { value: has && tv !== null ? rtmClock(tv) : '', ph: t('t.ph'), title: '', cls: '', lock: has && tm.h.lock[i], off: !has || tv === null };
+  if (has && tv === null) {
+    r.ph = t('t.nopt');
+    const o = ambOpts();
+    let j = tm.h.err[i] ? i : (i + 1 < S.points.length && tm.h.err[i + 1]) ? i + 1 : -1;
+    for (let k = i - 1; j < 0 && k >= 1; k--) if (tm.h.err[k]) j = k;
+    if (j > 0) r.title = rtmGapMsg(S.points, tm.h, j, o).text;
+  }
+  if (p && rtmValid(p.t)) r.cls += ' typed';
+  if (timeRed(tm, i)) r.cls += ' red'; else if (timeAmb(tm, i)) r.cls += ' amb';
+  return r;
+}
+function ptTmHtml(p, i, tm) {
+  const f = ptTimeInfo(tm, i), nm = p.name.trim() !== '' ? p.name.trim() : String(i), lbl = esc(t(f.lock ? 't.unlock' : 't.lock'));
+  return '<div class="pt-tm" data-i="' + i + '"><span class="pt-tm-n" aria-hidden="true"></span><span class="pt-tm-w">' + esc(t('tm.h')) + '</span>' +
+    '<input class="in pt-t' + f.cls + '" type="text" autocomplete="off" spellcheck="false" data-tmi="' + i + '" data-init="' + esc(f.value) + '" value="' + esc(f.value) + '" placeholder="' + esc(f.ph) + '" title="' + esc(f.title) + '" aria-label="' + esc(t('t.of', { p: nm })) + '">' +
+    '<button type="button" class="tm-lock" data-tl="' + i + '"' + (f.off ? ' disabled' : '') + ' aria-pressed="' + (f.lock ? 'true' : 'false') + '" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(f.lock) + '</button>' +
+    '<span class="pt-tm-w">' + esc(t('tm.lbl')) + '</span>' +
+    '<input class="in pt-tl" type="text" maxlength="' + RTM_TL_MAX + '" autocomplete="off" spellcheck="false" list="tl-sugg" data-tli="' + i + '" value="' + esc(tlText(i)) + '" placeholder="' + esc(t('tl.none')) + '" title="' + esc(t('tip.tl')) + '" aria-label="' + esc(t('tm.lbl')) + '"></div>';
+}
+/* Les champs d'heure et de libellé suivent le calcul sans refaire les rangées : valeur (sauf dans le champ en cours de frappe), classes, exemple, infobulle, cadenas */
+function syncTimeFields(tm) {
+  tm = tm || timing();
+  document.querySelectorAll('#pts .pt-tm').forEach(row => {
+    const i = parseInt(row.dataset.i, 10), p = S.points[i];
+    if (!p) return;
+    const f = ptTimeInfo(tm, i), inp = row.querySelector('input.pt-t'), tl = row.querySelector('input.pt-tl'), lb = row.querySelector('.tm-lock');
+    if (inp) {
+      ['typed', 'red', 'amb'].forEach(c => inp.classList.toggle(c, (' ' + f.cls + ' ').indexOf(' ' + c + ' ') >= 0));
+      if (!(PTT.i === i && document.activeElement === inp)) { inp.value = f.value; inp.dataset.init = f.value; }
+      inp.placeholder = f.ph; inp.title = f.title;
+    }
+    if (tl && document.activeElement !== tl) tl.value = tlText(i);
+    if (lb) {
+      const l = t(f.lock ? 't.unlock' : 't.lock');
+      lb.disabled = f.off; lb.setAttribute('aria-pressed', f.lock ? 'true' : 'false'); lb.setAttribute('aria-label', l); lb.title = l; lb.innerHTML = lockSvg(f.lock);
+    }
+  });
+}
+/* Valider (ou, cancel, abandonner) le champ d'heure du point : vide, l'heure du point est retirée ; illisible ou inchangé sans frappe, rien ne s'écrit et le champ reprend l'heure affichée */
+function commitPtTime(inp, cancel) {
+  const i = parseInt(inp.dataset.tmi, 10), val = inp.value;
+  const edited = (PTT.i === i && PTT.dirty) || val !== (inp.dataset.init || '');       /* une saisie éditée s'écrit toujours (R3), même égale à l'heure affichée */
+  PTT.i = -1; PTT.dirty = false;
+  let changed = false;
+  if (!cancel && S.points[i] && edited) {
+    if (val.trim() === '') { if (rtmValid(S.points[i].t)) changed = rtmType(S.points, i, null); }
+    else { const sec = rtmParse(val); if (sec !== null) changed = rtmType(S.points, i, sec); }
+  }
+  if (changed) timesChanged(); else syncTimeFields();
+}
+/* Valider le libellé du point : vide, il est retiré ; inchangé, rien ; Échap (cancel) rend celui du point */
+function commitPtLabel(inp, cancel) {
+  const i = parseInt(inp.dataset.tli, 10), p = S.points[i];
+  if (!p) return;
+  const cur = tlText(i), v = inp.value.trim();
+  if (cancel || v === cur || (v !== '' && !rtmTlValid(v))) { inp.value = cur; return; }
+  if (rtmSetTl(S.points, i, v)) timesChanged(); else inp.value = tlText(i);
 }
 function syncSpeedPlaceholders() { syncSpeedFields(); }
 
 function syncRows() {
-  document.querySelectorAll('#pts .pt-row').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === sel));
+  document.querySelectorAll('#pts .pt-row, #pts .pt-blk').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === sel));
   document.querySelectorAll('#refs .pt-row').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === selR));
 }
 
@@ -14955,23 +15120,29 @@ const NAVD = { sig: '' };
 function rpDissSig() { if (!DISP.diss) return 'off'; const d = rpDiss(); return d.ok ? d.kind : d.why; }
 
 /* ============= HEURES RÉELLES AU TABLEAU DE NAVIGATION ============= */
-/* La ligne de temps d'un point : sans heures, le temps écoulé ; avec heures, l'heure seule, et un cadenas. Au toucher, un champ hh:mm:ss ; le cadenas d'un champ ouvert est inactif quand la route n'a pas d'heure. */
+/* La ligne de temps d'un point : sans heures, le temps écoulé ; avec heures, l'heure seule, et un cadenas ; devant le temps, l'étiquette du libellé du point. Au toucher du temps, le champ d'heure du point s'ouvre dans l'onglet Route. */
 function navTimeHtml(tm, i) {
   const has = tm.h.has, lk = has && tm.h.lock[i];
   const lbl = esc(t(lk ? 't.unlock' : 't.lock'));
   const btn = () => '<button type="button" class="tm-lock" data-tl="' + i + '" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
-  if (TMX.i === i) {
-    return '<span class="tm-wrap"><input class="tm-in" type="text" autocomplete="off" spellcheck="false" data-tmi="' + i + '" value="' + esc(TMX.val) + '" placeholder="' + esc(t('t.ph')) + '" aria-label="' + esc(t('t.of', { p: S.points[i].name.trim() !== '' ? S.points[i].name.trim() : String(i) })) + '">' + (has ? btn() : '') + '</span>';
-  }
-  const red = timeRed(tm, i), amb = timeAmb(tm, i);
-  return '<span class="tm-wrap"><button type="button" class="tm-t' + (red ? ' red' : amb ? ' amb' : '') + '" data-tm="' + i + '">' + esc(has ? clockText(tm.h.t[i]) : t('nav.t', { t: elapsedText(tm.el[i]) })) +
+  const red = timeRed(tm, i), amb = timeAmb(tm, i), tl = tlTag(i);
+  return '<span class="tm-wrap">' + (tl !== '' ? '<span class="tl-chip">' + esc(tl) + '</span>' : '') +
+    '<button type="button" class="tm-t' + (red ? ' red' : amb ? ' amb' : '') + '" data-tm="' + i + '">' + esc(has ? clockText(tm.h.t[i]) : t('nav.t', { t: elapsedText(tm.el[i]) })) +
     (red ? '<span class="tm-warn" aria-hidden="true">⚠</span>' : '') + '</button>' + (has ? btn() : '') + '</span>';
+}
+/* La ligne d'une branche au tableau Navigation, en HTML échappé pièce par pièce : la vitesse d'une branche déduite en italique ambre, d'une branche en erreur en rouge */
+function navLegHtml(lg) {
+  const K = ['\ue000', '\ue001', '\ue002'];
+  const raw = esc(t('nav.leg', { cap: K[0], spd: K[1], ete: K[2] }));
+  const cls = lg.err ? 'v-err' : lg.auto ? 'v-auto' : '';
+  const spd = cls === '' ? esc(speedText(lg.v)) : '<span class="' + cls + (TMX.plain ? ' v-plain' : '') + '">' + esc(speedText(lg.v)) + '</span>';
+  return raw.split(K[0]).join(esc(lg.cap)).split(K[1]).join(spd).split(K[2]).join(esc(eteText(lg)));
 }
 /* Les messages des tronçons intenables (le bloc commun les écrit), en tête du panneau Navigation ; rien sans tronçon rouge */
 function redMsgs(tm) {
   const o = ambOpts(), out = [];
   tm.h.red.forEach((r, i) => { if (r) out.push(rtmRedMsg(S.points, tm.h, i, o)); });
-  tm.h.err.forEach((e, i) => { if (e) out.push(rtmGapMsg(S.points, tm.h, i, o)); });       /* puis une ligne par branche sans vitesse dont un point n'a pas d'heure */
+  rtmGapList(S.points, tm.h, o).forEach(m => out.push(m));       /* puis les branches sans vitesse dont un point n'a pas d'heure : une ligne, ou une seule ligne regroupée à partir de deux */
   return out;
 }
 /* Un bandeau orange par tronçon à reprendre : le message, puis « Appliquer » */
@@ -14990,35 +15161,18 @@ function navRedRender(tm) {
 /* Les noms des points dont l'heure verrouillée n'est pas tenue */
 function redNames(tm) { const out = []; tm.h.red.forEach((r, i) => { if (r) out.push(S.points[i].name.trim() !== '' ? S.points[i].name.trim() : String(i)); }); return out; }
 
-/* Ouvrir le champ d'heure du point i (au toucher du temps, au tableau ou sous le point de la carte) : l'onglet Nav. au téléphone, la section dépliée, la ligne en vue */
+/* Ouvrir le champ d'heure du point i (au toucher du temps, au tableau ou sous le point de la carte) : l'onglet Route, la section dépliée, le bloc du point en vue, le champ sélectionné */
 function openTimeEdit(i) {
   if (!S.points[i]) return;
-  if (TMX.i >= 0 && TMX.i !== i) commitTime(false);
-  const tm = timing();
-  TMX.i = i; TMX.init = tm.h.has && tm.h.t[i] !== null ? rtmClock(tm.h.t[i]) : ''; TMX.val = TMX.init; TMX.dirty = false;
-  const sec = document.querySelector('#panel > .ed-section[data-section="nav"]');
+  const sec = document.querySelector('#panel > .ed-section[data-section="route"]');
   if (sec && sec.dataset.open !== 'true') sec.dataset.open = 'true';
-  rpSetTab('nav');
-  renderNav();
-  const inp = document.querySelector('#nav-body .tm-in');
-  if (inp) { inp.focus({ preventScroll: true }); inp.select(); inp.scrollIntoView({ block: 'nearest' }); }
+  rpSetTab('route');
+  const blk = document.querySelector('#pts .pt-blk[data-i="' + i + '"]'), inp = document.querySelector('#pts input.pt-t[data-tmi="' + i + '"]');
+  if (blk) blk.scrollIntoView({ block: 'nearest' });
+  if (inp) { inp.focus({ preventScroll: true }); inp.select(); }
 }
-/* Les points ont changé d'heure : enregistrer et redessiner */
+/* Les points ont changé d'heure ou de libellé : enregistrer et redessiner (les champs de l'onglet Route suivent par renderNav) */
 function timesChanged() { persistState(); drawRoute(); renderNav(); }
-/* Valider (ou, cancel, abandonner) le champ ouvert : vide, l'heure du point est retirée ; illisible ou inchangé, rien ne s'écrit et le champ reprend l'heure affichée */
-function commitTime(cancel) {
-  const i = TMX.i;
-  if (i < 0) return;
-  const inp = document.querySelector('#nav-body .tm-in'), val = inp ? inp.value : TMX.val;
-  const edited = TMX.dirty || val !== TMX.init;       /* une saisie éditée s'écrit toujours (R3), même égale à l'heure affichée */
-  TMX.i = -1; TMX.val = ''; TMX.dirty = false;
-  let changed = false;
-  if (!cancel && S.points[i] && edited) {
-    if (val.trim() === '') { if (rtmValid(S.points[i].t)) changed = rtmType(S.points, i, null); }
-    else { const sec = rtmParse(val); if (sec !== null) changed = rtmType(S.points, i, sec); }
-  }
-  if (changed) timesChanged(); else renderNav();
-}
 function toggleTimeLock(i) {
   const p = S.points[i];
   if (!p) return;
@@ -15029,24 +15183,29 @@ function toggleTimeLock(i) {
 function bindNavTimes() {
   $('nav-amb').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-apply]'); if (b) applyAmb(parseInt(b.dataset.apply, 10)); });
   const nb = $('nav-body');
-  nb.addEventListener('pointerdown', ev => { if (TMX.i >= 0 && ev.target.closest && ev.target.closest('[data-tl]')) ev.preventDefault(); });       /* le cadenas ne prend pas le focus du champ ouvert : sa saisie se valide à son geste */
   nb.addEventListener('click', ev => {
     const lk = ev.target.closest('[data-tl]'), tb = ev.target.closest('[data-tm]');
-    if (lk && !lk.disabled) {
-      const i = parseInt(lk.dataset.tl, 10);
-      if (TMX.i >= 0) commitTime(false);       /* l'heure tapée d'abord, puis le cadenas */
-      toggleTimeLock(i);
-    } else if (tb) openTimeEdit(parseInt(tb.dataset.tm, 10));
+    if (lk && !lk.disabled) toggleTimeLock(parseInt(lk.dataset.tl, 10));
+    else if (tb) openTimeEdit(parseInt(tb.dataset.tm, 10));
   });
-  nb.addEventListener('input', ev => { if (ev.target.classList && ev.target.classList.contains('tm-in')) { TMX.dirty = true; TMX.val = ev.target.value; } });
-  nb.addEventListener('keydown', ev => {
-    if (!ev.target.classList || !ev.target.classList.contains('tm-in')) return;
-    if (ev.key === 'Enter') { ev.preventDefault(); commitTime(false); }
-    else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); commitTime(true); }
+  /* Sous les points (onglet Route) : l'heure et le libellé ne s'écrivent qu'à la validation (Entrée, sortie du champ), jamais à la frappe ; Échap les abandonne */
+  const pts = $('pts');
+  const isT = ev => ev.target.classList && ev.target.classList.contains('pt-t'), isL = ev => ev.target.classList && ev.target.classList.contains('pt-tl');
+  pts.addEventListener('input', ev => { if (isT(ev)) { PTT.i = parseInt(ev.target.dataset.tmi, 10); PTT.dirty = true; } });
+  pts.addEventListener('keydown', ev => {
+    if (!isT(ev) && !isL(ev)) return;
+    const f = isT(ev) ? commitPtTime : commitPtLabel;
+    if (ev.key === 'Enter') { ev.preventDefault(); f(ev.target, false); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); f(ev.target, true); }
   });
-  nb.addEventListener('focusout', ev => {
-    if (!ev.target.classList || !ev.target.classList.contains('tm-in') || TMX.i < 0) return;
-    setTimeout(() => { if (TMX.i >= 0 && document.activeElement !== document.querySelector('#nav-body .tm-in')) commitTime(false); }, 0);       /* quitter le champ le valide (sauf si un redessin l'a seulement refait) */
+  pts.addEventListener('focusout', ev => { if (isT(ev)) commitPtTime(ev.target, false); else if (isL(ev)) commitPtLabel(ev.target, false); });
+  pts.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('.pt-tm [data-tl]') && document.activeElement && document.activeElement.classList.contains('pt-t')) ev.preventDefault(); });       /* le cadenas ne prend pas le focus du champ ouvert : sa saisie se valide à son geste */
+  pts.addEventListener('click', ev => {
+    const lk = ev.target.closest && ev.target.closest('.pt-tm [data-tl]');
+    if (!lk || lk.disabled) return;
+    const act = document.activeElement;
+    if (act && act.classList && act.classList.contains('pt-t')) commitPtTime(act, false);       /* l'heure tapée d'abord, puis le cadenas */
+    toggleTimeLock(parseInt(lk.dataset.tl, 10));
   });
 }
 
@@ -15099,14 +15258,11 @@ function renderNav() {
   const tn = turnsOf(tm);
   trnNoteRender(tn);
   const calc = navIsCalc(), ys = calc ? navYear() : null;
-  const oldIn = document.querySelector('#nav-body .tm-in');
-  const hadFocus = !!oldIn && document.activeElement === oldIn;
-  if (oldIn) TMX.val = oldIn.value;       /* le champ d'heure en cours de saisie : sa frappe survit au redessin */
   let rows = '';
   S.points.forEach((p, i) => {
     if (i > 0) {
       const lg = tm.legs[i];
-      rows += '<tr class="leg"><td></td><td colspan="2">' + esc(t('nav.leg', { cap: lg.cap, spd: speedText(lg.v), ete: eteText(lg) })) + '</td><td class="r">' + esc(fmtDist(lg.km)) + '</td></tr>' + profNavRow(i) + thrNavRow(i);
+      rows += '<tr class="leg"><td></td><td colspan="2">' + navLegHtml(lg) + '</td><td class="r">' + esc(fmtDist(lg.km)) + '</td></tr>' + profNavRow(i) + thrNavRow(i);
     }
     rows += '<tr><td class="n">' + i + '</td><td class="nm">' + esc(p.name) + '<span class="co alt">' + esc(altText(p)) + '</span><span class="co alt tm">' + navTimeHtml(tm, i) + '</span>' +
       (calc ? '<span class="co alt dv-leg">' + esc(t('nav.var', { v: fmtVar(declAt(p, ys)) })) + '</span>' : '') + '</td>' +
@@ -15114,10 +15270,6 @@ function renderNav() {
       (dv && dv[i] ? '<span class="co diss"><span class="dv">' + esc(dv[i].fwd) + '</span> · <span class="dv">' + esc(dv[i].right) + '</span></span>' : '') + '</td></tr>' + turnNavRow(tn[i]);
   });
   $('nav-body').innerHTML = rows;
-  if (TMX.i >= 0) {
-    const ni = document.querySelector('#nav-body .tm-in');
-    if (ni) { ni.value = TMX.val; if (hadFocus) { ni.focus({ preventScroll: true }); try { ni.setSelectionRange(ni.value.length, ni.value.length); } catch (e) { /* ignore */ } } }
-  }
   navRedRender(tm);
   navAmbRender(tm);
   syncSpeedFields(tm);       /* les vitesses déduites et les branches en erreur suivent les heures */
@@ -15167,7 +15319,7 @@ function syncControls() {
   mark('data-diss', DISP.diss ? 'on' : 'off');
   mark('data-lbx', S.legBoxes);
   mark('data-trn', String(S.turnBank));
-  $('gs-lbl').textContent = t('f.gs', { u: t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh') });
+  $('gs-unit').textContent = t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh');
   const gsIn = $('gs-def');
   if (document.activeElement !== gsIn) gsIn.value = gsDefaultText();
   const mgIn = $('mg-def');
@@ -15605,7 +15757,7 @@ function onRowChange(ev, kind) {
   const p = (kind === 'ref' ? S.refs : S.points)[parseInt(row.dataset.i, 10)];
   if (!p) return;
   if (k === 'alt') ev.target.value = altValue(p.alt);
-  else if (kind !== 'ref' && parseInt(row.dataset.i, 10) > 0) ev.target.value = typeof p.gs === 'number' ? speedDisp(p.gs) : '';
+  else if (kind !== 'ref' && parseInt(row.dataset.i, 10) > 0) ev.target.value = gsFieldInfo(p, parseInt(row.dataset.i, 10), timing()).value;
 }
 
 function onRowClick(ev, kind) {
