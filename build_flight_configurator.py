@@ -2799,7 +2799,9 @@ function newId() { return gsNewId(); }       // l'identifiant d'un groupe est ce
 const DEFAULT_TYPE = 'Mi-24P';      // la première unité d'un vol neuf ; une unité ajoutée prend le type de la dernière de son vol
 // newUnit(type) et csText(v) sont définis par le bloc d'import commun ; sans type donné, le type par défaut (Mi-24P) ; '' : une unité sans type.
 function fcNewUnit(type) { const u = newUnit(type); u.stand = null; u.props = {}; return u; }       // une unité du module porte toujours sa place (null : aucune) et ses options d'équipement (props : { id: valeur } ; {} : les défauts du jeu)
-function newFlight() { return { fcId: newId(), name: '', coalition: '', route: null, base: null, baseTh: '', start: 'air', units: [fcNewUnit()] }; }
+// Une unité créée dans le module (la première d'un groupe neuf, une unité ajoutée) part avec les canaux que l'éditeur de mission met par défaut à son type (fcRadioDefaults) ; une unité lue (restoreFlight) garde les siens.
+function fcMadeUnit(type) { const u = fcNewUnit(type); u.radios = fcRadioDefaults(u.type); return u; }
+function newFlight() { return { fcId: newId(), name: '', coalition: '', route: null, base: null, baseTh: '', start: 'air', units: [fcMadeUnit()] }; }
 
 function flightLabel(f, fi) { return f.name.trim() || tf('fl.title', fi + 1); }
 // Le type d'une unité d'un vol lu (paquet ou mission, v1 ou v2) : le sien, sinon, en v1, celui du vol (aircraftType) ; '' si aucun.
@@ -2896,6 +2898,29 @@ function radioCount(f, u) {
   let n = 0;
   radioPosts(u.type).forEach(r => { for (let c = 1; c <= radioSlotsOf(u.type, r); c++) if (chanValue(u, r, c).trim() !== '') n++; });
   return n;
+}
+// Les canaux que l'éditeur de mission met par défaut à un type (RADIO_DEFAULTS, tirée de panel_radio au build) : une copie, réduite aux postes et aux canaux que radioSlotsOf connaît ; {} pour un type sans table. Un poste libre (RADIO_FREE) n'a pas de défaut.
+function fcRadioDefaults(type) {
+  const out = {};
+  if (!Object.prototype.hasOwnProperty.call(RADIO_DEFAULTS, type)) return out;
+  Object.keys(RADIO_DEFAULTS[type]).forEach(r => {
+    const src = RADIO_DEFAULTS[type][r], n = radioSlotsOf(type, r), post = {};
+    if (radioIsFree(type, r)) return;
+    for (let c = 1; c <= n; c++) if (src[c] !== undefined) post[c] = src[c];
+    if (Object.keys(post).length) out[r] = post;
+  });
+  return out;
+}
+// Les radios d'une unité sont-elles encore exactement les défauts de son type ? Comparaison par valeur numérique ; un canal vide ou absent n'égale pas un défaut, et une valeur là où le défaut n'en a pas diffère.
+function fcRadiosAreDefault(u) {
+  const def = fcRadioDefaults(u.type);
+  return radioPosts(u.type).every(r => {
+    for (let c = 1; c <= radioSlotsOf(u.type, r); c++) {
+      const p = parseFreq(chanValue(u, r, c)), d = def[r] && def[r][c] !== undefined ? Number(def[r][c]) : undefined;
+      if (d === undefined ? p.v !== undefined || p.nan : p.v !== d) return false;
+    }
+    return true;
+  });
 }
 
 // ----- Emport : réglages (carburant, leurres, paillettes, canon) -----
@@ -6218,7 +6243,7 @@ const ACTIONS = {
   'fold': c => { setFold(S.flights[c.fi], !flightOpen(S.flights[c.fi], c.fi)); paintFold(); },
   'add-unit': c => {
     const us = S.flights[c.fi].units, first = !us.length;
-    us.push(fcNewUnit(first ? DEFAULT_TYPE : us[us.length - 1].type));
+    us.push(fcMadeUnit(first ? DEFAULT_TYPE : us[us.length - 1].type));
     if (first && S.sel.f === c.fi) { S.sel.u = 0; renderAll(); } else { renderLeft(); refreshAll(); }       // la première unité d'un groupe choisi : la colonne de droite change aussi
   },
   'rm-unit': c => removeUnit(c.fi, c.ui),
@@ -6386,13 +6411,13 @@ function commitLoadoutField(k, el) {
   }
   refreshAll();
 }
-// Le type d'une unité change : ses radios et son emport ne valent plus (ils suivent le type) ; la livrée choisie reste si le nouveau type l'a, sinon l'unité reprend sa livrée par défaut. S'il y en a à perdre, une confirmation ; refusée, la liste revient à l'ancien type.
+// Le type d'une unité change : ses radios prennent les défauts du nouveau type et son emport ne vaut plus (ils suivent le type) ; la livrée choisie reste si le nouveau type l'a, sinon l'unité reprend sa livrée par défaut. S'il y en a à perdre (des radios autres que les défauts du type d'avant, un emport, des options), une confirmation ; refusée, la liste revient à l'ancien type.
 async function changeUnitType(f, fi, ui, el) {
   const u = f.units[ui], nt = el.value;
   if (!u || nt === u.type || PAYLOAD_TYPES.indexOf(nt) < 0) return;
-  if ((radioCount(f, u) > 0 || !!u.loadout || (isObj(u.props) && Object.keys(u.props).length > 0)) && !await askConfirm({ title: tf('u.type.confirm.title', unitLabel(f, fi, u, ui)), text: t('u.type.confirm.text'), verb: t('ui.verb.change'), danger: true })) { el.value = u.type; return; }
+  if ((!fcRadiosAreDefault(u) || !!u.loadout || (isObj(u.props) && Object.keys(u.props).length > 0)) && !await askConfirm({ title: tf('u.type.confirm.title', unitLabel(f, fi, u, ui)), text: t('u.type.confirm.text'), verb: t('ui.verb.change'), danger: true })) { el.value = u.type; return; }
   if (u.type === nt || f.units[ui] !== u) return;
-  u.type = nt; u.radios = {}; u.loadout = null; u.props = {}; REFUSED.delete(u); fpKeepStand(f, u);
+  u.type = nt; u.radios = fcRadioDefaults(nt); u.loadout = null; u.props = {}; REFUSED.delete(u); fpKeepStand(f, u);
   const lv = u.livery.trim().toLowerCase();
   if (!liveriesFor(nt).some(n => n.toLowerCase() === lv)) u.livery = '';       // une livrée choisie que le nouveau type n'a pas (à la casse et aux espaces de bout près) s'efface : l'unité reprend son défaut
   Object.assign(UI.cmp, { saving: false, err: '', st: null });
@@ -6617,6 +6642,16 @@ def tables_js():
     return out
 
 
+def radio_defaults_js():
+    """Les canaux que l'éditeur de mission met par défaut à chaque type : seulement panel_radio de data/aircraft_templates.json (pydcs), seulement les types qui en ont un ; `const RADIO_DEFAULTS = { "<type>": <panel_radio> };` entre ses marqueurs."""
+    with open(os.path.join(HERE, 'data', 'aircraft_templates.json'), encoding='utf-8') as f:
+        types = json.load(f)['types']
+    obj = {k: v['panel_radio'] for k, v in types.items() if v.get('panel_radio')}
+    txt = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+    assert '</' not in txt
+    return '/* RADIO_DEFAULTS:BEGIN */\nconst RADIO_DEFAULTS = %s;\n/* RADIO_DEFAULTS:END */\n' % txt
+
+
 # Salle des cartes : le Flight Configurator. Les deux colonnes deviennent deux listes à filets (groupes, route, kneeboard, emport) ; une unité : un filet de 3 px à gauche, l'unité choisie un filet or sur un fond or à 6 % ;
 # les têtes de boîte en B612 gras, en casse de phrase (le titre, voir fcBoxTitle) ; plus de filet à la couleur de l'outil sur les champs. La fiche de la route (.rt-paper) et les vignettes gardent la palette de document.
 CARTES_FC_CSS = r"""
@@ -6667,7 +6702,7 @@ def build_html():
                   .replace('@@B612_MONO_400@@', A['B612_MONO_400'])
                   .replace('@@BARLOW_COND_500@@', A['BARLOW_COND_500'])
                   .replace('@@BARLOW_COND_600@@', A['BARLOW_COND_600']))
-    js = (build_radio_block() + '\n' + build_radio_bands_block() + '\n' + build_aircraft_types_block() + '\n' + tables_js() + '\n' + build_payload_block() + '\n' + build_payload_rules_block() + '\n' + PAD2_JS + '\n' + COORD_BLOCK + READNUM_BLOCK + build_magvar_block() + '\n' + build_projection_block() + '\n'
+    js = (build_radio_block() + '\n' + build_radio_bands_block() + '\n' + build_aircraft_types_block() + '\n' + tables_js() + radio_defaults_js() + '\n' + build_payload_block() + '\n' + build_payload_rules_block() + '\n' + PAD2_JS + '\n' + COORD_BLOCK + READNUM_BLOCK + build_magvar_block() + '\n' + build_projection_block() + '\n'
           + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_presets_merge() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
@@ -6719,6 +6754,8 @@ def check(html):
         with open(os.path.join(HERE, 'data', fn), encoding='utf-8', newline='') as f:
             txt = f.read().rstrip('\n')
         ok(bool(mm) and mm.group(1) == txt, 'table %s égale à data/%s' % (name, fn))
+    # les canaux par défaut : la copie de la page est la seule table panel_radio de data/aircraft_templates.json, une fois
+    ok(html.count(radio_defaults_js()) == 1, 'RADIO_DEFAULTS : panel_radio des types qui en ont un (data/aircraft_templates.json), recopié une fois')
     # les règles d'emport recopiées du Loadout Editor : le bloc est inséré tel quel, chacune de ses dix déclarations est dans la page, et rien d'autre ne les redéfinit
     rules_blk = build_payload_rules_block()
     ok(rules_blk in html and html.count(rules_blk) == 1, "bloc des règles d'emport inséré tel quel, une fois")
