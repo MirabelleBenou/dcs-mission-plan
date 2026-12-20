@@ -307,5 +307,6 @@ def test_none_at_the_finger_the_blocks_are_placed_and_a_visible_time_still_reach
     k = ok[0]
     b = fr.locator('.wp-time').nth(k).bounding_box()
     pg.touchscreen.tap(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
-    attendre(fr, "document.body.dataset.activeTab === 'nav' && TMX.i === arg", "l'onglet Nav. et le champ du point ouverts", arg=k, lu='[document.body.dataset.activeTab, TMX.i]')
+    # lot B : la saisie d'une heure vit dans l'onglet Route (champ .pt-t du point), plus dans l'onglet Nav.
+    attendre(fr, "document.body.dataset.activeTab === 'route' && document.activeElement.classList.contains('pt-t') && document.activeElement.dataset.tmi === String(arg)", "l'onglet Route et le champ de l'heure du point ouverts", arg=k, lu='[document.body.dataset.activeTab, document.activeElement.className, document.activeElement.dataset.tmi]')
     assert pg.errs == []

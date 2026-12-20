@@ -357,8 +357,8 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     r = frs['fc'].evaluate("""() => ({ un: [...document.querySelectorAll('input[data-k="uname"]')].map(e => e.placeholder), ch: [...document.querySelectorAll('input[data-k="chan"]')].map(e => e.placeholder) })""")
     note(echecs, r['un'][:2] == ['par défaut\u202f: CAESAR-1', 'par défaut\u202f: CAESAR-2'] and r['ch'] and set(r['ch']) == {'fréquence'}, 'FC : indices %s' % r)
     attendre(frs['rp'], """document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').length > 0""", 'les points de la route', delai=15000, polling=100)
-    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: String(speedDisp(S.groundSpeed)), km: S.units.distance, tip: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.title) })""")
-    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and (r['km'] != 'km' or r['attendu'] == '220') and set(r['tip']) == {'Vitesse par défaut\u202f: ' + r['attendu'] + (' km/h' if r['km'] != 'nm' else ' kt')}, 'RP : indice (le nombre seul) et infobulle %s' % r)
+    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input.gs-dflt')].map(e => e.value), attendu: String(speedDisp(S.groundSpeed)), km: S.units.distance, tip: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.title) })""")
+    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and (r['km'] != 'km' or r['attendu'] == '220') and set(r['tip']) == {'Vitesse par défaut\u202f: ' + r['attendu'] + (' km/h' if r['km'] != 'nm' else ' kt')}, 'RP : indice (le nombre seul, à la valeur des champs gs-dflt) et infobulle %s' % r)  # lot B : l'indice se lit à la valeur (gs-dflt), plus au placeholder
     r = frs['bg'].evaluate("() => { openMetarAssistant(); const g = document.getElementById('ma-gust'); return g ? g.placeholder : null; }")
     note(echecs, r == 'facultatif', 'BG : indice des rafales %r' % r)
     r = frs['bg'].evaluate("""() => { const f = s => { const e = document.querySelector(s); return e ? getComputedStyle(e).fontFamily : null; };
@@ -492,8 +492,8 @@ def test_anglais_pied_noms_fichiers_indices(browser):
     r = frs['fc'].evaluate("""() => ({ un: [...document.querySelectorAll('input[data-k="uname"]')].map(e => e.placeholder), ch: [...document.querySelectorAll('input[data-k="chan"]')].map(e => e.placeholder) })""")
     note(echecs, r['un'][:2] == ['default: CAESAR-1', 'default: CAESAR-2'] and r['ch'] and set(r['ch']) == {'frequency'}, 'FC hints %s' % r)
     attendre(frs['rp'], """document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').length > 0""", 'les points de la route', delai=15000, polling=100)
-    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.placeholder), attendu: String(speedDisp(S.groundSpeed)), tip: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.title) })""")
-    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and r['attendu'] == '220' and set(r['tip']) == {'Default speed: 220 km/h'}, 'RP hints %s' % r)
+    r = frs['rp'].evaluate("""() => ({ gs: [...document.querySelectorAll('#pts input.gs-dflt')].map(e => e.value), attendu: String(speedDisp(S.groundSpeed)), tip: [...document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)')].map(e => e.title) })""")
+    note(echecs, r['gs'] and set(r['gs']) == {r['attendu']} and r['attendu'] == '220' and set(r['tip']) == {'Default speed: 220 km/h'}, 'RP hints %s' % r)  # lot B : l'indice se lit à la valeur des champs gs-dflt, plus au placeholder
     r = frs['bg'].evaluate("() => { openMetarAssistant(); const g = document.getElementById('ma-gust'); return g ? g.placeholder : null; }")
     note(echecs, r == 'optional', 'BG gust hint %r' % r)
     fr = frs['bg']

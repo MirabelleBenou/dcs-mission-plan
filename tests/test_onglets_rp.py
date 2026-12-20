@@ -622,9 +622,16 @@ def test_above_1100_px_the_waypoint_row_and_the_folds_are_those_of_the_base(brow
         assert got[0] == exp[0] and abs(got[1] - exp[1]) <= 1 and got[2] == exp[2] and got[3] == exp[3] and got[4] == exp[4], (got, exp)
     # lot mp-lde-fichiers : la section Route = la base + la boîte « Importer » (sa hauteur et ses marges, mesurées), la section Calques est là (elle porte son import)
     box = fr.evaluate("() => { const d = document.getElementById('imp-route'), r = d.getBoundingClientRect(), c = getComputedStyle(d); return r.height + parseFloat(c.marginTop) + parseFloat(c.marginBottom); }")
+    # lot mp-heures-tot-dg-rp-b : la section Route grandit de la ligne de vitesse par défaut (au-dessus du tableau) et d'une ligne d'heure sous chaque point (un bloc par point) ;
+    # la ligne du point elle-même (taille et place dans son bloc) est comparée plus haut à la base, et la section = la base + la boîte « Importer » + ce que ce lot ajoute, mesuré
+    extra = fr.evaluate("""() => { const m = e => { const c = getComputedStyle(e); return e.getBoundingClientRect().height + parseFloat(c.marginTop) + parseFloat(c.marginBottom); };
+      const d = document.querySelector('#panel > .ed-section[data-section="route"] .gs-def-row'); let x = d ? m(d) : 0;
+      const bl = [...document.querySelectorAll('#pts > .pt-blk')];       /* la marge du dernier bloc (comme celle de la dernière ligne de la base) se fond dans celle qui suit : seule sa hauteur compte */
+      bl.forEach((b, k) => { const r = b.querySelector(':scope > .pt-row'), h = r.getBoundingClientRect().height; x += k < bl.length - 1 ? m(b) - (h + 6) : b.getBoundingClientRect().height - h; }); return x; }""")
+    assert extra > 0
     for got, exp in zip(m['secs'], BASE_SECS[lang]):
         if got[0] == 'route':
-            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box)) <= 1, (got, exp, box)
+            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box + extra)) <= 1, (got, exp, box, extra)
         elif got[0] == 'layers':
             assert got[1] is False and got[3] > 0, got
         else:

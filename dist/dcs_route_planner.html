@@ -2443,7 +2443,8 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   .pt-row.pts > input[data-k="alt"] { grid-column: 2; grid-row: 2; }
   .pt-row.pts > input[data-k="gs"], .pt-row.pts > .gs-wrap { grid-column: 3; grid-row: 2; }
   .pt-row.pts > .tbm-trigger { grid-column: 4; grid-row: 2; }
-  .pt-row.pts + .pt-row.pts { border-top: 1px dashed var(--khaki); padding-top: 6px; }
+  .pt-blk + .pt-blk > .pt-row.pts { border-top: 1px dashed var(--khaki); padding-top: 6px; }       /* chaque point est dans un bloc avec sa ligne d'heure : le filet pointillé s'y pose au lieu du filet plein de la ligne d'heure */
+  .pt-blk .pt-tm { border-bottom: 0; padding-bottom: 0; }
   .pt-head.pts > :nth-child(1) { grid-column: 1; grid-row: 1; }
   .pt-head.pts > :nth-child(2) { grid-column: 2 / span 3; grid-row: 1; }
   .pt-head.pts > :nth-child(3) { grid-column: 2; grid-row: 2; }
@@ -2497,6 +2498,12 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 }
 @media (pointer: coarse) and (max-width: 759px) { .pt-tm input.in { font-size: 16px; } }
 
+/* la ligne d'heure sous chaque point suit la colonne du n° (44 px sous 520 px et au doigt) */
+@media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 4px; } }
+@media (pointer: coarse) and (min-width: 520.02px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
+@media (pointer: coarse) and (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
+@media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in { min-height: 44px; } }
+
 /* ---------- au doigt : 44 px (le bloc d'interface commun pose min-height et min-width à spécificité zéro ; ce que ce module disait plus bas l'emporte et se corrige ici, sous la même condition) ---------- */
 @media (pointer: coarse) {
   .in { min-height: 44px; }                                         /* les champs du panneau, ceux des lignes de point comprises (la hauteur seule : leurs largeurs sont celles de la base) */
@@ -2512,11 +2519,6 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   .gs-lock { width: 28px; }
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 28px; }
 }
-/* la ligne d'heure sous chaque point suit la colonne du n° (44 px sous 520 px et au doigt) */
-@media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 4px; } }
-@media (pointer: coarse) and (min-width: 520.02px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
-@media (pointer: coarse) and (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
-@media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in { min-height: 44px; } }
 /* la ligne de point d'une seule rangée (à partir de 520,02 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT., VIT. et RÉF. inchangées, le nom prend le reste */
 @media (pointer: coarse) and (min-width: 520.02px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 62px 66px 44px; }
@@ -15024,7 +15026,7 @@ function ptTimeInfo(tm, i) {
   return r;
 }
 function ptTmHtml(p, i, tm) {
-  const f = ptTimeInfo(tm, i), nm = p.name.trim() !== '' ? p.name.trim() : String(i), lbl = esc(t(f.lock ? 't.unlock' : 't.lock'));
+  const f = ptTimeInfo(tm, i), nm = typeof p.name === 'string' && p.name.trim() !== '' ? p.name.trim() : String(i), lbl = esc(t(f.lock ? 't.unlock' : 't.lock'));
   return '<div class="pt-tm" data-i="' + i + '"><span class="pt-tm-n" aria-hidden="true"></span><span class="pt-tm-w">' + esc(t('tm.h')) + '</span>' +
     '<input class="in pt-t' + f.cls + '" type="text" autocomplete="off" spellcheck="false" data-tmi="' + i + '" data-init="' + esc(f.value) + '" value="' + esc(f.value) + '" placeholder="' + esc(f.ph) + '" title="' + esc(f.title) + '" aria-label="' + esc(t('t.of', { p: nm })) + '">' +
     '<button type="button" class="tm-lock" data-tl="' + i + '"' + (f.off ? ' disabled' : '') + ' aria-pressed="' + (f.lock ? 'true' : 'false') + '" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(f.lock) + '</button>' +
