@@ -1878,7 +1878,11 @@ def _rp_wide(P):
         o.append(P.text(a + 47, ty + 9, 8, D(tm), anchor='start', op=.85, extra=' font-weight="700"' if typed else ''))
         o.append(_rp_padlock(a + 89, ty - .5, lk))
         o.append(P.text(a + 106, ty + 9, 7.5, L('rp', 'tm.lbl'), anchor='start', op=.7))
-        o.append(P.field(a + 139, ty, 55, 12, [D(lbl)] if lbl else None))
+        if i in (0, len(_RP_ROWS) - 1):         # le premier et le dernier point : Décollage et RTB posés d'office, l'étiquette figée en tirets
+            o.append(_rp_rect(a + 139, ty, 55, 12, op=.7, dash=True))
+            o.append(P.text(a + 166.5, ty + 9, 7, L('rp', 'tl.to' if i == 0 else 'tl.rtb', up=True), op=.85, extra=' font-weight="700"'))
+        else:
+            o.append(P.field(a + 139, ty, 55, 12, [D(lbl)] if lbl else None))
         if i < len(_RP_ROWS) - 1:
             o.append(f'<line x1="{_n(a)}" y1="{_n(yy + 29)}" x2="{_n(a + aw)}" y2="{_n(yy + 29)}" stroke="currentColor" stroke-width=".6" opacity=".25"/>')
     y7 = y6 + len(_RP_ROWS) * _RP_PITCH + 10

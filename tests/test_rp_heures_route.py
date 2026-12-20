@@ -76,6 +76,12 @@ def keep3(fr):
     attendre(fr, 'S.points.length === 3', 'une route de trois points')
 
 
+def keep4(fr):
+    """une route de quatre points (les quatre premiers de l'exemple) : les points 1 et 2 sont du milieu, ils peuvent porter un libellé ; le premier et le dernier ont Décollage et RTB posés d'office"""
+    fr.evaluate("() => { S.points.splice(4); S.points.forEach(p => { delete p.gs; delete p.gsLock; delete p.gsAuto; delete p.t; delete p.tLock; delete p.tl; }); afterEdit(true); }")
+    attendre(fr, 'S.points.length === 4', 'une route de quatre points')
+
+
 def pt_time(fr, pg, i, text):
     """taper une heure dans la ligne d'heure du point i (onglet Route) et la valider par Entrée"""
     f = fr.locator('#pts input.pt-t[data-tmi="%d"]' % i)
@@ -152,10 +158,10 @@ def test_route_planner_default_speed_heads_the_points_and_the_speed_fields_are_d
 def test_route_planner_each_point_has_a_time_line_a_padlock_and_a_label_block_and_navigation_touch_leads_there(browser):
     pg = shell(browser, 1280, 860)
     fr = open_rp(pg)
-    keep3(fr)
+    keep4(fr)
     # un bloc par point : la rangée et la ligne d'heure, la sélection couvre le bloc
     blk = fr.evaluate("""() => [...document.querySelectorAll('#pts > .pt-blk')].map(b => [b.dataset.i, [...b.children].map(c => c.className.split(' ')[0]).join(','), b.querySelectorAll('.pt-tm input.pt-t, .pt-tm button.tm-lock, .pt-tm input.pt-tl').length]);""")
-    assert blk == [['0', 'pt-row,pt-tm', 3], ['1', 'pt-row,pt-tm', 3], ['2', 'pt-row,pt-tm', 3]]
+    assert blk == [['0', 'pt-row,pt-tm', 2], ['1', 'pt-row,pt-tm', 3], ['2', 'pt-row,pt-tm', 3], ['3', 'pt-row,pt-tm', 2]]       # le premier et le dernier n'ont pas de champ de libellé (.pt-role)
     fr.evaluate("() => document.querySelector('#pts .pt-blk[data-i=\"1\"] .pt-num').click()")
     attendre(fr, "document.querySelector('#pts .pt-blk[data-i=\"1\"]').classList.contains('sel') && document.querySelector('#pts .pt-row[data-i=\"1\"]').classList.contains('sel') && document.querySelectorAll('#pts .pt-blk.sel').length === 1", 'le bloc 1 sélectionné')
     f = fr.evaluate("""() => { const t = document.querySelector('#pts .pt-tm input.pt-t'), l = document.querySelector('#pts .pt-tm input.pt-tl'), k = document.querySelector('#pts .pt-tm .tm-lock');
@@ -168,7 +174,7 @@ def test_route_planner_each_point_has_a_time_line_a_padlock_and_a_label_block_an
     attendre(fr, "S.points[0].t === '09:00:00'", 'le point 0 porte 09:00:00')
     assert fr.evaluate(STORED)[0] == ['09:00:00', False, None]
     assert fr.evaluate("() => { const e = document.querySelector('#pts input.pt-t[data-tmi=\"0\"]'); return [e.classList.contains('typed'), getComputedStyle(e).fontWeight, e.value, document.querySelector('#pts input.pt-t[data-tmi=\"2\"]').classList.contains('typed')]; }") == [True, '700', '09:00:00', False]
-    assert fr.evaluate("() => [...document.querySelectorAll('#pts .tm-lock')].map(b => b.disabled)") == [False] * 3
+    assert fr.evaluate("() => [...document.querySelectorAll('#pts .tm-lock')].map(b => b.disabled)") == [False] * 4
     fr.locator('#pts .tm-lock[data-tl="2"]').click()
     attendre(fr, 'S.points[2].tLock === true', 'le point 2 verrouillé')
     assert fr.evaluate(STORED)[2][1] is True and fr.evaluate("() => document.querySelector('#pts input.pt-t[data-tmi=\"2\"]').classList.contains('typed')") is True
@@ -184,9 +190,9 @@ def test_route_planner_each_point_has_a_time_line_a_padlock_and_a_label_block_an
     pt_label(fr, pg, 2, 'TGT')
     attendre(fr, "S.points[2].tl === 'TGT'", 'le point 2 porte TGT')
     assert fr.evaluate(STORED)[2][2] == 'TGT'
-    assert fr.evaluate("() => [...document.querySelectorAll('#nav-body .tl-chip')].map(e => e.textContent)") == ['TOT']
-    assert fr.evaluate("() => { const e = document.querySelector('#nav-body .tl-chip'), c = getComputedStyle(e); return [c.color === getComputedStyle(e.parentElement).color, c.fontWeight, c.borderTopColor === c.color]; }") == [True, '700', True]       # lisible sur le fond du tableau : la couleur de sa cellule, en gras
-    assert fr.evaluate("() => document.querySelector('#nav-body .tl-chip').nextElementSibling.classList.contains('tm-t')") is True
+    assert fr.evaluate("() => [...document.querySelectorAll('#nav-body .tl-chip')].map(e => e.textContent)") == ['Décollage', 'TOT', 'RTB']       # le premier et le dernier point : étiquettes posées d'office
+    assert fr.evaluate("() => { const e = document.querySelector('#nav-body .tl-chip:not(.tl-role)'), c = getComputedStyle(e); return [c.color === getComputedStyle(e.parentElement).color, c.fontWeight, c.borderTopColor === c.color]; }") == [True, '700', True]       # lisible sur le fond du tableau : la couleur de sa cellule, en gras
+    assert fr.evaluate("() => document.querySelector('#nav-body .tl-chip:not(.tl-role)').nextElementSibling.classList.contains('tm-t')") is True
     assert fr.evaluate("() => document.querySelector('#nav-body .tm-in')") is None
     assert fr.evaluate("() => document.querySelectorAll('.wp-time')[2].textContent.trim()").startswith('TOT 09:')
     nav_open(fr)
@@ -200,12 +206,12 @@ def test_route_planner_each_point_has_a_time_line_a_padlock_and_a_label_block_an
 def test_route_planner_a_label_is_typed_and_unique_and_the_map_and_navigation_show_it(browser):
     pg = shell(browser, 1280, 860)
     fr = open_rp(pg)
-    keep3(fr)
+    keep4(fr)
     nav_open(fr)
     pt_label(fr, pg, 2, 'TGT')                                                         # Entrée
     attendre(fr, "S.points[2].tl === 'TGT'", 'TGT au point 2')
-    assert fr.evaluate(STORED) == [[None, False, None], [None, False, None], [None, False, 'TGT']]
-    assert fr.evaluate("() => [...document.querySelectorAll('#nav-body .tl-chip')].map(e => e.textContent)") == ['TOT']
+    assert fr.evaluate(STORED) == [[None, False, None], [None, False, None], [None, False, 'TGT'], [None, False, None]]
+    assert fr.evaluate("() => [...document.querySelectorAll('#nav-body .tl-chip:not(.tl-role)')].map(e => e.textContent)") == ['TOT']
     wt = fr.evaluate("() => [...document.querySelectorAll('.wp-time')].map(e => e.textContent.trim())")
     assert wt[2].startswith('TOT ') and not wt[0].startswith(('TOT', 'IP')) and not wt[1].startswith(('TOT', 'IP'))       # sans heures : « TOT » devant le temps écoulé
     pt_time(fr, pg, 0, '09:00')
@@ -215,11 +221,11 @@ def test_route_planner_a_label_is_typed_and_unique_and_the_map_and_navigation_sh
     pt_label(fr, pg, 1, 'PUSH', how='Tab')
     attendre(fr, "S.points[1].tl === 'PUSH'", 'PUSH au point 1')
     assert fr.evaluate(STORED)[1][2] == 'PUSH' and fr.evaluate(STORED)[2][2] == 'TGT'
-    assert fr.evaluate("() => [...document.querySelectorAll('#nav-body .tl-chip')].map(e => e.textContent)") == ['PUSH', 'TOT']
+    assert fr.evaluate("() => [...document.querySelectorAll('#nav-body .tl-chip:not(.tl-role)')].map(e => e.textContent)") == ['PUSH', 'TOT']
     # « tot » au point 1 : le point 1 le porte, le point 2 n'en a plus ; le champ du point 2 se vide
     pt_label(fr, pg, 1, 'tot')
     attendre(fr, "S.points[1].tl === 'tot' && S.points[2].tl === undefined", 'tot au point 1, plus rien au point 2')
-    assert fr.evaluate("() => [...document.querySelectorAll('#pts input.pt-tl')].map(e => e.value)") == ['', 'tot', '']
+    assert fr.evaluate("() => [...document.querySelectorAll('#pts input.pt-tl')].map(e => e.value)") == ['tot', '']       # les points 1 et 2 : le premier et le dernier n'ont pas de champ
     assert fr.evaluate("() => document.querySelectorAll('.wp-time')[1].textContent.trim()").startswith('tot ')        # un libellé autre que TGT se lit tel qu'il est tapé
     # Échap rend le libellé du point sans rien écrire ; vider le retire ; 12 caractères au plus
     f = fr.locator('#pts input.pt-tl[data-tli="1"]')
@@ -230,7 +236,7 @@ def test_route_planner_a_label_is_typed_and_unique_and_the_map_and_navigation_sh
     pg.keyboard.press('Escape')
     pt_label(fr, pg, 1, '')
     attendre(fr, "S.points[1].tl === undefined", 'libellé retiré')
-    assert fr.evaluate(STORED)[1][2] is None and fr.evaluate("() => document.querySelectorAll('#nav-body .tl-chip').length") == 0
+    assert fr.evaluate(STORED)[1][2] is None and fr.evaluate("() => document.querySelectorAll('#nav-body .tl-chip:not(.tl-role)').length") == 0
     assert pg.errs == []
 
 
@@ -265,7 +271,7 @@ def test_route_planner_several_legs_in_error_share_one_line_and_the_error_is_out
 def test_datacard_a_times_line_follows_the_labelled_point_a_pick_labels_it_and_a_point_without_time_says_so(browser):
     pg = shell(browser, 1280, 860)
     fr = open_rp(pg)
-    keep3(fr)
+    keep4(fr)
     fr.locator('#gs-def').fill('')
     attendre(fr, 'S.groundSpeed === 0', 'la vitesse par défaut vide')
     nav_open(fr)
@@ -288,11 +294,11 @@ def test_datacard_a_times_line_follows_the_labelled_point_a_pick_labels_it_and_a
     j = [k for k, g in enumerate(got) if g[0] == 'IP'][0]
     dg_pick(dg, j, 2)
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[1].tl === 'IP'", 'le point 1 porte IP', lu="rwReadSet().routes[rwReadSet().active].points.map(p => p.tl)")
-    assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || null)") == [None, 'IP', 'TGT']
+    assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || null)") == [None, 'IP', 'TGT', None]
     # « — aucun — » retire le libellé de l'ancien point, s'il est le sien
     dg_pick(dg, j, 0)
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[1].tl === undefined", 'IP retiré du point 1')
-    assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || null)") == [None, None, 'TGT']
+    assert dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points.map(p => p.tl || null)") == [None, None, 'TGT', None]
     # un point libellé qu'aucune ligne ne suit (le point 0 a la ligne Décollage) reçoit sa ligne, avant la ligne RTB
     fr2 = dg.evaluate("() => { rwUpdateRoute(rwReadSet().routes[rwReadSet().active].rid, r => { rtmSetTl(r.points, 1, 'PUSH'); }); dgAfterRouteWrite(true); const rt = dgRTcalc(curCard()); return curCard().times.map(x => [x.label, x.pid === undefined || x.pid === '' ? null : rt.pts.findIndex(p => p.pid === x.pid), x.role || null]); }")
     assert ['PUSH', 1, None] in fr2 and fr2.index(['PUSH', 1, None]) == len(fr2) - 2 and fr2[-1][2] == 'rtb'

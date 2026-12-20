@@ -626,6 +626,11 @@ select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
 .pt-tm input.in.pt-t.amb { color: var(--mp-sig-orange); border-color: var(--mp-sig-orange); }
 .pt-tm .tm-lock { width: 34px; height: 34px; color: var(--khaki-light); border-color: var(--khaki); }
 .pt-tm input.in.pt-tl { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; }
+.pt-tm .pt-role { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; width: 100%; min-height: 40px; padding: 0 4px; border: 1px dashed currentColor; color: var(--khaki-light); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: default; }
+.pts-bans { margin: 10px 0 12px; }
+.pts-bans:empty { display: none; }
+.pts-bans .ui-bandeau, .ed-section .pts-bans .ui-bandeau { margin: 0; }
+.pts-bans > * + * { margin-top: 8px; }
 .gs-lock .tm-ico { width: 13px; height: 13px; }
 .gs-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; opacity: 1; }
 .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--khaki-light); -webkit-text-fill-color: var(--khaki-light);
@@ -1581,6 +1586,12 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .ui-bandeau.amb .amb-t b { font-weight: 700; }
 .ui-bandeau.amb .amb-apply { margin-top: 4px; }
 .nav-red { margin: 0; }
+.ed-section .ed-body > #nav-red { margin: 0 0 12px; }
+.ed-section .ed-body > #nav-amb .ui-bandeau { margin: 0; }
+#nav-amb .ui-bandeau + .ui-bandeau { margin-top: 8px; }
+#nav-amb:not(:empty) { margin-bottom: 12px; }
+#nav-red:not([hidden]) + #nav-amb:not(:empty) { margin-top: -4px; }
+.tl-chip.tl-role { border-style: dashed; }
 .nav-red[hidden] { display: none; }
 .nav-red div + div { margin-top: 4px; }
 .nav-red b { font-weight: 700; }
@@ -1594,7 +1605,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 @media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 4px; } }
 @media (pointer: coarse) and (min-width: 520.02px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
 @media (pointer: coarse) and (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
-@media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in { min-height: 44px; } }
+@media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in, .pt-tm .pt-role { min-height: 44px; } }
 
 /* ---------- au doigt : 44 px (le bloc d'interface commun pose min-height et min-width à spécificité zéro ; ce que ce module disait plus bas l'emporte et se corrige ici, sous la même condition) ---------- */
 @media (pointer: coarse) {
@@ -1766,6 +1777,7 @@ __CSS__
           <div class="rs-btns"><button type="button" class="tb-btn" id="rs-assign" data-i18n="rs.assign">Groupes…</button></div>
         </div>
         <div class="gs-def-row"><label class="lbl" for="gs-def" id="gs-lbl" data-i18n="f.gs.def">Vitesse par défaut</label><input class="in" id="gs-def" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"><span class="gs-def-u" id="gs-unit"></span></div>
+        <div id="pts-bans" class="pts-bans" role="status"></div>
         <div class="pt-head pts"><span data-i18n="th.no">N°</span><span data-i18n="th.name">Nom</span><span id="alt-unit"></span><span id="spd-unit"></span><span data-i18n="th.ref">Réf.</span><span></span></div>
         <div id="pts"></div>
         <datalist id="tl-sugg"><option value="IP"></option><option value="TGT"></option></datalist>
@@ -1813,6 +1825,8 @@ __CSS__
     <div class="ed-section" data-section="nav" data-open="false">
       <div class="ui-fa-box"><button type="button" class="ed-head ui-fold-head" aria-expanded="false"><span class="ed-title" data-i18n="sec.nav">Navigation</span></button></div>
       <div class="ed-body">
+        <div class="ui-bandeau err nav-red" id="nav-red" role="status" hidden></div>
+        <div id="nav-amb" role="status"></div>
         <div class="hdg nav-set">
           <div><div class="lbl" data-i18n="f.lbx">Boîtes de branche</div><span class="tb-group" role="group" data-i18n-aria-label="f.lbx" aria-label="Boîtes de branche"><button type="button" class="tb-btn" data-lbx="none" aria-pressed="false" data-i18n="lbx.none">Aucune</button><button type="button" class="tb-btn" data-lbx="min" aria-pressed="false" data-i18n="lbx.min">Minimale</button><button type="button" class="tb-btn" data-lbx="full" aria-pressed="true" data-i18n="lbx.full">Complète</button></span></div>
           <div class="gs"><label class="lbl" for="mg-def" id="mg-lbl" data-i18n="nav.margin">Marge (± %)</label><input class="in" id="mg-def" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
@@ -1820,7 +1834,6 @@ __CSS__
         </div>
         <p class="ui-note" id="mg-note" data-i18n="nav.margin.n">Marge : variation permise des vitesses pour tenir les heures verrouillées.</p>
         <p class="ui-note" id="trn-note" hidden><span id="trn-help" data-i18n="trn.help"></span><span class="trn-warn" id="trn-warn" hidden></span></p>
-        <div id="nav-amb" role="status"></div>
         <div class="hdg">
           <div><div class="lbl" data-i18n="f.ref">Cap</div><span class="tb-group" role="group"><button type="button" class="tb-btn" data-ref="true" aria-pressed="true" data-i18n="ref.true">Vrai</button><button type="button" class="tb-btn" data-ref="mag" aria-pressed="false" data-i18n="ref.mag">Magnétique</button></span></div>
           <div><div class="lbl" data-i18n="f.diss">DISS-15</div><span class="tb-group" role="group" data-i18n-aria-label="f.diss" aria-label="DISS-15"><button type="button" class="tb-btn" data-diss="off" aria-pressed="true" data-i18n="diss.off">Masquer</button><button type="button" class="tb-btn" data-diss="on" aria-pressed="false" data-i18n="diss.on">Afficher</button></span></div>
@@ -1837,7 +1850,6 @@ __CSS__
           <p class="dv-src" id="dv-src"></p>
         </div>
         <div class="sheet">
-          <div class="ui-bandeau err nav-red" id="nav-red" role="status" hidden></div>
           <div class="sheet-top"><span id="nav-title"></span></div>
           <div class="sheet-top sheet-diss" id="nav-diss" hidden><span id="nav-diss-t"></span></div>
           <table class="nav">
@@ -2835,6 +2847,10 @@ const I18N = {
     'tm.lbl': 'Libellé',
     'tl.none': '—',
     'tip.tl': 'Le rôle du point (IP, TGT…)\u202f; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.',
+    'tl.to': 'Décollage',
+    'tl.rtb': 'RTB',
+    'tip.tl.to': 'Le premier point de la route\u202f: Décollage, posé d’office.',
+    'tip.tl.rtb': 'Le dernier point de la route\u202f: RTB, posé d’office.',
     't.nopt': 'sans heure',
     'lb.true': '°V',
     'lb.mag': '°M',
@@ -3548,6 +3564,10 @@ const I18N = {
     'tm.lbl': 'Label',
     'tl.none': '—',
     'tip.tl': 'The waypoint’s role (IP, TGT…); a TGT’s time reads TOT, and the Datacard Generator picks it up in its Times.',
+    'tl.to': 'Take-off',
+    'tl.rtb': 'RTB',
+    'tip.tl.to': 'The route’s first waypoint: Take-off, set automatically.',
+    'tip.tl.rtb': 'The route’s last waypoint: RTB, set automatically.',
     't.nopt': 'no time',
     'lb.true': '°T',
     'lb.mag': '°M',
@@ -4247,7 +4267,7 @@ let SAVE_FAILED = false;
 function persistState() {
   if (RLD.stale || (RLD.base && rpStoredDiffers())) rpMergeStale();       /* une relecture attend (le DG a écrit pendant une saisie) : on relit avant d'écrire, puis on rejoue ce que cet écran a changé */
   syncActive();
-  if (S) rtmSettle(S.points, S.groundSpeed, S.speedMargin);       /* une branche sans vitesse dont les deux points ont une heure reçoit sa vitesse (p.gs et p.gsAuto) ; une marque qui ne sert plus part */
+  if (S) { rtmSettle(S.points, S.groundSpeed, S.speedMargin); rtmTlEnds(S.points); }       /* une branche sans vitesse dont les deux points ont une heure reçoit sa vitesse (p.gs et p.gsAuto) ; une marque qui ne sert plus part */
   let ok = true;
   /* route_set_v1 d'abord, route_state_v1 (lu par le DG) ensuite ; un échec (quota ou stockage indisponible) est dit une fois par série */
   try { localStorage.setItem(KEY_SET, JSON.stringify(setObject())); } catch (e) { ok = false; }
@@ -10526,13 +10546,16 @@ function ptTimeInfo(tm, i) {
   if (timeRed(tm, i)) r.cls += ' red'; else if (timeAmb(tm, i)) r.cls += ' amb';
   return r;
 }
+/* Le rôle posé d'office : 'to' (Décollage) sur le premier point, 'rtb' sur le dernier (un point seul : Décollage), '' au milieu */
+function tlRole(i) { return i === 0 ? 'to' : i === S.points.length - 1 ? 'rtb' : ''; }
 function ptTmHtml(p, i, tm) {
   const f = ptTimeInfo(tm, i), nm = typeof p.name === 'string' && p.name.trim() !== '' ? p.name.trim() : String(i), lbl = esc(t(f.lock ? 't.unlock' : 't.lock'));
   return '<div class="pt-tm" data-i="' + i + '"><span class="pt-tm-n" aria-hidden="true"></span><span class="pt-tm-w">' + esc(t('tm.h')) + '</span>' +
     '<input class="in pt-t' + f.cls + '" type="text" autocomplete="off" spellcheck="false" data-tmi="' + i + '" data-init="' + esc(f.value) + '" value="' + esc(f.value) + '" placeholder="' + esc(f.ph) + '" title="' + esc(f.title) + '" aria-label="' + esc(t('t.of', { p: nm })) + '">' +
     '<button type="button" class="tm-lock" data-tl="' + i + '"' + (f.off ? ' disabled' : '') + ' aria-pressed="' + (f.lock ? 'true' : 'false') + '" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(f.lock) + '</button>' +
     '<span class="pt-tm-w">' + esc(t('tm.lbl')) + '</span>' +
-    '<input class="in pt-tl" type="text" maxlength="' + RTM_TL_MAX + '" autocomplete="off" spellcheck="false" list="tl-sugg" data-tli="' + i + '" value="' + esc(tlText(i)) + '" placeholder="' + esc(t('tl.none')) + '" title="' + esc(t('tip.tl')) + '" aria-label="' + esc(t('tm.lbl')) + '"></div>';
+    (tlRole(i) !== '' ? '<span class="pt-role" title="' + esc(t('tip.tl.' + tlRole(i))) + '">' + esc(t('tl.' + tlRole(i))) + '</span>'
+      : '<input class="in pt-tl" type="text" maxlength="' + RTM_TL_MAX + '" autocomplete="off" spellcheck="false" list="tl-sugg" data-tli="' + i + '" value="' + esc(tlText(i)) + '" placeholder="' + esc(t('tl.none')) + '" title="' + esc(t('tip.tl')) + '" aria-label="' + esc(t('tm.lbl')) + '">') + '</div>';
 }
 /* Les champs d'heure et de libellé suivent le calcul sans refaire les rangées : valeur (sauf dans le champ en cours de frappe), classes, exemple, infobulle, cadenas */
 function syncTimeFields(tm) {
@@ -10629,7 +10652,8 @@ function navTimeHtml(tm, i) {
   const lbl = esc(t(lk ? 't.unlock' : 't.lock'));
   const btn = () => '<button type="button" class="tm-lock" data-tl="' + i + '" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
   const red = timeRed(tm, i), amb = timeAmb(tm, i), tl = tlTag(i);
-  return '<span class="tm-wrap">' + (tl !== '' ? '<span class="tl-chip">' + esc(tl) + '</span>' : '') +
+  const ro = tlRole(i);
+  return '<span class="tm-wrap">' + (ro !== '' ? '<span class="tl-chip tl-role">' + esc(t('tl.' + ro)) + '</span>' : tl !== '' ? '<span class="tl-chip">' + esc(tl) + '</span>' : '') +
     '<button type="button" class="tm-t' + (red ? ' red' : amb ? ' amb' : '') + '" data-tm="' + i + '">' + esc(has ? clockText(tm.h.t[i]) : t('nav.t', { t: elapsedText(tm.el[i]) })) +
     (red ? '<span class="tm-warn" aria-hidden="true">⚠</span>' : '') + '</button>' + (has ? btn() : '') + '</span>';
 }
@@ -10648,6 +10672,8 @@ function redMsgs(tm) {
   rtmGapList(S.points, tm.h, o).forEach(m => out.push(m));       /* puis les branches sans vitesse dont un point n'a pas d'heure : une ligne, ou une seule ligne regroupée à partir de deux */
   return out;
 }
+/* Les bandeaux de l'onglet Route : le HTML du rouge et celui des orange, tenus par les deux rendus de la Navigation */
+const PTSB = { red: '', amb: '' };
 /* Un bandeau orange par tronçon à reprendre : le message, puis « Appliquer » */
 function navAmbRender(tm) {
   const o = ambOpts(), out = [];
@@ -10655,11 +10681,19 @@ function navAmbRender(tm) {
     if (r) out.push('<div class="ui-bandeau amb" data-amb="' + i + '"><span class="amb-t">' + rtmRedHtml(rtmAmbMsg(S.points, tm.h, i, o), esc) + '</span> <button type="button" class="ui-btn amb-apply" data-apply="' + i + '">' + esc(t('t.apply')) + '</button></div>');
   });
   $('nav-amb').innerHTML = out.join('');
+  PTSB.amb = out.join('');
+  ptsBansRender();
 }
 function navRedRender(tm) {
   const box = $('nav-red'), m = redMsgs(tm);
   box.hidden = !m.length;
   box.innerHTML = m.map(x => '<div>' + rtmRedHtml(x, esc) + '</div>').join('');
+  PTSB.red = m.length ? box.innerHTML : '';
+  ptsBansRender();
+}
+/* En tête de l'onglet Route : le bandeau rouge puis les bandeaux orange, les mêmes que ceux de la Navigation */
+function ptsBansRender() {
+  $('pts-bans').innerHTML = (PTSB.red !== '' ? '<div class="ui-bandeau err nav-red">' + PTSB.red + '</div>' : '') + PTSB.amb;
 }
 /* Les noms des points dont l'heure verrouillée n'est pas tenue */
 function redNames(tm) { const out = []; tm.h.red.forEach((r, i) => { if (r) out.push(S.points[i].name.trim() !== '' ? S.points[i].name.trim() : String(i)); }); return out; }
@@ -10684,7 +10718,7 @@ function toggleTimeLock(i) {
   timesChanged();
 }
 function bindNavTimes() {
-  $('nav-amb').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-apply]'); if (b) applyAmb(parseInt(b.dataset.apply, 10)); });
+  ['nav-amb', 'pts-bans'].forEach(id => $(id).addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-apply]'); if (b) applyAmb(parseInt(b.dataset.apply, 10)); }));
   const nb = $('nav-body');
   nb.addEventListener('click', ev => {
     const lk = ev.target.closest('[data-tl]'), tb = ev.target.closest('[data-tm]');
@@ -11249,7 +11283,7 @@ function roundSpeed(kmh) { const n = Math.min(GS_MAX_IN, Math.max(1, speedDisp(k
 function applyAmb(b) {
   if (!rtmApply(S.points, timing().h, b, roundSpeed)) return;
   afterEdit(true);
-  const left = [...document.querySelectorAll('#nav-amb [data-apply]')];                  /* le focus va à « Appliquer » du bandeau suivant, sinon au champ de la marge */
+  const left = [...document.querySelectorAll('#pts-bans [data-apply], #nav-amb [data-apply]')].filter(x => x.offsetParent !== null);       /* seul le bandeau visible (onglet Route ou Navigation) reçoit le focus */                  /* le focus va à « Appliquer » du bandeau suivant, sinon au champ de la marge */
   const nxt = left.find(x => parseInt(x.dataset.apply, 10) > b) || left[0];
   if (nxt) nxt.focus(); else $('mg-def').focus();
 }

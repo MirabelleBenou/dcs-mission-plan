@@ -6831,6 +6831,12 @@ function rtmSetTl(points, i, s) {
   points.forEach((q, k) => { if (k !== i && q && rtmTlValid(q.tl) && rtmTlTagKey(q.tl) === key) { delete q.tl; changed = true; } });
   return changed;
 }
+/* Le premier et le dernier point portent d'office Décollage et RTB (déduits du rang, jamais écrits) : un libellé posé sur l'un d'eux est retiré. Vrai si un point a changé */
+function rtmTlEnds(points) {
+  let changed = false;
+  [0, points.length - 1].forEach(k => { const p = points[k]; if (p && p.tl !== undefined) { delete p.tl; changed = true; } });
+  return changed;
+}
 /* La vitesse d'une branche lue (src) recopiée sur dst : p.gs (nombre fini > 0, jamais au point 0, k : son rang), son verrou p.gsLock et la marque p.gsAuto (une vitesse écrite d'office par rtmSettle), seulement avec un p.gs valide */
 function rtmReadGs(src, dst, k) {
   if (k > 0 && src && typeof src.gs === 'number' && isFinite(src.gs) && src.gs > 0) { dst.gs = src.gs; if (src.gsLock === true) dst.gsLock = true; if (src.gsAuto === true) dst.gsAuto = true; }
