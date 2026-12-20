@@ -66,13 +66,10 @@ _CSS = r"""
 .tm-lock:disabled { opacity: .4; cursor: default; }
 @media (pointer: coarse) { .tm-lock { width: 44px; height: 44px; } }
 @media (pointer: coarse) and (max-width: 759px) { .pt-tm input.in { font-size: 16px; } }
-@media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 4px; } }
+/* sous 519,98 px la ligne d'heure tient sur deux rangées (comme la ligne Position) : Heure, champ, cadenas ; dessous, le mot du libellé horaire sur une ligne et son champ (ou le rôle) sur toute la largeur restante */
+@media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 1fr) auto; gap: 4px; } .pt-tm .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; } .pt-tm > .pt-tm-w:not(.pt-tm-2l) { grid-column: 2; grid-row: 1; } .pt-tm > input.pt-t { grid-column: 3; grid-row: 1; } .pt-tm > .tm-lock { grid-column: 4; grid-row: 1; } .pt-tm > .pt-tm-2l { grid-column: 2; grid-row: 2; white-space: nowrap; } .pt-tm > .pt-tl, .pt-tm > .pt-role { grid-column: 3 / span 2; grid-row: 2; } }
 @media (pointer: coarse) and (min-width: 520.02px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
-@media (pointer: coarse) and (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
 @media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in, .pt-tm .pt-role { min-height: 44px; } }
-/* sous 519,98 px le mot du libellé horaire tient sur deux lignes */
-@media (max-width: 519.98px) { .pt-tm .pt-tm-w.pt-tm-2l { white-space: normal; line-height: 1.15; max-width: 9ch; } .pt-tm .pt-role { padding: 0 1px; letter-spacing: 0; } }       /* le mot plus large rend la colonne du rôle plus étroite : Décollage garde sa place */
-@media (max-width: 379.98px) { .pt-tm .pt-role { font-size: 10px; } .pt-tm .pt-tm-w.pt-tm-2l { max-width: 7ch; } }       /* les téléphones les plus étroits (360 px) */
 /* le pied d'une liste : « + Point » sous les points, « + Réf. » sous les références */
 .pts-add { display: flex; margin: 6px 0 10px; }
 .pts-add .tb-btn { flex: 1; }

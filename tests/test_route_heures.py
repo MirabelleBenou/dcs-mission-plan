@@ -759,7 +759,10 @@ def test_datacard_time_line_padlock_and_tos_field_are_aligned_at_two_widths(brow
     side = 44 if touch else 34
     assert abs(lk['w'] - side) < 0.6 and abs(lk['h'] - side) < 0.6                                          # le cadenas du bloc commun : 34 px à la souris, 44 au doigt
     assert tos['h'] >= (43.9 if touch else 37.9) and abs((tos['t'] + tos['b']) / 2 - (lk['t'] + lk['b']) / 2) < 1.5      # le champ d'heure et le cadenas : même axe
-    assert abs((lab['t'] + lab['b']) / 2 - (lk['t'] + lk['b']) / 2) < 1.5 and lab['w'] >= 48 and lab['h'] >= (43.9 if touch else 37.9)
+    if w < 520:                                                                                              # sous 520 px : deux rangées, Heure et cadenas sur la première, le libellé dessous
+        assert abs(tos['t'] - lk['t']) < 1.5 + (tos['h'] - lk['h']) / 2 and lab['t'] >= lk['b'] - 1 and lab['w'] >= 48 and lab['h'] >= (43.9 if touch else 37.9)
+    else:
+        assert abs((lab['t'] + lab['b']) / 2 - (lk['t'] + lk['b']) / 2) < 1.5 and lab['w'] >= 48 and lab['h'] >= (43.9 if touch else 37.9)
     assert tos['l'] >= -0.5 and lab['l'] + lab['w'] <= w + 0.5 and lk['l'] + lk['w'] <= w + 0.5
     # une heure de la Navigation ne se coupe jamais (libre, liée, rouge)
     cut = dg.evaluate("() => [...document.querySelectorAll('#editor .pt-tm input.pt-t')].map(e => [e.dataset.path, e.scrollWidth, e.clientWidth, e.classList.contains('red')])")

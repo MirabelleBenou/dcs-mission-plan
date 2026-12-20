@@ -177,7 +177,8 @@ def test_a_route_without_a_time_takes_the_first_typed_time_and_the_phone_lines_f
           "  const fl = [...document.querySelectorAll(sel.split(',').map(x => x.trim() + ' input, ' + x.trim() + ' button').join(','))].filter(e => e.getClientRects().length);\n" \
           "  const lbl = fl.filter(e => e.classList.contains('pt-tl')).map(e => e.getBoundingClientRect()); const lh = parseFloat(getComputedStyle(w).lineHeight);\n" \
           "  const wide = fl.filter(e => { const r = e.getBoundingClientRect(), p = e.parentElement; return r.width > p.clientWidth + 0.5 || r.right > p.getBoundingClientRect().right + 0.5 || r.left < p.getBoundingClientRect().left - 0.5; }).length;\n" \
-          "  return { n: pr.length, over: pr.filter(e => e.scrollWidth > e.clientWidth).length, wide: wide, content: Math.max(...pr.map(e => e.scrollWidth)), box: Math.min(...pr.map(e => e.clientWidth)), lines: w.getBoundingClientRect().height / lh, label: Math.min(...lbl.map(r => r.width)), labelH: Math.min(...lbl.map(r => r.height)) }; }"
+          "  const tm = [...document.querySelectorAll(sel.split(',').map(x => x.trim()).filter(x => /pt-tm$/.test(x))[0])].filter(e => e.getClientRects().length), rowbad = tm.filter(e => { const t = e.querySelector('input.pt-t').getBoundingClientRect(), k = e.querySelector('.tm-lock').getBoundingClientRect(), l = e.querySelector('.pt-tl, .pt-role').getBoundingClientRect(); return Math.abs((t.top + t.bottom) / 2 - (k.top + k.bottom) / 2) > 1 || l.top < t.bottom - 1; }).length;\n" \
+          "  return { rowbad: rowbad, n: pr.length, over: pr.filter(e => e.scrollWidth > e.clientWidth).length, wide: wide, content: Math.max(...pr.map(e => e.scrollWidth)), box: Math.min(...pr.map(e => e.clientWidth)), lines: w.getBoundingClientRect().height / lh, label: Math.min(...lbl.map(r => r.width)), labelH: Math.min(...lbl.map(r => r.height)) }; }"
     OTH = "() => { const rows = [...document.querySelectorAll('#editor .li[data-list=\"times\"]')].filter(e => e.getClientRects().length); return { n: rows.length, over: rows.filter(e => e.scrollWidth > e.clientWidth).length, wide: rows.filter(e => [...e.querySelectorAll('input, button, select')].some(x => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 0.5)).length }; }"
     mes = {}
     for w in (390, 360, 412):
@@ -193,9 +194,9 @@ def test_a_route_without_a_time_takes_the_first_typed_time_and_the_phone_lines_f
     Path('/tmp/mesures_dg_horaires.json').write_text(json.dumps(mes, indent=1))
     for w, v in mes.items():
         m, o, r = v['dg'], v['dg_autres'], v['rp']
-        assert m['n'] == 12 and m['over'] == 0 and m['wide'] == 0 and m['lines'] > 1.5 and m['label'] >= 48 and m['labelH'] >= 43.9, (w, mes)
+        assert m['rowbad'] == 0 and r['rowbad'] == 0 and m['n'] == 12 and m['over'] == 0 and m['wide'] == 0 and m['label'] >= 48 and m['labelH'] >= 43.9, (w, mes)
         assert o['n'] >= 1 and o['over'] == 0 and o['wide'] == 0, (w, mes)
-        assert r['n'] > 0 and r['over'] == 0 and r['wide'] == 0 and r['lines'] > 1.5 and r['label'] >= 48 and r['labelH'] >= 43.9, (w, mes)
+        assert r['n'] > 0 and r['over'] == 0 and r['wide'] == 0 and r['label'] >= 48 and r['labelH'] >= 43.9, (w, mes)
     assert pg.errs == []
     pg.context.close()
 
