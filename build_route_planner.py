@@ -688,6 +688,7 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .ref-blk { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
 .ref-blk:last-child { border-bottom: 0; }
 .ref-blk > .pt-row { margin-bottom: 6px; }
+.ref-blk.sel .pt-tm-n { background: var(--amber-dark); }
 
 /* ---------- carte : marqueurs et étiquettes ---------- */
 /* temps écoulé sous le nom de chaque point ; chiffres des minutes ; boîtes de branche */
@@ -1535,7 +1536,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
   .pt-row.pts > input[data-k="alt"] { grid-column: 2; grid-row: 2; }
   .pt-row.pts > input[data-k="gs"], .pt-row.pts > .gs-wrap { grid-column: 3; grid-row: 2; }
   .pt-row.pts > .tbm-trigger { grid-column: 4; grid-row: 2; }
-  .pt-blk + .pt-blk > .pt-row.pts { border-top: 1px dashed var(--khaki); padding-top: 6px; }       /* chaque point est dans un bloc avec sa ligne d'heure : le filet pointillé s'y pose au lieu du filet plein de la ligne d'heure */
+  .pt-blk + .pt-blk > .pt-head.pts { border-top: 1px dashed var(--khaki); padding-top: 6px; }       /* chaque point est dans un bloc, l'en-tête des colonnes en tête : le filet pointillé qui sépare deux points s'y pose (et non sur la rangée), au lieu du filet plein de la ligne d'heure */
   .pt-blk .pt-tm { border-bottom: 0; padding-bottom: 0; }
   .pt-head.pts > :nth-child(1) { grid-column: 1; grid-row: 1; }
   .pt-head.pts > :nth-child(2) { grid-column: 2 / span 3; grid-row: 1; }
@@ -2342,6 +2343,7 @@ const FALLBACK_MS = 5000;      /* délai avant le repli en grille seule */
 const LEG_LABEL_MIN_PX = 120;  /* étiquette « cap · distance » : branche d'au moins 120 px */
 const INSERT_MIN_PX = 60;      /* « + » d'insertion : branche d'au moins 60 px */
 const INSERT_AT = 0.28;        /* position du « + » sur la branche */
+const NULL_LEG_KM = 0.001;     /* une branche de moins d'un mètre est nulle : la ligne Position n'a ni cap ni distance à montrer */
 const GS_DEFAULT = 220;        /* vitesse sol par défaut d'une route neuve, km/h (0 : champ vide, une branche sans vitesse prend celle qui tient les heures de ses deux points) */
 const GS_MAX_IN = 2000;        /* saisie d'une vitesse : entier de 1 à 2 000, dans l'unité affichée */
 const LEGBOX_IDS = ['none', 'min', 'full'];
@@ -10439,9 +10441,9 @@ function refHeadHtml() {
 /* La ligne Position d'un point (kind 'wp') ou d'une référence ('ref') : ses coordonnées (MGRS), puis Cap et Dist. depuis le point d'avant ; grisés au point 0 et sur une référence */
 function posLineHtml(kind, p, i) {
   const prev = kind === 'wp' && i > 0 ? S.points[i - 1] : null, nmU = S.units.distance === 'nm';
-  const li = prev ? legInfo(prev, p) : null;
+  const li = prev ? legInfo(prev, p) : null, nul = !!li && li.km < NULL_LEG_KM;       /* une branche nulle : Cap et Dist. vides, actifs, avec un tiret en exemple */
   const num = (pk, v, lbl) => '<input class="in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-pk="' + pk + '" aria-label="' + esc(lbl) + '" title="' + esc(lbl) + '"' +
-    (li ? ' value="' + esc(v) + '"' : ' value="" disabled tabindex="-1" placeholder="\u2014"') + '>';
+    (li ? ' value="' + esc(nul ? '' : v) + '"' + (nul ? ' placeholder="\u2014"' : '') : ' value="" disabled tabindex="-1" placeholder="\u2014"') + '>';
   return '<div class="pt-pos" data-i="' + i + '"><span class="pt-tm-n" aria-hidden="true"></span>' +
     '<input class="in" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-pk="coord" value="' + esc(toMGRS(p.lat, p.lon)) + '" title="' + esc(t('add.coord.ph')) + '" aria-label="' + esc(t('add.coord')) + '">' +
     '<span class="pt-tm-w">' + esc(t('pos.cap')) + '</span>' + num('cap', li ? li.cap : '', t('add.hdg')) +
@@ -10466,7 +10468,7 @@ function renderPts() {
 /* Les rangées des points de référence : le gabarit des rangées de points, la lettre à la place du numéro */
 function renderRefs() {
   $('refs').innerHTML = S.refs.map((p, i) =>
-    '<div class="ref-blk" data-i="' + i + '">' + refHeadHtml() +
+    '<div class="ref-blk' + (i === selR ? ' sel' : '') + '" data-i="' + i + '">' + refHeadHtml() +
     '<div class="pt-row' + (i === selR ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + refLetter(i) + '</button>' +
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
     '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off" value="' + altValue(p.alt) + '">' +
@@ -10588,7 +10590,7 @@ function syncSpeedPlaceholders() { syncSpeedFields(); }
 
 function syncRows() {
   document.querySelectorAll('#pts .pt-row, #pts .pt-blk').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === sel));
-  document.querySelectorAll('#refs .pt-row').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === selR));
+  document.querySelectorAll('#refs .pt-row, #refs .ref-blk').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === selR));
   syncPos();
 }
 
@@ -10959,15 +10961,23 @@ function syncPos(force) {
   document.querySelectorAll('#pts .pt-pos, #refs .pt-pos').forEach(row => {
     const kind = row.closest('#refs') ? 'ref' : 'wp', i = parseInt(row.dataset.i, 10), p = (kind === 'ref' ? S.refs : S.points)[i];
     if (!p) return;
-    const li = kind === 'wp' && i > 0 ? legInfo(S.points[i - 1], p) : null;
-    const set = (pk, v) => { const el = row.querySelector('[data-pk="' + pk + '"]'); if (el && !el.disabled && (document.activeElement !== el || el === force) && el.value !== v) el.value = v; };
+    const li = kind === 'wp' && i > 0 ? legInfo(S.points[i - 1], p) : null, nul = !!li && li.km < NULL_LEG_KM, at = p.lat + ',' + p.lon;
+    const set = (pk, v) => {
+      const el = row.querySelector('[data-pk="' + pk + '"]');
+      if (!el || el.disabled) return;
+      if (el.dataset.pend) { if (el.dataset.pendAt === at) return; delete el.dataset.pend; delete el.dataset.pendAt; }       /* une valeur en attente de l'autre champ reste, tant que le point n'a pas bougé */
+      if (pk !== 'coord') el.placeholder = nul ? '\u2014' : '';
+      if ((document.activeElement !== el || el === force) && el.value !== v) el.value = v;
+    };
     set('coord', toMGRS(p.lat, p.lon));
-    if (li) { set('cap', li.cap); set('dist', peDistText(li.km, nmU, CURRENT_LANG)); }
+    if (li) { set('cap', nul ? '' : li.cap); set('dist', nul ? '' : peDistText(li.km, nmU, CURRENT_LANG)); }
   });
 }
 
 /* Une saisie sur la ligne Position, validée par Entrée ou en quittant le champ : les coordonnées (MGRS, DMS, DDM, décimal), un Cap ou une Dist. depuis le point d'avant (le point bouge, le suivant non) ;
-   illisible, un toast le dit et le champ reprend sa valeur. Elle suit le chemin du glisser, et la carte se recentre sur le point sans changer de zoom. */
+   illisible, un toast le dit et le champ reprend sa valeur. Elle suit le chemin du glisser, et la carte se recentre sur le point sans changer de zoom.
+   Une branche nulle (moins d'un mètre) n'a ni cap ni distance actuels : le Cap prend la Dist. du champ voisin et inversement (la règle du DG pour une ligne sans position) ; une seule valeur lisible et l'autre champ vide :
+   ni toast ni retour, la valeur reste (data-pend) jusqu'à ce que le point bouge ou que les rangées se refassent. */
 function onPosChange(ev, kind) {
   const el = ev.target, pk = el.dataset ? el.dataset.pk : null, row = el.closest ? el.closest('.pt-pos') : null;
   if (!pk || !row) return;
@@ -10978,12 +10988,17 @@ function onPosChange(ev, kind) {
     const g = parseCoord(el.value);
     if (g) pos = { lat: g.lat, lon: g.lon }; else showToast(t('toast.badCoord'), { type: 'err' });
   } else if (kind !== 'ref' && i > 0 && (pk === 'cap' || pk === 'dist')) {
-    const a = S.points[i - 1];
-    pos = peLegPos(S.theatre, a, { brg: gridBrg(S.theatre, a, p), km: legCalc(a, p).km }, pk === 'cap' ? 'course' : 'distance',
-      pk === 'cap' ? el.value : row.querySelector('[data-pk="cap"]').value, pk === 'dist' ? el.value : row.querySelector('[data-pk="dist"]').value, declAt(a), S.units.distance === 'nm');
-    if (!pos) showToast(t('toast.badHd'), { type: 'err' });
+    const a = S.points[i - 1], L = legCalc(a, p), capEl = row.querySelector('[data-pk="cap"]'), distEl = row.querySelector('[data-pk="dist"]');
+    pos = peLegPos(S.theatre, a, L.km < NULL_LEG_KM ? null : { brg: gridBrg(S.theatre, a, p), km: L.km }, pk === 'cap' ? 'course' : 'distance', capEl.value, distEl.value, declAt(a), S.units.distance === 'nm');
+    if (!pos) {
+      const v = readNum(el.value), other = pk === 'cap' ? distEl : capEl;
+      if (v != null && (pk === 'cap' ? v <= 360 : v > 0) && other.value.trim() === '') { el.dataset.pend = '1'; el.dataset.pendAt = p.lat + ',' + p.lon; return; }
+      delete el.dataset.pend; delete el.dataset.pendAt;
+      showToast(t('toast.badHd'), { type: 'err' });
+    }
   } else return;
   if (pos) {
+    row.querySelectorAll('[data-pend]').forEach(e => { delete e.dataset.pend; delete e.dataset.pendAt; });
     p.lat = r7(pos.lat); p.lon = r7(pos.lon);
     if (kind === 'ref') { selR = i; sel = -1; } else { sel = i; selR = -1; }
     persistState();

@@ -14,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from banc_attente import attendre  # noqa: E402
+from banc_attente import attendre, attendre_fenetre  # noqa: E402
 from build_route_planner import GEO_BLOCK, READNUM_BLOCK  # noqa: E402
 from point_entry_block import build_block as pe_block  # noqa: E402
 from projection_block import build_block as projection_block  # noqa: E402
@@ -166,6 +166,15 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     type_in(fr, pg, pos_sel('wp', 2, 'cap'), 'abc')
     attendre(fr, "window.__t.length > 0", 'le toast du cap refusé', lu='window.__t')
     assert fr.evaluate("() => window.__t") == [['⚠ Cap ou distance invalide.', 'err']] and fr.evaluate(POS % '#pts', [2, 'cap'])[0] == '045'
+    # 11. le focus dans le champ Dist. du point 2, un texte tapé sans change ; le point 2 déplacé par le code, les rangées rafraîchies : le champ garde le texte tapé, le reste suit
+    fr.locator(pos_sel('wp', 2, 'dist')).click()
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('99')
+    fr.evaluate("() => { S.points[2].lat += 0.01; syncRows(); }")
+    assert fr.evaluate(POS % '#pts', [2, 'dist'])[0] == '99'
+    assert fr.evaluate(POS % '#pts', [2, 'coord'])[0] == fr.evaluate("() => toMGRS(S.points[2].lat, S.points[2].lon)")
+    assert fr.evaluate(POS % '#pts', [3, 'cap'])[0] == fr.evaluate("() => legInfo(S.points[2], S.points[3]).cap")
+    fr.evaluate("(a) => { const e = document.querySelector(a); e.value = peDistText(legInfo(S.points[1], S.points[2]).km, false, 'fr'); e.blur(); }", pos_sel('wp', 2, 'dist'))       # le texte tapé est rendu sans évènement change
     # 7. le point 1 choisi, « + Point » : un point au rang 2, à INSERT_AT de l'ancienne branche 1-2, le focus dans son champ Coordonnées, texte choisi
     a, b = fr.evaluate("() => [[S.points[1].lat, S.points[1].lon], [S.points[2].lat, S.points[2].lon]]")
     fr.locator('#pts .pt-blk[data-i="1"] .pt-num').click()
@@ -185,6 +194,26 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     last = fr.evaluate("() => [S.points[7].lat, S.points[7].lon]")
     assert last == pytest.approx(c, abs=2e-7)
     assert fr.evaluate("(a) => document.activeElement.matches(a)", pos_sel('wp', 7, 'coord')) is True
+    # 12. des coordonnées tapées au dernier point (la carte se recentre sur lui), puis « + Point » sans point choisi : le point neuf au même endroit, Cap et Dist. vides
+    type_in(fr, pg, pos_sel('wp', 7, 'coord'), '35.0, 33.0')
+    attendre(fr, "S.points[7].lat === 35 && S.points[7].lon === 33", 'le dernier point à 35, 33', lu='[S.points[7].lat, S.points[7].lon]')
+    fr.evaluate("() => { sel = -1; selR = -1; window.__t = []; }")
+    fr.locator('#btn-add-wp').click()
+    attendre(fr, "S.points.length === 9", 'un point de plus, au même endroit', lu='S.points.length')
+    assert fr.evaluate("() => legCalc(S.points[7], S.points[8]).km") < 0.001
+    f9 = fr.evaluate("() => ['cap', 'dist'].map(k => { const e = document.querySelector('#pts .pt-pos[data-i=\"8\"] [data-pk=\"' + k + '\"]'); return [e.value, e.disabled, e.placeholder]; })")
+    assert f9 == [['', False, '\u2014'], ['', False, '\u2014']]
+    p8 = fr.evaluate("() => [S.points[8].lat, S.points[8].lon]")
+    type_in(fr, pg, pos_sel('wp', 8, 'cap'), '045')                                              # une seule valeur lisible : ni toast ni retour, le point ne bouge pas, 045 reste
+    assert fr.evaluate("() => window.__t") == [] and fr.evaluate("() => [S.points[8].lat, S.points[8].lon]") == p8
+    assert fr.evaluate(POS % '#pts', [8, 'cap']) == ['045', False]
+    type_in(fr, pg, pos_sel('wp', 8, 'dist'), '30')
+    attendre(fr, "document.querySelectorAll('#nav-body tr.leg')[7].querySelector('td.r').textContent.startsWith('30,0')", 'la branche 8 à 30,0')
+    legs = fr.evaluate(NAV_LEGS)
+    assert d3(legs[7][0]) == '045' and legs[7][1].startswith('30,0') and fr.evaluate("() => window.__t") == []
+    type_in(fr, pg, pos_sel('wp', 8, 'cap'), '400')
+    attendre(fr, "window.__t.length > 0", 'le toast du cap 400', lu='window.__t')
+    assert fr.evaluate("() => window.__t") == [['⚠ Cap ou distance invalide.', 'err']] and fr.evaluate(POS % '#pts', [8, 'cap'])[0] == '045'
     # 8. les références : un bloc par référence (en-tête, rangée, ligne Position), Cap et Dist. grisés ; des coordonnées tapées la déplacent
     fr.locator('#panel > .ed-section[data-section="refs"] .ed-head').click()
     attendre(fr, "document.querySelector('#panel > .ed-section[data-section=\"refs\"]').dataset.open === 'true'", 'la section des références ouverte')
@@ -197,8 +226,18 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     fr.locator('#btn-add-ref').click()
     attendre(fr, "S.refs.length === 4", 'une référence de plus', lu='S.refs.length')
     assert fr.evaluate("(a) => document.activeElement.matches(a)", pos_sel('ref', 3, 'coord')) is True
+    # 13. une référence choisie : son bloc porte sel, un seul
+    assert fr.evaluate("() => [...document.querySelectorAll('#refs .ref-blk.sel')].map(b => b.dataset.i)") == ['3']
+    fr.locator('#refs .ref-blk[data-i="1"] .pt-num').click()
+    attendre(fr, "selR === 1", 'la référence B choisie', lu='selR')
+    assert fr.evaluate("() => [...document.querySelectorAll('#refs .ref-blk.sel')].map(b => b.dataset.i)") == ['1']
     # 9. les phrases d'aide, au caractère près
     assert fr.evaluate("() => [document.querySelector('[data-i18n=\"help.route\"]').textContent, document.querySelector('[data-i18n=\"help.refs\"]').textContent]") == [HELP_ROUTE_FR, HELP_REFS_FR]
+    # 14. à 400 × 800 à la souris : le filet pointillé qui sépare deux points est sur l'en-tête du deuxième point, pas sur sa rangée
+    pg.set_viewport_size({'width': 400, 'height': 800})
+    attendre_fenetre(pg, 400, 800)
+    d = fr.evaluate("() => [[...document.querySelectorAll('#pts > .pt-blk > .pt-head.pts')].map(h => getComputedStyle(h).borderTopStyle), [...document.querySelectorAll('#pts .pt-row.pts')].map(r => getComputedStyle(r).borderTopStyle)]")
+    assert d[0][0] == 'none' and set(d[0][1:]) == {'dashed'} and set(d[1]) == {'none'}
     assert pg.errs == []
 
 

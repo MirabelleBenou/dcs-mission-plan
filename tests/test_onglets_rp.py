@@ -515,7 +515,7 @@ ROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = ro
   const ref = q('.tbm-trigger');
   return { row: { w: rr.width, h: rr.height }, num: r(q('.pt-num')), name: r(q('[data-k=name]')), alt: r(q('[data-k=alt]')), gs: r(q('[data-k=gs]')), ref: r(ref), del: r(q('.pt-del')),
     fs: { name: fs(q('[data-k=name]')), alt: fs(q('[data-k=alt]')), gs: fs(q('[data-k=gs]')), ref: fs(ref) }, head: hr, rowLeft: rr.left, n: document.querySelectorAll('#pts .pt-row.pts').length,
-    dash: [...document.querySelectorAll('#pts .pt-row.pts')].map(x => getComputedStyle(x).borderTopStyle), refsRow: (() => { const x = document.querySelector('#refs .pt-row'); return x ? getComputedStyle(x).borderTopStyle : null; })() }; }"""
+    dash: [...document.querySelectorAll('#pts > .pt-blk > .pt-head.pts')].map(x => getComputedStyle(x).borderTopStyle), rowDash: [...document.querySelectorAll('#pts .pt-row.pts')].map(x => getComputedStyle(x).borderTopStyle), refsRow: (() => { const x = document.querySelector('#refs .pt-row'); return x ? getComputedStyle(x).borderTopStyle : null; })() }; }"""
 
 
 @needs_pw
@@ -531,7 +531,7 @@ def test_the_waypoint_row_takes_two_lines_below_520_px_with_a_finger(browser, w,
     assert all(v == '16px' for v in m['fs'].values())
     hd = {x['s']: x for x in m['head']}
     assert hd['N°']['t'] < hd['Alt. (m)']['t'] and abs(hd['Nom']['t'] - hd['N°']['t']) <= 1 and abs(hd['Alt. (m)']['l'] - (m['rowLeft'] + al['l'])) <= 1.5 and abs(hd['Réf.']['l'] - (m['rowLeft'] + rf['l'])) <= 1.5 and abs(hd['Vit. km/h']['l'] - (m['rowLeft'] + gs['l'])) <= 1.5
-    assert m['n'] == 6 and m['dash'][0] != 'dashed' and all(d == 'dashed' for d in m['dash'][1:]) and m['refsRow'] in (None, 'none')
+    assert m['n'] == 6 and m['dash'][0] == 'none' and all(d == 'dashed' for d in m['dash'][1:]) and all(d == 'none' for d in m['rowDash']) and m['refsRow'] in (None, 'none')       # le filet qui sépare deux points est sur l'en-tête de colonnes du bloc, non sur la rangée
     # saisir un nom, une altitude, une vitesse, changer la référence : S.points porte les valeurs
     if w == 345:
         row = fr.locator('#pts .pt-row.pts').nth(1)
@@ -609,6 +609,10 @@ BASE_PTROW = [['button.pt-num', 30, 40, 0, None], ['input:name', 98, 40, 0, '13p
 BASE_HEAD_H = 19         # l'en-tête global : 15 de haut + 4 de marge basse
 BASE_ADD_H = 191         # la boîte Ajouter : 179 de haut + 14 de marge haute, moins ce que la marge du dernier bloc (10) et celle de la note qui suit (8) absorbaient l'une dans l'autre
 BASE_NOTE_H = {'fr': 46.17, 'en': 30.78}   # la phrase d'aide help.route à la base (3 lignes en français, 2 en anglais, à 15,39 px) ; le lot la rallonge d'une ligne dans les deux langues
+# ce que le lot ajoute, mesuré à 411f96a (1 280 × 800, souris) : la phrase help.route d'aujourd'hui (4 lignes en français, 3 en anglais), et le pied « + Point » (la section avec lui moins la section sans lui :
+# 40 de bouton + 10 de marge basse ; sa marge haute de 6 se fond dans celle du dernier bloc, 10) ; FR et EN : le même pied
+NOTE_H = {'fr': 61.56, 'en': 46.17}
+PIED_H = 50
 BASE_SECS = {'fr': [['route', False, 'true', 863], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]],
              'en': [['route', False, 'true', 848], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]]}
 PTROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = row.getBoundingClientRect();
@@ -634,14 +638,9 @@ def test_above_1100_px_the_waypoint_row_and_the_folds_are_those_of_the_base(brow
       const bl = [...document.querySelectorAll('#pts > .pt-blk')];       /* la marge du dernier bloc (comme celle de la dernière ligne de la base) se fond dans celle qui suit : seule sa hauteur compte */
       bl.forEach((b, k) => { const r = b.querySelector(':scope > .pt-row'), h = r.getBoundingClientRect().height; x += k < bl.length - 1 ? m(b) - (h + 6) : b.getBoundingClientRect().height - h; }); return x; }""")
     assert extra > 0
-    # le pied « + Point » : sa hauteur et ses marges, mesurées comme l'en-tête et la boîte de la base (la section avec lui moins la section sans lui)
-    pied = fr.evaluate("""() => { const s = document.querySelector('#panel > .ed-section[data-section="route"]'), e = s.querySelector('.pts-add'), h0 = s.getBoundingClientRect().height;
-      e.style.display = 'none'; const h1 = s.getBoundingClientRect().height; e.style.display = ''; return h0 - h1; }""")
-    assert pied > 0
-    note = fr.evaluate("() => document.querySelector('#panel > .ed-section[data-section=\"route\"] [data-i18n=\"help.route\"]').getBoundingClientRect().height")       # la phrase d'aide, plus longue qu'à la base
     for got, exp in zip(m['secs'], BASE_SECS[lang]):
         if got[0] == 'route':
-            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box + extra - BASE_HEAD_H - BASE_ADD_H + pied + (note - BASE_NOTE_H[lang]))) <= 1, (got, exp, box, extra, pied, note)
+            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box + extra - BASE_HEAD_H - BASE_ADD_H + PIED_H + (NOTE_H[lang] - BASE_NOTE_H[lang]))) <= 1, (got, exp, box, extra)
         elif got[0] == 'layers':
             assert got[1] is False and got[3] > 0, got
         else:
