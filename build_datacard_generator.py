@@ -2125,6 +2125,7 @@ const I18N = {
     't.red.0': '{p} \u00e0 {h} intenable\u202f: m\u00eame heure que {a}. Aux vitesses de la route\u202f: {r}.',
     't.red.gap': 'Branche {a} → {b} sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.',
     't.red.v0': '{p} à {h} intenable\u202f: les branches qui ont une vitesse de {a} à {b} prennent déjà {d}.',
+    't.red.vx': '{p} à {h} intenable\u202f: il faudrait {v} de {a} à {b}, hors des vitesses possibles.',
     't.su.late': 'La mise en route doit précéder le décollage.',
     'exp.red.q': 'Une heure verrouill\u00e9e n\u2019est pas tenue ({p}). Exporter quand m\u00eame\u202f?',
     'exp.red.go': 'Exporter',
@@ -2698,6 +2699,7 @@ const I18N = {
     't.red.0': '{p} at {h} cannot be met: same time as {a}. At the route\u2019s speeds: {r}.',
     't.red.gap': 'Leg {a} → {b} has no speed: one of its waypoints has no time. Enter a speed or a time.',
     't.red.v0': '{p} at {h} cannot be met: the legs with a speed from {a} to {b} already take {d}.',
+    't.red.vx': '{p} at {h} cannot be met: it would take {v} from {a} to {b}, outside possible speeds.',
     't.su.late': 'Start-up must come before take-off.',
     'exp.red.q': 'A locked time is not met ({p}). Export anyway?',
     'exp.red.go': 'Export',
@@ -3488,6 +3490,7 @@ function normalizeCard(src) {
         if (x) x.role = TIME_ROLES[k];
       });
     }
+    c.times.forEach(q => { if (q.role === 'su' && q.pid !== undefined) delete q.pid; });       /* la Mise en route est un T0 : une carte qui lui donnait un point le perd (son heure reste) */
   }
   if (Array.isArray(src.crew)) {
     /* une ligne d'une carte ancienne porte « crew » (l'équipier) : il est gardé après le pilote, « VIPER / HUSKER », et la clé disparaît */
@@ -4170,8 +4173,8 @@ function dgRoleTimes(c, rs) {
     else if (x.role === 'rtb') x.pid = rt.pts[rt.pts.length - 1].pid;
   });
 }
-/* Une ligne « to » ou « rtb » d'une carte dont la route liée a des points : sa liste « Point » est grisée, sur son point */
-function dgRoleLocked(rt, x) { return !!rt && rt.pts.length > 0 && (x.role === 'to' || x.role === 'rtb'); }
+/* Une ligne « su » (la Mise en route : un T0, sans point), ou « to » ou « rtb » d'une carte dont la route liée a des points : sa liste « Point » est grisée, sur « — aucun — » pour la Mise en route, sur son point pour les deux autres */
+function dgRoleLocked(rt, x) { return x.role === 'su' || (!!rt && rt.pts.length > 0 && (x.role === 'to' || x.role === 'rtb')); }
 /* La Mise en route est juste quand elle précède le Décollage de plus de 0 s et d'au plus 12 h, modulo 24 h ; faux (rouge) sinon, et seulement quand les deux heures sont lisibles */
 function dgSuLate(c, rt) {
   const su = c.times.find(x => x.role === 'su'), to = c.times.find(x => x.role === 'to');

@@ -3959,6 +3959,7 @@ const I18N = {
     't.red.0': '{p} \u00e0 {h} intenable\u202f: m\u00eame heure que {a}. Aux vitesses de la route\u202f: {r}.',
     't.red.gap': 'Branche {a} → {b} sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.',
     't.red.v0': '{p} à {h} intenable\u202f: les branches qui ont une vitesse de {a} à {b} prennent déjà {d}.',
+    't.red.vx': '{p} à {h} intenable\u202f: il faudrait {v} de {a} à {b}, hors des vitesses possibles.',
     'exp.red.q': 'Une heure verrouill\u00e9e n\u2019est pas tenue ({p}). Exporter quand m\u00eame\u202f?',
     'exp.red.go': 'Exporter',
     'ref.AGL': 'SOL',
@@ -4664,6 +4665,7 @@ const I18N = {
     't.red.0': '{p} at {h} cannot be met: same time as {a}. At the route\u2019s speeds: {r}.',
     't.red.gap': 'Leg {a} → {b} has no speed: one of its waypoints has no time. Enter a speed or a time.',
     't.red.v0': '{p} at {h} cannot be met: the legs with a speed from {a} to {b} already take {d}.',
+    't.red.vx': '{p} at {h} cannot be met: it would take {v} from {a} to {b}, outside possible speeds.',
     'exp.red.q': 'A locked time is not met ({p}). Export anyway?',
     'exp.red.go': 'Export',
     'ref.AGL': 'AGL',
@@ -6719,7 +6721,7 @@ function legOrigin(b, brg, km) {
 }
 
 /* ===== HEURES D'UNE ROUTE (calcul, heures fixes, tronçons intenables) ===== */
-const RTM_R_KM = 6371.0088, RTM_DAY = 86400, RTM_TOL = 5, RTM_MARGIN_DEFAULT = 15;
+const RTM_R_KM = 6371.0088, RTM_DAY = 86400, RTM_TOL = 5, RTM_MARGIN_DEFAULT = 15, RTM_V_MIN = 1, RTM_V_MAX = 3704;
 
 /* Une heure stockée : « HH:MM:SS », 00-23, 00-59, 00-59 */
 function rtmValid(s) {
@@ -6776,10 +6778,10 @@ function rtmKm(a, b) {
 }
 /* Les temps d'une route : { n, legs (par branche : km, v, sec, lock ; rec et amb sur une branche libre d'un tronçon orange ; auto sur une branche sans vitesse dont la vitesse se déduit des deux heures ; err sur une branche en erreur, v null, sec 0), el (temps écoulé non arrondi, null après une branche en erreur), km, sec (la durée totale, les branches orange à leurs vitesses recommandées), has (une heure fixe au moins), fixed, lock, t (secondes non arrondies, ou null sans heure), red, amb, err, gap }.
    Entre deux heures fixes a et b qui ne tiennent pas à 5 s près : L est le temps des branches verrouillées (gsLock), les autres sont libres, f = (actuel − L) / (besoin − L) ;
-   red[b] : null, ou { a, besoin, actuel, f, L, why } : why '0' (besoin nul), 'lk' (aucune branche libre), 'lt' (besoin ≤ L), 'm' (|f − 1| × 100 au-delà de la marge), 'v0' (des branches sans vitesse, et le temps qui reste leur est nul ou négatif : actuel = L = le temps des autres branches) ;
+   red[b] : null, ou { a, besoin, actuel, f, L, why } : why '0' (besoin nul), 'lk' (aucune branche libre), 'lt' (besoin ≤ L), 'm' (|f − 1| × 100 au-delà de la marge), 'v0' (des branches sans vitesse, et le temps qui reste leur est nul ou négatif : actuel = L = le temps des autres branches), 'vx' (la vitesse commune qu'il leur faudrait, r.v, est hors de [RTM_V_MIN ; RTM_V_MAX] km/h : même sort que 'v0') ;
    amb[b] : null, ou { a, besoin, actuel, f, L, free (les rangs des branches libres) } : dans la marge ; chaque branche libre prend v × f (legs[i].rec), et les heures de a à b se calculent à ces vitesses (b garde sa valeur).
    Une branche sans vitesse (ni p.gs saisi, ni vitesse par défaut) : entre deux heures fixes, toutes celles du tronçon prennent la même vitesse, qui tient l'heure de b (legs[i].auto) ; partout ailleurs (avant la première heure fixe, après la dernière, sans heure fixe) elle est en erreur, et les points qu'on n'atteint pas n'ont pas d'heure (t null).
-   err[i] : null, ou { a, b } (les rangs de la branche en erreur faute d'heure) ; une branche d'un tronçon 'v0' est en erreur (legs[i].err) sans err[i] (le tronçon rouge le dit) ; gap : au moins une branche en erreur */
+   err[i] : null, ou { a, b } (les rangs de la branche en erreur faute d'heure) ; une branche d'un tronçon 'v0' ou 'vx' est en erreur (legs[i].err) sans err[i] (le tronçon rouge le dit) ; gap : au moins une branche en erreur */
 function rtmCompute(points, gsDefault, margin) {
   const n = points.length, legs = [null], el = [0], mg = rtmMargin(margin), gd = (typeof gsDefault === 'number' && isFinite(gsDefault) && gsDefault > 0) ? gsDefault : 0;
   let km = 0, sec = 0;
@@ -6815,7 +6817,10 @@ function rtmCompute(points, gsDefault, margin) {
         U.forEach(j => setErr(j, { v0: b }));
       } else {
         const v = sk / R * 3600;
-        U.forEach(j => { const kk = legs[j].km; legs[j] = { km: kk, v: v, sec: kk / v * 3600, lock: false, auto: true }; });
+        if (v < RTM_V_MIN || v > RTM_V_MAX) {
+          red[b] = { a: a, besoin: besoin, actuel: K, f: null, L: K, why: 'vx', v: v };
+          U.forEach(j => setErr(j, { v0: b }));
+        } else U.forEach(j => { const kk = legs[j].km; legs[j] = { km: kk, v: v, sec: kk / v * 3600, lock: false, auto: true }; });
       }
     }
     nov.forEach(j => { if (!inside.has(j)) { setErr(j); err[j] = { a: j - 1, b: j }; } });
@@ -6839,7 +6844,7 @@ function rtmCompute(points, gsDefault, margin) {
     for (let i = l0; i < n; i++) { const d = span(l0, i); t[i] = d === null ? null : T(l0) + d; }
     for (let k = 0; k + 1 < F.length; k++) {
       const a = F[k], b = F[k + 1];
-      if (red[b] && red[b].why === 'v0') { for (let i = a; i < b; i++) { const d = span(a, i); t[i] = d === null ? null : T(a) + d; } continue; }
+      if (red[b] && (red[b].why === 'v0' || red[b].why === 'vx')) { for (let i = a; i < b; i++) { const d = span(a, i); t[i] = d === null ? null : T(a) + d; } continue; }
       let auto = false;
       for (let j = a + 1; j <= b; j++) if (legs[j].auto) auto = true;
       if (auto) { let s = T(a); for (let i = a; i < b; i++) { t[i] = s; s += legs[i + 1].sec; } continue; }
@@ -6984,6 +6989,7 @@ function rtmRedMsg(points, tm, i, o) {
   } else if (r.why === 'lk') key = 't.red.lk';
   else if (r.why === 'lt') { key = 't.red.lt'; vars.d = rtmMmss(r.L); }
   else if (r.why === 'v0') { key = 't.red.v0'; vars.d = rtmMmss(r.L); }
+  else if (r.why === 'vx') { key = 't.red.vx'; vars.v = o.speedText(r.v); }
   return rtmFinish(o.t(key, vars), vars, o, [vars.h]);
 }
 /* Le message d'une branche en erreur (la branche qui arrive au point i : rien ne dit sa vitesse, un de ses points n'a pas d'heure) : { text, head, n } comme rtmRedMsg ; o : le même objet */
@@ -14815,9 +14821,15 @@ function rpTabsInit() {
 
 /* ============= PANNEAU ============= */
 /* Le cadenas de vitesse, à l'intérieur du champ VIT. (à droite) : ouvert ou fermé, son nom change (v.lock / v.unlock), sans aria-pressed */
+function gsLockNone(p) { return p.gsLock !== true && !(S.groundSpeed > 0) && !(typeof p.gs === 'number' && p.gs > 0); }      /* rien à verrouiller : ni vitesse propre ni vitesse par défaut (une vitesse déduite est écrite dans le point : son cadenas reste actif) */
 function gsLockHtml(p, i) {
-  const lk = p.gsLock === true, lbl = esc(t(lk ? 'v.unlock' : 'v.lock'));
-  return '<button type="button" class="gs-lock' + (lk ? ' on' : '') + '" data-act="gslock" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
+  const lk = p.gsLock === true, none = gsLockNone(p), lbl = esc(t(none ? 'tip.gs.none' : lk ? 'v.unlock' : 'v.lock'));
+  return '<button type="button" class="gs-lock' + (lk ? ' on' : '') + '" data-act="gslock"' + (none ? ' disabled' : '') + ' aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
+}
+/* Le cadenas d'une rangée déjà dessinée : état, nom (ou la raison du blocage), blocage */
+function gsLockSync(lb, p) {
+  const lk = p.gsLock === true, none = gsLockNone(p), lbl = t(none ? 'tip.gs.none' : lk ? 'v.unlock' : 'v.lock');
+  lb.classList.toggle('on', lk); lb.setAttribute('aria-label', lbl); lb.title = lbl; lb.disabled = none; lb.innerHTML = lockSvg(lk);
 }
 function renderPts() {
   const tm = timing();
@@ -14883,6 +14895,8 @@ function syncSpeedFields(tm) {
     if (document.activeElement !== el && el.value !== g.value) el.value = g.value;
     el.placeholder = g.ph;
     el.title = g.title;
+    const lb = row.querySelector('.gs-lock');
+    if (lb) gsLockSync(lb, p);
   });
 }
 function syncSpeedPlaceholders() { syncSpeedFields(); }
@@ -15551,7 +15565,7 @@ function onRowInput(ev, kind) {
     if (ev.target.value.trim() === '') { delete p.gs; delete p.gsLock; delete p.gsAuto; }           /* vide : la vitesse de la route s'applique (et plus de verrou : il demande une vitesse) */
     else { const v = readSpeed(ev.target.value); if (v == null) return; p.gs = v; delete p.gsAuto; }       /* une vitesse verrouillée se saisit encore : le verrou reste ; une vitesse déduite devient une saisie */
     const lb = row.querySelector('.gs-lock');
-    if (lb) { const lk = p.gsLock === true, lbl = t(lk ? 'v.unlock' : 'v.lock'); lb.classList.toggle('on', lk); lb.setAttribute('aria-label', lbl); lb.title = lbl; lb.innerHTML = lockSvg(lk); }
+    if (lb) gsLockSync(lb, p);
   } else if (k === 'altRef') p.altRef = ev.target.value === 'MSL' ? 'MSL' : 'AGL';
   else return;
   persistState();

@@ -5,6 +5,7 @@ au Route Planner la colonne VIT. (italique, rouge), son stockage et le bandeau ;
 au Flight Configurator le poste libre grisé. Les contrôles passent par le DOM, jamais par une capture."""
 import json
 import math
+import subprocess
 import sys
 from pathlib import Path
 
@@ -14,13 +15,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import banc_outil  # noqa: E402
 from banc_attente import attendre  # noqa: E402
 from test_route_heures import (  # noqa: E402,F401
-    LEG_KM, LONS, PTS, SETROUTE, TIMES_ROWS, browser, dg_show, dg_type, el_at, eq_points, hms, needs_node, needs_pw, nav_open, node, open_dg, open_rp, shell, tm_lock, tm_type)
+    LEG_KM, LONS, PTS, R, SETROUTE, TIMES_ROWS, browser, dg_show, dg_type, el_at, eq_points, hms, needs_node, needs_pw, nav_open, node, open_dg, open_rp, shell, tm_lock, tm_type)
 
 
 def calc(points, gs=0, margin=15):
     """rtmCompute rendu en JSON, avec les nouvelles clés (err, gap) et, par branche, v, sec, auto, err"""
     return node("const p = %s; const T = rtmCompute(p, %s, %s); out({ t: T.t, el: T.el, has: T.has, red: T.red, amb: T.amb, err: T.err, gap: T.gap, sec: T.sec, km: T.km,"
                 " legs: T.legs.map(l => l === null ? null : { v: l.v, sec: l.sec, lock: l.lock, auto: l.auto === true, err: l.err === true, v0: l.v0 === undefined ? null : l.v0 }), clock: T.t.map(x => x === null ? null : rtmClock(x)) });" % (json.dumps(points), gs, margin))
+
+
+def same_as_before(points, gs):
+    """rtmCompute de d57c643 (le bloc d'avant ce lot, tests/ancien_route_timing_block.py : sa copie à l'octet) et celui d'aujourd'hui, même route : la sortie en texte, sans les deux clés nouvelles (err, gap)"""
+    import ancien_route_timing_block as old
+    from route_timing_block import build_block
+    tail = "\nconst p = %s; const T = rtmCompute(p, %s, 15); delete T.err; delete T.gap; process.stdout.write(JSON.stringify(T));" % (json.dumps(points), gs)
+    outs = []
+    for blk in (old.build_block(), build_block()):
+        r = subprocess.run(['node', '-e', blk + tail], capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, r.stderr
+        outs.append(r.stdout)
+    return outs
 
 
 def pts4(**fix):
@@ -47,6 +61,17 @@ def test_with_a_default_speed_the_outputs_are_those_of_before_and_nothing_is_in_
     p[2]['gs'] = 300                                                            # une vitesse saisie : jamais prise pour une vitesse d'office
     r = calc(p, gs=220)
     assert r['legs'][2]['v'] == 300 and r['legs'][2]['auto'] is False
+    # la sortie de rtmCompute est celle de d57c643, caractère pour caractère (JSON.stringify), sur les trois routes : sans heure, un pivot, deux heures verrouillées
+    p1 = eq_points(LONS)
+    p2 = eq_points(LONS); p2[2]['t'] = '10:00:00'
+    p3 = eq_points(LONS); p3[0].update(t='09:00:00', tLock=True); p3[4].update(t=hms(32400 + ex[4]), tLock=True)
+    for q in (p1, p2, p3):
+        a, b = same_as_before(q, 220)
+        assert a == b and '"has"' in a
+    import ancien_route_timing_block as old
+    if subprocess.run(['git', 'cat-file', '-e', 'd57c643'], cwd=ROOT, capture_output=True).returncode == 0:       # l'historique est là : la copie est bien celle de d57c643
+        git = subprocess.run(['git', 'show', 'd57c643:route_timing_block.py'], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        assert git.returncode == 0 and git.stdout == Path(old.__file__).read_text(encoding='utf-8')
 
 
 @needs_node
@@ -125,6 +150,74 @@ def test_legs_that_have_a_speed_leave_no_time_for_the_legs_without_one_and_the_t
 
 
 @needs_node
+def test_a_common_speed_outside_the_possible_speeds_is_red_vx_and_nothing_is_written():
+    k = node("out([RTM_V_MIN, RTM_V_MAX]);")
+    assert k == [1, 3704]
+    lons = [0, 0.05, 0.1, 0.15]                                                 # des branches de 5,6 km
+    km = [R * math.radians(y - x) for x, y in zip(lons, lons[1:])][:2]
+    # 10:00:00 verrouillée, 09:59:00 tapée au point 2 : 23 h 59 modulo 24 h, moins de 1 km/h
+    p = eq_points(lons, p0={'t': '10:00:00', 'tLock': True}, p2={'t': '09:59:00'})
+    r = calc(p, gs=0)
+    v = sum(km) / 86340 * 3600
+    assert v < 1 and r['red'][2] is not None and r['red'][2]['why'] == 'vx' and r['red'][2]['besoin'] == 86340 and r['red'][2]['a'] == 0
+    assert r['legs'][1]['err'] is True and r['legs'][2]['err'] is True and r['legs'][1]['auto'] is False and r['legs'][1]['v0'] == 2 and r['legs'][2]['v0'] == 2
+    assert r['gap'] is True and r['err'][1] is None and r['err'][2] is None and r['clock'][2] == '09:59:00' and r['t'][1] is None
+    w = node("const p = %s; const T = rtmCompute(p, 0, 15); out(T.red[2].v);" % json.dumps(p))
+    assert abs(w - v) < 1e-6
+    m = node("const p = %s; const T = rtmCompute(p, 0, 15); const o = { t: (k, v) => k + '|' + [v.p, v.h, v.a, v.b, v.v].join('|'), speedText: x => 'V' + x.toFixed(2), fr: true, name: k => 'P' + k };"
+             " out(rtmRedMsg(p, T, 2, o));" % json.dumps(p))
+    assert m['text'] == 't.red.vx|P2|09:59:00|P0|P2|V%.2f' % v
+    r = node("const p = %s; const a = rtmSettle(p, 0, 15); out([a, p.map(q => [q.gs === undefined, 'gsAuto' in q])]);" % json.dumps(p))
+    assert r == [False, [[True, False]] * 4]                                    # rien d'écrit : pas de 1 km/h
+    # R à peine au-dessus de 5 s : plus de 3 704 km/h
+    p = pts4(p0={'t': '10:00:00', 'tLock': True}, p2={'t': '10:00:10'})
+    r = calc(p, gs=0)
+    assert r['red'][2]['why'] == 'vx' and r['legs'][1]['err'] is True and r['legs'][2]['err'] is True and sum(LEG_KM[:2]) / 10 * 3600 > 3704
+    # dans les vitesses possibles : écrite comme avant
+    p = pts4(p0={'t': '10:00:00', 'tLock': True}, p2={'t': '10:02:30'})
+    r = calc(p, gs=0)
+    assert r['red'][2] is None and r['legs'][1]['auto'] is True and abs(r['legs'][1]['v'] - sum(LEG_KM[:2]) / 150 * 3600) < 1e-6 and 1 <= r['legs'][1]['v'] <= 3704
+
+
+@needs_node
+def test_a_leg_without_a_speed_between_two_times_that_cross_midnight_takes_the_speed_over_the_night():
+    p = pts4(p0={'t': '23:50:00', 'tLock': True}, p3={'t': '00:10:00', 'tLock': True})
+    r = calc(p, gs=0)
+    km = LEG_KM[:3]
+    v = sum(km) / 1200 * 3600
+    assert r['gap'] is False and r['red'] == [None] * 4 and r['err'] == [None] * 4
+    assert all(l['auto'] is True and abs(l['v'] - v) < 1e-6 for l in r['legs'][1:]) and abs(r['el'][3] - 1200) < 1e-6
+    assert r['clock'][0] == '23:50:00' and r['clock'][3] == '00:10:00'
+    assert r['clock'][1] == hms(85800 + km[0] / v * 3600) and r['clock'][2] == hms(85800 + (km[0] + km[1]) / v * 3600)
+    assert 0 < (secs_of(r['clock'][1]) - 85800) % 86400 < (secs_of(r['clock'][2]) - 85800) % 86400 < 1200 and secs_of(r['clock'][2]) < 85800          # dans l'ordre de la route, le point 2 est passé minuit
+
+
+@needs_node
+def test_a_route_of_one_point_has_no_leg_so_nothing_is_in_error():
+    for gs in (0, 220):
+        r = calc([{'lat': 0, 'lon': 0}], gs=gs)
+        assert r['gap'] is False and r['err'] == [None] and r['red'] == [None] and r['legs'] == [None] and r['el'] == [0] and r['t'] == [None] and r['has'] is False
+        r = calc([{'lat': 0, 'lon': 0, 't': '09:00:00'}], gs=gs)
+        assert r['gap'] is False and r['err'] == [None] and r['red'] == [None] and r['clock'] == ['09:00:00'] and r['has'] is True
+
+
+@needs_node
+def test_a_leg_in_error_is_packed_at_the_default_220_when_the_route_has_no_default_speed():
+    from route_pack_block import build_block as pack_block
+    prog = pack_block() + """
+const llToDcs = (th, la, lo) => ({ x: lo * 1000, y: la * 1000 });
+const p = { lat: 0, lon: 1, alt: 100, altRef: 'AGL', name: 'X' };
+const own = { lat: 0, lon: 1, alt: 100, altRef: 'AGL', name: 'X', gs: 300 };
+const src = { lat: 0, lon: 1, alt: 100, altRef: 'AGL', name: 'X', dcs: { raw: { speed: 55, x: 1000, y: 0 }, orig: { lat: 0, lon: 1, alt: 100, altRef: 'AGL', name: 'X', gs: 200 } } };
+process.stdout.write(JSON.stringify([packPoint(p, 1, null, 0).speed, packPoint(p, 1, null, undefined).speed, packPoint(p, 1, null, 180).speed, packPoint(own, 1, null, 0).speed, packPoint(src, 2, null, 0).speed, packPoint(p, 0, null, 0).speed]));
+"""
+    r = subprocess.run(['node', '-e', prog], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    a = json.loads(r.stdout)
+    assert a[0] == 220 / 3.6 and a[1] == 220 / 3.6 and a[2] == 180 / 3.6 and a[3] == 300 / 3.6 and a[4] == 220 / 3.6 and a[5] == 220 / 3.6
+
+
+@needs_node
 def test_settle_writes_a_rounded_speed_and_its_mark_then_removes_them_when_a_default_speed_is_given():
     r = node("""const p = %s; p[0].t = '09:00:00'; p[3].t = '09:10:00'; p[3].tLock = true;
       const a = rtmSettle(p, 0, 15); const first = p.map(q => [q.gs === undefined ? null : q.gs, q.gsAuto === true]);
@@ -182,6 +275,8 @@ def test_a_leg_without_a_known_speed_draws_no_turn_at_its_arrival():
 
 # ---------------------------------------------------------------------------------------------------- le navigateur
 GSF = "() => [...document.querySelectorAll('#pts .pt-row.pts')].slice(1).map(r => { const e = r.querySelector('input[data-k=\"gs\"]'); return [e.value, e.classList.contains('gs-auto'), e.classList.contains('gs-err'), e.title, e.placeholder]; })"
+LOCKS = "() => [...document.querySelectorAll('#pts .pt-row.pts')].slice(1).map(r => { const b = r.querySelector('.gs-lock'); return [b.disabled, b.title]; })"
+NONE_TIP = 'Aucune vitesse par défaut\u202f: une branche sans vitesse prend celle qui tient les heures de ses deux points.'
 STATE = "() => JSON.parse(localStorage.getItem('route_state_v1')).points.map(p => [p.gs === undefined ? null : p.gs, p.gsAuto === true, p.t || null])"
 
 
@@ -203,9 +298,12 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     assert fr.evaluate("() => [document.getElementById('gs-def').value, JSON.parse(localStorage.getItem('route_state_v1')).groundSpeed]") == ['', 0]
     g = fr.evaluate(GSF)
     assert [x[0] for x in g] == ['', ''] and [x[4] for x in g] == ['', ''] and [x[2] for x in g] == [True, True]       # sans heure, rien ne donne de vitesse : les deux branches sont en erreur
+    assert fr.evaluate(LOCKS) == [[True, NONE_TIP]] * 2                         # rien à verrouiller : les cadenas sont grisés, l'infobulle dit pourquoi
     fr.evaluate("() => { S.points[1].gs = 300; afterEdit(true); }")
+    assert fr.evaluate(LOCKS) == [[False, 'Verrouiller la vitesse'], [True, NONE_TIP]]       # une vitesse saisie : son cadenas s'active
     assert fr.evaluate(GSF)[0][3].startswith('Aucune vitesse par défaut\u202f: une branche sans vitesse') and fr.evaluate(GSF)[0][0] == '300'       # une branche à vitesse saisie : l'infobulle du champ vide
     fr.evaluate("() => { delete S.points[1].gs; afterEdit(true); }")
+    assert fr.evaluate(LOCKS) == [[True, NONE_TIP]] * 2
     # une heure sans vitesse : la première heure ne tient aucune branche, les deux branches sont en erreur (aucune heure de l'autre côté)
     tm_type(fr, pg, 0, '09:00'); tm_lock(fr, 0)
     assert [x[2] for x in fr.evaluate(GSF)] == [True, True]
@@ -216,6 +314,7 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     v = round(sum(km) / 1800 * 3600)
     assert [x[0] for x in g] == [str(v)] * 2 and [x[1] for x in g] == [True, True] and [x[2] for x in g] == [False, False] and g[0][3] == 'Vitesse calculée pour tenir les heures des deux points.'
     assert fr.evaluate(STATE)[1:] == [[v, True, None], [v, True, '09:30:00']]
+    assert [x[0] for x in fr.evaluate(LOCKS)] == [False, False]                  # une vitesse d'office garde son cadenas actif
     assert fr.evaluate("() => getComputedStyle(document.querySelector('#pts .pt-row.pts input.gs-auto')).fontStyle") == 'italic'
     assert fr.evaluate("() => document.getElementById('nav-red').hidden") is True
     # retirer une heure : les branches repassent en erreur (rouge), une ligne t.red.gap par branche au bandeau, la valeur d'office part
@@ -252,13 +351,16 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     pids = dg.evaluate("() => { const rt = dgRTcalc(curCard()); return curCard().times.map(x => x.pid === undefined ? null : rt.pts.findIndex(p => p.pid === x.pid)); }")
     assert pids[1] == 0 and pids[4] == 2 and pids[0] is None and pids[2] is None and pids[3] is None          # Décollage suit le point 0, RTB le dernier, avec ou sans heure
     dg_show(dg, 'times')
-    assert dg.evaluate("() => [1, 2, 4].map(i => document.querySelector('#editor select[data-tpt=\"' + i + '\"]').disabled)") == [True, False, True]
+    assert dg.evaluate("() => [0, 1, 2, 4].map(i => document.querySelector('#editor select[data-tpt=\"' + i + '\"]').disabled)") == [True, True, False, True]       # la Mise en route (un T0 sans point), le Décollage et RTB
+    assert dg.evaluate("() => document.querySelector('#editor select[data-tpt=\"0\"]').value") == '' and dg.evaluate("() => curCard().times[0].pid === undefined || curCard().times[0].pid === ''") is True
     rows = dg.evaluate(TIMES_ROWS)
     assert rows[1] == 'Décollage09:00:00' and rows[4] == 'RTB—'                 # le point n'est pas atteint : « — »
     assert dg.evaluate("() => [...document.querySelectorAll('#preview table.dc-nav tbody tr')].slice(0, 3).map(r => r.children[r.children.length - 2].textContent)") == ['09:00', '—', '—']
     # la liste d'un rôle grisé ne se change pas, même par un événement
     dg.evaluate("() => { const s = document.querySelector('#editor select[data-tpt=\"1\"]'); s.disabled = false; s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); }")
     assert dg.evaluate("() => { const rt = dgRTcalc(curCard()); return curCard().times[1].pid === rt.pts[0].pid; }") is True
+    dg.evaluate("() => { const s = document.querySelector('#editor select[data-tpt=\"0\"]'); s.disabled = false; s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); }")
+    assert dg.evaluate("() => curCard().times[0].pid === undefined || curCard().times[0].pid === ''") is True       # la Mise en route refuse un point, même par un événement
     # une ligne de nav en erreur : le message de la branche au bandeau de la section Navigation
     dg_show(dg, 'nav')
     msgs = dg.evaluate("() => dgRedMsgs(dgRTcalc(curCard())).map(m => m.text)")
@@ -297,6 +399,13 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
       const none = normalizeCard({ times: [{ label: 'IP', value: '' }, { label: 'Autre', value: '' }] });
       return [lab(fr), lab(en), lab(kept), lab(dup), lab(none), lab(normalizeCard({}))]; }""")
     assert r == [['su', 'to', None, None, 'rtb'], ['to', 'su', 'rtb', None], ['to', None, 'rtb', None], ['to', None], [None, None], ['su', 'to', None, None, 'rtb']]
+    # une carte qui donnait un point à la Mise en route le perd à la lecture (son heure reste) ; Décollage et RTB gardent le leur
+    r = dg.evaluate("""() => {
+      const pid = dgRTcalc(curCard()).pts[1].pid;
+      const c = normalizeCard({ times: [{ label: 'Mise en route', value: '08:00', pid: pid }, { label: 'Décollage', value: '', pid: pid }, { label: 'RTB', value: '', pid: pid }] });
+      const d = normalizeCard({ times: [{ label: 'Départ', value: '08:15', pid: pid, role: 'su' }, { label: 'x', value: '', pid: pid }] });
+      return [c.times.map(x => [x.role || null, x.value, 'pid' in x]), d.times.map(x => [x.role || null, x.value, 'pid' in x])]; }""")
+    assert r == [[['su', '08:00', False], ['to', '', True], ['rtb', '', True]], [['su', '08:15', False], [None, '', True]]]
     assert pg.errs == []
     pg.context.close()
 
