@@ -6411,11 +6411,11 @@ function commitLoadoutField(k, el) {
   }
   refreshAll();
 }
-// Le type d'une unité change : ses radios prennent les défauts du nouveau type et son emport ne vaut plus (ils suivent le type) ; la livrée choisie reste si le nouveau type l'a, sinon l'unité reprend sa livrée par défaut. S'il y en a à perdre (des radios autres que les défauts du type d'avant, un emport, des options), une confirmation ; refusée, la liste revient à l'ancien type.
+// Le type d'une unité change : ses radios prennent les défauts du nouveau type et son emport ne vaut plus (ils suivent le type) ; la livrée choisie reste si le nouveau type l'a, sinon l'unité reprend sa livrée par défaut. S'il y en a à perdre (des radios saisies autres que les défauts du type d'avant, un emport, des options), une confirmation ; refusée, la liste revient à l'ancien type.
 async function changeUnitType(f, fi, ui, el) {
   const u = f.units[ui], nt = el.value;
   if (!u || nt === u.type || PAYLOAD_TYPES.indexOf(nt) < 0) return;
-  if ((!fcRadiosAreDefault(u) || !!u.loadout || (isObj(u.props) && Object.keys(u.props).length > 0)) && !await askConfirm({ title: tf('u.type.confirm.title', unitLabel(f, fi, u, ui)), text: t('u.type.confirm.text'), verb: t('ui.verb.change'), danger: true })) { el.value = u.type; return; }
+  if (((radioCount(f, u) > 0 && !fcRadiosAreDefault(u)) || !!u.loadout || (isObj(u.props) && Object.keys(u.props).length > 0)) && !await askConfirm({ title: tf('u.type.confirm.title', unitLabel(f, fi, u, ui)), text: t('u.type.confirm.text'), verb: t('ui.verb.change'), danger: true })) { el.value = u.type; return; }
   if (u.type === nt || f.units[ui] !== u) return;
   u.type = nt; u.radios = fcRadioDefaults(nt); u.loadout = null; u.props = {}; REFUSED.delete(u); fpKeepStand(f, u);
   const lv = u.livery.trim().toLowerCase();

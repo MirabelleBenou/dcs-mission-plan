@@ -105,6 +105,15 @@ def test_default_radio_channels_in_the_flight_configurator(browser):
     fr.locator('#ui-confirm-cancel').click()
     fr.wait_for_function("() => document.getElementById('ui-confirm').hidden", timeout=15000)
 
+    # radios vides ({}), sans emport ni option : rien à perdre, aucune boîte (un type à table comme un type sans table)
+    fr.evaluate("([fi]) => { const u = S.flights[fi].units[1]; u.radios = {}; u.loadout = null; u.props = {}; }", [fi])
+    assert fr.evaluate("([fi]) => radioCount(S.flights[fi], S.flights[fi].units[1])", [fi]) == 0
+    r = fr.evaluate(CHANGE, [fi, 1, ts])
+    assert r['open'] is False and r['type'] == ts and r['radios'] == {}
+    fr.evaluate("([fi]) => { S.flights[fi].units[1].radios = {}; }", [fi])
+    r = fr.evaluate(CHANGE, [fi, 1, 'Mi-24P'])
+    assert r['open'] is False and r['type'] == 'Mi-24P' and r['radios'] == d24
+
     # 5. un groupe lu (restoreFlight, la fonction de lecture des groupes) : ses radios restent celles lues ; sans radios, {}
     lues = {'1': {'1': '250.5', '2': ''}, '2': {'4': 33.25}}
     r = fr.evaluate("""([lues]) => {
