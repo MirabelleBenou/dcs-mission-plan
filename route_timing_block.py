@@ -53,9 +53,9 @@ function rtmClockMin(sec) {
 function rtmRead(src, dst) {
   if (src && rtmValid(src.t)) { dst.t = src.t; if (src.tLock === true) dst.tLock = true; }
 }
-/* La vitesse d'une branche lue (src) recopiée sur dst : p.gs (nombre fini > 0, jamais au point 0, k : son rang) et son verrou p.gsLock (seulement avec un p.gs valide) */
+/* La vitesse d'une branche lue (src) recopiée sur dst : p.gs (nombre fini > 0, jamais au point 0, k : son rang), son verrou p.gsLock et la marque p.gsAuto (une vitesse écrite d'office par rtmSettle), seulement avec un p.gs valide */
 function rtmReadGs(src, dst, k) {
-  if (k > 0 && src && typeof src.gs === 'number' && isFinite(src.gs) && src.gs > 0) { dst.gs = src.gs; if (src.gsLock === true) dst.gsLock = true; }
+  if (k > 0 && src && typeof src.gs === 'number' && isFinite(src.gs) && src.gs > 0) { dst.gs = src.gs; if (src.gsLock === true) dst.gsLock = true; if (src.gsAuto === true) dst.gsAuto = true; }
 }
 /* La marge des vitesses (± %) : un entier de 1 à 50, sinon 15 */
 function rtmMargin(x) { return (typeof x === 'number' && isFinite(x) && Math.floor(x) === x && x >= 1 && x <= 50) ? x : RTM_MARGIN_DEFAULT; }
@@ -76,36 +76,77 @@ function rtmKm(a, b) {
   const h = Math.sin((p2 - p1) / 2) * Math.sin((p2 - p1) / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
   return 2 * RTM_R_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-/* Les temps d'une route : { n, legs (par branche : km, v, sec, lock ; rec et amb sur une branche libre d'un tronçon orange), el (temps écoulé non arrondi), km, sec (la durée totale, les branches orange à leurs vitesses recommandées), has (une heure fixe au moins), fixed, lock, t (secondes non arrondies, ou null sans heure), red, amb }.
+/* Les temps d'une route : { n, legs (par branche : km, v, sec, lock ; rec et amb sur une branche libre d'un tronçon orange ; auto sur une branche sans vitesse dont la vitesse se déduit des deux heures ; err sur une branche en erreur, v null, sec 0), el (temps écoulé non arrondi, null après une branche en erreur), km, sec (la durée totale, les branches orange à leurs vitesses recommandées), has (une heure fixe au moins), fixed, lock, t (secondes non arrondies, ou null sans heure), red, amb, err, gap }.
    Entre deux heures fixes a et b qui ne tiennent pas à 5 s près : L est le temps des branches verrouillées (gsLock), les autres sont libres, f = (actuel − L) / (besoin − L) ;
-   red[b] : null, ou { a, besoin, actuel, f, L, why } : why '0' (besoin nul), 'lk' (aucune branche libre), 'lt' (besoin ≤ L), 'm' (|f − 1| × 100 au-delà de la marge) ;
-   amb[b] : null, ou { a, besoin, actuel, f, L, free (les rangs des branches libres) } : dans la marge ; chaque branche libre prend v × f (legs[i].rec), et les heures de a à b se calculent à ces vitesses (b garde sa valeur) */
+   red[b] : null, ou { a, besoin, actuel, f, L, why } : why '0' (besoin nul), 'lk' (aucune branche libre), 'lt' (besoin ≤ L), 'm' (|f − 1| × 100 au-delà de la marge), 'v0' (des branches sans vitesse, et le temps qui reste leur est nul ou négatif : actuel = L = le temps des autres branches) ;
+   amb[b] : null, ou { a, besoin, actuel, f, L, free (les rangs des branches libres) } : dans la marge ; chaque branche libre prend v × f (legs[i].rec), et les heures de a à b se calculent à ces vitesses (b garde sa valeur).
+   Une branche sans vitesse (ni p.gs saisi, ni vitesse par défaut) : entre deux heures fixes, toutes celles du tronçon prennent la même vitesse, qui tient l'heure de b (legs[i].auto) ; partout ailleurs (avant la première heure fixe, après la dernière, sans heure fixe) elle est en erreur, et les points qu'on n'atteint pas n'ont pas d'heure (t null).
+   err[i] : null, ou { a, b } (les rangs de la branche en erreur faute d'heure) ; une branche d'un tronçon 'v0' est en erreur (legs[i].err) sans err[i] (le tronçon rouge le dit) ; gap : au moins une branche en erreur */
 function rtmCompute(points, gsDefault, margin) {
-  const n = points.length, legs = [null], el = [0], mg = rtmMargin(margin);
+  const n = points.length, legs = [null], el = [0], mg = rtmMargin(margin), gd = (typeof gsDefault === 'number' && isFinite(gsDefault) && gsDefault > 0) ? gsDefault : 0;
   let km = 0, sec = 0;
+  const nov = [];
   for (let i = 1; i < n; i++) {
     const k = rtmKm(points[i - 1], points[i]);
-    const p = points[i], own = typeof p.gs === 'number' && p.gs > 0, v = own ? p.gs : gsDefault;
-    const sc = k / v * 3600;
-    legs.push({ km: k, v: v, sec: sc, lock: own && p.gsLock === true });
-    km += k; sec += sc;
-    el.push(sec);
+    const p = points[i], own = typeof p.gs === 'number' && isFinite(p.gs) && p.gs > 0 && p.gsAuto !== true, v = own ? p.gs : gd;
+    if (v > 0) {
+      const sc = k / v * 3600;
+      legs.push({ km: k, v: v, sec: sc, lock: own && p.gsLock === true });
+    } else { legs.push({ km: k, v: null, sec: 0, lock: false, nov: true }); nov.push(i); }
+    km += k;
   }
-  const fixed = [], lock = [], t = [], red = [], amb = [], F = [];
+  const fixed = [], lock = [], t = [], red = [], amb = [], err = [], F = [];
   for (let i = 0; i < n; i++) {
     const ok = rtmValid(points[i].t);
-    fixed.push(ok); lock.push(ok && points[i].tLock === true); t.push(null); red.push(null); amb.push(null);
+    fixed.push(ok); lock.push(ok && points[i].tLock === true); t.push(null); red.push(null); amb.push(null); err.push(null);
     if (ok) F.push(i);
   }
+  const T = i => rtmSecs(points[i].t);
+  const setErr = (j, extra) => { legs[j] = { km: legs[j].km, v: null, sec: 0, lock: false, err: true }; if (extra) legs[j].v0 = extra.v0; };
+  if (nov.length) {
+    const inside = new Set();
+    for (let k = 0; k + 1 < F.length; k++) {
+      const a = F[k], b = F[k + 1], U = nov.filter(j => j > a && j <= b);
+      if (!U.length) continue;
+      U.forEach(j => inside.add(j));
+      let K = 0, sk = 0;
+      for (let j = a + 1; j <= b; j++) { if (legs[j].nov) sk += legs[j].km; else K += legs[j].sec; }
+      const besoin = (((T(b) - T(a)) % RTM_DAY) + RTM_DAY) % RTM_DAY, R = besoin - K;
+      if (besoin === 0 || R <= RTM_TOL || !(sk > 0)) {
+        red[b] = { a: a, besoin: besoin, actuel: K, f: null, L: K, why: 'v0' };
+        U.forEach(j => setErr(j, { v0: b }));
+      } else {
+        const v = sk / R * 3600;
+        U.forEach(j => { const kk = legs[j].km; legs[j] = { km: kk, v: v, sec: kk / v * 3600, lock: false, auto: true }; });
+      }
+    }
+    nov.forEach(j => { if (!inside.has(j)) { setErr(j); err[j] = { a: j - 1, b: j }; } });
+  }
+  let gap = false;
+  for (let i = 1; i < n; i++) {
+    delete legs[i].nov;
+    if (legs[i].err) gap = true;
+    if (el[i - 1] === null || legs[i].err) el.push(null);
+    else { sec += legs[i].sec; el.push(sec); }
+  }
+  const span = (i, j) => {       /* le temps de i à j (i < j) : la différence des temps écoulés, ou la somme des branches quand l'un d'eux est inconnu ; null s'il y a une branche en erreur */
+    if (el[i] !== null && el[j] !== null) return el[j] - el[i];
+    let s = 0;
+    for (let m = i + 1; m <= j; m++) { if (legs[m].err) return null; s += legs[m].sec; }
+    return s;
+  };
   if (F.length) {
-    const T = i => rtmSecs(points[i].t);
     const f0 = F[0], l0 = F[F.length - 1];
-    for (let i = 0; i < f0; i++) t[i] = T(f0) - (el[f0] - el[i]);
-    for (let i = l0; i < n; i++) t[i] = T(l0) + (el[i] - el[l0]);
+    for (let i = 0; i < f0; i++) { const d = span(i, f0); t[i] = d === null ? null : T(f0) - d; }
+    for (let i = l0; i < n; i++) { const d = span(l0, i); t[i] = d === null ? null : T(l0) + d; }
     for (let k = 0; k + 1 < F.length; k++) {
       const a = F[k], b = F[k + 1];
-      const besoin = (((T(b) - T(a)) % RTM_DAY) + RTM_DAY) % RTM_DAY, actuel = el[b] - el[a];
-      if (Math.abs(actuel - besoin) <= RTM_TOL) { for (let i = a; i < b; i++) t[i] = T(a) + (el[i] - el[a]); continue; }
+      if (red[b] && red[b].why === 'v0') { for (let i = a; i < b; i++) { const d = span(a, i); t[i] = d === null ? null : T(a) + d; } continue; }
+      let auto = false;
+      for (let j = a + 1; j <= b; j++) if (legs[j].auto) auto = true;
+      if (auto) { let s = T(a); for (let i = a; i < b; i++) { t[i] = s; s += legs[i + 1].sec; } continue; }
+      const besoin = (((T(b) - T(a)) % RTM_DAY) + RTM_DAY) % RTM_DAY, actuel = span(a, b);
+      if (Math.abs(actuel - besoin) <= RTM_TOL) { for (let i = a; i < b; i++) t[i] = T(a) + span(a, i); continue; }
       let L = 0;
       const free = [];
       for (let j = a + 1; j <= b; j++) { if (legs[j].lock) L += legs[j].sec; else free.push(j); }
@@ -119,7 +160,7 @@ function rtmCompute(points, gsDefault, margin) {
       }
       if (info.why !== '') {
         red[b] = info;
-        for (let i = a; i < b; i++) t[i] = T(a) + (el[i] - el[a]);
+        for (let i = a; i < b; i++) t[i] = T(a) + span(a, i);
       } else {
         info.free = free;
         amb[b] = info;
@@ -130,22 +171,40 @@ function rtmCompute(points, gsDefault, margin) {
     }
     F.forEach(i => { t[i] = T(i); });
   }
-  sec = 0;       /* la durée totale compte les branches d'un tronçon orange à leurs vitesses recommandées (la durée et l'arrivée s'accordent) ; sans orange, c'est la somme des durées des branches */
+  sec = 0;       /* la durée totale compte les branches d'un tronçon orange à leurs vitesses recommandées (la durée et l'arrivée s'accordent) ; sans orange, c'est la somme des durées des branches (une branche en erreur compte 0) */
   for (let i = 1; i < n; i++) sec += legs[i].amb !== undefined && amb[legs[i].amb] ? legs[i].sec / amb[legs[i].amb].f : legs[i].sec;
-  return { n: n, legs: legs, el: el, km: km, sec: sec, has: F.length > 0, fixed: fixed, lock: lock, t: t, red: red, amb: amb };
+  return { n: n, legs: legs, el: el, km: km, sec: sec, has: F.length > 0, fixed: fixed, lock: lock, t: t, red: red, amb: amb, err: err, gap: gap };
+}
+/* Écrit dans les points les vitesses déduites par rtmCompute (branches « auto ») : p.gs arrondie au km/h et p.gsAuto ; une marque gsAuto qui ne sert plus (la branche a une vitesse saisie, ou par défaut, ou une erreur) part avec sa vitesse.
+   Rien d'autre n'est touché. Vrai si un point a changé. */
+function rtmSettle(points, gsDefault, margin) {
+  const T = rtmCompute(points, gsDefault, margin);
+  let changed = false;
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i], l = T.legs[i];
+    if (l.auto) {
+      const g = Math.max(1, Math.round(l.v));
+      if (p.gs !== g || p.gsAuto !== true) { p.gs = g; p.gsAuto = true; changed = true; }
+    } else if (p.gsAuto === true) { delete p.gs; delete p.gsAuto; changed = true; }
+  }
+  return changed;
 }
 /* Les vitesses d'un tronçon orange (b : son point d'arrivée) écrites dans les branches libres : v × f arrondie par round (km/h → km/h de l'unité affichée, entier) ; une branche verrouillée et les autres tronçons ne bougent pas ; faux sans tronçon orange en b */
 function rtmApply(points, tm, b, round) {
   const a = tm && tm.amb[b];
   if (!a) return false;
-  a.free.forEach(j => { points[j].gs = round(tm.legs[j].v * a.f); });
+  a.free.forEach(j => { if (!tm.legs[j].auto) points[j].gs = round(tm.legs[j].v * a.f); });
   return true;
 }
-/* Verrouiller la vitesse de la branche qui arrive au point i (jamais le point 0) : sans p.gs, la vitesse par défaut est écrite d'abord */
+/* Verrouiller la vitesse de la branche qui arrive au point i (jamais le point 0) : sans p.gs, la vitesse par défaut est écrite d'abord (faux, sans rien écrire, quand elle est vide) ; une vitesse écrite d'office (gsAuto) devient une saisie */
 function rtmLockGs(points, i, gsDefault) {
   const p = points[i];
   if (!p || i < 1) return false;
-  if (!(typeof p.gs === 'number' && isFinite(p.gs) && p.gs > 0)) p.gs = gsDefault;
+  if (!(typeof p.gs === 'number' && isFinite(p.gs) && p.gs > 0)) {
+    if (!(typeof gsDefault === 'number' && isFinite(gsDefault) && gsDefault > 0)) return false;
+    p.gs = gsDefault;
+    delete p.gsAuto;
+  } else if (p.gsAuto === true) delete p.gsAuto;
   p.gsLock = true;
   return true;
 }
@@ -226,7 +285,14 @@ function rtmRedMsg(points, tm, i, o) {
     if (v !== null) vars.v = o.speedText(v);
   } else if (r.why === 'lk') key = 't.red.lk';
   else if (r.why === 'lt') { key = 't.red.lt'; vars.d = rtmMmss(r.L); }
+  else if (r.why === 'v0') { key = 't.red.v0'; vars.d = rtmMmss(r.L); }
   return rtmFinish(o.t(key, vars), vars, o, [vars.h]);
+}
+/* Le message d'une branche en erreur (la branche qui arrive au point i : rien ne dit sa vitesse, un de ses points n'a pas d'heure) : { text, head, n } comme rtmRedMsg ; o : le même objet */
+function rtmGapMsg(points, tm, i, o) {
+  const nm = k => { const s = o.name(k); return typeof s === 'string' && s.trim() !== '' ? s.trim() : String(k); };
+  const vars = { a: nm(i - 1), b: nm(i), n: '' };
+  return rtmFinish(o.t('t.red.gap', vars), vars, o, []);
 }
 /* Le message d'un tronçon orange (b = i) : « Heures verrouillées {a} {ha} → {b} {hb} : tenues à {n} ({v}) sur les {k} branches, dans la marge ±{m} % » ; une seule branche libre : « sur la branche » (t.amb.1) */
 function rtmAmbMsg(points, tm, i, o) {

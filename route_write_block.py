@@ -139,7 +139,7 @@ function rwMinimalState(set, th) {
   };
 }
 
-function rwGs(st) { return rwObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed > 0 ? st.groundSpeed : RW_GS_DEFAULT; }
+function rwGs(st) { return rwObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed === 0 ? 0 : (rwObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed > 0 ? st.groundSpeed : RW_GS_DEFAULT); }       /* 0 : la vitesse par défaut est vide, une branche sans vitesse n'en prend aucune */
 /* La copie d'un groupe qui prend la route r (ses points au format du paquet : pts) */
 function rwGroupTakes(f, r, pts) {
   const nf = rwClone(f);
@@ -220,6 +220,10 @@ function rwUpdateRoute(rid, mut, o) {
   if (mut && mut(route) === false) return { ok: false, why: 'abort' };
   if (route.points.length > RW_MAX_POINTS) return { ok: false, why: 'pts' };
   rwAssignPids(route.points);
+  if (typeof rtmSettle === 'function') {       /* les vitesses d'une branche sans vitesse dont les deux points ont une heure s'écrivent d'office, comme au Route Planner */
+    const ok = route.points.filter(p => rwObj(p) && rwValidCoord(p.lat, p.lon));
+    rtmSettle(ok, rwGs(st), rtmMargin(rwObj(st) ? st.speedMargin : null));
+  }
   return rwWrite(set, route, Object.assign({ oldSet: oldSet, oldState: oldState }, o || {}));
 }
 

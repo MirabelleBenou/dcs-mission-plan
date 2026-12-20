@@ -14,6 +14,8 @@ BLOCK_BEGIN = '/* ===== POINTS DE PAQUET (route → mission DCS) ===== */'
 BLOCK_END = '/* ===== FIN DES POINTS DE PAQUET ===== */'
 
 _JS = r"""
+const PACK_GS_FALLBACK = 220;       /* la vitesse (km/h) d'un point sans vitesse propre quand la route n'a pas de vitesse par défaut */
+function packSpeed(p, i, gsDefault) { return (i > 0 && typeof p.gs === 'number' && p.gs > 0) ? p.gs : ((typeof gsDefault === 'number' && gsDefault > 0) ? gsDefault : PACK_GS_FALLBACK); }
 function packValidCoord(lat, lon) {
   return typeof lat === 'number' && typeof lon === 'number' && isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 }
@@ -35,11 +37,11 @@ function packPoint(p, i, th, gsDefault) {
       delete o.airdromeId; delete o.helipadId; delete o.linkUnit;
     }
     if (p.alt !== og.alt || p.altRef !== og.altRef) { o.alt = p.alt; o.alt_type = p.altRef === 'MSL' ? 'BARO' : 'RADIO'; }
-    if (i > 0 && p.gs !== og.gs) o.speed = ((typeof p.gs === 'number' && p.gs > 0) ? p.gs : gsDefault) / 3.6;
+    if (i > 0 && p.gs !== og.gs) o.speed = packSpeed(p, i, gsDefault) / 3.6;
     if (p.name !== og.name) o.name = p.name;
     return o;
   }
-  const gs = (i > 0 && typeof p.gs === 'number' && p.gs > 0) ? p.gs : gsDefault;
+  const gs = packSpeed(p, i, gsDefault);
   return {
     type: 'Turning Point', action: 'Turning Point', x: xy.x, y: xy.y, alt: p.alt, alt_type: p.altRef === 'MSL' ? 'BARO' : 'RADIO', speed: gs / 3.6, name: p.name,
     ETA: 0, ETA_locked: false, speed_locked: true, formation_template: '', task: { id: 'ComboTask', params: { tasks: {} } }

@@ -2123,6 +2123,9 @@ const I18N = {
     't.red.lk': '{p} à {h} intenable : toutes les vitesses de {a} à {b} sont verrouillées. Aux vitesses de la route : {r}.',
     't.red.lt': '{p} à {h} intenable : les branches verrouillées de {a} à {b} prennent déjà {d}. Aux vitesses de la route : {r}.',
     't.red.0': '{p} \u00e0 {h} intenable\u202f: m\u00eame heure que {a}. Aux vitesses de la route\u202f: {r}.',
+    't.red.gap': 'Branche {a} → {b} sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.',
+    't.red.v0': '{p} à {h} intenable\u202f: les branches qui ont une vitesse de {a} à {b} prennent déjà {d}.',
+    't.su.late': 'La mise en route doit précéder le décollage.',
     'exp.red.q': 'Une heure verrouill\u00e9e n\u2019est pas tenue ({p}). Exporter quand m\u00eame\u202f?',
     'exp.red.go': 'Exporter',
     'f.nav.note': 'Note',
@@ -2693,6 +2696,9 @@ const I18N = {
     't.red.lk': '{p} at {h} cannot be met: every speed from {a} to {b} is locked. At the route’s speeds: {r}.',
     't.red.lt': '{p} at {h} cannot be met: the locked legs from {a} to {b} already take {d}. At the route’s speeds: {r}.',
     't.red.0': '{p} at {h} cannot be met: same time as {a}. At the route\u2019s speeds: {r}.',
+    't.red.gap': 'Leg {a} → {b} has no speed: one of its waypoints has no time. Enter a speed or a time.',
+    't.red.v0': '{p} at {h} cannot be met: the legs with a speed from {a} to {b} already take {d}.',
+    't.su.late': 'Start-up must come before take-off.',
     'exp.red.q': 'A locked time is not met ({p}). Export anyway?',
     'exp.red.go': 'Export',
     'f.nav.note': 'Note',
@@ -3371,8 +3377,10 @@ function navLegs(c) {
 }
 
 /* ============= MODÈLE ============= */
+/* Les rôles des Horaires : « su » (Mise en route : une heure saisie, antérieure au décollage), « to » (Décollage : suit toujours le premier point de la route liée), « rtb » (le dernier) ; le rôle ne suit pas le libellé */
+const TIME_ROLES = { d1: 'su', d2: 'to', d5: 'rtb' };
 function defaultTimes() {
-  return ['d1', 'd2', 'd3', 'd4', 'd5'].map(k => ({ label: t('times.' + k), value: '' }));
+  return ['d1', 'd2', 'd3', 'd4', 'd5'].map(k => { const o = { label: t('times.' + k), value: '' }; if (TIME_ROLES[k]) o.role = TIME_ROLES[k]; return o; });
 }
 
 function newCard() {
@@ -3468,8 +3476,18 @@ function normalizeCard(src) {
     c.times = src.times.slice(0, LIMITS.times).map(o => {
       const q = { label: str(o && o.label), value: str(o && o.value) };
       if (o && typeof o.pid === 'string' && (o.pid === '' || rwPidValid(o.pid))) q.pid = o.pid;       /* le point de la route liée que la ligne suit ('' : « — aucun — ») ; la clé n'existe que si la ligne en a un */
+      if (o && (o.role === 'su' || o.role === 'to' || o.role === 'rtb')) q.role = o.role;       /* le rôle de la ligne : la clé n'existe que si la ligne en a un */
       return q;
     });
+    const seenRole = {};
+    c.times.forEach(q => { if (q.role !== undefined) { if (seenRole[q.role]) delete q.role; else seenRole[q.role] = true; } });       /* un rôle par carte au plus : le premier l'emporte */
+    if (!c.times.some(q => q.role !== undefined)) {
+      /* une carte ancienne, sans aucun rôle : il va à la première ligne dont le libellé est celui de la Mise en route, du Décollage ou de RTB (en français ou en anglais) */
+      Object.keys(TIME_ROLES).forEach(k => {
+        const names = [I18N.fr['times.' + k], I18N.en['times.' + k]], x = c.times.find(q => q.role === undefined && names.indexOf(q.label) >= 0);
+        if (x) x.role = TIME_ROLES[k];
+      });
+    }
   }
   if (Array.isArray(src.crew)) {
     /* une ligne d'une carte ancienne porte « crew » (l'équipier) : il est gardé après le pilote, « VIPER / HUSKER », et la clé disparaît */
@@ -3956,7 +3974,7 @@ function dgSyncRoutes() {
     const before = JSON.stringify([c.nav, c.refs, c.refsOff, c.times]);
     dgSyncCardNav(c, rs);
     dgSyncCardRefs(c, rs.st);
-    dgAutoTimes(c, rs);
+    dgRoleTimes(c, rs);
     if (JSON.stringify([c.nav, c.refs, c.refsOff, c.times]) !== before) changed = true;
   });
   return changed;
@@ -4036,7 +4054,7 @@ function dgRTget(c) { return DGT.c === c ? DGT.rt : dgRTcalc(c); }
 /* Le rang, dans la route liée, du point d'une ligne d'Horaires (pid) ou d'une ligne de nav (pid) ; -1 si la ligne est libre */
 function dgPtOf(rt, x) { return rt && typeof x.pid === 'string' && rt.idx.has(x.pid) ? rt.idx.get(x.pid) : -1; }
 /* Ce qu'une ligne d'Horaires montre : l'heure calculée de son point quand la route a des heures, sinon sa valeur */
-function dgTimeVal(x, rt) { const k = dgPtOf(rt, x); return k >= 0 && rt.tm.has ? rtmClock(rt.tm.t[k]) : x.value; }
+function dgTimeVal(x, rt) { const k = dgPtOf(rt, x); return k >= 0 && rt.tm.has ? (rt.tm.t[k] === null ? '\u2014' : rtmClock(rt.tm.t[k])) : x.value; }       /* null : le point n'est pas atteint (une branche sans vitesse en amont) */
 function dgTimeRed(rt, k) { return !!rt && k >= 0 && rt.tm.has && !!rt.tm.red[k] && !DGT.plain; }
 function dgTimeAmb(rt, k) { return !!rt && k >= 0 && rt.tm.has && !!rt.tm.amb[k] && !DGT.plain; }       /* orange : à reprendre aux vitesses du Route Planner */
 /* La valeur en pastille rouge (C13 bis) avec ⚠, dans l'aperçu seulement */
@@ -4046,6 +4064,7 @@ function dgRedCell(v) { return '<span class="tm-red">' + esc(v) + '<span class="
 function dgTos(c, r) {
   const rt = dgRTget(c), k = dgPtOf(rt, r);
   if (k < 0 || !rt.tm.has) return dash(r.tos);
+  if (rt.tm.t[k] === null) return '\u2014';
   const v = rtmClockMin(rt.tm.t[k]);
   return dgTimeRed(rt, k) ? dgRedCell(v) : dgTimeAmb(rt, k) ? dgAmbCell(v) : esc(v);
 }
@@ -4053,9 +4072,10 @@ function dgSpeedText(kmh) { const nm = dgU.distance === 'nm'; return Math.round(
 /* Les messages des tronçons intenables de la route liée (le bloc commun les écrit : le même texte qu'au Route Planner) */
 function dgRedMsgs(rt) {
   const out = [];
-  if (!rt || !rt.tm.has) return out;
+  if (!rt) return out;
   const o = { t: t, speedText: dgSpeedText, fr: CURRENT_LANG === 'fr', name: k => str(rt.pts[k].name), margin: rt.margin };
-  rt.tm.red.forEach((r, i) => { if (r) out.push(rtmRedMsg(rt.pts, rt.tm, i, o)); });
+  if (rt.tm.has) rt.tm.red.forEach((r, i) => { if (r) out.push(rtmRedMsg(rt.pts, rt.tm, i, o)); });
+  rt.tm.err.forEach((e, i) => { if (e) out.push(rtmGapMsg(rt.pts, rt.tm, i, o)); });       /* puis une ligne par branche sans vitesse dont un point n'a pas d'heure */
   return out;
 }
 /* Le bandeau orange de la section Navigation : un tronçon à reprendre aux vitesses du Route Planner (aucune vitesse ici) */
@@ -4101,13 +4121,34 @@ function dgTimeInput(path, value, red, amb) {
   if (!red) return '<div class="ed-field"><input type="text" data-path="' + path + '" value="' + esc(value) + '"' + ph + '></div>';
   return '<div class="ed-field tm-redw"><input type="text" data-path="' + path + '" value="' + esc(value) + '"' + ph + ' class="tm-redin" aria-invalid="true"><span class="tm-warn" aria-hidden="true">⚠</span></div>';
 }
+/* Le champ de la Mise en route quand elle ne précède pas le Décollage : le gabarit d'une heure rouge (⚠), l'infobulle dit pourquoi */
+function dgSuInput(path, value, late) {
+  if (!late) return fInputBare(path, value);
+  return '<div class="ed-field tm-redw"><input type="text" data-path="' + path + '" value="' + esc(value) + '"' + phAttr(path) + ' class="tm-redin" aria-invalid="true" title="' + esc(t('t.su.late')) + '"><span class="tm-warn" aria-hidden="true">⚠</span></div>';
+}
+/* La saisie de la Mise en route (ou d'une heure du Décollage) change : le champ de la Mise en route prend ou perd le rouge sans redessiner l'éditeur */
+function dgSuSync(c) {
+  const k = c.times.findIndex(x => x.role === 'su');
+  if (k < 0) return;
+  const el = document.querySelector('#editor [data-path="times.' + k + '.value"]');
+  if (!el) return;
+  const late = dgSuLate(c, dgRTcalc(c)), w = el.closest('.ed-field');
+  el.classList.toggle('tm-redin', late);
+  if (late) { el.setAttribute('aria-invalid', 'true'); el.title = t('t.su.late'); } else { el.removeAttribute('aria-invalid'); el.removeAttribute('title'); }
+  if (w) {
+    w.classList.toggle('tm-redw', late);
+    const warn = w.querySelector('.tm-warn');
+    if (late && !warn) { const sp = document.createElement('span'); sp.className = 'tm-warn'; sp.setAttribute('aria-hidden', 'true'); sp.textContent = '⚠'; w.appendChild(sp); }
+    else if (!late && warn) warn.remove();
+  }
+}
 function dgTimesEditor(c) {
-  const rt = dgRTcalc(c);
+  const rt = dgRTcalc(c), late = dgSuLate(c, rt);
   return listHtml('times', c.times, (x, i) => {
     const k = dgPtOf(rt, x);
-    const h = '<div class="li-grid g2 tm-top">' + fInputBare('times.' + i + '.label', x.label) + (k >= 0 ? dgTimeInput('times.' + i + '.value', dgTimeVal(x, rt), dgTimeRed(rt, k), dgTimeAmb(rt, k)) : fInputBare('times.' + i + '.value', x.value)) + '</div>';
+    const h = '<div class="li-grid g2 tm-top">' + fInputBare('times.' + i + '.label', x.label) + (k >= 0 ? dgTimeInput('times.' + i + '.value', dgTimeVal(x, rt), dgTimeRed(rt, k), dgTimeAmb(rt, k)) : (x.role === 'su' ? dgSuInput('times.' + i + '.value', x.value, late) : fInputBare('times.' + i + '.value', x.value))) + '</div>';
     if (!rt) return h;
-    const sel = '<div class="ed-field"><label>' + esc(t('f.times.pt')) + '</label><select data-tpt="' + i + '" aria-label="' + esc(t('f.times.pt')) + '"><option value="">' + esc(t('pt.none')) + '</option>' +
+    const sel = '<div class="ed-field"><label>' + esc(t('f.times.pt')) + '</label><select data-tpt="' + i + '"' + (dgRoleLocked(rt, x) ? ' disabled' : '') + ' aria-label="' + esc(t('f.times.pt')) + '"><option value="">' + esc(t('pt.none')) + '</option>' +
       rt.pts.map((p, j) => '<option value="' + esc(p.pid) + '"' + (j === k ? ' selected' : '') + '>' + esc(j + ' · ' + str(p.name)) + '</option>').join('') + '</select></div>';
     return h + '<div class="li-grid tp-row">' + sel + (k >= 0 ? dgLockBtn('data-tpl', i, rt, k) : '<span></span>') + '</div>';
   }, 'add.time');
@@ -4116,22 +4157,34 @@ function dgTimesEditor(c) {
 function dgTosField(c, x, i, rt) {
   const k = dgPtOf(rt, x);
   if (k < 0 || !rt.tm.has) return fInput('f.nav.tos', 'nav.' + i + '.tos', x.tos);
-  const red = dgTimeRed(rt, k), amb = dgTimeAmb(rt, k), v = rtmClockMin(rt.tm.t[k]);
+  const red = dgTimeRed(rt, k), amb = dgTimeAmb(rt, k), v = rt.tm.t[k] === null ? '\u2014' : rtmClockMin(rt.tm.t[k]);
   return '<div class="ed-field' + (red ? ' tm-redw' : '') + '"><label>' + esc(t('f.nav.tos')) + '</label><div class="tp-fl"><div class="tp-in"><input type="text" data-path="nav.' + i + '.tos" value="' + esc(v) + '"' + phAttr('nav.' + i + '.tos') +
     (red ? ' class="tm-redin" aria-invalid="true"' : amb ? ' class="tm-ambin"' : '') + '>' + (red ? '<span class="tm-warn" aria-hidden="true">⚠</span>' : '') + '</div>' + dgLockBtn('data-tnl', i, rt, k) + '</div></div>';
 }
-/* « Décollage » (le libellé par défaut, qui n'a jamais eu de point : le champ pid est absent) suit le point 0 dès que la route liée a une heure */
-function dgAutoTimes(c, rs) {
+/* Au Décollage (rôle « to ») le premier point de la route liée, à RTB (rôle « rtb ») le dernier, toujours, avec ou sans heure dans la route ; sans route liée (ou sans point), elles restent libres (leur valeur) */
+function dgRoleTimes(c, rs) {
   const rt = dgRTcalc(c, rs);
-  if (!rt || !rt.tm.has || !rt.pts.length) return;
-  const d2 = [I18N.fr['times.d2'], I18N.en['times.d2']];
-  const x = c.times.find(r => d2.indexOf(r.label) >= 0 && !Object.prototype.hasOwnProperty.call(r, 'pid'));
-  if (x) x.pid = rt.pts[0].pid;
+  if (!rt || !rt.pts.length) return;
+  c.times.forEach(x => {
+    if (x.role === 'to') x.pid = rt.pts[0].pid;
+    else if (x.role === 'rtb') x.pid = rt.pts[rt.pts.length - 1].pid;
+  });
+}
+/* Une ligne « to » ou « rtb » d'une carte dont la route liée a des points : sa liste « Point » est grisée, sur son point */
+function dgRoleLocked(rt, x) { return !!rt && rt.pts.length > 0 && (x.role === 'to' || x.role === 'rtb'); }
+/* La Mise en route est juste quand elle précède le Décollage de plus de 0 s et d'au plus 12 h, modulo 24 h ; faux (rouge) sinon, et seulement quand les deux heures sont lisibles */
+function dgSuLate(c, rt) {
+  const su = c.times.find(x => x.role === 'su'), to = c.times.find(x => x.role === 'to');
+  if (!su || !to) return false;
+  const a = rtmParse(su.value), b = rtmParse(dgTimeVal(to, rt));
+  if (a === null || b === null) return false;
+  const d = (((b - a) % RTM_DAY) + RTM_DAY) % RTM_DAY;
+  return d === 0 || d > RTM_DAY / 2;
 }
 /* La liste « Point » d'une ligne d'Horaires : '' (— aucun —) ou le pid d'un point ; « — aucun — » ne se relie plus d'office */
 function dgTimePick(c, i, pid) {
   const x = c.times[i];
-  if (!x) return;
+  if (!x || dgRoleLocked(dgRTcalc(c), x)) return;       /* Décollage et RTB suivent leur point : la liste est grisée */
   x.pid = pid;
   touch();
   renderEditor(true);
@@ -4183,7 +4236,7 @@ function dgRouteFail(why) {
 }
 /* Après une écriture : la fiche des groupes (la copie de route du groupe a pu changer), les cartes, l'enregistrement */
 /* Un point qui arrive au rang 0 n'a pas de branche qui l'atteint : ni vitesse ni verrou de vitesse, comme au Route Planner */
-function dgNoGs0(route) { const p0 = route.points[0]; if (rwObj(p0)) { delete p0.gs; delete p0.gsLock; } }
+function dgNoGs0(route) { const p0 = route.points[0]; if (rwObj(p0)) { delete p0.gs; delete p0.gsLock; delete p0.gsAuto; } }
 function dgAfterRouteWrite(full) {
   gsApplyAll();
   dgSyncRoutes();
@@ -5928,8 +5981,9 @@ function blkTimes(c) {
   const rt = dgRTget(c);
   const rows = c.times.map(x => ({ x: x, k: dgPtOf(rt, x), v: dgTimeVal(x, rt) })).filter(r => hasText(r.v));       /* une ligne liée s'imprime dès que la route a des heures, même sans valeur */
   if (!rows.length) return '';
+  const late = !DGT.plain && dgSuLate(c, rt);       /* la Mise en route qui ne précède pas le Décollage : en rouge à l'aperçu, jamais à l'export */
   const b = '<div class="dc-times">' + rows.map(r =>
-    '<div class="dc-trow"><span class="dc-tl">' + esc(r.x.label) + '</span><span class="dc-tv">' + (dgTimeRed(rt, r.k) ? dgRedCell(r.v) : dgTimeAmb(rt, r.k) ? dgAmbCell(r.v) : esc(r.v)) + '</span></div>').join('') + '</div>';
+    '<div class="dc-trow"><span class="dc-tl">' + esc(r.x.label) + '</span><span class="dc-tv">' + (dgTimeRed(rt, r.k) || (late && r.x.role === 'su') ? dgRedCell(r.v) : dgTimeAmb(rt, r.k) ? dgAmbCell(r.v) : esc(r.v)) + '</span></div>').join('') + '</div>';
   return blockHtml('times', dgBt('dc.b.times'), b);
 }
 
@@ -8158,6 +8212,7 @@ function onEditorInput(e) {
   if (el.dataset.dgOther !== undefined) dgFlagSync(el.dataset.dgOther, el.value);
   if (/^nav(Display)?\./.test(path)) syncNavEditor();
   if (/^refs\./.test(path)) syncRefsEditor();
+  if (/^times\.\d+\.(value|label)$/.test(path)) dgSuSync(c);       /* la Mise en route rouge ou non, dès la frappe */
   touch();
 }
 

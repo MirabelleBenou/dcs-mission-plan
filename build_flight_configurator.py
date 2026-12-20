@@ -618,6 +618,7 @@ I18N_FR = {
     'rad.chans.one': '{0} canal',
     'rad.ch': 'CH {0}',
     'rad.hint': 'Fréquences en MHz, dans la bande de chaque poste (virgule ou point). Les modulations ne sont pas écrites. Un canal vide n’est pas écrit.',
+    'rad.free.note': 'Poste non réglé par la mission : il se règle dans le cockpit.',
     'rad.print': "Imprimer ce canal sur la datacard du groupe",
     'rad.print.note': "Un canal coché s’imprime sur la datacard du groupe ; le Datacard Generator suit, et l’inverse.",
     'rad.err.nan': 'Canal {0} : « {1} » n’est pas une fréquence.',
@@ -1096,6 +1097,7 @@ I18N_EN = {
     'rad.chans.one': '{0} channel',
     'rad.ch': 'CH {0}',
     'rad.hint': 'Frequencies in MHz, within each radio’s band (comma or dot). Modulations are not written. An empty channel is not written.',
+    'rad.free.note': 'Radio not set by the mission: it is set in the cockpit.',
     'rad.print': "Print this channel on the group's datacard",
     'rad.print.note': "A ticked channel is printed on the group's datacard; the Datacard Generator follows, and the other way round.",
     'rad.err.nan': 'Channel {0}: “{1}” is not a frequency.',
@@ -4568,11 +4570,11 @@ function radiosHtml(f, fi, u, ui) {
     let chans = '';
     for (let c = 1; c <= n; c++) {
       const pk2 = printKey(ty, r, c), pon = printOn(f, pk2), pshow = printShown(f, ty, r, c);
-      chans += `<div class="fc-ch"><div class="pk-chk${pon || pshow ? '' : ' off'}"><label title="${esc(t('rad.print'))}"><input type="checkbox" data-u="${ui}" data-r="${r}" data-c="${c}" data-k="prn" aria-label="${esc(t('rad.print'))}"${pon ? ' checked' : ''}${pon || pshow ? '' : ' disabled'}></label><label style="cursor:default">${esc(free ? tf('rad.freq', c) : tf('rad.ch', radioCockpitChannel(ty, r, c)))}</label></div>`
-        + numberInputHtml(`data-u="${ui}" data-r="${r}" data-c="${c}" data-k="chan" placeholder="${esc(t('hint.freq'))}"`, chanShown(u, r, c), hull ? hull[0] : null, hull ? hull[1] : null, '0.001') + '</div>';
+      chans += `<div class="fc-ch"><div class="pk-chk${pon || pshow ? '' : ' off'}"><label title="${esc(t('rad.print'))}"><input type="checkbox" data-u="${ui}" data-r="${r}" data-c="${c}" data-k="prn" aria-label="${esc(t('rad.print'))}"${pon ? ' checked' : ''}${free || !(pon || pshow) ? ' disabled' : ''}></label><label style="cursor:default">${esc(free ? tf('rad.freq', c) : tf('rad.ch', radioCockpitChannel(ty, r, c)))}</label></div>`
+        + numberInputHtml(`data-u="${ui}" data-r="${r}" data-c="${c}" data-k="chan"${free ? ' disabled' : ''} placeholder="${esc(t('hint.freq'))}"`, chanShown(u, r, c), hull ? hull[0] : null, hull ? hull[1] : null, '0.001') + '</div>';
     }
     return `<details class="fc-post" data-key="${pk}"${openAttr(pk)}><summary class="ui-fold-head" aria-expanded="${UI.open.has(pk)}"><span class="fc-ptop">${esc(radioPostLabel(ty, r) || 'R' + r)} ${free ? '' : `<span class="fc-sum">${esc(tf(n === 1 ? 'rad.chans.one' : 'rad.chans', n))}</span>`}<span class="fc-sum fc-flag" data-flag="${r}"></span></span><span class="fc-band" data-band="${r}">${esc(bandText(ty, r))}</span></summary>
-      <div class="fc-postc"><div class="fc-chans">${chans}</div><div class="fc-msg" id="rm-${fi}-${ui}-${r}"></div></div></details>`;
+      <div class="fc-postc"><div class="fc-chans">${chans}</div>${free ? `<p class="ui-note fc-free-note">${esc(t('rad.free.note'))}</p>` : ''}<div class="fc-msg" id="rm-${fi}-${ui}-${r}"></div></div></details>`;
   }).join('');
   const sameType = f.units.some((x, k) => k !== ui && x.type === ty);       // « Recopier » ne va qu'aux unités du même type : sans elles, le bouton est inactif
   const copy = f.units.length > 1 ? `<div class="miz-btn-row" style="margin-top:0"><button type="button" class="miz-btn" data-u="${ui}" data-act="copy-radios"${sameType ? '' : ' disabled'}>${esc(t('rad.copy'))}</button></div>` : '';
@@ -4604,7 +4606,7 @@ function paintPrintBoxes() {
       const r = Number(inp.getAttribute('data-r')), c = Number(inp.getAttribute('data-c'));
       const on = printOn(f, printKey(u.type, r, c)), act = on || printShown(f, u.type, r, c);
       if (inp.checked !== on) inp.checked = on;
-      inp.disabled = !act;
+      inp.disabled = !act || radioIsFree(u.type, r);       // un poste que la mission ne règle pas : sa case est grisée
       const w = inp.closest('.pk-chk'); if (w) w.classList.toggle('off', !act);
       if (inp.parentNode) inp.parentNode.classList.toggle('off', !act);
     });

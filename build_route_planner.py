@@ -604,6 +604,8 @@ select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
 .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 22px; }
 .gs-lock { position: absolute; right: 0; top: 0; bottom: 0; width: 20px; min-width: 0; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--mp-field-hint); opacity: .65; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
 .gs-lock.on { opacity: 1; color: var(--mp-field-fg); }
+.pt-row.pts input.in.gs-auto { font-style: italic; color: var(--khaki-light); }       /* une vitesse déduite des deux heures : en italique, la couleur atténuée des notes */
+.pt-row.pts input.in.gs-err { color: #fff; background: var(--mp-sig-red); border-color: var(--mp-sig-red); }       /* une branche sans vitesse dont un point n'a pas d'heure : le rouge des heures intenables */
 .gs-lock .tm-ico { width: 13px; height: 13px; }
 .gs-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; opacity: 1; }
 .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--khaki-light); -webkit-text-fill-color: var(--khaki-light);
@@ -2316,7 +2318,7 @@ const FALLBACK_MS = 5000;      /* délai avant le repli en grille seule */
 const LEG_LABEL_MIN_PX = 120;  /* étiquette « cap · distance » : branche d'au moins 120 px */
 const INSERT_MIN_PX = 60;      /* « + » d'insertion : branche d'au moins 60 px */
 const INSERT_AT = 0.28;        /* position du « + » sur la branche */
-const GS_DEFAULT = 220;        /* vitesse sol par défaut de la route, km/h */
+const GS_DEFAULT = 220;        /* vitesse sol par défaut d'une route neuve, km/h (0 : champ vide, une branche sans vitesse prend celle qui tient les heures de ses deux points) */
 const GS_MAX_IN = 2000;        /* saisie d'une vitesse : entier de 1 à 2 000, dans l'unité affichée */
 const LEGBOX_IDS = ['none', 'min', 'full'];
 const BOX_MIN_PX = 60;         /* une branche de moins de 60 px à l'écran n'a pas de boîte */
@@ -2783,6 +2785,8 @@ const I18N = {
     'th.ref': 'Réf.',
     'th.spd.kmh': 'Vit. km/h',
     'tip.gs.default': 'Vitesse par défaut : {v} {u}',
+    'tip.gs.none': 'Aucune vitesse par défaut\u202f: une branche sans vitesse prend celle qui tient les heures de ses deux points.',
+    'tip.gs.auto': 'Vitesse calculée pour tenir les heures des deux points.',
     'th.spd.kt': 'Vit. kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -2827,6 +2831,8 @@ const I18N = {
     'v.lock': 'Verrouiller la vitesse',
     'v.unlock': 'Déverrouiller la vitesse',
     't.red.0': '{p} \u00e0 {h} intenable\u202f: m\u00eame heure que {a}. Aux vitesses de la route\u202f: {r}.',
+    't.red.gap': 'Branche {a} → {b} sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.',
+    't.red.v0': '{p} à {h} intenable\u202f: les branches qui ont une vitesse de {a} à {b} prennent déjà {d}.',
     'exp.red.q': 'Une heure verrouill\u00e9e n\u2019est pas tenue ({p}). Exporter quand m\u00eame\u202f?',
     'exp.red.go': 'Exporter',
     'ref.AGL': 'SOL',
@@ -3484,6 +3490,8 @@ const I18N = {
     'th.ref': 'Ref.',
     'th.spd.kmh': 'Spd km/h',
     'tip.gs.default': 'Default speed: {v} {u}',
+    'tip.gs.none': 'No default speed: a leg without a speed takes the one that meets the times at both its ends.',
+    'tip.gs.auto': 'Speed computed to meet the times at both ends.',
     'th.spd.kt': 'Spd kt',
     'spd.none': '—',
     'u.kmh': 'km/h',
@@ -3528,6 +3536,8 @@ const I18N = {
     'v.lock': 'Lock speed',
     'v.unlock': 'Unlock speed',
     't.red.0': '{p} at {h} cannot be met: same time as {a}. At the route\u2019s speeds: {r}.',
+    't.red.gap': 'Leg {a} → {b} has no speed: one of its waypoints has no time. Enter a speed or a time.',
+    't.red.v0': '{p} at {h} cannot be met: the legs with a speed from {a} to {b} already take {d}.',
     'exp.red.q': 'A locked time is not met ({p}). Export anyway?',
     'exp.red.go': 'Export',
     'ref.AGL': 'AGL',
@@ -4153,7 +4163,7 @@ function parseRoute(src) {
     theatre: THEATRE_IDS.indexOf(src.theatre) !== -1 ? src.theatre : d.theatre,
     units: { distance: un.distance === 'nm' ? 'nm' : 'km', altitude: un.altitude === 'ft' ? 'ft' : 'm' },
     navDisplay: readNavDisplay(nd),
-    groundSpeed: (typeof src.groundSpeed === 'number' && isFinite(src.groundSpeed) && src.groundSpeed > 0) ? src.groundSpeed : GS_DEFAULT,
+    groundSpeed: (typeof src.groundSpeed === 'number' && isFinite(src.groundSpeed) && src.groundSpeed >= 0) ? src.groundSpeed : GS_DEFAULT,       /* 0 : la vitesse par défaut est vide */
     speedMargin: rtmMargin(src.speedMargin),
     legBoxes: LEGBOX_IDS.indexOf(src.legBoxes) !== -1 ? src.legBoxes : 'full',
     turnBank: rtnBank(src.turnBank),
@@ -4186,6 +4196,7 @@ let SAVE_FAILED = false;
 function persistState() {
   if (RLD.stale || (RLD.base && rpStoredDiffers())) rpMergeStale();       /* une relecture attend (le DG a écrit pendant une saisie) : on relit avant d'écrire, puis on rejoue ce que cet écran a changé */
   syncActive();
+  if (S) rtmSettle(S.points, S.groundSpeed, S.speedMargin);       /* une branche sans vitesse dont les deux points ont une heure reçoit sa vitesse (p.gs et p.gsAuto) ; une marque qui ne sert plus part */
   let ok = true;
   /* route_set_v1 d'abord, route_state_v1 (lu par le DG) ensuite ; un échec (quota ou stockage indisponible) est dit une fois par série */
   try { localStorage.setItem(KEY_SET, JSON.stringify(setObject())); } catch (e) { ok = false; }
@@ -4637,7 +4648,11 @@ function fmtElapsed(s) { const n = secRound(s); return pad2(Math.floor(n / 3600)
 
 /* km/h → entier dans l'unité affichée (km/h, ou kt quand la distance est en NM) */
 function speedDisp(kmh) { return Math.round(S.units.distance === 'nm' ? kmh / NM_KM : kmh); }
-function speedText(kmh) { return speedDisp(kmh) + ' ' + t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh'); }
+function speedText(kmh) { return kmh === null ? '\u2014' : speedDisp(kmh) + ' ' + t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh'); }       /* null : une branche en erreur, sans vitesse */
+/* Une heure ou un temps écoulé absent (null : le point n'est pas atteint) se lit « — » */
+function clockText(sec) { return sec === null ? '\u2014' : rtmClock(sec); }
+function elapsedText(sec) { return sec === null ? '\u2014' : fmtElapsed(sec); }
+function eteText(lg) { return lg.err ? '\u2014' : fmtEte(lg.sec); }
 /* Une saisie de vitesse (unité affichée) → km/h ; null si elle est hors règle (entier de 1 à 2 000) */
 function readSpeed(s) {
   const v = readNum(s);
@@ -4658,7 +4673,7 @@ function timing() {
   const T = rtmCompute(pts, S.groundSpeed, S.speedMargin);       /* les temps viennent du bloc commun (route_timing_block.py), les mêmes qu'au Datacard Generator */
   for (let i = 1; i < pts.length; i++) {
     const l = legInfo(pts[i - 1], pts[i], ys);
-    legs.push({ cap: l.cap, km: T.legs[i].km, v: T.legs[i].v, sec: T.legs[i].sec });
+    legs.push({ cap: l.cap, km: T.legs[i].km, v: T.legs[i].v, sec: T.legs[i].sec, err: T.legs[i].err === true, auto: T.legs[i].auto === true, v0: T.legs[i].v0 });
   }
   return { legs: legs, el: T.el, km: T.km, sec: T.sec, h: T };
 }
@@ -7343,7 +7358,7 @@ function lockSvg(closed) {
     '<path d="' + (closed ? 'M5 7V5a3 3 0 0 1 6 0v2' : 'M5 7V5a3 3 0 0 1 5.8-1') + '" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 }
 /* L'heure d'un point (la route a des heures) ou son temps écoulé ; l'export prend l'heure seule (TMX.plain) */
-function timeText(tm, i) { return tm.h.has ? rtmClock(tm.h.t[i]) : fmtElapsed(tm.el[i]); }
+function timeText(tm, i) { return tm.h.has ? clockText(tm.h.t[i]) : elapsedText(tm.el[i]); }
 function timeRed(tm, i) { return tm.h.has && !!tm.h.red[i] && !TMX.plain; }
 function timeAmb(tm, i) { return tm.h.has && !!tm.h.amb[i] && !TMX.plain; }       /* orange : à reprendre (la pastille orange, sans ⚠) */
 /* Sous un point de la carte : un cadenas fermé devant une heure verrouillée, ⚠ derrière une heure rouge */
@@ -7687,7 +7702,7 @@ function drawTicks(i, pa, ux, uy, len, leg) {
 function boxLines(i, leg, mode) {
   const p = S.points[i];
   const lines = [leg.cap + t(navIsMag() ? 'lb.mag' : 'lb.true'), fmtDist(leg.km)];
-  if (mode === 'full') { lines.push(speedText(leg.v)); lines.push(altText(p)); lines.push(t('lb.ete') + ' ' + fmtEte(leg.sec)); }
+  if (mode === 'full') { lines.push(speedText(leg.v)); lines.push(altText(p)); lines.push(t('lb.ete') + ' ' + eteText(leg)); }
   return lines;
 }
 
@@ -7905,7 +7920,7 @@ function insertPoint(i, lat, lon) {
 
 function deletePoint(i) {
   S.points.splice(i, 1);
-  if (S.points.length) { delete S.points[0].gs; delete S.points[0].gsLock; delete S.points[0].box; }   /* le point 0 n'a ni vitesse ni boîte */
+  if (S.points.length) { delete S.points[0].gs; delete S.points[0].gsLock; delete S.points[0].gsAuto; delete S.points[0].box; }   /* le point 0 n'a ni vitesse ni boîte */
   if (sel > i) sel--;
   else if (sel === i) sel = Math.min(i, S.points.length - 1);
   afterEdit(true);
@@ -10354,16 +10369,16 @@ function gsLockHtml(p, i) {
   return '<button type="button" class="gs-lock' + (lk ? ' on' : '') + '" data-act="gslock" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
 }
 function renderPts() {
-  const dflt = speedDisp(S.groundSpeed), dtip = esc(gsDefaultTip());
-  $('pts').innerHTML = S.points.map((p, i) =>
+  const tm = timing();
+  $('pts').innerHTML = S.points.map((p, i) => { const gf = i > 0 ? gsFieldInfo(p, i, tm) : null; return (
     '<div class="pt-row pts' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + i + '</button>' +
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
     '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off" value="' + altValue(p.alt) + '">' +
     (i === 0 ? '<input class="in" data-k="gs" type="text" disabled tabindex="-1" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + esc(t('spd.none')) + '">'
-             : '<span class="gs-wrap"><input class="in" data-k="gs" type="text" inputmode="numeric" autocomplete="off" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + (typeof p.gs === 'number' ? speedDisp(p.gs) : '') + '" placeholder="' + dflt + '" title="' + dtip + '">' + gsLockHtml(p, i) + '</span>') +
+             : '<span class="gs-wrap"><input class="in' + gf.cls + '" data-k="gs" type="text" inputmode="numeric" autocomplete="off" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + gf.value + '" placeholder="' + gf.ph + '" title="' + esc(gf.title) + '">' + gsLockHtml(p, i) + '</span>') +
     '<select class="in" data-k="altRef"><option value="AGL"' + (p.altRef === 'AGL' ? ' selected' : '') + '>' + esc(t('ref.AGL')) + '</option>' +
     '<option value="MSL"' + (p.altRef === 'MSL' ? ' selected' : '') + '>' + esc(t('ref.MSL')) + '</option></select>' +
-    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>').join('');
+    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>'); }).join('');
   $('alt-unit').textContent = t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') });
   $('spd-unit').textContent = t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh');
   $('pt-count').textContent = t('sec.points', { n: S.points.length });
@@ -10386,12 +10401,40 @@ function renderRefs() {
   rpFoldRefresh();
 }
 
-/* La vitesse par défaut : le nombre seul en exemple grisé dans les champs vides de la colonne (le champ est étroit : le cadenas en prend une bonne part), et la phrase dans l'infobulle du champ */
-function gsDefaultTip() { return t('tip.gs.default', { v: speedDisp(S.groundSpeed), u: t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh') }); }
-function syncSpeedPlaceholders() {
-  const d = String(speedDisp(S.groundSpeed)), tip = gsDefaultTip();
-  document.querySelectorAll('#pts input[data-k="gs"]:not(:disabled)').forEach(el => { el.placeholder = d; el.title = tip; });
+/* La vitesse par défaut : le nombre seul en exemple grisé dans les champs vides de la colonne (le champ est étroit : le cadenas en prend une bonne part), et la phrase dans l'infobulle du champ ;
+   vide (0), aucun exemple, et l'infobulle dit ce que prend une branche sans vitesse */
+function gsDefaultTip() { return S.groundSpeed > 0 ? t('tip.gs.default', { v: speedDisp(S.groundSpeed), u: t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh') }) : t('tip.gs.none'); }
+function gsDefaultText() { return S.groundSpeed > 0 ? String(speedDisp(S.groundSpeed)) : ''; }
+/* Le message d'une branche en erreur (l'infobulle de son champ) : faute d'heure à l'un de ses points, ou un tronçon qui n'a plus de temps pour elle */
+function gsErrTip(tm, i) {
+  const o = ambOpts(), lg = tm.legs[i];
+  if (tm.h.err[i]) return rtmGapMsg(S.points, tm.h, i, o).text;
+  if (lg && lg.v0 !== undefined && tm.h.red[lg.v0]) return rtmRedMsg(S.points, tm.h, lg.v0, o).text;
+  return '';
 }
+/* Ce que le champ VIT. de la branche qui arrive au point i montre : sa valeur, sa classe (gs-auto : vitesse déduite des deux heures, en italique ; gs-err : branche en erreur, en rouge), son exemple et son infobulle */
+function gsFieldInfo(p, i, tm) {
+  const lg = tm.legs[i], r = { value: typeof p.gs === 'number' ? String(speedDisp(p.gs)) : '', cls: '', ph: gsDefaultText(), title: gsDefaultTip() };
+  if (lg && lg.err) { r.cls = ' gs-err'; r.title = gsErrTip(tm, i) || r.title; if (p.gsAuto === true) r.value = ''; }
+  else if (lg && lg.auto) { r.cls = ' gs-auto'; r.title = t('tip.gs.auto'); r.value = String(speedDisp(p.gsAuto === true && typeof p.gs === 'number' ? p.gs : lg.v)); }
+  else if (p.gsAuto === true) r.value = '';       /* une vitesse déduite qui ne sert plus (la prochaine écriture la retire) */
+  return r;
+}
+/* Les champs VIT. suivent le calcul sans refaire les rangées : valeur (sauf dans le champ qui a le focus), classe, exemple, infobulle */
+function syncSpeedFields(tm) {
+  tm = tm || timing();
+  document.querySelectorAll('#pts .pt-row').forEach(row => {
+    const i = parseInt(row.dataset.i, 10), el = row.querySelector('input[data-k="gs"]:not(:disabled)'), p = S.points[i];
+    if (!el || !p || i < 1) return;
+    const g = gsFieldInfo(p, i, tm);
+    el.classList.toggle('gs-auto', g.cls === ' gs-auto');
+    el.classList.toggle('gs-err', g.cls === ' gs-err');
+    if (document.activeElement !== el && el.value !== g.value) el.value = g.value;
+    el.placeholder = g.ph;
+    el.title = g.title;
+  });
+}
+function syncSpeedPlaceholders() { syncSpeedFields(); }
 
 function syncRows() {
   document.querySelectorAll('#pts .pt-row').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === sel));
@@ -10450,13 +10493,14 @@ function navTimeHtml(tm, i) {
     return '<span class="tm-wrap"><input class="tm-in" type="text" autocomplete="off" spellcheck="false" data-tmi="' + i + '" value="' + esc(TMX.val) + '" placeholder="' + esc(t('t.ph')) + '" aria-label="' + esc(t('t.of', { p: S.points[i].name.trim() !== '' ? S.points[i].name.trim() : String(i) })) + '">' + (has ? btn() : '') + '</span>';
   }
   const red = timeRed(tm, i), amb = timeAmb(tm, i);
-  return '<span class="tm-wrap"><button type="button" class="tm-t' + (red ? ' red' : amb ? ' amb' : '') + '" data-tm="' + i + '">' + esc(has ? rtmClock(tm.h.t[i]) : t('nav.t', { t: fmtElapsed(tm.el[i]) })) +
+  return '<span class="tm-wrap"><button type="button" class="tm-t' + (red ? ' red' : amb ? ' amb' : '') + '" data-tm="' + i + '">' + esc(has ? clockText(tm.h.t[i]) : t('nav.t', { t: elapsedText(tm.el[i]) })) +
     (red ? '<span class="tm-warn" aria-hidden="true">⚠</span>' : '') + '</button>' + (has ? btn() : '') + '</span>';
 }
 /* Les messages des tronçons intenables (le bloc commun les écrit), en tête du panneau Navigation ; rien sans tronçon rouge */
 function redMsgs(tm) {
   const o = ambOpts(), out = [];
   tm.h.red.forEach((r, i) => { if (r) out.push(rtmRedMsg(S.points, tm.h, i, o)); });
+  tm.h.err.forEach((e, i) => { if (e) out.push(rtmGapMsg(S.points, tm.h, i, o)); });       /* puis une ligne par branche sans vitesse dont un point n'a pas d'heure */
   return out;
 }
 /* Un bandeau orange par tronçon à reprendre : le message, puis « Appliquer » */
@@ -10480,7 +10524,7 @@ function openTimeEdit(i) {
   if (!S.points[i]) return;
   if (TMX.i >= 0 && TMX.i !== i) commitTime(false);
   const tm = timing();
-  TMX.i = i; TMX.init = tm.h.has ? rtmClock(tm.h.t[i]) : ''; TMX.val = TMX.init; TMX.dirty = false;
+  TMX.i = i; TMX.init = tm.h.has && tm.h.t[i] !== null ? rtmClock(tm.h.t[i]) : ''; TMX.val = TMX.init; TMX.dirty = false;
   const sec = document.querySelector('#panel > .ed-section[data-section="nav"]');
   if (sec && sec.dataset.open !== 'true') sec.dataset.open = 'true';
   rpSetTab('nav');
@@ -10591,7 +10635,7 @@ function renderNav() {
   S.points.forEach((p, i) => {
     if (i > 0) {
       const lg = tm.legs[i];
-      rows += '<tr class="leg"><td></td><td colspan="2">' + esc(t('nav.leg', { cap: lg.cap, spd: speedText(lg.v), ete: fmtEte(lg.sec) })) + '</td><td class="r">' + esc(fmtDist(lg.km)) + '</td></tr>' + profNavRow(i) + thrNavRow(i);
+      rows += '<tr class="leg"><td></td><td colspan="2">' + esc(t('nav.leg', { cap: lg.cap, spd: speedText(lg.v), ete: eteText(lg) })) + '</td><td class="r">' + esc(fmtDist(lg.km)) + '</td></tr>' + profNavRow(i) + thrNavRow(i);
     }
     rows += '<tr><td class="n">' + i + '</td><td class="nm">' + esc(p.name) + '<span class="co alt">' + esc(altText(p)) + '</span><span class="co alt tm">' + navTimeHtml(tm, i) + '</span>' +
       (calc ? '<span class="co alt dv-leg">' + esc(t('nav.var', { v: fmtVar(declAt(p, ys)) })) + '</span>' : '') + '</td>' +
@@ -10605,8 +10649,9 @@ function renderNav() {
   }
   navRedRender(tm);
   navAmbRender(tm);
+  syncSpeedFields(tm);       /* les vitesses déduites et les branches en erreur suivent les heures */
   PROF.nsig = profNavSig();       /* la signature tenue est celle de ce que le tableau montre : un relevé qui rend les mêmes chiffres après un relevé périmé redessine quand même la ligne */
-  $('nav-total').textContent = t('nav.total.v', { d: fmtDist(tm.km), t: fmtElapsed(tm.sec) }) + (tm.h.has && S.points.length ? ' ' + t('nav.total.arr', { a: rtmClock(tm.h.t[S.points.length - 1]) }) : '');
+  $('nav-total').textContent = t('nav.total.v', { d: fmtDist(tm.km), t: fmtElapsed(tm.sec) }) + (tm.h.has && S.points.length && tm.h.t[S.points.length - 1] !== null ? ' ' + t('nav.total.arr', { a: rtmClock(tm.h.t[S.points.length - 1]) }) : '');
   /* Les points de référence : après le total ; ni dans les branches ni dans le total */
   let rr = '';
   S.refs.forEach((p, i) => {
@@ -10653,7 +10698,7 @@ function syncControls() {
   mark('data-trn', String(S.turnBank));
   $('gs-lbl').textContent = t('f.gs', { u: t(S.units.distance === 'nm' ? 'u.kt' : 'u.kmh') });
   const gsIn = $('gs-def');
-  if (document.activeElement !== gsIn) gsIn.value = speedDisp(S.groundSpeed);
+  if (document.activeElement !== gsIn) gsIn.value = gsDefaultText();
   const mgIn = $('mg-def');
   if (document.activeElement !== mgIn) mgIn.value = String(S.speedMargin);
   syncSpeedPlaceholders();
@@ -11052,8 +11097,8 @@ function onRowInput(ev, kind) {
     p.alt = S.units.altitude === 'ft' ? n * FT_M : n;
   } else if (k === 'gs') {
     if (kind === 'ref' || parseInt(row.dataset.i, 10) === 0) return;
-    if (ev.target.value.trim() === '') { delete p.gs; delete p.gsLock; }           /* vide : la vitesse de la route s'applique (et plus de verrou : il demande une vitesse) */
-    else { const v = readSpeed(ev.target.value); if (v == null) return; p.gs = v; }       /* une vitesse verrouillée se saisit encore : le verrou reste */
+    if (ev.target.value.trim() === '') { delete p.gs; delete p.gsLock; delete p.gsAuto; }           /* vide : la vitesse de la route s'applique (et plus de verrou : il demande une vitesse) */
+    else { const v = readSpeed(ev.target.value); if (v == null) return; p.gs = v; delete p.gsAuto; }       /* une vitesse verrouillée se saisit encore : le verrou reste ; une vitesse déduite devient une saisie */
     const lb = row.querySelector('.gs-lock');
     if (lb) { const lk = p.gsLock === true, lbl = t(lk ? 'v.unlock' : 'v.lock'); lb.classList.toggle('on', lk); lb.setAttribute('aria-label', lbl); lb.title = lbl; lb.innerHTML = lockSvg(lk); }
   } else if (k === 'altRef') p.altRef = ev.target.value === 'MSL' ? 'MSL' : 'AGL';
@@ -11068,7 +11113,7 @@ function onRowInput(ev, kind) {
 function toggleSpeedLock(i) {
   const p = S.points[i];
   if (!p || i < 1) return;
-  if (p.gsLock === true) rtmUnlockGs(S.points, i); else rtmLockGs(S.points, i, S.groundSpeed);
+  if (p.gsLock === true) rtmUnlockGs(S.points, i); else if (!rtmLockGs(S.points, i, S.groundSpeed)) return;       /* sans vitesse ni vitesse par défaut, rien à verrouiller */
   afterEdit(true);
   const again = document.querySelector('#pts .pt-row[data-i="' + i + '"] .gs-lock');      /* les lignes sont refaites : le focus revient au cadenas de la même ligne */
   if (again) again.focus();
@@ -14853,7 +14898,7 @@ function bndFit(g, txt, weight, size, min, family, maxW) {
    l'altitude et le temps du point d'arrivée (l'heure réelle quand la route a des heures, sinon le temps écoulé) */
 function bndNumbers(i, tm) {
   const lg = tm.legs[i];
-  const cells = t('nav.leg', { cap: lg.cap, spd: speedText(lg.v), ete: fmtEte(lg.sec) }).replace(/^↓\s*/, '');
+  const cells = t('nav.leg', { cap: lg.cap, spd: speedText(lg.v), ete: eteText(lg) }).replace(/^↓\s*/, '');
   return [cells, fmtDist(lg.km), altText(S.points[i]), tm.h.has ? timeText(tm, i) : t('nav.t', { t: timeText(tm, i) })].join(' · ');
 }
 function bndSheet(res, sp, den, tm) {
@@ -15087,12 +15132,12 @@ function bindEvents() {
   }));
   /* La vitesse sol de la route : mêmes règles que la colonne ; une saisie hors règle (ou vide) ne change rien, le champ reprend sa valeur en quittant */
   $('gs-def').addEventListener('input', e => {
-    const v = readSpeed(e.target.value);
+    const v = e.target.value.trim() === '' ? 0 : readSpeed(e.target.value);       /* vide : aucune vitesse par défaut (0) */
     if (v == null) return;
     S.groundSpeed = v;
     persistState(); renderNav(); drawDecor(); drawTurns(); updateTimes(); syncSpeedPlaceholders();
   });
-  $('gs-def').addEventListener('change', e => { e.target.value = speedDisp(S.groundSpeed); });
+  $('gs-def').addEventListener('change', e => { e.target.value = gsDefaultText(); });
   /* La marge des vitesses (± %) : un entier de 1 à 50. À la frappe, elle s'écrit quand la saisie est dans les bornes et n'est pas le début d'une saisie plus longue (un chiffre de 1 à 5 peut devenir 10 à 50) ;
      en quittant le champ, une saisie hors bornes rend la valeur qu'il avait à l'entrée (taper « 60 » depuis 15 rend 15), une saisie valide s'écrit. */
   const marginRead = str => { const m = /^\s*(\d{1,2})\s*$/.exec(str), v = m ? parseInt(m[1], 10) : 0; return v >= 1 && v <= 50 ? v : 0; };

@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+30` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+31` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -91,6 +91,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Typing in the datacard needs a mouse**
 - Typing straight into the datacard now needs a mouse or a trackpad. On a touch screen, touching a value of the datacard opens it in the editor, so the on-screen keyboard no longer hides the datacard.
 
+**Take-off, RTB and start-up**
+- Take-off always follows the route's first waypoint and RTB its last. Start-up is typed and turns red when it does not come before take-off.
+
 ### Flight Configurator
 
 **The routes' letters**
@@ -101,6 +104,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Default radio channels**
 - A unit created in the Flight Configurator, or whose type changes, starts with the channels the mission editor sets by default for that type; they can be changed. A unit read from a mission keeps its own. Changing the type no longer asks for confirmation when the radios are still the defaults.
+
+**HF radio**
+- The HF radio of the Mi-24P and Mi-8MT, which the mission does not set, is greyed out.
 
 ### HQ
 
@@ -148,6 +154,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Cold War Germany on our DCS map**
 - *DCS map* on Cold War Germany now shows our own captures of the game's F10 map, as on Syria, sharper up to the airfields; *Satellite* stays as it was.
+
+**Legs without a speed**
+- The default ground speed can be left empty. A leg without a speed takes the speed that meets the times at both its ends, written into the route and shown in italics; it turns red when one of its waypoints has no time.
 
 ## MP-V2.4.0 — 2026-12-13
 5 updates since v2.3.0: the coordinates of any point of the map in the Route Planner, the METAR assistant in English, HQ that reads the theatre from the mission and writes missing liveries, and faster close-up maps over Syria.
