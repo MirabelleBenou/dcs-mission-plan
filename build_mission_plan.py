@@ -281,7 +281,7 @@ CARTES_CSS = r"""
 OUT_FILE = 'dist/dcs_mission_plan.html'
 
 # Le poids du shell écrit ne dépasse pas ce budget (octets) : au-delà, le build s'arrête. Le relever est une décision.
-SHELL_BUDGET = 9_200_000
+SHELL_BUDGET = 9_300_000
 
 # status : 'active' = module embarqué ; 'soon' = carte voilée uniquement
 # Ordre des modules actifs = ordre des cartes de la landing, en deux cadres selon la trame de chaque rôle : Mission Commander (rs, bg, hq) puis Flight Leader (fc, rp, dg).

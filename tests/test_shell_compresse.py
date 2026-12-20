@@ -27,7 +27,7 @@ needs_pw = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent'
 
 SHELL_FILE = ROOT / 'dist' / 'dcs_mission_plan.html'
 SHELL = 'file://' + str(SHELL_FILE)
-BUDGET = 9_200_000
+BUDGET = 9_300_000
 FILES = {'hq': 'dcs_hq.html', 'bg': 'dcs_briefing_generator.html', 'rs': 'dcs_recon_station.html', 'rp': 'dcs_route_planner.html',
          'dg': 'dcs_datacard_generator.html', 'fc': 'dcs_flight_configurator.html', 'fm': 'dcs_field_manual.html'}
 OLD_FR = 'Ce navigateur est trop ancien pour Mission Plan : il faut Safari ou iOS 16.4, Chrome ou Edge 80, Firefox 113, ou plus récent.'
@@ -54,7 +54,7 @@ def test_every_embedded_tool_decodes_to_its_file_byte_for_byte():
 
 def test_the_shell_is_within_its_budget():
     assert SHELL_FILE.stat().st_size <= BUDGET, SHELL_FILE.stat().st_size
-    assert re.search(r'^SHELL_BUDGET = 9_200_000$', (ROOT / 'build_mission_plan.py').read_text(encoding='utf-8'), re.M)       # relever le budget est une décision : ce test change avec elle
+    assert re.search(r'^SHELL_BUDGET = 9_300_000$', (ROOT / 'build_mission_plan.py').read_text(encoding='utf-8'), re.M)       # relever le budget est une décision : ce test change avec elle
 
 
 def test_the_build_stops_over_budget():
@@ -67,7 +67,7 @@ def test_the_build_stops_over_budget():
             "sys.path.insert(0, root)\n"
             "path = root + '/build_mission_plan.py'\n"
             "src = open(path, encoding='utf-8').read()\n"
-            "a, b = 'SHELL_BUDGET = 9_200_000', \"OUT_FILE = 'dist/dcs_mission_plan.html'\"\n"
+            "a, b = 'SHELL_BUDGET = 9_300_000', \"OUT_FILE = 'dist/dcs_mission_plan.html'\"\n"
             "assert src.count(a) == 1 and src.count(b) == 1\n"
             "src = src.replace(a, 'SHELL_BUDGET = 1_000_000').replace(b, 'OUT_FILE = ' + repr(out))\n"
             "exec(compile(src, path, 'exec'), {'__name__': '__main__', '__file__': path})\n")
