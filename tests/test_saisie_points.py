@@ -186,21 +186,18 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     assert fr.evaluate("() => [S.points[3].lat, S.points[3].lon]") == b
     foc = fr.evaluate("(a) => { const e = document.activeElement; return [e.matches(a), e.selectionStart, e.selectionEnd, e.value.length]; }", pos_sel('wp', 2, 'coord'))
     assert foc[0] is True and foc[1] == 0 and foc[2] == foc[3] > 0
-    # aucun point choisi : le point va à la fin, au centre de la carte
+    # aucun point choisi : le point va à la fin, exactement aux coordonnées du dernier point (une branche nulle)
     fr.evaluate("() => { sel = -1; selR = -1; }")
-    c = fr.evaluate("() => { const c = __RP.map.getCenter(); return [c.lat, c.lng]; }")
+    prev = fr.evaluate("() => [S.points[6].lat, S.points[6].lon]")
     fr.locator('#btn-add-wp').click()
     attendre(fr, "S.points.length === 8", 'un point de plus, à la fin', lu='S.points.length')
-    last = fr.evaluate("() => [S.points[7].lat, S.points[7].lon]")
-    assert last == pytest.approx(c, abs=2e-7)
+    assert fr.evaluate("() => [S.points[7].lat, S.points[7].lon]") == prev
     assert fr.evaluate("(a) => document.activeElement.matches(a)", pos_sel('wp', 7, 'coord')) is True
-    # 12. des coordonnées tapées au dernier point (la carte se recentre sur lui), puis « + Point » sans point choisi : le point neuf au même endroit, Cap et Dist. vides
-    type_in(fr, pg, pos_sel('wp', 7, 'coord'), '35.0, 33.0')
-    attendre(fr, "S.points[7].lat === 35 && S.points[7].lon === 33", 'le dernier point à 35, 33', lu='[S.points[7].lat, S.points[7].lon]')
+    # 12. « + Point » sans point choisi : le point neuf aux coordonnées du dernier (une branche nulle), Cap et Dist. vides
     fr.evaluate("() => { sel = -1; selR = -1; window.__t = []; }")
     fr.locator('#btn-add-wp').click()
     attendre(fr, "S.points.length === 9", 'un point de plus, au même endroit', lu='S.points.length')
-    assert fr.evaluate("() => legCalc(S.points[7], S.points[8]).km") < 0.001
+    assert fr.evaluate("() => legCalc(S.points[7], S.points[8]).km") == 0
     f9 = fr.evaluate("() => ['cap', 'dist'].map(k => { const e = document.querySelector('#pts .pt-pos[data-i=\"8\"] [data-pk=\"' + k + '\"]'); return [e.value, e.disabled, e.placeholder]; })")
     assert f9 == [['', False, '\u2014'], ['', False, '\u2014']]
     p8 = fr.evaluate("() => [S.points[8].lat, S.points[8].lon]")
@@ -211,9 +208,10 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     attendre(fr, "document.querySelectorAll('#nav-body tr.leg')[7].querySelector('td.r').textContent.startsWith('30,0')", 'la branche 8 à 30,0')
     legs = fr.evaluate(NAV_LEGS)
     assert d3(legs[7][0]) == '045' and legs[7][1].startswith('30,0') and fr.evaluate("() => window.__t") == []
-    type_in(fr, pg, pos_sel('wp', 8, 'cap'), '400')
+    shown6 = fr.evaluate(POS % '#pts', [6, 'cap'])[0]
+    type_in(fr, pg, pos_sel('wp', 6, 'cap'), '400')                                              # un Cap hors bornes sur un autre point : le toast d'erreur, le champ reprend sa valeur
     attendre(fr, "window.__t.length > 0", 'le toast du cap 400', lu='window.__t')
-    assert fr.evaluate("() => window.__t") == [['⚠ Cap ou distance invalide.', 'err']] and fr.evaluate(POS % '#pts', [8, 'cap'])[0] == '045'
+    assert fr.evaluate("() => window.__t") == [['⚠ Cap ou distance invalide.', 'err']] and fr.evaluate(POS % '#pts', [6, 'cap'])[0] == shown6
     # 8. les références : un bloc par référence (en-tête, rangée, ligne Position), Cap et Dist. grisés ; des coordonnées tapées la déplacent
     fr.locator('#panel > .ed-section[data-section="refs"] .ed-head').click()
     attendre(fr, "document.querySelector('#panel > .ed-section[data-section=\"refs\"]').dataset.open === 'true'", 'la section des références ouverte')
@@ -238,6 +236,13 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     attendre_fenetre(pg, 400, 800)
     d = fr.evaluate("() => [[...document.querySelectorAll('#pts > .pt-blk > .pt-head.pts')].map(h => getComputedStyle(h).borderTopStyle), [...document.querySelectorAll('#pts .pt-row.pts')].map(r => getComputedStyle(r).borderTopStyle)]")
     assert d[0][0] == 'none' and set(d[0][1:]) == {'dashed'} and set(d[1]) == {'none'}
+    # 7 (suite). une route vidée, puis « + Point » : un point au centre de la carte, à 1 px près à l'écran
+    fr.evaluate("() => { S.points.splice(0); sel = -1; selR = -1; afterEdit(true); }")
+    attendre(fr, "S.points.length === 0 && document.querySelectorAll('#pts .pt-blk').length === 0", 'la route vidée', lu='S.points.length')
+    fr.evaluate("() => document.getElementById('btn-add-wp').click()")
+    attendre(fr, "S.points.length === 1", 'un point au centre de la carte', lu='S.points.length')
+    px = fr.evaluate("() => { const m = __RP.map, q = m.latLngToContainerPoint([S.points[0].lat, S.points[0].lon]), s = m.getSize(); return [q.x - s.x / 2, q.y - s.y / 2]; }")
+    assert abs(px[0]) <= 1 and abs(px[1]) <= 1, px
     assert pg.errs == []
 
 

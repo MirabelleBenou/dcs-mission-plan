@@ -11017,7 +11017,8 @@ function focusPosCoord(kind, i) {
   if (el) { el.focus(); el.select(); }
 }
 
-/* « + Point » : après le point choisi, là où le « + » de sa branche l'aurait posé ; à la fin (au centre de la carte) sans point choisi ou avec le dernier choisi */
+/* « + Point » : après le point choisi, là où le « + » de sa branche l'aurait posé ; à la fin sans point choisi ou avec le dernier choisi : exactement aux coordonnées du dernier point (une branche nulle, que la ligne Position montre
+   sans cap ni distance : on tape alors l'un puis l'autre, ou les coordonnées), au centre de la carte seulement quand la route est vide (le centre relu d'une carte déplacée est arrondi au pixel : il n'est pas le point) */
 function addPointFromButton() {
   const n = S.points.length;
   let at = -1;
@@ -11026,8 +11027,8 @@ function addPointFromButton() {
     at = sel + 1;
     insertPoint(at, a.lat + (b.lat - a.lat) * INSERT_AT, a.lon + (b.lon - a.lon) * INSERT_AT);
   } else {
-    const c = map.getCenter();
-    if (addPoint(c.lat, c.lng)) at = S.points.length - 1;
+    const last = n ? S.points[n - 1] : null, c = last ? null : map.getCenter();
+    if (addPoint(last ? last.lat : c.lat, last ? last.lon : c.lng)) at = S.points.length - 1;
   }
   if (S.points.length > n && at >= 0) focusPosCoord('wp', at);
 }
