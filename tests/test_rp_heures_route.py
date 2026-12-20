@@ -185,6 +185,7 @@ def test_route_planner_each_point_has_a_time_line_a_padlock_and_a_label_block_an
     attendre(fr, "S.points[2].tl === 'TGT'", 'le point 2 porte TGT')
     assert fr.evaluate(STORED)[2][2] == 'TGT'
     assert fr.evaluate("() => [...document.querySelectorAll('#nav-body .tl-chip')].map(e => e.textContent)") == ['TOT']
+    assert fr.evaluate("() => { const e = document.querySelector('#nav-body .tl-chip'), c = getComputedStyle(e); return [c.color === getComputedStyle(e.parentElement).color, c.fontWeight, c.borderTopColor === c.color]; }") == [True, '700', True]       # lisible sur le fond du tableau : la couleur de sa cellule, en gras
     assert fr.evaluate("() => document.querySelector('#nav-body .tl-chip').nextElementSibling.classList.contains('tm-t')") is True
     assert fr.evaluate("() => document.querySelector('#nav-body .tm-in')") is None
     assert fr.evaluate("() => document.querySelectorAll('.wp-time')[2].textContent.trim()").startswith('TOT 09:')

@@ -1561,7 +1561,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .tm-t:focus-visible, .tm-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 .tm-t.red { margin-left: 0; color: #fff; background: var(--mp-sig-red); border-color: var(--mp-sig-red); }
 .tm-t.amb { margin-left: 0; color: var(--ink); background: var(--mp-sig-orange); border-color: var(--mp-sig-orange); }
-.tl-chip { display: inline-block; box-sizing: border-box; margin-right: 6px; padding: 0 4px; font-size: 10px; line-height: 15px; letter-spacing: .8px; text-transform: uppercase; color: var(--khaki-light); border: 1px solid currentColor; }
+.tl-chip { display: inline-block; box-sizing: border-box; margin-right: 6px; padding: 0 4px; font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: inherit; border: 1px solid currentColor; }
 .v-auto { font-style: italic; color: var(--mp-sig-orange); }
 .v-err { color: var(--mp-sig-red); }
 .v-auto.v-plain { color: inherit; }
