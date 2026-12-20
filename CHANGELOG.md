@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+34` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+35` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -97,6 +97,12 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Labelled times**
 - A Times line follows the route waypoint that carries its label, and choosing a waypoint for a line labels it in the Route Planner. A time missing because of a leg without a speed says so.
 
+**Times in the Navigation**
+- The *Times* section is gone: under each waypoint of the linked route, the Route Planner's *Position* line (coordinates, heading, distance) and its time line (*Time*, padlock, *Time label*); *Take-off* and *RTB* stay on the first and last waypoints, and a typed time always goes to the route.
+- *Start-up* heads the Navigation; times without a waypoint sit at its foot, under *Other times*.
+- An orange stretch can be applied from the Datacard Generator (*Apply*).
+- Fixed: the padlock clicked right after typing a time lost its click.
+
 ### Flight Configurator
 
 **The routes' letters**
@@ -173,6 +179,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Under each waypoint and each reference point, a Position line shows its coordinates (MGRS), then the heading and distance from the previous waypoint; typing coordinates (MGRS, DMS, DDM or decimal), a heading or a distance moves the point.
 - *+ Waypoint* adds a waypoint after the chosen one, or at the end; *+ Ref.* sits at the foot of the reference points. The *Add* box is gone.
 - The column titles now head each waypoint and each reference point.
+- The *Label* field under each waypoint is now *Time label*.
 
 ## MP-V2.4.0 — 2026-12-13
 5 updates since v2.3.0: the coordinates of any point of the map in the Route Planner, the METAR assistant in English, HQ that reads the theatre from the mission and writes missing liveries, and faster close-up maps over Syria.

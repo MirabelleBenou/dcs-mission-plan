@@ -357,13 +357,6 @@ function rtmAmbMsg(points, tm, i, o) {
   if (v !== null) vars.v = o.speedText(v);
   return rtmFinish(o.t(r.free.length === 1 ? 't.amb.1' : 't.amb', vars), vars, o, [vars.ha, vars.hb]);
 }
-/* Le message d'un tronçon orange au Datacard Generator (aucune vitesse) : « {p} à {h} : à tenir par les vitesses de {a} à {b} ({n}) ; appliquez-les au Route Planner. » */
-function rtmAmbDgMsg(points, tm, i, o) {
-  const r = tm.amb[i], a = r.a;
-  const nm = k => { const s = o.name(k); return typeof s === 'string' && s.trim() !== '' ? s.trim() : String(k); };
-  const vars = { p: nm(i), h: rtmClock(tm.t[i]), a: nm(a), b: nm(i), n: rtmPct(r.f, o.fr) };
-  return rtmFinish(o.t('t.amb.dg', vars), vars, o, [vars.h]);
-}
 /* L'étiquette d'une branche libre d'un tronçon orange : « → 240 km/h (+9 %) » ; '' pour une autre branche */
 function rtmLegLabel(tm, j, o) {
   const l = tm.legs[j];

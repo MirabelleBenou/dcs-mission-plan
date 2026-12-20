@@ -616,18 +616,8 @@ select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
 /* un point et sa ligne d'heure forment un bloc */
 .pt-blk { margin-bottom: 10px; }
 .pt-blk > .pt-row { margin-bottom: 6px; }
-.pt-tm { display: grid; grid-template-columns: 30px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
 .pt-blk:last-child .pt-tm { border-bottom: 0; padding-bottom: 0; }
-.pt-tm .pt-tm-n { align-self: stretch; }
 .pt-blk.sel .pt-tm-n { background: var(--amber-dark); }
-.pt-tm .pt-tm-w { font-size: 10px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; white-space: nowrap; }
-.pt-tm input.in.pt-t { padding: 8px 6px; min-width: 0; width: 100%; box-sizing: border-box; font-family: var(--f-mono); }
-.pt-tm input.in.pt-t.typed { font-weight: 700; }
-.pt-tm input.in.pt-t.red { color: var(--mp-sig-red); border-color: var(--mp-sig-red); }
-.pt-tm input.in.pt-t.amb { color: var(--mp-sig-orange); border-color: var(--mp-sig-orange); }
-.pt-tm .tm-lock { width: 34px; height: 34px; color: var(--khaki-light); border-color: var(--khaki); }
-.pt-tm input.in.pt-tl { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; }
-.pt-tm .pt-role { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; width: 100%; min-height: 40px; padding: 0 4px; border: 1px dashed currentColor; color: var(--khaki-light); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: default; }
 .pts-bans { margin: 10px 0 12px; }
 .pts-bans:empty { display: none; }
 .pts-bans .ui-bandeau, .ed-section .pts-bans .ui-bandeau { margin: 0; }
@@ -1560,7 +1550,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .tm-wrap { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .tm-t { box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 6px; margin: 0 0 0 -6px; font: inherit; letter-spacing: 0; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 0; cursor: pointer; }
 .tm-t:hover { border-color: #463f30; }
-.tm-t:focus-visible, .tm-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.tm-t:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 .tm-t.red { margin-left: 0; color: #fff; background: var(--mp-sig-red); border-color: var(--mp-sig-red); }
 .tm-t.amb { margin-left: 0; color: var(--ink); background: var(--mp-sig-orange); border-color: var(--mp-sig-orange); }
 .tl-chip { display: inline-block; box-sizing: border-box; margin-right: 6px; padding: 0 4px; font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: inherit; border: 1px solid currentColor; }
@@ -1568,10 +1558,6 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .v-err { color: var(--mp-sig-red); }
 .v-auto.v-plain { color: inherit; }
 .v-err.v-plain { color: inherit; }
-.tm-lock { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; color: #1f1c16; background: transparent; border: 1px solid #463f30; border-radius: 0; cursor: pointer; }
-.tm-lock .tm-ico { width: 16px; height: 16px; }
-.tm-lock[aria-pressed="true"] { color: #f0e8d6; background: #1f1c16; }
-.tm-lock:disabled { opacity: .4; cursor: default; }
 /* l'orange : le contour des boîtes du tronçon, l'étiquette en pastille sous chacune, le bandeau et son bouton */
 .lb-amb .lb-bg { stroke: var(--mp-sig-orange-line); stroke-width: 2.4; }
 .amb-lab { white-space: nowrap; font-family: var(--f-mono); font-size: 11.5px; font-weight: 400; line-height: 1.3; color: var(--ink); background: var(--mp-sig-orange); padding: 1px 6px; }
@@ -1593,15 +1579,9 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .nav-red b { font-weight: 700; }
 @media (pointer: coarse) {
   .tm-t { min-height: 44px; }
-  .tm-lock { width: 44px; height: 44px; }
 }
-@media (pointer: coarse) and (max-width: 759px) { .pt-tm input.in { font-size: 16px; } }
 
-/* la ligne d'heure sous chaque point suit la colonne du n° (44 px sous 520 px et au doigt) */
-@media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 4px; } }
-@media (pointer: coarse) and (min-width: 520.02px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
-@media (pointer: coarse) and (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
-@media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in, .pt-tm .pt-role { min-height: 44px; } }
+/* la ligne d'heure sous chaque point (.pt-tm) et le cadenas (.tm-lock) : point_entry_block.py */
 
 /* ---------- au doigt : 44 px (le bloc d'interface commun pose min-height et min-width à spécificité zéro ; ce que ce module disait plus bas l'emporte et se corrige ici, sous la même condition) ---------- */
 @media (pointer: coarse) {
@@ -2823,7 +2803,7 @@ const I18N = {
     'lbx.full': 'Complète',
     'f.gs.def': 'Vitesse par défaut',
     'tm.h': 'Heure',
-    'tm.lbl': 'Libellé',
+    'tm.lbl': 'Libellé horaire',
     'tl.none': '—',
     'tip.tl': 'Le rôle du point (IP, TGT…)\u202f; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.',
     'tl.to': 'Décollage',
@@ -3538,7 +3518,7 @@ const I18N = {
     'lbx.full': 'Full',
     'f.gs.def': 'Default speed',
     'tm.h': 'Time',
-    'tm.lbl': 'Label',
+    'tm.lbl': 'Time label',
     'tl.none': '—',
     'tip.tl': 'The waypoint’s role (IP, TGT…); a TGT’s time reads TOT, and the Datacard Generator picks it up in its Times.',
     'tl.to': 'Take-off',
@@ -10442,12 +10422,10 @@ function refHeadHtml() {
 function posLineHtml(kind, p, i) {
   const prev = kind === 'wp' && i > 0 ? S.points[i - 1] : null, nmU = S.units.distance === 'nm';
   const li = prev ? legInfo(prev, p) : null, nul = !!li && li.km < NULL_LEG_KM;       /* une branche nulle : Cap et Dist. vides, actifs, avec un tiret en exemple */
-  const num = (pk, v, lbl) => '<input class="in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-pk="' + pk + '" aria-label="' + esc(lbl) + '" title="' + esc(lbl) + '"' +
-    (li ? ' value="' + esc(nul ? '' : v) + '"' + (nul ? ' placeholder="\u2014"' : '') : ' value="" disabled tabindex="-1" placeholder="\u2014"') + '>';
-  return '<div class="pt-pos" data-i="' + i + '"><span class="pt-tm-n" aria-hidden="true"></span>' +
-    '<input class="in" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-pk="coord" value="' + esc(toMGRS(p.lat, p.lon)) + '" title="' + esc(t('add.coord.ph')) + '" aria-label="' + esc(t('add.coord')) + '">' +
-    '<span class="pt-tm-w">' + esc(t('pos.cap')) + '</span>' + num('cap', li ? li.cap : '', t('add.hdg')) +
-    '<span class="pt-tm-w">' + esc(t('pos.dist')) + '</span>' + num('dist', li ? peDistText(li.km, nmU, CURRENT_LANG) : '', t('add.dist', { u: t(nmU ? 'u.nm' : 'u.km') })) + '</div>';
+  return pePosHtml({ i: i, first: !li, nul: nul, capWord: t('pos.cap'), distWord: t('pos.dist'), attr: k => 'data-pk="' + k + '"',
+    coord: { value: toMGRS(p.lat, p.lon), title: t('add.coord.ph'), label: t('add.coord') },
+    cap: { value: li ? li.cap : '', label: t('add.hdg') },
+    dist: { value: li ? peDistText(li.km, nmU, CURRENT_LANG) : '', label: t('add.dist', { u: t(nmU ? 'u.nm' : 'u.km') }) } });
 }
 function renderPts() {
   const tm = timing();
@@ -10539,13 +10517,13 @@ function ptTimeInfo(tm, i) {
 /* Le rôle posé d'office : 'to' (Décollage) sur le premier point, 'rtb' sur le dernier (un point seul : Décollage), '' au milieu */
 function tlRole(i) { return i === 0 ? 'to' : i === S.points.length - 1 ? 'rtb' : ''; }
 function ptTmHtml(p, i, tm) {
-  const f = ptTimeInfo(tm, i), nm = typeof p.name === 'string' && p.name.trim() !== '' ? p.name.trim() : String(i), lbl = esc(t(f.lock ? 't.unlock' : 't.lock'));
-  return '<div class="pt-tm" data-i="' + i + '"><span class="pt-tm-n" aria-hidden="true"></span><span class="pt-tm-w">' + esc(t('tm.h')) + '</span>' +
-    '<input class="in pt-t' + f.cls + '" type="text" autocomplete="off" spellcheck="false" data-tmi="' + i + '" data-init="' + esc(f.value) + '" value="' + esc(f.value) + '" placeholder="' + esc(f.ph) + '" title="' + esc(f.title) + '" aria-label="' + esc(t('t.of', { p: nm })) + '">' +
-    '<button type="button" class="tm-lock" data-tl="' + i + '"' + (f.off ? ' disabled' : '') + ' aria-pressed="' + (f.lock ? 'true' : 'false') + '" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(f.lock) + '</button>' +
-    '<span class="pt-tm-w">' + esc(t('tm.lbl')) + '</span>' +
-    (tlRole(i) !== '' ? '<span class="pt-role" title="' + esc(t('tip.tl.' + tlRole(i))) + '">' + esc(t('tl.' + tlRole(i))) + '</span>'
-      : '<input class="in pt-tl" type="text" maxlength="' + RTM_TL_MAX + '" autocomplete="off" spellcheck="false" list="tl-sugg" data-tli="' + i + '" value="' + esc(tlText(i)) + '" placeholder="' + esc(t('tl.none')) + '" title="' + esc(t('tip.tl')) + '" aria-label="' + esc(t('tm.lbl')) + '">') + '</div>';
+  const f = ptTimeInfo(tm, i), nm = typeof p.name === 'string' && p.name.trim() !== '' ? p.name.trim() : String(i), lbl = esc(t(f.lock ? 't.unlock' : 't.lock')), role = tlRole(i);
+  return peTimeHtml({ i: i, word: t('tm.h'),
+    time: { value: f.value, cls: f.cls, ph: f.ph, title: f.title, label: t('t.of', { p: nm }), attr: 'data-tmi="' + i + '" data-init="' + esc(f.value) + '"' },
+    lockHtml: '<button type="button" class="tm-lock" data-tl="' + i + '"' + (f.off ? ' disabled' : '') + ' aria-pressed="' + (f.lock ? 'true' : 'false') + '" aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(f.lock) + '</button>',
+    lblWord: t('tm.lbl'),
+    role: role !== '' ? { text: t('tl.' + role), title: t('tip.tl.' + role) } : null,
+    label: { value: tlText(i), ph: t('tl.none'), title: t('tip.tl'), label: t('tm.lbl'), attr: 'data-tli="' + i + '"', max: RTM_TL_MAX } });
 }
 /* Les champs d'heure et de libellé suivent le calcul sans refaire les rangées : valeur (sauf dans le champ en cours de frappe), classes, exemple, infobulle, cadenas */
 function syncTimeFields(tm) {
@@ -10727,7 +10705,7 @@ function bindNavTimes() {
     else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); f(ev.target, true); }
   });
   pts.addEventListener('focusout', ev => { if (isT(ev)) commitPtTime(ev.target, false); else if (isL(ev)) commitPtLabel(ev.target, false); });
-  pts.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('.pt-tm [data-tl]') && document.activeElement && document.activeElement.classList.contains('pt-t')) ev.preventDefault(); });       /* le cadenas ne prend pas le focus du champ ouvert : sa saisie se valide à son geste */
+  peLockGuard(pts, el => el.classList.contains('pt-t'));       /* le cadenas ne prend pas le focus du champ ouvert : sa saisie se valide à son geste */
   pts.addEventListener('click', ev => {
     const lk = ev.target.closest && ev.target.closest('.pt-tm [data-tl]');
     if (!lk || lk.disabled) return;

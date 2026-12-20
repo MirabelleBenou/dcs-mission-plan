@@ -1424,7 +1424,7 @@ def build_plate_fc():
 # La planche du Datacard Generator : l'éditeur et l'aperçu
 # ═════════════════════════════════════════════════════════════════════════════════
 
-_DG_SECTIONS = (('header', 'sec.header'), ('group', 'sec.group'), ('mission', 'sec.mission'), ('times', 'sec.times'), ('nav', 'sec.nav'), ('refs', 'sec.refs'),
+_DG_SECTIONS = (('header', 'sec.header'), ('group', 'sec.group'), ('mission', 'sec.mission'), ('nav', 'sec.nav'), ('refs', 'sec.refs'),
                 ('radio', 'sec.radio'), ('fields', 'sec.fields'), ('weather', 'sec.weather'), ('fuel', 'sec.fuel'), ('threats', 'sec.threats'), ('meta', 'sec.meta'))
 
 
@@ -1615,8 +1615,8 @@ def _dg_legend_rows():
          'marque les champs partagés : la carte d’un groupe reprend de la fiche des groupes ce que le Flight Configurator règle — unités, radios, emport, carburant et poids.',
          'marks the shared fields: a group’s card takes from the group sheet what the Flight Configurator sets — units, radios, loadout, fuel and weight.'),
         (8, [L('dg', 'sec.nav')],
-         'la navigation d’une datacard est une route du Route Planner : un point saisi, déplacé ou supprimé ici l’est aussi là-bas, et inversement ; l’heure et la note restent à la datacard.',
-         'a datacard’s navigation is a Route Planner route: a point entered, moved or deleted here is so there too, and the other way round; the time and the note stay on the datacard.'),
+         'la navigation d’une datacard est une route du Route Planner : un point saisi, déplacé ou supprimé ici l’est aussi là-bas, et inversement ; sous chaque point, sa position, puis son heure, son cadenas et son libellé horaire, comme au Route Planner ; la Mise en route en tête, les autres horaires en bas ; la note reste à la datacard.',
+         'a datacard’s navigation is a Route Planner route: a point entered, moved or deleted here is so there too, and the other way round; under each point, its position, then its time, padlock and time label, as in the Route Planner; start-up at the top, other times at the foot; the note stays on the datacard.'),
         (9, [L('dg', 'sec.radio')],
          'les canaux à imprimer se cochent ici, comme au Flight Configurator.',
          'the channels to print are ticked here, as in the Flight Configurator.'),
