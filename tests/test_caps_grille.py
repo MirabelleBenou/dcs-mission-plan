@@ -142,7 +142,10 @@ def test_typed_heading_and_distance_place_the_point_at_the_grid_heading_in_the_r
     for k, pts in ROUTES.items():
         for ref in ('true', 'mag'):
             fr.evaluate(RP_SET, [k, [pts[0]], ref, ''])
-            fr.evaluate("() => { setAddMode('hd'); document.getElementById('add-hdg').value = '045'; document.getElementById('add-dist').value = '30'; document.getElementById('btn-add-wp').click(); }")
+            # la boîte « Ajouter » n'existe plus : « + Point » pose le point à la fin (aucun point choisi), puis Cap et Dist. se tapent sur sa ligne Position (deux évènements change)
+            fr.evaluate("() => { sel = -1; document.getElementById('btn-add-wp').click(); }")
+            attendre_lu(fr, lambda: fr.evaluate("() => S.points.length"), lambda n: n == 2, 'le point posé par « + Point » (%s, %s)' % (k, ref))
+            fr.evaluate("""() => { for (const [pk, v] of [['cap', '045'], ['dist', '30']]) { const e = document.querySelector('#pts .pt-pos[data-i="1"] [data-pk="' + pk + '"]'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } }""")
             attendre_lu(fr, lambda: fr.evaluate("() => Array.from(document.querySelectorAll('#nav-body tr.leg td[colspan=\"2\"], #nav-body tr.leg td.r')).map(e => e.textContent)"), lambda c: d3(c[0]) == '045' and c[1].startswith('30,0'), 'la jambe saisie (cap 045, 30 NM) affichée (%s, %s)' % (k, ref))
             cells = fr.evaluate("() => Array.from(document.querySelectorAll('#nav-body tr.leg td[colspan=\"2\"], #nav-body tr.leg td.r')).map(e => e.textContent)")
             assert d3(cells[0]) == '045' and cells[1].startswith('30,0'), (k, ref, cells)

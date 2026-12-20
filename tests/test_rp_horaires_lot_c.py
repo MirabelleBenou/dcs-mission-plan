@@ -35,7 +35,7 @@ def test_banners_head_the_route_tab_and_the_navigation_and_take_off_and_rtb_are_
     tm_type(fr, pg, 0, '09:25'); tm_lock(fr, 0)
     tm_type(fr, pg, 4, '09:54'); tm_lock(fr, 4)
     attendre(fr, "!!document.querySelector('#nav-amb .amb-t') && !!document.querySelector('#pts-bans .ui-bandeau.amb .amb-t')", 'un bandeau orange au tableau et à l\'onglet Route')
-    place = fr.evaluate("""() => { const b = document.getElementById('pts-bans'); return [b.previousElementSibling.classList.contains('gs-def-row'), b.nextElementSibling.matches('.pt-head.pts'), b.getAttribute('role'), b.className]; }""")
+    place = fr.evaluate("""() => { const b = document.getElementById('pts-bans'); return [b.previousElementSibling.classList.contains('gs-def-row'), b.nextElementSibling.id === 'pts', b.getAttribute('role'), b.className]; }""")
     assert place == [True, True, 'status', 'pts-bans']
     assert fr.evaluate("() => document.querySelector('#pts-bans .ui-bandeau.amb .amb-t').textContent") == fr.evaluate("() => document.querySelector('#nav-amb .amb-t').textContent")
     assert fr.evaluate("() => document.querySelector('#pts-bans .ui-bandeau.amb [data-apply]').dataset.apply === document.querySelector('#nav-amb [data-apply]').dataset.apply") is True

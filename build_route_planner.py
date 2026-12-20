@@ -42,6 +42,7 @@ from messages_block import build_block as build_messages_block, build_css as bui
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
+from point_entry_block import build_block as build_pe_block, build_css as build_pe_css, verify as pe_verify
 from shell_only_block import build_block as build_shell_only_block
 import threats_block
 from relief_png_block import build_block as build_relief_png_block
@@ -683,16 +684,10 @@ table.nav .co.diss .dv { white-space: nowrap; }
 #nav-refs-wrap[hidden] { display: none; }
 
 
-/* bloc « Ajouter » : un point par ses coordonnées, ou par cap et distance depuis le dernier point */
-.add-block { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--khaki); }
-.add-block .tb-group { display: flex; width: 100%; margin-bottom: 10px; }
-.add-block .tb-group .tb-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 11px; letter-spacing: 1px; }
-.add-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.add-fields[hidden], .add-coord[hidden] { display: none; }
-.add-fields .lbl, .add-coord .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.add-from { font-size: 12px; color: var(--khaki-light); letter-spacing: .3px; line-height: 1.45; margin: 0 0 8px; overflow-wrap: anywhere; }
-.add-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.add-actions .tb-btn { flex: 1 1 0; }
+/* ref-blk : une référence, son en-tête de colonnes, sa rangée et sa ligne Position (la ligne Position et le pied des listes : point_entry_block.py) */
+.ref-blk { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
+.ref-blk:last-child { border-bottom: 0; }
+.ref-blk > .pt-row { margin-bottom: 6px; }
 
 /* ---------- carte : marqueurs et étiquettes ---------- */
 /* temps écoulé sous le nom de chaque point ; chiffres des minutes ; boîtes de branche */
@@ -1778,36 +1773,18 @@ __CSS__
         </div>
         <div class="gs-def-row"><label class="lbl" for="gs-def" id="gs-lbl" data-i18n="f.gs.def">Vitesse par défaut</label><input class="in" id="gs-def" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"><span class="gs-def-u" id="gs-unit"></span></div>
         <div id="pts-bans" class="pts-bans" role="status"></div>
-        <div class="pt-head pts"><span data-i18n="th.no">N°</span><span data-i18n="th.name">Nom</span><span id="alt-unit"></span><span id="spd-unit"></span><span data-i18n="th.ref">Réf.</span><span></span></div>
         <div id="pts"></div>
+        <div class="pts-add"><button type="button" class="tb-btn primary" id="btn-add-wp" data-i18n="add.wp">+ Point</button></div>
         <datalist id="tl-sugg"><option value="IP"></option><option value="TGT"></option></datalist>
-        <div class="add-block" id="add-block">
-          <div class="lbl" data-i18n="add.title">Ajouter</div>
-          <span class="tb-group" role="group"><button type="button" class="tb-btn" data-addmode="coord" aria-pressed="true" data-i18n="add.coord">Coordonnées</button><button type="button" class="tb-btn" data-addmode="hd" aria-pressed="false" data-i18n="add.hd">Cap et distance</button></span>
-          <div class="add-coord" id="add-coord">
-            <input class="in" id="add-coord-in" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="add.coord.ph" data-i18n-aria-label="add.coord" placeholder="MGRS, DMS, DDM ou décimal" aria-label="Coordonnées">
-          </div>
-          <div id="add-hd" hidden>
-            <p class="add-from" id="add-from"></p>
-            <div class="add-fields">
-              <div><label class="lbl" for="add-hdg" data-i18n="add.hdg">Cap (°)</label><input class="in" id="add-hdg" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
-              <div><label class="lbl" for="add-dist" id="add-dist-lbl"></label><input class="in" id="add-dist" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
-            </div>
-          </div>
-          <div class="add-actions">
-            <button type="button" class="tb-btn primary" id="btn-add-wp" data-i18n="add.wp">+ Point</button>
-            <button type="button" class="tb-btn" id="btn-add-ref" data-i18n="add.ref">+ Réf.</button>
-          </div>
-        </div>
-        <p class="ui-note" data-i18n="help.route">Touchez la carte pour ajouter un point ; glissez un point pour le déplacer, sauf en mode Lire ; le « + » d'une branche insère un point.</p>
+        <p class="ui-note" data-i18n="help.route">Touchez la carte pour ajouter un point, ou « + Point » puis tapez sa position ; glissez un point pour le déplacer, sauf en mode Lire ; le « + » d'une branche insère un point.</p>
       </div>
     </div>
     <div class="ed-section" data-section="refs" data-open="false">
       <div class="ui-fa-box"><button type="button" class="ed-head ui-fold-head" aria-expanded="false"><span class="ed-title" data-i18n="sec.refs">Points de référence</span><small id="ref-count"></small></button></div>
       <div class="ed-body">
-        <div class="pt-head" id="ref-head" hidden><span>#</span><span data-i18n="th.name">Nom</span><span id="alt-unit2"></span><span data-i18n="th.ref">Réf.</span><span></span></div>
         <div id="refs"></div>
-        <p class="ui-note" data-i18n="help.refs">Choisissez « Réf. » en haut de la carte, puis touchez la carte ; glissez une référence pour la déplacer.</p>
+        <div class="pts-add"><button type="button" class="tb-btn primary" id="btn-add-ref" data-i18n="add.ref">+ Réf.</button></div>
+        <p class="ui-note" data-i18n="help.refs">Choisissez « Réf. » en haut de la carte, puis touchez la carte, ou « + Réf. » puis tapez sa position ; glissez une référence pour la déplacer.</p>
       </div>
     </div>
     <div class="ed-section" data-section="layers" id="sec-layers" data-open="false" hidden>
@@ -2898,25 +2875,23 @@ const I18N = {
     'ref.MSL': 'MER',
     'refl.AGL': 'sol',
     'refl.MSL': 'mer',
-    'help.route': 'Touchez la carte pour ajouter un point\u202f; glissez un point pour le déplacer, sauf en mode Lire\u202f; le « + » d\'une branche insère un point.',
+    'help.route': 'Touchez la carte pour ajouter un point, ou « + Point » puis tapez sa position\u202f; glissez un point pour le déplacer, sauf en mode Lire\u202f; le « + » d\'une branche insère un point.',
     'tip.insert': 'Insérer un point',
     'tip.delete': 'Supprimer',
     'tap.wp': 'Point',
     'tap.ref': 'Réf.',
     'tap.read': 'Lire',
     'tap.title': 'Ce que fait un toucher sur la carte',
-    'add.title': 'Ajouter',
     'add.coord': 'Coordonnées',
-    'add.hd': 'Cap et distance',
     'add.coord.ph': 'MGRS, DMS, DDM ou décimal',
     'add.hdg': 'Cap (°)',
     'add.dist': 'Distance ({u})',
-    'add.from': 'depuis {name}',
-    'add.first': 'Posez d\'abord un point.',
+    'pos.cap': 'Cap',
+    'pos.dist': 'Dist.',
     'add.wp': '+ Point',
     'add.ref': '+ Réf.',
     'sec.refs': 'Points de référence',
-    'help.refs': 'Choisissez « Réf. » en haut de la carte, puis touchez la carte\u202f; glissez une référence pour la déplacer.',
+    'help.refs': 'Choisissez « Réf. » en haut de la carte, puis touchez la carte, ou « + Réf. » puis tapez sa position\u202f; glissez une référence pour la déplacer.',
     'nav.refs': 'POINTS DE RÉFÉRENCE',
     'sec.nav': 'Navigation',
     'f.ref': 'Cap',
@@ -3615,25 +3590,23 @@ const I18N = {
     'ref.MSL': 'MSL',
     'refl.AGL': 'AGL',
     'refl.MSL': 'MSL',
-    'help.route': 'Tap the map to add a waypoint; drag a waypoint to move it, except in Read mode; a leg\'s “+” inserts a waypoint.',
+    'help.route': 'Tap the map to add a waypoint, or “+ Waypoint” then type its position; drag a waypoint to move it, except in Read mode; a leg\'s “+” inserts a waypoint.',
     'tip.insert': 'Insert a waypoint',
     'tip.delete': 'Delete',
     'tap.wp': 'Waypoint',
     'tap.ref': 'Ref.',
     'tap.read': 'Read',
     'tap.title': 'What a tap on the map does',
-    'add.title': 'Add',
     'add.coord': 'Coordinates',
-    'add.hd': 'Heading and distance',
     'add.coord.ph': 'MGRS, DMS, DDM or decimal',
     'add.hdg': 'Heading (°)',
     'add.dist': 'Distance ({u})',
-    'add.from': 'from {name}',
-    'add.first': 'Place a waypoint first.',
+    'pos.cap': 'Hdg',
+    'pos.dist': 'Dist.',
     'add.wp': '+ Waypoint',
     'add.ref': '+ Ref.',
     'sec.refs': 'Reference points',
-    'help.refs': 'Choose “Ref.” at the top of the map, then tap the map; drag a reference to move it.',
+    'help.refs': 'Choose “Ref.” at the top of the map, then tap the map, or “+ Ref.” then type its position; drag a reference to move it.',
     'nav.refs': 'REFERENCE POINTS',
     'sec.nav': 'Navigation',
     'f.ref': 'Heading',
@@ -4133,7 +4106,6 @@ const DISP = { routes: 'all', refs: true, draw: true, sym: true, cf: true, diss:
 const ROUTES_SHOW = ['none', 'active', 'all'];
 function routeShown() { return DISP.routes !== 'none'; }
 let tapMode = 'read';         /* ce que fait un toucher sur la carte : 'read' (ouvre les fiches des calques, ne pose rien : le mode de chaque ouverture), 'wp' (pose un point), 'ref' (pose une référence), 'draw' (dessine dans un calque) ou 'ruler' (mesure sur la carte, ne pose rien) — non enregistré */
-let addMode = 'coord';        /* bloc Ajouter : 'coord' ou 'hd' (cap et distance) — non enregistré */
 
 function r7(v) { return Math.round(v * 1e7) / 1e7; }
 
@@ -10456,10 +10428,29 @@ function gsLockSync(lb, p) {
   const lk = p.gsLock === true, none = gsLockNone(p), lbl = t(none ? 'tip.gs.none' : lk ? 'v.unlock' : 'v.lock');
   lb.classList.toggle('on', lk); lb.setAttribute('aria-label', lbl); lb.title = lbl; lb.disabled = none; lb.innerHTML = lockSvg(lk);
 }
+/* L'en-tête des colonnes, en tête de chaque point (les unités en texte : l'altitude et la vitesse suivent les unités de la route) */
+function ptHeadHtml() {
+  return '<div class="pt-head pts"><span>' + esc(t('th.no')) + '</span><span>' + esc(t('th.name')) + '</span><span>' + esc(t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') })) + '</span><span>' +
+    esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '</span><span>' + esc(t('th.ref')) + '</span><span></span></div>';
+}
+function refHeadHtml() {
+  return '<div class="pt-head"><span>#</span><span>' + esc(t('th.name')) + '</span><span>' + esc(t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') })) + '</span><span>' + esc(t('th.ref')) + '</span><span></span></div>';
+}
+/* La ligne Position d'un point (kind 'wp') ou d'une référence ('ref') : ses coordonnées (MGRS), puis Cap et Dist. depuis le point d'avant ; grisés au point 0 et sur une référence */
+function posLineHtml(kind, p, i) {
+  const prev = kind === 'wp' && i > 0 ? S.points[i - 1] : null, nmU = S.units.distance === 'nm';
+  const li = prev ? legInfo(prev, p) : null;
+  const num = (pk, v, lbl) => '<input class="in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-pk="' + pk + '" aria-label="' + esc(lbl) + '" title="' + esc(lbl) + '"' +
+    (li ? ' value="' + esc(v) + '"' : ' value="" disabled tabindex="-1" placeholder="\u2014"') + '>';
+  return '<div class="pt-pos" data-i="' + i + '"><span class="pt-tm-n" aria-hidden="true"></span>' +
+    '<input class="in" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-pk="coord" value="' + esc(toMGRS(p.lat, p.lon)) + '" title="' + esc(t('add.coord.ph')) + '" aria-label="' + esc(t('add.coord')) + '">' +
+    '<span class="pt-tm-w">' + esc(t('pos.cap')) + '</span>' + num('cap', li ? li.cap : '', t('add.hdg')) +
+    '<span class="pt-tm-w">' + esc(t('pos.dist')) + '</span>' + num('dist', li ? peDistText(li.km, nmU, CURRENT_LANG) : '', t('add.dist', { u: t(nmU ? 'u.nm' : 'u.km') })) + '</div>';
+}
 function renderPts() {
   const tm = timing();
   $('pts').innerHTML = S.points.map((p, i) => { const gf = i > 0 ? gsFieldInfo(p, i, tm) : null; return (
-    '<div class="pt-blk' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">' +
+    '<div class="pt-blk' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">' + ptHeadHtml() +
     '<div class="pt-row pts' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + i + '</button>' +
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
     '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off" value="' + altValue(p.alt) + '">' +
@@ -10467,9 +10458,7 @@ function renderPts() {
              : '<span class="gs-wrap"><input class="in' + gf.cls + '" data-k="gs" type="text" inputmode="numeric" autocomplete="off" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + gf.value + '" placeholder="' + gf.ph + '" title="' + esc(gf.title) + '">' + gsLockHtml(p, i) + '</span>') +
     '<select class="in" data-k="altRef"><option value="AGL"' + (p.altRef === 'AGL' ? ' selected' : '') + '>' + esc(t('ref.AGL')) + '</option>' +
     '<option value="MSL"' + (p.altRef === 'MSL' ? ' selected' : '') + '>' + esc(t('ref.MSL')) + '</option></select>' +
-    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>' + ptTmHtml(p, i, tm) + '</div>'); }).join('');
-  $('alt-unit').textContent = t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') });
-  $('spd-unit').textContent = t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh');
+    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>' + posLineHtml('wp', p, i) + ptTmHtml(p, i, tm) + '</div>'); }).join('');
   $('pt-count').textContent = t('sec.points', { n: S.points.length });
   dspSync();
 }
@@ -10477,14 +10466,13 @@ function renderPts() {
 /* Les rangées des points de référence : le gabarit des rangées de points, la lettre à la place du numéro */
 function renderRefs() {
   $('refs').innerHTML = S.refs.map((p, i) =>
+    '<div class="ref-blk" data-i="' + i + '">' + refHeadHtml() +
     '<div class="pt-row' + (i === selR ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + refLetter(i) + '</button>' +
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
     '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off" value="' + altValue(p.alt) + '">' +
     '<select class="in" data-k="altRef"><option value="AGL"' + (p.altRef === 'AGL' ? ' selected' : '') + '>' + esc(t('ref.AGL')) + '</option>' +
     '<option value="MSL"' + (p.altRef === 'MSL' ? ' selected' : '') + '>' + esc(t('ref.MSL')) + '</option></select>' +
-    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>').join('');
-  $('ref-head').hidden = !S.refs.length;
-  $('alt-unit2').textContent = t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') });
+    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>' + posLineHtml('ref', p, i) + '</div>').join('');
   $('ref-count').textContent = String(S.refs.length);
   dspSync();
   rpFoldRefresh();
@@ -10601,6 +10589,7 @@ function syncSpeedPlaceholders() { syncSpeedFields(); }
 function syncRows() {
   document.querySelectorAll('#pts .pt-row, #pts .pt-blk').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === sel));
   document.querySelectorAll('#refs .pt-row').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === selR));
+  syncPos();
 }
 
 function navTitle() {
@@ -10865,7 +10854,7 @@ function syncControls() {
   syncDecl();
   $('theme').value = document.body.dataset.theme;
   dspSync();
-  syncAdd();
+  syncPos();
   routesRender();
   rlRender();       /* unités, référence de cap, déclinaison, langue : les étiquettes et le bandeau de la règle suivent */
   mlRefresh();       /* la ligne de la mission d'HQ : théâtre, cap magnétique, mode, année, Forcer */
@@ -10963,58 +10952,75 @@ function renderAll() {
   syncControls();
 }
 
-/* ============= AJOUTER UN POINT : COORDONNÉES, OU CAP ET DISTANCE ============= */
-function setAddMode(m) {
-  addMode = m === 'hd' ? 'hd' : 'coord';
-  syncAdd();
-}
-
-function syncAdd() {
-  document.querySelectorAll('[data-addmode]').forEach(b => {
-    const on = b.dataset.addmode === addMode;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+/* ============= LA POSITION D'UN POINT : COORDONNÉES, CAP ET DISTANCE, SUR SA LIGNE ============= */
+/* Les valeurs des lignes Position (coordonnées, Cap et Dist. de chaque point et de chaque référence) suivent l'état, sauf le champ qui a le focus (force : un champ validé, qui reprend sa valeur) */
+function syncPos(force) {
+  const nmU = S.units.distance === 'nm';
+  document.querySelectorAll('#pts .pt-pos, #refs .pt-pos').forEach(row => {
+    const kind = row.closest('#refs') ? 'ref' : 'wp', i = parseInt(row.dataset.i, 10), p = (kind === 'ref' ? S.refs : S.points)[i];
+    if (!p) return;
+    const li = kind === 'wp' && i > 0 ? legInfo(S.points[i - 1], p) : null;
+    const set = (pk, v) => { const el = row.querySelector('[data-pk="' + pk + '"]'); if (el && !el.disabled && (document.activeElement !== el || el === force) && el.value !== v) el.value = v; };
+    set('coord', toMGRS(p.lat, p.lon));
+    if (li) { set('cap', li.cap); set('dist', peDistText(li.km, nmU, CURRENT_LANG)); }
   });
-  const last = S.points.length ? S.points[S.points.length - 1] : null;
-  $('add-coord').hidden = addMode !== 'coord';
-  $('add-hd').hidden = addMode !== 'hd';
-  $('add-from').textContent = last ? t('add.from', { name: last.name }) : t('add.first');
-  $('add-dist-lbl').textContent = t('add.dist', { u: t(S.units.distance === 'nm' ? 'u.nm' : 'u.km') });
-  const off = addMode === 'hd' && !last;
-  $('btn-add-wp').disabled = off;
-  $('btn-add-ref').disabled = off;
 }
 
-/* La position à ajouter, lue du bloc Ajouter ; null (et un toast) si elle est illisible */
-function readAddPosition() {
-  if (addMode === 'coord') {
-    const g = parseCoord($('add-coord-in').value);
-    if (!g) { showToast(t('toast.badCoord'), { type: 'err' }); return null; }
-    return { lat: r7(g.lat), lon: r7(g.lon) };
-  }
-  const last = S.points.length ? S.points[S.points.length - 1] : null;
-  if (!last) return null;
-  const cap = readNum($('add-hdg').value), dist = readNum($('add-dist').value);
-  if (cap == null || cap > 360 || dist == null || !(dist > 0)) { showToast(t('toast.badHd'), { type: 'err' }); return null; }
-  /* cap magnétique (navigation en cap magnétique et déclinaison lisible) : le point se calcule au cap grille cap + déclinaison
-     du point dont on part (calculée au point, ou saisie) ; le cap saisi est un cap grille, la distance un grand cercle */
-  const d = declAt(last);
-  const brg = d == null ? cap : (((cap + d) % 360) + 360) % 360;
-  const km = S.units.distance === 'nm' ? dist * NM_KM : dist;
-  const p = gridDest(S.theatre, last, brg, km);
-  return { lat: r7(p.lat), lon: r7(p.lon) };
-}
-
-/* « + Point » (kind 'wp') ou « + Réf. » (kind 'ref') : la carte se recentre sur le point sans changer de zoom ;
-   le champ Coordonnées se vide, Cap et Distance restent (on enchaîne) */
-function addFromInput(kind) {
-  const pos = readAddPosition();
-  if (!pos) return;
-  const p = kind === 'ref' ? addRef(pos.lat, pos.lon) : addPoint(pos.lat, pos.lon);
+/* Une saisie sur la ligne Position, validée par Entrée ou en quittant le champ : les coordonnées (MGRS, DMS, DDM, décimal), un Cap ou une Dist. depuis le point d'avant (le point bouge, le suivant non) ;
+   illisible, un toast le dit et le champ reprend sa valeur. Elle suit le chemin du glisser, et la carte se recentre sur le point sans changer de zoom. */
+function onPosChange(ev, kind) {
+  const el = ev.target, pk = el.dataset ? el.dataset.pk : null, row = el.closest ? el.closest('.pt-pos') : null;
+  if (!pk || !row) return;
+  const i = parseInt(row.dataset.i, 10), p = (kind === 'ref' ? S.refs : S.points)[i];
   if (!p) return;
-  if (addMode === 'coord') $('add-coord-in').value = '';
-  map.setView([pos.lat, pos.lon], map.getZoom(), { animate: false });
-  showToast(t(kind === 'ref' ? 'toast.refAdded' : 'toast.pointAdded', { name: p.name }));
+  let pos = null;
+  if (pk === 'coord') {
+    const g = parseCoord(el.value);
+    if (g) pos = { lat: g.lat, lon: g.lon }; else showToast(t('toast.badCoord'), { type: 'err' });
+  } else if (kind !== 'ref' && i > 0 && (pk === 'cap' || pk === 'dist')) {
+    const a = S.points[i - 1];
+    pos = peLegPos(S.theatre, a, { brg: gridBrg(S.theatre, a, p), km: legCalc(a, p).km }, pk === 'cap' ? 'course' : 'distance',
+      pk === 'cap' ? el.value : row.querySelector('[data-pk="cap"]').value, pk === 'dist' ? el.value : row.querySelector('[data-pk="dist"]').value, declAt(a), S.units.distance === 'nm');
+    if (!pos) showToast(t('toast.badHd'), { type: 'err' });
+  } else return;
+  if (pos) {
+    p.lat = r7(pos.lat); p.lon = r7(pos.lon);
+    if (kind === 'ref') { selR = i; sel = -1; } else { sel = i; selR = -1; }
+    persistState();
+    drawRoute();
+    drawRefs();
+    syncRows();
+    renderNav();
+    map.setView([p.lat, p.lon], map.getZoom(), { animate: false });
+  }
+  syncPos(el);       /* le champ validé (ou refusé) montre la valeur du point */
+}
+
+/* Le focus va dans le champ Coordonnées du point ou de la référence i, son texte choisi */
+function focusPosCoord(kind, i) {
+  const el = document.querySelector((kind === 'ref' ? '#refs' : '#pts') + ' .pt-pos[data-i="' + i + '"] [data-pk="coord"]');
+  if (el) { el.focus(); el.select(); }
+}
+
+/* « + Point » : après le point choisi, là où le « + » de sa branche l'aurait posé ; à la fin (au centre de la carte) sans point choisi ou avec le dernier choisi */
+function addPointFromButton() {
+  const n = S.points.length;
+  let at = -1;
+  if (sel >= 0 && sel < n - 1) {
+    const a = S.points[sel], b = S.points[sel + 1];
+    at = sel + 1;
+    insertPoint(at, a.lat + (b.lat - a.lat) * INSERT_AT, a.lon + (b.lon - a.lon) * INSERT_AT);
+  } else {
+    const c = map.getCenter();
+    if (addPoint(c.lat, c.lng)) at = S.points.length - 1;
+  }
+  if (S.points.length > n && at >= 0) focusPosCoord('wp', at);
+}
+
+/* « + Réf. » : au centre de la carte, à la fin des références */
+function addRefFromButton() {
+  const c = map.getCenter();
+  if (addRef(c.lat, c.lng)) focusPosCoord('ref', S.refs.length - 1);
 }
 
 /* ============= LA RÈGLE : MESURER SUR LA CARTE (lot rp-regle-distance) ============= */
@@ -15359,14 +15365,10 @@ function bindEvents() {
   refs.addEventListener('input', ev => onRowInput(ev, 'ref'));
   refs.addEventListener('change', ev => onRowChange(ev, 'ref'));
   refs.addEventListener('click', ev => onRowClick(ev, 'ref'));
-  document.querySelectorAll('[data-addmode]').forEach(b => b.addEventListener('click', () => setAddMode(b.dataset.addmode)));
-  $('btn-add-wp').addEventListener('click', () => addFromInput('wp'));
-  $('btn-add-ref').addEventListener('click', () => addFromInput('ref'));
-  ['add-coord-in', 'add-hdg', 'add-dist'].forEach(id => $(id).addEventListener('keydown', ev => {
-    if (ev.key !== 'Enter') return;
-    ev.preventDefault();
-    if (!$('btn-add-wp').disabled) addFromInput('wp');
-  }));
+  pts.addEventListener('change', ev => onPosChange(ev, 'wp'));
+  refs.addEventListener('change', ev => onPosChange(ev, 'ref'));
+  $('btn-add-wp').addEventListener('click', addPointFromButton);
+  $('btn-add-ref').addEventListener('click', addRefFromButton);
 
   const fileOpen = $('file-open');
   mnBind();
@@ -15552,7 +15554,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     airfields_js = json.dumps(AF['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     towns_js = json.dumps(TW['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = JS.replace('__AIRFIELDS__', airfields_js).replace('__TOWNS__', towns_js)
-    js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block())
+    js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block())
     js = js.replace('@@TBM_JS@@\n', build_tbm_block())
     js = js.replace('@@RELIEF_PNG_BLOCK@@\n', build_relief_png_block()).replace('@@THREATS_BLOCK@@\n', threats_block.build_block()).replace('@@COAST_BLOCK@@\n', build_coast_block())
     if '@@' in js:
@@ -15577,7 +15579,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
         html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'rp')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip']))
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip']))
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
     html = html.replace('__LIB_LEAFLET_CSS__', A['lib_leaflet_css'])
     html = html.replace('__LIB_LEAFLET__', lib)
@@ -15612,6 +15614,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     ui_verify(html)
     ui_verify_bar(html)
     cols_verify(html)
+    pe_verify(html)
     diss_verify(js, 'Route Planner')
     if len(re.findall(r'data-diss="(?:on|off)"', html)) != 2 or len(re.findall(r"'nav\.diss\.theatre': '", js)) != 2 or 'diss: DISP.diss' not in js or 'diss: false' not in js:
         raise SystemExit("[ERREUR] Route Planner : le réglage DISS-15 (boutons Masquer / Afficher, libellés FR et EN, rp_display_v1.diss) n'est pas complet")

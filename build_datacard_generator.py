@@ -35,6 +35,7 @@ from messages_block import build_block as build_messages_block, build_css as bui
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
+from point_entry_block import build_block as build_pe_block, build_css as build_pe_css, verify as pe_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 from tab_icons_block import add_tab_bar_icons
@@ -4381,23 +4382,9 @@ function dgPosByLeg(c, i, field, value) {
   let k = i - 1;
   while (k >= 0 && !legs[k].pt) k--;
   if (k < 0) return null;
-  const base = legs[k].pt, cur = dgLegNow(c, i, legs), nm = dgU.distance === 'nm';
-  const cap = readNum(field === 'course' ? value : x.course), dist = readNum(field === 'distance' ? value : x.distance);
-  let brg, km;
-  if (field === 'course') {
-    if (cap == null || cap > 360) return null;
-    brg = nv ? (cap + varAt(nv, base)) % 360 : cap;
-    if (dist != null && dist > 0 && !cur) km = nm ? dist * NAV_NM_KM : dist;
-    else if (cur) km = cur.km;
-    else return null;
-  } else {
-    if (dist == null || !(dist > 0)) return null;
-    km = nm ? dist * NAV_NM_KM : dist;
-    if (cur) brg = cur.brg;
-    else if (cap != null && cap <= 360) brg = nv ? (cap + varAt(nv, base)) % 360 : cap;
-    else return null;
-  }
-  return gridDest(dgTheatre(), base, brg, km);
+  const base = legs[k].pt, cur = dgLegNow(c, i, legs);
+  /* la règle de saisie d'un cap ou d'une distance est celle du bloc commun (point_entry_block.py), la même qu'au Route Planner */
+  return peLegPos(dgTheatre(), base, cur, field, field === 'course' ? value : x.course, field === 'distance' ? value : x.distance, nv ? varAt(nv, base) : null, dgU.distance === 'nm');
 }
 /* Un champ de route d'une ligne de nav a changé (sortie du champ) : l'écriture dans la route (ou, sans route, dans la ligne) ; el : le champ */
 /* Une carte de groupe dont les points n'ont pas de route : le premier geste de la carte (champ, croix, monter, descendre) crée la route à partir des lignes, puis s'applique à la ligne devenue point ; vrai si la route est née */
@@ -9718,7 +9705,7 @@ else init();
 def build():
     _wn, _pyl, _lim, _mas = dg_tables()
     js = JS.replace('@@DG_TAB_SECTIONS@@', json.dumps(dict(TAB_SECTIONS), separators=(',', ':'))).replace('@@WEAPON_NAMES@@', _wn).replace('@@AIRCRAFT_PYLONS@@', _pyl).replace('@@AIRCRAFT_LIMITS@@', _lim).replace('@@AIRCRAFT_MASSES@@', _mas)
-    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block()).replace('@@TBM_JS@@\n', build_tbm_block())
+    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block()).replace('@@TBM_JS@@\n', build_tbm_block())
     _facts = airfield_facts()
     facts_js = json.dumps(_facts, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = js.replace('__AIRFIELD_FACTS__', facts_js)
@@ -9731,7 +9718,7 @@ def build():
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'dg')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS)
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS)
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])
@@ -9740,6 +9727,7 @@ def build():
     ui_verify(html)
     ui_verify_bar(html)
     cols_verify(html)
+    pe_verify(html)
     diss_verify(js, 'Datacard Generator')
     if not re.search(r"const NAV_MODES = \['course', 'diss', ", js) or len(re.findall(r"'nav\.mode\.diss': '", js)) != 2 or len(re.findall(r"'dc\.b\.nav\.diss\.mag0': '", js)) != 2 or not re.search(r"diss:   \[50, 164, 72, 80, 136, 120, 84, 90\]", js):
         raise SystemExit("[ERREUR] Datacard Generator : l'affichage « Cap / distance + DISS » (mode, libellés FR et EN, colonnes) n'est pas complet")

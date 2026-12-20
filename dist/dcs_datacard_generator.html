@@ -1890,6 +1890,26 @@ body.mp-ml-on { --mp-top: 86px; }
   .ui-vsplit:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 }
 /* ===== FIN DE LA FEUILLE DES COLONNES REDIMENSIONNABLES ===== */
+/* ===== SAISIE D'UN POINT : feuille ===== */
+/* la ligne Position sous un point ou une référence (point_entry_block.py) : la cellule du n° (vide, elle se colore avec la sélection), les coordonnées, puis Cap et Dist. depuis le point d'avant.
+   À partir de 520,02 px une seule ligne ; sous 519,98 px (le palier de la ligne de point) les coordonnées prennent toute la ligne, Cap et Dist. dessous. La première colonne suit celle de la ligne d'heure (.pt-tm). */
+.pt-pos { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 46px auto 54px; gap: 6px; align-items: center; margin: 0 0 6px; }
+.pt-pos .pt-tm-n { align-self: stretch; }
+.pt-pos .pt-tm-w { font-size: 10px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; white-space: nowrap; }
+.pt-pos input.in { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; font-family: var(--f-mono); font-size: 12px; }
+.pt-pos input.in:disabled { opacity: .45; }
+@media (max-width: 519.98px) {
+  .pt-pos { grid-template-columns: 44px auto minmax(0, 1fr) auto minmax(0, 1fr); }
+  .pt-pos .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; }
+  .pt-pos input.in[data-pk="coord"] { grid-column: 2 / -1; grid-row: 1; }
+}
+@media (pointer: coarse) and (min-width: 520.02px) { .pt-pos { grid-template-columns: 44px minmax(0, 1fr) auto 46px auto 54px; } }
+@media (pointer: coarse) { .pt-pos input.in { min-height: 44px; } }
+@media (pointer: coarse) and (max-width: 759px) { .pt-pos input.in { font-size: 16px; } }
+/* le pied d'une liste : « + Point » sous les points, « + Réf. » sous les références */
+.pts-add { display: flex; margin: 6px 0 10px; }
+.pts-add .tb-btn { flex: 1; }
+/* ===== FIN DE LA FEUILLE DE LA SAISIE D'UN POINT ===== */
 
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
@@ -4905,6 +4925,35 @@ function colsInit(o) {
   return C;
 }
 /* ===== FIN DES COLONNES REDIMENSIONNABLES ===== */
+/* ===== SAISIE D'UN POINT (peLegPos) ===== */
+/* La saisie d'un Cap ou d'une Distance sur la ligne Position d'un point : voir l'en-tête de point_entry_block.py. Rend { lat, lon } (brut : l'outil arrondit) ou null. */
+const PE_NM_KM = 1.852;
+function peGrid(cap, decl) { return decl == null ? cap : (((cap + decl) % 360) + 360) % 360; }
+function peLegPos(theatre, base, cur, field, capText, distText, decl, nm) {
+  const cap = readNum(capText), dist = readNum(distText);
+  let brg, km;
+  if (field === 'course') {
+    if (cap == null || cap > 360) return null;
+    brg = peGrid(cap, decl);
+    if (dist != null && dist > 0 && !cur) km = nm ? dist * PE_NM_KM : dist;
+    else if (cur) km = cur.km;
+    else return null;
+  } else {
+    if (dist == null || !(dist > 0)) return null;
+    km = nm ? dist * PE_NM_KM : dist;
+    if (cur) brg = cur.brg;
+    else if (cap != null && cap <= 360) brg = peGrid(cap, decl);
+    else return null;
+  }
+  return gridDest(theatre, base, brg, km);
+}
+/* La distance sans unité : une décimale sous 100, entière au-delà (la règle de fmtDist), virgule en français */
+function peDistText(km, nm, lang) {
+  const v = nm ? km / PE_NM_KM : km, r = Math.round(v * 10) / 10;
+  const txt = r < 100 ? r.toFixed(1) : String(Math.round(v));
+  return lang === 'fr' ? txt.replace('.', ',') : txt;
+}
+/* ===== FIN DE LA SAISIE D'UN POINT ===== */
 
 /* ============= COORDONNÉES DE NAVIGATION ============= */
 /* Datum WGS84. Lecture : MGRS, degrés-minutes-secondes, degrés-minutes décimales, degrés décimaux.
@@ -9269,23 +9318,9 @@ function dgPosByLeg(c, i, field, value) {
   let k = i - 1;
   while (k >= 0 && !legs[k].pt) k--;
   if (k < 0) return null;
-  const base = legs[k].pt, cur = dgLegNow(c, i, legs), nm = dgU.distance === 'nm';
-  const cap = readNum(field === 'course' ? value : x.course), dist = readNum(field === 'distance' ? value : x.distance);
-  let brg, km;
-  if (field === 'course') {
-    if (cap == null || cap > 360) return null;
-    brg = nv ? (cap + varAt(nv, base)) % 360 : cap;
-    if (dist != null && dist > 0 && !cur) km = nm ? dist * NAV_NM_KM : dist;
-    else if (cur) km = cur.km;
-    else return null;
-  } else {
-    if (dist == null || !(dist > 0)) return null;
-    km = nm ? dist * NAV_NM_KM : dist;
-    if (cur) brg = cur.brg;
-    else if (cap != null && cap <= 360) brg = nv ? (cap + varAt(nv, base)) % 360 : cap;
-    else return null;
-  }
-  return gridDest(dgTheatre(), base, brg, km);
+  const base = legs[k].pt, cur = dgLegNow(c, i, legs);
+  /* la règle de saisie d'un cap ou d'une distance est celle du bloc commun (point_entry_block.py), la même qu'au Route Planner */
+  return peLegPos(dgTheatre(), base, cur, field, field === 'course' ? value : x.course, field === 'distance' ? value : x.distance, nv ? varAt(nv, base) : null, dgU.distance === 'nm');
 }
 /* Un champ de route d'une ligne de nav a changé (sortie du champ) : l'écriture dans la route (ou, sans route, dans la ligne) ; el : le champ */
 /* Une carte de groupe dont les points n'ont pas de route : le premier geste de la carte (champ, croix, monter, descendre) crée la route à partir des lignes, puis s'applique à la ligne devenue point ; vrai si la route est née */

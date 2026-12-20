@@ -1661,7 +1661,10 @@ _RP_ROWS = [('AKROTIRI', '0', '—', 'ref.MSL'), ('WP1', '30', '220', 'ref.AGL')
 # la ligne d'heure sous chaque rangée : (heure, libellé, cadenas fermé, heure tapée en gras)
 _RP_TIMES = [('10:00:00', '', False, False), ('10:04:54', '', False, False), ('10:09:48', '', False, False), ('10:12:30', 'IP', False, False),
              ('10:14:00', 'TGT', True, True), ('10:19:20', '', False, False)]
-_RP_PITCH = 34           # un point et sa ligne d'heure : la rangée (12), la ligne d'heure (12) et l'espace entre deux blocs
+# la ligne Position sous chaque rangée : (coordonnées en MGRS, cap, distance) ; ceux de la route d'exemple, calculés avec toMGRS et legInfo du Route Planner (cap vrai, km), pas inventés
+_RP_POS = [('36S VD 98881 27621', '', ''), ('36S VD 69763 35610', '289', '30,1'), ('36S VD 47735 77185', '336', '47,1'),
+           ('36S VD 64008 86422', '064', '18,7'), ('36S VD 83785 88805', '087', '19,9'), ('36S VD 47735 77185', '256', '37,8')]
+_RP_PITCH = 60           # un point et son bloc : l'en-tête des colonnes (11), la rangée (12), la ligne Position (12), la ligne d'heure (12) et les espaces entre deux blocs
 _RP_MODES = (('tap.wp', 30), ('tap.ref', 26), ('tap.read', 26), ('tap.draw', 34), ('tap.ruler', 32))
 _RP_MODE_ON = 2          # le mode actif à l'ouverture : Lire
 
@@ -1850,14 +1853,14 @@ def _rp_wide(P):
     o.append(P.text(a, yg + 9, 8, L('rp', 'f.gs.def'), anchor='start', op=.75))      # la vitesse par défaut, en tête du tableau
     o.append(P.field(a + 84, yg, 34, 12, [D('220')]))
     o.append(P.text(a + 122, yg + 9, 8, L('rp', 'u.kmh'), anchor='start', op=.7))
-    y5 = yg + 26
+    y6 = yg + 19
     cols = ((0, [L('rp', 'th.no')]), (20, [L('rp', 'th.name')]), (84, [L('rp', 'th.alt', args={'u': 'm'})]),
             (122, [L('rp', 'th.spd.kmh')]), (168, [L('rp', 'th.ref')]))
-    for dx, parts in cols:
-        o.append(P.text(a + dx, y5, 8, *parts, anchor='start', op=.7))
-    y6 = y5 + 6
     for i, (name, alt, spd, ref) in enumerate(_RP_ROWS):
-        yy = y6 + i * _RP_PITCH
+        yb = y6 + i * _RP_PITCH           # le haut du bloc : l'en-tête des colonnes, en tête de chaque point
+        for dx, parts in cols:
+            o.append(P.text(a + dx, yb + 7.5, 8, *parts, anchor='start', op=.7))
+        yy = yb + 11
         o.append(P.field(a, yy, 15, 12, [D(str(i))]))
         o.append(P.field(a + 20, yy, 60, 12, [D(name)]))
         o.append(P.field(a + 84, yy, 34, 12, [D(alt)]))
@@ -1871,8 +1874,21 @@ def _rp_wide(P):
             o.append(P.field(a + 122, yy, 42, 12, [D(spd)]))
         o.append(P.field(a + 168, yy, 26, 12, [L('rp', ref)]))
         o.append(P.text(a + aw - 2, yy + 9, 8, D('✕'), op=.7))
+        mg, cap, dist = _RP_POS[i]       # la ligne Position : les coordonnées, puis Cap et Dist. depuis le point d'avant (grisés au point 0)
+        py = yy + 15
+        o.append(P.field(a + 20, py, 79, 12, [D(mg)], size=6.5))
+        o.append(P.text(a + 103, py + 9, 7.5, L('rp', 'pos.cap'), anchor='start', op=.7))
+        o.append(P.text(a + 145, py + 9, 7.5, L('rp', 'pos.dist'), anchor='start', op=.7))
+        if i == 0:
+            o.append(_rp_rect(a + 119, py, 22, 12, op=.45, dash=True))
+            o.append(P.text(a + 130, py + 9, 8, D('—'), op=.6))
+            o.append(_rp_rect(a + 167, py, 27, 12, op=.45, dash=True))
+            o.append(P.text(a + 180.5, py + 9, 8, D('—'), op=.6))
+        else:
+            o.append(P.field(a + 119, py, 22, 12, [D(cap)]))
+            o.append(P.field(a + 167, py, 27, 12, [D(dist)]))
         tm, lbl, lk, typed = _RP_TIMES[i]       # la ligne d'heure : Heure + champ + cadenas + Libellé + champ
-        ty = yy + 15
+        ty = py + 15
         o.append(P.text(a + 19, ty + 9, 7.5, L('rp', 'tm.h'), anchor='start', op=.7))
         o.append(P.field(a + 42, ty, 44, 12))
         o.append(P.text(a + 47, ty + 9, 8, D(tm), anchor='start', op=.85, extra=' font-weight="700"' if typed else ''))
@@ -1884,19 +1900,10 @@ def _rp_wide(P):
         else:
             o.append(P.field(a + 139, ty, 55, 12, [D(lbl)] if lbl else None))
         if i < len(_RP_ROWS) - 1:
-            o.append(f'<line x1="{_n(a)}" y1="{_n(yy + 29)}" x2="{_n(a + aw)}" y2="{_n(yy + 29)}" stroke="currentColor" stroke-width=".6" opacity=".25"/>')
-    y7 = y6 + len(_RP_ROWS) * _RP_PITCH + 10
-    o.append(P.text(a, y7, 8, L('rp', 'add.title', up=True), anchor='start', op=.75))
-    y8 = y7 + 6
-    hw = (aw - 4) / 2
-    o.append(_rp_active(P, a, y8, hw, 15, [L('rp', 'add.coord')]))
-    o.append(P.btn(a + hw + 4, y8, hw, 15, [L('rp', 'add.hd')]))
-    y9 = y8 + 20
-    o.append(P.field(a, y9, aw, 15, [L('rp', 'add.coord.ph')]))
-    y10 = y9 + 20
-    o.append(P.btn(a, y10, hw, 15, [L('rp', 'add.wp')]))
-    o.append(P.btn(a + hw + 4, y10, hw, 15, [L('rp', 'add.ref')]))
-    rEnd = y10 + 24
+            o.append(f'<line x1="{_n(a)}" y1="{_n(ty + 14)}" x2="{_n(a + aw)}" y2="{_n(ty + 14)}" stroke="currentColor" stroke-width=".6" opacity=".25"/>')
+    y7 = y6 + len(_RP_ROWS) * _RP_PITCH - 2
+    o.append(P.btn(a, y7, aw, 15, [L('rp', 'add.wp')]))       # « + Point » seul, sur toute la largeur : la boîte Ajouter n'existe plus
+    rEnd = y7 + 15 + 9
     o.append(f'<rect x="{PX0}" y="{CT}" width="{PX1 - PX0}" height="{_n(rEnd - CT)}" rx="2" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".8"/>')
     sy = rEnd + 6
     for k, (n, key) in enumerate(((2, 'sec.refs'), (3, 'sec.layers'), (4, 'sec.nav'))):
@@ -1909,8 +1916,8 @@ def _rp_wide(P):
     # ── les bulles du panneau et de la carte ────────────────────────────────────
     o.append(P.bubble(6, 92, y1 + 8, a, y1 + 8))
     o.append(P.bubble(7, 92, y4 + 8, a, y4 + 8))
-    o.append(P.bubble(8, 92, y6 + 6, a, y6 + 6))
-    o.append(P.bubble(9, 92, y8 + 7.5, a, y8 + 7.5))
+    o.append(P.bubble(8, 92, y6 + 17, a, y6 + 17))
+    o.append(P.bubble(9, 92, y6 + _RP_PITCH + 32, a + 20, y6 + _RP_PITCH + 32))       # la ligne Position du point 1, le premier qui en a une complète
     o.append(P.bubble(10, 92, sy + 11, PX0, sy + 11))
     o.append(P.bubble(11, anc['loupe'][0] + 22, anc['loupe'][1], anc['loupe'][0], anc['loupe'][1]))
     o.append(P.bubble(12, 632, anc['modes'][1], anc['modes'][0], anc['modes'][1]))
@@ -2048,9 +2055,9 @@ def _rp_legend_rows():
         (8, [M('Les points', 'The waypoints')],
          'un par ligne : nom, altitude, vitesse et référence de l’altitude, SOL ou MER ; ✕ retire le point.',
          'one per row: name, altitude, speed and altitude reference, AGL or MSL; ✕ removes the waypoint.'),
-        (9, [L('rp', 'add.title')],
-         'place un point par ses coordonnées (MGRS, DMS, DDM ou décimal) ou par cap et distance depuis le dernier point ; + Réf. en fait un point de référence.',
-         'places a waypoint by its coordinates (MGRS, DMS, DDM or decimal) or by heading and distance from the last waypoint; + Ref. makes it a reference point.'),
+        (9, [L('rp', 'add.wp')],
+         'sous chaque point, ses coordonnées (MGRS, DMS, DDM ou décimal), puis son cap et sa distance depuis le point d’avant : en taper un déplace le point ; + Point en ajoute un après le point choisi, ou à la fin ; + Réf., au pied des points de référence, en ajoute une.',
+         'under each waypoint, its coordinates (MGRS, DMS, DDM or decimal), then its heading and distance from the previous waypoint: typing one moves the waypoint; + Waypoint adds one after the chosen waypoint, or at the end; + Ref., at the foot of the reference points, adds one.'),
         (10, [M('Les autres sections', 'The other sections')],
          ['Points de référence, Calques, Navigation. L’icône à droite d’un en-tête, « ', L('rp', 'ui.foldall'), ' » ou « ', L('rp', 'ui.unfoldall'), ' », replie toutes les sections ou les déplie toutes. Voir plus bas. Au téléphone et à la tablette, chaque section a son onglet au bas de l’écran.'],
          ['Reference points, Layers, Navigation. The icon at the right of a header, “', L('rp', 'ui.foldall'), '” or “', L('rp', 'ui.unfoldall'), '”, folds all the sections or unfolds them all. See below. On a phone or tablet, each section has its own tab at the bottom of the screen.']),

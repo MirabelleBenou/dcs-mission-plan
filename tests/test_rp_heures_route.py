@@ -161,7 +161,7 @@ def test_route_planner_each_point_has_a_time_line_a_padlock_and_a_label_block_an
     keep4(fr)
     # un bloc par point : la rangée et la ligne d'heure, la sélection couvre le bloc
     blk = fr.evaluate("""() => [...document.querySelectorAll('#pts > .pt-blk')].map(b => [b.dataset.i, [...b.children].map(c => c.className.split(' ')[0]).join(','), b.querySelectorAll('.pt-tm input.pt-t, .pt-tm button.tm-lock, .pt-tm input.pt-tl').length]);""")
-    assert blk == [['0', 'pt-row,pt-tm', 2], ['1', 'pt-row,pt-tm', 3], ['2', 'pt-row,pt-tm', 3], ['3', 'pt-row,pt-tm', 2]]       # le premier et le dernier n'ont pas de champ de libellé (.pt-role)
+    assert blk == [['0', 'pt-head,pt-row,pt-pos,pt-tm', 2], ['1', 'pt-head,pt-row,pt-pos,pt-tm', 3], ['2', 'pt-head,pt-row,pt-pos,pt-tm', 3], ['3', 'pt-head,pt-row,pt-pos,pt-tm', 2]]       # le premier et le dernier n'ont pas de champ de libellé (.pt-role)
     fr.evaluate("() => document.querySelector('#pts .pt-blk[data-i=\"1\"] .pt-num').click()")
     attendre(fr, "document.querySelector('#pts .pt-blk[data-i=\"1\"]').classList.contains('sel') && document.querySelector('#pts .pt-row[data-i=\"1\"]').classList.contains('sel') && document.querySelectorAll('#pts .pt-blk.sel').length === 1", 'le bloc 1 sélectionné')
     f = fr.evaluate("""() => { const t = document.querySelector('#pts .pt-tm input.pt-t'), l = document.querySelector('#pts .pt-tm input.pt-tl'), k = document.querySelector('#pts .pt-tm .tm-lock');

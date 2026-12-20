@@ -511,7 +511,7 @@ def test_the_keyboard_hides_the_bar_of_the_datacard_and_briefing_generators_then
 ROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = row.getBoundingClientRect(), q = k => row.querySelector(k);
   const r = e => { const b = e.getBoundingClientRect(); return { l: b.left - rr.left, t: b.top - rr.top, w: b.width, h: b.height }; };
   const fs = e => getComputedStyle(e).fontSize;
-  const head = document.querySelector('.pt-head.pts'), hr = [...head.children].map(c => { const b = c.getBoundingClientRect(); return { s: c.textContent, l: b.left, t: b.top, w: b.width }; });
+  const head = document.querySelector('#pts .pt-blk .pt-head.pts'), hr = [...head.children].map(c => { const b = c.getBoundingClientRect(); return { s: c.textContent, l: b.left, t: b.top, w: b.width }; });
   const ref = q('.tbm-trigger');
   return { row: { w: rr.width, h: rr.height }, num: r(q('.pt-num')), name: r(q('[data-k=name]')), alt: r(q('[data-k=alt]')), gs: r(q('[data-k=gs]')), ref: r(ref), del: r(q('.pt-del')),
     fs: { name: fs(q('[data-k=name]')), alt: fs(q('[data-k=alt]')), gs: fs(q('[data-k=gs]')), ref: fs(ref) }, head: hr, rowLeft: rr.left, n: document.querySelectorAll('#pts .pt-row.pts').length,
@@ -604,6 +604,11 @@ def test_the_toast_stays_20_px_from_the_bottom_with_a_mouse(browser):
 # au-dessus de 1 100 px : les valeurs de la version d'avant (1280 x 800, souris) : la ligne de point (étiquette, largeur, hauteur, décalage haut, taille du texte) et les sections (id, masquée, repli, hauteur)
 BASE_PTROW = [['button.pt-num', 30, 40, 0, None], ['input:name', 98, 40, 0, '13px'], ['input:alt', 58, 40, 0, '13px'], ['input:gs', 62, 40, 0, '13px'], ['button.in', 66, 40, 0, '13px'], ['select:altRef', 0, 0, None, '13px'], ['button.pt-del', 34, 40, 0, None]]
 # les sections à la base : la section Route de l'exemple chargé fait 863 (fr) ou 848 (en) sans la boîte « Importer » ; la section Calques n'était alors pas affichée (0)
+# lot mp-saisie-points-commune : la section Route perd l'en-tête global des colonnes et la boîte « Ajouter » de la base, et gagne le pied « + Point » (mesuré dans le test). Ce que les deux premiers
+# ajoutaient à la hauteur de la section, mesuré sur la base b07c2f8 (1 280 × 800, souris) en les masquant (display: none) et en lisant la hauteur de la section avant et après ; FR et EN : les mêmes.
+BASE_HEAD_H = 19         # l'en-tête global : 15 de haut + 4 de marge basse
+BASE_ADD_H = 191         # la boîte Ajouter : 179 de haut + 14 de marge haute, moins ce que la marge du dernier bloc (10) et celle de la note qui suit (8) absorbaient l'une dans l'autre
+BASE_NOTE_H = {'fr': 46.17, 'en': 30.78}   # la phrase d'aide help.route à la base (3 lignes en français, 2 en anglais, à 15,39 px) ; le lot la rallonge d'une ligne dans les deux langues
 BASE_SECS = {'fr': [['route', False, 'true', 863], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]],
              'en': [['route', False, 'true', 848], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]]}
 PTROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = row.getBoundingClientRect();
@@ -629,9 +634,14 @@ def test_above_1100_px_the_waypoint_row_and_the_folds_are_those_of_the_base(brow
       const bl = [...document.querySelectorAll('#pts > .pt-blk')];       /* la marge du dernier bloc (comme celle de la dernière ligne de la base) se fond dans celle qui suit : seule sa hauteur compte */
       bl.forEach((b, k) => { const r = b.querySelector(':scope > .pt-row'), h = r.getBoundingClientRect().height; x += k < bl.length - 1 ? m(b) - (h + 6) : b.getBoundingClientRect().height - h; }); return x; }""")
     assert extra > 0
+    # le pied « + Point » : sa hauteur et ses marges, mesurées comme l'en-tête et la boîte de la base (la section avec lui moins la section sans lui)
+    pied = fr.evaluate("""() => { const s = document.querySelector('#panel > .ed-section[data-section="route"]'), e = s.querySelector('.pts-add'), h0 = s.getBoundingClientRect().height;
+      e.style.display = 'none'; const h1 = s.getBoundingClientRect().height; e.style.display = ''; return h0 - h1; }""")
+    assert pied > 0
+    note = fr.evaluate("() => document.querySelector('#panel > .ed-section[data-section=\"route\"] [data-i18n=\"help.route\"]').getBoundingClientRect().height")       # la phrase d'aide, plus longue qu'à la base
     for got, exp in zip(m['secs'], BASE_SECS[lang]):
         if got[0] == 'route':
-            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box + extra)) <= 1, (got, exp, box, extra)
+            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box + extra - BASE_HEAD_H - BASE_ADD_H + pied + (note - BASE_NOTE_H[lang]))) <= 1, (got, exp, box, extra, pied, note)
         elif got[0] == 'layers':
             assert got[1] is False and got[3] > 0, got
         else:
