@@ -22421,7 +22421,7 @@ function refreshBar() {
     : (kc.n ? tf(kc.n === 1 ? 'bar.ok.kb.one' : 'bar.ok.kb.many', packageFileName() + (kz ? '.zip' : '.json'), kc.n) + kbMissingText(kc.k) : tf('bar.ok', packageFileName() + '.json'));
   if (UI.clamped > 0) msg += ' · ' + tf('bar.clamped', UI.clamped);
   // Un vol sans route (le paquet porterait route: null) : HQ ne pourra pas le créer s'il manque à la mission ; l'export n'est pas bloqué. Le message n'est dit que quand l'export est possible, à la suite du message « Prêt à exporter » : jamais à côté d'un message qui le bloque
-  if (issues.length === 0) S.flights.forEach((f, fi) => { if (!f.route || !f.route.points || !f.route.points['1']) msg += ' · ' + tf('bar.noroute', flightLabel(f, fi)); });
+  if (issues.length === 0) S.flights.forEach((f, fi) => { if (!fpBaseOf(f) && (!f.route || !f.route.points || !f.route.points['1'])) msg += ' · ' + tf('bar.noroute', flightLabel(f, fi)); });
   if (issues.length === 0) S.flights.forEach((f, fi) => { if (fpBaseOf(f)) f.units.forEach((u, ui) => { if (u.type !== '' && !fpStandOf(f, u)) msg += ' · ' + tf('bar.nostand', flightLabel(f, fi), unitLabel(f, fi, u, ui)); }); });       // une unité sans place sur un groupe à base : l'export passe, HQ prendra une place libre
   bar.textContent = msg;
   tcPaint();

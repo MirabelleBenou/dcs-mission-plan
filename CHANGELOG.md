@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+28` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+29` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -104,6 +104,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 **The Flight Configurator's departure on an existing flight**
 - With the *Route* box, a flight already in the mission now starts where the Flight Leader set it: on a base, waypoint 1 becomes the stand's point and the units are placed on their stands. Without a base in the package, or without a free stand, the mission's departure is kept, and the report says so in plain words.
 - Loading a package replaces any loaded package for the same group, with no warning; a package whose flights are all written leaves the list.
+
+**A created flight without a route**
+- A flight the mission lacks is created without a route when it starts on its stands: its only waypoint is its stand. The Flight Configurator no longer warns about a missing route for a group with a departure base.
 
 ### Route Planner
 

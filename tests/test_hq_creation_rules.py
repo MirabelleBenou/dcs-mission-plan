@@ -78,6 +78,27 @@ def test_a6_state_unreadable_first_point():
     assert out == {'noX': 'badRoute', 'text': 'badRoute', 'nan': 'badRoute', 'ok': None}
 
 
+def test_a6_state_without_a_route_depends_on_the_start():
+    out = run("""
+      const AIRCRAFT_TEMPLATES = { 'Mi-24P': { heli: true } };
+      function pkTpl(ty) { return AIRCRAFT_TEMPLATES[ty] || null; }
+      function pkSideCountries() { return [{ name: 'Russia', clients: 0 }]; }
+      function pkDefaultCountry(l) { return l[0].name; }
+      const ctx = { theatre: 'Caucasus' }, pk = { theatre: 'Caucasus' }, sc = { groups: new Set(), units: new Set() };
+      const mk = (route, dep) => { const fl = { coalition: 'red', groupName: 'G', units: [{ name: '', type: 'Mi-24P' }], route }; if (dep) fl.dep = { start: dep }; return fl; };
+      const res = {};
+      for (const [k, route, dep] of [['parking', null, 'parking'], ['parkingHot', null, 'parkingHot'], ['emptyParking', {}, 'parking'], ['air', null, 'air'], ['ground', null, 'ground'], ['noStart', null, null],
+                                     ['badParking', { '1': { y: 1 } }, 'parking'], ['okParking', { '1': { x: 1, y: 2 } }, 'parking']]) {
+        const fl = mk(route, dep); pkCreateState(ctx, fl, pk, sc); res[k] = [fl.why, fl.canCreate];
+      }
+      console.log(JSON.stringify(res));
+    """)
+    assert out['parking'] == [None, True] and out['parkingHot'] == [None, True] and out['emptyParking'] == [None, True]
+    assert out['air'][0] == 'noRoute' and out['ground'][0] == 'noRoute' and out['noStart'][0] == 'noRoute'
+    assert out['badParking'][0] == 'badRoute'
+    assert out['okParking'] == [None, True]
+
+
 def test_a2_theatre_differs_or_missing():
     out = run("""
       const AIRCRAFT_TEMPLATES = { 'Mi-24P': { heli: true } };

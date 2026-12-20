@@ -322,6 +322,25 @@ def test_build_group_on_the_stand_without_a_second_point_keeps_heading_0():
     assert [(u['heading'], u['psi']) for u in out['units']] == [(0, 0), (0, 0)]
 
 
+def test_build_group_on_the_stand_without_a_route_has_the_stand_as_its_only_point():
+    out = run(BUILD + """
+      const r = {};
+      [['cold', 'parking', 'TakeOffParking', 'From Parking Area'], ['hot', 'parkingHot', 'TakeOffParkingHot', 'From Parking Area Hot']].forEach(([k, start, ty, ac]) => {
+        const o = fl({ start, route: null, avail: { route: false, radios: false, loadout: false, livery: false } });
+        o.dep.start = start;
+        const g = pkBuildGroup(work, o).group;
+        r[k] = { n: Object.keys(g.route.points).length, p1: pt(g, 1), units: Object.values(g.units).map(un), gxy: [g.x, g.y] };
+      });
+      console.log(JSON.stringify(r));
+    """)
+    for k, ty, ac in [('cold', 'TakeOffParking', 'From Parking Area'), ('hot', 'TakeOffParkingHot', 'From Parking Area Hot')]:
+        o = out[k]
+        assert o['n'] == 1                     # le seul point : la place choisie
+        assert o['p1'] == {'type': ty, 'action': ac, 'airdromeId': 44, 'x': -35850.55, 'y': -269570.47, 'alt': 0, 'alt_type': 'BARO', 'speed': 0, 'ETA_locked': True, 'name': ''}
+        assert [(u['parking'], u['parking_id'], u['heading']) for u in o['units']] == [(33, 'H4', 0), (35, 'H2', 0)]
+        assert o['gxy'] == [-35850.55, -269570.47]
+
+
 def test_build_group_hot_start_and_a_first_point_far_from_the_base_is_kept_as_point_2():
     out = run(BUILD + """
       const o = fl({ start: 'parkingHot', route: { 1: { x: -20000, y: -280000, alt: 100, alt_type: 'RADIO', speed: 61.11, name: 'IP', airdromeId: 44 }, 2: { x: -15000, y: -285000, alt: 100, alt_type: 'RADIO', speed: 61.11, name: 'OBJ' } } });

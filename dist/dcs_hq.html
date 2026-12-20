@@ -2192,7 +2192,7 @@ const I18N = {
     'pk.cf.baro': 'baro',
     'pk.cf.agl': 'sol',
     'pk.cf.locked': 'la route est le départ du vol créé',
-    'pk.why.noRoute': 'absent de la mission · pas de route : ne peut pas être créé (choisir une route au Flight Configurator)',
+    'pk.why.noRoute': 'absent de la mission · ni route ni place de départ : ne peut pas être créé (choisir une route ou une base au Flight Configurator)',
     'pk.why.mixed': 'absent de la mission · hélicoptères et avions mêlés : ne peut pas être créé (un groupe DCS est l’un ou l’autre)',
     'pk.why.unknownType': 'absent de la mission · type inconnu de la suite : ne peut pas être créé',
     'pk.why.noCountry': 'absent de la mission · aucun pays de cette coalition dans la mission : ne peut pas être créé',
@@ -2694,7 +2694,7 @@ const I18N = {
     'pk.cf.baro': 'baro',
     'pk.cf.agl': 'AGL',
     'pk.cf.locked': 'the route is the start of the created flight',
-    'pk.why.noRoute': 'not in the mission · no route: cannot be created (pick a route in the Flight Configurator)',
+    'pk.why.noRoute': 'not in the mission · no route and no departure stand: cannot be created (pick a route or a base in the Flight Configurator)',
     'pk.why.mixed': 'not in the mission · helicopters and airplanes mixed: cannot be created (a DCS group is one or the other)',
     'pk.why.unknownType': 'not in the mission · aircraft type unknown to the suite: cannot be created',
     'pk.why.noCountry': 'not in the mission · no country of this coalition in the mission: cannot be created',
@@ -9815,8 +9815,8 @@ function pkCreateState(ctx, fl, pk, sc) {
   const p1 = pkRoutePoint(fl.route, '1');
   if (!fl.units.length) fl.why = 'noUnits';
   else if (pk.theatre !== ctx.theatre || !pk.theatre || !ctx.theatre) { fl.why = 'theatre'; fl.whyArgs = [pk.theatre || '?', ctx.theatre || '?']; }
-  else if (!p1) fl.why = 'noRoute';
-  else if (!pkIsNum(p1.x) || !pkIsNum(p1.y)) fl.why = 'badRoute';
+  else if (!p1 && fl.start !== 'parking' && fl.start !== 'parkingHot') fl.why = 'noRoute';      // sans route, un vol qui part de ses places est créé avec ce seul point : la place
+  else if (p1 && (!pkIsNum(p1.x) || !pkIsNum(p1.y))) fl.why = 'badRoute';
   else if (!types.length || types.some(ty => !pkTpl(ty))) fl.why = 'unknownType';
   else {
     const hs = types.map(ty => !!pkTpl(ty).heli);
@@ -10025,14 +10025,15 @@ function pkBuildGroup(work, fl) {
   if (!cn) throw Object.assign(new Error('country not found'), { pkErrors: [{ key: 'pk.e.created', args: [] }] });
 
   // La route : les points du paquet, dans l'ordre ; ceux qui n'ont pas de x et de y sont retirés (le 1er est exigé plus haut) ; le 1er est réécrit selon le départ
-  const keys = Object.keys(fl.route).filter(k => /^\d+$/.test(k) && fl.route[k] && typeof fl.route[k] === 'object').sort((a, b) => Number(a) - Number(b));
+  const route = fl.route || {};      // sans route (route: null), le vol sur la place n'a que le point de la place
+  const keys = Object.keys(route).filter(k => /^\d+$/.test(k) && route[k] && typeof route[k] === 'object').sort((a, b) => Number(a) - Number(b));
   const a0 = pkAirStart(fl);
   const defSpeed = fl.heli ? PK_SPEED_HELI : PK_SPEED_PLANE;
   const pts = {};
   let nPts = 0;
   // Sur la place, le point 1 est celui de la place (TakeOffParking) ; le point 1 du paquet est remplacé s'il est à moins de 3 000 m de la base, sinon gardé en point 2
-  const pk1 = keys.find(k => pkIsNum(fl.route[k].x) && pkIsNum(fl.route[k].y));
-  const replaceFirst = onStand && pk1 !== undefined && pkReplaceFirst(fl.route[pk1], fl.dep);
+  const pk1 = keys.find(k => pkIsNum(route[k].x) && pkIsNum(route[k].y));
+  const replaceFirst = onStand && pk1 !== undefined && pkReplaceFirst(route[pk1], fl.dep);
   if (onStand) {
     const hot = fl.start === 'parkingHot', s1 = fl.sp[0].chosen;
     pts[++nPts] = { type: hot ? 'TakeOffParkingHot' : 'TakeOffParking', action: hot ? 'From Parking Area Hot' : 'From Parking Area', airdromeId: fl.dep.airdromeId, x: s1.x, y: s1.y,
@@ -10040,7 +10041,7 @@ function pkBuildGroup(work, fl) {
   }
   let firstSeen = false;
   keys.forEach(k => {
-    const raw = pkClean(fl.route[k]);
+    const raw = pkClean(route[k]);
     if (!pkIsNum(raw.x) || !pkIsNum(raw.y)) {
       if (nPts === 0) throw Object.assign(new Error('point 1'), { pkErrors: [{ key: 'pk.e.created', args: [] }] });
       warns.push({ key: 'pk.w.pointBad', args: [label, k] });

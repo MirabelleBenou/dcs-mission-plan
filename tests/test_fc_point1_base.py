@@ -58,5 +58,14 @@ def test_point1_follows_the_departure_base_on_screen_and_in_the_package(browser)
     r = fr.evaluate(READ, arg)
     assert r['base'] is None and r['pkgP1'] == avant['1'] and r['dep']['x'] is None
     assert abs(r['g0']['lat'] - r['ll']['lat']) > 0.01 and r['g0']['name'] == 'Loin'
+
+    # un groupe sans route : la barre ne dit « sans route » que sans base (HQ crée le vol sur ses places, avec le seul point de la place)
+    BAR = """() => { const f = S.flights[0]; f.route = null; refreshBar(); return { bar: document.getElementById('fc-status').textContent, warn: tf('bar.noroute', flightLabel(f, 0)), base: f.base, issues: exportIssues().length }; }"""
+    fr.evaluate("([id]) => fpSetBase(S.flights[0], String(id))", [BASE_ID])
+    r = fr.evaluate(BAR)
+    assert r['base'] == BASE_ID and r['issues'] == 0 and r['warn'] and r['warn'] not in r['bar']
+    fr.evaluate("() => fpSetBase(S.flights[0], '')")
+    r = fr.evaluate(BAR)
+    assert r['base'] is None and r['issues'] == 0 and r['warn'] in r['bar']
     assert pg.errs == []
     pg.context.close()
