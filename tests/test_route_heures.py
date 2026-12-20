@@ -534,8 +534,8 @@ def test_datacard_times_rows_follow_the_route_with_the_same_times_as_the_route_p
     attendre(dg, "dgRTcalc(curCard()).tm.has === true", "la route liée a des heures au Datacard Generator")
     assert dg.evaluate(DGT_) == rp_times                                      # les mêmes heures à la seconde
     assert dg.evaluate(SETROUTE) == rp_route
-    # « Décollage » (sans point jusqu'ici) a pris le point 0 d'office ; les autres lignes restent libres
-    assert dg.evaluate("() => curCard().times.map(x => 'pid' in x ? x.pid === dgRTcalc(curCard()).pts[0].pid : null)") == [None, True, None, None, None]
+    # « Décollage » et RTB sont reliés d'office : Décollage au point 0, RTB au dernier point ; les autres lignes restent libres
+    assert dg.evaluate("() => { const pts = dgRTcalc(curCard()).pts; return curCard().times.map(x => 'pid' in x ? x.pid === pts[0].pid || (x.pid === pts[pts.length - 1].pid ? 'last' : false) : null); }") == [None, True, None, None, 'last']
     assert dg.evaluate(TIMES_ROWS)[1] == 'Décollage09:45:24' and dg.evaluate(TIMES_ROWS)[0] == 'Mise en route09:30'
     # les lignes IP, TOT, RTB suivent les points 3, 4, 5 : l'heure se calcule
     for i, k in ((2, 4), (3, 5), (4, 6)):
@@ -559,10 +559,10 @@ def test_datacard_times_rows_follow_the_route_with_the_same_times_as_the_route_p
     attendre(fr, "S.points[3].tLock === true", 'le Route Planner a relu la route', lu=PTS.replace('() => ', ''))
     assert json.dumps(fr.evaluate(PTS)).replace(' ', '') .count('10:12:30') == 1 and json.loads(dg_route) == [[a, b] for a, b in fr.evaluate("() => S.points.map(p => [p.t || null, p.tLock === true])")]
     assert [x.replace('\u26a0', '') for x in fr.evaluate(NAVT)] == dg.evaluate(DGT_)
-    # « — aucun — » : la ligne redevient libre et n'est plus liée d'office
+    # « — aucun — » : la ligne redevient libre et n'est plus liée d'office (la ligne IP : Décollage et RTB restent reliés, leur liste est grisée)
     dg = open_dg(pg)
-    dg_pick(dg, 1, 0)
-    assert dg.evaluate("() => curCard().times[1].pid") == '' and dg.evaluate(TIMES_ROWS)[1] == 'Décollage09:45'
+    dg_pick(dg, 2, 0)
+    assert dg.evaluate("() => curCard().times[2].pid") == '' and dg.evaluate(TIMES_ROWS)[2] == 'IP10:11'
     assert pg.errs == []
 
 
@@ -579,7 +579,7 @@ def test_datacard_no_padlock_without_times_a_retyped_shown_time_is_a_pivot_and_i
     times_section(dg)
     dg_type(dg, pg, 'times.2.value', '10:17')                                    # la première heure de la route : le cadenas paraît
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[3].t === '10:17:00'", 'le point 3 porte 10:17:00', lu=SETROUTE.replace('() => ', ''))
-    assert dg.evaluate("() => document.querySelectorAll('#editor [data-tpl]').length") == 3
+    assert dg.evaluate("() => document.querySelectorAll('#editor [data-tpl]').length") == 4       # Décollage et RTB reliés d'office, plus IP et TOT : quatre cadenas
     shown = dg.evaluate("() => document.querySelector('#editor input[data-path=\"times.3.value\"]').value")      # l'heure calculée du point 4, à la seconde
     dg_type(dg, pg, 'times.3.value', shown)                                      # retapée à l'identique : le point 4 devient le pivot, le point 3 perd la sienne
     attendre(dg, "rwReadSet().routes[rwReadSet().active].points[4].t === arg", 'le point 4 porte l\'heure retapée', arg=shown, lu=SETROUTE.replace('() => ', ''))

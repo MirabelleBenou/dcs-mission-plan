@@ -326,13 +326,14 @@ def test_a_redraw_from_elsewhere_commits_the_field_first(browser):
 
 def test_one_click_commits_and_opens_the_next_box(browser):
     pg, fr = open_dg(browser, 1280, 800)
-    open_in_place(fr, TV + ' >> nth=1')
+    # la ligne IP (rang 2, sans rôle) : Décollage et RTB suivent leur point, une saisie y va au point
+    open_in_place(fr, TV + ' >> nth=2')
     pg.keyboard.press('Control+A')
     pg.keyboard.type('09:46')
     fr.locator('#preview section[data-block="weather"] .dc-wgrid .wp:nth-child(1)').click()
     attendre(fr, "!!DGE.ed && DGE.ed.paths[0] === 'weather.wind' && !!document.activeElement.closest('.dge-ed')", 'la case Vent ouverte sur place, du même clic',
              lu='DGE.ed && DGE.ed.paths')
-    value_is(fr, 'times.1.value', '09:46')
+    value_is(fr, 'times.2.value', '09:46')
     assert pg.errs == []
 
 
