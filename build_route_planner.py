@@ -2832,7 +2832,7 @@ const I18N = {
     'tm.h': 'Heure',
     'tm.lbl': 'Libellé',
     'tl.none': '—',
-    'tip.tl': 'Le rôle du point (IP, TGT…) ; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.',
+    'tip.tl': 'Le rôle du point (IP, TGT…)\u202f; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.',
     't.nopt': 'sans heure',
     'lb.true': '°V',
     'lb.mag': '°M',

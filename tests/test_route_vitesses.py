@@ -13,7 +13,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_route_heures import (CHROMIUM, MAPT, NAVT, OFF, PTS, R, geom, hms, needs_node, needs_pw, node, open_dg, open_rp, secs, set_margin,  # noqa: E402
-                               shell, tm_lock, tm_type, nav_open, dg_pick, dg_show)
+                               shell, tm_lock, tm_type, nav_open, route_open, dg_pick, dg_show)
 from banc_attente import attendre, attendre_mise_en_page, cadre_export  # noqa: E402
 
 ORANGE, ORANGE_LINE = 'rgb(224, 122, 18)', 'rgb(169, 86, 4)'
@@ -283,12 +283,20 @@ def test_margin_field_and_speed_padlocks_are_aligned_and_follow_the_rules(browse
     pg = shell(browser, w, h, touch=touch)
     fr = open_rp(pg)
     nav_open(fr)
-    # la marge à côté de la vitesse sol : même largeur, même hauteur, libellés alignés
+    # lot B : la marge seule dans la Navigation (même largeur, hauteur de champ et libellé aligné), sans comparaison à la vitesse par défaut, qui a quitté la Navigation
     g = fr.evaluate("""() => { const q = id => { const e = document.getElementById(id), l = document.querySelector('label[for="' + id + '"]'), r = e.getBoundingClientRect(), lr = l.getBoundingClientRect();
-      return { w: r.width, h: r.height, top: r.top, left: r.left, lt: lr.top, lb: lr.bottom, ll: lr.left, text: l.textContent, v: e.value }; }; return { gs: q('gs-def'), mg: q('mg-def') }; }""")
-    gs, mg = g['gs'], g['mg']
-    assert abs(gs['w'] - mg['w']) < 0.6 and abs(gs['h'] - mg['h']) < 0.6 and abs(gs['top'] - mg['top']) < 0.6 and abs(gs['lt'] - mg['lt']) < 0.6 and abs(gs['lb'] - mg['lb']) < 0.6, g
-    assert mg['left'] > gs['left'] + gs['w'] - 1 and abs(mg['ll'] - mg['left']) < 0.6 and mg['text'] == 'Marge (± %)' and mg['v'] == '15'
+      return { w: r.width, h: r.height, top: r.top, left: r.left, lt: lr.top, lb: lr.bottom, ll: lr.left, text: l.textContent, v: e.value }; }; return { mg: q('mg-def') }; }""")
+    mg = g['mg']
+    assert abs(mg['w'] - 132) < 0.6 and abs(mg['h'] - (44 if touch else 40)) < 0.6 and mg['lb'] <= mg['top'] + 0.6, g
+    assert abs(mg['ll'] - mg['left']) < 0.6 and mg['text'] == 'Marge (± %)' and mg['v'] == '15'
+    # lot B : la vitesse par défaut dans l'onglet Route : visible, au-dessus de l'en-tête des points, son libellé (f.gs.def), son unité à sa droite sur la même ligne
+    route_open(fr)
+    d = fr.evaluate("""() => { const e = document.getElementById('gs-def'), l = document.querySelector('label[for="gs-def"]'), u = document.getElementById('gs-unit'), h = document.querySelector('.pt-head.pts'),
+        r = e.getBoundingClientRect(), ur = u.getBoundingClientRect(), hr = h.getBoundingClientRect(), lr = l.getBoundingClientRect();
+      return { sec: e.closest('.ed-section').dataset.section, vis: r.width > 0 && r.height > 0, above: r.bottom <= hr.top + 0.6, label: l.textContent, unit: u.textContent, right: ur.left >= r.right - 0.6, same: Math.abs((ur.top + ur.bottom) / 2 - (r.top + r.bottom) / 2) < 1,
+        labelLeft: lr.right <= r.left + 0.6, nav: !!document.querySelector('.nav-set #gs-def') }; }""")
+    assert d == {'sec': 'route', 'vis': True, 'above': True, 'label': 'Vitesse par défaut', 'unit': 'km/h', 'right': True, 'same': True, 'labelLeft': True, 'nav': False}, d
+    nav_open(fr)
     assert fr.evaluate("() => document.getElementById('mg-note').textContent") == 'Marge : variation permise des vitesses pour tenir les heures verrouillées.'
     # saisie : un entier de 1 à 50 ; à la frappe, il s'écrit s'il n'est pas le début d'une saisie plus longue ; en quittant le champ, hors bornes il rend la valeur d'avant l'entrée
     m = fr.locator('#mg-def')

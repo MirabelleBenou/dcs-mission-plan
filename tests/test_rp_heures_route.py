@@ -160,7 +160,7 @@ def test_route_planner_each_point_has_a_time_line_a_padlock_and_a_label_block_an
     attendre(fr, "document.querySelector('#pts .pt-blk[data-i=\"1\"]').classList.contains('sel') && document.querySelector('#pts .pt-row[data-i=\"1\"]').classList.contains('sel') && document.querySelectorAll('#pts .pt-blk.sel').length === 1", 'le bloc 1 sélectionné')
     f = fr.evaluate("""() => { const t = document.querySelector('#pts .pt-tm input.pt-t'), l = document.querySelector('#pts .pt-tm input.pt-tl'), k = document.querySelector('#pts .pt-tm .tm-lock');
       return [t.getAttribute('aria-label'), t.placeholder, k.disabled, l.getAttribute('maxlength'), l.getAttribute('list'), l.placeholder, l.title, l.type]; }""")
-    assert f[0].startswith('Heure de ') and f[1] == 'hh:mm:ss' and f[2] is True and f[3:] == ['12', 'tl-sugg', '\u2014', 'Le rôle du point (IP, TGT…) ; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.', 'text']
+    assert f[0].startswith('Heure de ') and f[1] == 'hh:mm:ss' and f[2] is True and f[3:] == ['12', 'tl-sugg', '\u2014', 'Le rôle du point (IP, TGT…)\u202f; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.', 'text']
     assert fr.evaluate("() => [...document.querySelectorAll('#tl-sugg option')].map(o => o.value)") == ['IP', 'TGT']
     nav_open(fr)
     # une heure dans le point 0 (Entrée) : route_state_v1 la porte, le champ est en gras ; le cadenas du point 2

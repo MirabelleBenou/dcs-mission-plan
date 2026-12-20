@@ -322,7 +322,7 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     attendre(fr, 'S.groundSpeed === 0', 'la vitesse par défaut à 0')
     assert fr.evaluate("() => [document.getElementById('gs-def').value, JSON.parse(localStorage.getItem('route_state_v1')).groundSpeed]") == ['', 0]
     g = fr.evaluate(GSF)
-    assert [x[0] for x in g] == ['', ''] and [x[4] for x in g] == ['', ''] and [x[2] for x in g] == [True, True]       # sans heure, rien ne donne de vitesse : les deux branches sont en erreur
+    assert [x[0] for x in g] == ['', ''] and [x[4] for x in g] == ['\u2014', '\u2014'] and [x[2] for x in g] == [True, True]       # sans heure, rien ne donne de vitesse : les deux branches sont en erreur       # lot B : l'exemple d'un champ en erreur est « — » (plus vide)
     assert fr.evaluate(LOCKS) == [[True, NONE_TIP]] * 2                         # rien à verrouiller : les cadenas sont grisés, l'infobulle dit pourquoi
     fr.evaluate("() => { S.points[1].gs = 300; afterEdit(true); }")
     assert fr.evaluate(LOCKS) == [[False, 'Verrouiller la vitesse'], [True, NONE_TIP]]       # une vitesse saisie : son cadenas s'active
@@ -348,10 +348,9 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     assert [x[0] for x in g] == ['', ''] and [x[1] for x in g] == [False, False] and [x[2] for x in g] == [True, True]
     lines = fr.evaluate("() => [...document.querySelectorAll('#nav-red > div')].map(e => e.textContent)")
     names = fr.evaluate("() => S.points.map(p => p.name)")
-    assert lines == ['Branche %s → %s sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.' % (names[0], names[1]),
-                     'Branche %s → %s sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.' % (names[1], names[2])]
-    assert g[0][3] == lines[0] and fr.evaluate(STATE)[1:] == [[None, False, None], [None, False, None]]
-    assert fr.evaluate("() => getComputedStyle(document.querySelector('#pts .pt-row.pts input.gs-err')).backgroundColor") == 'rgb(192, 57, 43)'
+    assert lines == ['2 branches sans vitesse ont un point sans heure. Saisissez une vitesse ou une heure.']       # lot B : une seule ligne regroupée (t.red.gaps, {n} = 2) pour les deux branches en erreur
+    assert g[0][3] == 'Branche %s → %s sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.' % (names[0], names[1]) and fr.evaluate(STATE)[1:] == [[None, False, None], [None, False, None]]       # lot B : l'infobulle du champ garde le message t.red.gap de sa branche
+    assert fr.evaluate("() => { const e = document.querySelector('#pts .pt-row.pts input.gs-err'), n = document.querySelector('#pts .pt-row.pts input[data-k=\"alt\"]'), c = getComputedStyle(e); return [c.backgroundColor === getComputedStyle(n).backgroundColor, c.color, c.borderTopColor]; }") == [True, 'rgb(192, 57, 43)', 'rgb(192, 57, 43)']       # lot B : contour et texte rouges, fond du champ inchangé (plus de pavé plein)
     nt = fr.evaluate("() => [...document.querySelectorAll('#nav-body td.nm .tm-t')].map(e => e.textContent)")
     assert nt[0] == '09:00:00' and nt[1] == '—' and nt[2] == '—'                  # les points qu'on n'atteint pas n'ont pas d'heure
     # une vitesse tapée dans un champ d'office : une saisie, la marque part
@@ -365,7 +364,7 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     attendre(fr, "S.points[1].gsAuto === true && S.points[2].gsAuto === true", 'les deux branches reçoivent leur vitesse')
     fr.locator('#gs-def').fill('250')
     attendre(fr, "S.groundSpeed === 250 && S.points[1].gsAuto === undefined && S.points[2].gsAuto === undefined && S.points[1].gs === undefined", 'la vitesse par défaut efface les vitesses d\'office')
-    assert fr.evaluate(GSF)[0][4] == '250' and [x[0] for x in fr.evaluate(GSF)] == ['', '']
+    assert fr.evaluate("() => [...document.querySelectorAll('#pts input[data-k=\"gs\"]:not(:disabled)')].map(e => [e.value, e.classList.contains('gs-dflt'), e.placeholder])") == [['250', True, '']] * 2       # lot B : le champ montre la valeur par défaut (gs-dflt), plus d'exemple grisé
     # --- le Datacard Generator, sur cette route
     fr.evaluate("() => { delete S.points[1].gs; S.groundSpeed = 0; persistState(); }")
     tm_type(fr, pg, 2, '')
@@ -389,7 +388,7 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     # une ligne de nav en erreur : le message de la branche au bandeau de la section Navigation
     dg_show(dg, 'nav')
     msgs = dg.evaluate("() => dgRedMsgs(dgRTcalc(curCard())).map(m => m.text)")
-    assert len(msgs) == 2 and msgs[0].startswith('Branche ') and 'sans vitesse' in msgs[0]
+    assert msgs == ['2 branches sans vitesse ont un point sans heure. Saisissez une vitesse ou une heure.']       # lot B : un message regroupé (t.red.gaps, {n} = 2)
     # la Mise en route : après le Décollage, son champ est rouge (⚠, infobulle) ; avant, il ne l'est pas ; l'aperçu la rougit, jamais l'export
     dg_show(dg, 'times')
     dg_type(dg, pg, 'times.0.value', '10:00')
