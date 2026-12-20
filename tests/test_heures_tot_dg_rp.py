@@ -152,31 +152,56 @@ def test_legs_that_have_a_speed_leave_no_time_for_the_legs_without_one_and_the_t
 @needs_node
 def test_a_common_speed_outside_the_possible_speeds_is_red_vx_and_nothing_is_written():
     k = node("out([RTM_V_MIN, RTM_V_MAX]);")
-    assert k == [1, 3704]
+    assert k == [20, 3704]
     lons = [0, 0.05, 0.1, 0.15]                                                 # des branches de 5,6 km
     km = [R * math.radians(y - x) for x, y in zip(lons, lons[1:])][:2]
-    # 10:00:00 verrouillée, 09:59:00 tapée au point 2 : 23 h 59 modulo 24 h, moins de 1 km/h
-    p = eq_points(lons, p0={'t': '10:00:00', 'tLock': True}, p2={'t': '09:59:00'})
+    # 10:00:00 verrouillée, 21:59:00 au point 2 : 11 h 59, moins de 20 km/h
+    p = eq_points(lons, p0={'t': '10:00:00', 'tLock': True}, p2={'t': '21:59:00'})
     r = calc(p, gs=0)
-    v = sum(km) / 86340 * 3600
-    assert v < 1 and r['red'][2] is not None and r['red'][2]['why'] == 'vx' and r['red'][2]['besoin'] == 86340 and r['red'][2]['a'] == 0
+    v = sum(km) / 43140 * 3600
+    assert v < 20 and r['red'][2] is not None and r['red'][2]['why'] == 'vx' and r['red'][2]['besoin'] == 43140 and r['red'][2]['a'] == 0
     assert r['legs'][1]['err'] is True and r['legs'][2]['err'] is True and r['legs'][1]['auto'] is False and r['legs'][1]['v0'] == 2 and r['legs'][2]['v0'] == 2
-    assert r['gap'] is True and r['err'][1] is None and r['err'][2] is None and r['clock'][2] == '09:59:00' and r['t'][1] is None
+    assert r['gap'] is True and r['err'][1] is None and r['err'][2] is None and r['clock'][2] == '21:59:00' and r['t'][1] is None
     w = node("const p = %s; const T = rtmCompute(p, 0, 15); out(T.red[2].v);" % json.dumps(p))
     assert abs(w - v) < 1e-6
     m = node("const p = %s; const T = rtmCompute(p, 0, 15); const o = { t: (k, v) => k + '|' + [v.p, v.h, v.a, v.b, v.v].join('|'), speedText: x => 'V' + x.toFixed(2), fr: true, name: k => 'P' + k };"
              " out(rtmRedMsg(p, T, 2, o));" % json.dumps(p))
-    assert m['text'] == 't.red.vx|P2|09:59:00|P0|P2|V%.2f' % v
+    assert m['text'] == 't.red.vx|P2|21:59:00|P0|P2|V%.2f' % v
     r = node("const p = %s; const a = rtmSettle(p, 0, 15); out([a, p.map(q => [q.gs === undefined, 'gsAuto' in q])]);" % json.dumps(p))
     assert r == [False, [[True, False]] * 4]                                    # rien d'écrit : pas de 1 km/h
     # R à peine au-dessus de 5 s : plus de 3 704 km/h
     p = pts4(p0={'t': '10:00:00', 'tLock': True}, p2={'t': '10:00:10'})
     r = calc(p, gs=0)
     assert r['red'][2]['why'] == 'vx' and r['legs'][1]['err'] is True and r['legs'][2]['err'] is True and sum(LEG_KM[:2]) / 10 * 3600 > 3704
+    # une vitesse déduite de 15 km/h : sous le plancher de 20 km/h
+    p = pts4(p0={'t': '10:00:00', 'tLock': True}, p2={'t': hms(36000 + sum(LEG_KM[:2]) / 15 * 3600)})
+    r = calc(p, gs=0)
+    assert r['red'][2]['why'] == 'vx' and r['legs'][1]['err'] is True
     # dans les vitesses possibles : écrite comme avant
     p = pts4(p0={'t': '10:00:00', 'tLock': True}, p2={'t': '10:02:30'})
     r = calc(p, gs=0)
     assert r['red'][2] is None and r['legs'][1]['auto'] is True and abs(r['legs'][1]['v'] - sum(LEG_KM[:2]) / 150 * 3600) < 1e-6 and 1 <= r['legs'][1]['v'] <= 3704
+
+
+@needs_node
+def test_an_earlier_time_is_not_a_midnight_crossing_it_is_red_ord_and_nothing_is_written():
+    # le constat : le point 0 à 09:45:00 (tapé), le point 1 verrouillé à 09:00:00, la branche 0 → 1 sans vitesse
+    p = pts4(p0={'t': '09:45:00'}, p1={'t': '09:00:00', 'tLock': True})
+    r = calc(p, gs=0)
+    assert r['red'][1] is not None and r['red'][1]['why'] == 'ord' and r['red'][1]['besoin'] == 83700 and r['red'][1]['a'] == 0
+    assert r['legs'][1]['err'] is True and r['legs'][1]['auto'] is False and r['legs'][1]['v0'] == 1 and r['gap'] is True
+    m = node("const p = %s; const T = rtmCompute(p, 0, 15); const o = { t: (k, v) => k + '|' + [v.p, v.h, v.a].join('|'), speedText: x => '', fr: true, name: k => 'P' + k }; out(rtmRedMsg(p, T, 1, o));" % json.dumps(p))
+    assert m['text'] == 't.red.ord|P1|09:00:00|P0'
+    r = node("const p = %s; const a = rtmSettle(p, 0, 15); out([a, p.map(q => [q.gs === undefined, 'gsAuto' in q])]);" % json.dumps(p))
+    assert r == [False, [[True, False]] * 4]
+    # 12 h pile : encore un passage de minuit possible ; au-delà : une heure antérieure
+    r = calc(pts4(p0={'t': '10:00:00', 'tLock': True}, p3={'t': '22:00:00', 'tLock': True}), gs=0)
+    assert r['red'][3] is None or r['red'][3]['why'] != 'ord'
+    r = calc(pts4(p0={'t': '10:00:00', 'tLock': True}, p3={'t': '22:00:01', 'tLock': True}), gs=0)
+    assert r['red'][3]['why'] == 'ord'
+    # un vrai passage de minuit reste juste
+    r = calc(pts4(p0={'t': '23:50:00', 'tLock': True}, p3={'t': '00:10:00', 'tLock': True}), gs=0)
+    assert r['red'] == [None] * 4 and r['gap'] is False
 
 
 @needs_node

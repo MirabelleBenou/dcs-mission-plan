@@ -2744,6 +2744,7 @@ const I18N = {
     't.red.gap': 'Branche {a} → {b} sans vitesse\u202f: un de ses points n’a pas d’heure. Saisissez une vitesse ou une heure.',
     't.red.v0': '{p} à {h} intenable\u202f: les branches qui ont une vitesse de {a} à {b} prennent déjà {d}.',
     't.red.vx': '{p} à {h} intenable\u202f: il faudrait {v} de {a} à {b}, hors des vitesses possibles.',
+    't.red.ord': '{p} à {h} intenable\u202f: heure antérieure à celle de {a}.',
     't.su.late': 'La mise en route doit précéder le décollage.',
     'exp.red.q': 'Une heure verrouill\u00e9e n\u2019est pas tenue ({p}). Exporter quand m\u00eame\u202f?',
     'exp.red.go': 'Exporter',
@@ -3318,6 +3319,7 @@ const I18N = {
     't.red.gap': 'Leg {a} → {b} has no speed: one of its waypoints has no time. Enter a speed or a time.',
     't.red.v0': '{p} at {h} cannot be met: the legs with a speed from {a} to {b} already take {d}.',
     't.red.vx': '{p} at {h} cannot be met: it would take {v} from {a} to {b}, outside possible speeds.',
+    't.red.ord': '{p} at {h} cannot be met: earlier than the time at {a}.',
     't.su.late': 'Start-up must come before take-off.',
     'exp.red.q': 'A locked time is not met ({p}). Export anyway?',
     'exp.red.go': 'Export',
@@ -6762,7 +6764,7 @@ function rwSetNavDisplay(n) {
 }
 /* ===== FIN DE L'ÉCRITURE D'UNE ROUTE ===== */
 /* ===== HEURES D'UNE ROUTE (calcul, heures fixes, tronçons intenables) ===== */
-const RTM_R_KM = 6371.0088, RTM_DAY = 86400, RTM_TOL = 5, RTM_MARGIN_DEFAULT = 15, RTM_V_MIN = 1, RTM_V_MAX = 3704;
+const RTM_R_KM = 6371.0088, RTM_DAY = 86400, RTM_TOL = 5, RTM_MARGIN_DEFAULT = 15, RTM_V_MIN = 20, RTM_V_MAX = 3704;
 
 /* Une heure stockée : « HH:MM:SS », 00-23, 00-59, 00-59 */
 function rtmValid(s) {
@@ -6819,10 +6821,10 @@ function rtmKm(a, b) {
 }
 /* Les temps d'une route : { n, legs (par branche : km, v, sec, lock ; rec et amb sur une branche libre d'un tronçon orange ; auto sur une branche sans vitesse dont la vitesse se déduit des deux heures ; err sur une branche en erreur, v null, sec 0), el (temps écoulé non arrondi, null après une branche en erreur), km, sec (la durée totale, les branches orange à leurs vitesses recommandées), has (une heure fixe au moins), fixed, lock, t (secondes non arrondies, ou null sans heure), red, amb, err, gap }.
    Entre deux heures fixes a et b qui ne tiennent pas à 5 s près : L est le temps des branches verrouillées (gsLock), les autres sont libres, f = (actuel − L) / (besoin − L) ;
-   red[b] : null, ou { a, besoin, actuel, f, L, why } : why '0' (besoin nul), 'lk' (aucune branche libre), 'lt' (besoin ≤ L), 'm' (|f − 1| × 100 au-delà de la marge), 'v0' (des branches sans vitesse, et le temps qui reste leur est nul ou négatif : actuel = L = le temps des autres branches), 'vx' (la vitesse commune qu'il leur faudrait, r.v, est hors de [RTM_V_MIN ; RTM_V_MAX] km/h : même sort que 'v0') ;
+   red[b] : null, ou { a, besoin, actuel, f, L, why } : why '0' (besoin nul), 'lk' (aucune branche libre), 'lt' (besoin ≤ L), 'm' (|f − 1| × 100 au-delà de la marge), 'v0' (des branches sans vitesse, et le temps qui reste leur est nul ou négatif : actuel = L = le temps des autres branches), 'ord' (le besoin dépasse 12 h : l'heure de b est antérieure à celle de a, ce n'est pas un passage de minuit), 'vx' (la vitesse commune qu'il leur faudrait, r.v, est hors de [RTM_V_MIN ; RTM_V_MAX] km/h : même sort que 'v0') ;
    amb[b] : null, ou { a, besoin, actuel, f, L, free (les rangs des branches libres) } : dans la marge ; chaque branche libre prend v × f (legs[i].rec), et les heures de a à b se calculent à ces vitesses (b garde sa valeur).
    Une branche sans vitesse (ni p.gs saisi, ni vitesse par défaut) : entre deux heures fixes, toutes celles du tronçon prennent la même vitesse, qui tient l'heure de b (legs[i].auto) ; partout ailleurs (avant la première heure fixe, après la dernière, sans heure fixe) elle est en erreur, et les points qu'on n'atteint pas n'ont pas d'heure (t null).
-   err[i] : null, ou { a, b } (les rangs de la branche en erreur faute d'heure) ; une branche d'un tronçon 'v0' ou 'vx' est en erreur (legs[i].err) sans err[i] (le tronçon rouge le dit) ; gap : au moins une branche en erreur */
+   err[i] : null, ou { a, b } (les rangs de la branche en erreur faute d'heure) ; une branche d'un tronçon 'v0', 'vx' ou 'ord' est en erreur (legs[i].err) sans err[i] (le tronçon rouge le dit) ; gap : au moins une branche en erreur */
 function rtmCompute(points, gsDefault, margin) {
   const n = points.length, legs = [null], el = [0], mg = rtmMargin(margin), gd = (typeof gsDefault === 'number' && isFinite(gsDefault) && gsDefault > 0) ? gsDefault : 0;
   let km = 0, sec = 0;
@@ -6853,7 +6855,10 @@ function rtmCompute(points, gsDefault, margin) {
       let K = 0, sk = 0;
       for (let j = a + 1; j <= b; j++) { if (legs[j].nov) sk += legs[j].km; else K += legs[j].sec; }
       const besoin = (((T(b) - T(a)) % RTM_DAY) + RTM_DAY) % RTM_DAY, R = besoin - K;
-      if (besoin === 0 || R <= RTM_TOL || !(sk > 0)) {
+      if (besoin > RTM_DAY / 2) {       /* plus de 12 h : une heure antérieure à celle de a, pas un passage de minuit */
+        red[b] = { a: a, besoin: besoin, actuel: K, f: null, L: K, why: 'ord' };
+        U.forEach(j => setErr(j, { v0: b }));
+      } else if (besoin === 0 || R <= RTM_TOL || !(sk > 0)) {
         red[b] = { a: a, besoin: besoin, actuel: K, f: null, L: K, why: 'v0' };
         U.forEach(j => setErr(j, { v0: b }));
       } else {
@@ -6885,7 +6890,7 @@ function rtmCompute(points, gsDefault, margin) {
     for (let i = l0; i < n; i++) { const d = span(l0, i); t[i] = d === null ? null : T(l0) + d; }
     for (let k = 0; k + 1 < F.length; k++) {
       const a = F[k], b = F[k + 1];
-      if (red[b] && (red[b].why === 'v0' || red[b].why === 'vx')) { for (let i = a; i < b; i++) { const d = span(a, i); t[i] = d === null ? null : T(a) + d; } continue; }
+      if (red[b] && (red[b].why === 'v0' || red[b].why === 'vx' || red[b].why === 'ord')) { for (let i = a; i < b; i++) { const d = span(a, i); t[i] = d === null ? null : T(a) + d; } continue; }
       let auto = false;
       for (let j = a + 1; j <= b; j++) if (legs[j].auto) auto = true;
       if (auto) { let s = T(a); for (let i = a; i < b; i++) { t[i] = s; s += legs[i + 1].sec; } continue; }
@@ -7030,6 +7035,7 @@ function rtmRedMsg(points, tm, i, o) {
   } else if (r.why === 'lk') key = 't.red.lk';
   else if (r.why === 'lt') { key = 't.red.lt'; vars.d = rtmMmss(r.L); }
   else if (r.why === 'v0') { key = 't.red.v0'; vars.d = rtmMmss(r.L); }
+  else if (r.why === 'ord') key = 't.red.ord';
   else if (r.why === 'vx') { key = 't.red.vx'; vars.v = o.speedText(r.v); }
   return rtmFinish(o.t(key, vars), vars, o, [vars.h]);
 }
