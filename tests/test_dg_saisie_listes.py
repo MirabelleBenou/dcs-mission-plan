@@ -26,6 +26,9 @@ pytestmark = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absen
 SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 DOC = '() => JSON.stringify(doc)'
+DOC_ROUTE = '() => JSON.stringify([doc, rwReadSet()])'       # la carte et la route : l'heure d'un point de la route s'écrit dans la route, pas dans la carte
+TOS_RE = re.compile(r'^nav\.\d+\.tos$')
+PT_TIME = "(p) => { const c = curCard(), i = +p.split('.')[1], pid = c.nav[i].pid, r = rwReadSet(), q = r.routes[r.active].points.find(x => x.pid === pid); return q && q.t ? q.t : ''; }"       # l'heure du point de la route (nav.i.tos d'une ligne à pid)
 OVERLAY = "() => document.querySelectorAll('.dge-ed, .dge-tip, .dge-box, .dge-go').length"
 NOEDIT = "() => document.querySelectorAll('.dge-ed, .dge-tip, .dge-go').length"
 CLOSED = '!DGE.ed && document.querySelectorAll(".dge-ed, .dge-tip").length === 0'
@@ -88,7 +91,16 @@ def editor_value(fr, path):
     return fr.evaluate("(p) => document.querySelector('#editor [data-path=\"' + p + '\"]').value", path)
 
 
+def on_route(fr, path):
+    """La TOS d'une ligne de navigation à pid (un point de la route) : son heure est celle du point de la route"""
+    return bool(TOS_RE.match(path)) and fr.evaluate("(p) => !!curCard().nav[+p.split('.')[1]].pid", path)
+
+
 def value_is(fr, path, value):
+    if on_route(fr, path):       # l'heure d'un point de la route : celle du point, et le champ de l'éditeur
+        attendre(fr, "(() => { const p = arg[0], c = curCard(), i = +p.split('.')[1], pid = c.nav[i].pid, r = rwReadSet(), q = r.routes[r.active].points.find(x => x.pid === pid); return !!q && (q.t || '') === arg[1] && document.querySelector('#editor [data-path=\"' + p + '\"]').value === arg[1]; })()",
+                 '%s = %r (route et éditeur)' % (path, value), lu="document.querySelector('#editor [data-path=\"' + arg[0] + '\"]').value", arg=[path, value])
+        return
     attendre(fr, "getPath(curCard(), arg[0]) === arg[1] && document.querySelector('#editor [data-path=\"' + arg[0] + '\"]').value === arg[1]",
              '%s = %r (état et éditeur)' % (path, value), lu="[getPath(curCard(), arg[0]), document.querySelector('#editor [data-path=\"' + arg[0] + '\"]').value]", arg=[path, value])
 
@@ -154,7 +166,8 @@ def closed(fr, why='la saisie fermée, le calque retiré'):
 
 def try_cell(pg, fr, selector, path, value):
     """Une case : un clic ouvre un champ, la frappe puis Entrée donne le même état que la même frappe dans l'éditeur ; Échap ne change rien. Rend la ligne du tableau C2."""
-    before = fr.evaluate(DOC)
+    DOCX = DOC_ROUTE if on_route(fr, path) else DOC       # la TOS d'un point de la route : l'état compare aussi la route
+    before = fr.evaluate(DOCX)
     old = editor_value(fr, path)
     assert old != value
     open_cell(fr, selector, path)
@@ -164,19 +177,19 @@ def try_cell(pg, fr, selector, path, value):
     pg.keyboard.type(value)
     pg.keyboard.press('Escape')
     closed(fr, 'la case annulée')
-    assert fr.evaluate(DOC) == before
+    assert fr.evaluate(DOCX) == before
     open_cell(fr, selector, path)
     pg.keyboard.press('Control+A')
     pg.keyboard.type(value)
     pg.keyboard.press('Enter')
     closed(fr, 'la case validée')
-    value_is(fr, path, fr.evaluate("(p) => getPath(curCard(), p)", path))
-    after = fr.evaluate(DOC)
+    value_is(fr, path, value if on_route(fr, path) else fr.evaluate("(p) => getPath(curCard(), p)", path))
+    after = fr.evaluate(DOCX)
     assert after != before
     editor_type(fr, path, old)
-    assert fr.evaluate(DOC) == before, 'la valeur d’avant, par l’éditeur, rend l’état d’avant'
+    assert fr.evaluate(DOCX) == before, 'la valeur d’avant, par l’éditeur, rend l’état d’avant'
     editor_type(fr, path, value)
-    assert fr.evaluate(DOC) == after, 'la même frappe dans l’éditeur donne le même état'
+    assert fr.evaluate(DOCX) == after, 'la même frappe dans l’éditeur donne le même état'
     return [path, 'champ ouvert', 'doc égal', 'Échap sans effet']
 
 
@@ -190,7 +203,7 @@ LINKED_CELLS = [
     ('crew', td('crew', 0, 1), 'crew.0.pilot', 'VIPER 2'),
     ('nav', td('nav', 2, 1), 'nav.2.name', 'POINT X'),
     ('nav', td('nav', 2, 4), 'nav.2.altitude', '45'),
-    ('nav', td('nav', 2, 5), 'nav.2.tos', 'T9'),
+    ('nav', td('nav', 2, 5), 'nav.2.tos', '10:40:00'),
     ('nav', td('nav', 2, 6), 'nav.2.note', 'a noter'),
     ('refs', td('refs', 1, 1), 'refs.1.name', 'PONT X'),
     ('refs', td('refs', 1, 3), 'refs.1.altitude', '33'),
@@ -389,7 +402,7 @@ def test_linked_card_nav_displays(browser):
         fr.evaluate("(m) => { const s = document.querySelector('#editor select[data-path=\"navDisplay.mode\"]'); s.value = m; s.dispatchEvent(new Event('change', { bubbles: true })); }", mode)
         attendre(fr, "dgNavMode(curCard()) === arg && !!document.querySelector('#preview section[data-block=\"nav\"] tbody tr')", "l'affichage %s" % mode, lu='dgNavMode(curCard())', arg=mode)
         for key, col in cells.items():
-            try_cell(pg, fr, td('nav', 3, col), 'nav.3.' + key, ('7%d' % n if key == 'altitude' else 'x%s%d' % (key, n)))
+            try_cell(pg, fr, td('nav', 3, col), 'nav.3.' + key, ('7%d' % n if key == 'altitude' else '10:4%d:00' % n if key == 'tos' else 'x%s%d' % (key, n)))
         if mode != 'diss':
             try_value(pg, fr, td('nav', 3, 2), '[data-path="nav.3.coord"]', '36S VD 6410%d 86500' % n, False, back=False)
     assert pg.errs == []
@@ -584,7 +597,7 @@ def tab_chain(pg, fr, selector, first, expect, back=False):
     (aucun Ctrl+A : la frappe remplace la valeur) ; la valeur frappée est celle de la case validée ; la dernière : la saisie se ferme"""
     open_cell(fr, selector, first)
     seq = [first] + expect
-    typed = lambda k, path: '9%d' % (k + 1) if re.search(r'(altitude|course|distance|board|channel)$', path) else 'v%d' % (k + 1)
+    typed = lambda k, path: '9%d' % (k + 1) if re.search(r'(altitude|course|distance|board|channel)$', path) else '10:4%d:00' % (k + 1) if TOS_RE.match(path) else 'v%d' % (k + 1)
     for k, path in enumerate(seq):
         attendre(fr, '!!DGE.ed && DGE.ed.paths[0] === arg && !!document.activeElement.closest(".dge-ed")', 'la case %s ouverte' % path, lu='DGE.ed && DGE.ed.paths', arg=path)
         if k == 0:
