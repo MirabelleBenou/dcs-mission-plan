@@ -74,18 +74,25 @@ PRESET_TYPES_JS = _PT.group(1)
 PM_BEGIN = '/* ===== FUSION DES PRESETS D\'EMPORT ===== */'
 PM_END = '/* ===== FIN DE LA FUSION DES PRESETS D\'EMPORT ===== */'
 PRESETS_MERGE_JS = r"""
-/* « Mes presets » d'emport : { <type>: [ { id, name, pylons } ] }. La règle de fusion, la même pour le shell (migration au démarrage) et le Flight Configurator (mergeMine) : les presets de src s'ajoutent à dst sans rien remplacer ;
-   un nom déjà pris pour ce type est ignoré (celui de dst reste tel quel) ; un preset garde son identifiant, ou en reçoit un (newId) s'il n'en a pas ou s'il est déjà pris. dst gagne une liste (vide au besoin) par type de `types`. */
+/* « Mes presets » d'emport : { <type>: [ { id, name, pylons, set?, props? } ] }. La règle de fusion, la même pour le shell (migration au démarrage) et le Flight Configurator (mergeMine) : les presets de src s'ajoutent à dst sans rien remplacer ;
+   un nom déjà pris pour ce type est ignoré (celui de dst reste tel quel) ; un preset garde son identifiant, ou en reçoit un (newId) s'il n'en a pas ou s'il est déjà pris. dst gagne une liste (vide au besoin) par type de `types`.
+   set (les textes de l'emport : fuel, flare, chaff, gun) et props (les options d'équipement de l'unité) ne sont gardés que s'ils sont des objets simples : set se réduit à ses quatre clés de valeur texte ou nombre fini, props aux clés
+   de valeur booléenne, nombre fini ou texte, sans __proto__, constructor ni prototype (le shell n'a pas uiKeyOk). Un preset sans eux reste sans eux. */
 function presetsMerge(dst, src, types, newId) {
   const isO = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const sx = v => (typeof v === 'string' ? v : '');
   const nm = p => sx(p.displayName) || sx(p.name);
+  const okV = v => typeof v === 'string' || (typeof v === 'number' && isFinite(v));
+  const okK = k => k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
   types.forEach(ty => {
     const list = (dst[ty] = dst[ty] || []);
     (isO(src) && Array.isArray(src[ty]) ? src[ty] : []).forEach(p => {
       if (isO(p) && isO(p.pylons) && nm(p) !== '' && !list.some(q => nm(q) === nm(p))) {
         const id = (typeof p.id === 'string' && p.id !== '' && !list.some(q => q.id === p.id)) ? p.id : newId();
-        list.push({ id: id, name: nm(p), pylons: p.pylons });
+        const out = { id: id, name: nm(p), pylons: p.pylons };
+        if (isO(p.set)) { out.set = {}; ['fuel', 'flare', 'chaff', 'gun'].forEach(k => { if (Object.prototype.hasOwnProperty.call(p.set, k) && okV(p.set[k])) out.set[k] = p.set[k]; }); }
+        if (isO(p.props)) { out.props = {}; Object.keys(p.props).forEach(k => { if (okK(k) && (typeof p.props[k] === 'boolean' || okV(p.props[k]))) out.props[k] = p.props[k]; }); }
+        list.push(out);
       }
     });
   });
@@ -407,7 +414,7 @@ function suiteLibMerge(mine, theirs) {
   const order = list.map((g, i) => [g, i]).sort((a, b) => (b[0].at - a[0].at) || (a[1] - b[1])).map(x => x[0]);
   return JSON.stringify({ v: 1, items: order });
 }
-/* Les presets d'emport : la clé fc_presets_v1 est { v: 1, mine: { <type>: [ { id, name, pylons } ] } }. suitePresetsMerge(mine, theirs) : la fusion de la vôtre et de celle d'un fichier (presetsMerge, la seule règle : un nom déjà pris pour le même type garde le vôtre) ;
+/* Les presets d'emport : la clé fc_presets_v1 est { v: 1, mine: { <type>: [ { id, name, pylons, set?, props? } ] } }. suitePresetsMerge(mine, theirs) : la fusion de la vôtre et de celle d'un fichier (presetsMerge, la seule règle : un nom déjà pris pour le même type garde le vôtre) ;
    rend la chaîne à écrire, ou null (aucune des deux clés : rien à écrire). Celle du fichier illisible (JSON, ou pas un objet) ou la vôtre illisible : la vôtre est rendue telle quelle (une bibliothèque illisible n'est jamais écrasée) ;
    si rien ne s'ajoute, la vôtre est rendue telle quelle aussi (chaîne d'origine ou null : rien ne bouge). */
 function suitePresetsRead(s) { try { const o = JSON.parse(s); return !!o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; } }

@@ -1409,8 +1409,8 @@ def _fc_legend_rows():
          ['une case par option que l’éditeur de DCS donne à l’appareil (écran IR des tuyères, blindage, demi-porte cargo…), avec sa masse ; une liste pour les options à plusieurs valeurs, comme le réservoir du Bf 109. Un geste recalcule la masse au même instant. Le paquet de vol porte ces options pour chaque unité (AddPropAircraft) et HQ les écrit dans la mission ; un appareil sans option n’a pas ce bloc.'],
          ['one box per option that the DCS editor gives the aircraft (IR exhaust screen, extra armour, cargo half-door…), with its mass; a list for the options with several values, like the Bf 109’s tank. A gesture recomputes the mass at once. The flight package carries these options for each unit (AddPropAircraft) and HQ writes them to the mission; an aircraft without options does not have this block.']),
         (19, [L('fc', 'cmp.save')],
-         'enregistre l’emport sous un nom ; « Charger des presets (.lua) » reprend les fichiers de presets de l’escadre ; « Partir de » propose ces presets et une copie de l’emport d’une autre unité du même type.',
-         'saves the loadout under a name; “Load presets (.lua)” takes up the wing’s preset files; “Start from” offers those presets and a copy of another unit’s loadout of the same type.'),
+         ['enregistre l’emport sous un nom ; « Charger des presets (.lua) » reprend les fichiers de presets de l’escadre ; « Partir de » propose ces presets et une copie de l’emport d’une autre unité du même type. Un preset garde aussi le carburant, les leurres, les paillettes, le canon et les options d’équipement. ', L('fc', 'cmp.copy'), ' donne le même emport aux unités du même type.'],
+         ['saves the loadout under a name; “Load presets (.lua)” takes up the wing’s preset files; “Start from” offers those presets and a copy of another unit’s loadout of the same type. A preset also keeps fuel, flares, chaff, gun and equipment options. ', L('fc', 'cmp.copy'), ' gives the same loadout to the units of the same type.']),
     ]
 
 

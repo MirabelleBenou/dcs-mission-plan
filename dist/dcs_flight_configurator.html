@@ -16107,18 +16107,25 @@ function gsClearAll() {
 /* ===== FIN DES GROUPES PARTAGÉS ===== */
 
 /* ===== FUSION DES PRESETS D'EMPORT ===== */
-/* « Mes presets » d'emport : { <type>: [ { id, name, pylons } ] }. La règle de fusion, la même pour le shell (migration au démarrage) et le Flight Configurator (mergeMine) : les presets de src s'ajoutent à dst sans rien remplacer ;
-   un nom déjà pris pour ce type est ignoré (celui de dst reste tel quel) ; un preset garde son identifiant, ou en reçoit un (newId) s'il n'en a pas ou s'il est déjà pris. dst gagne une liste (vide au besoin) par type de `types`. */
+/* « Mes presets » d'emport : { <type>: [ { id, name, pylons, set?, props? } ] }. La règle de fusion, la même pour le shell (migration au démarrage) et le Flight Configurator (mergeMine) : les presets de src s'ajoutent à dst sans rien remplacer ;
+   un nom déjà pris pour ce type est ignoré (celui de dst reste tel quel) ; un preset garde son identifiant, ou en reçoit un (newId) s'il n'en a pas ou s'il est déjà pris. dst gagne une liste (vide au besoin) par type de `types`.
+   set (les textes de l'emport : fuel, flare, chaff, gun) et props (les options d'équipement de l'unité) ne sont gardés que s'ils sont des objets simples : set se réduit à ses quatre clés de valeur texte ou nombre fini, props aux clés
+   de valeur booléenne, nombre fini ou texte, sans __proto__, constructor ni prototype (le shell n'a pas uiKeyOk). Un preset sans eux reste sans eux. */
 function presetsMerge(dst, src, types, newId) {
   const isO = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const sx = v => (typeof v === 'string' ? v : '');
   const nm = p => sx(p.displayName) || sx(p.name);
+  const okV = v => typeof v === 'string' || (typeof v === 'number' && isFinite(v));
+  const okK = k => k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
   types.forEach(ty => {
     const list = (dst[ty] = dst[ty] || []);
     (isO(src) && Array.isArray(src[ty]) ? src[ty] : []).forEach(p => {
       if (isO(p) && isO(p.pylons) && nm(p) !== '' && !list.some(q => nm(q) === nm(p))) {
         const id = (typeof p.id === 'string' && p.id !== '' && !list.some(q => q.id === p.id)) ? p.id : newId();
-        list.push({ id: id, name: nm(p), pylons: p.pylons });
+        const out = { id: id, name: nm(p), pylons: p.pylons };
+        if (isO(p.set)) { out.set = {}; ['fuel', 'flare', 'chaff', 'gun'].forEach(k => { if (Object.prototype.hasOwnProperty.call(p.set, k) && okV(p.set[k])) out.set[k] = p.set[k]; }); }
+        if (isO(p.props)) { out.props = {}; Object.keys(p.props).forEach(k => { if (okK(k) && (typeof p.props[k] === 'boolean' || okV(p.props[k]))) out.props[k] = p.props[k]; }); }
+        list.push(out);
       }
     });
   });
@@ -19703,6 +19710,11 @@ const I18N = {
   "cmp.save.ok": "Preset « {0} » gardé dans « mes presets ».",
   "fc.preset.unsaved": "Preset non enregistré : le stockage du navigateur est plein.",
   "cmp.clear": "Vider l’emport",
+  "cmp.copy": "Recopier sur les autres unités du groupe",
+  "cmp.copy.tip": "Emport, carburant, leurres, paillettes, canon et options, sur les unités du même type",
+  "cmp.copy.done.one": "Emport recopié sur {0} unité",
+  "cmp.copy.done.many": "Emport recopié sur {0} unités",
+  "cmp.save.keeps": "Le preset garde l’emport, le carburant, les leurres, les paillettes, le canon et les options d’équipement.",
   "lo.fuel": "Carburant ({u})",
   "lo.flare": "Leurres",
   "lo.chaff": "Paillettes",
@@ -20148,6 +20160,11 @@ const I18N = {
   "cmp.save.ok": "Preset “{0}” kept in “my presets”.",
   "fc.preset.unsaved": "Preset not saved: the browser storage is full.",
   "cmp.clear": "Empty the loadout",
+  "cmp.copy": "Copy to the other units of the group",
+  "cmp.copy.tip": "Loadout, fuel, flares, chaff, gun and options, to the units of the same type",
+  "cmp.copy.done.one": "Loadout copied to {0} unit",
+  "cmp.copy.done.many": "Loadout copied to {0} units",
+  "cmp.save.keeps": "The preset keeps the loadout, fuel, flares, chaff, gun and equipment options.",
   "lo.fuel": "Fuel ({u})",
   "lo.flare": "Flares",
   "lo.chaff": "Chaff",
@@ -20470,7 +20487,7 @@ function writeState() {
 }
 
 // ----- Mes presets : une bibliothèque personnelle, qui voyage dans le fichier de travail -----
-// fc_presets_v1 = { v: 1, mine: { <type>: [ { id, name, pylons } ] } }, écrite par ce module seul, à chaque changement de la bibliothèque (enregistrer, charger des .lua, supprimer un preset). Le fichier de travail la porte
+// fc_presets_v1 = { v: 1, mine: { <type>: [ { id, name, pylons, set?, props? } ] } } (set : les textes fuel, flare, chaff, gun ; props : les options d'équipement de l'unité, absent pour un type sans option ; un preset d'avant et un .lua n'ont ni l'un ni l'autre), écrite par ce module seul, à chaque changement de la bibliothèque (enregistrer, charger des .lua, supprimer un preset). Le fichier de travail la porte
 // (le shell : SUITE_LIBS) et « Ouvrir » y ajoute celle du fichier sans rien remplacer (suitePresetsMerge) ; l'exemple, « Tout effacer » et « Effacer » n'y touchent pas, et « Restaurer » défait l'ajout de l'ouverture. PR.text : le texte que la clé porte, tel que ce module l'a lu ou écrit (rien ne s'écrit s'il n'a pas changé).
 const PR = { text: null, failed: null, loud: false };
 function presetsText() { return JSON.stringify({ v: 1, mine: LIB.mine }); }
@@ -21095,7 +21112,7 @@ function loadoutSummary(lo) {
   return lo.modified ? name + ' (' + t('cmp.mod') + ')' : name;
 }
 
-// ----- Mes presets : un nom et des stations -----
+// ----- Mes presets : un nom, des stations, et les réglages de l'emport et les options d'équipement qu'ils ont gardés -----
 function presetName(p) { return str(p.displayName) || str(p.name); }
 // La clé d'un preset est son identifiant, donné à sa création (un preset ancien en reçoit un à la lecture) : elle ne dépend plus de son rang.
 function newPresetId() { return 'p' + newId().slice(1); }
@@ -23530,7 +23547,7 @@ function cmpHtml(su) {
     ${cmpSettingsHtml(f, su.ui, lo)}
     <p class="ui-note" id="cmp-empty-note"${lo && lo.key === '~empty' && !armed ? '' : ' hidden'}>${esc(t('cmp.emptyNote'))}</p>
     <div class="miz-btn-row cmp-acts" style="margin-top:0">${fieldHtml(t('cmp.from'), selectHtml('id="cmp-from"', t('cmp.from'), cmpFromOptions(f, lo, su.u), cmpFromValue(lo)))}<button type="button" class="miz-btn primary" data-act="cmp-save"${armed ? '' : ' disabled'}>${esc(t('cmp.save'))}</button>
-      <button type="button" class="miz-btn" data-act="cmp-clear"${armed ? '' : ' disabled'}>${esc(t('cmp.clear'))}</button></div>
+      <button type="button" class="miz-btn" data-act="cmp-clear"${armed ? '' : ' disabled'}>${esc(t('cmp.clear'))}</button>${cmpCopyHtml(su)}</div>
     ${UI.cmp.saving && lo ? cmpSaveHtml() : ''}
     <p class="ui-note">${esc(t('cmp.note'))}</p>`;
 }
@@ -23628,7 +23645,7 @@ function cmpSettingsHtml(f, ui, lo) {
 }
 function cmpSaveHtml() {
   const C = UI.cmp;
-  return `<div class="fc-editor"><div class="fc-row">${fieldHtml(t('cmp.save.name'), inputHtml('data-k="cmp-name"', C.name, t('cmp.save.ph')))}
+  return `<div class="fc-editor"><div class="fc-row">${fieldHtml(t('cmp.save.name'), inputHtml('data-k="cmp-name"', C.name, t('cmp.save.ph')))}<p class="ui-note cmp-keeps">${esc(t('cmp.save.keeps'))}</p>
     <div class="ed-field fc-actions"><button type="button" class="miz-btn primary" data-act="cmp-save-go">${esc(t('cmp.save.go'))}</button></div>
     <div class="ed-field fc-actions"><button type="button" class="miz-btn" data-act="cmp-save-cancel">${esc(t('cmp.save.cancel'))}</button></div></div>
     <div class="fc-msg" id="cmp-save-msg">${esc(C.err)}</div></div>`;
@@ -23668,6 +23685,8 @@ function cmpUpdate() {
   if (note) note.hidden = !(lo && lo.key === '~empty' && !armed);
   const blocked = cmpBlocked(st);       // une station qui porte un conflit ou une exigence non tenue : « Garder dans mes presets » est désactivé, l'export ne l'est pas
   blk.querySelectorAll('[data-act="cmp-save"], [data-act="cmp-clear"]').forEach(b => { b.disabled = !armed || (blocked && b.getAttribute('data-act') === 'cmp-save'); });
+  const cp = blk.querySelector('[data-act="cmp-copy"]');
+  if (cp) cp.disabled = !cmpCopyTargets(su).length || !lo;       // sans autre unité du même type, ou sans emport : rien à recopier
   const keep = blk.querySelector('[data-act="cmp-save"]');
   if (keep) { if (blocked) keep.title = t('cmp.blocked'); else if (keep.hasAttribute('title')) keep.removeAttribute('title'); }
   cmpDraw();
@@ -23779,6 +23798,60 @@ function copyLoadout(type, src, from) {
   lo.base = loSnap(lo);
   return lo;
 }
+// « Recopier sur les autres unités du groupe » : l'emport de l'unité choisie (stations, réglages) et ses options d'équipement vont aux autres unités du même type du groupe, qui n'en gardent rien d'autre changé
+// (radios, livrée, place, nom). Le bouton n'est dans la boîte que pour un groupe de plus d'une unité ; il est inactif sans autre unité du même type, ou sans emport.
+function cmpCopyTargets(su) {
+  return su.f.units.map((u, k) => ({ u: u, k: k })).filter(x => x.u !== su.u && x.u.type === su.u.type);
+}
+function cmpCopyHtml(su) {
+  if (su.f.units.length < 2) return '';
+  const off = !su.u.loadout || !cmpCopyTargets(su).length;
+  return `<button type="button" class="miz-btn" data-act="cmp-copy" title="${esc(t('cmp.copy.tip'))}"${off ? ' disabled' : ''}>${esc(t('cmp.copy'))}</button>`;
+}
+// La copie de « Restaurer » : les emports et les options des unités du groupe, par identifiant du groupe et rang de l'unité (jamais autre chose : radios, livrée, place, nom restent ce qu'ils sont).
+// Ces deux fonctions ont leur texte propre : replaceWithRestore reconnaît le geste du module par le texte de `back`.
+function cmpCopyMem(fcId) {
+  const f = S.flights.filter(x => x.fcId === fcId)[0];
+  return { fcId: fcId, units: f ? f.units.map(u => ({ loadout: u.loadout ? clone(u.loadout) : null, props: has(u, 'props') ? clone(u.props) : undefined })) : [] };
+}
+function cmpCopyBack(m) {
+  const f = S.flights.filter(x => x.fcId === m.fcId)[0];
+  if (f) {
+    m.units.forEach((x, k) => {
+      const u = f.units[k];
+      if (!u) return;
+      u.loadout = x.loadout ? clone(x.loadout) : null;
+      if (x.props === undefined) delete u.props; else u.props = clone(x.props);
+    });
+    GS.seen[f.fcId] = gsStable(f);       // la fiche est remise à l'octet par « Restaurer » : le groupe de la mémoire est celui qu'elle porte, rien à réécrire
+  }
+  renderLeft(); renderRight(); refreshAll();
+}
+function cmpCopy() {
+  const su = selUnit();
+  if (!su || !su.u.loadout) return;
+  flushWork();       // ce que l'on a tapé part dans la fiche avant la copie : « Restaurer » rend l'état d'avant, frappe comprise
+  const fcId = su.f.fcId;
+  let n = 0;
+  replaceWithRestore({
+    keys: [KEY_FLIGHT_SET],
+    mem: () => cmpCopyMem(fcId),
+    back: cmpCopyBack,
+    msg: () => tf(n === 1 ? 'cmp.copy.done.one' : 'cmp.copy.done.many', n),
+    run: () => {
+      const s = selUnit();
+      if (!s || s.f.fcId !== fcId || !s.u.loadout) return false;
+      const targets = cmpCopyTargets(s);
+      if (!targets.length) return false;
+      const from = unitLabel(s.f, s.fi, s.u, s.ui);
+      targets.forEach(x => { x.u.loadout = copyLoadout(x.u.type, s.u.loadout, from); x.u.props = clone(isObj(s.u.props) ? s.u.props : {}); });
+      n = targets.length;
+      renderLeft(); renderRight(); refreshAll();
+      commitNow();       // la fiche est écrite avant que « Restaurer » prenne sa photo de fin : elle ne vaut que tant que la clé est celle-là
+      return true;
+    }
+  });
+}
 function cmpBase(key) {
   if (key === CMP_CUSTOM) return;                // « Emport composé » : l'emport en place, rien à faire
   const su = selUnit();
@@ -23792,11 +23865,25 @@ function cmpBase(key) {
   }
   else if (key !== 'imp' && key !== 'copy') {    // 'imp', 'copy' : déjà l'emport importé, déjà la copie
     const hit = presetsFor(type).filter(p => p.key === key)[0];
-    if (hit) su.u.loadout = makeLoadout(type, { key: key, label: hit.label, src: hit.src }, hit.preset.pylons, prev);
+    if (hit) {
+      const lo = su.u.loadout = makeLoadout(type, { key: key, label: hit.label, src: hit.src }, hit.preset.pylons, prev);
+      const ps = hit.preset;
+      if (isObj(ps.set)) {            // un preset qui garde ses réglages : ramenés dans la règle (loBring), et c'est cette photo qui est la source (pas de « modifié » à la pose) ; sans eux (un preset d'avant, un .lua), les réglages en place restent
+        loBring(type, k => (has(ps.set, k) ? ps.set[k] : lo[k]), (k, v) => { lo[k] = v; });
+        lo.base = loSnap(lo);
+      }
+      if (isObj(ps.props)) su.u.props = fcPropsRead(type, ps.props);       // ses options remplacent celles de l'unité
+    }
   }
   Object.assign(UI.cmp, { saving: false, err: '' });
   renderRight();
   refreshAll();
+}
+// Les options d'une unité telles qu'un preset les garde : les clés que uiKeyOk admet, de valeur booléenne, nombre ou texte (ce que presetsMerge relit).
+function presetProps(props) {
+  const out = {};
+  Object.keys(isObj(props) ? props : {}).forEach(k => { const v = props[k]; if (uiKeyOk(k) && (typeof v === 'boolean' || typeof v === 'string' || (typeof v === 'number' && isFinite(v)))) out[k] = v; });
+  return out;
 }
 function cmpSaveGo() {
   const su = selUnit(), C = UI.cmp;
@@ -23808,7 +23895,10 @@ function cmpSaveGo() {
   if (!name) return fail(t('cmp.save.err.name'));
   if ((LIB.mine[type] || []).some(p => presetName(p) === name)) return fail(tf('cmp.save.err.dup', gameAircraftName(type)));
   if (!Object.keys(pylons).length) return fail(t('cmp.save.err.none'));
-  const preset = { id: newPresetId(), name: name, pylons: pylons };
+  // un preset garde les stations, les réglages de l'emport (set) et les options d'équipement de l'unité (props, pour un type qui en a) ; ni la livrée, ni les radios
+  const preset = { id: newPresetId(), name: name, pylons: pylons, set: {} };
+  LO_FIELDS.forEach(k => { preset.set[k] = String(lo[k]); });
+  if (eqOptions(type).length) preset.props = presetProps(su.u.props);
   (LIB.mine[type] = LIB.mine[type] || []).push(preset);
   Object.assign(lo, { key: 'm:' + preset.id, label: name, src: t('lo.src.mine'), modified: false });
   lo.base = loSnap(lo);
@@ -24164,6 +24254,7 @@ const ACTIONS = {
   'see-cmp': c => { selectUnit(c.fi, c.ui); const b = document.getElementById('blk-cmp'); if (b && !b.open) b.open = true; if (b && window.innerWidth < 1024) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   'back-unit': () => backToUnit(),
   'cmp-save': () => startSavePreset(),
+  'cmp-copy': () => cmpCopy(),
   'cmp-save-cancel': () => { UI.cmp.saving = false; renderRight(); },
   'cmp-save-go': () => cmpSaveGo(),
   'cmp-clear': () => { const su = selUnit(); if (su) { su.u.loadout = null; UI.cmp.saving = false; renderRight(); refreshAll(); } },
