@@ -5825,23 +5825,24 @@ function cmpCopyHtml(su) {
   const off = !su.u.loadout || !cmpCopyTargets(su).length;
   return `<button type="button" class="miz-btn" data-act="cmp-copy" title="${esc(t('cmp.copy.tip'))}"${off ? ' disabled' : ''}>${esc(t('cmp.copy'))}</button>`;
 }
-// La copie de « Restaurer » : les emports et les options des unités du groupe, par identifiant du groupe et rang de l'unité (jamais autre chose : radios, livrée, place, nom restent ce qu'ils sont).
+// La copie de « Restaurer » : les emports et les options des unités de TOUS les groupes, par identifiant du groupe et rang de l'unité (jamais autre chose : radios, livrée, place, nom restent ce qu'ils sont) ;
+// un second geste lancé pendant que le toast du premier est à l'écran garde la copie du premier : elle doit couvrir le groupe de l'un comme de l'autre.
 // Ces deux fonctions ont leur texte propre : replaceWithRestore reconnaît le geste du module par le texte de `back`.
-function cmpCopyMem(fcId) {
-  const f = S.flights.filter(x => x.fcId === fcId)[0];
-  return { fcId: fcId, units: f ? f.units.map(u => ({ loadout: u.loadout ? clone(u.loadout) : null, props: has(u, 'props') ? clone(u.props) : undefined })) : [] };
+function cmpCopyMem() {
+  return { flights: S.flights.map(f => ({ fcId: f.fcId, units: f.units.map(u => ({ loadout: u.loadout ? clone(u.loadout) : null, props: has(u, 'props') ? clone(u.props) : undefined })) })) };
 }
 function cmpCopyBack(m) {
-  const f = S.flights.filter(x => x.fcId === m.fcId)[0];
-  if (f) {
-    m.units.forEach((x, k) => {
+  m.flights.forEach(mf => {
+    const f = S.flights.filter(x => x.fcId === mf.fcId)[0];
+    if (!f) return;
+    mf.units.forEach((x, k) => {
       const u = f.units[k];
       if (!u) return;
       u.loadout = x.loadout ? clone(x.loadout) : null;
       if (x.props === undefined) delete u.props; else u.props = clone(x.props);
     });
-    GS.seen[f.fcId] = gsStable(f);       // la fiche est remise à l'octet par « Restaurer » : le groupe de la mémoire est celui qu'elle porte, rien à réécrire
-  }
+    GS.seen[f.fcId] = gsStable(f);       // la fiche est remise à l'octet par « Restaurer » : les groupes de la mémoire sont ceux qu'elle porte, rien à réécrire
+  });
   renderLeft(); renderRight(); refreshAll();
 }
 function cmpCopy() {
@@ -5852,7 +5853,7 @@ function cmpCopy() {
   let n = 0;
   replaceWithRestore({
     keys: [KEY_FLIGHT_SET],
-    mem: () => cmpCopyMem(fcId),
+    mem: cmpCopyMem,
     back: cmpCopyBack,
     msg: () => tf(n === 1 ? 'cmp.copy.done.one' : 'cmp.copy.done.many', n),
     run: () => {

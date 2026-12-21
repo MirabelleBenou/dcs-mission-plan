@@ -28,8 +28,8 @@ needs_pw = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent'
 SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 KEEPS_FR = 'Le preset garde l’emport, le carburant, les leurres, les paillettes, le canon et les options d’équipement.'
 KEEPS_EN = 'The preset keeps the loadout, fuel, flares, chaff, gun and equipment options.'
-FM_FR = 'Un preset garde aussi le carburant, les leurres, les paillettes, le canon et les options d’équipement. Recopier sur les autres unités du groupe donne le même emport aux unités du même type.'
-FM_EN = 'A preset also keeps fuel, flares, chaff, gun and equipment options. Copy to the other units of the group gives the same loadout to the units of the same type.'
+FM_FR = 'Un preset garde aussi le carburant, les leurres, les paillettes, le canon et les options d’équipement. « Recopier sur les autres unités du groupe » donne le même emport aux unités du même type.'
+FM_EN = 'A preset also keeps fuel, flares, chaff, gun and equipment options. “Copy to the other units of the group” gives the same loadout to the units of the same type.'
 TYPE = 'Mi-24P'
 
 
@@ -415,6 +415,51 @@ def test_the_copy_button_follows_the_unit_and_the_group_and_a_pending_typing_is_
     attendre(fc, "S.flights[0].units[1].loadout === null || S.flights[0].units[1].loadout.key !== 'copy'", "l'emport d'avant rendu")
     attendre(fc, "!_saveTimer", "l'écriture faite après la restauration")
     assert fc.evaluate("S.flights[0].units[1].name") == 'Frappe' and fc.evaluate("JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].units[1].name") == 'Frappe'
+    assert pg.errs == []
+
+
+@needs_pw
+def test_restore_after_two_copies_on_two_groups_gives_both_back_and_a_forced_write_brings_neither_copy_back(browser):
+    pg, fc = open_fc_alone(browser)
+    # le groupe B : deux unités, l'unité 1 composée à part ; le groupe A : l'unité 1 composée
+    fc.click('#col-left [data-act="add-flight"]')
+    attendre(fc, "S.flights.length === 2", 'un second groupe')
+    fc.click('#col-left [data-act="add-unit"] >> nth=1')
+    attendre(fc, "S.flights[1].units.length === 2", 'le groupe B à deux unités')
+    fc.evaluate("selectUnit(1, 0)")
+    attendre(fc, "S.sel.f === 1 && S.sel.u === 0 && !!document.getElementById('cmp-from')", "l'unité 1 du groupe B choisie")
+    set_station(fc, '1', '{2x9M120F_Ataka_V}')
+    set_field(fc, 'fuel', '600')
+    attendre(fc, "!!selUnit().u.loadout && selUnit().u.loadout.fuel === '600'", "l'emport du groupe B composé")
+    fc.evaluate("selectUnit(0, 0)")
+    attendre(fc, "S.sel.f === 0 && S.sel.u === 0 && !!document.getElementById('cmp-from')", "l'unité 1 du groupe A choisie")
+    compose(fc)
+    fc.evaluate("commitNow()")
+    attendre(fc, "!_saveTimer", "l'écriture faite")
+    before_file = fc.evaluate("localStorage.getItem('flight_set_v1')")
+    mem = "stableJson(S.flights.map(f => f.units.map(u => [u.loadout, u.props])))"
+    before_mem = fc.evaluate(mem)
+    file_side = "() => stableJson(gsRead().flights.map(f => f.units.map(u => [u.loadout || null, u.props])))"
+    # la première recopie, sur le groupe A ; la seconde, sur le groupe B, le toast de la première encore à l'écran
+    fc.click('#blk-cmp [data-act="cmp-copy"]')
+    attendre(fc, "!!document.querySelector('#toast.show button.toast-action') && S.flights[0].units[1].loadout.key === 'copy'", 'la recopie du groupe A faite, son toast affiché')
+    fc.evaluate("selectUnit(1, 0)")
+    attendre(fc, "S.sel.f === 1 && S.sel.u === 0 && document.querySelector('#blk-cmp [data-act=cmp-copy]') && !document.querySelector('#blk-cmp [data-act=cmp-copy]').disabled", "l'unité 1 du groupe B choisie, le bouton actif")
+    fc.click('#blk-cmp [data-act="cmp-copy"]')
+    attendre(fc, "S.flights[1].units[1].loadout && S.flights[1].units[1].loadout.key === 'copy' && !!document.querySelector('#toast.show button.toast-action')", 'la recopie du groupe B faite, son toast affiché')
+    attendre(fc, "!_saveTimer", "l'écriture faite")
+    assert fc.evaluate("localStorage.getItem('flight_set_v1')") != before_file
+    # « Restaurer » : la fiche à l'octet d'avant les deux, la mémoire des deux groupes égale à la fiche
+    fc.click('#toast.show button.toast-action')
+    attendre(fc, "%s === arg" % mem, "l'emport et les options d'avant les deux recopies, en mémoire", arg=before_mem)
+    attendre(fc, "!_saveTimer", "l'écriture faite après la restauration")
+    assert fc.evaluate("localStorage.getItem('flight_set_v1')") == before_file
+    assert fc.evaluate(file_side) == before_mem == fc.evaluate(mem)
+    # une écriture forcée ensuite ne ramène aucune des deux copies
+    fc.evaluate("commitNow()")
+    assert fc.evaluate("localStorage.getItem('flight_set_v1')") == before_file
+    assert fc.evaluate(mem) == before_mem and fc.evaluate(file_side) == before_mem
+    assert fc.evaluate("S.flights.every(f => f.units.every(u => !u.loadout || u.loadout.key !== 'copy'))") is True
     assert pg.errs == []
 
 
