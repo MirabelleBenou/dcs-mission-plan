@@ -2282,8 +2282,8 @@ def _bg_tall(P):
 def _bg_legend_rows():
     return [
         (1, [L('bg', 'toolbar.load')],
-         [L('bg', 'toolbar.load'), ' lit un fichier de travail de la suite ; ', L('bg', 'fx.brief'), ' (section 01 EN-TÊTE) lit un ancien fichier de briefing, le format choisi voyageant avec lui.'],
-         [L('bg', 'toolbar.load'), ' reads a suite work file; ', L('bg', 'fx.brief'), ' (section 01 HEADER) reads an old briefing file, the chosen format travelling with it.']),
+         [L('bg', 'toolbar.load'), ' lit un fichier de travail de la suite ; ', L('bg', 'fx.brief'), ' (section 01 EN-TÊTE) prend le briefing d’une sauvegarde, avec son format.'],
+         [L('bg', 'toolbar.load'), ' reads a suite work file; ', L('bg', 'fx.brief'), ' (section 01 HEADER) takes the briefing of a work file, with its format.']),
         (2, [L('bg', 'toolbar.save')],
          ['écrit le fichier de travail de toute la suite (« ', L('bg', 'work.save.tip'), ' », Ctrl+S) ; le briefing est en plus gardé automatiquement dans le navigateur (« ', L('bg', 'editor.autoSave'), ' »).'],
          ['writes the work file of the whole suite (“', L('bg', 'work.save.tip'), '”, Ctrl+S); the briefing is also kept automatically in the browser (“', L('bg', 'editor.autoSave'), '”).']),

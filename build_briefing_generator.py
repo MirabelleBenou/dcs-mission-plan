@@ -18,6 +18,7 @@ from shell_only_block import build_block as build_shell_only_block
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from public_host_block import build_block as build_public_host_block
+from work_part_block import build_block as build_work_part_block
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
 import magvar_block
 from tab_icons_block import add_tab_bar_icons
@@ -3072,7 +3073,7 @@ __CSS__
           <div class="ed-field"><label data-i18n="editor.meta.time">Heure (Z)</label><input data-bind="meta.time" type="text" placeholder="hh:mm" data-i18n-placeholder="placeholder.time"></div>
         </div>
         <details class="ui-impbox" id="bg-imp"><summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
-          <button type="button" class="tb-btn ui-impbtn" id="bg-imp-brief"><span class="ui-imp-t" data-i18n="fx.brief">Importer un briefing…</span><span class="ui-imp-h" data-i18n="fx.brief.n">Fichier de Briefing Generator (.json) : il remplace le briefing.</span></button>
+          <button type="button" class="tb-btn ui-impbtn" id="bg-imp-brief"><span class="ui-imp-t" data-i18n="fx.brief">Importer un briefing…</span><span class="ui-imp-h" data-i18n="fx.brief.n">Sauvegarde du travail (.json) : son briefing remplace celui en cours.</span></button>
         </details>
         <div class="ui-tplrow" id="bg-tpl-row"><div class="ui-impbox-t" data-i18n="tpl.head">Gabarits</div>
           <button type="button" class="tb-btn ui-impbtn" id="bg-tpl-new"><span class="ui-imp-t" data-i18n="tpl.newFrom">Nouveau depuis un gabarit…</span></button>
@@ -3466,7 +3467,7 @@ const I18N = {
     'toolbar.load.tooltip':   'Ouvrir un travail de Mission Plan (JSON)',
     'fx.title': 'Importer',
     'fx.brief': 'Importer un briefing…',
-    'fx.brief.n': 'Fichier de Briefing Generator (.json) : il remplace le briefing.',
+    'fx.brief.n': 'Sauvegarde du travail (.json) : son briefing remplace celui en cours.',
     'work.save.tip':          'Sauvegarder tout le travail de Mission Plan (JSON)',
     'toolbar.export.tooltip': 'Exporter en PDF, en PNG ou vers le kneeboard',
     'toolbar.reset.tooltip':  'Effacer…',
@@ -3757,6 +3758,7 @@ const I18N = {
     'rej.format':              '⚠ Format « {x} » non pris en charge ici (attendu : {list}).',
     'rej.unknown':             'inconnu',
     'rej.notBriefing':         '⚠ Ce fichier n\'est pas un briefing.',
+    'rej.noBrief':             'Aucun briefing dans cette sauvegarde.',
     'fmt.briefing':            'briefing',
     'toast.exportGenProgress': 'Génération ',
     // ── Confirmations ──
@@ -3981,7 +3983,7 @@ const I18N = {
     'toolbar.load.tooltip':   'Open a Mission Plan work file (JSON)',
     'fx.title': 'Import',
     'fx.brief': 'Import a briefing…',
-    'fx.brief.n': 'A Briefing Generator file (.json): it replaces the briefing.',
+    'fx.brief.n': 'A work file (.json): its briefing replaces the current one.',
     'work.save.tip':          'Save all the Mission Plan work (JSON)',
     'toolbar.export.tooltip': 'Export to PDF, PNG or the kneeboard',
     'toolbar.reset.tooltip':  'Clear…',
@@ -4272,6 +4274,7 @@ const I18N = {
     'rej.format':              '⚠ Format “{x}” is not supported here (expected: {list}).',
     'rej.unknown':             'unknown',
     'rej.notBriefing':         '⚠ This file is not a briefing.',
+    'rej.noBrief':             'No briefing in this work file.',
     'fmt.briefing':            'briefing',
     'toast.exportGenProgress': 'Generating ',
     // ── Confirmations ──
@@ -8938,6 +8941,7 @@ function escapeHtml(str) {
 function escapeAttr(str) { return escapeHtml(str); }
 
 @@AIRCRAFT_TYPES_BLOCK@@
+@@WORK_PART_BLOCK@@
 @@MESSAGES_BLOCK@@
 
 /* ============= ACTIONS ============= */
@@ -8998,10 +9002,8 @@ function rejectNotBriefing(parsed) {
 }
 
 /* Le fichier de travail de la suite : le shell l'écrit (Sauvegarder), l'ouvre (Ouvrir un travail…) et le restaure ; le module ne fait que le lui demander */
-const WORK_FORMAT = 'dcs-mission-plan-work-v1';
 function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[BG] sauvegarde du travail indisponible', e); } }
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[BG] ouverture du travail indisponible', e); } }
-function workHand(text, name) { try { parent.MP_WORK_OPEN_TEXT(text, name); } catch (e) { console.warn('[BG] ouverture du travail indisponible', e); } }
 /* Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, le briefing dont l'écriture suit le prochain dessin de l'aperçu) */
 window.MP_FLUSH = function () { const open = !!BGE.ed; bgeCommit(); if (previewTimer) { cancelAnimationFrame(previewTimer); previewTimer = null; persistState(); if (open) schedulePreview(); } };       /* une saisie sur place ouverte est validée d'abord */
 
@@ -9010,7 +9012,11 @@ function loadJsonFile(file) {
   reader.onload = async () => {
     let parsed;
     try { parsed = JSON.parse(reader.result); } catch (e) { console.warn('[BG] briefing : JSON illisible', e); showToast(t('rej.json'), { type: 'err' }); return; }
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.format === WORK_FORMAT) { workHand(reader.result, file.name); return; }       /* un travail de Mission Plan : le shell l'ouvre */
+    /* une sauvegarde du travail donnée à « Importer un briefing… » ne s'ouvre pas : on y prend son briefing, qui suit le chemin d'un fichier de briefing (remplacement, « Restaurer ») ; rien d'autre du travail n'est touché */
+    if (workIs(parsed)) {
+      parsed = workBriefing(parsed);
+      if (!parsed) { showToast('\u26a0 ' + t('rej.noBrief'), { type: 'err' }); return; }
+    }
     if (!isBriefingObject(parsed)) { rejectNotBriefing(parsed); return; }
     /* « Remplacer » : le briefing d'avant est gardé, « Restaurer » le rend (12 s) ; un seul toast dit le chargement, les escadrons absents et les images recompressées */
     const tail = [];
@@ -11263,7 +11269,7 @@ def build_aircraft_radio_alias():
 
 
 HTML = HTML.replace('@@AIRCRAFT_RADIO_ALIAS@@', build_aircraft_radio_alias(), 1)
-HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block()).replace('@@TBM_JS@@\n', build_tbm_block())
+HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@WORK_PART_BLOCK@@\n', build_work_part_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block()).replace('@@TBM_JS@@\n', build_tbm_block())
 HTML = HTML.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
 HTML = HTML.replace('__LIB_JSZIP__', A['lib_jszip'])
 

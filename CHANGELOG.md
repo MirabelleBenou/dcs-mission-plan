@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+36` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+37` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -77,6 +77,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Open and Save: the whole work**
 - *Open…* and *Save*, in each tool's bar, open and save the whole work, as on the home screen; HQ keeps *Open .miz* and *Save .miz*.
 - A tool's own files and the imports from other tools sit under *Import*, in the section that uses them: a route, or the routes of the briefing, HQ or a package, in the Route Planner's Route section, and layers in its Layers section; groups in the Flight Configurator's Groups section; datacards in the Datacard Generator; a briefing in the Briefing Generator's header.
+- *Import* given a work file takes only what its button says, and leaves the rest of your work alone: the routes or layers you check in the Route Planner, the datacards you check in the Datacard Generator, the briefing in the Briefing Generator. It used to open the whole file.
 
 ### Briefing Generator
 

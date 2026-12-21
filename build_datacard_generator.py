@@ -934,6 +934,8 @@ body {
 .bi-src input { accent-color: var(--amber); width: 20px; height: 20px; flex: none; margin: 0; }
 .bi-file { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px 30px; font-size: 11px; }
 .bi-file[hidden] { display: none; }
+.bi-part { margin: 0 0 6px 30px; }
+.bi-part[hidden] { display: none; }
 .bi-filebtn { min-height: 44px; font-size: 11px; }
 .bi-filename { opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bi-src[hidden] { display: none; }
@@ -1655,11 +1657,15 @@ __CSS__
     <div class="bi-block">
       <label class="bi-src" id="bi-src-current-row"><input type="radio" name="bi-src" id="bi-src-current" value="current"><span data-i18n="imp.src.current">Briefing en cours</span></label>
       <div class="ui-note bi-note" id="bi-current-note" hidden></div>
-      <label class="bi-src" id="bi-src-file-row"><input type="radio" name="bi-src" id="bi-src-file" value="file"><span data-i18n="imp.src.file">Fichier JSON (briefing ou route)</span></label>
+      <label class="bi-src" id="bi-src-file-row"><input type="radio" name="bi-src" id="bi-src-file" value="file"><span data-i18n="imp.src.file">Sauvegarde du travail ou paquet de vol (.json, .zip)</span></label>
       <div class="bi-file" id="bi-file-zone" hidden>
         <button type="button" class="ui-btn bi-filebtn" id="bi-file-btn" data-i18n="imp.choose">Choisir un fichier…</button>
         <span class="bi-filename" id="bi-file-name"></span>
         <input type="file" id="file-briefing" accept=".json,.zip,application/json,application/zip" hidden>
+      </div>
+      <div class="ui-seg bi-part" id="bi-part" role="group" data-i18n-aria-label="bi.part" aria-label="Contenu à importer" hidden>
+        <button type="button" class="ui-seg-btn" data-bi-part="brief" aria-pressed="true" data-i18n="bi.part.brief">Briefing</button>
+        <button type="button" class="ui-seg-btn" data-bi-part="routes" aria-pressed="false" data-i18n="bi.part.routes">Routes</button>
       </div>
     </div>
     <div class="bi-block" id="bi-flights-block">
@@ -1826,7 +1832,16 @@ const I18N = {
     'fx.window': 'Importer d’un briefing, d’une route, de HQ ou d’un paquet…',
     'fx.window.n': 'Mission, terrains et météo d’un briefing ; navigation d’une route ; groupes de HQ ou d’un paquet.',
     'fx.card': 'Importer des datacards…',
-    'fx.card.n': 'Fichier de Datacard Generator (.json) : il remplace les datacards ; celles liées à un groupe de la fiche restent.',
+    'fx.card.n': 'Sauvegarde du travail (.json) : les datacards choisies s’ajoutent.',
+    'pick.cards.title': 'Importer des datacards',
+    'pick.file.work': 'Sauvegarde du travail : {name}',
+    'pick.count.cards': '{n} datacards',
+    'pick.note.cards': 'Les datacards cochées s’ajoutent, sans lien avec un groupe.',
+    'rej.noCard': 'Aucune datacard dans cette sauvegarde.',
+    'rej.noBriefRoute': 'Aucun briefing ni route dans cette sauvegarde.',
+    'bi.part': 'Contenu à importer',
+    'bi.part.brief': 'Briefing',
+    'bi.part.routes': 'Routes',
     'tb.json.export': 'Sauvegarder',
     'tb.export': 'Exporter',
     'tb.export.tip': 'Exporter en PDF, en PNG ou vers le kneeboard',
@@ -1871,7 +1886,7 @@ const I18N = {
     'imp.title': 'Importer dans la datacard',
     'imp.src.current': 'Briefing en cours',
     'imp.src.currentOff': 'Aucun briefing enregistré dans ce navigateur.',
-    'imp.src.file': 'Fichier JSON (briefing ou route)',
+    'imp.src.file': 'Sauvegarde du travail ou paquet de vol (.json, .zip)',
     'imp.route.title': 'Route à importer',
     'imp.route.line': '« {name} » — {n} points',
     'imp.route.noname': 'Route sans nom',
@@ -2415,7 +2430,16 @@ const I18N = {
     'fx.window': 'Import from a briefing, a route, HQ or a package…',
     'fx.window.n': 'Mission, airfields and weather of a briefing; navigation of a route; groups of HQ or of a package.',
     'fx.card': 'Import datacards…',
-    'fx.card.n': 'A Datacard Generator file (.json): it replaces the datacards; those linked to a group of the sheet stay.',
+    'fx.card.n': 'A work file (.json): the chosen datacards are added.',
+    'pick.cards.title': 'Import datacards',
+    'pick.file.work': 'Work file: {name}',
+    'pick.count.cards': '{n} datacards',
+    'pick.note.cards': 'Checked datacards are added, not linked to a group.',
+    'rej.noCard': 'No datacard in this work file.',
+    'rej.noBriefRoute': 'No briefing or route in this work file.',
+    'bi.part': 'What to import',
+    'bi.part.brief': 'Briefing',
+    'bi.part.routes': 'Routes',
     'tb.json.export': 'Save',
     'tb.export': 'Export',
     'tb.export.tip': 'Export to PDF, PNG or the kneeboard',
@@ -2460,7 +2484,7 @@ const I18N = {
     'imp.title': 'Import into the datacard',
     'imp.src.current': 'Current briefing',
     'imp.src.currentOff': 'No briefing saved in this browser.',
-    'imp.src.file': 'JSON file (briefing or route)',
+    'imp.src.file': 'Work file or flight package (.json, .zip)',
     'imp.route.title': 'Route to import',
     'imp.route.line': '“{name}” — {n} waypoints',
     'imp.route.noname': 'Untitled route',
@@ -8635,10 +8659,8 @@ function fnDefault(base, stamp) {
 
 
 /* Le fichier de travail de la suite : le shell l'écrit (Sauvegarder), l'ouvre (Ouvrir un travail…) et le restaure ; le module ne fait que le lui demander */
-const WORK_FORMAT = 'dcs-mission-plan-work-v1';
 function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[DG] sauvegarde du travail indisponible', e); } }
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[DG] ouverture du travail indisponible', e); } }
-function workHand(text, name) { try { parent.MP_WORK_OPEN_TEXT(text, name); } catch (e) { console.warn('[DG] ouverture du travail indisponible', e); } }
 /* Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, la saisie d'un canal d'une carte liée) */
 window.MP_FLUSH = function () { dgeCommit(); dgTypFlush(); };       /* une saisie sur la datacard ouverte est validée d'abord */
 
@@ -8665,13 +8687,13 @@ function openDatacards(next) {
 }
 
 /* ============= IMPORT JSON ============= */
-/* « Importer des datacards… » (boîte Datacards) : une datacard remplace le document (avec confirmation s'il n'est pas vide) ; un briefing, une route ou un jeu de routes ouvrent la fenêtre d'import
+/* « Importer des datacards… » (boîte Datacards) : une sauvegarde du travail donne ses datacards à cocher, qui s'ajoutent (dgPickCards) ; un ancien fichier de datacards remplace le document (avec confirmation s'il n'est pas vide) ; un briefing, une route ou un jeu de routes ouvrent la fenêtre d'import
    (briefing ou route) sur la bonne source ; un paquet de vol ouvre la fenêtre d'import commune (import_block.py), qui écrit dans la fiche des groupes ;
    le reste est refusé avec sa raison, sans rien ouvrir. */
 function loadJsonFile(file) {
   readImportFile(file, r => {
     if (r.reject) { rejectMsg(r.reject); return; }
-    if (r.work !== undefined) { workHand(r.work, file.name); return; }
+    if (!r.zip && workIs(r.parsed)) { dgPickCards(r.parsed, file.name); return; }       /* une sauvegarde du travail : on y prend les datacards qu'on coche, rien d'autre */
     const k = biRecognise(r.parsed, file.name, true, r.zip);
     if (!k) return;
     if (k.kind === 'datacard') {
@@ -8687,7 +8709,7 @@ function loadJsonFile(file) {
 /* ============= IMPORT DEPUIS UN BRIEFING OU UNE ROUTE ============= */
 /* Les groupes (mission d'HQ, briefing, paquet de vol) passent par la fenêtre d'import commune (import_block.py) : ils s'écrivent dans la fiche et chaque groupe a sa carte.
    Cette fenêtre-ci ne garde que ce qui n'est pas un groupe : le briefing (mission, temps, terrains, météo) et la route (navigation), dans des cartes libres ou la carte affichée. */
-const bi = { src: 'current', fileBriefing: null, fileRoute: null, fileSet: [], fileName: '', current: null };
+const bi = { src: 'current', fileBriefing: null, fileRoute: null, fileSet: [], fileName: '', current: null, work: null, part: 'brief' };       /* work : { brief, set } d'une sauvegarde du travail lue ; part : celle des deux qui est montrée ('brief' | 'routes') */
 
 function biBriefing() {
   if (bi.src === 'file') return bi.fileBriefing;
@@ -8796,7 +8818,6 @@ function readImportFile(file, done) {
       if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
       let parsed;
       try { parsed = JSON.parse(text); } catch (e) { console.warn('[DG] import : JSON illisible', e); done({ reject: 'rej.json' }); return; }
-      if (isPlainObject(parsed) && parsed.format === WORK_FORMAT) { done({ work: text }); return; }       /* un travail de Mission Plan : le shell l'ouvre */
       done({ parsed: parsed, zip: zip });
     };
     if (!(bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4B)) {
@@ -8859,11 +8880,56 @@ function biRecognise(parsed, fname, withDatacard, fromZip) {
 
 /* Un fichier reconnu, mis dans la fenêtre d'import ouverte */
 function biUseFile(k, fname) {
-  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = []; bi.fileName = '';
+  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = []; bi.fileName = ''; bi.work = null;
   if (k.kind === 'briefing') bi.fileBriefing = k.briefing;
   else { bi.fileRoute = k.route; if (k.kind === 'set') bi.fileSet = k.routes; }
   bi.fileName = fname; bi.src = 'file';
   biRefresh();
+}
+
+/* Une sauvegarde du travail donnée à la fenêtre : son briefing (workBriefing) et ses routes (workRoutes, lues par biSetFromFile : celles du théâtre commun). Les deux : un segmenté « Briefing | Routes » sous le nom du fichier ;
+   un seul : pas de segmenté ; aucun : « Aucun briefing ni route dans cette sauvegarde. » Le reste de la fenêtre est celui d'un fichier de briefing, ou d'un jeu de routes. */
+function biUseWork(parsed, fname) {
+  const brief = workBriefing(parsed), ro = workRoutes(parsed), set = ro ? biSetFromFile(ro) : null;
+  if (!brief && !set) { showToast('\u26a0 ' + t('rej.noBriefRoute'), { type: 'err' }); return; }
+  bi.work = { brief: brief, set: set };
+  bi.part = brief ? 'brief' : 'routes';
+  bi.fileName = fname; bi.src = 'file';
+  biApplyPart();
+}
+/* La partie montrée de la sauvegarde lue : le briefing, ou les routes (la route active et, au moins deux, « Toutes les routes ») */
+function biApplyPart() {
+  const w = bi.work;
+  if (!w) return;
+  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = [];
+  if (bi.part === 'routes' && w.set) { bi.fileRoute = w.set.route; bi.fileSet = w.set.routes; }
+  else { bi.part = 'brief'; bi.fileBriefing = w.brief; }
+  biRefresh();
+}
+/* « Importer des datacards… » donné à une sauvegarde du travail : les cartes de datacard_state_v1 (normalizeDoc), sauf les cartes vides ; rien n'est coché ; ce qui est coché s'ajoute (biAddCards) comme carte libre, sans groupe.
+   Une seule carte s'ajoute sans liste. Les unités communes ne changent pas : les masses de la carte passent à celles de la clé par dgMassConv, le chemin de tout changement d'unité ; les réglages de cap sont ceux de la mission. */
+function dgPickCards(parsed, fname) {
+  const list = normalizeDoc(workPart(parsed, KEY_STATE)).cards.map((c, i) => ({ c: c, name: dgCardName(c, i) })).filter(x => !isBlankCard(x.c));
+  if (!list.length) { showToast('\u26a0 ' + t('rej.noCard'), { type: 'err' }); return; }
+  if (list.length === 1) { dgAddCards([list[0].c]); return; }
+  impPick({
+    title: t('pick.cards.title'), file: t('pick.file.work', { name: fname }), count: t('pick.count.cards', { n: list.length }), note: t('pick.note.cards'), opener: document.getElementById('pk-imp-file'),
+    rows: list.map(x => ({ name: x.name, tag: str(x.c.flight.aircraft).trim(), state: [x.c.meta.operation, x.c.meta.mission].filter(hasText).map(v => v.trim()).join(' ') })),
+    go: ranks => dgAddCards(ranks.map(i => list[i].c))
+  });
+}
+function dgAddCards(cards) {
+  cards.forEach(c => {
+    delete c.gsId; delete c.gsSide;       /* sans lien avec un groupe, comme une carte libre d'openDatacards */
+    dgMassConv(c, dgU.mass);
+    c.units = { mass: dgU.mass, distance: dgU.distance, altitude: dgU.altitude };
+    c.navDisplay.ref = dgN.ref; c.navDisplay.decl = dgN.decl; c.navDisplay.vmode = dgN.mode;
+  });
+  biAddCards(cards);
+  dgSyncRoutes();
+  persistState();
+  renderAll();
+  showToast(t('toast.imported', { n: cards.length }), { type: 'ok' });
 }
 
 /* Les cartes neuves s'ajoutent à la suite (ou prennent la place d'un document vide) et la première est affichée */
@@ -8928,6 +8994,9 @@ function biRefresh(lang) {
   document.getElementById('bi-src-file').checked = bi.src === 'file';
   document.getElementById('bi-file-zone').hidden = bi.src !== 'file';
   document.getElementById('bi-file-name').textContent = bi.fileName;
+  const sg = document.getElementById('bi-part');
+  sg.hidden = !(bi.src === 'file' && bi.work && bi.work.brief && bi.work.set);       /* le segmenté n'existe que pour une sauvegarde qui porte un briefing et des routes */
+  Array.prototype.forEach.call(sg.querySelectorAll('[data-bi-part]'), b => b.setAttribute('aria-pressed', b.getAttribute('data-bi-part') === bi.part ? 'true' : 'false'));
   const r = biRoute();
   document.getElementById('bi-flights-block').hidden = !!r;
   document.getElementById('bi-route-block').hidden = !r;
@@ -8988,7 +9057,7 @@ function biUpdateGo() {
 const IMPO = { opener: null };
 function openImportModal(fileBriefing, fileName, fileRoute) {
   bi.current = readCurrentBriefing();
-  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = []; bi.fileName = '';      /* rouvrir la fenêtre oublie le fichier */
+  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = []; bi.fileName = ''; bi.work = null;      /* rouvrir la fenêtre oublie le fichier */
   if (fileBriefing) { bi.fileBriefing = fileBriefing; bi.fileName = fileName || ''; bi.src = 'file'; }
   else if (fileRoute) { bi.fileRoute = fileRoute; bi.fileName = fileName || ''; bi.src = 'file'; }
   else bi.src = bi.current ? 'current' : 'file';
@@ -9079,7 +9148,7 @@ function runImport() {
 function loadBriefingFile(file) {
   readImportFile(file, r => {
     if (r.reject) { rejectMsg(r.reject); return; }
-    if (r.work !== undefined) { closeImportModal(); workHand(r.work, file.name); return; }
+    if (!r.zip && workIs(r.parsed)) { biUseWork(r.parsed, file.name); return; }       /* une sauvegarde du travail : son briefing et ses routes, au choix */
     const k = biRecognise(r.parsed, file.name, false, r.zip);
     if (!k) return;
     if (k.kind === 'pkg') { closeImportModal(); impOpen({ opener: document.getElementById('pk-imp-file'), parsed: r.parsed, name: file.name }); return; }
@@ -9431,6 +9500,7 @@ function bindEvents() {
   document.getElementById('bi-list').addEventListener('change', biUpdateGo);
   document.getElementById('bi-src-current').addEventListener('change', () => { bi.src = 'current'; biRefresh(); });
   document.getElementById('bi-src-file').addEventListener('change', () => { bi.src = 'file'; biRefresh(); });
+  document.getElementById('bi-part').addEventListener('click', e => { const b = e.target.closest ? e.target.closest('[data-bi-part]') : null; if (b && bi.work) { bi.part = b.getAttribute('data-bi-part'); biApplyPart(); } });
   const fb = document.getElementById('file-briefing');
   document.getElementById('bi-file-btn').addEventListener('click', () => { fb.value = ''; fb.click(); });
   fb.addEventListener('change', () => { if (fb.files && fb.files[0]) loadBriefingFile(fb.files[0]); });

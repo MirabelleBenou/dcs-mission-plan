@@ -12,6 +12,8 @@ Les options d'équipement de l'appareil (AddPropAircraft : `addProp` d'une unit�
 Les trois sources (la mission de HQ, le briefing en cours, un fichier) sont toujours montrées, en boutons segmentés ; un fichier est un paquet de vol (.json, .zip), une sauvegarde du travail (.json : ses groupes, lus par workPart de work_part_block.py, au format de la fiche) ou, encore lu, un ancien fichier de briefing.
 Il lit work_part_block.py (workIs, workPart : les groupes d'une sauvegarde du travail), magvar_block.py (magRouteDate : la date de la mission d'une source, qui naît sur la route importée) et group_store_block.py (gsRead, gsPutFlight, gsNewId, gsNameKey, gsSide, gsEnsure, gsSetTheatre, gsJson, gsIsObj) radio_block.py (RADIO_FIRST_CHANNEL) et radio_bands_block.py (RADIO_FREE, radioFreeCount : les postes que la mission ne pré-règle pas ; radioPostLabel : le nom d'un poste).
 Le module lui donne sa langue et ses rappels par impSetup({ lang, before, onImported, toast, loadoutFrom }) ; il ouvre la fenêtre par impOpen().
+Une seconde fenêtre, la liste à cocher (#pick-modal, impPick), sert aux outils qui ne prennent d'une sauvegarde du travail que ce que dit leur bouton (des routes, des calques, des datacards) : l'outil donne les lignes, rien n'est coché
+à l'ouverture, et il écrit lui-même dans go(rangs) ; le bloc n'écrit rien.
 
 Usage (par les builds) : from import_block import build_block, build_css, build_html
 """
@@ -30,15 +32,17 @@ HTML_END = '<!-- ===== FIN DE LA FENÊTRE D\'IMPORT ===== -->'
 _CSS = r"""
 .imp-modal { --imp-acc: var(--imp-accent, var(--fc, var(--amber))); }
 .ui-panel.imp-panel { display: flex; flex-direction: column; overflow: hidden; }       /* la fenêtre est celle de la suite (.ui-modal, .ui-panel) ; ici seulement la colonne : le corps défile, les boutons restent */
-#imp-body { font-family: var(--f-typewriter); font-weight: 400; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+#imp-body, #pick-body { font-family: var(--f-typewriter); font-weight: 400; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 .imp-block { margin-bottom: 14px; }
 .imp-block h3 { font-family: var(--f-stencil); font-weight: 700; font-size: 13px; letter-spacing: 2px; margin: 0 0 8px; color: var(--paper-light); text-transform: uppercase; }
 .imp-srcs { flex: none; margin-bottom: 8px; }
+.imp-pickfile { flex: none; margin-bottom: 8px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; overflow-wrap: anywhere; }
 .imp-sline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 44px; font-size: 12px; }
 .imp-sline .imp-filename { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
 .imp-fh input { accent-color: var(--imp-acc); width: 20px; height: 20px; flex: none; margin: 0; }
 .imp-note { font-size: 11px; color: var(--khaki-light); margin: 0 0 6px 30px; line-height: 1.35; word-break: break-word; }
 .imp-note.top { margin-left: 0; }
+.imp-note.imp-picknote { margin-top: 8px; }
 .imp-warn { color: var(--paper-light); border-left: 3px solid var(--imp-acc); padding: 4px 0 4px 10px; background: rgba(0,0,0,.18); }
 .imp-filebtn { background: transparent; border: 1px solid var(--khaki); padding: 6px 12px; min-height: 44px; font-family: inherit; font-size: 11px; cursor: pointer; color: var(--paper); border-radius: 2px; }
 .imp-filebtn:hover, .imp-filebtn:focus-visible { background: var(--olive); border-color: var(--imp-acc); }
@@ -90,6 +94,7 @@ _CSS = r"""
 @media (max-width: 539px) {
   .ui-panel.imp-panel { padding: 12px 12px 10px; }
   .imp-block { margin-bottom: 8px; }
+  .imp-pickfile { margin-bottom: 2px; }
   .imp-srcs .ui-seg-btn { padding: 0 8px; min-width: 0; letter-spacing: 1px; }       /* les trois sources tiennent sur une ligne au téléphone */
   .imp-fls { margin-bottom: 4px; }
   .imp-n { margin-left: 0; text-align: left; width: 100%; }
@@ -108,6 +113,18 @@ _HTML = r"""
     <div class="ui-actions">
       <button type="button" class="ui-btn" id="imp-cancel"></button>
       <button type="button" class="ui-btn primary" id="imp-go" disabled></button>
+    </div>
+  </div>
+</div>
+<div class="ui-modal imp-modal" id="pick-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pick-modal-title">
+  <div class="ui-backdrop" id="pick-modal-backdrop"></div>
+  <div class="ui-panel ui-wide imp-panel" role="document">
+    <button type="button" class="ui-close" id="pick-modal-close" aria-label="Fermer">×</button>
+    <h2 class="ui-title" id="pick-modal-title"></h2>
+    <div id="pick-body"></div>
+    <div class="ui-actions">
+      <button type="button" class="ui-btn" id="pick-cancel"></button>
+      <button type="button" class="ui-btn primary" id="pick-go" disabled></button>
     </div>
   </div>
 </div>
@@ -163,6 +180,7 @@ const IMP_I18N = {
     'imp.neutral': 'Neutre',
     'imp.noside': 'Aucun',
     'imp.checkshown': 'Cocher les groupes affichés',
+    'imp.checkall': 'Tout cocher',
     'imp.uncheckall': 'Tout décocher',
     'imp.count': '{0} / {1} groupes affichés',
     'imp.nomatch': 'Aucun groupe ne correspond.',
@@ -230,6 +248,7 @@ const IMP_I18N = {
     'imp.neutral': 'Neutral',
     'imp.noside': 'None',
     'imp.checkshown': 'Check shown groups',
+    'imp.checkall': 'Check all',
     'imp.uncheckall': 'Uncheck all',
     'imp.count': '{0} / {1} groups shown',
     'imp.nomatch': 'No group matches.',
@@ -1023,6 +1042,69 @@ function impGo() {
   const res = impWrite(cur, picks, I.bgSide);
   impClose();
   try { if (IMP.hooks.onImported) IMP.hooks.onImported(res); } catch (e) { /* le module dit ce qu'il veut */ }
+}
+
+/* ----- La liste à cocher (#pick-modal) ----- */
+/* Une sauvegarde du travail dont l'outil ne prend que ce que dit son bouton : o = { title, file, count, note, rows: [{ name, tag, state }], opener, go(rangs) }.
+   Rien n'est coché à l'ouverture ; « Importer » est inactif tant que rien ne l'est ; « Tout cocher », « Tout décocher », Échap (la croix de la fenêtre de suite), le fond, la croix et « Annuler » ferment sans rien écrire,
+   et le focus revient à o.opener. Le bloc n'écrit rien : go reçoit les rangs des lignes cochées (leur place dans o.rows, dans l'ordre) et l'outil écrit. Rend faux sans ligne. */
+const IMPP = { o: null, on: [], opener: null, bound: false };
+function impPickIsOpen() { return !!IMPP.o && !document.getElementById('pick-modal').hidden; }
+function impPickUpdateGo() { document.getElementById('pick-go').disabled = !IMPP.on.some(Boolean); }
+function impPickBind() {
+  if (IMPP.bound) return;
+  IMPP.bound = true;
+  ['pick-modal-backdrop', 'pick-modal-close', 'pick-cancel'].forEach(id => document.getElementById(id).addEventListener('click', () => impPickClose()));
+  document.getElementById('pick-go').addEventListener('click', impPickGo);
+  const m = document.getElementById('pick-modal');
+  m.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('[data-pick-act]') : null;
+    if (!b || !IMPP.o) return;
+    const on = b.getAttribute('data-pick-act') === 'all';
+    IMPP.on = IMPP.on.map(() => on);
+    m.querySelectorAll('#pick-list input[data-pick-i]').forEach(x => { x.checked = on; });
+    impPickUpdateGo();
+  });
+  m.addEventListener('change', e => {
+    const el = e.target;
+    if (!IMPP.o || !el.hasAttribute || !el.hasAttribute('data-pick-i')) return;
+    IMPP.on[Number(el.getAttribute('data-pick-i'))] = el.checked;
+    impPickUpdateGo();
+  });
+}
+function impPick(o) {
+  if (!o || !Array.isArray(o.rows) || !o.rows.length || typeof o.go !== 'function') return false;
+  impPickBind();
+  IMPP.o = o; IMPP.on = o.rows.map(() => false); IMPP.opener = o.opener || null;
+  document.getElementById('pick-modal-title').textContent = String(o.title || '');
+  document.getElementById('pick-modal-close').setAttribute('aria-label', impT('imp.close'));
+  document.getElementById('pick-cancel').textContent = impT('imp.cancel');
+  document.getElementById('pick-go').textContent = impT('imp.go');
+  document.getElementById('pick-body').innerHTML = '<div class="imp-block imp-pickfile"><span>' + impEsc(o.file) + '</span></div>'
+    + '<div class="imp-block imp-fls"><div class="imp-bulk"><button type="button" class="imp-filebtn" data-pick-act="all">' + impEsc(impT('imp.checkall')) + '</button><button type="button" class="imp-filebtn" data-pick-act="none">' + impEsc(impT('imp.uncheckall')) + '</button>'
+    + '<span class="imp-cnt" id="pick-count" aria-live="polite">' + impEsc(o.count) + '</span></div>'
+    + '<div class="imp-list" id="pick-list">' + o.rows.map((r, i) => '<div class="imp-flight"><label class="imp-fh"><input type="checkbox" data-pick-i="' + i + '">'
+      + '<span class="imp-nm">' + impEsc(r.name) + '</span>' + (r.tag ? '<span class="imp-tag">' + impEsc(r.tag) + '</span>' : '') + (r.state ? '<span class="imp-n">' + impEsc(r.state) + '</span>' : '') + '</label></div>').join('') + '</div>'
+    + (o.note ? '<div class="imp-note top imp-picknote">' + impEsc(o.note) + '</div>' : '') + '</div>';
+  impPickUpdateGo();
+  document.getElementById('pick-modal').hidden = false;
+  const first = document.querySelector('#pick-list input[data-pick-i]') || document.getElementById('pick-cancel');
+  if (first && first.focus) first.focus({ preventScroll: true });
+  return true;
+}
+function impPickClose() {
+  const op = IMPP.opener ? uiImpReturn(IMPP.opener) : null;
+  document.getElementById('pick-modal').hidden = true;
+  IMPP.o = null; IMPP.on = []; IMPP.opener = null;
+  if (op && op.focus && !op.disabled) { try { op.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+}
+function impPickGo() {
+  const o = IMPP.o;
+  if (!o) return;
+  const ranks = IMPP.on.reduce((a, v, i) => (v ? a.concat(i) : a), []);
+  if (!ranks.length) return;
+  impPickClose();
+  o.go(ranks);
 }
 """
 

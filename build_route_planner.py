@@ -1743,7 +1743,7 @@ __CSS__
           <p class="ui-note rs-count" id="rs-count" role="status"></p>
           <details class="ui-impbox" id="imp-route" open>
             <summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
-            <button type="button" class="tb-btn ui-impbtn" id="imp-route-file"><span class="ui-imp-t" data-i18n="fx.route">Importer une route…</span><span class="ui-imp-h" data-i18n="fx.route.n">Route de Mission Plan (.json) ou du Route Tool de DCS (.lua).</span></button>
+            <button type="button" class="tb-btn ui-impbtn" id="imp-route-file"><span class="ui-imp-t" data-i18n="fx.route">Importer une route…</span><span class="ui-imp-h" data-i18n="fx.route.n">Sauvegarde du travail (.json) ou route du Route Tool de DCS (.lua).</span></button>
             <button type="button" class="tb-btn ui-impbtn" id="imp-route-multi"><span class="ui-imp-t" data-i18n="fx.multi">Importer des routes du briefing, de HQ ou d’un paquet…</span><span class="ui-imp-h" data-i18n="fx.multi.n">Chaque groupe choisi entre avec sa route.</span></button>
           </details>
         </div>
@@ -1774,7 +1774,7 @@ __CSS__
       <div class="ed-body">
         <p class="ui-note" id="layers-empty" data-i18n="layers.empty" hidden>Aucun calque. Importez un fichier CombatFlite, ou créez les vôtres en mode Dessin.</p>
         <div class="ui-impbox" id="imp-layers">
-          <button type="button" class="tb-btn ui-impbtn" id="imp-layers-file"><span class="ui-imp-t" data-i18n="fx.layers">Importer des calques…</span><span class="ui-imp-h" data-i18n="fx.layers.n">Fichier CombatFlite (.cf) ou calques (.json) : ils s’ajoutent à ceux de la carte.</span></button>
+          <button type="button" class="tb-btn ui-impbtn" id="imp-layers-file"><span class="ui-imp-t" data-i18n="fx.layers">Importer des calques…</span><span class="ui-imp-h" data-i18n="fx.layers.n">Fichier CombatFlite (.cf) ou sauvegarde du travail (.json) : ils s’ajoutent à ceux de la carte.</span></button>
         </div>
         <div id="layers-list"></div>
         <button type="button" class="tb-btn cf-clear" id="btn-layers-clear" data-i18n="layers.removeAll">Retirer tous les calques</button>
@@ -2632,11 +2632,33 @@ const I18N = {
     'tb.open.mm.tip': 'Ouvrir une route, des routes, un paquet de vol (JSON ou ZIP), un fichier du Route Tool ou des calques CombatFlite (.cf)',
     'fx.title': 'Importer',
     'fx.route': 'Importer une route…',
-    'fx.route.n': 'Route de Mission Plan (.json) ou du Route Tool de DCS (.lua).',
+    'fx.route.n': 'Sauvegarde du travail (.json) ou route du Route Tool de DCS (.lua).',
     'fx.multi': 'Importer des routes du briefing, de HQ ou d’un paquet…',
     'fx.multi.n': 'Chaque groupe choisi entre avec sa route.',
     'fx.layers': 'Importer des calques…',
-    'fx.layers.n': 'Fichier CombatFlite (.cf) ou calques (.json) : ils s’ajoutent à ceux de la carte.',
+    'fx.layers.n': 'Fichier CombatFlite (.cf) ou sauvegarde du travail (.json) : ils s’ajoutent à ceux de la carte.',
+    'pick.routes.title': 'Importer des routes',
+    'pick.layers.title': 'Importer des calques',
+    'pick.file.work': 'Sauvegarde du travail : {name}',
+    'pick.file.set': 'Fichier : {name}',
+    'pick.count.routes': '{n} routes',
+    'pick.count.layers': '{n} calques',
+    'pick.note.routes': 'Les routes cochées s’ajoutent à celles du Route Planner.',
+    'pick.note.layers': 'Les calques cochés s’ajoutent à ceux de la carte ; un calque déjà présent est mis à jour.',
+    'pick.state.theatre': 'visible sur ce théâtre',
+    'pick.state.there': 'déjà présent',
+    'pick.pts': '{n} points',
+    'pick.pts.1': '{n} point',
+    'pick.obj': '{n} objets',
+    'pick.obj.1': '{n} objet',
+    'pick.src.draw': 'Dessin',
+    'pick.src.cf': 'CombatFlite',
+    'rej.noRoute': 'Aucune route dans cette sauvegarde.',
+    'rej.noLayer': 'Aucun calque dans cette sauvegarde.',
+    'toast.routesPicked.1': '{n} route importée ✓',
+    'toast.routesPicked.n': '{n} routes importées ✓',
+    'toast.layersPicked.1': '{n} calque ajouté ✓',
+    'toast.layersPicked.n': '{n} calques ajoutés ✓',
     'work.save.tip': 'Sauvegarder tout le travail de Mission Plan (JSON)',
     'tb.save': 'Sauvegarder',
     'tb.export': 'Exporter',
@@ -3347,11 +3369,33 @@ const I18N = {
     'tb.open.mm.tip': 'Open a route, routes, a flight package (JSON or ZIP), a Route Tool file or CombatFlite layers (.cf)',
     'fx.title': 'Import',
     'fx.route': 'Import a route…',
-    'fx.route.n': 'A Mission Plan route (.json) or a DCS Route Tool route (.lua).',
+    'fx.route.n': 'A work file (.json) or a DCS Route Tool route (.lua).',
     'fx.multi': 'Import routes from the briefing, HQ or a package…',
     'fx.multi.n': 'Each chosen group comes in with its route.',
     'fx.layers': 'Import layers…',
-    'fx.layers.n': 'A CombatFlite file (.cf) or layers (.json): they are added to those of the map.',
+    'fx.layers.n': 'A CombatFlite file (.cf) or a work file (.json): they are added to those of the map.',
+    'pick.routes.title': 'Import routes',
+    'pick.layers.title': 'Import layers',
+    'pick.file.work': 'Work file: {name}',
+    'pick.file.set': 'File: {name}',
+    'pick.count.routes': '{n} routes',
+    'pick.count.layers': '{n} layers',
+    'pick.note.routes': 'Checked routes are added to those of the Route Planner.',
+    'pick.note.layers': 'Checked layers are added to those of the map; a layer already there is updated.',
+    'pick.state.theatre': 'shown on that theatre',
+    'pick.state.there': 'already there',
+    'pick.pts': '{n} points',
+    'pick.pts.1': '{n} point',
+    'pick.obj': '{n} objects',
+    'pick.obj.1': '{n} object',
+    'pick.src.draw': 'Drawing',
+    'pick.src.cf': 'CombatFlite',
+    'rej.noRoute': 'No route in this work file.',
+    'rej.noLayer': 'No layer in this work file.',
+    'toast.routesPicked.1': '{n} route imported ✓',
+    'toast.routesPicked.n': '{n} routes imported ✓',
+    'toast.layersPicked.1': '{n} layer added ✓',
+    'toast.layersPicked.n': '{n} layers added ✓',
     'work.save.tip': 'Save all the Mission Plan work (JSON)',
     'tb.save': 'Save',
     'tb.export': 'Export',
@@ -11636,7 +11680,7 @@ function isPlainObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o
 
 /* « Ouvrir » : le contenu décide — un zip qui porte package.json est un paquet de vol, sinon un .cf (zip de CombatFlite) ; un texte qui commence par « presets »
    est un fichier du Route Tool (fenêtre de choix), sinon un JSON : jeu de routes, paquet de vol ou route dcs-route-v1 */
-function openRouteFile(file) {
+function openRouteFile(file, what) {
   readFileBytes(file, async bytes => {
     if (zipIsZip(bytes)) {          /* un .cf (zip de CombatFlite) se reconnaît à ses deux premiers octets, « PK » ; un paquet en .zip, à son package.json (lu par le lecteur de la fenêtre d'import) */
       let ptext = null;
@@ -11665,8 +11709,19 @@ function openRouteFile(file) {
     }
     let parsed;
     try { parsed = JSON.parse(text); } catch (e) { console.warn('[RP] JSON illisible', e); rejectMsg('rej.json'); return; }
-    if (isPlainObj(parsed) && parsed.format === WORK_FORMAT) { workHand(text, file.name); return; }       /* un travail de Mission Plan : le shell l'ouvre */
-    if (isPlainObj(parsed) && parsed.format === SET_FORMAT) { openRouteSet(parsed); return; }
+    /* what : le bouton qui a fait choisir le fichier (« route », « layers »). Une sauvegarde du travail donnée à l'un de ces boutons ne s'ouvre pas : on y prend ce que dit le bouton (une liste à cocher).
+       Sans what (« Ouvrir » du profil Mission Map), elle s'ouvre tout entière, par le shell. Un jeu de routes donné au bouton des routes suit la même liste ; tout autre fichier garde son effet, quel que soit le bouton. */
+    if (isPlainObj(parsed) && parsed.format === WORK_FORMAT) {
+      if (what === 'route') { rpPickRoutes(workRoutes(parsed), file.name, 'pick.file.work'); return; }
+      if (what === 'layers') { rpPickLayers(parsed, file.name); return; }
+      workHand(text, file.name);       /* un travail de Mission Plan : le shell l'ouvre */
+      return;
+    }
+    if (isPlainObj(parsed) && parsed.format === SET_FORMAT) {
+      if (what === 'route') { rpPickRoutes(parsed, file.name, 'pick.file.set'); return; }
+      openRouteSet(parsed);
+      return;
+    }
     if (isPlainObj(parsed) && PACKAGE_FORMATS.indexOf(parsed.format) >= 0) { impOpen({ opener: impOpener(), parsed: parsed, name: file.name }); return; }
     if (isPlainObj(parsed) && parsed.format === LAYERS_FORMAT) { openLayersFile(parsed); return; }       /* un fichier de calques seul : tous ses calques s'ajoutent, la route n'est pas touchée */
     const res = parseRoute(parsed);
@@ -11697,6 +11752,69 @@ function openLayersFile(parsed) {
   if (!lays.length) { rejectIncomplete(LAYERS_FORMAT); return; }
   cfMerge(lays);
   if (layersChanged()) showToast(t(cfOne(lays.length) ? 'toast.layersAdded.1' : 'toast.layersAdded.n', { n: lays.length }), { type: 'ok', ms: 4500 });
+}
+
+/* ---------- « Importer une route… » et « Importer des calques… » donnés à une sauvegarde du travail : une liste à cocher (impPick, import_block.py) ---------- */
+/* Les routes (celles qui ont au moins un point) d'une sauvegarde (workRoutes) ou d'un jeu de routes ; la fenêtre : une ligne par route (nom, théâtre, points, « visible sur ce théâtre » pour un autre théâtre que le courant),
+   rien de coché. Une seule route s'importe sans liste. Sans route à points : « Aucune route dans cette sauvegarde. » (un jeu de routes : son refus d'avant, « incomplet »). */
+function rpPickRoutes(set, fname, fileKey) {
+  const rr = isPlainObj(set) ? readRoutes(set.routes, THEATRE_IDS.indexOf(set.theatre) !== -1 ? set.theatre : S.theatre) : null;
+  const list = rr ? rr.routes.filter(r => r.points.length) : [];
+  if (!list.length) { if (fileKey === 'pick.file.set') rejectIncomplete(SET_FORMAT); else showToast('\u26a0 ' + t('rej.noRoute'), { type: 'err' }); return; }
+  if (list.length === 1) { rpAddRoutes(list); return; }
+  syncActive();
+  impPick({
+    title: t('pick.routes.title'), file: t(fileKey, { name: fname }), count: t('pick.count.routes', { n: list.length }), note: t('pick.note.routes'), opener: impOpener(),
+    rows: list.map(r => ({ name: r.name !== '' ? r.name : t('rs.unnamed'), tag: r.theatre, state: [rpPtsText(r.points.length)].concat(r.theatre !== S.theatre ? [t('pick.state.theatre')] : []).join(' \u00b7 ') })),
+    go: ranks => rpAddRoutes(ranks.map(i => list[i]))
+  });
+}
+function rpPtsText(n) { return t((CURRENT_LANG === 'fr' ? n <= 1 : n === 1) ? 'pick.pts.1' : 'pick.pts', { n: n }); }
+/* Ajoute des routes lues (readRoutes) au jeu : chacune avec un rid neuf, sans lien de groupe ; celles du théâtre courant rejoignent RSET.routes (la route active vide, sans nom ni groupe, est remplacée), les autres RSET.hidden, sur leur théâtre.
+   Une route de trop sur un théâtre (12 au plus) : rien n'entre. La première route ajoutée du théâtre courant devient la route active et se cadre. Références, unités et réglages ne bougent pas. Rend vrai si des routes sont entrées. */
+function rpAddRoutes(list) {
+  syncActive();
+  const C = S.theatre, cur = RSET.routes[RSET.active];
+  const hasHere = list.some(r => r.theatre === C), swap = hasHere && !!cur && routeIsEmpty(cur);
+  const per = {};
+  list.forEach(r => { per[r.theatre] = (per[r.theatre] || 0) + 1; });
+  const have = th => th === C ? RSET.routes.length - (swap ? 1 : 0) : (RSET.hidden || []).filter(x => x.theatre === th).length;
+  if (Object.keys(per).some(th => have(th) + per[th] > MAX_ROUTES)) { showToast(t('toast.routesMax'), { type: 'err' }); return false; }
+  const taken = ridsInUse();
+  const made = list.map(r => {
+    const rid = newRid(taken);
+    taken.add(rid);
+    const o = { rid: rid, name: r.name, points: r.points, flight: null, theatre: r.theatre };
+    if (magRouteDate(r.missionDate) !== '') o.missionDate = r.missionDate;
+    return o;
+  });
+  const here = made.filter(r => r.theatre === C);
+  if (swap) RSET.routes.splice(RSET.active, 1);
+  RSET.hidden = (RSET.hidden || []).concat(made.filter(r => r.theatre !== C));
+  const first = RSET.routes.length;
+  RSET.routes = RSET.routes.concat(here);
+  if (here.length) { RSET.active = first; S.name = here[0].name; S.points = here[0].points; }
+  sel = -1; selR = -1;
+  persistState();
+  renderAll();
+  if (here.length) frameRoute();
+  showToast(t(made.length === 1 ? 'toast.routesPicked.1' : 'toast.routesPicked.n', { n: made.length }), { type: 'ok' });
+  return true;
+}
+/* Les calques de route_layers_v1 d'une sauvegarde (ceux du Battleground n'y sont jamais) ; ligne : nom, Dessin ou CombatFlite, n objets, « déjà présent » si son id est sur la carte. Un seul calque s'ajoute sans liste.
+   Ils s'ajoutent par cfMerge : un calque de même id est mis à jour ; la route n'est pas touchée. */
+function rpPickLayers(parsed, fname) {
+  const doc = workPart(parsed, KEY_LAYERS);
+  const list = isPlainObj(doc) && doc.format === LAYERS_FORMAT && Array.isArray(doc.layers) ? doc.layers.map(cfLayer).filter(l => l && !cfIsBg(l)) : [];
+  if (!list.length) { showToast('\u26a0 ' + t('rej.noLayer'), { type: 'err' }); return; }
+  const add = ls => { cfMerge(ls); if (layersChanged()) showToast(t(cfOne(ls.length) ? 'toast.layersPicked.1' : 'toast.layersPicked.n', { n: ls.length }), { type: 'ok', ms: 4500 }); };
+  if (list.length === 1) { add(list); return; }
+  impPick({
+    title: t('pick.layers.title'), file: t('pick.file.work', { name: fname }), count: t('pick.count.layers', { n: list.length }), note: t('pick.note.layers'), opener: impOpener(),
+    rows: list.map(l => ({ name: l.name !== '' ? l.name : t('rs.unnamed'), tag: t(l.source.kind === 'drawn' ? 'pick.src.draw' : 'pick.src.cf'),
+      state: [t((CURRENT_LANG === 'fr' ? l.items.length <= 1 : l.items.length === 1) ? 'pick.obj.1' : 'pick.obj', { n: l.items.length })].concat(CF_LAYERS.some(x => x.id === l.id) ? [t('pick.state.there')] : []).join(' \u00b7 ') })),
+    go: ranks => add(ranks.map(i => list[i]))
+  });
 }
 
 /* Ce que « Remplacer » garde pour « Restaurer » : toutes les clés de contenu des outils du Flight Leader (GS_CONTENT_KEYS, bloc des groupes partagés)
@@ -12781,7 +12899,7 @@ function bytesToText(bytes) {
 /* ---- Fenêtres : « Ouvrir une route du Route Tool » et « Exporter vers le Route Tool » ---- */
 const RT = { fileName: '', routes: [], theatre: 'Caucasus', sel: 0, opener: null };
 
-const RT_MODALS = ['rt-open-modal', 'rt-export-modal', 'bnd-modal', 'cf-import-modal', 'clr-modal', 'ga-modal', 'imp-modal', 'fiche'];
+const RT_MODALS = ['rt-open-modal', 'rt-export-modal', 'bnd-modal', 'cf-import-modal', 'clr-modal', 'ga-modal', 'imp-modal', 'pick-modal', 'fiche'];
 function rtVisible(id) { return !$(id).hidden; }
 function rtShow(id, opener, focusId) {
   RT.opener = opener || null;
@@ -12794,6 +12912,7 @@ function rtHide(id) {
   if (id === 'bnd-modal' && BND.busy) { BND.stop = true; return; }      /* les bandes en cours : fermer, c'est Annuler (la carte revient après la planche en cours) */
   if (TBM.cur) tbmClose(false);      /* la liste ouverte se ferme avec la fenêtre */
   if (id === 'imp-modal') { impClose(); return; }      /* la fenêtre d'import (import_block.py) se ferme elle-même et rend le focus */
+  if (id === 'pick-modal') { impPickClose(); return; }      /* la liste à cocher du même bloc, idem */
   if (id === 'fiche') ficheReset();
   $(id).hidden = true;
   const o = RT.opener;
@@ -13964,7 +14083,9 @@ function mnBind() {
    des routes du briefing, de HQ ou d'un paquet (la fenêtre d'import commune) se prennent dans la section qui s'en sert */
 /* le bouton d'import qui a ouvert le sélecteur (ou « Ouvrir… » du profil Mission Map) : les fenêtres qui suivent lui rendent le focus */
 let impOpenerBtn = null;
-function impPickFile(btn) { impOpenerBtn = btn && btn.nodeType === 1 ? btn : $('btn-open'); const f = $('file-open'); f.value = ''; f.click(); }
+/* what : 'route' (« Importer une route… »), 'layers' (« Importer des calques… ») ou rien (« Ouvrir » du profil Mission Map) ; il ne vaut que pour le fichier que ce clic fait choisir. Sans what, rien ne change : une sauvegarde du travail s'ouvre tout entière */
+let impPickWhat = '';
+function impPickFile(btn, what) { impOpenerBtn = btn && btn.nodeType === 1 ? btn : $('btn-open'); impPickWhat = what === 'route' || what === 'layers' ? what : ''; const f = $('file-open'); f.value = ''; f.click(); }
 function impOpener() { const o = impOpenerBtn ? uiImpReturn(impOpenerBtn) : null; return o && o.isConnected ? o : $('btn-open'); }
 function rpProfileMM() { return document.body.getAttribute('data-profile') === 'mission-map'; }
 
@@ -15368,11 +15489,11 @@ function bindEvents() {
   const fileOpen = $('file-open');
   mnBind();
   $('btn-open').addEventListener('click', ev => { if (rpProfileMM()) impPickFile(ev.currentTarget); else workOpen(); });       // le profil Mission Map n'a pas de shell : « Ouvrir » reste le sélecteur d'une route ou de calques
-  $('imp-route-file').addEventListener('click', ev => impPickFile(ev.currentTarget));
-  $('imp-layers-file').addEventListener('click', ev => impPickFile(ev.currentTarget));
+  $('imp-route-file').addEventListener('click', ev => impPickFile(ev.currentTarget, 'route'));
+  $('imp-layers-file').addEventListener('click', ev => impPickFile(ev.currentTarget, 'layers'));
   $('imp-route-multi').addEventListener('click', ev => impOpen({ opener: ev.currentTarget }));
   /* la sélection est remise à zéro après lecture : choisir deux fois le même fichier le relit */
-  fileOpen.addEventListener('change', () => { const f = fileOpen.files && fileOpen.files[0]; if (f) openRouteFile(f); fileOpen.value = ''; });
+  fileOpen.addEventListener('change', () => { const f = fileOpen.files && fileOpen.files[0], what = impPickWhat; impPickWhat = ''; if (f) openRouteFile(f, what); fileOpen.value = ''; });
   $('btn-save').addEventListener('click', workSave);
   $('btn-export-menu').addEventListener('click', ev => exportMenuToggle(ev.currentTarget));
   $('btn-export-menu').addEventListener('keydown', e => { if (e.key === 'ArrowDown' && !MN.cur) { e.preventDefault(); exportMenuToggle(e.currentTarget); } });

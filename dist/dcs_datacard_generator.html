@@ -1195,6 +1195,8 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .bi-src input { accent-color: var(--amber); width: 20px; height: 20px; flex: none; margin: 0; }
 .bi-file { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px 30px; font-size: 11px; }
 .bi-file[hidden] { display: none; }
+.bi-part { margin: 0 0 6px 30px; }
+.bi-part[hidden] { display: none; }
 .bi-filebtn { min-height: 44px; font-size: 11px; }
 .bi-filename { opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bi-src[hidden] { display: none; }
@@ -1780,15 +1782,17 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 /* ===== IMPORT COMMUN : feuille ===== */
 .imp-modal { --imp-acc: var(--imp-accent, var(--fc, var(--amber))); }
 .ui-panel.imp-panel { display: flex; flex-direction: column; overflow: hidden; }       /* la fenêtre est celle de la suite (.ui-modal, .ui-panel) ; ici seulement la colonne : le corps défile, les boutons restent */
-#imp-body { font-family: var(--f-typewriter); font-weight: 400; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+#imp-body, #pick-body { font-family: var(--f-typewriter); font-weight: 400; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 .imp-block { margin-bottom: 14px; }
 .imp-block h3 { font-family: var(--f-stencil); font-weight: 700; font-size: 13px; letter-spacing: 2px; margin: 0 0 8px; color: var(--paper-light); text-transform: uppercase; }
 .imp-srcs { flex: none; margin-bottom: 8px; }
+.imp-pickfile { flex: none; margin-bottom: 8px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; overflow-wrap: anywhere; }
 .imp-sline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 44px; font-size: 12px; }
 .imp-sline .imp-filename { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
 .imp-fh input { accent-color: var(--imp-acc); width: 20px; height: 20px; flex: none; margin: 0; }
 .imp-note { font-size: 11px; color: var(--khaki-light); margin: 0 0 6px 30px; line-height: 1.35; word-break: break-word; }
 .imp-note.top { margin-left: 0; }
+.imp-note.imp-picknote { margin-top: 8px; }
 .imp-warn { color: var(--paper-light); border-left: 3px solid var(--imp-acc); padding: 4px 0 4px 10px; background: rgba(0,0,0,.18); }
 .imp-filebtn { background: transparent; border: 1px solid var(--khaki); padding: 6px 12px; min-height: 44px; font-family: inherit; font-size: 11px; cursor: pointer; color: var(--paper); border-radius: 2px; }
 .imp-filebtn:hover, .imp-filebtn:focus-visible { background: var(--olive); border-color: var(--imp-acc); }
@@ -1840,6 +1844,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 @media (max-width: 539px) {
   .ui-panel.imp-panel { padding: 12px 12px 10px; }
   .imp-block { margin-bottom: 8px; }
+  .imp-pickfile { margin-bottom: 2px; }
   .imp-srcs .ui-seg-btn { padding: 0 8px; min-width: 0; letter-spacing: 1px; }       /* les trois sources tiennent sur une ligne au téléphone */
   .imp-fls { margin-bottom: 4px; }
   .imp-n { margin-left: 0; text-align: left; width: 100%; }
@@ -2300,11 +2305,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div class="bi-block">
       <label class="bi-src" id="bi-src-current-row"><input type="radio" name="bi-src" id="bi-src-current" value="current"><span data-i18n="imp.src.current">Briefing en cours</span></label>
       <div class="ui-note bi-note" id="bi-current-note" hidden></div>
-      <label class="bi-src" id="bi-src-file-row"><input type="radio" name="bi-src" id="bi-src-file" value="file"><span data-i18n="imp.src.file">Fichier JSON (briefing ou route)</span></label>
+      <label class="bi-src" id="bi-src-file-row"><input type="radio" name="bi-src" id="bi-src-file" value="file"><span data-i18n="imp.src.file">Sauvegarde du travail ou paquet de vol (.json, .zip)</span></label>
       <div class="bi-file" id="bi-file-zone" hidden>
         <button type="button" class="ui-btn bi-filebtn" id="bi-file-btn" data-i18n="imp.choose">Choisir un fichier…</button>
         <span class="bi-filename" id="bi-file-name"></span>
         <input type="file" id="file-briefing" accept=".json,.zip,application/json,application/zip" hidden>
+      </div>
+      <div class="ui-seg bi-part" id="bi-part" role="group" data-i18n-aria-label="bi.part" aria-label="Contenu à importer" hidden>
+        <button type="button" class="ui-seg-btn" data-bi-part="brief" aria-pressed="true" data-i18n="bi.part.brief">Briefing</button>
+        <button type="button" class="ui-seg-btn" data-bi-part="routes" aria-pressed="false" data-i18n="bi.part.routes">Routes</button>
       </div>
     </div>
     <div class="bi-block" id="bi-flights-block">
@@ -2341,6 +2350,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div class="ui-actions">
       <button type="button" class="ui-btn" id="imp-cancel"></button>
       <button type="button" class="ui-btn primary" id="imp-go" disabled></button>
+    </div>
+  </div>
+</div>
+<div class="ui-modal imp-modal" id="pick-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pick-modal-title">
+  <div class="ui-backdrop" id="pick-modal-backdrop"></div>
+  <div class="ui-panel ui-wide imp-panel" role="document">
+    <button type="button" class="ui-close" id="pick-modal-close" aria-label="Fermer">×</button>
+    <h2 class="ui-title" id="pick-modal-title"></h2>
+    <div id="pick-body"></div>
+    <div class="ui-actions">
+      <button type="button" class="ui-btn" id="pick-cancel"></button>
+      <button type="button" class="ui-btn primary" id="pick-go" disabled></button>
     </div>
   </div>
 </div>
@@ -2478,7 +2499,16 @@ const I18N = {
     'fx.window': 'Importer d’un briefing, d’une route, de HQ ou d’un paquet…',
     'fx.window.n': 'Mission, terrains et météo d’un briefing ; navigation d’une route ; groupes de HQ ou d’un paquet.',
     'fx.card': 'Importer des datacards…',
-    'fx.card.n': 'Fichier de Datacard Generator (.json) : il remplace les datacards ; celles liées à un groupe de la fiche restent.',
+    'fx.card.n': 'Sauvegarde du travail (.json) : les datacards choisies s’ajoutent.',
+    'pick.cards.title': 'Importer des datacards',
+    'pick.file.work': 'Sauvegarde du travail : {name}',
+    'pick.count.cards': '{n} datacards',
+    'pick.note.cards': 'Les datacards cochées s’ajoutent, sans lien avec un groupe.',
+    'rej.noCard': 'Aucune datacard dans cette sauvegarde.',
+    'rej.noBriefRoute': 'Aucun briefing ni route dans cette sauvegarde.',
+    'bi.part': 'Contenu à importer',
+    'bi.part.brief': 'Briefing',
+    'bi.part.routes': 'Routes',
     'tb.json.export': 'Sauvegarder',
     'tb.export': 'Exporter',
     'tb.export.tip': 'Exporter en PDF, en PNG ou vers le kneeboard',
@@ -2523,7 +2553,7 @@ const I18N = {
     'imp.title': 'Importer dans la datacard',
     'imp.src.current': 'Briefing en cours',
     'imp.src.currentOff': 'Aucun briefing enregistré dans ce navigateur.',
-    'imp.src.file': 'Fichier JSON (briefing ou route)',
+    'imp.src.file': 'Sauvegarde du travail ou paquet de vol (.json, .zip)',
     'imp.route.title': 'Route à importer',
     'imp.route.line': '« {name} » — {n} points',
     'imp.route.noname': 'Route sans nom',
@@ -3067,7 +3097,16 @@ const I18N = {
     'fx.window': 'Import from a briefing, a route, HQ or a package…',
     'fx.window.n': 'Mission, airfields and weather of a briefing; navigation of a route; groups of HQ or of a package.',
     'fx.card': 'Import datacards…',
-    'fx.card.n': 'A Datacard Generator file (.json): it replaces the datacards; those linked to a group of the sheet stay.',
+    'fx.card.n': 'A work file (.json): the chosen datacards are added.',
+    'pick.cards.title': 'Import datacards',
+    'pick.file.work': 'Work file: {name}',
+    'pick.count.cards': '{n} datacards',
+    'pick.note.cards': 'Checked datacards are added, not linked to a group.',
+    'rej.noCard': 'No datacard in this work file.',
+    'rej.noBriefRoute': 'No briefing or route in this work file.',
+    'bi.part': 'What to import',
+    'bi.part.brief': 'Briefing',
+    'bi.part.routes': 'Routes',
     'tb.json.export': 'Save',
     'tb.export': 'Export',
     'tb.export.tip': 'Export to PDF, PNG or the kneeboard',
@@ -3112,7 +3151,7 @@ const I18N = {
     'imp.title': 'Import into the datacard',
     'imp.src.current': 'Current briefing',
     'imp.src.currentOff': 'No briefing saved in this browser.',
-    'imp.src.file': 'JSON file (briefing or route)',
+    'imp.src.file': 'Work file or flight package (.json, .zip)',
     'imp.route.title': 'Route to import',
     'imp.route.line': '“{name}” — {n} waypoints',
     'imp.route.noname': 'Untitled route',
@@ -7255,6 +7294,30 @@ function workPart(o, key) {
   if (typeof raw !== 'string') return null;
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
+function workObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+function workRoutes(o) {
+  const set = workPart(o, 'route_set_v1'), st = workPart(o, 'route_state_v1');
+  const stOk = workObj(st) && st.format === 'dcs-route-v1' && Array.isArray(st.points);
+  let routes = workObj(set) && set.format === 'dcs-route-set-v1' && Array.isArray(set.routes) ? set.routes.map(r => workObj(r) ? Object.assign({}, r) : r) : [];
+  let active = Number.isInteger(set && set.active) && set.active >= 0 && set.active < routes.length ? set.active : 0;
+  if (!routes.length && stOk) { routes = [{ name: st.name, points: st.points, theatre: st.theatre }]; active = 0; }
+  if (stOk && workObj(routes[active])) {
+    const a = routes[active];
+    a.name = st.name; a.points = st.points;
+    if (typeof st.missionDate === 'string' && st.missionDate !== '') a.missionDate = st.missionDate;
+  }
+  if (!routes.some(r => workObj(r) && Array.isArray(r.points) && r.points.length)) return null;
+  const out = { format: 'dcs-route-set-v1', active: active, routes: routes };
+  if (stOk) ['theatre', 'units', 'navDisplay', 'groundSpeed', 'speedMargin', 'legBoxes', 'turnBank'].forEach(k => { if (st[k] !== undefined) out[k] = st[k]; });
+  return out;
+}
+function workBriefing(o) {
+  const b = workPart(o, WORK_PART_BRIEFING);
+  if (!workObj(b) || !workObj(b.meta) || !Array.isArray(b.phases)) return null;
+  const txt = v => typeof v === 'string' && v.trim() !== '';
+  const objs = workObj(b.mission) && Array.isArray(b.mission.objectives) ? b.mission.objectives.length : 0;
+  return txt(b.meta.operation) || txt(b.meta.mission) || txt(b.meta.date) || b.phases.length || objs ? b : null;
+}
 /* ===== FIN DE LA PARTIE D'UNE SAUVEGARDE ===== */
 /* ===== IMPORT COMMUN (HQ, briefing, fichier) ===== */
 /* Les types que la suite gère (les types volables du jeu, ceux de PAYLOAD_TYPES) et les canaux par poste : les postes que la mission pré-règle et le nombre de canaux que l'éditeur de mission écrit pour chacun (data/aircraft_radios.json,
@@ -7305,6 +7368,7 @@ const IMP_I18N = {
     'imp.neutral': 'Neutre',
     'imp.noside': 'Aucun',
     'imp.checkshown': 'Cocher les groupes affichés',
+    'imp.checkall': 'Tout cocher',
     'imp.uncheckall': 'Tout décocher',
     'imp.count': '{0} / {1} groupes affichés',
     'imp.nomatch': 'Aucun groupe ne correspond.',
@@ -7372,6 +7436,7 @@ const IMP_I18N = {
     'imp.neutral': 'Neutral',
     'imp.noside': 'None',
     'imp.checkshown': 'Check shown groups',
+    'imp.checkall': 'Check all',
     'imp.uncheckall': 'Uncheck all',
     'imp.count': '{0} / {1} groups shown',
     'imp.nomatch': 'No group matches.',
@@ -8165,6 +8230,69 @@ function impGo() {
   const res = impWrite(cur, picks, I.bgSide);
   impClose();
   try { if (IMP.hooks.onImported) IMP.hooks.onImported(res); } catch (e) { /* le module dit ce qu'il veut */ }
+}
+
+/* ----- La liste à cocher (#pick-modal) ----- */
+/* Une sauvegarde du travail dont l'outil ne prend que ce que dit son bouton : o = { title, file, count, note, rows: [{ name, tag, state }], opener, go(rangs) }.
+   Rien n'est coché à l'ouverture ; « Importer » est inactif tant que rien ne l'est ; « Tout cocher », « Tout décocher », Échap (la croix de la fenêtre de suite), le fond, la croix et « Annuler » ferment sans rien écrire,
+   et le focus revient à o.opener. Le bloc n'écrit rien : go reçoit les rangs des lignes cochées (leur place dans o.rows, dans l'ordre) et l'outil écrit. Rend faux sans ligne. */
+const IMPP = { o: null, on: [], opener: null, bound: false };
+function impPickIsOpen() { return !!IMPP.o && !document.getElementById('pick-modal').hidden; }
+function impPickUpdateGo() { document.getElementById('pick-go').disabled = !IMPP.on.some(Boolean); }
+function impPickBind() {
+  if (IMPP.bound) return;
+  IMPP.bound = true;
+  ['pick-modal-backdrop', 'pick-modal-close', 'pick-cancel'].forEach(id => document.getElementById(id).addEventListener('click', () => impPickClose()));
+  document.getElementById('pick-go').addEventListener('click', impPickGo);
+  const m = document.getElementById('pick-modal');
+  m.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('[data-pick-act]') : null;
+    if (!b || !IMPP.o) return;
+    const on = b.getAttribute('data-pick-act') === 'all';
+    IMPP.on = IMPP.on.map(() => on);
+    m.querySelectorAll('#pick-list input[data-pick-i]').forEach(x => { x.checked = on; });
+    impPickUpdateGo();
+  });
+  m.addEventListener('change', e => {
+    const el = e.target;
+    if (!IMPP.o || !el.hasAttribute || !el.hasAttribute('data-pick-i')) return;
+    IMPP.on[Number(el.getAttribute('data-pick-i'))] = el.checked;
+    impPickUpdateGo();
+  });
+}
+function impPick(o) {
+  if (!o || !Array.isArray(o.rows) || !o.rows.length || typeof o.go !== 'function') return false;
+  impPickBind();
+  IMPP.o = o; IMPP.on = o.rows.map(() => false); IMPP.opener = o.opener || null;
+  document.getElementById('pick-modal-title').textContent = String(o.title || '');
+  document.getElementById('pick-modal-close').setAttribute('aria-label', impT('imp.close'));
+  document.getElementById('pick-cancel').textContent = impT('imp.cancel');
+  document.getElementById('pick-go').textContent = impT('imp.go');
+  document.getElementById('pick-body').innerHTML = '<div class="imp-block imp-pickfile"><span>' + impEsc(o.file) + '</span></div>'
+    + '<div class="imp-block imp-fls"><div class="imp-bulk"><button type="button" class="imp-filebtn" data-pick-act="all">' + impEsc(impT('imp.checkall')) + '</button><button type="button" class="imp-filebtn" data-pick-act="none">' + impEsc(impT('imp.uncheckall')) + '</button>'
+    + '<span class="imp-cnt" id="pick-count" aria-live="polite">' + impEsc(o.count) + '</span></div>'
+    + '<div class="imp-list" id="pick-list">' + o.rows.map((r, i) => '<div class="imp-flight"><label class="imp-fh"><input type="checkbox" data-pick-i="' + i + '">'
+      + '<span class="imp-nm">' + impEsc(r.name) + '</span>' + (r.tag ? '<span class="imp-tag">' + impEsc(r.tag) + '</span>' : '') + (r.state ? '<span class="imp-n">' + impEsc(r.state) + '</span>' : '') + '</label></div>').join('') + '</div>'
+    + (o.note ? '<div class="imp-note top imp-picknote">' + impEsc(o.note) + '</div>' : '') + '</div>';
+  impPickUpdateGo();
+  document.getElementById('pick-modal').hidden = false;
+  const first = document.querySelector('#pick-list input[data-pick-i]') || document.getElementById('pick-cancel');
+  if (first && first.focus) first.focus({ preventScroll: true });
+  return true;
+}
+function impPickClose() {
+  const op = IMPP.opener ? uiImpReturn(IMPP.opener) : null;
+  document.getElementById('pick-modal').hidden = true;
+  IMPP.o = null; IMPP.on = []; IMPP.opener = null;
+  if (op && op.focus && !op.disabled) { try { op.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+}
+function impPickGo() {
+  const o = IMPP.o;
+  if (!o) return;
+  const ranks = IMPP.on.reduce((a, v, i) => (v ? a.concat(i) : a), []);
+  if (!ranks.length) return;
+  impPickClose();
+  o.go(ranks);
 }
 /* ===== FIN DE L'IMPORT COMMUN ===== */
 /* ===== LIGNE DE LA MISSION D'HQ ===== */
@@ -13706,10 +13834,8 @@ function fnDefault(base, stamp) {
 
 
 /* Le fichier de travail de la suite : le shell l'écrit (Sauvegarder), l'ouvre (Ouvrir un travail…) et le restaure ; le module ne fait que le lui demander */
-const WORK_FORMAT = 'dcs-mission-plan-work-v1';
 function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[DG] sauvegarde du travail indisponible', e); } }
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[DG] ouverture du travail indisponible', e); } }
-function workHand(text, name) { try { parent.MP_WORK_OPEN_TEXT(text, name); } catch (e) { console.warn('[DG] ouverture du travail indisponible', e); } }
 /* Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, la saisie d'un canal d'une carte liée) */
 window.MP_FLUSH = function () { dgeCommit(); dgTypFlush(); };       /* une saisie sur la datacard ouverte est validée d'abord */
 
@@ -13736,13 +13862,13 @@ function openDatacards(next) {
 }
 
 /* ============= IMPORT JSON ============= */
-/* « Importer des datacards… » (boîte Datacards) : une datacard remplace le document (avec confirmation s'il n'est pas vide) ; un briefing, une route ou un jeu de routes ouvrent la fenêtre d'import
+/* « Importer des datacards… » (boîte Datacards) : une sauvegarde du travail donne ses datacards à cocher, qui s'ajoutent (dgPickCards) ; un ancien fichier de datacards remplace le document (avec confirmation s'il n'est pas vide) ; un briefing, une route ou un jeu de routes ouvrent la fenêtre d'import
    (briefing ou route) sur la bonne source ; un paquet de vol ouvre la fenêtre d'import commune (import_block.py), qui écrit dans la fiche des groupes ;
    le reste est refusé avec sa raison, sans rien ouvrir. */
 function loadJsonFile(file) {
   readImportFile(file, r => {
     if (r.reject) { rejectMsg(r.reject); return; }
-    if (r.work !== undefined) { workHand(r.work, file.name); return; }
+    if (!r.zip && workIs(r.parsed)) { dgPickCards(r.parsed, file.name); return; }       /* une sauvegarde du travail : on y prend les datacards qu'on coche, rien d'autre */
     const k = biRecognise(r.parsed, file.name, true, r.zip);
     if (!k) return;
     if (k.kind === 'datacard') {
@@ -13758,7 +13884,7 @@ function loadJsonFile(file) {
 /* ============= IMPORT DEPUIS UN BRIEFING OU UNE ROUTE ============= */
 /* Les groupes (mission d'HQ, briefing, paquet de vol) passent par la fenêtre d'import commune (import_block.py) : ils s'écrivent dans la fiche et chaque groupe a sa carte.
    Cette fenêtre-ci ne garde que ce qui n'est pas un groupe : le briefing (mission, temps, terrains, météo) et la route (navigation), dans des cartes libres ou la carte affichée. */
-const bi = { src: 'current', fileBriefing: null, fileRoute: null, fileSet: [], fileName: '', current: null };
+const bi = { src: 'current', fileBriefing: null, fileRoute: null, fileSet: [], fileName: '', current: null, work: null, part: 'brief' };       /* work : { brief, set } d'une sauvegarde du travail lue ; part : celle des deux qui est montrée ('brief' | 'routes') */
 
 function biBriefing() {
   if (bi.src === 'file') return bi.fileBriefing;
@@ -13867,7 +13993,6 @@ function readImportFile(file, done) {
       if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
       let parsed;
       try { parsed = JSON.parse(text); } catch (e) { console.warn('[DG] import : JSON illisible', e); done({ reject: 'rej.json' }); return; }
-      if (isPlainObject(parsed) && parsed.format === WORK_FORMAT) { done({ work: text }); return; }       /* un travail de Mission Plan : le shell l'ouvre */
       done({ parsed: parsed, zip: zip });
     };
     if (!(bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4B)) {
@@ -13930,11 +14055,56 @@ function biRecognise(parsed, fname, withDatacard, fromZip) {
 
 /* Un fichier reconnu, mis dans la fenêtre d'import ouverte */
 function biUseFile(k, fname) {
-  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = []; bi.fileName = '';
+  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = []; bi.fileName = ''; bi.work = null;
   if (k.kind === 'briefing') bi.fileBriefing = k.briefing;
   else { bi.fileRoute = k.route; if (k.kind === 'set') bi.fileSet = k.routes; }
   bi.fileName = fname; bi.src = 'file';
   biRefresh();
+}
+
+/* Une sauvegarde du travail donnée à la fenêtre : son briefing (workBriefing) et ses routes (workRoutes, lues par biSetFromFile : celles du théâtre commun). Les deux : un segmenté « Briefing | Routes » sous le nom du fichier ;
+   un seul : pas de segmenté ; aucun : « Aucun briefing ni route dans cette sauvegarde. » Le reste de la fenêtre est celui d'un fichier de briefing, ou d'un jeu de routes. */
+function biUseWork(parsed, fname) {
+  const brief = workBriefing(parsed), ro = workRoutes(parsed), set = ro ? biSetFromFile(ro) : null;
+  if (!brief && !set) { showToast('\u26a0 ' + t('rej.noBriefRoute'), { type: 'err' }); return; }
+  bi.work = { brief: brief, set: set };
+  bi.part = brief ? 'brief' : 'routes';
+  bi.fileName = fname; bi.src = 'file';
+  biApplyPart();
+}
+/* La partie montrée de la sauvegarde lue : le briefing, ou les routes (la route active et, au moins deux, « Toutes les routes ») */
+function biApplyPart() {
+  const w = bi.work;
+  if (!w) return;
+  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = [];
+  if (bi.part === 'routes' && w.set) { bi.fileRoute = w.set.route; bi.fileSet = w.set.routes; }
+  else { bi.part = 'brief'; bi.fileBriefing = w.brief; }
+  biRefresh();
+}
+/* « Importer des datacards… » donné à une sauvegarde du travail : les cartes de datacard_state_v1 (normalizeDoc), sauf les cartes vides ; rien n'est coché ; ce qui est coché s'ajoute (biAddCards) comme carte libre, sans groupe.
+   Une seule carte s'ajoute sans liste. Les unités communes ne changent pas : les masses de la carte passent à celles de la clé par dgMassConv, le chemin de tout changement d'unité ; les réglages de cap sont ceux de la mission. */
+function dgPickCards(parsed, fname) {
+  const list = normalizeDoc(workPart(parsed, KEY_STATE)).cards.map((c, i) => ({ c: c, name: dgCardName(c, i) })).filter(x => !isBlankCard(x.c));
+  if (!list.length) { showToast('\u26a0 ' + t('rej.noCard'), { type: 'err' }); return; }
+  if (list.length === 1) { dgAddCards([list[0].c]); return; }
+  impPick({
+    title: t('pick.cards.title'), file: t('pick.file.work', { name: fname }), count: t('pick.count.cards', { n: list.length }), note: t('pick.note.cards'), opener: document.getElementById('pk-imp-file'),
+    rows: list.map(x => ({ name: x.name, tag: str(x.c.flight.aircraft).trim(), state: [x.c.meta.operation, x.c.meta.mission].filter(hasText).map(v => v.trim()).join(' ') })),
+    go: ranks => dgAddCards(ranks.map(i => list[i].c))
+  });
+}
+function dgAddCards(cards) {
+  cards.forEach(c => {
+    delete c.gsId; delete c.gsSide;       /* sans lien avec un groupe, comme une carte libre d'openDatacards */
+    dgMassConv(c, dgU.mass);
+    c.units = { mass: dgU.mass, distance: dgU.distance, altitude: dgU.altitude };
+    c.navDisplay.ref = dgN.ref; c.navDisplay.decl = dgN.decl; c.navDisplay.vmode = dgN.mode;
+  });
+  biAddCards(cards);
+  dgSyncRoutes();
+  persistState();
+  renderAll();
+  showToast(t('toast.imported', { n: cards.length }), { type: 'ok' });
 }
 
 /* Les cartes neuves s'ajoutent à la suite (ou prennent la place d'un document vide) et la première est affichée */
@@ -13999,6 +14169,9 @@ function biRefresh(lang) {
   document.getElementById('bi-src-file').checked = bi.src === 'file';
   document.getElementById('bi-file-zone').hidden = bi.src !== 'file';
   document.getElementById('bi-file-name').textContent = bi.fileName;
+  const sg = document.getElementById('bi-part');
+  sg.hidden = !(bi.src === 'file' && bi.work && bi.work.brief && bi.work.set);       /* le segmenté n'existe que pour une sauvegarde qui porte un briefing et des routes */
+  Array.prototype.forEach.call(sg.querySelectorAll('[data-bi-part]'), b => b.setAttribute('aria-pressed', b.getAttribute('data-bi-part') === bi.part ? 'true' : 'false'));
   const r = biRoute();
   document.getElementById('bi-flights-block').hidden = !!r;
   document.getElementById('bi-route-block').hidden = !r;
@@ -14059,7 +14232,7 @@ function biUpdateGo() {
 const IMPO = { opener: null };
 function openImportModal(fileBriefing, fileName, fileRoute) {
   bi.current = readCurrentBriefing();
-  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = []; bi.fileName = '';      /* rouvrir la fenêtre oublie le fichier */
+  bi.fileBriefing = null; bi.fileRoute = null; bi.fileSet = []; bi.fileName = ''; bi.work = null;      /* rouvrir la fenêtre oublie le fichier */
   if (fileBriefing) { bi.fileBriefing = fileBriefing; bi.fileName = fileName || ''; bi.src = 'file'; }
   else if (fileRoute) { bi.fileRoute = fileRoute; bi.fileName = fileName || ''; bi.src = 'file'; }
   else bi.src = bi.current ? 'current' : 'file';
@@ -14150,7 +14323,7 @@ function runImport() {
 function loadBriefingFile(file) {
   readImportFile(file, r => {
     if (r.reject) { rejectMsg(r.reject); return; }
-    if (r.work !== undefined) { closeImportModal(); workHand(r.work, file.name); return; }
+    if (!r.zip && workIs(r.parsed)) { biUseWork(r.parsed, file.name); return; }       /* une sauvegarde du travail : son briefing et ses routes, au choix */
     const k = biRecognise(r.parsed, file.name, false, r.zip);
     if (!k) return;
     if (k.kind === 'pkg') { closeImportModal(); impOpen({ opener: document.getElementById('pk-imp-file'), parsed: r.parsed, name: file.name }); return; }
@@ -14502,6 +14675,7 @@ function bindEvents() {
   document.getElementById('bi-list').addEventListener('change', biUpdateGo);
   document.getElementById('bi-src-current').addEventListener('change', () => { bi.src = 'current'; biRefresh(); });
   document.getElementById('bi-src-file').addEventListener('change', () => { bi.src = 'file'; biRefresh(); });
+  document.getElementById('bi-part').addEventListener('click', e => { const b = e.target.closest ? e.target.closest('[data-bi-part]') : null; if (b && bi.work) { bi.part = b.getAttribute('data-bi-part'); biApplyPart(); } });
   const fb = document.getElementById('file-briefing');
   document.getElementById('bi-file-btn').addEventListener('click', () => { fb.value = ''; fb.click(); });
   fb.addEventListener('change', () => { if (fb.files && fb.files[0]) loadBriefingFile(fb.files[0]); });

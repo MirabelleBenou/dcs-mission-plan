@@ -3809,7 +3809,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <div class="ed-field"><label data-i18n="editor.meta.time">Heure (Z)</label><input data-bind="meta.time" type="text" placeholder="hh:mm" data-i18n-placeholder="placeholder.time"></div>
         </div>
         <details class="ui-impbox" id="bg-imp"><summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
-          <button type="button" class="tb-btn ui-impbtn" id="bg-imp-brief"><span class="ui-imp-t" data-i18n="fx.brief">Importer un briefing…</span><span class="ui-imp-h" data-i18n="fx.brief.n">Fichier de Briefing Generator (.json) : il remplace le briefing.</span></button>
+          <button type="button" class="tb-btn ui-impbtn" id="bg-imp-brief"><span class="ui-imp-t" data-i18n="fx.brief">Importer un briefing…</span><span class="ui-imp-h" data-i18n="fx.brief.n">Sauvegarde du travail (.json) : son briefing remplace celui en cours.</span></button>
         </details>
         <div class="ui-tplrow" id="bg-tpl-row"><div class="ui-impbox-t" data-i18n="tpl.head">Gabarits</div>
           <button type="button" class="tb-btn ui-impbtn" id="bg-tpl-new"><span class="ui-imp-t" data-i18n="tpl.newFrom">Nouveau depuis un gabarit…</span></button>
@@ -4203,7 +4203,7 @@ const I18N = {
     'toolbar.load.tooltip':   'Ouvrir un travail de Mission Plan (JSON)',
     'fx.title': 'Importer',
     'fx.brief': 'Importer un briefing…',
-    'fx.brief.n': 'Fichier de Briefing Generator (.json) : il remplace le briefing.',
+    'fx.brief.n': 'Sauvegarde du travail (.json) : son briefing remplace celui en cours.',
     'work.save.tip':          'Sauvegarder tout le travail de Mission Plan (JSON)',
     'toolbar.export.tooltip': 'Exporter en PDF, en PNG ou vers le kneeboard',
     'toolbar.reset.tooltip':  'Effacer…',
@@ -4494,6 +4494,7 @@ const I18N = {
     'rej.format':              '⚠ Format « {x} » non pris en charge ici (attendu : {list}).',
     'rej.unknown':             'inconnu',
     'rej.notBriefing':         '⚠ Ce fichier n\'est pas un briefing.',
+    'rej.noBrief':             'Aucun briefing dans cette sauvegarde.',
     'fmt.briefing':            'briefing',
     'toast.exportGenProgress': 'Génération ',
     // ── Confirmations ──
@@ -4718,7 +4719,7 @@ const I18N = {
     'toolbar.load.tooltip':   'Open a Mission Plan work file (JSON)',
     'fx.title': 'Import',
     'fx.brief': 'Import a briefing…',
-    'fx.brief.n': 'A Briefing Generator file (.json): it replaces the briefing.',
+    'fx.brief.n': 'A work file (.json): its briefing replaces the current one.',
     'work.save.tip':          'Save all the Mission Plan work (JSON)',
     'toolbar.export.tooltip': 'Export to PDF, PNG or the kneeboard',
     'toolbar.reset.tooltip':  'Clear…',
@@ -5009,6 +5010,7 @@ const I18N = {
     'rej.format':              '⚠ Format “{x}” is not supported here (expected: {list}).',
     'rej.unknown':             'unknown',
     'rej.notBriefing':         '⚠ This file is not a briefing.',
+    'rej.noBrief':             'No briefing in this work file.',
     'fmt.briefing':            'briefing',
     'toast.exportGenProgress': 'Generating ',
     // ── Confirmations ──
@@ -10209,6 +10211,45 @@ function gameAircraftClose(name) {
   return all.filter((ty, i) => lens[i] === best);
 }
 /* ===== FIN DES TYPES D'APPAREILS DU JEU ===== */
+/* ===== PARTIE D'UNE SAUVEGARDE DU TRAVAIL ===== */
+const WORK_PART_FORMAT = 'dcs-mission-plan-work-v1';
+const WORK_PART_BRIEFING = 'briefing_state_v2', WORK_PART_OLD_BRIEFING = 'khr26_briefing_state_v2';
+function workIs(o) {
+  return !!o && typeof o === 'object' && !Array.isArray(o) && o.format === WORK_PART_FORMAT && !!o.keys && typeof o.keys === 'object' && !Array.isArray(o.keys);
+}
+function workPart(o, key) {
+  if (!workIs(o)) return null;
+  const has = k => Object.prototype.hasOwnProperty.call(o.keys, k);
+  let raw = has(key) ? o.keys[key] : undefined;
+  if (typeof raw !== 'string' && key === WORK_PART_BRIEFING && has(WORK_PART_OLD_BRIEFING)) raw = o.keys[WORK_PART_OLD_BRIEFING];
+  if (typeof raw !== 'string') return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+function workObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+function workRoutes(o) {
+  const set = workPart(o, 'route_set_v1'), st = workPart(o, 'route_state_v1');
+  const stOk = workObj(st) && st.format === 'dcs-route-v1' && Array.isArray(st.points);
+  let routes = workObj(set) && set.format === 'dcs-route-set-v1' && Array.isArray(set.routes) ? set.routes.map(r => workObj(r) ? Object.assign({}, r) : r) : [];
+  let active = Number.isInteger(set && set.active) && set.active >= 0 && set.active < routes.length ? set.active : 0;
+  if (!routes.length && stOk) { routes = [{ name: st.name, points: st.points, theatre: st.theatre }]; active = 0; }
+  if (stOk && workObj(routes[active])) {
+    const a = routes[active];
+    a.name = st.name; a.points = st.points;
+    if (typeof st.missionDate === 'string' && st.missionDate !== '') a.missionDate = st.missionDate;
+  }
+  if (!routes.some(r => workObj(r) && Array.isArray(r.points) && r.points.length)) return null;
+  const out = { format: 'dcs-route-set-v1', active: active, routes: routes };
+  if (stOk) ['theatre', 'units', 'navDisplay', 'groundSpeed', 'speedMargin', 'legBoxes', 'turnBank'].forEach(k => { if (st[k] !== undefined) out[k] = st[k]; });
+  return out;
+}
+function workBriefing(o) {
+  const b = workPart(o, WORK_PART_BRIEFING);
+  if (!workObj(b) || !workObj(b.meta) || !Array.isArray(b.phases)) return null;
+  const txt = v => typeof v === 'string' && v.trim() !== '';
+  const objs = workObj(b.mission) && Array.isArray(b.mission.objectives) ? b.mission.objectives.length : 0;
+  return txt(b.meta.operation) || txt(b.meta.mission) || txt(b.meta.date) || b.phases.length || objs ? b : null;
+}
+/* ===== FIN DE LA PARTIE D'UNE SAUVEGARDE ===== */
 /* ===== MESSAGES COMMUNS (toast) ===== */
 function mpToastEl() {
   let el = document.getElementById('toast');
@@ -11856,10 +11897,8 @@ function rejectNotBriefing(parsed) {
 }
 
 /* Le fichier de travail de la suite : le shell l'écrit (Sauvegarder), l'ouvre (Ouvrir un travail…) et le restaure ; le module ne fait que le lui demander */
-const WORK_FORMAT = 'dcs-mission-plan-work-v1';
 function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[BG] sauvegarde du travail indisponible', e); } }
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[BG] ouverture du travail indisponible', e); } }
-function workHand(text, name) { try { parent.MP_WORK_OPEN_TEXT(text, name); } catch (e) { console.warn('[BG] ouverture du travail indisponible', e); } }
 /* Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, le briefing dont l'écriture suit le prochain dessin de l'aperçu) */
 window.MP_FLUSH = function () { const open = !!BGE.ed; bgeCommit(); if (previewTimer) { cancelAnimationFrame(previewTimer); previewTimer = null; persistState(); if (open) schedulePreview(); } };       /* une saisie sur place ouverte est validée d'abord */
 
@@ -11868,7 +11907,11 @@ function loadJsonFile(file) {
   reader.onload = async () => {
     let parsed;
     try { parsed = JSON.parse(reader.result); } catch (e) { console.warn('[BG] briefing : JSON illisible', e); showToast(t('rej.json'), { type: 'err' }); return; }
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.format === WORK_FORMAT) { workHand(reader.result, file.name); return; }       /* un travail de Mission Plan : le shell l'ouvre */
+    /* une sauvegarde du travail donnée à « Importer un briefing… » ne s'ouvre pas : on y prend son briefing, qui suit le chemin d'un fichier de briefing (remplacement, « Restaurer ») ; rien d'autre du travail n'est touché */
+    if (workIs(parsed)) {
+      parsed = workBriefing(parsed);
+      if (!parsed) { showToast('\u26a0 ' + t('rej.noBrief'), { type: 'err' }); return; }
+    }
     if (!isBriefingObject(parsed)) { rejectNotBriefing(parsed); return; }
     /* « Remplacer » : le briefing d'avant est gardé, « Restaurer » le rend (12 s) ; un seul toast dit le chargement, les escadrons absents et les images recompressées */
     const tail = [];
