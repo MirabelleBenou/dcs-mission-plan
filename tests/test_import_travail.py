@@ -647,6 +647,46 @@ def test_dg_imported_card_keeps_its_own_references_and_takes_the_ones_here_by_th
 
 
 @needs_pw
+def test_dg_imported_card_does_not_list_twice_the_references_the_route_planner_has(browser, tmp_path):
+    pg, fr = ouvrir(browser, 'dg')
+    sauvegarde, _vue0, _rid = prepare_origine(fr)
+    mg = lambda lat, lon: fr.evaluate("([a, b]) => toMGRS(a, b)", [lat, lon])
+    A, B, C = (34.70, 33.10), (34.80, 33.20), (34.90, 33.30)
+    # le Route Planner d'ici : trois références (A est AGL)
+    fr.evaluate("""() => {
+      const st = JSON.parse(localStorage.getItem('route_state_v1'));
+      st.refs = [{ name: 'ALPHA', lat: 34.70, lon: 33.10, alt: 150, altRef: 'AGL', pid: 'refalpha0001' },
+                 { name: 'BRAVO', lat: 34.80, lon: 33.20, alt: 20, altRef: 'MSL', pid: 'refbravo0001' },
+                 { name: 'CHARLIE', lat: 34.90, lon: 33.30, alt: 30, altRef: 'MSL', pid: 'refcharl0001' }];
+      localStorage.setItem('route_state_v1', JSON.stringify(st));
+    }""")
+    ici = fr.evaluate("() => localStorage.getItem('route_state_v1')")
+    # la carte importée : deux des trois références d'ici (A avec une note, B avec des espaces au bord), un nom d'ici à une autre coordonnée, une coordonnée d'ici sous un autre nom, une seconde ligne identique, une coordonnée illisible
+    ref = lambda name, coord, alt='', note='': {'name': name, 'coord': coord, 'altitude': alt, 'note': note}
+    sav = copy.deepcopy(sauvegarde)
+    d = json.loads(sav['keys']['datacard_state_v1'])
+    d['cards'] = d['cards'][:1]
+    d['cards'][0]['refs'] = [ref('ALPHA', mg(*A), '150 AGL', 'ma note'), ref(' BRAVO ', mg(*B), '20', 'note B'), ref('CHARLIE', mg(*A), '5', 'autre coordonnée'),
+                             ref('DELTA', mg(*C), '6', 'autre nom'), ref('ALPHA', mg(*A), '150 AGL', 'seconde ligne'), ref('BRAVO', 'illisible', '', 'sans coordonnée'), ref('BRAVO', '', '', 'vide')]
+    d['cards'][0].pop('refsOff', None)
+    sav['keys']['datacard_state_v1'] = json.dumps(d)
+    n0 = fr.evaluate("() => doc.cards.length")
+    donner(pg, fr, '#pk-imp-file', ecrire(tmp_path, 'refs.json', sav))
+    attendre(fr, "doc.cards.length === %d" % (n0 + 1), 'la carte ajoutée', lu='doc.cards.length', delai=15000)
+    refs = fr.evaluate("() => JSON.parse(JSON.stringify(doc.cards[doc.cards.length - 1].refs))")
+    simple = [(r['name'], r.get('pid'), r['note']) for r in refs]
+    # les trois d'ici d'abord (une ligne chacune), puis les références propres de la carte, dans leur ordre
+    assert simple[:3] == [('ALPHA', 'refalpha0001', 'ma note'), ('BRAVO', 'refbravo0001', 'note B'), ('CHARLIE', 'refcharl0001', '')], simple
+    assert simple[3:] == [('CHARLIE', None, 'autre coordonnée'), ('DELTA', None, 'autre nom'), ('ALPHA', None, 'seconde ligne'), ('BRAVO', None, 'sans coordonnée'), ('BRAVO', None, 'vide')], simple
+    assert sum(1 for r in refs if r['name'] == 'ALPHA' and r.get('pid')) == 1
+    # « AGL » une seule fois, à l'altitude de la référence AGL
+    cell = fr.evaluate("() => altCell(doc.cards[doc.cards.length - 1].refs[0], doc.cards[doc.cards.length - 1], true)")
+    assert cell.count('AGL') == 1 and refs[0]['altitude'] == '150', (cell, refs[0])
+    assert fr.evaluate("() => localStorage.getItem('route_state_v1')") == ici       # les références du Route Planner n'ont pas bougé
+    assert pg.errs == []
+
+
+@needs_pw
 def test_dg_imported_card_is_converted_to_the_common_units_and_a_card_without_units_is_not(browser, tmp_path):
     pg, fr = ouvrir(browser, 'dg')
     assert fr.evaluate("() => JSON.stringify(dgU)") == '{"mass":"kg","distance":"km","altitude":"m"}'

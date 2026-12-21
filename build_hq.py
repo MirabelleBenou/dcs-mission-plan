@@ -1036,6 +1036,7 @@ body {{
   background: var(--olive); color: var(--paper-light);
   text-transform: uppercase; letter-spacing: 1px;
 }}
+.snap-flight-tag[data-depart] {{ max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }}
 .snap-unit-list {{
   margin-top: 6px; font-family: var(--f-typewriter);
   font-size: 11px; color: var(--khaki-light);
@@ -1624,6 +1625,14 @@ const I18N = {{
     'snap.freq':                'fr\u00e9q',
     'snap.fingerprint':        'Empreinte',
     'snap.unit': 'unité',
+    'snap.dep.runway': '{{0}}, sur la piste',
+    'snap.dep.ground': '{{0}}, au sol, à froid',
+    'snap.dep.ground.none': 'Au sol, à froid',
+    'snap.dep.groundHot': '{{0}}, au sol, moteurs en route',
+    'snap.dep.groundHot.none': 'Au sol, moteurs en route',
+    'snap.dep.air': 'En vol',
+    'snap.dep.pad': 'FARP ou navire',
+    'snap.dep.ad': 'Aérodrome {{0}}',
     'sum.groups.1': '{{n}} groupe',
     'sum.groups.n': '{{n}} groupes',
     'pk.load': 'Importer des paquets',
@@ -2126,6 +2135,14 @@ const I18N = {{
     'snap.freq':                'freq',
     'snap.fingerprint':        'Fingerprint',
     'snap.unit': 'unit',
+    'snap.dep.runway': '{{0}}, on the runway',
+    'snap.dep.ground': '{{0}}, on the ground, cold',
+    'snap.dep.ground.none': 'On the ground, cold',
+    'snap.dep.groundHot': '{{0}}, on the ground, engines running',
+    'snap.dep.groundHot.none': 'On the ground, engines running',
+    'snap.dep.air': 'In the air',
+    'snap.dep.pad': 'FARP or ship',
+    'snap.dep.ad': 'Airfield {{0}}',
     'sum.groups.1': '{{n}} group',
     'sum.groups.n': '{{n}} groups',
     'pk.load': 'Import packages',
@@ -4227,6 +4244,35 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
       units:          unitsFull,
     }};
   }});
+  // Le départ de chaque groupe : le premier point de la route (clé 1) ; les noms des unités (FARP, navire) ne sont relevés qu'au premier besoin, en un seul passage
+  let _unitNames = null;
+  const _depStr = (v) => (typeof v === 'string' && v.trim() !== '') ? v.trim() : null;
+  const _depId = (v) => (typeof v === 'number' && isFinite(v)) ? v : null;
+  const _depHow = {{ TakeOffParking: 'cold', TakeOffParkingHot: 'hot', TakeOff: 'runway', TakeOffGround: 'ground', TakeOffGroundHot: 'groundHot' }};
+  const _afNames = DYN_AIRDROMES[String(theatre || '').trim()] || {{}};
+  for (const f of flights) {{
+    const p1 = f.route.points && typeof f.route.points === 'object' ? f.route.points['1'] : null;
+    if (!p1 || typeof p1 !== 'object') continue;
+    const how = Object.prototype.hasOwnProperty.call(_depHow, p1.type) ? _depHow[p1.type] : 'air';
+    const dep = {{ how: how }};
+    if (how !== 'air') {{
+      const adId = _depId(p1.airdromeId);
+      let name = null;
+      if (adId !== null) {{
+        name = _depStr(_afNames[String(adId)]);
+        if (name === null) dep.fallback = 'ad:' + adId;      // le texte « Aérodrome n » se dit au dessin : la langue peut changer
+      }} else {{
+        const ids = [_depId(p1.helipadId), _depId(p1.linkUnit)].filter(x => x !== null);
+        if (ids.length) {{
+          if (!_unitNames) _unitNames = dsxUnitNames(ast);
+          for (const id of ids) {{ if (_depStr(_unitNames[id])) {{ name = _unitNames[id]; break; }} }}
+          if (name === null) dep.fallback = 'pad';
+        }} else if (how !== 'ground' && how !== 'groundHot') dep.fallback = 'pad';       // sur une place ou une piste sans aérodrome : « FARP ou navire »
+      }}
+      if (name !== null) dep.name = name;
+    }}
+    f.depart = dep;
+  }}
   return {{
     schema: 'dcs-mission-snapshot-v2',
     sourceMission: {{
@@ -4259,6 +4305,17 @@ function clearPersistedSnapshot() {{
 // =============================================================
 //  P2.3 — AFFICHAGE SNAPSHOT (read-only)
 // =============================================================
+// Le départ d'un groupe en une ligne ; '' si le groupe n'a pas de premier point. Le nom vient de la mission : il n'est jamais inséré sans échappement (l'appelant passe par h)
+function snapDepartText(d) {{
+  if (!d || !d.how) return '';
+  if (d.how === 'air') return t('snap.dep.air');
+  let name = (typeof d.name === 'string' && d.name !== '') ? d.name : null;
+  if (name === null && typeof d.fallback === 'string') name = d.fallback === 'pad' ? t('snap.dep.pad') : tf('snap.dep.ad', d.fallback.replace(/^ad:/, ''));
+  const base = d.how === 'cold' ? 'pk.dep.cold' : d.how === 'hot' ? 'pk.dep.hot' : 'snap.dep.' + d.how;
+  if (name === null) return (d.how === 'ground' || d.how === 'groundHot') ? t(base + '.none') : t('snap.dep.pad');
+  return tf(base, name);
+}}
+
 function renderSnapshot(snap) {{
   const left = document.getElementById('hq-left');
   const src = document.getElementById('hq-source');
@@ -4322,6 +4379,8 @@ function renderSnapshot(snap) {{
     html += ' <span class="snap-flight-tag">' + h(flightTypeKeys(fl).map(gameAircraftName).join(' + ')) + '</span>';
     html += ' <span class="snap-flight-tag">' + h(fl.coalition || '') + '</span>';
     html += ' <span class="snap-flight-tag">' + h(String(fl.units.length)) + ' ' + h(fl.units.length === 1 ? t('snap.unit') : t('snap.units')) + '</span>';
+    const depTxt = snapDepartText(fl.depart);
+    if (depTxt) html += ' <span class="snap-flight-tag" data-depart="' + h(fl.depart.how) + '">' + h(depTxt) + '</span>';
     html += '</div>';
     if (dynT && dynT[fl.groupId]) html += dynWhereHtml(fl.groupId);
     html += '<div class="snap-unit-list">';

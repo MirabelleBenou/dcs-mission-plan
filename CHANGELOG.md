@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+37` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.4.0+38` for this one; a downloaded release shows none.
 
 **Easier to read**
 - The save state is written in words under *Save*: *Never saved*, *Unsaved since 14:32* or *Saved at 14:32*; when the bar has no room left for the button names, it moves to a line below the bar. The orange dot and the home screen's stamp are gone.
@@ -104,6 +104,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - An orange stretch can be applied from the Datacard Generator (*Apply*).
 - Fixed: the padlock clicked right after typing a time lost its click.
 
+**Imported datacards**
+- A datacard imported from a work file no longer lists twice the reference points the Route Planner already has.
+
 ### Flight Configurator
 
 **The routes' letters**
@@ -131,6 +134,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **A created flight without a route**
 - A flight the mission lacks is created without a route when it starts on its stands: its only waypoint is its stand. The Flight Configurator no longer warns about a missing route for a group with a departure base.
+
+**Where each group starts**
+- The list of the mission's groups shows where each one starts from (airfield, FARP or ship) and how: on the stand, on the runway, on the ground or in the air.
 
 ### Route Planner
 

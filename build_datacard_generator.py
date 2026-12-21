@@ -8975,11 +8975,28 @@ function dgCardUnits(c) {
   }
   c.units = { mass: dgU.mass, distance: dgU.distance, altitude: dgU.altitude };
 }
+/* Une référence d'une carte importée qui est le même point qu'une référence du Route Planner d'ici (même nom sans les espaces du bord, même coordonnée MGRS) en prend le pid : la carte n'en montre qu'une ligne, avec sa note.
+   Une référence d'ici ne sert qu'une fois par carte ; une coordonnée illisible ou vide ne correspond à rien. */
+function dgMatchRefs(c, st) {
+  const R = st && Array.isArray(st.refs) ? st.refs.filter(p => rwObj(p) && rwValidCoord(p.lat, p.lon) && rwPidValid(p.pid)).slice(0, LIMITS.refs) : [];
+  if (!R.length) return;
+  const used = new Set();
+  c.refs.forEach(x => {
+    if (x.pid) return;
+    const q = parseCoord(x.coord), mg = q ? (toMGRS(q.lat, q.lon) || '') : '';
+    if (mg === '') return;
+    const name = str(x.name).trim();
+    const p = R.find(r => !used.has(r.pid) && str(r.name).trim() === name && (toMGRS(r.lat, r.lon) || '') === mg);
+    if (p) { used.add(p.pid); x.pid = p.pid; }
+  });
+}
 function dgAddCards(cards, rs) {
+  const here = dgRouteSet().st;       /* le Route Planner d'ici (rs est celui de la sauvegarde) */
   cards.forEach(c => {
     delete c.gsId; delete c.gsSide;       /* sans lien avec un groupe, ni route : avant dgFreezeCard, pour que dgRidOf lise le rid de la carte */
     dgCardUnits(c);       /* les unités d'abord : « AGL » s'ajoute ensuite au nombre converti */
     dgFreezeCard(c, rs);
+    dgMatchRefs(c, here);       /* après dgFreezeCard (qui retire les pid) et avant biAddCards : dgSyncCardRefs n'en fait alors qu'une ligne */
     c.navDisplay.ref = dgN.ref; c.navDisplay.decl = dgN.decl; c.navDisplay.vmode = dgN.mode;
   });
   biAddCards(cards);
