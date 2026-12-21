@@ -542,3 +542,198 @@ def test_the_pick_window_fits_a_phone(browser, tmp_path):
     fr.evaluate("() => document.querySelectorAll('#pick-list input[data-pick-i]')[0].click()")
     assert pick(fr)['goOff'] is False
     assert pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# Addendum 1. Une datacard importée montre ce qu'elle montrait dans sa sauvegarde : ni groupe, ni route, ni références d'ici
+VUE = """(c) => { const txt = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\\s+/g, ' ').trim(); }; return [blkTimes(c), blkNav(c), blkRefs(c)].map(txt); }"""
+CLES_TRAVAIL = ('route_set_v1', 'route_state_v1', 'datacard_state_v1', 'flight_set_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2')
+
+
+def prepare_origine(fr):
+    """L'exemple du travail, avec des heures : la route porte un Décollage à 09:45:00 (donc des heures calculées à chaque point), une ligne d'Horaires suit le 4e point, une référence est masquée.
+    Rend (la sauvegarde telle que le stockage la porte, ce que la première carte montre : [horaires, navigation, références], le rid de sa route)."""
+    fr.evaluate("""() => {
+      const st = JSON.parse(localStorage.getItem('route_state_v1'));
+      st.points[0].t = '09:45:00';
+      localStorage.setItem('route_state_v1', JSON.stringify(st));
+      const rs = JSON.parse(localStorage.getItem('route_set_v1'));
+      rs.routes[rs.active].points = st.points;
+      localStorage.setItem('route_set_v1', JSON.stringify(rs));
+      dgSyncRoutes();
+      const c = doc.cards[0];
+      c.times[2].pid = st.points[3].pid;
+      c.refsOff = [st.refs[2].pid];
+      dgSyncRoutes(); persistState();
+    }""")
+    cles = fr.evaluate("(ks) => Object.fromEntries(ks.filter(k => localStorage.getItem(k) !== null).map(k => [k, localStorage.getItem(k)]))", list(CLES_TRAVAIL))
+    vue = fr.evaluate("(v) => (0, eval)('(' + v + ')')(doc.cards[0])", VUE)
+    rid = fr.evaluate("() => doc.cards[0].rid")
+    sauvegarde = {'format': 'dcs-mission-plan-work-v1', 'createdAt': '2026-12-21T00:00:00Z', 'version': 1, 'theatre': 'Syria', 'keys': cles}
+    return sauvegarde, vue, rid
+
+
+def importer_une_carte(pg, fr, tmp_path, sauvegarde, nom='carte.json'):
+    """Le sauvegarde du travail, une carte de plus : comme elle est seule dans le fichier, elle entre sans liste ; on rend la carte ajoutée."""
+    sav = copy.deepcopy(sauvegarde)
+    d = json.loads(sav['keys']['datacard_state_v1'])
+    d['cards'] = d['cards'][:1]
+    sav['keys']['datacard_state_v1'] = json.dumps(d)
+    n0 = fr.evaluate("() => doc.cards.length")
+    donner(pg, fr, '#pk-imp-file', ecrire(tmp_path, nom, sav))
+    attendre(fr, "doc.cards.length === %d" % (n0 + 1), 'la carte ajoutée', lu='doc.cards.length', delai=15000)
+    return fr.evaluate("() => JSON.parse(JSON.stringify(doc.cards[doc.cards.length - 1]))")
+
+
+def sans_lien(c):
+    """Rien de la route ni des références d'ailleurs : ni rid, ni pid, ni ancre, ni référence masquée."""
+    assert 'rid' not in c and 'gsId' not in c and 'gsSide' not in c and 'refsOff' not in c, [k for k in c if k in ('rid', 'gsId', 'refsOff')]
+    assert not any(l.get('pid') or 'after' in l for l in c['nav']) and not any(x.get('pid') for x in c['times']) and not any(r.get('pid') for r in c['refs']), c['nav'][:2]
+
+
+@needs_pw
+@pytest.mark.parametrize('rid_ici', [True, False], ids=['le_rid_existe_ici', 'le_rid_n_existe_pas_ici'])
+def test_dg_imported_card_shows_what_it_showed_and_follows_no_route(browser, tmp_path, rid_ici):
+    pg, fr = ouvrir(browser, 'dg')
+    sauvegarde, vue0, rid = prepare_origine(fr)
+    # ce que la carte montrait : des heures calculées (09:45:00 au premier point), une ligne d'Horaires sur un point, des références sans la masquée
+    horaires, nav, refs = vue0
+    assert '09:45:00' in horaires and 'ÎLE PETRA' in refs and 'PONT KARAVOSTASI' in refs and 'HAMMER' not in refs and '09:45' in nav and '10:27' in nav, vue0
+    # le travail d'ici : une autre route (même rid, ou un autre rid), d'autres heures, d'autres vitesses, sans référence
+    fr.evaluate("""([rid, meme]) => {
+      const st = JSON.parse(localStorage.getItem('route_state_v1'));
+      st.points[0].t = '13:00:00'; st.groundSpeed = 90; st.refs = [];
+      st.points = st.points.slice(0, 4);
+      localStorage.setItem('route_state_v1', JSON.stringify(st));
+      const rs = JSON.parse(localStorage.getItem('route_set_v1'));
+      rs.routes[rs.active].points = st.points;
+      if (!meme) rs.routes[rs.active].rid = 'autrerid0001';
+      localStorage.setItem('route_set_v1', JSON.stringify(rs));
+    }""", [rid, rid_ici])
+    ici = ls(fr, 'route_set_v1', 'route_state_v1', 'flight_set_v1')
+    c = importer_une_carte(pg, fr, tmp_path, sauvegarde)
+    sans_lien(c)
+    vue = fr.evaluate("(v) => (0, eval)('(' + v + ')')(doc.cards[doc.cards.length - 1])", VUE)
+    assert vue == vue0, (vue, vue0)
+    assert [l['name'] for l in c['nav']][:2] == ['AKROTIRI', 'WP1'] and all(l['coord'] for l in c['nav'])       # les lignes de navigation restent, avec leur coordonnée
+    assert [r['name'] for r in c['refs']] == ['ÎLE PETRA', 'PONT KARAVOSTASI']       # la référence masquée n'est pas venue ; celles d'ici : aucune
+    assert ls(fr, 'route_set_v1', 'route_state_v1', 'flight_set_v1') == ici       # la route d'ici n'a pas bougé
+    # rien ne revient à la relecture des routes : la carte reste ce qu'elle est
+    fr.evaluate("() => { dgSyncRoutes(); }")
+    assert fr.evaluate("(v) => (0, eval)('(' + v + ')')(doc.cards[doc.cards.length - 1])", VUE) == vue0
+    assert pg.errs == []
+
+
+@needs_pw
+def test_dg_imported_card_keeps_its_own_references_and_takes_the_ones_here_by_the_usual_rule(browser, tmp_path):
+    pg, fr = ouvrir(browser, 'dg')
+    sauvegarde, vue0, rid = prepare_origine(fr)
+    # références d'ici présentes : elles s'ajoutent (règle de toujours), celles de la carte restent, la masquée n'entre pas
+    fr.evaluate("""() => {
+      const st = JSON.parse(localStorage.getItem('route_state_v1'));
+      st.refs = [{ name: 'REF-ICI', lat: 34.7, lon: 33.1, alt: 10, altRef: 'MSL', pid: 'refici000001' }];
+      localStorage.setItem('route_state_v1', JSON.stringify(st));
+    }""")
+    c = importer_une_carte(pg, fr, tmp_path, sauvegarde)
+    noms = [r['name'] for r in c['refs']]
+    assert noms[0] == 'REF-ICI' and 'ÎLE PETRA' in noms and 'PONT KARAVOSTASI' in noms and len(noms) == 3, noms
+    assert [r.get('pid') for r in c['refs']][0] == 'refici000001' and not any(r.get('pid') for r in c['refs'][1:])       # celle d'ici suit le Route Planner d'ici ; celles de la carte sont à elle
+    assert 'refsOff' not in c
+    # références d'ici absentes : celles de la carte restent, sans pid
+    fr.evaluate("""() => { const st = JSON.parse(localStorage.getItem('route_state_v1')); st.refs = []; localStorage.setItem('route_state_v1', JSON.stringify(st)); }""")
+    c2 = importer_une_carte(pg, fr, tmp_path, sauvegarde, 'carte2.json')
+    assert [r['name'] for r in c2['refs']] == ['ÎLE PETRA', 'PONT KARAVOSTASI'] and not any(r.get('pid') for r in c2['refs'])
+    assert pg.errs == []
+
+
+@needs_pw
+def test_dg_imported_card_is_converted_to_the_common_units_and_a_card_without_units_is_not(browser, tmp_path):
+    pg, fr = ouvrir(browser, 'dg')
+    assert fr.evaluate("() => JSON.stringify(dgU)") == '{"mass":"kg","distance":"km","altitude":"m"}'
+    c1 = copy.deepcopy(C_HAMMER)       # lb, nm, ft
+    c1['units'] = {'mass': 'lb', 'distance': 'nm', 'altitude': 'ft'}
+    c1['nav'] = [
+        {'name': 'A', 'course': '', 'distance': '10', 'altitude': '1500', 'tos': '', 'note': '', 'coord': ''},
+        {'name': 'B', 'course': '', 'distance': '20', 'altitude': '1,5', 'tos': '', 'note': '', 'coord': ''},
+        {'name': 'C', 'course': '', 'distance': '12 nm', 'altitude': 'FL120', 'tos': '', 'note': '', 'coord': ''},
+        {'name': 'D', 'course': '', 'distance': '', 'altitude': '1500 AGL', 'tos': '', 'note': '', 'coord': ''},
+        {'name': 'E', 'course': '', 'distance': '0.5', 'altitude': ' 3000 ', 'tos': '', 'note': '', 'coord': ''}]
+    c1['refs'] = [{'name': 'R1', 'coord': '', 'altitude': '300', 'note': ''}, {'name': 'R2', 'coord': '', 'altitude': 'FL050', 'note': ''}]
+    sans = copy.deepcopy(c1)
+    del sans['units']       # le fichier ne disait pas ses unités : rien ne se convertit, masses comprises
+    sans['flight']['callsign'] = 'SANSUNITE'
+    sav = travail(cartes=(c1,))
+    ds = json.loads(sav['keys']['datacard_state_v1'])
+    ds['cards'].append(sans)
+    sav['keys']['datacard_state_v1'] = json.dumps(ds)
+    donner(pg, fr, '#pk-imp-file', ecrire(tmp_path, 'unites.json', sav))
+    attendre(fr, ATTENTE_PICK, 'la liste', delai=15000)
+    cocher(fr, 0, 1)
+    fr.click('#pick-go')
+    attendre(fr, FERME_PICK, 'la liste fermée')
+    cartes = fr.evaluate("() => JSON.parse(JSON.stringify(doc.cards.slice(-2)))")
+    c, s = cartes
+    assert [l['altitude'] for l in c['nav']] == ['457', '0', 'FL120', '1500 AGL', '914'], [l['altitude'] for l in c['nav']]       # ft → m, à l'unité ; un texte reste
+    assert [l['distance'] for l in c['nav']] == ['18.5', '37', '12 nm', '', '0.9'], [l['distance'] for l in c['nav']]       # nm → km, au dixième
+    assert [r['altitude'] for r in c['refs'] if r['name'] in ('R1', 'R2')] == ['91', 'FL050']       # (celles du Route Planner d'ici s'ajoutent en tête, par leur règle)
+    assert c['fuel']['amount'] == '907.2' and c['units'] == {'mass': 'kg', 'distance': 'km', 'altitude': 'm'}
+    assert s['flight']['callsign'] == 'SANSUNITE' and s['fuel']['amount'] == '2000' and [l['altitude'] for l in s['nav']] == ['1500', '1,5', 'FL120', '1500 AGL', ' 3000 '] and [l['distance'] for l in s['nav']][0] == '10', s['nav']
+    assert [r['altitude'] for r in s['refs'] if r['name'] in ('R1', 'R2')] == ['300', 'FL050'] and s['units'] == {'mass': 'kg', 'distance': 'km', 'altitude': 'm'}
+    # l'autre sens : une carte en m / km, des unités communes en ft / NM
+    r = fr.evaluate("""() => {
+      const old = JSON.stringify(dgU);
+      Object.assign(dgU, { mass: 'lb', distance: 'nm', altitude: 'ft' });
+      const k = newCard(); k.units = { mass: 'kg', distance: 'km', altitude: 'm' };
+      k.nav = [{ name: 'A', course: '', distance: '18.52', altitude: '457', tos: '', note: '', coord: '' }, { name: 'B', course: '', distance: '', altitude: 'FL120', tos: '', note: '', coord: '' }];
+      k.refs = [{ name: 'R', coord: '', altitude: '91', note: '' }];
+      k.fuel.amount = '907.2';
+      dgCardUnits(k);
+      Object.assign(dgU, JSON.parse(old));
+      return [k.nav.map(l => l.distance + '|' + l.altitude), k.refs[0].altitude, k.fuel.amount, k.units];
+    }""")
+    assert r == [['10|1499', '|FL120'], '299', '2000', {'mass': 'lb', 'distance': 'nm', 'altitude': 'ft'}], r
+    assert pg.errs == []
+
+
+@needs_pw
+def test_dg_pick_list_and_a_work_file_with_an_unreadable_route_set(browser, tmp_path):
+    # un nom de route qui porte du HTML s'affiche en texte, au Route Planner
+    pg, fr = ouvrir(browser, 'rp')
+    piege = dict(R_B, name='<img src=x onerror="window.__piege=1">GRAS')
+    donner(pg, fr, '#imp-route-file', ecrire(tmp_path, 'html.json', travail(routes=(R_A, piege))))
+    attendre(fr, ATTENTE_PICK, 'la liste', delai=15000)
+    assert [l['nom'] for l in pick(fr)['lignes']][1] == '<img src=x onerror="window.__piege=1">GRAS'
+    assert fr.evaluate("() => [document.querySelectorAll('#pick-list img').length, window.__piege === undefined]") == [0, True]
+    pg.keyboard.press('Escape')
+    # une clé route_set_v1 illisible, sans route_state_v1 : « Aucune route… », rien ne change
+    avant = ls(fr, *AUTRES, 'route_set_v1', 'route_state_v1')
+    brisee = travail(routes=None)
+    brisee['keys']['route_set_v1'] = '{pas du json'
+    donner(pg, fr, '#imp-route-file', ecrire(tmp_path, 'brisee.json', brisee))
+    attendre(fr, "document.querySelector('.toast.show, #mp-toast.show') !== null", 'le refus', delai=15000)
+    assert toast(fr) == '⚠ Aucune route dans cette sauvegarde.', toast(fr)
+    assert ls(fr, *AUTRES, 'route_set_v1', 'route_state_v1') == avant and fr.evaluate("() => document.getElementById('pick-modal').hidden")
+    assert pg.errs == []
+
+
+@needs_pw
+def test_dg_window_says_when_the_routes_of_a_work_file_are_on_another_theatre(browser, tmp_path):
+    pg, fr = ouvrir(browser, 'dg')
+    fr.evaluate("() => { document.getElementById('pk-imp').open = true; }")
+    fr.click('#pk-imp-window')
+    attendre(fr, "!document.getElementById('import-modal').hidden", 'la fenêtre ouverte')
+    th = fr.evaluate("() => dgCommonTheatre()")
+    autre = 'Caucasus' if th != 'Caucasus' else 'Syria'
+    avant = ls(fr, 'route_set_v1', 'route_state_v1', 'datacard_state_v1')
+    with pg.expect_file_chooser() as fc:
+        fr.click('#bi-file-btn')
+    fc.value.set_files(ecrire(tmp_path, 'ailleurs.json', travail(routes=[dict(R_A, theatre=autre), dict(R_B, theatre=autre)], briefing=None, state=False)))
+    attendre(fr, "document.querySelector('.toast.show, #mp-toast.show') !== null", 'le refus', delai=15000)
+    assert toast(fr) == '⚠ Les routes de cette sauvegarde sont sur un autre théâtre.', toast(fr)
+    assert fr.evaluate("() => document.getElementById('bi-file-name').textContent") != 'ailleurs.json' and ls(fr, 'route_set_v1', 'route_state_v1', 'datacard_state_v1') == avant
+    # ni briefing ni route : le refus d'avant
+    with pg.expect_file_chooser() as fc:
+        fr.click('#bi-file-btn')
+    fc.value.set_files(ecrire(tmp_path, 'rien.json', travail(routes=None, briefing=None)))
+    attendre(fr, "(document.querySelector('.toast.show, #mp-toast.show') || {}).textContent === '⚠ Aucun briefing ni route dans cette sauvegarde.'", 'le refus d\'avant', lu="(document.querySelector('.toast.show, #mp-toast.show') || {}).textContent", delai=15000)
+    assert pg.errs == []

@@ -18626,7 +18626,6 @@ function impGo() {
    Rien n'est coché à l'ouverture ; « Importer » est inactif tant que rien ne l'est ; « Tout cocher », « Tout décocher », Échap (la croix de la fenêtre de suite), le fond, la croix et « Annuler » ferment sans rien écrire,
    et le focus revient à o.opener. Le bloc n'écrit rien : go reçoit les rangs des lignes cochées (leur place dans o.rows, dans l'ordre) et l'outil écrit. Rend faux sans ligne. */
 const IMPP = { o: null, on: [], opener: null, bound: false };
-function impPickIsOpen() { return !!IMPP.o && !document.getElementById('pick-modal').hidden; }
 function impPickUpdateGo() { document.getElementById('pick-go').disabled = !IMPP.on.some(Boolean); }
 function impPickBind() {
   if (IMPP.bound) return;

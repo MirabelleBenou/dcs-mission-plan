@@ -2038,8 +2038,8 @@ def _rp_tall(P):
 def _rp_legend_rows():
     return [
         (1, [L('rp', 'tb.open')],
-         'Ouvrir… lit un fichier de travail de la suite. Les imports sont dans les sections : Importer une route… (route JSON ou fichier du Route Tool de DCS) et Importer des routes du briefing, de HQ ou d’un paquet… (fenêtre d’import commune) dans Route ; Importer des calques… (fichier CombatFlite ou calques JSON) dans Calques.',
-         'Open… reads a suite work file. The imports are in the sections: Import a route… (JSON route or DCS Route Tool file) and Import routes from the briefing, HQ or a package… (common import window) in Route; Import layers… (CombatFlite file or JSON layers) in Layers.'),
+         'Ouvrir… lit un fichier de travail de la suite. Les imports sont dans les sections : Importer une route… (sauvegarde du travail ou fichier du Route Tool de DCS) et Importer des routes du briefing, de HQ ou d’un paquet… (fenêtre d’import commune) dans Route ; Importer des calques… (fichier CombatFlite ou sauvegarde du travail) dans Calques.',
+         'Open… reads a suite work file. The imports are in the sections: Import a route… (work file or DCS Route Tool file) and Import routes from the briefing, HQ or a package… (common import window) in Route; Import layers… (CombatFlite file or work file) in Layers.'),
         (2, [L('rp', 'tb.export', add='▾')],
          'Image pour le briefing…, Bandes de carte… et Route Tool… : voir plus bas. La ligne Route Tool est grisée sur un théâtre sans Route Tool.',
          'Image for the briefing…, Map strips… and Route Tool…: see below. The Route Tool line is greyed out on a theatre without a Route Tool.'),

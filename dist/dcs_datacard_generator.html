@@ -2506,6 +2506,7 @@ const I18N = {
     'pick.note.cards': 'Les datacards cochées s’ajoutent, sans lien avec un groupe.',
     'rej.noCard': 'Aucune datacard dans cette sauvegarde.',
     'rej.noBriefRoute': 'Aucun briefing ni route dans cette sauvegarde.',
+    'rej.otherTheatre': 'Les routes de cette sauvegarde sont sur un autre théâtre.',
     'bi.part': 'Contenu à importer',
     'bi.part.brief': 'Briefing',
     'bi.part.routes': 'Routes',
@@ -3104,6 +3105,7 @@ const I18N = {
     'pick.note.cards': 'Checked datacards are added, not linked to a group.',
     'rej.noCard': 'No datacard in this work file.',
     'rej.noBriefRoute': 'No briefing or route in this work file.',
+    'rej.otherTheatre': 'The routes of this work file are on another theatre.',
     'bi.part': 'What to import',
     'bi.part.brief': 'Briefing',
     'bi.part.routes': 'Routes',
@@ -8237,7 +8239,6 @@ function impGo() {
    Rien n'est coché à l'ouverture ; « Importer » est inactif tant que rien ne l'est ; « Tout cocher », « Tout décocher », Échap (la croix de la fenêtre de suite), le fond, la croix et « Annuler » ferment sans rien écrire,
    et le focus revient à o.opener. Le bloc n'écrit rien : go reçoit les rangs des lignes cochées (leur place dans o.rows, dans l'ordre) et l'outil écrit. Rend faux sans ligne. */
 const IMPP = { o: null, on: [], opener: null, bound: false };
-function impPickIsOpen() { return !!IMPP.o && !document.getElementById('pick-modal').hidden; }
 function impPickUpdateGo() { document.getElementById('pick-go').disabled = !IMPP.on.some(Boolean); }
 function impPickBind() {
   if (IMPP.bound) return;
@@ -14063,10 +14064,10 @@ function biUseFile(k, fname) {
 }
 
 /* Une sauvegarde du travail donnée à la fenêtre : son briefing (workBriefing) et ses routes (workRoutes, lues par biSetFromFile : celles du théâtre commun). Les deux : un segmenté « Briefing | Routes » sous le nom du fichier ;
-   un seul : pas de segmenté ; aucun : « Aucun briefing ni route dans cette sauvegarde. » Le reste de la fenêtre est celui d'un fichier de briefing, ou d'un jeu de routes. */
+   un seul : pas de segmenté ; aucun : « Aucun briefing ni route dans cette sauvegarde. », ou « Les routes de cette sauvegarde sont sur un autre théâtre. » quand ses routes ne sont pas du théâtre commun. Le reste de la fenêtre est celui d'un fichier de briefing, ou d'un jeu de routes. */
 function biUseWork(parsed, fname) {
   const brief = workBriefing(parsed), ro = workRoutes(parsed), set = ro ? biSetFromFile(ro) : null;
-  if (!brief && !set) { showToast('\u26a0 ' + t('rej.noBriefRoute'), { type: 'err' }); return; }
+  if (!brief && !set) { showToast('\u26a0 ' + t(ro ? 'rej.otherTheatre' : 'rej.noBriefRoute'), { type: 'err' }); return; }       /* des routes à points, aucune sur le théâtre commun : « un autre théâtre » */
   bi.work = { brief: brief, set: set };
   bi.part = brief ? 'brief' : 'routes';
   bi.fileName = fname; bi.src = 'file';
@@ -14081,23 +14082,78 @@ function biApplyPart() {
   else { bi.part = 'brief'; bi.fileBriefing = w.brief; }
   biRefresh();
 }
-/* « Importer des datacards… » donné à une sauvegarde du travail : les cartes de datacard_state_v1 (normalizeDoc), sauf les cartes vides ; rien n'est coché ; ce qui est coché s'ajoute (biAddCards) comme carte libre, sans groupe.
-   Une seule carte s'ajoute sans liste. Les unités communes ne changent pas : les masses de la carte passent à celles de la clé par dgMassConv, le chemin de tout changement d'unité ; les réglages de cap sont ceux de la mission. */
+/* « Importer des datacards… » donné à une sauvegarde du travail : les cartes de datacard_state_v1 (normalizeDoc), sauf les cartes vides ; rien n'est coché ; ce qui est coché s'ajoute (biAddCards) comme carte libre, sans groupe ni route.
+   Une seule carte s'ajoute sans liste. Une carte importée montre ce qu'elle montrait dans la sauvegarde (dgFreezeCard) : elle ne suit ni un groupe, ni une route, ni les références d'ici ; les unités communes ne changent pas :
+   ce que la carte avait saisi dans l'autre unité est converti (dgCardUnits) ; les réglages de cap sont ceux de la mission. */
 function dgPickCards(parsed, fname) {
   const list = normalizeDoc(workPart(parsed, KEY_STATE)).cards.map((c, i) => ({ c: c, name: dgCardName(c, i) })).filter(x => !isBlankCard(x.c));
   if (!list.length) { showToast('\u26a0 ' + t('rej.noCard'), { type: 'err' }); return; }
-  if (list.length === 1) { dgAddCards([list[0].c]); return; }
+  const rs = dgWorkRoutes(parsed);
+  if (list.length === 1) { dgAddCards([list[0].c], rs); return; }
   impPick({
     title: t('pick.cards.title'), file: t('pick.file.work', { name: fname }), count: t('pick.count.cards', { n: list.length }), note: t('pick.note.cards'), opener: document.getElementById('pk-imp-file'),
     rows: list.map(x => ({ name: x.name, tag: str(x.c.flight.aircraft).trim(), state: [x.c.meta.operation, x.c.meta.mission].filter(hasText).map(v => v.trim()).join(' ') })),
-    go: ranks => dgAddCards(ranks.map(i => list[i].c))
+    go: ranks => dgAddCards(ranks.map(i => list[i].c), rs)
   });
 }
-function dgAddCards(cards) {
-  cards.forEach(c => {
-    delete c.gsId; delete c.gsSide;       /* sans lien avec un groupe, comme une carte libre d'openDatacards */
+/* Les routes de la sauvegarde, lues comme dgRouteSet() lit les clés d'ici (rwReadSet, rwReadState, rwFresh) : { set, st }, null pour une clé absente ou illisible. Rien n'est écrit. */
+function dgWorkRoutes(parsed) {
+  let set = workPart(parsed, KEY_ROUTESET), st = workPart(parsed, KEY_ROUTE);
+  st = rwObj(st) && st.format === RW_ROUTE_FORMAT && Array.isArray(st.points) ? st : null;
+  if (rwObj(set) && set.format === RW_SET_FORMAT && Array.isArray(set.routes)) {
+    set.routes = set.routes.filter(r => rwObj(r) && Array.isArray(r.points));
+    if (!set.routes.length) set = null;
+    else if (!(Number.isInteger(set.active) && set.active >= 0 && set.active < set.routes.length)) set.active = 0;
+  } else set = null;
+  if (set) rwFresh(set, st);
+  return { set: set, st: st };
+}
+/* La carte sans sa route : les horaires et le TOS que la route lui donnait (les routes de la sauvegarde, la carte lue avant de perdre son rid) deviennent du texte ; un horaire que la route ne calcule pas garde sa valeur écrite.
+   Les lignes de navigation restent, avec leur coordonnée, sans pid ni ancre (l'altitude d'un point AGL garde « AGL » dans son texte) ; les références du Route Planner que la carte masquait (refsOff) partent, les autres perdent leur pid. */
+function dgFreezeCard(c, rs) {
+  dgRoleTimes(c, rs); dgLabelTimes(c, rs);       /* ce que la carte montrait : le Décollage, le RTB et les libellés suivent les points de leur route */
+  const rt = dgRTcalc(c, rs), calc = !!rt && rt.tm.has;
+  c.times.forEach(x => { const k = dgPtOf(rt, x); if (calc && k >= 0) dgDetachTime(x, dgTimeVal(x, rt)); else delete x.pid; });
+  c.nav.forEach(l => { const k = dgPtOf(rt, l); if (calc && k >= 0) l.tos = rt.tm.t[k] === null ? '' : rtmClockMin(rt.tm.t[k]); });
+  /* « AGL » : la cellule d'altitude d'un point (ou d'une référence) AGL de la route le montrait après le nombre (altCell) ; le texte le garde, après la conversion des unités */
+  const rte = rs && rs.set && c.rid ? rs.set.routes.find(x => x.rid === c.rid) : null;
+  const agl = (l, ref) => {
+    if (!l.pid || !hasText(l.altitude)) return false;
+    if (ref) { const p = rs && rs.st && Array.isArray(rs.st.refs) ? rs.st.refs.find(q => rwObj(q) && q.pid === l.pid) : null; return !!p && p.altRef === 'AGL'; }
+    const p = rte ? rte.points.find(q => rwObj(q) && q.pid === l.pid) : null;
+    return !!p && p.altRef !== 'MSL';
+  };
+  c.nav.forEach(l => { if (agl(l, false)) l.altitude = String(l.altitude).trim() + ' AGL'; delete l.pid; delete l.after; });
+  const off = dgRefsHidden(c);
+  c.refs = c.refs.filter(r => !(r.pid && off.indexOf(r.pid) >= 0));
+  c.refs.forEach(r => { if (agl(r, true)) r.altitude = String(r.altitude).trim() + ' AGL'; delete r.pid; });
+  delete c.rid;
+  delete c.refsOff;
+}
+/* Les valeurs que la carte a saisies dans ses unités (c.units) passent à celles de la clé : les masses (dgMassConv, le chemin de tout changement d'unité), et, quand elles sont purement numériques, l'altitude et la distance de la navigation
+   et l'altitude des références (ft ↔ m à l'unité, NM ↔ km au dixième) ; un texte (« FL120 », « 1500 AGL ») ne change pas. Une carte dont le fichier ne disait pas ses unités (_noUnits) n'est pas convertie. */
+function dgCardUnits(c) {
+  if (!c._noUnits) {
     dgMassConv(c, dgU.mass);
-    c.units = { mass: dgU.mass, distance: dgU.distance, altitude: dgU.altitude };
+    const num = v => { const w = String(v).trim(); return /^\d+([.,]\d+)?$/.test(w) ? parseFloat(w.replace(',', '.')) : null; };
+    const conv = (v, f, dec) => { const n = num(v); return n === null ? v : String(Math.round(f(n) * dec) / dec); };
+    if (c.units.altitude !== dgU.altitude) {
+      const f = dgU.altitude === 'ft' ? n => n / FT_M : n => n * FT_M;
+      c.nav.forEach(l => { l.altitude = conv(l.altitude, f, 1); });
+      c.refs.forEach(r => { r.altitude = conv(r.altitude, f, 1); });
+    }
+    if (c.units.distance !== dgU.distance) {
+      const f = dgU.distance === 'nm' ? n => n / NAV_NM_KM : n => n * NAV_NM_KM;
+      c.nav.forEach(l => { l.distance = conv(l.distance, f, 10); });
+    }
+  }
+  c.units = { mass: dgU.mass, distance: dgU.distance, altitude: dgU.altitude };
+}
+function dgAddCards(cards, rs) {
+  cards.forEach(c => {
+    delete c.gsId; delete c.gsSide;       /* sans lien avec un groupe, ni route : avant dgFreezeCard, pour que dgRidOf lise le rid de la carte */
+    dgCardUnits(c);       /* les unités d'abord : « AGL » s'ajoute ensuite au nombre converti */
+    dgFreezeCard(c, rs);
     c.navDisplay.ref = dgN.ref; c.navDisplay.decl = dgN.decl; c.navDisplay.vmode = dgN.mode;
   });
   biAddCards(cards);
