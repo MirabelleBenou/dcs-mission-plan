@@ -4121,17 +4121,20 @@ function fpStandOut(f, u) { const s = fpStandOf(f, u); return s ? { parking: s.n
 // Importer un paquet : le départ et les places que ses vols portent passent aux groupes que l'import commun vient d'écrire (lus d'après le théâtre du paquet ; ce qui ne s'y trouve pas est laissé aux défauts)
 function fpCarryDepartures(flights, src, pkg) {
   if (!has(PARKINGS.theatres, src.theatre) || !Array.isArray(pkg.flights)) return;
-  const T = fpTheatre(src.theatre), raws = pkg.flights.filter(isObj), used = new Set();
+  const T = fpTheatre(src.theatre), raws = pkg.flights.filter(isObj), used = new Set(), side = c => (c === 'red' || c === 'blue' ? c : '');
   src.rows.filter(r => r.managed).forEach(row => {
     const raw = raws.find(r => r.groupName === row.name && (!row.units.length || (Array.isArray(r.units) && r.units.indexOf(row.units[0]) >= 0)));
-    const g = flights.find(x => x.name === row.name.trim() && !used.has(x.fcId));
+    const g = flights.find(x => x.name === row.name.trim() && side(x.coalition) === side(row.coalition) && !used.has(x.fcId));       // le nom et le camp : deux groupes de même nom et de camps différents ne s'échangent pas leur départ
     if (!raw || !g || !isObj(raw.departure)) return;
     used.add(g.fcId);
     const d = raw.departure, b = Number.isInteger(d.airdromeId) && has(T.byId, d.airdromeId) && (d.start === 'parking' || d.start === 'parkingHot') ? T.byId[d.airdromeId] : null;
     if (b) {
+      if (g.base !== b.id || g.baseTh !== src.theatre) g.units.forEach(u => { u.stand = null; });       // un groupe complété qui change de base laisse ses places d'avant
       g.base = b.id; g.baseTh = src.theatre; g.start = d.start;
       row.units.forEach((ru, k) => { const st = isObj(ru) && isObj(ru.stand) ? ru.stand : null; if (g.units[k] && st && Number.isInteger(st.parking) && has(b.byN, st.parking)) g.units[k].stand = st.parking; });
-    } else if (d.start === 'ground') g.start = 'ground';
+    } else if (d.start === 'ground') {       // au sol : sans base ni places (sinon restoreFlight rendrait le groupe « sur la place »)
+      g.base = null; g.baseTh = ''; g.units.forEach(u => { u.stand = null; }); g.start = 'ground';
+    }       // « en vol » ou sans départ : le groupe garde le sien
   });
 }
 

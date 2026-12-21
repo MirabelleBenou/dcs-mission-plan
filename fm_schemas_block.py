@@ -604,7 +604,7 @@ def _pack_in(tool):
         what = ('Ou, sans .miz : un paquet exporté d’HQ', 'Or, without the .miz: a package exported from HQ')
         why = ('pour créer les cartes sans la mission d’HQ', 'to create the cards without the HQ mission')
     else:
-        what = ('Ou, sans .miz : un paquet exporté d’HQ, ou un ancien fichier de briefing (.json)', 'Or, without the .miz: a package exported from HQ, or an old briefing file (.json)')
+        what = ('Ou, sans .miz : un paquet exporté d’HQ, ou une sauvegarde du travail (.json)', 'Or, without the .miz: a package exported from HQ, or a work file (.json)')
         why = ('pour importer sans le .miz', 'to import without the .miz')
     return (['F5', 'F6'], (what[0], who[0], who[2], why[0]), (what[1], who[1], who[3], why[1]))
 

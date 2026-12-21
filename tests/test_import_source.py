@@ -101,8 +101,8 @@ HAMMER = {
     'radioPrint': {'Mi-24P|1|1': {'on': True, 'label': 'FLIGHT', 'mod': 'AM'}},
     'kneeboard': ['page'],
     'units': [
-        unite(1, radios={'1': {'1': '130.000', '3': '131.500', '99': '1.0'}, '2': {'1': '30.500'}, '9': {'1': '1.0'}, 'x': {'1': '2.0'}}, stand=2, props={'ZZ': 1}),
-        unite(2, radios={'1': {'1': '130.000'}}, stand=3)],
+        unite(1, radios={'1': {'1': '130.000', '3': '131.500', '99': '1.0'}, '2': {'1': '30.500', '2': '30,250', '3': 'abc', '4': '', '5': '12.3.4', '6': '1e3'}, '9': {'1': '1.0'}, 'x': {'1': '2.0'}}, stand=2, props={'ZZ': 1}),
+        unite(2, radios={'1': {'1': '130.000', '2': 'abc'}}, stand=3)],
 }
 ANVIL = {'fcId': 'fanvil', 'name': 'ANVIL', 'coalition': 'blue', 'route': {'points': points(2)}, 'units': [unite(1, type='TypeInconnuDeMod')]}
 VIDE = {'fcId': 'fvide', 'name': 'VIDE', 'coalition': 'red', 'route': {'points': points(2)}, 'units': []}
@@ -163,7 +163,7 @@ def close_contexts():
             pass
 
 
-def ouvrir(br, outil, w=1280, h=900, travail=False, hq=False, touch=False):
+def ouvrir(br, outil, w=1280, h=900, travail=False, hq=False, touch=False, avant=None):
     kw = dict(has_touch=True, is_mobile=True) if touch else {}
     c = br.new_context(viewport={'width': w, 'height': h}, locale='fr-FR', **kw)
     CONTEXTS.append(c)
@@ -178,6 +178,8 @@ def ouvrir(br, outil, w=1280, h=900, travail=False, hq=False, touch=False):
         exemple(pg, 'fl')
     if hq:
         pg.evaluate("(o) => localStorage.setItem('mission_snapshot_v1', JSON.stringify(o))", HQ)
+    if avant:
+        avant(pg)       # ce que le stockage porte quand l'outil s'ouvre
     pg.evaluate('(t) => openModule(t)', outil)
     fr = attendre_rp(pg) if outil == 'rp' else attendre_outil(pg, outil)
     pg.errs = errs
@@ -280,8 +282,8 @@ def test_a_work_file_brings_only_the_checked_group_and_nothing_else(browser, tmp
     h = fr.evaluate("""() => { const f = S.flights.find(x => x.name === 'HAMMER'); return { f: JSON.parse(JSON.stringify(f)), n: S.flights.length, th: S.theatre }; }""")['f']
     fiche = fr.evaluate(FICHE)
     assert [f['name'] for f in fiche['flights']] == ['CAESAR', 'HAMMER'], fiche
-    # radios : les postes et les canaux que le type connaît, rien d'autre
-    assert h['units'][0]['radios'] == {'1': {'1': '130.000', '3': '131.500'}, '2': {'1': '30.500'}} and h['units'][1]['radios'] == {'1': {'1': '130.000'}}, h['units']
+    # radios : les postes et les canaux que le type connaît, des fréquences seulement (la virgule décimale s'écrit en point), rien d'autre
+    assert h['units'][0]['radios'] == {'1': {'1': '130.000', '3': '131.500'}, '2': {'1': '30.500', '2': '30.250'}} and h['units'][1]['radios'] == {'1': {'1': '130.000'}}, h['units']
     # emport : relu à l'identique au FC (le preset 'm:preset-absent' n'existe pas : l'emport garde son contenu), livrée, options d'équipement, identité de l'unité neuve
     lo, src = h['units'][0]['loadout'], emport()
     assert lo['pylons'] == src['pylons'] and lo['fuel'] == '1500' and lo['key'] == 'm:preset-absent' and lo['label'] == 'Mon emport', lo
@@ -387,7 +389,7 @@ def test_the_same_work_file_by_the_route_planner_window(browser, tmp_path):
     h = f['flights'][0]
     assert f['theatre'] == 'Syria' and len(h['route']['points']) == 3 and h['route']['missionDate'] == '2026-12-01', h
     assert h.get('routeLink', {}).get('rid') != 'r1', h.get('routeLink')       # le lien de la sauvegarde ne suit pas ; le Route Planner reprend la route et lui pose le sien
-    assert h['units'][0]['radios'] == {'1': {'1': '130.000', '3': '131.500'}, '2': {'1': '30.500'}} and h['units'][0]['livery'] == 'Vert' and h['units'][0]['loadout']['pylons'] == emport()['pylons'], h['units'][0]
+    assert h['units'][0]['radios'] == {'1': {'1': '130.000', '3': '131.500'}, '2': {'1': '30.500', '2': '30.250'}} and h['units'][0]['livery'] == 'Vert' and h['units'][0]['loadout']['pylons'] == emport()['pylons'], h['units'][0]
     assert fr.evaluate(LOCAL, 'route_set_v1') is None or 'sentinelle' not in fr.evaluate(LOCAL, 'route_set_v1')
     assert pg.errs == []
 
@@ -424,4 +426,140 @@ def test_phone_window_has_no_overflow_and_keeps_its_list(browser):
         attendre(fr, "innerWidth === " + str(w), 'la fenêtre à ' + str(w), lu='innerWidth')
         assert fr.evaluate(DEBORD) == [], (w, fr.evaluate(DEBORD))
         assert fr.evaluate("() => document.getElementById('imp-list').getBoundingClientRect().height") >= 90, w
+    assert pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# Addendum 1 : le départ sur un groupe qui existe déjà, un groupe sans nom, des canaux qui ne sont pas des fréquences
+def paquet_depart(dossier, nom, groupe, coalition, depart, stands):
+    """Un paquet (v2) d'un groupe de deux unités de Syrie ; depart : le dict de son départ (ou None) ; stands : la place de chaque unité (ou None)."""
+    vol = {'groupName': groupe, 'coalition': coalition, 'groupFrequency': None, 'route': {'points': points(3)},
+           'units': [{'name': '%s-%d' % (groupe, i + 1), 'type': 'Mi-24P', 'callsign': '%s 1-%d' % (groupe, i + 1), 'liveryId': None, 'radios': [], 'payload': {},
+                      'stand': None if st is None else {'parking': st}} for i, st in enumerate(stands)]}
+    if depart is not None:
+        vol['departure'] = depart
+    pk = {'format': 'dcs-flight-package-v2', 'createdAt': '2026-12-21T00:00:00Z', 'createdBy': 'essai', 'theatre': 'Syria', 'flights': [vol]}
+    return ecrire(dossier, nom, pk)
+
+
+def importer(fr, chemin):
+    ouvrir_fenetre(fr)
+    donner(fr, chemin)
+    attendre(fr, "document.querySelectorAll('#imp-list .imp-flight').length >= 1 && !document.getElementById('imp-go').disabled", 'le fichier lu, « Importer » actif', delai=15000)
+    fr.click('#imp-go')
+    attendre(fr, "document.getElementById('imp-modal').hidden", 'la fenêtre fermée', delai=15000)
+
+
+CAMP = "(c) => S.flights.filter(f => f.name === 'CAESAR' && f.coalition === c).map(g => [g.base, g.baseTh, g.start, g.units.map(u => u.stand)])"
+NOMS = "() => S.flights.map(f => [f.name, f.coalition, f.base, f.start])"
+
+
+@needs_pw
+def test_a_package_departure_on_an_existing_group(browser, tmp_path):
+    # CAESAR (rouge) part de la base 1, places 4 et 5 : écrit dans la fiche avant que le Flight Configurator s'ouvre dessus
+    pg, fr = ouvrir(browser, 'fc', travail=True, avant=lambda p: p.evaluate("""() => { const o = JSON.parse(localStorage.getItem('flight_set_v1')), f = o.flights[0];
+      f.base = 1; f.baseTh = 'Syria'; f.start = 'parking'; f.units[0].stand = 4; f.units[1].stand = 5; localStorage.setItem('flight_set_v1', JSON.stringify(o)); }"""))
+    assert fr.evaluate(CAMP, 'red') == [[1, 'Syria', 'parking', [4, 5]]]
+    # une autre base : toutes les places d'avant partent, celles du paquet se posent (la seconde unité n'en a pas)
+    importer(fr, paquet_depart(tmp_path, 'a.json', 'CAESAR', 'red', {'start': 'parking', 'airdromeId': 2}, [6, None]))
+    attendre(fr, "S.flights.find(f => f.name === 'CAESAR').base === 2", 'la base du paquet', lu=NOMS)
+    assert fr.evaluate(CAMP, 'red') == [[2, 'Syria', 'parking', [6, None]]]
+    # la même base : le départ du paquet se pose, la place non donnée garde celle du groupe
+    importer(fr, paquet_depart(tmp_path, 'a2.json', 'CAESAR', 'red', {'start': 'parkingHot', 'airdromeId': 2}, [None, 7]))
+    attendre(fr, "S.flights.find(f => f.name === 'CAESAR').start === 'parkingHot'", 'le départ à chaud', lu=NOMS)
+    assert fr.evaluate(CAMP, 'red') == [[2, 'Syria', 'parkingHot', [6, 7]]]
+    # « en vol » ou sans départ : le groupe garde le sien
+    importer(fr, paquet_depart(tmp_path, 'air.json', 'CAESAR', 'red', {'start': 'air', 'airdromeId': None}, [None, None]))
+    importer(fr, paquet_depart(tmp_path, 'sans.json', 'CAESAR', 'red', None, [None, None]))
+    assert fr.evaluate(CAMP, 'red') == [[2, 'Syria', 'parkingHot', [6, 7]]]
+    # le même nom, l'autre camp : un groupe neuf qui prend le départ du paquet ; le groupe rouge ne bouge pas
+    importer(fr, paquet_depart(tmp_path, 'bleu.json', 'CAESAR', 'blue', {'start': 'parking', 'airdromeId': 1}, [2, 3]))
+    attendre(fr, "S.flights.filter(f => f.name === 'CAESAR').length === 2", 'le groupe bleu créé', lu=NOMS)
+    attendre(fr, "S.flights.find(f => f.name === 'CAESAR' && f.coalition === 'blue').base === 1", 'le départ du groupe bleu', lu=NOMS)
+    assert fr.evaluate(CAMP, 'blue') == [[1, 'Syria', 'parking', [2, 3]]] and fr.evaluate(CAMP, 'red') == [[2, 'Syria', 'parkingHot', [6, 7]]]
+    # au sol : sans base ni places, et toujours au sol quand la fiche est relue
+    importer(fr, paquet_depart(tmp_path, 'sol.json', 'CAESAR', 'red', {'start': 'ground', 'airdromeId': None}, [None, None]))
+    attendre(fr, "S.flights.find(f => f.name === 'CAESAR' && f.coalition === 'red').start === 'ground'", 'le groupe au sol', lu=NOMS)
+    sol = [[None, '', 'ground', [None, None]]]
+    assert fr.evaluate(CAMP, 'red') == sol
+    attendre(fr, "(() => { const f = JSON.parse(localStorage.getItem('flight_set_v1')).flights.find(x => x.name === 'CAESAR' && x.coalition === 'red'); return f.start === 'ground' && f.base === null; })()", 'la fiche au sol')
+    # la fiche relue par le module (ce que fait gsPull) : le groupe reste au sol
+    fr.evaluate("() => { const g = gsRead(); restoreState({ theatre: g.theatre, flights: g.flights, sel: { f: 0, u: 0 } }); }")
+    assert fr.evaluate(CAMP, 'red') == sol and fr.evaluate(CAMP, 'blue') == [[1, 'Syria', 'parking', [2, 3]]]
+    assert pg.errs == []
+
+
+@needs_pw
+def test_a_work_file_departure_on_an_existing_group(browser, tmp_path):
+    g0 = copy.deepcopy(CAESAR)
+    g0.update(base=1, baseTh='Syria', start='parking')
+    g0['units'][0]['stand'], g0['units'][1]['stand'] = 4, 5
+    # le Route Planner : la fiche seule parle, le Flight Configurator n'est pas ouvert
+    pg, fr = ouvrir(browser, 'rp', avant=lambda p: p.evaluate("(g) => localStorage.setItem('flight_set_v1', JSON.stringify({ format: 'dcs-flight-set-v1', theatre: 'Syria', flights: [g] }))", g0))
+    n = [0]
+
+    def lire():
+        return fr.evaluate("""() => { const g = JSON.parse(localStorage.getItem('flight_set_v1')).flights.find(f => f.name === 'CAESAR'), v = x => (x === undefined ? null : x);
+          return [v(g.base), v(g.baseTh), v(g.start), g.units.map(u => v(u.stand))]; }""")
+
+    def importer_travail(source, attendu_start):
+        fr.evaluate("() => { document.getElementById('imp-route').open = true; }")       # la boîte « Importer » se replie quand la section n'est plus vide
+        fr.click('#imp-route-multi')
+        attendre(fr, "!document.getElementById('imp-modal').hidden", 'la fenêtre ouverte')
+        fr.click('[data-imp-src="file"]')
+        n[0] += 1
+        donner(fr, ecrire(tmp_path, 'w%d.json' % n[0], travail([source])))
+        attendre(fr, "document.querySelectorAll('#imp-list .imp-flight').length === 1 && !document.getElementById('imp-go').disabled", 'la sauvegarde lue', delai=15000)
+        fr.click('#imp-go')
+        attendre(fr, "document.getElementById('imp-modal').hidden", 'la fenêtre fermée', delai=15000)
+        attendre(fr, "(() => { try { return JSON.parse(localStorage.getItem('flight_set_v1')).flights.find(f => f.name === 'CAESAR').start === " + json.dumps(attendu_start) + "; } catch (e) { return false; } })()",
+                 'le départ écrit : ' + attendu_start, delai=15000)
+
+    def source(**kw):
+        g = {'name': 'CAESAR', 'coalition': 'red', 'route': {'points': points(3)}, 'units': [copy.deepcopy(CAESAR['units'][0]), copy.deepcopy(CAESAR['units'][1])]}
+        stands = kw.pop('stands', None)
+        g.update(kw)
+        for u, st in zip(g['units'], stands or [None, None]):
+            if st is not None:
+                u['stand'] = st
+        return g
+
+    # 1. la source a une base : tout vient d'elle ; la base change, les places d'avant partent
+    importer_travail(source(base=2, baseTh='Syria', start='parkingHot', stands=[6, None]), 'parkingHot')
+    assert lire() == [2, 'Syria', 'parkingHot', [6, None]], lire()
+    # une base sans théâtre lisible : baseTh vaut '' ; ce n'est pas la même base (le théâtre change) : les places d'avant partent aussi
+    importer_travail(source(base=2, start='parking', stands=[7, None]), 'parking')
+    assert lire() == [2, '', 'parking', [7, None]], lire()
+    # 2. sans base, en vol : une cible qui a une base garde son départ
+    importer_travail(source(start='air'), 'parking')
+    assert lire() == [2, '', 'parking', [7, None]], lire()
+    # 3. sans base, au sol : la cible perd sa base et ses places
+    importer_travail(source(start='ground'), 'ground')
+    assert lire() == [None, '', 'ground', [None, None]], lire()
+    # une cible sans base prend le départ de la source (en vol)
+    importer_travail(source(start='air'), 'air')
+    assert lire() == [None, '', 'air', [None, None]], lire()
+    assert pg.errs == []
+
+
+@needs_pw
+def test_unnamed_groups_of_a_work_file_are_always_created(browser, tmp_path):
+    pg, fr = ouvrir(browser, 'fc', travail=True, avant=lambda p: p.evaluate("""() => { const o = JSON.parse(localStorage.getItem('flight_set_v1'));
+      o.flights.push({ fcId: 'fsansnom', name: '', coalition: 'red', route: null, units: [{ type: 'Mi-24P', name: '', callsign: '', onboard: '', livery: '', radios: { '1': { '1': '111.000' } }, loadout: null, folded: false }] });
+      localStorage.setItem('flight_set_v1', JSON.stringify(o)); }"""))
+    assert fr.evaluate("() => S.flights.filter(f => f.name === '').length") == 1
+
+    def sans(nom):
+        return {'fcId': nom, 'name': '', 'coalition': 'red', 'route': {'points': points(2)}, 'units': [unite(1, callsign=nom, radios={'1': {'1': '140.000'}})]}
+    ouvrir_fenetre(fr)
+    donner(fr, ecrire(tmp_path, 'sans_nom.json', travail([sans('A'), sans('B')])))
+    attendre(fr, "document.querySelectorAll('#imp-list .imp-flight').length === 2", 'les deux groupes sans nom listés')
+    assert fr.evaluate("() => [...document.querySelectorAll('#imp-list .imp-nm')].map(e => e.textContent)") == ['—', '—']
+    assert fr.evaluate("() => [...document.querySelectorAll('#imp-list .imp-n')].map(e => e.textContent)") == ['nouveau groupe · 1 unité(s)'] * 2
+    fr.click('#imp-go')
+    attendre(fr, "document.getElementById('imp-modal').hidden && S.flights.filter(f => f.name === '').length === 3", 'trois groupes sans nom : deux créés', lu="() => S.flights.map(f => f.name)", delai=15000)
+    sn = fr.evaluate("() => S.flights.filter(f => f.name === '').map(f => [f.fcId, f.units[0].callsign, f.units[0].radios['1']['1'], !!f.route])")
+    assert ['fsansnom', '', '111.000', False] in sn, sn                       # celui d'avant est intact
+    assert sorted(x[1] for x in sn if x[0] != 'fsansnom') == ['A', 'B'], sn
+    assert len(fr.evaluate(FICHE)['flights']) == 4
     assert pg.errs == []

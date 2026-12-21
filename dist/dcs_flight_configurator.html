@@ -16389,7 +16389,7 @@ function impWorkRadioCount(u) {
 }
 /* Un groupe de la fiche → une ligne de la liste : un nom, des unités (au plus quatre), les quatre parties offertes selon ce que les unités portent. Un type hors de IMP_TYPES, ou un groupe sans unité : sa route seule. */
 function impWorkRow(f) {
-  if (!gsIsObj(f) || typeof f.name !== 'string' || gsNameKey(f.name) === '') return null;
+  if (!gsIsObj(f) || typeof f.name !== 'string') return null;
   const route = gsIsObj(f.route) && gsIsObj(f.route.points) && impRouteKeys(f.route.points).length ? f.route : null;
   const units = (Array.isArray(f.units) ? f.units : []).filter(gsIsObj);
   const eff = units.map(u => impStr(u.type));
@@ -16402,7 +16402,7 @@ function impWorkRow(f) {
   const types = [];
   eff.forEach(x => { if (x !== '' && types.indexOf(x) < 0) types.push(x); });
   return {
-    kind: 'flight', name: f.name, types: types, coalition: (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '', coal: typeof f.coalition === 'string' ? f.coalition : '',
+    kind: 'flight', name: f.name.trim(), unnamed: gsNameKey(f.name) === '', types: types, coalition: (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '', coal: typeof f.coalition === 'string' ? f.coalition : '',
     managed: managed, noUnit: eff.length === 0, points: route ? route.points : null, missionDate: route ? route.missionDate : undefined, units: units, flight: f, avail: avail, ok: true,
     count: managed ? Math.min(units.length, IMP_MAX_UNITS) : 0
   };
@@ -16640,6 +16640,8 @@ function impReadJsonFile(file, done) {
 /* ----- La fiche : retrouver un groupe, le compléter ou le créer ----- */
 /* Même nom rogné (la casse compte), même camp (gsSide) : la règle de HQ */
 function impFindGroups(flights, name, side) { return flights.filter(f => gsNameKey(f.name) === gsNameKey(name) && gsSide(f.coalition) === gsSide(side)); }
+/* Un groupe sans nom d'une sauvegarde (le Flight Configurator en crée) n'est jamais apparié : il est toujours créé */
+function impFindRow(flights, row, side) { return row.unnamed ? [] : impFindGroups(flights, row.name, side); }
 function impBgSideDefault() {
   const g = gsRead();
   if (!g || !g.flights.length) return 'red';
@@ -16710,7 +16712,7 @@ function impMergeWorkUnit(st, target, fi, k, iu, chk) {
       const post = {};
       Object.keys(ch).forEach(c => {
         const v = ch[c];
-        if (/^\d+$/.test(c) && c >= 1 && c <= slots && (typeof v === 'string' || impNum(v)) && String(v).trim() !== '') post[c] = String(v);
+        if (/^\d+$/.test(c) && c >= 1 && c <= slots && (typeof v === 'string' || impNum(v)) && /^\d+([.,]\d+)?$/.test(String(v).trim())) post[c] = String(v).trim().replace(',', '.');       // une fréquence seulement (la virgule décimale s'écrit en point)
       });
       if (Object.keys(post).length) u.radios[p] = post;
     });
@@ -16723,14 +16725,20 @@ function impMergeWorkUnit(st, target, fi, k, iu, chk) {
     }
   }
 }
-/* Avec la route d'un groupe d'une sauvegarde : la base de départ, le départ et les places, tels que la fiche les porte, s'ils y sont. Une base qui change laisse les places d'avant. */
+/* Avec la route d'un groupe d'une sauvegarde : son départ, comme le paquet le fait au Flight Configurator (fpCarryDepartures).
+   Une base à la source : base, théâtre de la base ('' s'il n'est pas lisible), départ et places ; les places d'avant partent si la base ou son théâtre change.
+   Sans base, au sol : la cible perd sa base et ses places. Sans base, en vol : une cible qui a une base garde son départ, une cible sans base prend le départ de la source. */
 function impCarryDeparture(target, row) {
-  const f = row.flight, hasBase = Number.isInteger(f.base) && f.base >= 0;
-  if (hasBase && target.base !== f.base) target.units.forEach(u => { delete u.stand; });
-  if (hasBase) target.base = f.base;
-  if (typeof f.baseTh === 'string') target.baseTh = f.baseTh;
-  if (typeof f.start === 'string') target.start = f.start;
-  row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && Number.isInteger(iu.stand) && iu.stand >= 0) target.units[k].stand = iu.stand; });
+  const f = row.flight, hasBase = Number.isInteger(f.base) && f.base >= 0, th = typeof f.baseTh === 'string' ? f.baseTh : '';
+  const clear = () => target.units.forEach(u => { delete u.stand; });
+  if (hasBase) {
+    if (target.base !== f.base || (typeof target.baseTh === 'string' ? target.baseTh : '') !== th) clear();
+    target.base = f.base; target.baseTh = th;
+    if (typeof f.start === 'string') target.start = f.start;
+    row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && Number.isInteger(iu.stand) && iu.stand >= 0) target.units[k].stand = iu.stand; });
+  } else if (f.start === 'ground') {
+    target.base = null; target.baseTh = ''; clear(); target.start = 'ground';
+  } else if (!(Number.isInteger(target.base) && target.base >= 0) && typeof f.start === 'string') target.start = f.start;
 }
 /* Les canaux à imprimer du groupe (radioPrint) : ceux de la sauvegarde s'ajoutent à ceux du groupe et l'emportent sur une entrée de même clé */
 function impMergePrint(target, f) {
@@ -16782,7 +16790,7 @@ function impWrite(src, picks, side) {
     const g = gsRead();
     if (!g) { st.failed = true; break; }
     const coalition = row.kind === 'bg' ? gsSide(side) : row.coalition;
-    const hits = impFindGroups(g.flights, row.name, coalition);
+    const hits = impFindRow(g.flights, row, coalition);
     let target = (hits.length === 1 && !st.created.has(hits[0].fcId)) ? impClone(hits[0]) : null;
     if (!target && hits.length > 0) st.warn.push(impTf('imp.multi', row.name.trim()));
     const isNew = !target;
@@ -16954,7 +16962,7 @@ function impRowState(cur, r, g, I) {
     return bits.concat([impTf('imp.units', r.count)]).join(' · ');
   }
   if (!r.managed) return impT(r.noUnit ? 'imp.nounit' : 'imp.unmanaged') + ' · ' + impTf('imp.units', 0);
-  return impT(impFindGroups(g.flights, r.name, r.coalition).length === 1 ? 'imp.exists' : 'imp.new') + ' · ' + impTf('imp.units', r.count);
+  return impT(impFindRow(g.flights, r, r.coalition).length === 1 ? 'imp.exists' : 'imp.new') + ' · ' + impTf('imp.units', r.count);
 }
 function impRowHtml(cur, i, g, I, routeOff) {
   const r = cur.rows[i], state = impRowState(cur, r, g, I);
@@ -21986,17 +21994,20 @@ function fpStandOut(f, u) { const s = fpStandOf(f, u); return s ? { parking: s.n
 // Importer un paquet : le départ et les places que ses vols portent passent aux groupes que l'import commun vient d'écrire (lus d'après le théâtre du paquet ; ce qui ne s'y trouve pas est laissé aux défauts)
 function fpCarryDepartures(flights, src, pkg) {
   if (!has(PARKINGS.theatres, src.theatre) || !Array.isArray(pkg.flights)) return;
-  const T = fpTheatre(src.theatre), raws = pkg.flights.filter(isObj), used = new Set();
+  const T = fpTheatre(src.theatre), raws = pkg.flights.filter(isObj), used = new Set(), side = c => (c === 'red' || c === 'blue' ? c : '');
   src.rows.filter(r => r.managed).forEach(row => {
     const raw = raws.find(r => r.groupName === row.name && (!row.units.length || (Array.isArray(r.units) && r.units.indexOf(row.units[0]) >= 0)));
-    const g = flights.find(x => x.name === row.name.trim() && !used.has(x.fcId));
+    const g = flights.find(x => x.name === row.name.trim() && side(x.coalition) === side(row.coalition) && !used.has(x.fcId));       // le nom et le camp : deux groupes de même nom et de camps différents ne s'échangent pas leur départ
     if (!raw || !g || !isObj(raw.departure)) return;
     used.add(g.fcId);
     const d = raw.departure, b = Number.isInteger(d.airdromeId) && has(T.byId, d.airdromeId) && (d.start === 'parking' || d.start === 'parkingHot') ? T.byId[d.airdromeId] : null;
     if (b) {
+      if (g.base !== b.id || g.baseTh !== src.theatre) g.units.forEach(u => { u.stand = null; });       // un groupe complété qui change de base laisse ses places d'avant
       g.base = b.id; g.baseTh = src.theatre; g.start = d.start;
       row.units.forEach((ru, k) => { const st = isObj(ru) && isObj(ru.stand) ? ru.stand : null; if (g.units[k] && st && Number.isInteger(st.parking) && has(b.byN, st.parking)) g.units[k].stand = st.parking; });
-    } else if (d.start === 'ground') g.start = 'ground';
+    } else if (d.start === 'ground') {       // au sol : sans base ni places (sinon restoreFlight rendrait le groupe « sur la place »)
+      g.base = null; g.baseTh = ''; g.units.forEach(u => { u.stand = null; }); g.start = 'ground';
+    }       // « en vol » ou sans départ : le groupe garde le sien
   });
 }
 
