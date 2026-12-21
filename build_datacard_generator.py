@@ -31,6 +31,7 @@ from route_timing_block import build_block as build_route_timing_block
 from payload_block import build_block as build_payload_block
 from aircraft_types_block import build_block as build_aircraft_types_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
+from work_part_block import build_block as build_work_part_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, verify as ui_verify, verify_bar as ui_verify_bar
@@ -9812,7 +9813,7 @@ else init();
 def build():
     _wn, _pyl, _lim, _mas = dg_tables()
     js = JS.replace('@@DG_TAB_SECTIONS@@', json.dumps(dict(TAB_SECTIONS), separators=(',', ':'))).replace('@@WEAPON_NAMES@@', _wn).replace('@@AIRCRAFT_PYLONS@@', _pyl).replace('@@AIRCRAFT_LIMITS@@', _lim).replace('@@AIRCRAFT_MASSES@@', _mas)
-    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block()).replace('@@TBM_JS@@\n', build_tbm_block())
+    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_work_part_block() + build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block()).replace('@@TBM_JS@@\n', build_tbm_block())
     _facts = airfield_facts()
     facts_js = json.dumps(_facts, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = js.replace('__AIRFIELD_FACTS__', facts_js)
@@ -9844,6 +9845,8 @@ def build():
     pt, it = re.search(r"const PAYLOAD_TYPES = \[(.*?)\];", build_payload_block()), re.search(r"const IMP_TYPES = \[(.*?)\];", build_import_block())
     if not (pt and it and pt.group(1) == it.group(1)):
         raise SystemExit("[ERREUR] Les types du bloc d'import ne sont pas ceux de PAYLOAD_TYPES")
+    if build_work_part_block() + build_import_block() not in js:
+        raise SystemExit("[ERREUR] Datacard Generator : le bloc de lecture d'une sauvegarde et le bloc d'import ne sont pas embarqués tels quels")
     if build_aircraft_types_block() not in js or 'const GAME_AIRCRAFT_TYPES' not in js:
         raise SystemExit("[ERREUR] Le bloc des types d'appareils du jeu n'est pas embarqué tel quel")
     if 'data-dg-type="\' + i + \'" data-search data-search-empty="\' + esc(t(\'u.type.none\'))' not in js or '<option value="__other__" data-keep>' not in js:

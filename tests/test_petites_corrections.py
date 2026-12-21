@@ -523,32 +523,6 @@ def test_fc_folded_group_stays_folded_after_a_reload(browser):
         ctx.close()
 
 
-@needs_pw
-def test_fc_restore_after_opening_a_configuration_brings_back_the_fold(browser):
-    ctx, pg, errs = shell(browser, 'fr')
-    try:
-        examples(pg)
-        fc = open_tool(pg, 'fc')
-        fc.evaluate("() => document.querySelector('.fc-flight[data-f=\"0\"] .fc-fold').click()")
-        attendre_lu(fc, lambda: fc.evaluate(OPEN), lambda o: o == [False], 'le groupe replié')
-        assert fc.evaluate(OPEN) == [False]
-        cfg = fc.evaluate("""() => { const f = JSON.parse(JSON.stringify(S.flights[0])); f.fcId = 'autre-groupe-1'; f.name = 'AUTRE';
-          return JSON.stringify({ fc: { state: { theatre: S.theatre, flights: [f], sel: { f: 0, u: 0 } } } }); }""")
-        fc.evaluate("([txt]) => openFile(new File([txt], 'config.json', { type: 'application/json' }))", [cfg])
-        attendre(fc, "S.flights.length === 1 && S.flights[0].name === 'AUTRE' && !!document.querySelector('#toast .toast-action')", 'la configuration ouverte (groupe AUTRE), le toast « Restaurer » posé', lu="[S.flights.map(f => f.name), !!document.querySelector('#toast .toast-action')]")
-        assert fc.evaluate("() => S.flights.map(f => f.name)") == ['AUTRE']
-        assert fc.evaluate(OPEN) == [True]                                  # le groupe du fichier suit la règle (un seul groupe : ouvert)
-        t = fc.evaluate(TOAST)
-        assert t['action'] == 'Restaurer'
-        fc.evaluate("() => document.querySelector('#toast .toast-action').click()")
-        attendre(fc, "S.flights.length === 1 && S.flights[0].name !== 'AUTRE'", 'la configuration d\'avant restaurée', lu='S.flights.map(f => f.name)'); attendre_lu(fc, lambda: fc.evaluate(OPEN), lambda o: o == [False], 'le groupe replié, comme après un rechargement')
-        assert fc.evaluate("() => S.flights.length") == 1 and fc.evaluate("() => S.flights[0].name") != 'AUTRE'
-        assert fc.evaluate(OPEN) == [False]                                 # comme après un rechargement : replié
-        assert errs == []
-    finally:
-        ctx.close()
-
-
 # ---------- HQ : l'avertissement d'un vol créé et celui d'un vol trouvé ----------
 @needs_pw
 def test_hq_created_flight_reports_a_dropped_point_reference_a_found_one_stays_to_check(browser, tmp_path):

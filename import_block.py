@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Bloc « IMPORT COMMUN » : la fenêtre d'import (HQ, briefing en cours, fichier) écrite une fois, injectée telle quelle dans le Flight Configurator et le Route Planner.
+"""Bloc « IMPORT COMMUN » : la fenêtre d'import (HQ, briefing en cours, fichier) écrite une fois, injectée telle quelle dans le Flight Configurator, le Route Planner et le Datacard Generator.
 
-Trois textes, identiques à l'octet dans les deux dist/ :
+Trois textes, identiques à l'octet dans les dist/ qui le portent :
   build_css()   — la feuille de la fenêtre (thème de l'interface : mêmes variables que les deux modules ; l'accent est --imp-accent, à défaut --fc, à défaut --amber)
   build_html()  — la fenêtre (vide : le bloc la remplit) et le sélecteur de fichier caché
   build_block() — le script : lecture des sources, liste, filtres, fusion, écriture dans la fiche partagée flight_set_v1
@@ -9,7 +9,8 @@ Trois textes, identiques à l'octet dans les deux dist/ :
 Le bloc écrit dans la fiche (group_store_block.py : relire, changer le seul groupe touché, gsPutFlight), jamais dans l'état d'un module. L'emport importé s'écrit en une fois : si le module donne un rappel loadoutFrom(type, payload) (le Flight Configurator), l'emport est écrit déjà converti ;
 sinon (le Route Planner) il est écrit brut, unité.payloadIn, avec loadout: null, et le Flight Configurator le convertit à la lecture de la fiche en ne changeant que ces champs.
 Les options d'équipement de l'appareil (AddPropAircraft : `addProp` d'une unité de la mission d'HQ, `AddPropAircraft` d'une unité de paquet) suivent l'emport, dans les deux cas, en brut : unité.addPropIn ({} sans option : les défauts du jeu), à côté de payloadIn ; le Flight Configurator le range dans les props de l'unité à la lecture de la fiche et le retire. Le Route Planner ne le lit pas.
-Il lit magvar_block.py (magRouteDate : la date de la mission d'une source, qui naît sur la route importée) et group_store_block.py (gsRead, gsPutFlight, gsNewId, gsNameKey, gsSide, gsEnsure, gsSetTheatre, gsJson, gsIsObj) radio_block.py (RADIO_FIRST_CHANNEL) et radio_bands_block.py (RADIO_FREE, radioFreeCount : les postes que la mission ne pré-règle pas ; radioPostLabel : le nom d'un poste).
+Les trois sources (la mission de HQ, le briefing en cours, un fichier) sont toujours montrées, en boutons segmentés ; un fichier est un paquet de vol (.json, .zip), une sauvegarde du travail (.json : ses groupes, lus par workPart de work_part_block.py, au format de la fiche) ou, encore lu, un ancien fichier de briefing.
+Il lit work_part_block.py (workIs, workPart : les groupes d'une sauvegarde du travail), magvar_block.py (magRouteDate : la date de la mission d'une source, qui naît sur la route importée) et group_store_block.py (gsRead, gsPutFlight, gsNewId, gsNameKey, gsSide, gsEnsure, gsSetTheatre, gsJson, gsIsObj) radio_block.py (RADIO_FIRST_CHANNEL) et radio_bands_block.py (RADIO_FREE, radioFreeCount : les postes que la mission ne pré-règle pas ; radioPostLabel : le nom d'un poste).
 Le module lui donne sa langue et ses rappels par impSetup({ lang, before, onImported, toast, loadoutFrom }) ; il ouvre la fenêtre par impOpen().
 
 Usage (par les builds) : from import_block import build_block, build_css, build_html
@@ -32,22 +33,17 @@ _CSS = r"""
 #imp-body { font-family: var(--f-typewriter); font-weight: 400; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 .imp-block { margin-bottom: 14px; }
 .imp-block h3 { font-family: var(--f-stencil); font-weight: 700; font-size: 13px; letter-spacing: 2px; margin: 0 0 8px; color: var(--paper-light); text-transform: uppercase; }
-.imp-srcs { flex: none; }
-.imp-srcline { flex: none; margin-bottom: 8px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.imp-link { background: none; border: 0; padding: 0 2px; min-height: 44px; font: inherit; color: var(--imp-acc); text-decoration: underline; cursor: pointer; }
-.imp-link:focus-visible { outline: 2px solid var(--imp-acc); outline-offset: 2px; }
-.imp-src { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; cursor: pointer; }
-.imp-src.off { opacity: .5; cursor: not-allowed; }
-.imp-src input, .imp-fh input { accent-color: var(--imp-acc); width: 20px; height: 20px; flex: none; margin: 0; }
+.imp-srcs { flex: none; margin-bottom: 8px; }
+.imp-sline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 44px; font-size: 12px; }
+.imp-sline .imp-filename { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+.imp-fh input { accent-color: var(--imp-acc); width: 20px; height: 20px; flex: none; margin: 0; }
 .imp-note { font-size: 11px; color: var(--khaki-light); margin: 0 0 6px 30px; line-height: 1.35; word-break: break-word; }
 .imp-note.top { margin-left: 0; }
 .imp-warn { color: var(--paper-light); border-left: 3px solid var(--imp-acc); padding: 4px 0 4px 10px; background: rgba(0,0,0,.18); }
-.imp-file { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px 30px; font-size: 11px; flex-wrap: wrap; }
 .imp-filebtn { background: transparent; border: 1px solid var(--khaki); padding: 6px 12px; min-height: 44px; font-family: inherit; font-size: 11px; cursor: pointer; color: var(--paper); border-radius: 2px; }
 .imp-filebtn:hover, .imp-filebtn:focus-visible { background: var(--olive); border-color: var(--imp-acc); }
 .imp-filename { color: var(--khaki-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.imp-bgside { display: flex; align-items: center; gap: 8px; margin: 0 0 6px 30px; font-size: 11px; }
-.imp-srcline .imp-bgside { margin: 0; }
+.imp-bgside { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 11px; }
 .imp-lbl { display: block; font-family: var(--f-stencil); font-weight: 700; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--amber); margin: 0 0 4px; }
 .imp-bgside .imp-lbl { margin: 0; }
 .imp-bgsel { display: block; flex: 0 1 auto; max-width: 100%; min-width: 0; }
@@ -91,12 +87,11 @@ _CSS = r"""
 .imp-chk input { accent-color: var(--imp-acc); width: 18px; height: 18px; margin: 0; flex: none; }
 .imp-chk.off { opacity: .4; cursor: default; }
 .imp-empty { font-size: 12px; color: var(--khaki-light); margin: 6px 0; }
-@media (max-height: 800px) { .imp-file + .imp-note { display: none; } }
 @media (max-width: 539px) {
   .ui-panel.imp-panel { padding: 12px 12px 10px; }
   .imp-block { margin-bottom: 8px; }
+  .imp-srcs .ui-seg-btn { padding: 0 8px; min-width: 0; letter-spacing: 1px; }       /* les trois sources tiennent sur une ligne au téléphone */
   .imp-fls { margin-bottom: 4px; }
-  .imp-srcline { margin-bottom: 2px; }
   .imp-n { margin-left: 0; text-align: left; width: 100%; }
   .imp-parts { padding-left: 0; gap: 0 10px; }
 }
@@ -148,9 +143,7 @@ const IMP_I18N = {
     'imp.title': 'Importer',
     'imp.close': 'Fermer',
     'imp.src': 'Source',
-    'imp.srcline': 'Source : {0}',
-    'imp.change': 'changer',
-    'imp.src.hq': 'Mission chargée dans HQ',
+    'imp.src.hq': 'Mission de HQ',
     'imp.src.bg': 'Briefing en cours',
     'imp.src.file': 'Fichier',
     'imp.hq.none': 'Aucune mission dans HQ : ouvrez un .miz dans HQ, dans cette page de Mission Plan.',
@@ -158,7 +151,8 @@ const IMP_I18N = {
     'imp.bg.none': 'Aucun briefing en cours : ouvrez le Briefing Generator (même navigateur).',
     'imp.bg.ok': '{0} phase(s)',
     'imp.choose': 'Choisir un fichier…',
-    'imp.file.note': 'Un paquet de vol (.json ou .zip) ou un briefing (.json).',
+    'imp.choose.other': 'Choisir un autre fichier…',
+    'imp.file.note': 'Paquet de vol (.json, .zip) ou sauvegarde du travail (.json).',
     'imp.side': 'Coalition',
     'imp.side.groups': 'Coalition des groupes',
     'imp.type': 'Type',
@@ -175,6 +169,7 @@ const IMP_I18N = {
     'imp.empty': 'Aucun groupe dans cette source.',
     'imp.flights': 'Groupes à importer',
     'imp.none': 'Choisissez une source.',
+    'imp.none.file': 'Choisissez un fichier.',
     'imp.part.route': 'Route',
     'imp.part.radios': 'Radios',
     'imp.part.loadout': 'Emport',
@@ -203,20 +198,19 @@ const IMP_I18N = {
     'rej.zip': 'Archive illisible : pas de package.json à la racine.',
     'rej.noTheatre': 'Le paquet n’a pas de théâtre.',
     'rej.noFlight': 'Aucun groupe lisible dans ce fichier.',
+    'rej.noGroup': 'Aucun groupe dans cette sauvegarde.',
     'rej.noManaged': 'Aucun groupe d’un appareil du jeu de base dans ce paquet : rien n’a changé.',
     'rej.format': 'Format « {0} » non pris en charge ici (attendu : {1}).',
     'rej.unknown': 'inconnu',
     'rej.skip': '{0} groupe(s) illisible(s) ignoré(s).',
     'fmt.pkg': 'paquet de vol',
-    'fmt.briefing': 'briefing'
+    'fmt.work': 'sauvegarde du travail'
   },
   en: {
     'imp.title': 'Import',
     'imp.close': 'Close',
     'imp.src': 'Source',
-    'imp.srcline': 'Source: {0}',
-    'imp.change': 'change',
-    'imp.src.hq': 'Mission loaded in HQ',
+    'imp.src.hq': 'HQ mission',
     'imp.src.bg': 'Current briefing',
     'imp.src.file': 'File',
     'imp.hq.none': 'No mission in HQ: open a .miz in HQ, in this Mission Plan page.',
@@ -224,7 +218,8 @@ const IMP_I18N = {
     'imp.bg.none': 'No current briefing: open the Briefing Generator (same browser).',
     'imp.bg.ok': '{0} phase(s)',
     'imp.choose': 'Choose a file…',
-    'imp.file.note': 'A flight package (.json or .zip) or a briefing (.json).',
+    'imp.choose.other': 'Choose another file…',
+    'imp.file.note': 'A flight package (.json, .zip) or a work file (.json).',
     'imp.side': 'Coalition',
     'imp.side.groups': 'Groups’ coalition',
     'imp.type': 'Type',
@@ -241,6 +236,7 @@ const IMP_I18N = {
     'imp.empty': 'No group in this source.',
     'imp.flights': 'Groups to import',
     'imp.none': 'Choose a source.',
+    'imp.none.file': 'Choose a file.',
     'imp.part.route': 'Route',
     'imp.part.radios': 'Radios',
     'imp.part.loadout': 'Loadout',
@@ -269,12 +265,13 @@ const IMP_I18N = {
     'rej.zip': 'Unreadable archive: no package.json at the root.',
     'rej.noTheatre': 'The package has no theatre.',
     'rej.noFlight': 'No readable group in this file.',
+    'rej.noGroup': 'No group in this work file.',
     'rej.noManaged': 'No group of a base-game aircraft in this package: nothing has changed.',
     'rej.format': 'Format “{0}” is not supported here (expected: {1}).',
     'rej.unknown': 'unknown',
     'rej.skip': '{0} unreadable group(s) skipped.',
     'fmt.pkg': 'flight package',
-    'fmt.briefing': 'briefing'
+    'fmt.work': 'work file'
   }
 };
 const IMP = { hooks: {}, I: null, bound: false };
@@ -368,8 +365,42 @@ function impReadPackage(o, fname) {
   if (typeof o.theatre !== 'string' || o.theatre === '') return { reject: 'rej.noTheatre' };
   const src = impSource('file', o.theatre, fname || '', Array.isArray(o.flights) ? o.flights : [], o.format === 'dcs-flight-package-v1', o.missionDate);
   src.what = 'pkg';
+  src.pkg = o;       // le paquet lu, tel quel : le Flight Configurator y reprend la base de départ et les places (fpCarryDepartures)
   if (!src.rows.length) return { reject: 'rej.noFlight' };
   return { src: src };
+}
+
+/* ----- Une sauvegarde du travail : ses groupes sont ceux de la fiche (flight_set_v1), au format de la fiche et non à celui du paquet ----- */
+function impWorkRadioCount(u) {
+  return gsIsObj(u.radios) && Object.keys(u.radios).some(p => gsIsObj(u.radios[p]) && Object.keys(u.radios[p]).some(c => impStr(String(u.radios[p][c] === undefined || u.radios[p][c] === null ? '' : u.radios[p][c])).trim() !== ''));
+}
+/* Un groupe de la fiche → une ligne de la liste : un nom, des unités (au plus quatre), les quatre parties offertes selon ce que les unités portent. Un type hors de IMP_TYPES, ou un groupe sans unité : sa route seule. */
+function impWorkRow(f) {
+  if (!gsIsObj(f) || typeof f.name !== 'string' || gsNameKey(f.name) === '') return null;
+  const route = gsIsObj(f.route) && gsIsObj(f.route.points) && impRouteKeys(f.route.points).length ? f.route : null;
+  const units = (Array.isArray(f.units) ? f.units : []).filter(gsIsObj);
+  const eff = units.map(u => impStr(u.type));
+  const managed = eff.length > 0 && eff.every(x => IMP_TYPES.indexOf(x) >= 0);
+  const avail = {
+    route: !!route, radios: managed && units.some(impWorkRadioCount),
+    loadout: managed && units.some(u => (gsIsObj(u.loadout) && gsIsObj(u.loadout.pylons)) || gsIsObj(u.payloadIn)),
+    livery: managed && units.some(u => impHasText(u.livery))
+  };
+  const types = [];
+  eff.forEach(x => { if (x !== '' && types.indexOf(x) < 0) types.push(x); });
+  return {
+    kind: 'flight', name: f.name, types: types, coalition: (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '', coal: typeof f.coalition === 'string' ? f.coalition : '',
+    managed: managed, noUnit: eff.length === 0, points: route ? route.points : null, missionDate: route ? route.missionDate : undefined, units: units, flight: f, avail: avail, ok: true,
+    count: managed ? Math.min(units.length, IMP_MAX_UNITS) : 0
+  };
+}
+function impReadWork(o, fname) {
+  const set = workPart(o, 'flight_set_v1');
+  const list = gsIsObj(set) && Array.isArray(set.flights) ? set.flights : [];
+  const rows = list.map(impWorkRow).filter(Boolean);
+  if (!rows.length) return { reject: 'rej.noGroup' };
+  rows.forEach(r => { r.on = true; r.chk = Object.assign({}, r.avail); });
+  return { src: { kind: 'file', what: 'work', theatre: typeof set.theatre === 'string' ? set.theatre : '', file: fname || '', rows: rows, skipped: list.length - rows.length, missionDate: '' } };
 }
 
 /* ----- Le briefing : une ligne par indicatif, la règle du Datacard Generator (phaseIdentity) ----- */
@@ -529,13 +560,14 @@ function impReadBriefing(o, fname) {
   if (!src.rows.length) return { reject: 'rej.noFlight' };
   return { src: src };
 }
-/* Le contenu décide : un paquet (dcs-flight-package-v1 ou v2) ou un briefing (meta, phases, sans clé « format ») ; autre chose : { reject, args } */
+/* Le contenu décide : un paquet (dcs-flight-package-v1 ou v2), une sauvegarde du travail (dcs-mission-plan-work-v1) ou un briefing (meta, phases, sans clé « format ») ; autre chose : { reject, args } */
 function impReadAny(parsed, fname) {
   if (gsIsObj(parsed) && IMP_PACKAGE_FORMATS.indexOf(parsed.format) >= 0) return impReadPackage(parsed, fname);
-  if (impIsBriefing(parsed)) return impReadBriefing(parsed, fname);
+  if (workIs(parsed)) return impReadWork(parsed, fname);
+  if (impIsBriefing(parsed)) return impReadBriefing(parsed, fname);       // un ancien fichier de briefing reste lu, sans qu'aucun texte n'en parle
   const f = gsIsObj(parsed) ? (parsed.format || parsed.schema) : undefined;
   const found = ((typeof f === 'string' && f !== '') || typeof f === 'number') ? String(f) : impT('rej.unknown');
-  return { reject: 'rej.format', args: [found, impT('fmt.pkg') + ', ' + impT('fmt.briefing')] };
+  return { reject: 'rej.format', args: [found, impT('fmt.pkg') + ', ' + impT('fmt.work')] };
 }
 
 /* ----- Lire un fichier : un .json, ou un .zip qui porte package.json à sa racine ----- */
@@ -645,6 +677,54 @@ function impMergeUnit(st, target, fi, k, iu, chk, src, fromHq) {
     else { u.payloadIn = impClone(iu.payload); u.loadout = null; }       // brut : le Flight Configurator le convertit à la lecture de la fiche
   }
 }
+/* Les unités d'un groupe d'une sauvegarde du travail se complètent par rang, au format de la fiche (aucun passage par celui du paquet). Une unité neuve prend aussi le nom, l'indicatif et le numéro de celle de la source ;
+   une unité du groupe d'un autre type prend toujours le type de la source. Les radios : seulement les postes et les canaux que le type connaît. L'emport se copie tel quel (ou brut, payloadIn), avec ses options d'équipement (props, ou addPropIn). */
+function impMergeWorkUnit(st, target, fi, k, iu, chk) {
+  let u = target.units[k];
+  const ty = impStr(iu.type);
+  if (!u) {
+    u = newUnit(IMP_TYPES.indexOf(ty) >= 0 ? ty : (target.units.length ? target.units[target.units.length - 1].type : IMP_DEFAULT_TYPE));
+    target.units.push(u);
+    u.name = impStr(iu.name);
+    u.csRaw = iu.csRaw; u.callsign = csText(iu.callsign);
+    u.onboard = (typeof iu.onboard === 'string' || impNum(iu.onboard)) ? String(iu.onboard) : '';
+  } else if (IMP_TYPES.indexOf(ty) >= 0 && ty !== u.type) impRetype(st, target, fi, k, u, ty);
+  if (chk.livery && typeof iu.livery === 'string') u.livery = iu.livery;
+  if (chk.radios && gsIsObj(iu.radios)) {
+    Object.keys(iu.radios).forEach(p => {
+      const slots = /^\d+$/.test(p) ? radioSlotsOf(u.type, Number(p)) : 0, ch = iu.radios[p];
+      if (!slots || !gsIsObj(ch)) return;
+      const post = {};
+      Object.keys(ch).forEach(c => {
+        const v = ch[c];
+        if (/^\d+$/.test(c) && c >= 1 && c <= slots && (typeof v === 'string' || impNum(v)) && String(v).trim() !== '') post[c] = String(v);
+      });
+      if (Object.keys(post).length) u.radios[p] = post;
+    });
+  }
+  if (chk.loadout) {
+    const lo = gsIsObj(iu.loadout) && gsIsObj(iu.loadout.pylons) ? iu.loadout : null, raw = !lo && gsIsObj(iu.payloadIn) ? iu.payloadIn : null;
+    if (lo || raw) {
+      if (lo) { u.loadout = impClone(lo); delete u.payloadIn; delete u.addPropIn; u.props = impClone(gsIsObj(iu.props) ? iu.props : {}); }
+      else { u.payloadIn = impClone(raw); u.loadout = null; delete u.props; u.addPropIn = impClone(gsIsObj(iu.addPropIn) ? iu.addPropIn : {}); }
+    }
+  }
+}
+/* Avec la route d'un groupe d'une sauvegarde : la base de départ, le départ et les places, tels que la fiche les porte, s'ils y sont. Une base qui change laisse les places d'avant. */
+function impCarryDeparture(target, row) {
+  const f = row.flight, hasBase = Number.isInteger(f.base) && f.base >= 0;
+  if (hasBase && target.base !== f.base) target.units.forEach(u => { delete u.stand; });
+  if (hasBase) target.base = f.base;
+  if (typeof f.baseTh === 'string') target.baseTh = f.baseTh;
+  if (typeof f.start === 'string') target.start = f.start;
+  row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && Number.isInteger(iu.stand) && iu.stand >= 0) target.units[k].stand = iu.stand; });
+}
+/* Les canaux à imprimer du groupe (radioPrint) : ceux de la sauvegarde s'ajoutent à ceux du groupe et l'emportent sur une entrée de même clé */
+function impMergePrint(target, f) {
+  const add = gsPrintNorm(f.radioPrint);
+  if (!Object.keys(add).length) return;
+  target.radioPrint = Object.assign({}, gsPrintNorm(target.radioPrint), add);
+}
 /* Les unités d'une ligne du briefing : le nombre voulu, du type de la ligne ('' : sans type, à choisir) ; le plan radio du type s'applique à chaque unité du groupe de ce type */
 function impBriefingUnits(st, target, fi, row, chk, src) {
   const ty = row.type;
@@ -677,7 +757,7 @@ function impBriefingUnits(st, target, fi, row, chk, src) {
 }
 /* Écrit les lignes cochées dans la fiche, une par une (relire, changer le seul groupe touché, gsPutFlight) ; rend le compte rendu pour le rappel du module */
 function impWrite(src, picks, side) {
-  const st = { created: new Set(), ids: [], warn: [], noTypeUnits: 0, noTypeGroups: [], ignored: 0, counted: {}, failed: false, convert: true };
+  const st = { created: new Set(), ids: [], warn: [], noTypeUnits: 0, noTypeGroups: [], ignored: 0, counted: {}, failed: false, convert: true, routed: [], rows: [] };
   if (!gsEnsure()) { st.failed = true; return impResult(st, 0, src); }
   const g0 = gsRead();
   const routeOff = impRouteOff(src, g0);
@@ -697,15 +777,23 @@ function impWrite(src, picks, side) {
     let fi = g.flights.findIndex(x => x.fcId === target.fcId);
     if (fi < 0) fi = g.flights.length;
     if (!Array.isArray(target.units)) target.units = [];
-    if (chk.route && row.points) { target.route = impRouteOf(row, src); delete target.routeLink; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
+    const work = src.what === 'work', routed = !!(chk.route && row.points);
+    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate) : impRouteOf(row, src); delete target.routeLink; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
     if (row.kind === 'bg') impBriefingUnits(st, target, fi, row, chk, src);
     else if (row.managed) {
-      row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => impMergeUnit(st, target, fi, k, iu, chk, row.aircraftType !== undefined ? row : { units: row.units }, !!src && src.kind === 'hq'));
+      row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => {
+        if (work) impMergeWorkUnit(st, target, fi, k, iu, chk);
+        else impMergeUnit(st, target, fi, k, iu, chk, row.aircraftType !== undefined ? row : { units: row.units }, !!src && src.kind === 'hq');
+      });
       if (!target.units.length) target.units.push(newUnit(IMP_TYPES.indexOf(row.types[0]) >= 0 ? row.types[0] : IMP_DEFAULT_TYPE));      // un vol sans unité : une unité, du type du vol
+      if (work && chk.radios) impMergePrint(target, row.flight);
     }
+    if (work && routed) impCarryDeparture(target, row);
+    if (routed) st.routed.push(row);
     if (!gsPutFlight(target)) { st.failed = true; break; }
     if (isNew) st.created.add(target.fcId);
     st.ids.push(target.fcId);
+    st.rows.push(row);
   }
   return impResult(st, picks.length, src);
 }
@@ -714,24 +802,8 @@ function impResult(st, n, src) {
   const parts = [impTf('imp.done', n)].concat(st.warn);
   if (st.noTypeUnits) parts.push(impTf('imp.notype', st.noTypeUnits, st.noTypeGroups.join(', ')));
   if (st.ignored) parts.push(impTf('imp.skipchan', st.ignored));
-  return { fcIds: st.ids, created: st.created.size, warnings: st.warn.slice(), noTypeUnits: st.noTypeUnits, ignored: st.ignored, picked: n, failed: st.failed, kind: src ? src.kind : '', text: parts.join(' · '), ms: (st.warn.length || st.noTypeUnits || st.ignored) ? 7000 : undefined };
+  return { fcIds: st.ids, created: st.created.size, warnings: st.warn.slice(), noTypeUnits: st.noTypeUnits, ignored: st.ignored, picked: n, failed: st.failed, kind: src ? src.kind : '', text: parts.join(' · '), src: src || null, rows: st.rows, routed: st.routed, ms: (st.warn.length || st.noTypeUnits || st.ignored) ? 7000 : undefined };
 }
-/* « Ouvrir » un paquet au Flight Configurator : ses vols gérés, toutes leurs parties, dans une liste de groupes neuve ; rend { flights, warn } (les groupes au format de la fiche, emport brut) */
-function impBuildGroups(rows, src) {
-  const st = { created: new Set(), warn: [], noTypeUnits: 0, noTypeGroups: [], ignored: 0, counted: {} }, flights = [];
-  rows.forEach(row => {
-    const hits = impFindGroups(flights, row.name, row.coalition);
-    let target = (hits.length === 1 && !st.created.has(hits[0].fcId)) ? hits[0] : null;
-    if (!target && hits.length > 0) st.warn.push(impTf('imp.multi', row.name.trim()));
-    if (!target) { target = { fcId: gsNewId(), name: row.name.trim(), coalition: gsSide(row.coalition), route: null, units: [] }; flights.push(target); st.created.add(target.fcId); }
-    const fi = flights.indexOf(target);
-    if (row.chk.route && row.points) { target.route = impRouteOf(row, src); delete target.routeLink; }
-    row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => impMergeUnit(st, target, fi, k, iu, row.chk, row.aircraftType !== undefined ? row : { units: row.units }));
-    if (!target.units.length) target.units.push(newUnit(IMP_TYPES.indexOf(row.types[0]) >= 0 ? row.types[0] : IMP_DEFAULT_TYPE));
-  });
-  return { flights: flights, warn: st.warn };
-}
-
 /* ----- La fenêtre ----- */
 function impCur(I) { I = I || IMP.I; return I && (I.src === 'hq' || I.src === 'bg' || I.src === 'file') ? I[I.src] : null; }
 function impIsOpen() { return !!IMP.I && !document.getElementById('imp-modal').hidden; }
@@ -743,11 +815,12 @@ function impSetup(hooks) {
   ['imp-modal-backdrop', 'imp-modal-close', 'imp-cancel'].forEach(id => document.getElementById(id).addEventListener('click', () => impClose()));
   document.getElementById('imp-go').addEventListener('click', impGo);
   m.addEventListener('click', e => {
+    const sb = e.target.closest ? e.target.closest('[data-imp-src]') : null;
+    if (sb && !sb.disabled && IMP.I) { impPickSource(sb.getAttribute('data-imp-src')); return; }
     const b = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || b.disabled || !IMP.I) return;
     const act = b.getAttribute('data-act');
     if (act === 'imp-pick-file') document.getElementById('imp-file-in').click();
-    else if (act === 'imp-change-src') { IMP.I.srcOpen = true; impRender(); }
     else if (act === 'imp-check-shown') impSetShown(true);
     else if (act === 'imp-uncheck-all') impSetShown(false);
   });
@@ -755,14 +828,7 @@ function impSetup(hooks) {
   m.addEventListener('change', e => {
     const el = e.target, I = IMP.I, cur = impCur(I);
     if (!I) return;
-    if (el.name === 'imp-src') {
-      I.src = el.value; I.srcOpen = false; I.msg = '';
-      if (I.src === 'bg') { I.bg = impReadBg(); I.bgSide = impBgSideDefault(); }
-      if (I.src === 'hq') I.hq = impReadHq();
-      I.side = 'all'; I.type = 'all'; I.name = '';
-      impRender();
-    }
-    else if (el.id === 'imp-side') { I.side = el.value; impRenderList(); }
+    if (el.id === 'imp-side') { I.side = el.value; impRenderList(); }
     else if (el.id === 'imp-type') { I.type = el.value; impRenderList(); }
     else if (el.id === 'imp-bg-side') { I.bgSide = el.value; impRenderList(); }
     else if (cur && el.hasAttribute('data-imp-flight')) { cur.rows[Number(el.getAttribute('data-imp-flight'))].on = el.checked; impUpdateGo(); }
@@ -770,10 +836,22 @@ function impSetup(hooks) {
   });
   document.getElementById('imp-file-in').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) impFile(f); });
 }
+/* Un clic sur une des trois sources : elle se relit (HQ, briefing), les filtres repartent, la fenêtre se redessine ; le focus reste sur le bouton cliqué */
+function impPickSource(id) {
+  const I = IMP.I;
+  if (!I || (id !== 'hq' && id !== 'bg' && id !== 'file')) return;
+  I.src = id; I.msg = '';
+  if (id === 'bg') { I.bg = impReadBg(); I.bgSide = impBgSideDefault(); }
+  if (id === 'hq') I.hq = impReadHq();
+  I.side = 'all'; I.type = 'all'; I.name = '';
+  impRender();
+  const again = document.querySelector('#imp-body [data-imp-src="' + id + '"]');
+  if (again && again.focus) again.focus({ preventScroll: true });
+}
 /* Ouvre la fenêtre ; opts.parsed (+ name) : un fichier déjà lu (« Ouvrir » au Route Planner), la source « Fichier » est alors celle-là. Rend faux si ce fichier est refusé (le refus est dit). */
 function impOpen(opts) {
   opts = opts || {};
-  const I = IMP.I = { src: '', hq: impReadHq(), bg: impReadBg(), file: null, side: 'all', type: 'all', name: '', srcOpen: false, msg: '', bgSide: impBgSideDefault(), opener: opts.opener || null };
+  const I = IMP.I = { src: '', hq: impReadHq(), bg: impReadBg(), file: null, side: 'all', type: 'all', name: '', msg: '', bgSide: impBgSideDefault(), opener: opts.opener || null };
   if (opts.parsed !== undefined) {
     const res = impReadAny(opts.parsed, opts.name || '');
     if (res.reject) { IMP.I = null; impReject(res.reject, res.args); return false; }
@@ -782,7 +860,7 @@ function impOpen(opts) {
   impRender();
   const m = document.getElementById('imp-modal');
   m.hidden = false;
-  const first = m.querySelector('#imp-body input:not([disabled]), #imp-body button') || document.getElementById('imp-cancel');
+  const first = m.querySelector('#imp-body [aria-pressed="true"]:not([disabled]), #imp-body button:not([disabled]), #imp-body input:not([disabled])') || document.getElementById('imp-cancel');
   if (first && first.focus) first.focus({ preventScroll: true });
   return true;
 }
@@ -794,7 +872,7 @@ function impClose() {
 }
 function impReject(key, args) {
   const msg = impTf.apply(null, [key].concat(args || []));
-  if (IMP.I) { IMP.I.msg = msg; IMP.I.srcOpen = true; impRender(); }
+  if (IMP.I) { IMP.I.msg = msg; impRender(); }
   try { if (IMP.hooks.toast) IMP.hooks.toast(msg, 5000); } catch (e) { /* facultatif */ }
 }
 function impFile(file) {
@@ -803,12 +881,10 @@ function impFile(file) {
     if (r.reject) { impReject(r.reject); return; }
     const res = impReadAny(r.parsed, file.name);
     if (res.reject) { impReject(res.reject, res.args); return; }
-    Object.assign(IMP.I, { file: res.src, src: 'file', srcOpen: false, msg: '', side: 'all', type: 'all', name: '' });
+    Object.assign(IMP.I, { file: res.src, src: 'file', msg: '', side: 'all', type: 'all', name: '' });
     impRender();
   });
 }
-/* Dès qu'une source est chargée, elle se replie en une ligne : la liste prend la place. Avant, « Choisir un fichier… » reste visible. */
-function impFolded(I) { return !!impCur(I) && !I.srcOpen; }
 function impSideText(c) { return c === 'red' ? impT('imp.red') : c === 'blue' ? impT('imp.blue') : c === 'neutrals' ? impT('imp.neutral') : String(c || ''); }
 function impSideOptions(sel, withNone) {
   return (withNone ? [['blue', impT('imp.blue')], ['red', impT('imp.red')], ['', impT('imp.noside')]] : [['all', impT('imp.all')], ['blue', impT('imp.blue')], ['red', impT('imp.red')]])
@@ -821,23 +897,21 @@ function impBgSideHtml(I) {
   const n = ['imp.blue', 'imp.red', 'imp.noside'].reduce((m, k) => Math.max(m, impT(k).length), 0) + 2;
   return '<div class="imp-bgside"><label class="imp-lbl" for="imp-bg-side">' + impEsc(impT('imp.side.groups')) + '</label><span class="imp-bgsel" style="width: calc(' + n + 'ch + 52px)"><select class="imp-sel" id="imp-bg-side" aria-label="' + impEsc(impT('imp.side.groups')) + '">' + impSideOptions(I.bgSide, true) + '</select></span></div>';
 }
-function impSourceLabel(I) {
-  if (I.src === 'hq') return impT('imp.src.hq');
-  if (I.src === 'bg') return impT('imp.src.bg');
-  return impT('imp.src.file') + (I.file && I.file.file ? ' · ' + I.file.file : '');
-}
+/* Les trois sources, toujours montrées : un segmenté (HQ, briefing en cours, fichier ; une source qui manque est grisée et dit pourquoi), puis une ligne d'état sous lui */
 function impSourcesHtml(I) {
-  if (impFolded(I)) {
-    return '<div class="imp-block imp-srcline"><span>' + impEsc(impTf('imp.srcline', impSourceLabel(I))) + '</span> <button type="button" class="imp-link" data-act="imp-change-src">' + impEsc(impT('imp.change')) + '</button>'
-      + (impSrcIsBriefing(I) ? impBgSideHtml(I) : '') + '</div>';
+  const btn = (id, label, off, why) => '<button type="button" class="ui-seg-btn" data-imp-src="' + id + '" aria-pressed="' + (I.src === id ? 'true' : 'false') + '"' + (off ? ' disabled title="' + impEsc(why) + '"' : '') + '>' + impEsc(label) + '</button>';
+  let line = '';
+  if (I.src === 'hq' && I.hq) line = '<span>' + impEsc(impTf('imp.hq.ok', I.hq.file, I.hq.theatre)) + '</span>';
+  else if (I.src === 'bg' && I.bg) line = '<span>' + impEsc(impTf('imp.bg.ok', I.bg.phases)) + '</span>' + impBgSideHtml(I);
+  else if (I.src === 'file') {
+    const f = I.file;
+    line = '<button type="button" class="imp-filebtn" data-act="imp-pick-file">' + impEsc(impT(f ? 'imp.choose.other' : 'imp.choose')) + '</button>'
+      + '<span class="imp-filename">' + impEsc(f ? (f.theatre ? impTf('imp.hq.ok', f.file, f.theatre) : f.file) : impT('imp.file.note')) + '</span>'
+      + (f && impSrcIsBriefing(I) ? impBgSideHtml(I) : '');
   }
-  const row = (id, label, extra, disabled) => '<label class="imp-src' + (disabled ? ' off' : '') + '"><input type="radio" name="imp-src" value="' + id + '"' + (I.src === id ? ' checked' : '') + (disabled ? ' disabled' : '') + '><span>' + impEsc(label) + '</span></label>' + (extra || '');
-  const hqNote = '<div class="imp-note">' + impEsc(I.hq ? impTf('imp.hq.ok', I.hq.file, I.hq.theatre) : impT('imp.hq.none')) + '</div>';
-  const bgNote = '<div class="imp-note">' + impEsc(I.bg ? impTf('imp.bg.ok', I.bg.phases) : impT('imp.bg.none')) + '</div>' + (I.src === 'bg' && I.bg ? impBgSideHtml(I) : '');
-  const filePick = '<div class="imp-file"><button type="button" class="imp-filebtn" data-act="imp-pick-file">' + impEsc(impT('imp.choose')) + '</button><span class="imp-filename">' + impEsc(I.file ? I.file.file : '') + '</span></div><div class="imp-note">' + impEsc(impT('imp.file.note')) + '</div>'
-    + (I.msg ? '<div class="imp-note imp-warn" role="alert">⚠ ' + impEsc(I.msg) + '</div>' : '')
-    + (I.src === 'file' && impSrcIsBriefing(I) ? impBgSideHtml(I) : '');
-  return '<div class="imp-block imp-srcs"><h3>' + impEsc(impT('imp.src')) + '</h3>' + row('hq', impT('imp.src.hq'), hqNote, !I.hq) + row('bg', impT('imp.src.bg'), bgNote, !I.bg) + row('file', impT('imp.src.file'), filePick, false) + '</div>';
+  return '<div class="imp-block imp-srcs"><h3>' + impEsc(impT('imp.src')) + '</h3><div class="ui-seg" role="group" aria-label="' + impEsc(impT('imp.src')) + '">'
+    + btn('hq', impT('imp.src.hq'), !I.hq, impT('imp.hq.none')) + btn('bg', impT('imp.src.bg'), !I.bg, impT('imp.bg.none')) + btn('file', impT('imp.src.file'), false, '')
+    + '</div><div class="imp-sline">' + line + '</div>' + (I.msg ? '<div class="imp-note top imp-warn" role="alert">⚠ ' + impEsc(I.msg) + '</div>' : '') + '</div>';
 }
 /* Les lignes affichées : camp, type, nom (casse et accents ignorés) */
 function impShown(cur, I) {
@@ -909,7 +983,7 @@ function impRender() {
   document.getElementById('imp-cancel').textContent = impT('imp.cancel');
   document.getElementById('imp-go').textContent = impT('imp.go');
   document.getElementById('imp-body').innerHTML = impSourcesHtml(I)
-    + '<div class="imp-block imp-fls">' + (impFolded(I) ? '' : '<h3>' + impEsc(impT('imp.flights')) + '</h3>') + (cur ? impFlightsHtml(I, cur) : '<p class="imp-note top">' + impEsc(impT('imp.none')) + '</p>') + '</div>';
+    + '<div class="imp-block imp-fls">' + (cur ? impFlightsHtml(I, cur) : '<h3>' + impEsc(impT('imp.flights')) + '</h3><p class="imp-note top">' + impEsc(impT(I.src === 'file' ? 'imp.none.file' : 'imp.none')) + '</p>') + '</div>';
   impUpdateGo();
 }
 /* La liste et son compteur seuls : le champ Nom garde le focus, la liste garde sa position */

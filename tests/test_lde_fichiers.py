@@ -27,7 +27,7 @@ SAUVER = {'rp': '#btn-save', 'fc': '#btn-save', 'dg': '#btn-json-export', 'bg': 
 # la boîte « Importer », son critère « section vide », ses boutons : (id, sélecteur de l'entrée de fichier ou None, fenêtre ouverte ou None)
 BOITE = {
     'rp': ('#imp-route', "() => !S.points.length", [('#imp-route-file', '#file-open', None), ('#imp-route-multi', None, '#imp-modal')]),
-    'fc': ('#fc-imp', "() => !S.flights.length", [('[data-act="imp-groups"]', None, '#imp-modal'), ('[data-act="imp-config"]', '#fc-in-open', None)]),
+    'fc': ('#fc-imp', "() => !S.flights.length", [('[data-act="imp-groups"]', None, '#imp-modal')]),
     'dg': ('#pk-imp', "() => isBlankDoc(doc)", [('[data-pack="imp-window"]', None, '#import-modal'), ('[data-pack="imp-file"]', '#file-load', None)]),
     'bg': ('#bg-imp', "() => !(state.meta.operation || '').trim() && !(state.meta.mission || '').trim() && !(state.meta.date || '').trim()", [('#bg-imp-brief', '#file-load', None)]),
 }
@@ -186,7 +186,7 @@ def test_aux_deux_largeurs_la_boite_ne_deborde_pas(browser, outil):
 # ---------------------------------------------------------------------------------------------------------------------------
 # Le Field Manual dit le nouveau chemin, et chaque libellé qu'il cite existe dans l'outil (les légendes se vérifient au geste : le libellé est celui du bouton).
 CHEMINS = [('route_planner', ['Importer une route…', 'Importer des routes du briefing, de HQ ou d’un paquet…', 'Importer des calques…', 'Import a route…', 'Import layers…']),
-           ('flight_configurator', ['Importer des groupes du briefing, de HQ ou d’un paquet…', 'Importer une configuration…']),
+           ('flight_configurator', ['Importer des groupes…']),
            ('datacard_generator', ['Importer des datacards…', 'Importer d’un briefing, d’une route, de HQ ou d’un paquet…']),
            ('briefing_generator', ['Importer un briefing…', 'Nouveau depuis un gabarit…', 'Enregistrer comme gabarit…'])]
 
@@ -199,7 +199,7 @@ def test_le_field_manual_dit_les_nouveaux_chemins():
             assert lib in html, (outil, lib)
     for vieux in ('Ouvrir ▾', 'Open ▾', 'Ouvrir une route ou des calques', 'Open a route or layers', 'Ouvrir une configuration…', 'Ouvrir une datacard…', 'Ouvrir un briefing…', 'Ouvrir une image…'):
         assert vieux not in fm, vieux
-    for neuf in ('Importer des calques…', 'Importer une route…', 'Importer des datacards…', 'Importer une configuration…', 'Importer des groupes du briefing, de HQ ou d’un paquet…', 'Importer un briefing…'):
+    for neuf in ('Importer des calques…', 'Importer une route…', 'Importer des datacards…', 'Importer des groupes…', 'Importer un briefing…'):
         assert neuf in fm, neuf
 
 
@@ -295,14 +295,7 @@ def test_rp_chaque_import_fait_son_effet(browser, tmp_path):
 
 def test_fc_chaque_import_fait_son_effet(browser, tmp_path):
     f, n = paquet_fc(browser, tmp_path)
-    # une configuration (le paquet lui-même) : elle remplit les groupes d'un FC vide
-    pg, fr = ouvrir(browser, 'fc')
-    assert fr.evaluate('() => S.flights.length') == 0
-    with pg.expect_file_chooser() as fc:
-        fr.click('#fc-imp-config')
-    fc.value.set_files(str(f))
-    attendre(fr, 'S.flights.length >= 1', 'les groupes du fichier', lu='S.flights.length', delai=15000)
-    # des groupes par la fenêtre commune, dans un autre FC vide : le focus revient dans la boîte (ou « + Ajouter »), jamais perdu
+    # des groupes par la fenêtre commune, dans un FC vide : le focus revient dans la boîte (ou « + Ajouter »), jamais perdu
     pg2, fr2 = ouvrir(browser, 'fc')
     fr2.click('#fc-imp-groups')
     attendre(fr2, "!document.getElementById('imp-modal').hidden", 'la fenêtre ouverte')
@@ -312,7 +305,7 @@ def test_fc_chaque_import_fait_son_effet(browser, tmp_path):
     attendre(fr2, "document.getElementById('imp-modal').hidden && S.flights.length >= 1", 'des groupes ajoutés et la fenêtre fermée', lu='S.flights.length', delai=15000)
     foc = fr2.evaluate("() => { const a = document.activeElement; return a ? [a.tagName, !!a.closest('#fc-imp'), a.id] : null; }")
     assert foc and foc[0] == 'SUMMARY' and foc[1], foc               # le focus n'est pas perdu : il est au résumé de la boîte, repliée
-    assert pg.errs == [] and pg2.errs == []
+    assert pg2.errs == []
 
 
 def test_dg_chaque_import_fait_son_effet(browser, tmp_path):

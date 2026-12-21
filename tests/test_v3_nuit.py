@@ -189,7 +189,7 @@ def passe_champs(br, w, h, touch, taille, tmp_path):
         hq.evaluate("() => { const c = document.querySelector('.ui-modal:not([hidden]) .ui-close'); if (c) c.click(); }")
         for tid in ('dg', 'fc'):                              # la fenêtre d'import commune, source « briefing en cours » : ses trois listes et son champ de nom
             fr = montre(pg, tid)
-            fr.evaluate("""() => { impOpen({}); IMP.I.src = 'bg'; IMP.I.srcOpen = false; impRender(); }""")
+            fr.evaluate("""() => { impOpen({}); IMP.I.src = 'bg'; impRender(); }""")
             attendre(fr, "!!document.querySelector('#imp-name') && document.querySelector('#imp-name').checkVisibility() && document.querySelectorAll('.imp-sel.tbm-trigger').length === 3", 'la fenêtre d\'import', delai=15000)
             ch = [c for c in fr.evaluate(CHAMPS_JS) if c['k'].startswith(('input.imp-in', 'button.imp-sel'))]
             if sorted(c['k'][:12] for c in ch) != ['button.imp-s', 'button.imp-s', 'button.imp-s', 'input.imp-in']:

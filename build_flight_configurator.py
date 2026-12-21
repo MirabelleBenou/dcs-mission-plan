@@ -31,6 +31,7 @@ import sys
 from group_store_block import build_block as build_group_store_block
 from public_host_block import build_block as build_public_host_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
+from work_part_block import build_block as build_work_part_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
@@ -443,10 +444,8 @@ I18N_FR = {
     'hint.default': 'par défaut : {0}',
     'hint.freq': 'fréquence',
     'fx.title': 'Importer',
-    'fx.groups': 'Importer des groupes du briefing, de HQ ou d’un paquet…',
-    'fx.groups.n': 'Chaque groupe choisi s’ajoute ou met à jour le sien.',
-    'fx.config': 'Importer une configuration…',
-    'fx.config.n': 'Fichier de Flight Configurator (.json) ou paquet de vol : il remplace les groupes.',
+    'fx.groups': 'Importer des groupes…',
+    'fx.groups.n': 'De HQ, du briefing, d’un paquet de vol ou d’une sauvegarde du travail. Chaque groupe choisi s’ajoute ou met à jour le sien.',
     'tb.export': 'Exporter',
     'tb.export.tip': 'Exporter le paquet de vol pour le Mission Commander',
     'tb.clear': 'Effacer',
@@ -768,13 +767,7 @@ I18N_FR = {
     'u.notype': 'Choisissez le type de l’appareil pour régler ses radios, son emport et sa livrée.',
     'bar.no.type': 'Export impossible : choisissez le type de chaque appareil ({0}, unité {1}).',
 
-    'msg.jsonUnreadable': '⚠ Fichier illisible : ce n’est pas du JSON.',
-    'msg.formatUnsupported': '⚠ Format « {0} » non pris en charge ici (attendu : {1}).',
-    'fmt.work': 'fichier de travail',
-    'fmt.pkg': 'paquet de vol',
-    'rej.unknown': 'inconnu',
     'bar.start': 'Pour commencer : ajoutez un groupe.',
-    'open.theatre.set': 'Théâtre de Mission Plan : {0}',
     'open.theatre.unknown': "Ce fichier est sur un théâtre que Mission Plan ne connaît pas ({0}) : il n’est pas ouvert.",
     'th.Afghanistan': 'Afghanistan',
     'th.Caucasus': 'Caucase',
@@ -790,8 +783,6 @@ I18N_FR = {
     'th.SinaiMap': 'Sinaï',
     'th.Syria': 'Syrie',
     'th.TheChannel': 'Manche',
-    'open.done': 'Fichier ouvert : {0} groupe(s).',
-    'open.ignored': '{0} groupe(s) non géré(s) ignoré(s).',
 
     'ft.clear.title': 'Tout effacer ?',
     'ft.clear.text': 'Les groupes, les routes de tous les théâtres, les points de référence, dessins, symboles et calques, et toutes les datacards seront effacés du Flight Configurator, du Route Planner et du Datacard Generator. HQ, le Briefing Generator et Recon Station ne changent pas ; vos presets d’emport, le théâtre, les unités et les réglages restent. Cela ne se défait pas.',
@@ -922,10 +913,8 @@ I18N_EN = {
     'hint.default': 'default: {0}',
     'hint.freq': 'frequency',
     'fx.title': 'Import',
-    'fx.groups': 'Import groups from the briefing, HQ or a package…',
-    'fx.groups.n': 'Each chosen group is added, or updates its own.',
-    'fx.config': 'Import a configuration…',
-    'fx.config.n': 'A Flight Configurator file (.json) or a flight package: it replaces the groups.',
+    'fx.groups': 'Import groups…',
+    'fx.groups.n': 'From HQ, the briefing, a flight package or a work file. Each chosen group is added, or updates its own.',
     'tb.export': 'Export',
     'tb.export.tip': 'Export the flight package for the Mission Commander',
     'tb.clear': 'Clear',
@@ -1247,13 +1236,7 @@ I18N_EN = {
     'u.notype': 'Pick the aircraft type to set its radios, loadout and livery.',
     'bar.no.type': 'Cannot export: pick each aircraft’s type ({0}, unit {1}).',
 
-    'msg.jsonUnreadable': '⚠ Unreadable file: this is not JSON.',
-    'msg.formatUnsupported': '⚠ Format “{0}” is not supported here (expected: {1}).',
-    'fmt.work': 'work file',
-    'fmt.pkg': 'flight package',
-    'rej.unknown': 'unknown',
     'bar.start': 'To start: add a group.',
-    'open.theatre.set': 'Mission Plan theatre: {0}',
     'open.theatre.unknown': "This file is on a theatre Mission Plan does not know ({0}): it is not opened.",
     'th.Afghanistan': 'Afghanistan',
     'th.Caucasus': 'Caucasus',
@@ -1269,8 +1252,6 @@ I18N_EN = {
     'th.SinaiMap': 'Sinai',
     'th.Syria': 'Syria',
     'th.TheChannel': 'The Channel',
-    'open.done': 'File opened: {0} group(s).',
-    'open.ignored': '{0} unhandled group(s) ignored.',
 
     'ft.clear.title': 'Clear everything?',
     'ft.clear.text': 'The groups, the routes of every theatre, the reference points, drawings, symbols and layers, and all the datacards will be cleared from the Flight Configurator, the Route Planner and the Datacard Generator. HQ, the Briefing Generator and Recon Station do not change; your loadout presets, the theatre, the units and the settings stay. This cannot be undone.',
@@ -2115,7 +2096,6 @@ BODY = r"""
 
 @@IMPORT_HTML@@
 <input type="file" id="fc-in-lua" accept=".lua,text/plain" multiple hidden>
-<input type="file" id="fc-in-open" accept=".json,application/json" hidden>
 <input type="file" id="fc-in-kb" accept="image/*,.pdf,application/pdf" multiple hidden>
 <!-- FENÊTRE : LES PAGES DU KNEEBOARD (+ Briefing, + Datacard, + Charts…) -->
 <div class="ui-modal" id="kb-modal" hidden role="dialog" aria-modal="true" aria-labelledby="kb-title">
@@ -2384,7 +2364,7 @@ const LO_FIELDS = ['fuel', 'flare', 'chaff', 'gun'];
 const MAX_UNITS = 4;
 const SUMMARY_LIVERY_MAX = 24;
 const KEY_THEME = 'theme_v1', KEY_LANG = 'lang_v1', KEY_STATE = 'fc_state_v1', KEY_HQ_MISSION = 'mission_snapshot_v1', KEY_PRESETS = 'fc_presets_v1';
-const PACKAGE_FORMAT = 'dcs-flight-package-v2', PACKAGE_FORMATS = ['dcs-flight-package-v1', 'dcs-flight-package-v2'];
+const PACKAGE_FORMAT = 'dcs-flight-package-v2';
 
 // L'état. S est le travail en cours : les groupes et le théâtre vivent dans flight_set_v1 (partagée avec le Route Planner, bloc group_store_block.py), le fichier de travail
 // les garde en entier ; une clé de plus sur un groupe ou une unité y survit (le bloc « Départ » du lot suivant). fc_state_v1 ne garde que { v: 2, sel }.
@@ -4138,7 +4118,7 @@ function fpRouteOut(f) {
   return pts;
 }
 function fpStandOut(f, u) { const s = fpStandOf(f, u); return s ? { parking: s.n, parking_id: s.id, x: s.x, y: s.y } : null; }
-// Ouvrir un paquet : le départ et les places que ses vols portent passent aux groupes construits par l'import commun (lus d'après le théâtre du paquet ; ce qui ne s'y trouve pas est laissé aux défauts)
+// Importer un paquet : le départ et les places que ses vols portent passent aux groupes que l'import commun vient d'écrire (lus d'après le théâtre du paquet ; ce qui ne s'y trouve pas est laissé aux défauts)
 function fpCarryDepartures(flights, src, pkg) {
   if (!has(PARKINGS.theatres, src.theatre) || !Array.isArray(pkg.flights)) return;
   const T = fpTheatre(src.theatre), raws = pkg.flights.filter(isObj), used = new Set();
@@ -4476,7 +4456,6 @@ function renderLeft() {
       <div class="miz-btn-row" style="margin-top:0"><button type="button" class="miz-btn primary" data-act="add-flight">${esc(t('fl.add'))}</button></div>
       <details class="ui-impbox" id="fc-imp"${uiImpState('fc-imp', !S.flights.length) ? ' open' : ''}><summary class="ui-fold-head"><span>${esc(t('fx.title'))}</span></summary>
         <button type="button" class="tb-btn ui-impbtn" id="fc-imp-groups" data-act="imp-groups"><span class="ui-imp-t">${esc(t('fx.groups'))}</span><span class="ui-imp-h">${esc(t('fx.groups.n'))}</span></button>
-        <button type="button" class="tb-btn ui-impbtn" id="fc-imp-config" data-act="imp-config"><span class="ui-imp-t">${esc(t('fx.config'))}</span><span class="ui-imp-h">${esc(t('fx.config.n'))}</span></button>
       </details>`) + '<div id="col-kb"></div>';
   uiImpRefocus(impF);
   S.flights.forEach((f, fi) => f.units.forEach((u, ui) => radioPosts(u.type).forEach(r => paintRadioMsg(fi, ui, r))));
@@ -5927,6 +5906,9 @@ function fcImported(res) {
     if (gi && thOk(gi.theatre) && gi.theatre !== S.theatre) thSet(gi.theatre);
   }
   UI.impPre = false;
+  if (res.src && res.src.what === 'pkg' && res.src.pkg && res.routed && res.routed.length) {       // un paquet : sa base de départ, son départ et ses places suivent la route importée de chaque groupe (le groupe complété sans départ dans le paquet garde le sien)
+    fpCarryDepartures(S.flights.filter(f => res.fcIds.indexOf(f.fcId) >= 0), { theatre: res.src.theatre, rows: res.routed }, res.src.pkg);
+  }
   const k = S.flights.findIndex(f => f.fcId === res.fcIds[0]);
   S.sel = { f: Math.max(0, k), u: 0 };       // la première unité du premier groupe importé
   Object.assign(UI.cmp, { saving: false, err: '', st: null });
@@ -6059,89 +6041,11 @@ function remapPresetKeys(mine) {
     if (hit) lo.key = 'm:' + hit.id;
   }));
 }
-// Le texte d'un refus de la fenêtre d'import commune : la phrase de la suite pour un JSON illisible, sinon la phrase du bloc précédée de « ⚠ »
-function fcRejectText(key, args) {
-  if (key === 'rej.json') return t('msg.jsonUnreadable');
-  return '\u26a0 ' + impTf.apply(null, [key].concat(args || []));
-}
-// Ouvrir : un fichier de travail (clé fc) ou un paquet de vol ; il remplace le contenu du module. Le fichier impose son théâtre : un théâtre hors des quatorze le refuse, un autre que le théâtre commun
-// demande d'abord (s'il y a des groupes à remplacer) ; un fichier de travail sans théâtre laisse le théâtre commun.
 // Le fichier de travail de la suite : le shell l'écrit (Sauvegarder), l'ouvre (Ouvrir un travail…) et le restaure ; le module ne fait que le lui demander.
-const WORK_FORMAT = 'dcs-mission-plan-work-v1';
 function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[FC] sauvegarde du travail indisponible', e); } }
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[FC] ouverture du travail indisponible', e); } }
-function workHand(text, name) { try { parent.MP_WORK_OPEN_TEXT(text, name); } catch (e) { console.warn('[FC] ouverture du travail indisponible', e); } }
 // Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, la frappe regroupée sur 400 ms : flushWork).
 window.MP_FLUSH = function () { flushWork(); };
-function openFile(file) {
-  impReadJsonFile(file, r => {
-    if (r.reject) { showToast(fcRejectText(r.reject), { type: 'err' }); return; }
-    const o = r.parsed;
-    if (isObj(o) && o.format === WORK_FORMAT) { workHand(JSON.stringify(o), file.name); return; }       // un travail de Mission Plan : le shell l'ouvre
-    let ignored = 0, warn = '', res = null;
-    const work = isObj(o) && isObj(o.fc) && isObj(o.fc.state) && Array.isArray(o.fc.state.flights);
-    if (!work && isObj(o) && PACKAGE_FORMATS.indexOf(o.format) >= 0) {
-      res = impReadPackage(o, file.name);
-      if (!res.reject && !res.src.rows.some(f => f.managed)) res.reject = 'rej.noManaged';
-      if (res.reject) { showToast(fcRejectText(res.reject, res.args), { type: 'err' }); return; }
-    } else if (!work) {
-      const f = isObj(o) ? o.format : undefined;
-      const x = ((typeof f === 'string' && f !== '') || typeof f === 'number') ? String(f) : t('rej.unknown');
-      showToast(tf('msg.formatUnsupported', x, t('fmt.work') + ', ' + t('fmt.pkg')), { type: 'err' });
-      return;
-    }
-    const fth = work ? str(o.fc.state.theatre) : res.src.theatre;
-    if (fth !== '' && !thOk(fth)) { showToast(tf('open.theatre.unknown', fth), { type: 'err' }); return; }
-    // Le fichier remplace le travail sans question : l'ancien est gardé et « Restaurer » le remet (bloc d'interface commun) ; le toast dit aussi un changement de théâtre.
-    const thChanged = fth !== '' && fth !== S.theatre && S.flights.length > 0;
-    flushWork();       // la frappe en attente part dans le stockage avant que « Remplacer » en prenne la copie
-    replaceWithRestore({
-      keys: GS_CONTENT_KEYS, mem: fcMem, back: fcBack,
-      run: () => {
-        if (work) { restoreState(o.fc.state); UI.clamped = 0; mergeMine(o.fc.mine); remapPresetKeys(o.fc.mine); }
-        else {
-          UI.clamped = 0;
-          ignored = res.src.rows.filter(f => !f.managed).length;
-          const built = impBuildGroups(res.src.rows.filter(f => f.managed), res.src);
-          fpCarryDepartures(built.flights, res.src, o);       // la base, le départ et les places du paquet
-          restoreState({ flights: built.flights, sel: { f: 0, u: 0 } });       // l'emport brut (payloadIn) est converti par restoreFlight
-          warn = built.warn.join(' · ');
-        }
-        if (fth !== '') { S.theatre = fth; thWriteKey(fth); }
-        fpDropStale(S.theatre);       // les groupes du fichier se jugent contre le théâtre du fichier : la fiche, qui portait un autre théâtre avant l'ouverture (rTh() lit alors l'ancien), n'y fait rien tomber
-        S.sel = { f: 0, u: 0 };                    // la première unité du premier groupe ouvert
-        UI.exportTried = false;
-        UI.rtChoose = null;
-        Object.assign(UI.cmp, { saving: false, err: '', st: null });
-        clearTimeout(_saveTimer);
-        if (gsReplaceAll(S.theatre, JSON.parse(JSON.stringify(S.flights)))) gsMarkAll();       // le fichier remplace la fiche entière, théâtre compris
-        thFill();
-        renderAll();
-        writeState();
-        return gsSettled();       // les autres outils ouverts suivent le geste avant que « Restaurer » prenne le stockage de référence
-      },
-      msg: () => tf('open.done', S.flights.length) + (ignored ? ' · ' + tf('open.ignored', ignored) : '') + (warn ? ' · ' + warn : '') + (thChanged ? ' · ' + tf('open.theatre.set', theatreName(S.theatre)) : '')
-    });
-  });
-}
-// Ce que « Ouvrir » photographie pour « Restaurer » : toutes les clés de contenu des outils du Flight Leader (GS_CONTENT_KEYS, bloc des groupes partagés).
-function fcMem() {
-  flushWork();
-  return { theatre: S.theatre, flights: clone(S.flights), sel: clone(S.sel) };       // Mes presets n'en font pas partie : « Restaurer » n'y touche pas
-}
-// « Restaurer » : le stockage est déjà revenu à l'octet (bloc d'interface commun) ; le module reprend sa copie et se redessine, sans rien réécrire.
-function fcBack(m) {
-  clearTimeout(_saveTimer); _saveTimer = 0;
-  S.theatre = m.theatre; S.flights = clone(m.flights); S.sel = clone(m.sel);
-  foldLoad();       // le repli choisi des groupes se relit de fc_folds_v1, comme à l'ouverture
-  GS.removed = [];
-  gsMarkAll();
-  UI.exportTried = false; UI.rtChoose = null; UI.clamped = 0;
-  Object.assign(UI.cmp, { saving: false, err: '', st: null });
-  thFill();
-  renderAll();
-  clearTimeout(_saveTimer); _saveTimer = 0;
-}
 function exportFile() {
   if (KB.busy) return;
   if (exportIssues().length) {
@@ -6240,7 +6144,6 @@ function backToUnit() {
 const ACTIONS = {
   'add-flight': () => addFlight(),
   'imp-groups': ({ b }) => impOpen({ opener: b }),
-  'imp-config': () => document.getElementById('fc-in-open').click(),
   'rm-flight': c => askRemoveFlight(c.fi),
   'fold': c => { setFold(S.flights[c.fi], !flightOpen(S.flights[c.fi], c.fi)); paintFold(); },
   'add-unit': c => {
@@ -6539,7 +6442,7 @@ function bindColumns() {
     if (row && UI.cmp.st !== row.getAttribute('data-st')) { UI.cmp.st = row.getAttribute('data-st'); cmpUpdate(); }
   });
 }
-// Les imports (lot mp-lde-fichiers) : « Ouvrir… » de la barre ne fait plus que le travail entier ; une configuration (le sélecteur de fichier), des groupes du briefing, de HQ ou d'un paquet (la fenêtre d'import commune) se prennent dans la boîte « Importer » de la section Groupes.
+// Les imports (lot mp-lde-fichiers) : « Ouvrir… » de la barre ne fait plus que le travail entier ; des groupes de HQ, du briefing, d'un paquet ou d'une sauvegarde du travail (la fenêtre d'import commune) se prennent dans la boîte « Importer » de la section Groupes.
 function bindToolbar() {
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('theme-select', 'change', e => { document.body.setAttribute('data-theme', e.target.value); lsSet(KEY_THEME, e.target.value); });
@@ -6552,7 +6455,6 @@ function bindToolbar() {
   on('btn-clear', 'click', clearAll);
   const fileIn = (id, fn) => on(id, 'change', e => { const files = Array.prototype.slice.call(e.target.files); e.target.value = ''; fn(files); });
   fileIn('fc-in-lua', loadLuaFiles);
-  fileIn('fc-in-open', files => { if (files[0]) openFile(files[0]); });
   /* Ctrl+S (Cmd+S) : le geste du bouton « Sauvegarder », sauf fenêtre ou menu ouvert */
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
@@ -6705,7 +6607,7 @@ def build_html():
                   .replace('@@BARLOW_COND_500@@', A['BARLOW_COND_500'])
                   .replace('@@BARLOW_COND_600@@', A['BARLOW_COND_600']))
     js = (build_radio_block() + '\n' + build_radio_bands_block() + '\n' + build_aircraft_types_block() + '\n' + tables_js() + radio_defaults_js() + '\n' + build_payload_block() + '\n' + build_payload_rules_block() + '\n' + PAD2_JS + '\n' + COORD_BLOCK + READNUM_BLOCK + build_magvar_block() + '\n' + build_projection_block() + '\n'
-          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_presets_merge() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
+          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_presets_merge() + '\n' + build_work_part_block() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
@@ -6843,7 +6745,7 @@ def check(html):
     ok(not re.search(r'font-weight:\s*(600|800|900|bold)|font:\s*(600|800|900|bold)\b', own_w), 'aucune graisse sans sa face (R295)')
     ok('/* ===== POSTES RADIO (COMME AU COCKPIT) ===== */' in html and '/* ===== EMPORT (PRESETS ET PAYLOAD) ===== */' in html, 'blocs partagés présents')
     for label, blk in (('bandes et postes non pré-réglés', build_radio_bands_block()), ('déclinaison', build_magvar_block()), ('projections', build_projection_block()), ('points de paquet', build_route_pack_block()), ('théâtre d\'une route', build_route_theatre_block()), ('groupes partagés', build_group_store_block()), ('fusion des presets (celle du shell)', build_presets_merge()),
-                       ('import commun (script)', build_import_block()), ('import commun (feuille)', build_import_css()), ('import commun (fenêtre)', build_import_html()),
+                       ('lecture d\'une sauvegarde (script)', build_work_part_block()), ('import commun (script)', build_import_block()), ('import commun (feuille)', build_import_css()), ('import commun (fenêtre)', build_import_html()),
                        ('ligne de la mission d\'HQ (script)', build_mission_line_block()), ('ligne de la mission d\'HQ (feuille)', build_mission_line_css()),
                        ('messages communs (script)', build_messages_block()), ('messages communs (feuille)', build_messages_css()),
                        ('interface commune (script)', build_ui_block()), ('interface commune (feuille)', build_ui_css()),

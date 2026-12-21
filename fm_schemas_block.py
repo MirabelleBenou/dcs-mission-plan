@@ -676,8 +676,8 @@ PANELS = {
     },
     'rp': {
         'in': [
-            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes de la mission avec leur route', 'HQ', 'Route › Importer des routes… › Mission chargée dans HQ', 'pour partir des routes de la mission'),
-                     ('With the .miz open in HQ: the mission groups with their route', 'HQ', 'Route › Import routes… › Mission loaded in HQ', 'to start from the mission routes')),
+            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes de la mission avec leur route', 'HQ', 'Route › Importer des routes… › Mission de HQ', 'pour partir des routes de la mission'),
+                     ('With the .miz open in HQ: the mission groups with their route', 'HQ', 'Route › Import routes… › HQ mission', 'to start from the mission routes')),
             _pack_in('rp'),
             (['S5'], ('Les vols du briefing', 'BG', 'Route › Importer des routes… › Briefing en cours', 'pour créer les groupes des routes'),
                      ('The briefing flights', 'BG', 'Route › Import routes… › Current briefing', 'to create the route groups')),
@@ -703,8 +703,8 @@ PANELS = {
     },
     'dg': {
         'in': [
-            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes, la date, l’heure, la météo', 'HQ', 'menu … des cartes › Importer des groupes › Mission chargée dans HQ', 'pour créer les cartes et leur météo'),
-                     ('With the .miz open in HQ: the groups, the date, the time, the weather', 'HQ', 'cards … menu › Import groups › Mission loaded in HQ', 'to create the cards and their weather')),
+            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes, la date, l’heure, la météo', 'HQ', 'menu … des cartes › Importer des groupes › Mission de HQ', 'pour créer les cartes et leur météo'),
+                     ('With the .miz open in HQ: the groups, the date, the time, the weather', 'HQ', 'cards … menu › Import groups › HQ mission', 'to create the cards and their weather')),
             _pack_in('dg'),
             (['S1'], ('L’indicatif et le premier appareil de chaque escadron', 'HQ, fenêtre Wing', 'sans geste', 'pour nommer la carte d’un vol'),
                      ('Each squadron’s call sign and first aircraft', 'HQ, Wing window', 'no gesture', 'to name a flight’s card')),
@@ -732,8 +732,8 @@ PANELS = {
     },
     'fc': {
         'in': [
-            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes de la mission', 'HQ', 'Groupes › Importer des groupes… › Mission chargée dans HQ', 'pour créer les groupes'),
-                     ('With the .miz open in HQ: the mission groups', 'HQ', 'Groups › Import groups… › Mission loaded in HQ', 'to create the groups')),
+            (['S2'], ('Avec le .miz ouvert dans HQ : les groupes de la mission', 'HQ', 'Groupes › Importer des groupes… › Mission de HQ', 'pour créer les groupes'),
+                     ('With the .miz open in HQ: the mission groups', 'HQ', 'Groups › Import groups… › HQ mission', 'to create the groups')),
             (['S2'], ('Avec le .miz : la livrée de chaque unité dans la mission', 'HQ', 'sans geste', 'pour présélectionner la livrée'),
                      ('With the .miz: the livery of each unit in the mission', 'HQ', 'no gesture', 'to preselect the livery')),
             _pack_in('fc'),
@@ -743,8 +743,8 @@ PANELS = {
                      ('The briefing flights and their radio plan', 'BG', 'Groups › Import groups… › Current briefing', 'to create the groups and their radios')),
             (['S8'], ('Les routes : points', 'RP', 'sans geste, puis Changer de route', 'pour copier la route dans le groupe'),
                      ('The routes: points', 'RP', 'no gesture, then Change route', 'to copy the route into the group')),
-            (['F13'], ('Une ancienne configuration', 'un fichier', 'Groupes › Importer une configuration…', 'pour reprendre une configuration déjà faite'),
-                      ('An old configuration', 'a file', 'Groups › Import a configuration…', 'to resume a configuration already made')),
+            (['F13'], ('Les groupes d’une sauvegarde', 'un fichier', 'Groupes › Importer des groupes… › Fichier', 'pour les ajouter aux vôtres'),
+                      ('The groups of a work file', 'a file', 'Groups › Import groups… › File', 'to add them to yours')),
             (['C2', 'C3'], _WORK_IN_FR, _WORK_IN_EN),
         ] + _share('fc'),
         'out': [
