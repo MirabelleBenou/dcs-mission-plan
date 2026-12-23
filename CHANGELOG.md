@@ -13,6 +13,18 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
+## Unreleased
+
+### All tools
+
+**Build number on the hosted version**
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+1` for this one; a downloaded release shows none.
+
+### Route Planner
+
+**Airfield charts**
+- On a large screen, the airfield chart window takes the height of the screen and the shape of the page.
+
 ## MP-V2.5.0 — 2026-12-23
 
 41 updates since v2.4.0: a path to follow role by role, a calmer look with dark fields and a new *Chart room* theme, one *Open* and one *Save* for the whole work, and routes, times and departure bases that stay in step between the tools.

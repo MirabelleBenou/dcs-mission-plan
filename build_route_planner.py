@@ -851,8 +851,10 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 
 /* ---------- la fiche d'un aérodrome (lot rp-fiche-aerodrome) : une visionneuse, ouverte en mode Lire sur un terrain ---------- */
 #fiche { touch-action: none; }
-#fiche .rt-panel { display: flex; flex-direction: column; height: min(94vh, 1180px); height: min(94dvh, 1180px); max-height: none; overflow: hidden; padding: 14px 14px 8px; }
+#fiche .rt-panel { display: flex; flex-direction: column; height: 94vh; height: 94dvh; max-height: none; overflow: hidden; padding: 14px 14px 8px; }
 #fiche .rt-panel h2 { flex: none; margin: 0 40px 2px 0; }
+/* à partir de 600 px, la largeur suit la page affichée (--fi-w, posée par ficheSize) : 520 px au moins, 96vw au plus */
+@media (min-width: 600px) { #fiche .rt-panel { max-width: min(var(--fi-w, 520px), 96vw); } }
 /* la fiche et la carte sont des documents : leurs textes gardent les tailles d'origine (hors de l'échelle de l'interface) */
 #fiche .rt-panel h2 { font-size: 20px; }
 @media (max-width: 520px) { #fiche .rt-panel h2 { font-size: 17px; } }
@@ -12908,10 +12910,11 @@ const FI_MARGIN_CADRE = 6;     /* page cadrée (hélistation) : marge d'ouvertur
 const FI_ZMAX = 8;             /* grossissement maximal : 8 px d'écran par px d'image */
 const FI_WHEEL = 1.15;         /* un cran de molette */
 const FI_KEEP = 48;            /* la page garde au moins 48 px visibles dans la scène */
+const FI_LARGEUR = 520;        /* largeur de la fenêtre au moins, pendant le chargement et sans fiche, en px */
 const FI_INDEX = new Map();    /* théâtre → promesse de l'index valide ; retirée en cas d'échec */
 const FI = {
   seq: 0, imgSeq: 0, name: '', heli: false, theatre: '', phase: '', edition: '', pages: [], cur: 0, pageErr: false,
-  imgLoading: false, mem: new Map(), bg: false,
+  imgLoading: false, mem: new Map(), bg: false, pw: FI_LARGEUR,
   img: null, iw: 0, ih: 0, s: 1, x: 0, y: 0, dirty: false, ptrs: new Map(), g: null, tap: null, lastTap: null, bound: false
 };
 
@@ -12951,6 +12954,7 @@ function ficheOpen(name, heli) {
   FI.name = name; FI.heli = !!heli; FI.theatre = th; FI.phase = 'load'; FI.edition = ''; FI.pages = []; FI.cur = 0; FI.pageErr = false;
   FI.mem = new Map(); FI.bg = false;
   ficheDropImg();
+  ficheSizeReset();
   ficheRender();
   rtShow('fiche', null, 'fiche-fermer');
   ficheIndexOf(th).then(idx => {
@@ -12973,6 +12977,7 @@ function ficheReset() {
   FI.phase = '';
   FI.mem = new Map(); FI.bg = false;
   ficheDropImg();
+  ficheSizeReset();
   $('fiche-msg').hidden = true;
   FI.ptrs.clear(); FI.g = null; FI.tap = null; FI.lastTap = null;
 }
@@ -13081,19 +13086,47 @@ function ficheShowPage(i) {
     $('fiche-scene').insertBefore(img, $('fiche-msg'));
     FI.imgLoading = false;
     FI.iw = img.naturalWidth; FI.ih = img.naturalHeight;
+    ficheRender();             /* d'abord les textes : le pied prend sa hauteur avant la mesure de la scène */
+    ficheSize();
     ficheFit();
     img.style.visibility = '';
-    ficheRender();
     ficheBgStart(seq);
   });
+}
+
+/* Ce que l'ouverture montre, en px d'image, et sa marge : la page entière ou son cadre */
+function ficheOpenRect() {
+  const pg = FI.pages[FI.cur];
+  if (pg && pg.cadre) return { rx: pg.cadre[0] * FI.iw, ry: pg.cadre[1] * FI.ih, rw: pg.cadre[2] * FI.iw, rh: pg.cadre[3] * FI.ih, m: FI_MARGIN_CADRE };
+  return { rx: 0, ry: 0, rw: FI.iw, rh: FI.ih, m: FI_MARGIN };
+}
+
+/* La largeur de la fenêtre : celle qui laisse la page (ou son cadre) remplir la hauteur de la scène avec sa marge. Elle ne fait que croître jusqu'à
+   ficheSizeReset (fermeture, autre fiche, écran redimensionné). Deux passes au plus : élargie, la fenêtre peut mettre les onglets sur moins de rangées,
+   et la scène gagne en hauteur. */
+function ficheSize() {
+  if (!FI.img || !FI.iw || !FI.ih) return;
+  const sc = $('fiche-scene'), panel = sc.parentNode;
+  for (let k = 0; k < 2; k++) {
+    if (!sc.clientWidth || !sc.clientHeight) return;
+    const { rw, rh, m } = ficheOpenRect();
+    const need = Math.ceil(rw * (sc.clientHeight - 2 * m) / rh + 2 * m) + panel.offsetWidth - sc.clientWidth;
+    if (need <= FI.pw) return;
+    FI.pw = need;
+    panel.style.setProperty('--fi-w', need + 'px');
+  }
+}
+
+function ficheSizeReset() {
+  FI.pw = FI_LARGEUR;
+  $('fiche-scene').parentNode.style.removeProperty('--fi-w');
 }
 
 /* L'ajustement d'ouverture : la page entière (10 px de marge) ou son cadre (6 px), centré dans la scène */
 function ficheOpenView() {
   const sc = $('fiche-scene');
-  const w = sc.clientWidth, h = sc.clientHeight, pg = FI.pages[FI.cur];
-  let rx = 0, ry = 0, rw = FI.iw, rh = FI.ih, m = FI_MARGIN;
-  if (pg && pg.cadre) { rx = pg.cadre[0] * FI.iw; ry = pg.cadre[1] * FI.ih; rw = pg.cadre[2] * FI.iw; rh = pg.cadre[3] * FI.ih; m = FI_MARGIN_CADRE; }
+  const w = sc.clientWidth, h = sc.clientHeight;
+  const { rx, ry, rw, rh, m } = ficheOpenRect();
   const s = Math.max(0.01, Math.min((w - 2 * m) / rw, (h - 2 * m) / rh));
   const whole = Math.max(0.01, Math.min((w - 2 * FI_MARGIN) / FI.iw, (h - 2 * FI_MARGIN) / FI.ih));
   return { s: s, x: w / 2 - (rx + rw / 2) * s, y: h / 2 - (ry + rh / 2) * s, smin: Math.min(s, whole) * 0.5, smax: Math.max(FI_ZMAX, s * 4) };
@@ -13222,6 +13255,8 @@ function ficheBind() {
   const refit = () => { if (!FI.img || !FI.iw) return; if (FI.dirty) ficheApply(); else ficheFit(); };
   if (typeof ResizeObserver === 'function') new ResizeObserver(refit).observe(sc);
   else window.addEventListener('resize', refit);
+  /* l'écran redimensionné : la largeur se recalcule sur la page affichée (un zoom en cours reste, par refit) */
+  window.addEventListener('resize', () => { if ($('fiche').hidden) return; ficheSizeReset(); ficheSize(); if (typeof ResizeObserver !== 'function') refit(); });
 }
 
 function rtPointsLabel(n) { return t(n === 1 ? 'rt.open.n1' : 'rt.open.n', { n: n }); }
