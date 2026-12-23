@@ -13,6 +13,7 @@ Blocs partagés insérés tels quels (identiques à l'octet dans les modules qui
                       il lit AIRCRAFT_PYLONS et PAYLOAD_GAME_RULES. Le Flight Configurator seul le reçoit.
   group_store_block.py — la fiche des groupes partagée avec le Route Planner (flight_set_v1) : lecture, écriture groupe par groupe, migration
   route_write_block.py — l'écriture d'une route, celle du Route Planner et du Datacard Generator : choisir une base y pose le départ de la route du groupe
+  route_timing_block.py — les heures d'une route : à cette écriture, les vitesses déduites de deux heures sont refaites (rtmSettle), comme au Route Planner
   import_block.py   — la fenêtre d'import commune au Route Planner (HQ, briefing en cours, fichier) : lit les sources et écrit dans la fiche ; le module en reçoit un rappel
   magvar_block.py, projection_block.py, route_pack_block.py — la déclinaison magnétique, les projections des théâtres de DCS (llToDcs, dcsToLl) et
                       packPoint (le point d'un paquet, le même texte qu'au Route Planner) : le bloc Route en tire les caps magnétiques, le croquis et les points
@@ -31,6 +32,7 @@ import sys
 
 from group_store_block import build_block as build_group_store_block
 from route_write_block import build_block as build_route_write_block
+from route_timing_block import build_block as build_route_timing_block
 from public_host_block import build_block as build_public_host_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
 from work_part_block import build_block as build_work_part_block
@@ -2456,7 +2458,7 @@ function thSet(id, fromKey) {
   tcAdopt();
   routeChanged();
   mlRefresh();
-  fpSay([], [fpFollowNow()]);       // le bandeau levé : les départs marqués qui attendaient sont suivis
+  fpSay([], fpFollowNow());       // le bandeau levé : les départs marqués qui attendaient sont suivis
 }
 // L'autre module a écrit mp_theatre_v1
 function thFollow() {
@@ -2692,12 +2694,12 @@ function gsPush() {
 }
 // Ce que les autres ont écrit : les groupes changés sont remplacés, les nouveaux ajoutés (à leur place dans la fiche), ceux qui ont disparu retirés ; la sélection reste sur le même groupe (sinon le premier).
 // Un groupe en cours d'écriture locale s'écrit d'abord. Rend vrai si l'écran a changé (il est redessiné).
-// Les départs marqués sont suivis après la relecture (un onglet en arrière-plan attend son retour). o.held : { routes, bases }, un appelant qui dit lui-même le tout en un message ;
+// Les départs marqués sont suivis après la relecture (un onglet en arrière-plan attend son retour). o.held : { routes, bases }, ce qu'un appelant dit lui-même en un message (fpSay) ;
 // o.own : la route que ce module vient d'écrire, sa reprise ne se dit pas.
 function gsPull(o) {
   const held = (o && o.held) || { routes: [], bases: [] };
   const done = changed => {
-    if (document.visibilityState === 'visible') held.bases.push(fpFollowNow());
+    if (document.visibilityState === 'visible') held.bases.push(...fpFollowNow());
     if (!(o && o.held)) fpSay(held.routes, held.bases);
     return changed;
   };
@@ -2743,8 +2745,7 @@ function gsPull(o) {
   if (rewrite) gsFixRaw();
   tcAdopt();
   if (taken.length && document.visibilityState === 'visible') {
-    const lab = taken.map(x => flightLabel(x.nf, S.flights.indexOf(x.nf)));
-    held.routes.push(taken.length === 1 ? tf('route.toast.one', taken[0].name.trim() !== '' ? taken[0].name : t('route.unnamed'), lab[0]) : tf('route.toast.many', lab.join(', ')));
+    held.routes.push(...taken.map(x => fpTaken(x.nf, S.flights.indexOf(x.nf), x.name)));
   }
   return done(true);
 }
@@ -3767,14 +3768,14 @@ function routePick(rid) {
   f.route = gsRouteCopy(pts, rt.missionDate);       // la date de la route du Route Planner la suit
   f.routeLink = { rid: rt.rid, name: rt.name };
   UI.rtChoose = null;
-  const said = fpFollowAll();
+  const said = fpFollowAll() || [];
   routeChanged();
-  fpSay([], [said]);
+  fpSay([], said);
 }
 // La reprise : chaque groupe lié dont la route du Route Planner existe (deux points au moins, même théâtre) reprend ses points s'ils diffèrent et le nom de la route
-// Rend { toast, changed } sans rien dessiner ; une route absente, trop courte ou sur un autre théâtre ne touche pas la copie du groupe.
+// Rend { said (ce qu'il y a à en dire, fpSay), changed } sans rien dessiner ; une route absente, trop courte ou sur un autre théâtre ne touche pas la copie du groupe.
 function routeSync() {
-  const out = { toast: '', changed: false };
+  const out = { said: [], changed: false };
   if (!S.flights.some(f => f.routeLink)) return out;
   if (tcConflict()) return out;       // le bandeau est là : aucune reprise, aucune écriture de la fiche (elle reste sur son théâtre)
   const rp = rpRead(), done = [];
@@ -3785,12 +3786,9 @@ function routeSync() {
     gsDepMark(f, f, pts);
     f.route = gsRouteCopy(pts, rt.missionDate);
     f.routeLink = { rid: rt.rid, name: rt.name };
-    done.push({ label: flightLabel(f, fi), name: rt.name.trim() !== '' ? rt.name : t('route.unnamed') });
+    done.push(fpTaken(f, fi, rt.name));
   });
-  if (done.length) {
-    out.changed = true;
-    out.toast = done.length === 1 ? tf('route.toast.one', done[0].name, done[0].label) : tf('route.toast.many', done.map(d => d.label).join(', '));
-  }
+  if (done.length) { out.changed = true; out.said = done; }
   return out;
 }
 function routeTakeover() {
@@ -3798,8 +3796,8 @@ function routeTakeover() {
   const held = { routes: [], bases: [] };
   gsPull({ held: held });       // la copie que le Route Planner tient à jour dans la fiche d'abord : s'il n'y a plus rien à reprendre, rien ne s'écrit
   const r = routeSync();
-  if (r.changed) { clearTimeout(_saveTimer); writeState(); held.routes.push(r.toast); fpSync(); }
-  held.bases.push(fpFollowNow());       // les départs que la reprise vient de marquer
+  if (r.changed) { clearTimeout(_saveTimer); writeState(); held.routes.push(...r.said); fpSync(); }
+  held.bases.push(...fpFollowNow());       // les départs que la reprise vient de marquer
   renderRouteBlock();
   paintRouteLines();
   if (r.changed) refreshSummaries();
@@ -4194,46 +4192,69 @@ function fpNear(p) {
   if (p && isNum(p.x) && isNum(p.y)) fpTheatre(rTh()).list.forEach(b => { const d = Math.hypot(b.x - p.x, b.y - p.y); if (b.st.length && d <= near) { best = b; near = d; } });
   return best;
 }
-// Un groupe marqué : la marque part ; rend la phrase à dire si sa base change, sinon ''
+const fpBaseId = f => (Number.isInteger(f.base) ? f.base : null);
+// Un groupe marqué : la marque part ; si sa base change, rend ce qu'il y a à en dire { id, was, now (la base d'avant et la nouvelle), text }, sinon null
 function fpFollow(f, fi) {
-  if (!has(f, 'depFrom')) return '';
-  const from = f.depFrom, p = fpP1(f);
+  if (!has(f, 'depFrom')) return null;
+  const from = f.depFrom, p = fpP1(f), was = fpBaseId(f);
   delete f.depFrom;
-  if (!p) return '';
+  if (!p) return null;
   const to = fpNear(p);
-  if (to === fpNear(from) || to === fpBaseOf(f)) return '';       // le même aérodrome, ou rien à changer
+  if (to === fpNear(from) || to === fpBaseOf(f)) return null;       // le même aérodrome, ou rien à changer
   f.units.forEach(u => { u.stand = null; });
   if (to) {       // la règle de fpSetBase
     f.base = to.id; f.baseTh = rTh();
     if (f.start === 'air' || f.start === 'ground') f.start = 'parking';
-    return tf('fp.follow.base', flightLabel(f, fi), to.name);
-  }
-  f.base = null; f.baseTh = ''; f.start = 'ground';
-  return tf('fp.follow.none', flightLabel(f, fi));
+  } else { f.base = null; f.baseTh = ''; f.start = 'ground'; }
+  return { id: f.fcId, was: was, now: fpBaseId(f), text: to ? tf('fp.follow.base', flightLabel(f, fi), to.name) : tf('fp.follow.none', flightLabel(f, fi)) };
 }
-// Tous les groupes marqués, sauf pendant le bandeau de théâtre (la marque attend). null : aucun groupe marqué, rien à écrire ; sinon les phrases, jointes ('' : aucune base n'a changé)
+// Tous les groupes marqués, sauf pendant le bandeau de théâtre (la marque attend). null : aucun groupe marqué, rien à écrire ; sinon ce qu'il y a à en dire ([] : aucune base n'a changé)
 function fpFollowAll() {
   if (tcConflict() || !S.flights.some(f => has(f, 'depFrom'))) return null;
-  return S.flights.map(fpFollow).filter(Boolean).join(' · ');
+  return S.flights.map(fpFollow).filter(Boolean);
 }
-// Le même, sur un écran déjà là : il se redessine et la fiche s'écrit. Rend les phrases ('' : rien à dire)
+// Le même, sur un écran déjà là : il se redessine et la fiche s'écrit. Rend ce qu'il y a à dire
 function fpFollowNow() {
   const said = fpFollowAll();
-  if (said === null) return '';
+  if (said === null) return [];
   routeChanged();
   return said;
 }
-// Un seul message pour un passage : les reprises de route d'abord, puis les bases ; aucun n'efface l'autre
+
+// ----- Ce qui se dit d'un passage : les reprises de route et les bases suivies, en un seul message -----
+// Rien ne se dit dans un écran que personne ne voit : un onglet en arrière-plan, ou un cadre que le shell cache (sa visibilityState reste « visible »). Ce qui attend est gardé par groupe, le dernier l'emporte,
+// et se dit au réaffichage ; un groupe retiré entre-temps, ou revenu à la base d'avant, ne dit rien.
+const FPS = { routes: new Map(), bases: new Map() };       // fcId → ce qu'il reste à dire du groupe
+const fpUnseen = () => document.visibilityState === 'hidden' || (!!window.frameElement && !window.frameElement.getClientRects().length);
+const fpTaken = (f, fi, name) => ({ id: f.fcId, name: name.trim() !== '' ? name : t('route.unnamed'), label: flightLabel(f, fi) });       // un groupe dont la route a été reprise
 function fpSay(routes, bases) {
-  const text = routes.concat(bases).filter(Boolean).join(' · ');
-  if (text) showToast(text, bases.some(Boolean) ? 6000 : 4500);
+  if (GS_FAILED) return;       // la fiche n'a pas pu s'écrire : le message d'échec reste seul
+  routes.forEach(x => FPS.routes.set(x.id, x));
+  bases.forEach(x => { const before = FPS.bases.get(x.id); FPS.bases.set(x.id, before ? Object.assign({}, x, { was: before.was }) : x); });
+  if (fpUnseen()) return;
+  const here = id => S.flights.filter(f => f.fcId === id)[0];
+  const r = Array.from(FPS.routes.values()).filter(x => here(x.id));
+  const b = Array.from(FPS.bases.values()).filter(x => { const f = here(x.id); return f && x.now !== x.was && fpBaseId(f) === x.now; });
+  FPS.routes.clear(); FPS.bases.clear();
+  const taken = !r.length ? '' : r.length === 1 ? tf('route.toast.one', r[0].name, r[0].label) : tf('route.toast.many', r.map(x => x.label).join(', '));
+  const text = [taken].concat(b.map(x => x.text)).filter(Boolean).join(' · ');
+  if (text) showToast(text, b.length ? 6000 : 4500);
 }
+function mpOnShow() { fpSay([], []); }       // le shell l'appelle à chaque réaffichage du cadre
+
 // La route suit le FC : le premier point de la route du groupe est posé sur sa base, sous son nom. Une route du Route Planner y est écrite (les autres groupes qui la suivent prennent la base par la marque) ;
-// sans lien, c'est la copie du groupe qui change, et le point redevient un point de passage. Sans route : rien.
+// sans lien, ou quand la route liée ne peut pas s'écrire (absente du jeu, d'un autre théâtre, moins de deux points lisibles), c'est la copie du groupe qui change (le lien reste), et le point redevient un point de passage.
+// Sans route : rien.
 function fpRouteToBase(f) {
   const b = fpBaseOf(f);
   if (!b || !f.route) return;
-  if (!f.routeLink) {
+  const th = rTh();
+  let rt = null;
+  if (f.routeLink) {
+    commitNow();       // ce que l'écran a en attente s'écrit d'abord
+    rt = rpRead().routes.filter(r => r.rid === f.routeLink.rid && r.theatre === th && r.points.length >= 2)[0] || null;
+  }
+  if (!rt) {
     if (!fpP1(f)) return;
     const pts = clone(f.route.points), p = pts[routeKeys(pts)[0]];
     Object.assign(p, { x: b.x, y: b.y, name: b.name, type: 'Turning Point', action: 'Turning Point' });
@@ -4242,9 +4263,7 @@ function fpRouteToBase(f) {
     routeChanged();
     return;
   }
-  commitNow();       // ce que l'écran a en attente s'écrit d'abord
-  const rid = f.routeLink.rid, th = rTh(), rt = rpRead().routes.filter(r => r.rid === rid)[0];
-  if (!rt || rt.theatre !== th) return;       // une route absente, ou d'un autre théâtre : rien à y écrire
+  const rid = rt.rid;
   const ll = dcsToLl(th, b.x, b.y), r7 = v => Math.round(v * 1e7) / 1e7;       // l'arrondi du Route Planner
   const done = rwUpdateRoute(rid, route => {
     const p = route.points.filter(q => rwObj(q) && rwValidCoord(q.lat, q.lon))[0];
@@ -6725,7 +6744,7 @@ function init() {
   if (taken.changed || followed !== null) writeState();
   renderAll();
   uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) boxTitlesSync(); });       // Salle des cartes : le shell pose le thème lui-même, sans redessiner
-  fpSay([taken.toast], [followed]);
+  fpSay(taken.said, followed || []);
   mlSetup({ lang: () => CURRENT_LANG, read: fcMissionLine, theatreName: theatreName, livery: true });       // la ligne de la mission d'HQ (bloc commun) : ce que le module en prend
   window.addEventListener('pagehide', flushWork);
   window.addEventListener('storage', e => {
@@ -6827,7 +6846,7 @@ def build_html():
                   .replace('@@BARLOW_COND_500@@', A['BARLOW_COND_500'])
                   .replace('@@BARLOW_COND_600@@', A['BARLOW_COND_600']))
     js = (build_radio_block() + '\n' + build_radio_bands_block() + '\n' + build_aircraft_types_block() + '\n' + tables_js() + radio_defaults_js() + '\n' + build_payload_block() + '\n' + build_payload_rules_block() + '\n' + PAD2_JS + '\n' + COORD_BLOCK + READNUM_BLOCK + build_magvar_block() + '\n' + build_projection_block() + '\n'
-          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_route_write_block() + '\n' + build_presets_merge() + '\n' + build_work_part_block() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
+          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_route_timing_block() + '\n' + build_route_write_block() + '\n' + build_presets_merge() + '\n' + build_work_part_block() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
@@ -6964,7 +6983,7 @@ def check(html):
     own_w = re.sub(r"font:\s*600\b[^;}]*'Barlow Condensed'", '', re.sub(r'@font-face\s*\{[^}]*\}', '', own))       # les déclarations des faces ne sont pas des emplois ; Barlow Condensed a sa face 600 (Salle des cartes)
     ok(not re.search(r'font-weight:\s*(600|800|900|bold)|font:\s*(600|800|900|bold)\b', own_w), 'aucune graisse sans sa face (R295)')
     ok('/* ===== POSTES RADIO (COMME AU COCKPIT) ===== */' in html and '/* ===== EMPORT (PRESETS ET PAYLOAD) ===== */' in html, 'blocs partagés présents')
-    for label, blk in (('bandes et postes non pré-réglés', build_radio_bands_block()), ('déclinaison', build_magvar_block()), ('projections', build_projection_block()), ('points de paquet', build_route_pack_block()), ('théâtre d\'une route', build_route_theatre_block()), ('groupes partagés', build_group_store_block()), ('écriture d\'une route', build_route_write_block()), ('fusion des presets (celle du shell)', build_presets_merge()),
+    for label, blk in (('bandes et postes non pré-réglés', build_radio_bands_block()), ('déclinaison', build_magvar_block()), ('projections', build_projection_block()), ('points de paquet', build_route_pack_block()), ('théâtre d\'une route', build_route_theatre_block()), ('groupes partagés', build_group_store_block()), ('écriture d\'une route', build_route_write_block()), ('heures d\'une route', build_route_timing_block()), ('fusion des presets (celle du shell)', build_presets_merge()),
                        ('lecture d\'une sauvegarde (script)', build_work_part_block()), ('import commun (script)', build_import_block()), ('import commun (feuille)', build_import_css()), ('import commun (fenêtre)', build_import_html()),
                        ('ligne de la mission d\'HQ (script)', build_mission_line_block()), ('ligne de la mission d\'HQ (feuille)', build_mission_line_css()),
                        ('messages communs (script)', build_messages_block()), ('messages communs (feuille)', build_messages_css()),

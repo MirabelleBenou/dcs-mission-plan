@@ -1,6 +1,6 @@
 """La base de départ d'un groupe et le premier point de sa route ne font qu'un.
 Sans navigateur (node, sur le bloc des groupes) : la marque d'un départ qui a bougé (depFrom). Au navigateur (les fichiers construits du Flight Configurator, du Route Planner et du Datacard Generator,
-un seul chromium, aucun réseau ; 1 280 × 900, et 390 × 844 au doigt pour la ligne de l'écart) : la route suit la base choisie, la base suit le départ déplacé, l'écart d'un travail d'avant est signalé.
+un seul chromium, aucun réseau ; 1 280 × 900, 390 × 844 au doigt pour la ligne de l'écart, et le shell construit pour un Flight Configurator caché) : la route suit la base choisie, la base suit le départ déplacé, l'écart d'un travail d'avant est signalé.
 L'exemple : le groupe CAESAR (Syrie) suit une route dont le premier point est sur Akrotiri. État et DOM seulement, jamais une capture."""
 import json
 import math
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT))
 import banc_outil  # noqa: E402
-from banc_attente import attendre  # noqa: E402
+from banc_attente import attendre, attendre_outil, attendre_rp, attendre_shell, exemple  # noqa: E402
 from group_store_block import build_block  # noqa: E402
 from test_rp_menaces import browser, needs_pw  # noqa: E402,F401
 
@@ -410,4 +410,278 @@ def test_the_package_does_not_carry_the_mark(browser):
     pg, fc = open_tool(ctx, 'fc')
     pack = fc.evaluate("() => { S.flights[0].depFrom = { x: 1, y: 2 }; const p = JSON.stringify(buildPackage()); delete S.flights[0].depFrom; return p; }")
     assert 'CAESAR' in pack and 'depFrom' not in pack and ctx.errs == []
+    ctx.close()
+
+
+# ---------------------------------------------------------------------------------------------------- dans le shell : un Flight Configurator caché
+def shell(br):
+    """La suite, l'exemple du Flight Leader posé, les messages notés dans chaque cadre"""
+    ctx = br.new_context(viewport={'width': 1280, 'height': 900}, locale='fr-FR')
+    ctx.add_init_script("(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', 'fr'); } catch (e) {} })();")
+    ctx.add_init_script(SPY)
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
+    pg = ctx.new_page()
+    ctx.errs = []
+    pg.on('pageerror', lambda e: ctx.errs.append(str(e)[:200]))
+    pg.goto(banc_outil.SHELL, wait_until='commit')
+    attendre_shell(pg, 60000)
+    exemple(pg, 'fl')
+    return ctx, pg
+
+
+def module(pg, tool):
+    pg.evaluate("(t) => openModule(t)", tool)
+    fr = attendre_rp(pg, 60000) if tool == 'rp' else attendre_outil(pg, tool, 60000)
+    if tool == 'fc':
+        attendre(fr, "typeof mpOnShow === 'function' && typeof S !== 'undefined'", 'le Flight Configurator prêt', delai=30000)
+    return fr
+
+
+def base_said(fc):
+    return [t for t in toasts(fc) if 'base de départ' in t or 'plus de base' in t]
+
+
+@needs_pw
+def test_a_base_followed_while_the_flight_configurator_is_hidden_is_said_when_the_shell_shows_it_again(browser):
+    ctx, pg = shell(browser)
+    fc = module(pg, 'fc')
+    choose_base(fc, A_ID)
+
+    def move(rp, x, y, base):
+        type_start(rp, pg, *ll_of(rp, x, y))
+        attendre(rp, "JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].base === arg", 'la base suivie, le Flight Configurator caché', arg=base)
+
+    def far(rp):
+        type_start(rp, pg, *FAR)
+        attendre(rp, "JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].base === null", 'la base effacée, le Flight Configurator caché')
+
+    rp = module(pg, 'rp')
+    move(rp, B_X, B_Y, B_ID)       # l'écriture n'attend pas
+    pg.wait_for_timeout(600)
+    assert base_said(fc) == [], base_said(fc)       # rien dans un cadre que personne ne voit
+    fc = module(pg, 'fc')
+    said(fc, 'CAESAR : base de départ %s, comme sa route' % B_NAME)
+    first = base_said(fc)
+    assert len(first) == 1 and 'reprise du Route Planner' in first[0], first       # la reprise de la route suit le même chemin, dans le même message
+
+    rp = module(pg, 'rp')       # partie et revenue à sa base : rien à dire de la base
+    move(rp, A_X, A_Y, A_ID)
+    move(rp, B_X, B_Y, B_ID)
+    fc = module(pg, 'fc')
+    pg.wait_for_timeout(600)
+    assert base_said(fc) == first, base_said(fc)
+
+    rp = module(pg, 'rp')       # deux changements : seul le dernier se dit
+    move(rp, A_X, A_Y, A_ID)
+    far(rp)
+    fc = module(pg, 'fc')
+    attendre(fc, "window.__toasts.some(t => t.indexOf('plus de base') >= 0)", 'la base effacée dite au retour')
+    last = base_said(fc)[1:]
+    assert len(last) == 1 and 'CAESAR : plus de base, départ au sol' in last[0] and A_NAME not in last[0], last
+
+    rp = module(pg, 'rp')       # un groupe retiré entre-temps : rien
+    move(rp, A_X, A_Y, A_ID)
+    gone = groups(rp)[0]['fcId']
+    rp.evaluate("(id) => gsRemoveFlight(id)", gone)
+    attendre(fc, "S.flights.every(f => f.fcId !== arg)", 'le groupe retiré de l\'écran caché', arg=gone)
+    fc = module(pg, 'fc')
+    pg.wait_for_timeout(600)
+    assert len(base_said(fc)) == 2 and ctx.errs == [], base_said(fc)
+    ctx.close()
+
+
+# ---------------------------------------------------------------------------------------------------- les vitesses déduites, une route qui ne s'écrit pas, les messages
+# deux heures verrouillées à 30 minutes, la vitesse par défaut vide : la vitesse de la première branche se déduit de sa longueur
+TIMES = """() => { S.groundSpeed = 0; S.points[0].t = '08:00:00'; S.points[0].tLock = true; delete S.points[1].gs; delete S.points[1].gsLock; S.points[1].t = '08:30:00'; S.points[1].tLock = true; persistState(); renderAll(); }"""
+
+
+def timed(br):
+    """L'exemple, la route aux deux heures. Rend le contexte, le Route Planner refermé"""
+    ctx = context(br, example(br))
+    pr, rp = open_tool(ctx, 'rp')
+    rp.evaluate(TIMES)
+    close(ctx, pr, rp)
+    return ctx
+
+
+@needs_pw
+def test_the_speed_drawn_from_two_times_follows_a_base_picked_here_as_a_move_at_the_route_planner(browser):
+    ctx = timed(browser)
+    pg, fc = open_tool(ctx, 'fc')
+    before = route_points(fc)
+    assert before[1]['gsAuto'] is True
+    choose_base(fc, B_ID)
+    after = route_points(fc)
+    assert after[1]['gsAuto'] is True and abs(after[1]['gs'] - before[1]['gs']) > 20
+    assert [p.get('t') for p in after] == [p.get('t') for p in before] and after[2:] == before[2:]       # les heures et les autres points tels quels
+    copy = groups(fc)[0]['route']['points']['2']['speed'] * 3.6
+    package = fc.evaluate("() => buildPackage().flights[0].route.points['2'].speed * 3.6")
+    assert round(copy) == after[1]['gs'] and round(package) == after[1]['gs'], (copy, package, after[1]['gs'])
+    ctx.close()
+    ctx = timed(browser)
+    pr, rp = open_tool(ctx, 'rp')
+    type_start(rp, pr, *ll_of(rp, B_X, B_Y))
+    attendre(rp, 'S.points[1].gs !== arg', 'la vitesse refaite au Route Planner', arg=before[1]['gs'])
+    assert abs(route_points(rp)[1]['gs'] - after[1]['gs']) <= 1 and ctx.errs == []
+    ctx.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('case', ['one-point', 'gone', 'other-theatre'])
+def test_a_linked_route_that_cannot_take_the_start_leaves_it_to_the_copy_of_the_group(browser, case):
+    keys = disagreeing(browser)
+    routes = json.loads(keys['route_set_v1'])
+    route = routes['routes'][0]
+    if case == 'one-point':
+        route['points'] = route['points'][:1]
+    elif case == 'gone':
+        route['rid'] = 'zzzzzzzzzzzz'
+    else:
+        route['theatre'] = 'Caucasus'
+    keys['route_set_v1'] = compact(routes)
+    st = json.loads(keys['route_state_v1'])
+    st['points'] = route['points']
+    keys['route_state_v1'] = compact(st)
+    ctx = context(browser, keys)
+    pg, fc = open_tool(ctx, 'fc')
+    linked, kept = groups(fc)[0]['routeLink'], fc.evaluate("() => localStorage.getItem('route_set_v1')")
+    fc.click('.fp-gap button')
+    attendre(fc, "document.querySelector('.fp-gap').hidden", "la ligne de l'écart partie")
+    g = groups(fc)[0]
+    p1 = g['route']['points']['1']
+    assert (p1['x'], p1['y'], p1['name']) == (B_X, B_Y, B_NAME) and g['routeLink'] == linked and g['base'] == B_ID
+    assert fc.evaluate("() => localStorage.getItem('route_set_v1')") == kept and ctx.errs == []
+    ctx.close()
+
+
+BOTH = """(arg) => { const e = document.getElementById('toast'); return !!e && e.classList.contains('show') && arg.every(t => e.textContent.indexOf(t) >= 0) && !!e.querySelector('button.toast-action'); }"""
+
+
+@needs_pw
+def test_the_departure_message_and_the_restore_of_an_opened_route_set_are_both_read(browser):
+    ctx = context(browser, example(browser))
+    pr, rp = open_tool(ctx, 'rp')
+    before = rp.evaluate("() => [S.points[0].lat, S.points[0].lon]")
+    rp.evaluate("([la, lo]) => { const set = JSON.parse(localStorage.getItem('route_set_v1')); set.routes[0].points[0].lat = la; set.routes[0].points[0].lon = lo; openRouteSet(set); }", list(ll_of(rp, B_X, B_Y)))
+    attendre(rp, BOTH, 'le message de départ et « Restaurer » ensemble', arg=['Route importée', 'Base de départ : %s (CAESAR)' % B_NAME], lu="(document.getElementById('toast') || {}).textContent")
+    pr.wait_for_timeout(600)
+    assert rp.evaluate(BOTH, ['Route importée', 'Base de départ : %s (CAESAR)' % B_NAME])
+    rp.click('#toast button.toast-action')
+    attendre(rp, "S.points[0].lat === arg[0] && S.points[0].lon === arg[1]", 'la route d\'avant rendue', arg=before)
+    assert ctx.errs == []
+    ctx.close()
+
+
+# le stockage refuse la fiche, dans les cadres des outils
+FULL = """(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.frameElement && k === 'flight_set_v1' && this.getItem('__full')) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; })();"""
+
+
+@needs_pw
+def test_when_the_sheet_cannot_be_written_the_failure_message_stands_alone(browser):
+    keys = disagreeing(browser)
+    sheet = json.loads(keys['flight_set_v1'])
+    f = sheet['flights'][0]
+    f.update(base=A_ID, depFrom={'x': A_X, 'y': A_Y})       # un départ marqué, à Paphos : le FC le suivrait
+    f['route']['points']['1'].update(x=B_X, y=B_Y)
+    del f['routeLink']
+    keys['flight_set_v1'] = compact(sheet)
+    keys['__full'] = '1'
+    ctx = context(browser, keys)
+    ctx.add_init_script(FULL)
+    pg, fc = open_tool(ctx, 'fc')
+    pg.wait_for_timeout(900)
+    assert toasts(fc) and toasts(fc)[-1].startswith('⚠ Stockage du navigateur plein'), toasts(fc)
+    assert base_said(fc) == [] and ctx.errs == []
+    ctx.close()
+
+
+@needs_pw
+def test_the_route_planner_does_not_name_an_airfield_without_a_stand(browser):
+    ctx = context(browser, example(browser))
+    pr, rp = open_tool(ctx, 'rp')
+    got = rp.evaluate("""() => { const th = S.theatre; S.theatre = 'Nevada';
+      const at = n => { const a = airfieldsOf('Nevada').filter(x => x[0] === n)[0]; return depField(llToDcs('Nevada', a[1], a[2])); };
+      const out = [at('Mina'), at('Nellis')]; S.theatre = th; return out; }""")
+    assert got == ['', 'Nellis'] and ctx.errs == [], got
+    ctx.close()
+
+
+@needs_pw
+def test_a_group_created_in_the_window_of_the_route_takes_the_base_of_its_start(browser):
+    ctx = context(browser, example(browser))
+    pr, rp = open_tool(ctx, 'rp')
+    rp.evaluate("() => document.getElementById('rs-assign').click()")
+    rp.locator('#ga-new-name').fill('NOUVEAU')
+    rp.click('#ga-go')
+    want = 'Base de départ : %s (NOUVEAU)' % A_NAME
+    said(rp, want)
+    assert any(want in t and 'Groupes de la route mis à jour' in t for t in toasts(rp)), toasts(rp)
+    new = [g for g in groups(rp) if g['name'] == 'NOUVEAU'][0]
+    assert 'depFrom' in new and new['depFrom'] is None
+    close(ctx, pr, rp)
+    pg, fc = open_tool(ctx, 'fc')
+    said(fc, 'NOUVEAU : base de départ %s, comme sa route' % A_NAME)
+    got = {g['name']: (g.get('base'), 'depFrom' in g) for g in groups(fc)}
+    assert got['NOUVEAU'] == (A_ID, False) and got['CAESAR'][0] is None and ctx.errs == []
+    ctx.close()
+
+
+# ---------------------------------------------------------------------------------------------------- ce qui retire la marque, ce qui la fait attendre
+@needs_pw
+def test_the_mark_leaves_with_the_route_removed_and_with_an_import(browser):
+    ctx = context(browser, example(browser))
+    pg, fc = open_tool(ctx, 'fc')
+    got = fc.evaluate("""([a, b]) => {
+      const mark = () => ({ x: 1, y: 2 }), out = {};
+      let t = { base: a, baseTh: 'Syria', units: [], depFrom: mark() };
+      impCarryDeparture(t, { flight: { base: b, baseTh: 'Syria', start: 'parking' }, units: [] }); out.base = 'depFrom' in t;
+      t = { base: a, baseTh: 'Syria', units: [], depFrom: mark() };
+      impCarryDeparture(t, { flight: { start: 'ground' }, units: [] }); out.ground = 'depFrom' in t;
+      const g = { fcId: 'x', name: 'CAESAR', coalition: 'red', units: [], depFrom: mark() };
+      fpCarryDepartures([g], { theatre: 'Syria', rows: [{ managed: true, name: 'CAESAR', coalition: 'red', units: [] }] }, { flights: [{ groupName: 'CAESAR', departure: { airdromeId: b, start: 'parking' } }] });
+      out.pack = 'depFrom' in g;
+      gsPutFlight(Object.assign(gsRead().flights[0], { depFrom: mark() }));
+      impWrite({ theatre: 'Syria', what: 'work', kind: 'file' }, [{ kind: 'file', name: 'CAESAR', coalition: 'red', managed: false, chk: { route: true }, points: { '1': { x: 5, y: 5 } }, units: [], flight: {} }], '');
+      out.route = ['depFrom' in gsRead().flights[0], gsRead().flights[0].route.points['1'].x];
+      gsPull();
+      S.flights[0].depFrom = mark(); ACTIONS['route-remove']();
+      out.removed = ['depFrom' in S.flights[0], 'depFrom' in gsRead().flights[0], !!gsRead().flights[0].route];
+      return out; }""", [A_ID, B_ID])
+    assert got == {'base': False, 'ground': False, 'pack': False, 'route': [False, 5], 'removed': [False, False, False]}, got
+    assert ctx.errs == []
+    ctx.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('answer', ['tc-back', 'tc-keep'])
+def test_the_mark_waits_under_the_theatre_banner(browser, answer):
+    ctx = prepare_at_a(browser, example(browser))
+    pr, rp = open_tool(ctx, 'rp')
+    type_start(rp, pr, *ll_of(rp, B_X, B_Y))
+    attendre(rp, "!!JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].depFrom", 'le départ marqué')
+    close(ctx, pr, rp)
+    ctx.anchor.evaluate("() => localStorage.setItem('mp_theatre_v1', JSON.stringify({ theatre: 'Caucasus' }))")
+    pg, fc = open_tool(ctx, 'fc')
+    pg.wait_for_timeout(600)
+    g = groups(fc)[0]
+    assert g['base'] == A_ID and g['depFrom'] and base_said(fc) == []       # la marque attend
+    fc.click('[data-act="%s"]' % answer)
+    if answer == 'tc-back':
+        said(fc, 'CAESAR : base de départ %s, comme sa route' % B_NAME)
+        assert state(fc) == {'base': B_ID, 'start': 'parking', 'stands': [None, None], 'mark': False}
+    else:
+        attendre(fc, "!JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].route", 'la route retirée')
+    assert 'depFrom' not in groups(fc)[0] and ctx.errs == []
+    ctx.close()
+
+
+@needs_pw
+def test_a_start_moved_on_the_same_airfield_keeps_the_base_and_the_stands(browser):
+    ctx = prepare_at_a(browser, example(browser))
+    pr, rp = open_tool(ctx, 'rp')
+    type_start(rp, pr, *ll_of(rp, A_X + 500, A_Y))
+    attendre(rp, "!!JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].depFrom", 'le départ marqué')
+    close(ctx, pr, rp)
+    pg, fc = open_tool(ctx, 'fc')
+    assert state(fc) == {'base': A_ID, 'start': 'parking', 'stands': STANDS, 'mark': False} and toasts(fc) == [] and ctx.errs == []
     ctx.close()
