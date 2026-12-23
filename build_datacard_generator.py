@@ -1152,28 +1152,24 @@ body {
 .nav-su .ed-field { margin: 0; }
 .nav-su-k { font-family: var(--f-ui); font-weight: 700; font-size: 13px; color: var(--paper-light); }
 .nav-oth-h { margin: 14px 0 6px; font-family: var(--f-ui); font-weight: 700; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--amber); }
-.li .pt-pos input.in, .li .pt-tm input.in { background: var(--mp-field-bg); color: var(--mp-field-fg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; }
-.li .pt-pos input.in:disabled, .li .pt-pos input.in[readonly], .li .pt-tm input.in[readonly] { color: var(--mp-field-hint); cursor: not-allowed; }
-.li .pt-pos input.in:focus, .li .pt-tm input.in:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); outline: none; }
-@media (pointer: fine) { .li .pt-pos input.in, .li .pt-tm input.in { min-height: 38px; } }
 /* Les points de la Navigation : la rangée, son en-tête, la ligne Position et la ligne d'heure du Route Planner (point_entry_block.py). Ni cadre ni marge autour d'un point ; le filet du bloc commun les sépare.
-   Les champs de la rangée prennent la boîte des champs du Route Planner (.in), à sa force (:where) : les paliers du bloc commun s'appliquent tels quels */
+   Les champs d'un point prennent la boîte des champs du Route Planner (.in), à sa force (:where) : les paliers du bloc commun s'appliquent tels quels */
 .ed-list.nav-pts { gap: 0; }
 .li.pt-blk { display: block; padding: 0; border: 0; background: none; }
-:where(.pt-blk .pt-row) .in { font-family: var(--f-typewriter); font-weight: 400; font-size: 13px; color: var(--mp-field-fg); background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; padding: 8px 9px; min-height: 40px; width: 100%; min-width: 0; }
-:where(.pt-blk .pt-row) .in::placeholder { color: var(--mp-field-hint); }
-:where(.pt-blk .pt-row) .in:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); outline: none; }
-:where(.pt-blk .pt-row) .in[readonly] { color: var(--mp-field-hint); cursor: not-allowed; }
-:where(.pt-blk .pt-row) .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--khaki-light); -webkit-text-fill-color: var(--khaki-light); text-align: center; cursor: not-allowed; opacity: 1; padding-left: 5px; }
-:where(.pt-blk .pt-row) .in.tbm-trigger {
+:where(.pt-blk) .in { font-family: var(--f-typewriter); font-weight: 400; font-size: 13px; color: var(--mp-field-fg); background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; padding: 8px 9px; min-height: 40px; width: 100%; min-width: 0; }
+:where(.pt-blk) .in::placeholder { color: var(--mp-field-hint); }
+:where(.pt-blk) .in:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); outline: none; }
+:where(.pt-blk) .in[readonly] { color: var(--mp-field-hint); cursor: not-allowed; }
+:where(.pt-blk) .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--khaki-light); -webkit-text-fill-color: var(--khaki-light); text-align: center; cursor: not-allowed; opacity: 1; padding-left: 5px; }
+:where(.pt-blk) .in.tbm-trigger {
   display: block; text-align: left; cursor: pointer; contain: inline-size; letter-spacing: normal; text-transform: none; padding-right: 22px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b3a789' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center;
 }
-:where(.pt-blk .pt-row) .in.tbm-trigger:disabled { cursor: not-allowed; opacity: .6; }
-:where(.pt-blk .pt-row) .in.tbm-trigger .tbm-lbl { margin: 0; padding: 0; line-height: 22px; }
-:where(.pt-blk .pt-row) .in.tbm-trigger .tbm-lbl::after { display: none; }
-:where(.pt-blk .pt-row) .in.tbm-trigger.tbm-trigger-open { outline: none; border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); }
-@media (pointer: coarse) { :where(.pt-blk .pt-row) .in { min-height: 44px; } }
+:where(.pt-blk) .in.tbm-trigger:disabled { cursor: not-allowed; opacity: .6; }
+:where(.pt-blk) .in.tbm-trigger .tbm-lbl { margin: 0; padding: 0; line-height: 22px; }
+:where(.pt-blk) .in.tbm-trigger .tbm-lbl::after { display: none; }
+:where(.pt-blk) .in.tbm-trigger.tbm-trigger-open { outline: none; border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); }
+@media (pointer: coarse) { :where(.pt-blk) .in { min-height: 44px; } }
 .pt-blk span.pt-num { cursor: default; }
 .pt-blk .pt-del:disabled { opacity: .4; cursor: not-allowed; }
 .ed-field.gs-def-row { flex-direction: row; align-items: center; margin: 14px 0 10px; }
@@ -1181,8 +1177,6 @@ body {
 .ed-field.gs-def-row input[type=text] { width: 84px; flex: none; }
 :where(body[data-theme="cw-soviet"]) .pt-blk .pt-head span, :where(body[data-theme="cw-soviet"]) .pt-blk .pt-del { color: #79866b; }
 :where(body[data-theme="modern-east"]) .pt-blk .pt-head span, :where(body[data-theme="modern-east"]) .pt-blk .pt-del { color: #7d846c; }
-.li .pt-tm .tm-lock { background: var(--olive); }
-.li .pt-tm .tm-lock[aria-pressed="true"] { color: #1f1c16; background: var(--amber); border-color: var(--amber); }
 .ui-bandeau.amb .amb-t { display: block; }
 .ui-bandeau.amb .amb-t b { font-weight: 700; }
 .ui-bandeau.amb .amb-apply { display: block; margin-top: 10px; }
@@ -2099,11 +2093,6 @@ const I18N = {
     'ph.crew.*.type': 'Type d\'appareil',
     'ph.crew.*.board': 'N° de bord',
     'ph.nav.*.name': 'Nom du point',
-    'ph.nav.*.course': 'Cap',
-    'ph.nav.*.distance': 'Distance',
-    'ph.nav.*.altitude': 'Altitude',
-    'ph.nav.*.tos': 'hh:mm',
-    'ph.nav.*.note': 'Remarque',
     'ph.refs.*.name': 'Nom du repère',
     'ph.refs.*.coord': 'MGRS ou DMS',
     'ph.refs.*.altitude': 'Altitude',
@@ -2158,7 +2147,6 @@ const I18N = {
     'f.nav.course': 'Cap',
     'f.nav.distance': 'Distance',
     'f.nav.altitude': 'Altitude',
-    'f.nav.tos': 'Heure',
     't.of': 'Heure de {p}',
     'u.kmh': 'km/h',
     'u.kt': 'kt',
@@ -2714,11 +2702,6 @@ const I18N = {
     'ph.crew.*.type': 'Aircraft type',
     'ph.crew.*.board': 'Board no.',
     'ph.nav.*.name': 'Point name',
-    'ph.nav.*.course': 'Course',
-    'ph.nav.*.distance': 'Distance',
-    'ph.nav.*.altitude': 'Altitude',
-    'ph.nav.*.tos': 'hh:mm',
-    'ph.nav.*.note': 'Note',
     'ph.refs.*.name': 'Landmark name',
     'ph.refs.*.coord': 'MGRS or DMS',
     'ph.refs.*.altitude': 'Altitude',
@@ -2773,7 +2756,6 @@ const I18N = {
     'f.nav.course': 'Heading',
     'f.nav.distance': 'Distance',
     'f.nav.altitude': 'Altitude',
-    'f.nav.tos': 'Time',
     't.of': 'Time of {p}',
     'u.kmh': 'km/h',
     'u.kt': 'kt',
@@ -4307,7 +4289,7 @@ function dgGsDefHtml() {
     '<span class="gs-def-u">' + esc(t(dgU.distance === 'nm' ? 'u.kt' : 'u.kmh')) + '</span></div>';
 }
 /* Les points de la Navigation, un bloc par ligne de la carte : l'en-tête des colonnes, la rangée, la ligne Position, la ligne d'heure. Une ligne qui n'est pas un point de la route calculée (ligne propre,
-   route d'un autre théâtre) a la même rangée, VIT. et RÉF. grisés pour une ligne propre ; une route d'un autre théâtre fige ce qui écrirait une position */
+   route d'un autre théâtre) a la même rangée, VIT. et RÉF. grisés ; une route d'un autre théâtre fige ce qui écrirait une position */
 function dgNavListHtml(c, rtT) {
   const legs = navLegs(c), frozen = dgRouteInfo(c).state === 'other', spd = t(dgU.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh');
   const head = peHeadHtml({ no: t('th.no'), name: t('th.name'), alt: t('th.alt', { u: t('u.' + dgU.altitude) }), spd: spd, ref: t('th.ref') });
@@ -4320,12 +4302,12 @@ function dgNavListHtml(c, rtT) {
       const v = dgGsInfo(rtT, k), lk = dgGsLock(rtT, k);
       field = { cls: v.cls, value: v.value, ph: v.ph, title: v.title, attr: path('gs'), lockHtml: peGsLockHtml({ lock: lk.lock, none: lk.none, label: lk.label, svg: dgLockSvg(lk.lock) }) };
     }
-    const al = rt ? (DG_ALTREF[dgAltKey(c, x.pid)] || 'AGL') : '';
+    const al = rt && !frozen ? (DG_ALTREF[dgAltKey(c, x.pid)] || 'AGL') : '';
     const row = peRowHtml({ i: i, sel: false, num: {},
       name: { value: x.name, attr: path('name') + phAttr('nav.' + i + '.name') + ' aria-label="' + esc(t('f.nav.name')) + '"' + (rt ? ro : '') },
       alt: { value: x.altitude, attr: path('altitude') + ' aria-label="' + esc(t('f.nav.altitude')) + '"' + ro },
       gs: { label: spd, none: t('spd.none'), field: field },
-      ref: rt ? { value: al, agl: t('ref.AGL'), msl: t('ref.MSL'), attr: 'data-nref="' + i + '" aria-label="' + esc(t('f.nav.altref')) + '"' + (frozen ? ' disabled' : '') }
+      ref: al ? { value: al, agl: t('ref.AGL'), msl: t('ref.MSL'), attr: 'data-nref="' + i + '" aria-label="' + esc(t('f.nav.altref')) + '"' }
         : { label: t('f.nav.altref'), none: '\u2014' },
       del: { attr: 'data-act="remove" data-list="nav" data-i="' + i + '"', label: t('li.del'), off: frozen } });
     const pos = pePosHtml({ first: first, ro: frozen, capWord: t('pos.cap'), distWord: t('pos.dist'), attr: f => path(f === 'coord' ? 'coord' : f === 'cap' ? 'course' : 'distance'),

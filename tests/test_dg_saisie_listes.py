@@ -646,7 +646,7 @@ def test_tab_selects_the_whole_text_and_a_click_keeps_the_caret_at_the_end(brows
     value_is(fr, 'nav.2.altitude', '77')
     value_is(fr, 'nav.2.name', 'PT')
     # Maj+Tab de même
-    open_cell(fr, td('nav', 2, 5), 'nav.2.tos')
+    open_cell(fr, td('nav', 2, 5), 'nav.2.gs')
     pg.keyboard.press('Shift+Tab')
     attendre(fr, '!!DGE.ed && DGE.ed.paths[0] === "nav.2.altitude"', 'l’altitude ouverte par Maj+Tab')
     assert fr.evaluate("() => { const i = document.activeElement; return i.selectionStart === 0 && i.selectionEnd === i.value.length && i.value === '77'; }")

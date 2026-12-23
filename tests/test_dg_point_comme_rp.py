@@ -289,3 +289,26 @@ def test_on_a_phone_nothing_overflows_and_the_fields_are_44_px(browser):
       return { out: out, small: small, sx: [ed.scrollWidth - ed.clientWidth, document.documentElement.scrollWidth - vw] }; }""")
     assert r['out'] == [] and r['small'] == [] and r['sx'][0] <= 0 and r['sx'][1] <= 0, r
     assert pg.errs == []
+
+
+GREY = """() => [...document.querySelectorAll('#editor .li.pt-blk')].map(b => ['gs', 'altRef'].map(k => { const e = b.querySelector('.pt-row [data-k="' + k + '"]'); return e ? (e.disabled ? e.value : 'saisie') : 'saisie'; }))"""
+
+
+@needs_pw
+def test_a_line_that_is_not_a_computed_route_point_has_the_same_row_with_speed_and_reference_greyed(browser):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    add = dg.locator('#editor [data-act="add"][data-list="nav"]')
+    add.scroll_into_view_if_needed()
+    add.click()
+    attendre(dg, "document.querySelectorAll('#editor .li.pt-blk').length === 7", 'une ligne de plus')
+    g = dg.evaluate(GREY)
+    assert g[6] == ['\u2014', '\u2014'] and g[1] != g[6]
+    assert dg.evaluate("() => { const b = document.querySelectorAll('#editor .li.pt-blk')[6]; return [...b.children].map(c => c.className.split(' ')[0]); }") == ['pt-head', 'pt-row', 'pt-pos', 'ed-coord', 'pt-tm']
+    # la route passe à un autre théâtre : ses points gardent la rangée, vitesse et référence grisées, et la position figée
+    dg.evaluate("() => { const rs = JSON.parse(localStorage.getItem('route_set_v1')), st = JSON.parse(localStorage.getItem('route_state_v1')); rs.routes[rs.active].theatre = 'Caucasus'; st.theatre = 'Caucasus'; localStorage.setItem('route_set_v1', JSON.stringify(rs)); localStorage.setItem('route_state_v1', JSON.stringify(st)); dgSyncRoutes(); renderEditor(); renderPreview(); }")
+    assert dg.evaluate("() => dgRouteInfo(curCard()).state") == 'other'
+    g = dg.evaluate(GREY)
+    assert all(x == ['\u2014', '\u2014'] for x in g), g
+    assert dg.evaluate("() => [...document.querySelectorAll('#editor .li.pt-blk .pt-del')].every(b => b.disabled) && [...document.querySelectorAll('#editor .li.pt-blk .pt-pos input')].every(e => e.readOnly || e.disabled)")
+    assert pg.errs == []

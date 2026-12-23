@@ -597,8 +597,7 @@ def test_apply_caps_the_recommended_speed_at_the_input_limit(browser):
 
 
 @needs_pw
-@pytest.mark.parametrize('how', ['up', 'remove'])
-def test_datacard_a_point_that_arrives_at_rank_zero_loses_its_speed_and_its_padlock(browser, how):
+def test_datacard_a_point_that_arrives_at_rank_zero_loses_its_speed_and_its_padlock(browser):
     pg = shell(browser, 1280, 800)
     fr = open_rp(pg)
     lock_speed(fr, 1, False)                                                                                        # la branche qui arrive au point 1 : 220, verrouillée
@@ -607,11 +606,8 @@ def test_datacard_a_point_that_arrives_at_rank_zero_loses_its_speed_and_its_padl
     GS = "() => rwReadState().points.map(p => [p.name, p.gs === undefined ? null : p.gs, p.gsLock === true])"
     before = dg.evaluate(GS)
     assert before[0][1:] == [None, False] and before[1][1:] == [220, True]
-    if how == 'up':
-        dg.evaluate("() => dgNavAct(curCard(), 'up', 1)")                                                           # le point 1 passe au rang 0
-    else:
-        dg.evaluate("() => dgNavAct(curCard(), 'remove', 0)")                                                       # le point 0 part : le point 1 devient le rang 0
-        dg.locator('#ui-confirm button.danger').click()
+    dg.evaluate("() => dgNavAct(curCard(), 'remove', 0)")                                                           # le point 0 part : le point 1 devient le rang 0
+    dg.locator('#ui-confirm button.danger').click()
     attendre(dg, "rwReadState().points[0].name === arg", 'le point 1 au rang 0', arg=before[1][0], lu='rwReadState().points.map(p => p.name)')
     assert dg.evaluate("() => rwMinimalState(null, null)")['speedMargin'] == 15                                      # l'état minimal que le DG écrit sans Route Planner porte la marge par défaut
     after = dg.evaluate(GS)
