@@ -13,6 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _changelog import section_contenant  # noqa: E402
 from _navigateur import CHROMIUM  # noqa: E402
 import banc_outil  # noqa: E402
 import suite_file_block  # noqa: E402
@@ -134,9 +135,9 @@ def test_the_texts_the_field_manual_the_changelog_and_the_number():
     log = read('CHANGELOG.md')
     pack = ('**Loadout**\n- *Copy to the other units of the group* gives the loadout, its settings and the equipment options to the units of the same type; *Restore* brings the previous ones back.\n'
             '- A preset also keeps fuel, flares, chaff, gun and equipment options; older presets still change the stations only.\n')
-    unreleased = log.split('\n## Unreleased\n', 1)[1].split('\n## ', 1)[0]
-    fcl = unreleased.split('\n### Flight Configurator\n', 1)[1].split('\n### ', 1)[0]
-    assert fcl.rstrip('\n').endswith(pack.rstrip('\n'))                                                             # à la fin de « Flight Configurator », « Unreleased »
+    section = section_contenant(log, pack)
+    fcl = section.split('\n### Flight Configurator\n', 1)[1].split('\n### ', 1)[0]
+    assert fcl.rstrip('\n').endswith(pack.rstrip('\n'))                                                             # à la fin de « Flight Configurator », dans la section du CHANGELOG qui le porte
 
 
 # ----- le navigateur : un seul lancement -----

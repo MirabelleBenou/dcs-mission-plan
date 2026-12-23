@@ -17,7 +17,6 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT))
-from version_block import SUITE_VERSION, DEV_BUILD  # noqa: E402
 from banc_attente import attendre, attendre_images, viser  # noqa: E402
 from _navigateur import CHROMIUM  # noqa: E402
 from test_partage_mission import CTX, RR, APP, FauxRR, contexte, page  # noqa: E402
@@ -608,7 +607,7 @@ def test_9_le_field_manual_et_le_changelog():
         assert fm[i - len(avant) - 1:i].strip() == avant and fm[i + len(frag):i + len(frag) + len(apres) + 2].strip().startswith(apres)
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
     assert 'An object of this layer can carry images' in log and 'a tall sheet stays below the mode buttons' in log
-    assert ('MP-V%s+%d' % (SUITE_VERSION, DEV_BUILD)) in log and 'the − and + buttons' in log
+    assert 'the − and + buttons' in log
     mp = (ROOT / 'dist' / 'dcs_mission_plan.html').read_text(encoding='utf-8')
     rp = (ROOT / 'dist' / 'dcs_route_planner.html').read_text(encoding='utf-8')
     assert FM_FR not in mp and FM_FR not in rp and CHEMIN in rp          # la phrase n'est qu'au manuel ; le chemin est dans le Route Planner

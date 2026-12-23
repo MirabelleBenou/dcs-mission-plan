@@ -21,7 +21,7 @@
 >
 > 🧭 **Thanks to Flappie!** The Route Planner's **navigation chart** on the Caucasus is his accurate DCS map — see it on **[his website](http://dcsmaps.com/caucasus/openlayers)** or get the **[GeoTIFF on DCS User Files](https://digitalcombatsimulator.com/en/files/3305623/)**.
 
-A single-page **"situation board"** that brings together a suite of mission-prep tools for DCS World virtual pilots and wings — staged like a Cold War operations table. Open the board, pick a tool, prepare your mission. It runs entirely in your browser: **online for those who don't want to download**, or as **one offline HTML file** you can keep, share, and use offline — only the Route Planner's online map backgrounds and airfield chart sheets need a connection.
+A single-page **"situation board"** that brings together a suite of mission-prep tools for DCS World virtual pilots and wings — staged like a Cold War operations table. Open the board, pick a tool, prepare your mission. It runs entirely in your browser: **online for those who don't want to download**, or as **one offline HTML file** you can keep, share, and use offline — only the Route Planner's online map backgrounds, relief and airfield chart sheets, and the Flight Configurator's airfield maps and DCS Airfield Charts pages, need a connection.
 
 Developed with the help of Claude AI (I'm not a dev!)
 

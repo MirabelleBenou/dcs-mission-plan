@@ -91,7 +91,7 @@ def lit(nom):
 # Les sources (sans navigateur)
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def test_les_sources():
-    """Les trois jetons, aucun kraft de champ en dur ; les textes du segment ; la phrase de la légende ; le numéro et le CHANGELOG."""
+    """Les trois jetons, aucun kraft de champ en dur ; les textes du segment ; la phrase de la légende ; le CHANGELOG."""
     ui = lit('ui_block.py')
     for th, (bg, fg, hint) in JETONS.items():
         assert re.search(r'data-theme="%s"\]\) \{ --mp-field-bg: %s; --mp-field-fg: %s; --mp-field-hint: %s; \}' % (th, bg, fg, hint), ui), th
@@ -102,8 +102,6 @@ def test_les_sources():
     bg = lit('build_briefing_generator.py')
     for k, fr, en in (('dsp.mode', 'Aperçu et export', 'Preview and export'), ('dsp.mode.day', 'Jour', 'Day'), ('dsp.mode.night', 'Nuit', 'Night')):
         assert re.search(r"'%s':\s*'%s'" % (re.escape(k), re.escape(fr)), bg) and re.search(r"'%s':\s*'%s'" % (re.escape(k), re.escape(en)), bg), k
-    build = int(re.search(r'^DEV_BUILD = (\d+)$', lit('version_block.py'), re.M).group(1))            # lu, jamais figé : un lot qui change le numéro passe sans toucher ce test
-    assert build >= 5 and 'MP-V2.4.0+%d' % build in lit('CHANGELOG.md') and not re.search(r'MP-V2\.4\.0\+4(?!\d)', lit('CHANGELOG.md'))
     assert '**Easier on the eyes at night**' in lit('CHANGELOG.md')
 
 
