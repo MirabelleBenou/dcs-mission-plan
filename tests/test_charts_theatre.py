@@ -130,11 +130,13 @@ def test_a_click_on_another_theatre_shows_its_airfields_and_adds_its_charts_from
     assert host.log == [PT + 'fiches/Syria/index.json', PT + 'fiches/GermanyCW/index.json']
     base = fr.evaluate("() => state.charts.length")
     choose(fr, 'ahlhorn', 'Ahlhorn')
+    attendre(fr, "document.querySelectorAll('#ac-body .kb-acpp img.kb-acok').length === 2", 'les deux vignettes chargées')
+    seen = len(host.log)                                  # les deux index et les vignettes du terrain choisi
     fr.locator('#ac-go').click()
     attendre(fr, "state.charts.length === arg + 2 && document.getElementById('ac-modal').hidden", 'deux charts ajoutées, la fenêtre fermée', arg=base, delai=30000)
     assert fr.evaluate("(n) => state.charts.slice(n).map(c => c.name)", base) == ['Ahlhorn · 10-9', 'Ahlhorn · 10-9A']
-    pngs = [u for u in host.log if u.endswith('.png')]
-    assert pngs == [PT + 'fiches/GermanyCW/ahlhorn_10-9.png', PT + 'fiches/GermanyCW/ahlhorn_10-9a.png'], pngs
+    pages = [PT + 'fiches/GermanyCW/ahlhorn_10-9.png', PT + 'fiches/GermanyCW/ahlhorn_10-9a.png']
+    assert sorted(host.log[2:seen]) == pages and host.log[seen:] == pages, host.log          # les vignettes puis les pages ajoutées, du dossier du théâtre choisi
     assert pg.errs == []
 
 

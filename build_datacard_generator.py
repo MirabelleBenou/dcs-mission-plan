@@ -4168,7 +4168,7 @@ function dgFollowDocNow(force) {
   let nd;
   try { nd = normalizeDoc(JSON.parse(raw)); } catch (e) { return false; }
   clearTimeout(DG_DOC.timer);
-  const cur = curCard(), id = cur ? (cur.gsId || '') : '', th = doc.theatre, maOpen = dgMaOpen(cur);
+  const cur = curCard(), id = cur ? (cur.gsId || '') : '', th = doc.theatre, at = curIdx, maOpen = dgMaOpen(cur), maWas = maOpen ? dgMaContent(cur) : '';
   DG_DOC.raw = raw;
   if (th) nd.theatre = th;
   doc = nd;
@@ -4176,8 +4176,9 @@ function dgFollowDocNow(force) {
   doc.cards.forEach(c => { dgMassConv(c, U.mass); c.units = { mass: U.mass, distance: U.distance, altitude: U.altitude }; c.navDisplay.ref = N.ref; c.navDisplay.decl = N.decl; c.navDisplay.vmode = N.mode; });
   const k = id ? doc.cards.findIndex(c => c.gsId === id) : -1;
   curIdx = k >= 0 ? k : Math.min(curIdx, doc.cards.length - 1);
-  if (maOpen) DG_MA.card = curCard();
   gsApplyAll(); dgSyncRoutes();
+  /* l'assistant METAR ne suit que la même carte : son groupe ; pour une carte libre, le même contenu au même rang. Sinon il se referme (renderEditor) */
+  if (maOpen) { const n = curCard(); if (id ? n.gsId === id : !n.gsId && curIdx === at && dgMaContent(n) === maWas) DG_MA.card = n; }
   renderAll(true);
   return true;
 }
@@ -8129,6 +8130,10 @@ function dgFuelFieldsHtml(c) {
    DG_MA.card : la carte dont l'assistant est ouvert. Rien ne s'enregistre ; un changement de carte le referme (renderEditor). */
 const DG_MA = { card: null };
 function dgMaOpen(c) { return !!c && DG_MA.card === c; }
+/* Le contenu d'une carte tel qu'il se relit (normalizeCard), l'ordre des clés mis à part */
+function dgMaContent(c) {
+  return JSON.stringify(normalizeCard(clone(c)), (k, v) => gsIsObj(v) ? Object.keys(v).sort().reduce((o, x) => { o[x] = v[x]; return o; }, {}) : v);
+}
 /* L'OACI par défaut : celui du terrain de départ de la carte, sinon rien (jamais au hasard) */
 function dgMaIcao(c) {
   const f = c.fields.find(x => x && x.role === 'dep'), v = f ? str(f.icao).trim().toUpperCase() : '';
@@ -8152,7 +8157,39 @@ function dgMaHtml(c) {
 /* Le formulaire, posé sous les boutons (à l'ouverture, à un redessin de la section, à Calme, VRB, CAVOK et Nuages) */
 function dgMaDraw() {
   const box = document.getElementById('dg-ma-box');
-  if (box && dgMaOpen(curCard())) maRender(box, _metarParams, { render: dgMaDraw, insert: dgMaInsert });
+  if (!box || !dgMaOpen(curCard())) return;
+  maRender(box, _metarParams, { render: dgMaRedraw, insert: dgMaInsert });
+  tbmScan(box);       /* le bouton de la liste Nuages est posé tout de suite : le focus peut lui revenir */
+}
+/* Ce qu'un redessin ferait perdre : le contrôle qui a le focus (rien s'il est ailleurs) et « Plus » ouvert */
+function dgMaKeep() {
+  const w = document.querySelector('#editor .dg-ma'), a = document.activeElement;
+  if (!w) return null;
+  const more = w.querySelector('details.metar-more');
+  let sel = '';
+  if (a && w.contains(a)) {
+    if (a.id) sel = '#' + a.id;
+    else if (a.dataset.ma) sel = '[data-ma="' + a.dataset.ma + '"]';
+    else if (a.classList.contains('ma-phenom')) sel = '.ma-phenom[value="' + a.value + '"]';
+    else if (a.tagName === 'SUMMARY') sel = 'details.metar-more > summary';
+    else if (a.classList.contains('tbm-trigger')) sel = '.tbm-trigger[aria-controls="' + a.getAttribute('aria-controls') + '"]';
+  }
+  return { more: !!more && more.open, sel: sel, caret: sel && a.type === 'text' ? [a.selectionStart, a.selectionEnd] : null };
+}
+function dgMaKept(k) {
+  const w = document.querySelector('#editor .dg-ma');
+  if (!w || !k) return;
+  const more = w.querySelector('details.metar-more'), el = k.sel ? w.querySelector(k.sel) : null;
+  if (more && k.more) more.open = true;
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  if (k.caret) el.setSelectionRange(k.caret[0], k.caret[1]);
+}
+/* Le formulaire refait par un de ses gestes (Calme, VRB, CAVOK, Nuages) */
+function dgMaRedraw() {
+  const k = dgMaKeep();
+  dgMaDraw();
+  dgMaKept(k);
 }
 function dgMaToggle(btn) {
   const c = curCard(), open = !dgMaOpen(c), box = document.getElementById('dg-ma-box');
@@ -8176,7 +8213,9 @@ function dgMaInsert(metar) {
   const c = curCard();
   if (!dgMaOpen(c)) return;
   dgeCommit(); dgTypFlush();       /* une saisie en attente s'écrit avant la copie que « Restaurer » rend */
-  const old = str(c.weather.metar).trim();
+  /* la météo telle que le geste la laissera (comme syncMetar), pour savoir si un champ rempli va changer */
+  const d = decodeMetar(metar), next = Object.assign({}, c.weather, { metar: metar }, d.any ? { wind: d.wind, visibility: d.visibility, qnh: d.qnh, clouds: d.clouds } : {});
+  const lost = ['metar', 'wind', 'visibility', 'qnh', 'clouds'].some(k => hasText(c.weather[k]) && c.weather[k] !== next[k]);
   const run = () => {
     DG_MA.card = null;
     c.weather.metar = metar;
@@ -8186,7 +8225,7 @@ function dgMaInsert(metar) {
     const b = document.querySelector('#editor [data-ma="toggle"]');
     if (b) b.focus({ preventScroll: true });
   };
-  if (old !== '' && old !== metar) replaceWithRestore({ keys: [KEY_STATE], mem: dgMem, back: dgMaBack, msg: t('toast.metarReplaced'), run });
+  if (lost) replaceWithRestore({ keys: [KEY_STATE], mem: dgMem, back: dgMaBack, msg: t('toast.metarReplaced'), run });
   else run();
 }
 /* La mission d'HQ pour le bouton : { wx : sa date, son heure et son METAR (ou null sans mission lisible), on : elle a au moins l'un des trois, why : la raison du bouton grisé } */
@@ -8457,9 +8496,7 @@ function renderEditor(keep) {
   if (DG_UI.other && DG_UI.other.c !== c) DG_UI.other = null;       /* la saisie libre d'un type ne survit pas à un changement de carte */
   if (DG_MA.card !== c) DG_MA.card = null;       /* l'assistant METAR non plus */
   const act = document.activeElement;
-  /* le focus dans l'assistant METAR ou sur ses boutons (ni data-path ni data-gs : la suite ne le retrouverait pas) */
-  const maSel = act && ed.contains(act) && act.closest('.dg-ma') ? (act.id ? '#' + act.id : act.dataset.ma ? '[data-ma="' + act.dataset.ma + '"]' : '') : '';
-  const maCaret = maSel && act.type === 'text' ? [act.selectionStart, act.selectionEnd] : null;
+  const maKeep = dgMaKeep();       /* le focus et « Plus » de l'assistant METAR (ni data-path ni data-gs : la suite ne les retrouverait pas) */
   const cand = keep && act && ed.contains(act) && (act.tagName === 'TEXTAREA' || (act.tagName === 'INPUT' && /^(text|search|tel|url|number)$/.test(act.type))) ? act : null;
   /* Un champ de fréquence n'est gardé que si une saisie y est en cours (non validée, ou une valeur différente de celle de l'entrée) ; sinon le champ neuf prend sa place, avec la valeur à jour, et reçoit le focus */
   const isFreq = !!(cand && cand.dataset && cand.dataset.gs && cand.dataset.gs.indexOf('f.') === 0);
@@ -8483,8 +8520,7 @@ function renderEditor(keep) {
     dgFoldIcons();
     dgMaHqSync();
     dgMaDraw();
-    const maF = maSel ? ed.querySelector(maSel) : null;
-    if (maF) { maF.focus({ preventScroll: true }); if (maCaret) maF.setSelectionRange(maCaret[0], maCaret[1]); }
+    dgMaKept(maKeep);
     const nw = kept && sel ? ed.querySelector(sel) : null;
     if (nw && nw !== kept && nw.tagName === kept.tagName) {
       nw.replaceWith(kept);

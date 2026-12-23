@@ -203,7 +203,7 @@ def test_l_assistant_insere_dans_la_carte_et_restaurer_rend_tout(browser):
 @needs_pw
 def test_un_champ_vide_se_remplit_sans_rien_dire_et_l_oaci_par_defaut_est_celui_du_depart(browser):
     pg, fr = ouvrir(browser, 'dg', groupe='fl')
-    fr.evaluate("() => { const c = curCard(); c.weather.metar = ''; syncMetar(c); renderEditor(); touch(); }")
+    fr.evaluate("() => { const c = curCard(); Object.keys(c.weather).forEach(k => { c.weather[k] = ''; }); renderEditor(); touch(); }")
     sans_toast(fr)
     basculer(fr)
     assert fr.evaluate(CHAMPS)[:3] == ['LCRA', '', '270']                      # valeurs d'origine, l'OACI du terrain de départ
@@ -211,7 +211,7 @@ def test_un_champ_vide_se_remplit_sans_rien_dire_et_l_oaci_par_defaut_est_celui_
     assert json.loads(fr.evaluate(CARTE))['weather']['metar'].startswith('LCRA 27008KT CAVOK')
     assert fr.evaluate(TOAST) == ''
     # sans terrain de départ, l'OACI reste vide (jamais au hasard) ; un METAR qui ne se lit pas vaut un champ vide
-    fr.evaluate("() => { const c = curCard(); c.fields.forEach(f => { if (f.role === 'dep') f.icao = ''; }); c.weather.metar = 'à voir'; renderEditor(); }")
+    fr.evaluate("() => { const c = curCard(); c.fields.forEach(f => { if (f.role === 'dep') f.icao = ''; }); Object.keys(c.weather).forEach(k => { c.weather[k] = ''; }); c.weather.metar = 'à voir'; renderEditor(); }")
     basculer(fr)
     assert fr.evaluate(CHAMPS)[:3] == ['', '', '270']
     basculer(fr)
@@ -294,6 +294,125 @@ def test_les_textes_anglais(browser):
     assert 'METAR replaced' in fr.evaluate(TOAST)
     mission(pg, fr, sm={'theatre': 'Syria', 'filename': 'B.miz'}, weather='')
     attendre(fr, "document.getElementById('dg-ma-hq-help').textContent === 'No weather in the HQ mission'", 'la raison en anglais')
+    assert pg.errs == []
+
+
+# --- l'assistant ne suit que la même carte -----------------------------------------------------------------------------------
+# une seconde fiche de groupe (donc une seconde carte liée) et trois cartes libres après les deux liées
+CINQ_CARTES = """() => { const s = JSON.parse(localStorage.getItem(KEY_FLIGHT_SET)), f = clone(s.flights[0]); f.fcId = 'banc-2'; f.name = 'BANC'; s.flights.push(f); localStorage.setItem(KEY_FLIGHT_SET, JSON.stringify(s)); gsApplyAll();
+  ['LIBRE 1', 'LIBRE 2', 'LIBRE 3'].forEach(n => { const c = clone(doc.cards[0]); delete c.gsId; delete c.rid; c.flight.callsign = n; doc.cards.push(c); }); persistState(); dgFollowDocNow(true); return doc.cards.map(c => c.gsId || c.flight.callsign); }"""
+# le document tel qu'un autre onglet du DG l'écrit, puis relu (ce que fait l'évènement « storage ») ; retirer : la carte de ce rang, avec sa fiche de groupe
+AILLEURS = """(geste) => { const d = JSON.parse(localStorage.getItem(KEY_STATE)), s = JSON.parse(localStorage.getItem(KEY_FLIGHT_SET));
+  const retirer = i => { const c = d.cards.splice(i, 1)[0]; if (c.gsId) { s.flights = s.flights.filter(f => f.fcId !== c.gsId); localStorage.setItem(KEY_FLIGHT_SET, JSON.stringify(s)); } };
+  (new Function('cards', 'retirer', geste))(d.cards, retirer); localStorage.setItem(KEY_STATE, JSON.stringify(d)); dgFollowDocNow(); return [curIdx, curCard().gsId || curCard().flight.callsign]; }"""
+
+
+def ouvrir_sur(fr, rang):
+    fr.evaluate("(i) => { curIdx = i; renderAll(); }", rang)
+    if boutons(fr)['ouvert'] == 'false':
+        basculer(fr)
+    saisir(fr, 'ma-wspd', '33')
+
+
+def reste_ouvert(fr):
+    return boutons(fr)['ouvert'] == 'true' and boutons(fr)['form'] and fr.evaluate(CHAMPS)[3] == '33'
+
+
+def ferme(fr):
+    return boutons(fr)['ouvert'] == 'false' and not boutons(fr)['form']
+
+
+@needs_pw
+def test_l_assistant_ne_suit_que_la_meme_carte_quand_le_document_change_ailleurs(browser):
+    pg, fr = ouvrir(browser, 'dg', groupe='fl')
+    cartes = fr.evaluate(CINQ_CARTES)
+    assert len(cartes) == 5 and cartes[1:] == ['banc-2', 'LIBRE 1', 'LIBRE 2', 'LIBRE 3'], cartes
+    # une carte libre : le même contenu au même rang
+    ouvrir_sur(fr, 3)
+    assert fr.evaluate(AILLEURS, "cards[2].meta.mission = 'ailleurs';") == [3, 'LIBRE 2'] and reste_ouvert(fr)
+    assert fr.evaluate(AILLEURS, "cards[3].meta.mission = 'changée';") == [3, 'LIBRE 2'] and ferme(fr)       # son contenu a changé
+    ouvrir_sur(fr, 3)
+    assert fr.evaluate(AILLEURS, "retirer(2);") == [3, 'LIBRE 3'] and ferme(fr)                              # une carte retirée avant : une autre prend le rang
+    # une carte liée : elle se retrouve par son groupe, à un autre rang aussi
+    ouvrir_sur(fr, 1)
+    assert fr.evaluate(AILLEURS, "cards[1].meta.mission = 'ailleurs';") == [1, 'banc-2'] and reste_ouvert(fr)
+    assert fr.evaluate(AILLEURS, "retirer(0);") == [0, 'banc-2'] and reste_ouvert(fr)
+    # retirée elle-même : l'assistant se referme, jamais sur la carte qui prend sa place
+    assert fr.evaluate(AILLEURS, "retirer(0);")[1] != 'banc-2' and ferme(fr)
+    assert pg.errs == []
+
+
+# --- « Insérer dans METAR » n'écrase rien sans « Restaurer » --------------------------------------------------------------------
+@needs_pw
+def test_inserer_n_ecrase_aucun_champ_saisi_sans_restaurer(browser):
+    pg, fr = ouvrir(browser, 'dg', groupe='fl')
+    for champ, valeur in (('wind', '270/30'), ('visibility', '2 km'), ('qnh', '990 hPa'), ('clouds', 'OVC 500 ft')):
+        # METAR vide, un seul champ saisi à la main
+        fr.evaluate("([k, v]) => { const c = curCard(); Object.keys(c.weather).forEach(x => { c.weather[x] = ''; }); c.weather[k] = v; renderEditor(); touch(); }", [champ, valeur])
+        sans_toast(fr)
+        avant, etat = fr.evaluate(CARTE), fr.evaluate(ETAT)
+        basculer(fr)
+        cliquer(fr, '#ma-insert')
+        assert json.loads(fr.evaluate(CARTE))['weather'][champ] != valeur
+        assert 'METAR remplacé' in fr.evaluate(TOAST), champ
+        restaurer(fr)
+        attendre(fr, "JSON.stringify(curCard()) === arg", 'la carte rendue à l’octet (%s)' % champ, arg=avant)
+        assert fr.evaluate(ETAT) == etat
+    # rien à perdre : les champs disent déjà ce que le METAR inséré dit, et le METAR manque
+    basculer(fr)
+    cliquer(fr, '#ma-insert')
+    metar = json.loads(fr.evaluate(CARTE))['weather']['metar']
+    fr.evaluate("() => { curCard().weather.metar = ''; renderEditor(); touch(); }")
+    sans_toast(fr)
+    basculer(fr)
+    fr.evaluate("(m) => { _metarParams = parseMetarString(m); }", metar)
+    cliquer(fr, '#ma-insert')
+    assert fr.evaluate(TOAST) == '' and json.loads(fr.evaluate(CARTE))['weather']['metar'] == metar
+    assert pg.errs == []
+
+
+# --- le focus et « Plus » ---------------------------------------------------------------------------------------------------
+FOCUS = """() => { const a = document.activeElement, m = document.querySelector('.dg-ma details.metar-more');
+  return [a.id || (a.classList.contains('ma-phenom') ? 'ph-' + a.value : a.tagName === 'SUMMARY' ? 'plus' : a.getAttribute('aria-controls') || a.getAttribute('data-path') || a.tagName), !!m && m.open]; }"""
+
+
+@needs_pw
+def test_le_focus_et_plus_survivent_au_redessin_du_formulaire(browser):
+    pg, fr = ouvrir(browser, 'dg', groupe='fl')
+    basculer(fr)
+    attendre(fr, "!!document.querySelector('.dg-ma .tbm-trigger')", 'la liste des nuages posée')
+    fr.evaluate("() => { document.querySelector('.dg-ma details.metar-more').open = true; }")
+    # Calme, VRB, CAVOK au clavier : chacun refait le formulaire
+    for case in ('ma-calm', 'ma-vrb', 'ma-cavok'):
+        for _ in range(2):
+            fr.locator('#' + case).focus()
+            fr.locator('#' + case).press('Space')
+            assert fr.evaluate(FOCUS) == [case, True], case
+    # un choix dans la liste Nuages, au clavier : le focus revient au bouton de la liste
+    bouton = fr.locator('.dg-ma .tbm-trigger')
+    bouton.focus()
+    bouton.press('Enter')
+    attendre(fr, "!!document.getElementById('tbm-list-ma-cloud')", 'la liste ouverte')
+    pg.keyboard.press('ArrowDown')
+    pg.keyboard.press('Enter')
+    attendre(fr, "document.getElementById('ma-cloud').value === 'BKN'", 'le choix fait')
+    assert fr.evaluate(FOCUS) == ['tbm-list-ma-cloud', True]
+    assert fr.evaluate("() => document.activeElement.isConnected && document.activeElement.textContent") == 'BKN'
+    # un redessin de la section : la case d'un phénomène, le résumé « Plus »
+    fr.locator('.ma-phenom[value="BR"]').check()
+    fr.locator('.ma-phenom[value="BR"]').focus()
+    fr.evaluate("() => renderEditor()")
+    assert fr.evaluate(FOCUS) == ['ph-BR', True] and fr.evaluate("() => document.querySelector('.ma-phenom[value=BR]').checked")
+    fr.locator('.dg-ma details.metar-more > summary').focus()
+    fr.evaluate("() => renderEditor()")
+    assert fr.evaluate(FOCUS) == ['plus', True]
+    # « Plus » refermé le reste ; le focus ailleurs n'est pas pris
+    fr.evaluate("() => { document.querySelector('.dg-ma details.metar-more').open = false; }")
+    fr.locator('#editor [data-path="weather.qnh"]').focus()
+    fr.evaluate("() => renderEditor(true)")
+    assert fr.evaluate(FOCUS) == ['weather.qnh', False]
+    fr.evaluate("() => { document.activeElement.blur(); document.getElementById('ma-cavok').click(); }")
+    assert fr.evaluate(FOCUS) == ['BODY', False]
     assert pg.errs == []
 
 
