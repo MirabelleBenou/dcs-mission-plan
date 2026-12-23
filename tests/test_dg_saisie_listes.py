@@ -101,6 +101,9 @@ def value_is(fr, path, value):
         attendre(fr, "(() => { const p = arg[0], c = curCard(), i = +p.split('.')[1], pid = c.nav[i].pid, r = rwReadSet(), q = r.routes[r.active].points.find(x => x.pid === pid); return !!q && (q.t || '') === arg[1] && document.querySelector('#editor [data-path=\"' + p + '\"]').value === arg[1]; })()",
                  '%s = %r (route et éditeur)' % (path, value), lu="document.querySelector('#editor [data-path=\"' + arg[0] + '\"]').value", arg=[path, value])
         return
+    if path.endswith('.gs'):     # la vitesse d'un point de la route : dans la route et dans le champ, jamais dans la carte
+        attendre(fr, "document.querySelector('#editor [data-path=\"' + arg[0] + '\"]').value === arg[1]", '%s = %r (éditeur)' % (path, value), arg=[path, value])
+        return
     attendre(fr, "getPath(curCard(), arg[0]) === arg[1] && document.querySelector('#editor [data-path=\"' + arg[0] + '\"]').value === arg[1]",
              '%s = %r (état et éditeur)' % (path, value), lu="[getPath(curCard(), arg[0]), document.querySelector('#editor [data-path=\"' + arg[0] + '\"]').value]", arg=[path, value])
 
@@ -137,7 +140,7 @@ def free_card(fr):
         add_row(fr, 'radios.0.channels')
     add_row(fr, 'radios.1.channels')
     fill += [('crew.0.callsign', 'RAVEN 1-1'), ('crew.0.pilot', 'CAPT A'), ('crew.0.board', '31'), ('crew.1.callsign', 'RAVEN 1-2'), ('crew.1.pilot', 'CAPT B'),
-             ('nav.0.name', 'DEP'), ('nav.0.altitude', '10'), ('nav.1.name', 'WPA'), ('nav.1.altitude', '120'), ('nav.1.course', '90'), ('nav.1.distance', '12'), ('nav.1.note', 'LONGUE NOTE DE TEST'),
+             ('nav.0.name', 'DEP'), ('nav.0.altitude', '10'), ('nav.1.name', 'WPA'), ('nav.1.altitude', '120'), ('nav.1.course', '90'), ('nav.1.distance', '12'),
              ('nav.2.name', 'ARR'), ('nav.2.altitude', '30'),
              ('refs.0.name', 'REF1'), ('refs.0.altitude', '40'), ('refs.0.note', 'NOTE R'), ('refs.1.name', 'REF2'),
              ('fields.0.icao', 'LCRA'), ('fields.0.runway', '10'), ('fields.0.frequency', '127.50'),
@@ -203,8 +206,7 @@ LINKED_CELLS = [
     ('crew', td('crew', 0, 1), 'crew.0.pilot', 'VIPER 2'),
     ('nav', td('nav', 2, 1), 'nav.2.name', 'POINT X'),
     ('nav', td('nav', 2, 4), 'nav.2.altitude', '45'),
-    ('nav', td('nav', 2, 5), 'nav.2.tos', '10:40:00'),
-    ('nav', td('nav', 2, 6), 'nav.2.note', 'a noter'),
+    ('nav', td('nav', 2, 6), 'nav.2.tos', '10:40:00'),
     ('refs', td('refs', 1, 1), 'refs.1.name', 'PONT X'),
     ('refs', td('refs', 1, 3), 'refs.1.altitude', '33'),
     ('refs', td('refs', 1, 4), 'refs.1.note', 'note ref'),
@@ -396,9 +398,9 @@ def test_linked_card_nav_displays(browser):
     """Les affichages de la navigation : le texte de chaque colonne s'ouvre ; « mgrs » et « dms » : la coordonnée aussi (même état que l'éditeur)"""
     pg, fr = open_dg(browser, 1280, 800)
     assert fr.evaluate("() => dgDiss(curCard()).ok")
-    for n, (mode, cells) in enumerate((('diss', {'name': 1, 'altitude': 6, 'tos': 7, 'note': 8}),
-                                       ('mgrs', {'name': 1, 'altitude': 3, 'tos': 4, 'note': 5}),
-                                       ('dms', {'name': 1, 'altitude': 3, 'tos': 4, 'note': 5}))):
+    for n, (mode, cells) in enumerate((('diss', {'name': 1, 'altitude': 6, 'tos': 8}),
+                                       ('mgrs', {'name': 1, 'altitude': 3, 'tos': 5}),
+                                       ('dms', {'name': 1, 'altitude': 3, 'tos': 5}))):
         fr.evaluate("(m) => { const s = document.querySelector('#editor select[data-path=\"navDisplay.mode\"]'); s.value = m; s.dispatchEvent(new Event('change', { bubbles: true })); }", mode)
         attendre(fr, "dgNavMode(curCard()) === arg && !!document.querySelector('#preview section[data-block=\"nav\"] tbody tr')", "l'affichage %s" % mode, lu='dgNavMode(curCard())', arg=mode)
         for key, col in cells.items():
@@ -597,7 +599,7 @@ def tab_chain(pg, fr, selector, first, expect, back=False):
     (aucun Ctrl+A : la frappe remplace la valeur) ; la valeur frappée est celle de la case validée ; la dernière : la saisie se ferme"""
     open_cell(fr, selector, first)
     seq = [first] + expect
-    typed = lambda k, path: '9%d' % (k + 1) if re.search(r'(altitude|course|distance|board|channel)$', path) else '10:4%d:00' % (k + 1) if TOS_RE.match(path) else 'v%d' % (k + 1)
+    typed = lambda k, path: '9%d' % (k + 1) if re.search(r'(altitude|course|distance|board|channel|gs)$', path) else '10:4%d:00' % (k + 1) if TOS_RE.match(path) else 'v%d' % (k + 1)
     for k, path in enumerate(seq):
         attendre(fr, '!!DGE.ed && DGE.ed.paths[0] === arg && !!document.activeElement.closest(".dge-ed")', 'la case %s ouverte' % path, lu='DGE.ed && DGE.ed.paths', arg=path)
         if k == 0:
@@ -612,10 +614,10 @@ def tab_chain(pg, fr, selector, first, expect, back=False):
 
 
 def test_tab_linked_nav_row(browser):
-    """Tab et Maj+Tab sur une ligne de navigation liée : nom, altitude, TOS, note (le cap et la distance liés sautés) ; en fin de ligne la saisie se ferme"""
+    """Tab et Maj+Tab sur une ligne de navigation liée : nom, altitude, vitesse, TOS (le cap et la distance liés sautés) ; en fin de ligne la saisie se ferme"""
     pg, fr = open_dg(browser, 1280, 800)
-    tab_chain(pg, fr, td('nav', 3, 1), 'nav.3.name', ['nav.3.altitude', 'nav.3.tos', 'nav.3.note'])
-    tab_chain(pg, fr, td('nav', 4, 6), 'nav.4.note', ['nav.4.tos', 'nav.4.altitude', 'nav.4.name'], back=True)
+    tab_chain(pg, fr, td('nav', 3, 1), 'nav.3.name', ['nav.3.altitude', 'nav.3.gs', 'nav.3.tos'])
+    tab_chain(pg, fr, td('nav', 4, 6), 'nav.4.tos', ['nav.4.gs', 'nav.4.altitude', 'nav.4.name'], back=True)
     # une ligne d'une seule case : Tab valide et ferme ; une menace de même
     old = fr.evaluate("() => getPath(curCard(), 'threats.1')")
     open_cell(fr, BOX % 'threats' + ' .dc-chips > .dc-chip >> nth=1', 'threats.1')
@@ -680,12 +682,12 @@ def test_a_cell_keeps_its_route_point_when_the_state_is_read_again_during_the_ty
 
 
 def test_tab_free_card_rows(browser):
-    """Tab sur une ligne d'équipage (indicatif, pilote, n°), sur une ligne de navigation sans lien (nom, cap, distance, altitude, TOS, note) et sur une ligne de canal (canal, usage, fréquence, modulation) ; Maj+Tab en sens inverse"""
+    """Tab sur une ligne d'équipage (indicatif, pilote, n°), sur une ligne de navigation sans lien (nom, cap, distance, altitude, TOS) et sur une ligne de canal (canal, usage, fréquence, modulation) ; Maj+Tab en sens inverse"""
     pg, fr = open_dg(browser, 1280, 800)
     free_card(fr)
     tab_chain(pg, fr, td('crew', 1, 0), 'crew.1.callsign', ['crew.1.pilot', 'crew.1.board'])
     tab_chain(pg, fr, td('crew', 1, 2), 'crew.1.board', ['crew.1.pilot', 'crew.1.callsign'], back=True)
-    tab_chain(pg, fr, td('nav', 1, 1), 'nav.1.name', ['nav.1.course', 'nav.1.distance', 'nav.1.altitude', 'nav.1.tos', 'nav.1.note'])
+    tab_chain(pg, fr, td('nav', 1, 1), 'nav.1.name', ['nav.1.course', 'nav.1.distance', 'nav.1.altitude', 'nav.1.tos'])
     tab_chain(pg, fr, BOX % 'radio' + ' tbody tr >> nth=1 >> td >> nth=0', 'radios.0.channels.0.channel',
               ['radios.0.channels.0.label', 'radios.0.channels.0.frequency', 'radios.0.channels.0.modulation'])
     tab_chain(pg, fr, BOX % 'radio' + ' tbody tr >> nth=2 >> td >> nth=3', 'radios.0.channels.1.modulation',
@@ -712,9 +714,9 @@ def rects(fr, anchor_sel):
 
 
 def test_field_stays_in_its_box(browser):
-    """C4, règle 2 : la note de la dernière colonne et la piste ; largeur min(max(case, minW × échelle), boîte), le champ dans sa boîte, le bord gardé quand la borne le permet"""
+    """C4, règle 2 : la colonne VIT. et la piste ; largeur min(max(case, minW × échelle), boîte), le champ dans sa boîte, le bord gardé quand la borne le permet"""
     pg, fr = open_dg(browser, 1280, 800)
-    for sel, path in ((td('nav', 3, 6), 'nav.3.note'), (td('fields', 1, 3), 'fields.1.runway'), (td('nav', 3, 4), 'nav.3.altitude')):
+    for sel, path in ((td('nav', 3, 5), 'nav.3.gs'), (td('fields', 1, 3), 'fields.1.runway'), (td('nav', 3, 4), 'nav.3.altitude')):
         open_cell(fr, sel, path)
         r = rects(fr, sel)
         f, z, c = r['f'], r['z'], r['c']
@@ -728,8 +730,8 @@ def test_field_stays_in_its_box(browser):
             assert abs(f['x'] - c['x']) <= 1, (path, f, c)
         pg.keyboard.press('Escape')
         closed(fr)
-    # la note de la dernière colonne est plus étroite que son minimum : le champ la déborde sans sortir de la boîte
-    open_cell(fr, td('nav', 3, 6), 'nav.3.note')
+    # la colonne VIT. est plus étroite que son minimum : le champ la déborde sans sortir de la boîte
+    open_cell(fr, td('nav', 3, 5), 'nav.3.gs')
     r = rects(fr, '')
     assert r['f']['w'] > r['c']['w'] + 1 and r['f']['x'] + r['f']['w'] <= r['z']['x'] + r['z']['w'] + 1
     pg.keyboard.press('Escape')

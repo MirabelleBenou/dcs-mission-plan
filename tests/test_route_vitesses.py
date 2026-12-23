@@ -551,7 +551,7 @@ def test_datacard_orange_equals_the_route_planner_and_the_route_is_read_back_wit
     d = dg.evaluate("""() => { const rt = dgRTcalc(curCard()); return { secs: rt.tm.t.map(x => rtmClock(x)), amb: rt.tm.amb.map(r => !!r), red: rt.tm.red.map(r => !!r), margin: rt.margin, lock: rt.pts.map(p => p.gsLock === true), gs: rt.pts.map(p => p.gs === undefined ? null : p.gs),
       pastilles: [...document.querySelectorAll('#preview .tm-amb')].map(e => e.textContent), bg: getComputedStyle(document.querySelector('#preview .tm-amb')).backgroundColor, rouges: document.querySelectorAll('#preview .tm-red').length,
       ban: [...document.querySelectorAll('#editor [data-nav-amb] .ui-bandeau.amb')].map(e => e.className + '|' + e.querySelector('.amb-t').textContent + '|' + (e.querySelector('.amb-apply') ? e.querySelector('.amb-apply').textContent : '')), banRed: document.querySelectorAll('#editor [data-nav-red]').length, ambin: document.querySelectorAll('#editor .pt-tm input.pt-t.amb').length,
-      tos: [...document.querySelectorAll('#preview table.dc-nav tbody tr')].map(r => r.children[r.children.length - 2].textContent).slice(0, 6) }; }""")
+      tos: [...document.querySelectorAll('#preview table.dc-nav tbody tr')].map(r => r.children[r.children.length - 1].textContent).slice(0, 6) }; }""")
     assert d['secs'] == rp['secs'] and d['amb'] == rp['amb'] and d['red'] == rp['red'] and d['margin'] == 20                      # les heures égales à la seconde, l'orange compris
     assert d['lock'] == [False, False, False, True, False, False] and d['gs'][3] == 220                              # gsLock et p.gs suivent la route jusqu'au DG
     assert d['tos'] == rp['mins'] and d['pastilles'] == ['10:14:00', '10:14'] and d['bg'] == ORANGE and d['rouges'] == 0

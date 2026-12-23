@@ -8243,6 +8243,26 @@ function rwUpdateRefs(mut) {
   if (!rwCommit([{ k: RW_KEY_STATE, v: JSON.stringify(st) }])) return { ok: false, why: 'full' };
   return { ok: true, refs: st.refs };
 }
+/* La vitesse par défaut de la route (route_state_v1.groundSpeed, km/h ; 0 : aucune), la même qu'au Route Planner. Les vitesses déduites des heures de la route active suivent (rtmSettle) et chaque groupe d'une route
+   du théâtre de l'état en reçoit la copie, comme à un enregistrement du Route Planner ; les autres réglages restent ; un état absent naît minimal. */
+function rwSetGroundSpeed(v) {
+  const set = rwReadSet(), st0 = rwReadState();
+  const oldSet = rwRaw(RW_KEY_SET), oldState = rwRaw(RW_KEY_STATE), flightRaw = rwRaw(RW_KEY_FLIGHT);
+  const st = st0 || rwMinimalState(set, null);
+  st.groundSpeed = v;
+  const act = set ? rwFresh(set, st) : null, shared = !!act && act.points === st.points;       /* la route active est celle de l'état (même théâtre) */
+  if (typeof rtmSettle === 'function') rtmSettle(st.points.filter(p => rwObj(p) && rwValidCoord(p.lat, p.lon)), v, rtmMargin(st.speedMargin));
+  const items = [{ k: RW_KEY_STATE, v: JSON.stringify(st) }];
+  if (shared) items.push({ k: RW_KEY_SET, v: JSON.stringify(set) });
+  if (!rwCommit(items)) return { ok: false, why: 'full' };
+  const th = rwRefTheatre(st);
+  if (!rwRoutesOf(set, th, st).every(r => rwSyncGroups(r, th, st))) {
+    rwRestore(items, items.map(it => (it.k === RW_KEY_SET ? oldSet : oldState)));
+    try { if (flightRaw === null) localStorage.removeItem(RW_KEY_FLIGHT); else localStorage.setItem(RW_KEY_FLIGHT, flightRaw); } catch (e) { /* rien de plus à faire */ }
+    return { ok: false, why: 'full' };
+  }
+  return { ok: true };
+}
 /* Les réglages de cap communs (mp_nav_v1) : route_state_v1.navDisplay leur reste égal ; un état absent n'est pas créé pour eux */
 function rwSetNavDisplay(n) {
   const st = rwReadState();

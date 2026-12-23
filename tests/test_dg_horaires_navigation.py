@@ -91,8 +91,8 @@ def test_the_navigation_holds_the_times_under_each_point_the_padlock_keeps_its_c
       return [!!s, s ? s.querySelector('.nav-su-k').textContent : null, s ? !!s.querySelector('input[data-path^="times."][data-path$=".value"]') : false, !!nx && nx.classList.contains('ed-navset'), !!nx && !!nx.querySelector('[data-path="navDisplay.mode"]')]; }""")
     assert su == [True, 'Mise en route', True, True, True]
     # 3. l'ordre sous chaque point
-    seq = dg.evaluate("""() => [...document.querySelectorAll('#editor .li[data-list="nav"]')].map(li => [...li.querySelector('.li-main').children].map(c => c.classList.contains('pt-pos') ? 'pos' : c.classList.contains('pt-tm') ? 'tm' : c.className.replace('li-grid ', '') + (c.querySelector('[data-nref]') ? '+ref' : '')))""")
-    assert len(seq) == 6 and all(x == ['gs', 'pos', 'g2+ref', 'tm', 'gs'] for x in seq), seq
+    seq = dg.evaluate("""() => [...document.querySelectorAll('#editor .li[data-list="nav"]')].map(li => [...li.children].map(c => c.classList.contains('pt-head') ? 'head' : c.classList.contains('pt-row') ? 'row' + (c.querySelector('[data-nref]') ? '+ref' : '') : c.classList.contains('pt-pos') ? 'pos' : c.classList.contains('pt-tm') ? 'tm' : c.className))""")
+    assert len(seq) == 6 and all(x == ['head', 'row+ref', 'pos', 'tm'] for x in seq), seq
     first = dg.evaluate("""() => { const li = document.querySelector('#editor .li[data-list="nav"][data-i="0"]'), p = [...li.querySelectorAll('.pt-pos input')];
       return [p.map(e => e.disabled), li.querySelector('.pt-role').textContent]; }""")
     assert first == [[False, True, True], 'Décollage']

@@ -569,7 +569,7 @@ def test_datacard_times_rows_follow_the_route_with_the_same_times_as_the_route_p
     assert dg.evaluate("() => curCard().times.map(x => x.value)") == ['09:30', '09:45', '10:11', '10:17', '10:27']              # « value » reste ce qu'elle était
     assert dg.evaluate("() => [document.querySelector('#editor [data-path=\"times.0.value\"]').value].concat([0, 3, 4, 5].map(i => document.querySelector('#editor [data-path=\"nav.' + i + '.tos\"]').value))") == ['09:30', '09:45:24', '10:11:35', '10:17:00', '10:27:19']
     # la colonne TOS se calcule à la minute ; une ligne propre reste ce qu'elle était
-    assert dg.evaluate("() => [...document.querySelectorAll('#preview table.dc-nav tbody tr')].map(r => r.children[r.children.length - 2].textContent)")[:6] == ['09:45', '09:54', '10:06', '10:12', '10:17', '10:27']
+    assert dg.evaluate("() => [...document.querySelectorAll('#preview table.dc-nav tbody tr')].map(r => r.children[r.children.length - 1].textContent)")[:6] == ['09:45', '09:54', '10:06', '10:12', '10:17', '10:27']
     # taper l'heure d'une ligne liée (éditeur) : le point reçoit l'heure, pas « value »
     times_section(dg)
     dg_type(dg, pg, 'nav.3.tos', '10:12:30')

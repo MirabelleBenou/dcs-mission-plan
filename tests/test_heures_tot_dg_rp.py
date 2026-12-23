@@ -380,7 +380,7 @@ def test_route_planner_and_datacard_a_leg_without_a_speed_the_roles_the_red_star
     assert dg.evaluate("() => curCard().times[0].pid === undefined || curCard().times[0].pid === ''") is True
     rows = dg.evaluate(TIMES_ROWS)
     assert rows[1] == 'Décollage09:00:00' and rows[4] == 'RTB—'                 # le point n'est pas atteint : « — »
-    assert dg.evaluate("() => [...document.querySelectorAll('#preview table.dc-nav tbody tr')].slice(0, 3).map(r => r.children[r.children.length - 2].textContent)") == ['09:00', '—', '—']
+    assert dg.evaluate("() => [...document.querySelectorAll('#preview table.dc-nav tbody tr')].slice(0, 3).map(r => r.children[r.children.length - 1].textContent)") == ['09:00', '—', '—']
     # une ligne de nav en erreur : le message de la branche au bandeau de la section Navigation
     dg_show(dg, 'nav')
     msgs = dg.evaluate("() => dgRedMsgs(dgRTcalc(curCard())).map(m => m.text)")
