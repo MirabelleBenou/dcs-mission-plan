@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+2` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+3` for this one; a downloaded release shows none.
 
 ### Route Planner
 
@@ -34,6 +34,12 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Charts**
 - The Charts window shows a preview of each page of the chosen airfield.
+
+### Datacard Generator
+
+**Weather**
+- The METAR assistant of the Briefing Generator is available under the METAR field.
+- *Take from HQ mission* fills the weather, date and time of the displayed card from the mission open in HQ; *Restore* brings the previous ones back.
 
 ## MP-V2.5.0 — 2026-12-23
 

@@ -489,11 +489,7 @@ select[data-tbm-src] { display: none !important; }
   font-family: var(--f-field); font-size: 13px; color: var(--mp-field-fg); padding: 10px 34px 10px 11px;
 }
 .ed-radio-item-row .tbm-trigger.tbm-field, .ed-channel-row .tbm-trigger.tbm-field { min-width: 0; }
-.metar-field .tbm-trigger.tbm-field {
-  font-family: var(--f-field); font-size: 13px; width: 80px; padding: 3px 28px 3px 6px;
-  background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
-}
-.ed-field .tbm-trigger.tbm-field.tbm-narrow, .metar-field .tbm-trigger.tbm-field.tbm-narrow { padding-right: 26px; transition: none; }
+.ed-field .tbm-trigger.tbm-field.tbm-narrow { padding-right: 26px; transition: none; }
 .tbm-trigger.tbm-field.tbm-narrow::after { right: 8px; }
 .ed-field .tbm-trigger.tbm-field:focus-visible,
 .ed-field .tbm-trigger.tbm-field.tbm-trigger-open {
@@ -1738,6 +1734,13 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   margin-top: 2px;
 }
 
+/* ===== ASSISTANT METAR : feuille ===== */
+
+.metar-field .tbm-trigger.tbm-field {
+  font-family: var(--f-field); font-size: 13px; width: 80px; padding: 3px 28px 3px 6px;
+  background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+}
+.metar-field .tbm-trigger.tbm-field.tbm-narrow { padding-right: 26px; transition: none; }
 /* ── Assistant METAR (10A + 10C) ─────────────────────────────────── */
 .metar-form { padding: 10px 0; }
 .metar-row {
@@ -1808,6 +1811,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   cursor: pointer;
   margin-bottom: 6px;
 }
+/* ===== FIN DE LA FEUILLE DE L'ASSISTANT METAR ===== */
 
 
 @media (max-width: 600px) {
@@ -4267,24 +4271,6 @@ const I18N = {
     'editor.sitac.points':   'Points de situation',
     'editor.sitac.addPoint': '+ Ajouter un point',
     'editor.sitac.metar':           'METAR',
-    'editor.sitac.metarAssistant':  '🛠 Assistant METAR',
-    'toast.metarReplaced': 'METAR remplacé',
-    'toast.hqReplaced': 'Remplacement par la mission d’HQ : {what}',
-    'toast.hqWhat.wx': 'météo',
-    'toast.hqWhat.date': 'date',
-    'toast.hqWhat.time': 'heure',
-    'metar.hq.btn': 'Reprendre de la mission d’HQ',
-    'metar.f.calm': 'Calme (00000KT)',
-    'metar.f.speed': 'Vit kt',
-    'metar.f.gust': 'Rafales kt',
-    'hint.optional': 'facultatif',
-    'metar.f.vis': 'Visibilité m',
-    'metar.f.clouds': 'Nuages',
-    'metar.f.dew': 'Rosée °C',
-    'metar.f.more': '▸ Plus',
-    'metar.f.insert': '✔ Insérer dans METAR',
-    'metar.hq.off': 'Ouvrez un .miz dans HQ',
-    'metar.hq.nowx': 'Pas de météo dans la mission d’HQ',
     'editor.sitac.map':      'Carte SITAC (image)',
     // ── Section 03 MISSION ──
     'editor.mission.summary':      '04 APERÇU MISSION',
@@ -4437,8 +4423,6 @@ const I18N = {
     'placeholder.date':      'AAAA-MM-JJ',
     'placeholder.time':      'hh:mm',
     'placeholder.docRef':    'Référence du document',
-    'placeholder.icao':      'OACI',
-    'placeholder.ddhhmm':    'JJhhmm',
     'editor.image.label':         'Image',
     'editor.imgZone.tapShort':    '▲ TOUCHER POUR IMPORTER ▲',
     'editor.imgCard.remove':      'Suppr.',
@@ -4783,24 +4767,6 @@ const I18N = {
     'editor.sitac.points':   'SITREP points',
     'editor.sitac.addPoint': '+ Add point',
     'editor.sitac.metar':           'METAR',
-    'editor.sitac.metarAssistant':  '🛠 METAR Assistant',
-    'toast.metarReplaced': 'METAR replaced',
-    'toast.hqReplaced': 'Replaced from the HQ mission: {what}',
-    'toast.hqWhat.wx': 'weather',
-    'toast.hqWhat.date': 'date',
-    'toast.hqWhat.time': 'time',
-    'metar.hq.btn': 'Take from HQ mission',
-    'metar.f.calm': 'Calm (00000KT)',
-    'metar.f.speed': 'Speed kt',
-    'metar.f.gust': 'Gusts kt',
-    'hint.optional': 'optional',
-    'metar.f.vis': 'Visibility m',
-    'metar.f.clouds': 'Clouds',
-    'metar.f.dew': 'Dew point °C',
-    'metar.f.more': '▸ More',
-    'metar.f.insert': '✔ Insert into METAR',
-    'metar.hq.off': 'Open a .miz in HQ',
-    'metar.hq.nowx': 'No weather in the HQ mission',
     'editor.sitac.map':      'SITAC map (image)',
     // ── Section 03 MISSION ──
     'editor.mission.summary':      '04 MISSION OVERVIEW',
@@ -4953,8 +4919,6 @@ const I18N = {
     'placeholder.date':      'YYYY-MM-DD',
     'placeholder.time':      'hh:mm',
     'placeholder.docRef':    'Document reference',
-    'placeholder.icao':      'ICAO',
-    'placeholder.ddhhmm':    'DDhhmm',
     'editor.image.label':         'Image',
     'editor.imgZone.tapShort':    '▲ TAP TO IMPORT ▲',
     'editor.imgCard.remove':      'Remove',
@@ -7476,6 +7440,56 @@ function _randomAirportIcao() {
   return airports[Math.floor(Math.random() * airports.length)].icao;
 }
 
+/* L'écriture et la lecture d'une ligne METAR, les valeurs d'origine, _metarParams, le formulaire et ses textes : le bloc commun metar_block.py (le Datacard Generator le prend aussi) */
+/* ===== ASSISTANT METAR ===== */
+const MA_TEXTS = {
+  fr: {
+    'editor.sitac.metarAssistant': '🛠 Assistant METAR',
+    'toast.metarReplaced': 'METAR remplacé',
+    'toast.hqReplaced': 'Remplacement par la mission d’HQ : {what}',
+    'toast.hqWhat.wx': 'météo',
+    'toast.hqWhat.date': 'date',
+    'toast.hqWhat.time': 'heure',
+    'metar.hq.btn': 'Reprendre de la mission d’HQ',
+    'metar.f.calm': 'Calme (00000KT)',
+    'metar.f.speed': 'Vit kt',
+    'metar.f.gust': 'Rafales kt',
+    'hint.optional': 'facultatif',
+    'metar.f.vis': 'Visibilité m',
+    'metar.f.clouds': 'Nuages',
+    'metar.f.dew': 'Rosée °C',
+    'metar.f.more': '▸ Plus',
+    'metar.f.insert': '✔ Insérer dans METAR',
+    'metar.hq.off': 'Ouvrez un .miz dans HQ',
+    'metar.hq.nowx': 'Pas de météo dans la mission d’HQ',
+    'placeholder.icao': 'OACI',
+    'placeholder.ddhhmm': 'JJhhmm',
+  },
+  en: {
+    'editor.sitac.metarAssistant': '🛠 METAR Assistant',
+    'toast.metarReplaced': 'METAR replaced',
+    'toast.hqReplaced': 'Replaced from the HQ mission: {what}',
+    'toast.hqWhat.wx': 'weather',
+    'toast.hqWhat.date': 'date',
+    'toast.hqWhat.time': 'time',
+    'metar.hq.btn': 'Take from HQ mission',
+    'metar.f.calm': 'Calm (00000KT)',
+    'metar.f.speed': 'Speed kt',
+    'metar.f.gust': 'Gusts kt',
+    'hint.optional': 'optional',
+    'metar.f.vis': 'Visibility m',
+    'metar.f.clouds': 'Clouds',
+    'metar.f.dew': 'Dew point °C',
+    'metar.f.more': '▸ More',
+    'metar.f.insert': '✔ Insert into METAR',
+    'metar.hq.off': 'Open a .miz in HQ',
+    'metar.hq.nowx': 'No weather in the HQ mission',
+    'placeholder.icao': 'ICAO',
+    'placeholder.ddhhmm': 'DDhhmm',
+  }
+};
+Object.assign(I18N.fr, MA_TEXTS.fr); Object.assign(I18N.en, MA_TEXTS.en);
+
 function buildMetarString(p) {
   let s = '';
   if (p.icao)  s += p.icao.toUpperCase() + ' ';
@@ -7568,9 +7582,10 @@ function parseMetarString(str) {
   } catch(e) { return null; }
 }
 
+/* L'état de l'assistant : les paramètres que montre le formulaire */
 let _metarParams = null;
 
-/* Les paramètres d'un assistant neuf (sans OACI : il se tire au sort ou se saisit) */
+/* Les paramètres d'un assistant neuf (sans OACI : l'outil le donne) */
 function _metarDefaults() {
   return {
     icao: '', ddhhmm:'', calm:false, vrb:false,
@@ -7580,38 +7595,16 @@ function _metarDefaults() {
   };
 }
 
-function openMetarAssistant() {
-  const panel = document.getElementById('metar-assistant-panel');
-  if (!panel) return;
-  panel.style.display = '';
-  panel.open = true;
-  // Initialiser les params depuis le champ METAR existant ou defaults
-  const existing = state.sitac && state.sitac.metar;
-  let params = existing ? parseMetarString(existing) : null;
-  if (!params) {
-    params = _metarDefaults();
-    params.icao = _randomAirportIcao();
-    if (existing) {
-      // Avertir parsing échoué mais ne pas écraser le champ
-      console.warn('METAR Assistant: parse failed, starting fresh');
-    }
-  }
-  if (!params.icao) params.icao = _randomAirportIcao();
-  _metarParams = params;
-  renderMetarAssistant(params);
-}
-
-function renderMetarAssistant(p) {
-  const cont = document.getElementById('metar-assistant-content');
-  if (!cont) return;
+/* Le HTML du formulaire pour les paramètres p ; take et help : le bouton et la ligne d'aide que l'outil ajoute (facultatifs) */
+function maFormHtml(p, take, help) {
   const preview = buildMetarString(p);
-  cont.innerHTML = `
+  return `
     <div class="metar-form">
       <div class="metar-row">
         <div class="metar-field"><label>ICAO</label>
-          <input id="ma-icao" type="text" value="${escapeAttr(p.icao||'')}" placeholder="${escapeAttr(t('placeholder.icao'))}" maxlength="4"></div>
+          <input id="ma-icao" type="text" value="${escapeHtml(p.icao||'')}" placeholder="${escapeHtml(t('placeholder.icao'))}" maxlength="4"></div>
         <div class="metar-field"><label>DDhhmmZ</label>
-          <input id="ma-ddhhmm" type="text" value="${escapeAttr(p.ddhhmm||'')}" placeholder="${escapeAttr(t('placeholder.ddhhmm'))}" maxlength="6"></div>
+          <input id="ma-ddhhmm" type="text" value="${escapeHtml(p.ddhhmm||'')}" placeholder="${escapeHtml(t('placeholder.ddhhmm'))}" maxlength="6"></div>
       </div>
       <div class="metar-row">
         <label class="metar-check-label"><input id="ma-calm" type="checkbox" ${p.calm?'checked':''}> ${escapeHtml(t('metar.f.calm'))}</label>
@@ -7655,13 +7648,16 @@ function renderMetarAssistant(p) {
       </details>
       <div class="metar-preview-line">${escapeHtml(preview)}</div>
       <div class="metar-actions">
-        <button type="button" class="ed-btn-add" id="ma-take-hq" aria-describedby="ma-hq-help" data-i18n="metar.hq.btn">${escapeHtml(t('metar.hq.btn'))}</button>
-        <button type="button" class="ed-btn-add" id="ma-insert">${escapeHtml(t('metar.f.insert'))}</button>
-      </div>
-      <p class="ui-note" id="ma-hq-help" data-i18n="metar.hq.off" hidden>${escapeHtml(t('metar.hq.off'))}</p>
+        ${take ? take + '\n        ' : ''}<button type="button" class="ed-btn-add" id="ma-insert">${escapeHtml(t('metar.f.insert'))}</button>
+      </div>${help ? '\n      ' + help : ''}
     </div>
   `;
-  bgHqSync();
+}
+
+/* Le formulaire dans cont, rempli de p, ses gestes posés (host : voir l'en-tête de metar_block.py) */
+function maRender(cont, p, host) {
+  cont.innerHTML = maFormHtml(p, host.take, host.help);
+  if (host.rendered) host.rendered();
 
   // Wirer les événements
   const update = () => {
@@ -7673,29 +7669,11 @@ function renderMetarAssistant(p) {
   const fields = ['ma-icao','ma-ddhhmm','ma-wdir','ma-wspd','ma-gust','ma-vis','ma-base','ma-temp','ma-dew','ma-qnh'];
   fields.forEach(id => { const el=document.getElementById(id); if(el) el.addEventListener('input', update); });
   ['ma-calm','ma-vrb','ma-cavok','ma-cloud'].forEach(id => {
-    const el=document.getElementById(id); if(el) el.addEventListener('change', () => { _metarParams=_readMetarForm(); renderMetarAssistant(_metarParams); });
+    const el=document.getElementById(id); if(el) el.addEventListener('change', () => { _metarParams=_readMetarForm(); host.render(_metarParams); });
   });
   document.querySelectorAll('.ma-phenom').forEach(cb => cb.addEventListener('change', update));
 
-  document.getElementById('ma-insert').addEventListener('click', () => {
-    const newMetar = buildMetarString(_metarParams);
-    const setMetar = v => {
-      state.sitac.metar = v;
-      // Mettre à jour le champ data-bind
-      document.querySelectorAll('[data-bind="sitac.metar"]').forEach(inp => { inp.value = v; });
-      schedulePreview();
-    };
-    const run = () => { setMetar(newMetar); persistState(); document.getElementById('metar-assistant-panel').open = false; };       /* écrit tout de suite : « Restaurer » compare le stockage à ce qu'il était à la fin du geste */
-    if (state.sitac && state.sitac.metar && state.sitac.metar.trim() && state.sitac.metar.trim() !== newMetar) {
-      /* « Remplacer » : le METAR d'avant est gardé, « Restaurer » le rend (le texte et l'aperçu) */
-      replaceWithRestore({ keys: [STORAGE_KEY], mem: () => ({ metar: state.sitac.metar }), back: m => { setMetar(m.metar); persistState(); }, msg: t('toast.metarReplaced'), run });
-      return;
-    }
-    run();
-  });
-
-  // La météo, la date et l'heure de la mission ouverte dans HQ (10C)
-  document.getElementById('ma-take-hq').addEventListener('click', bgTakeFromHq);
+  document.getElementById('ma-insert').addEventListener('click', () => { host.insert(buildMetarString(_metarParams)); });
 }
 
 function _readMetarForm() {
@@ -7719,6 +7697,59 @@ function _readMetarForm() {
     temp:  n('ma-temp'), dew: n('ma-dew'),
     qnh:   n('ma-qnh'), qnhInHg: false
   };
+}
+/* ===== FIN DE L'ASSISTANT METAR ===== */
+function openMetarAssistant() {
+  const panel = document.getElementById('metar-assistant-panel');
+  if (!panel) return;
+  panel.style.display = '';
+  panel.open = true;
+  // Initialiser les params depuis le champ METAR existant ou defaults
+  const existing = state.sitac && state.sitac.metar;
+  let params = existing ? parseMetarString(existing) : null;
+  if (!params) {
+    params = _metarDefaults();
+    params.icao = _randomAirportIcao();
+    if (existing) {
+      // Avertir parsing échoué mais ne pas écraser le champ
+      console.warn('METAR Assistant: parse failed, starting fresh');
+    }
+  }
+  if (!params.icao) params.icao = _randomAirportIcao();
+  _metarParams = params;
+  renderMetarAssistant(params);
+}
+
+/* Le formulaire du bloc commun dans le panneau, avec ce que le BG ajoute : « Reprendre de la mission d'HQ » (et sa ligne d'aide), et ce que fait « Insérer dans METAR » */
+function renderMetarAssistant(p) {
+  const cont = document.getElementById('metar-assistant-content');
+  if (!cont) return;
+  maRender(cont, p, {
+    take: `<button type="button" class="ed-btn-add" id="ma-take-hq" aria-describedby="ma-hq-help" data-i18n="metar.hq.btn">${escapeHtml(t('metar.hq.btn'))}</button>`,
+    help: `<p class="ui-note" id="ma-hq-help" data-i18n="metar.hq.off" hidden>${escapeHtml(t('metar.hq.off'))}</p>`,
+    rendered: bgHqSync,
+    render: renderMetarAssistant,
+    insert: bgMetarInsert
+  });
+  // La météo, la date et l'heure de la mission ouverte dans HQ (10C)
+  document.getElementById('ma-take-hq').addEventListener('click', bgTakeFromHq);
+}
+
+/* « Insérer dans METAR » : écrit le METAR du briefing et referme le panneau */
+function bgMetarInsert(newMetar) {
+  const setMetar = v => {
+    state.sitac.metar = v;
+    // Mettre à jour le champ data-bind
+    document.querySelectorAll('[data-bind="sitac.metar"]').forEach(inp => { inp.value = v; });
+    schedulePreview();
+  };
+  const run = () => { setMetar(newMetar); persistState(); document.getElementById('metar-assistant-panel').open = false; };       /* écrit tout de suite : « Restaurer » compare le stockage à ce qu'il était à la fin du geste */
+  if (state.sitac && state.sitac.metar && state.sitac.metar.trim() && state.sitac.metar.trim() !== newMetar) {
+    /* « Remplacer » : le METAR d'avant est gardé, « Restaurer » le rend (le texte et l'aperçu) */
+    replaceWithRestore({ keys: [STORAGE_KEY], mem: () => ({ metar: state.sitac.metar }), back: m => { setMetar(m.metar); persistState(); }, msg: t('toast.metarReplaced'), run });
+    return;
+  }
+  run();
 }
 
 /* La mission ouverte dans HQ (mission_snapshot_v1), lue comme la ligne de la mission d'HQ la lit (mlSnap : présente et lisible, sinon rien) :

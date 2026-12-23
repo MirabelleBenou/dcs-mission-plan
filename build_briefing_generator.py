@@ -20,6 +20,7 @@ from mission_line_block import build_block as build_mission_line_block, build_cs
 from public_host_block import build_block as build_public_host_block
 from work_part_block import build_block as build_work_part_block
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
+from metar_block import build_block as build_metar_block, build_css as build_metar_css, verify as metar_verify, I18N_FR as METAR_FR, I18N_EN as METAR_EN
 import magvar_block
 from tab_icons_block import add_tab_bar_icons
 from brand_block import add_tab_icons as brand_tab_icons, INSIGNE_RR, LEGACY_WG_LOGO_DATAURL
@@ -470,11 +471,7 @@ body {
   font-family: var(--f-field); font-size: 13px; color: var(--mp-field-fg); padding: 10px 34px 10px 11px;
 }
 .ed-radio-item-row .tbm-trigger.tbm-field, .ed-channel-row .tbm-trigger.tbm-field { min-width: 0; }
-.metar-field .tbm-trigger.tbm-field {
-  font-family: var(--f-field); font-size: 13px; width: 80px; padding: 3px 28px 3px 6px;
-  background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
-}
-.ed-field .tbm-trigger.tbm-field.tbm-narrow, .metar-field .tbm-trigger.tbm-field.tbm-narrow { padding-right: 26px; transition: none; }
+.ed-field .tbm-trigger.tbm-field.tbm-narrow { padding-right: 26px; transition: none; }
 .tbm-trigger.tbm-field.tbm-narrow::after { right: 8px; }
 .ed-field .tbm-trigger.tbm-field:focus-visible,
 .ed-field .tbm-trigger.tbm-field.tbm-trigger-open {
@@ -1719,76 +1716,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   margin-top: 2px;
 }
 
-/* ── Assistant METAR (10A + 10C) ─────────────────────────────────── */
-.metar-form { padding: 10px 0; }
-.metar-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-  align-items: center;
-}
-.metar-field { display: flex; flex-direction: column; gap: 3px; }
-.metar-field label {
-  font-family: var(--f-ui);
-  font-size: 10px;
-  text-transform: uppercase;
-  color: var(--amber);
-  letter-spacing: 1px;
-}
-.metar-field input, .metar-field select {
-  font-family: var(--f-field);
-  font-size: 13px;
-  width: 80px;
-  padding: 3px 6px;
-  background: var(--input-bg);
-  border: 1px solid var(--border);
-  color: var(--text);
-}
-.metar-field input[type="text"] { width: 90px; }
-.metar-field input[type="number"] { width: 60px; }
-#ma-wspd, #ma-gust { width: 52px; }
-.metar-check-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--f-ui);
-  font-size: 11px;
-  text-transform: uppercase;
-  color: var(--amber);
-  cursor: pointer;
-}
-.metar-check-label input[type="checkbox"] {
-  accent-color: var(--amber);
-  width: 15px; height: 15px;
-}
-.metar-preview-line {
-  margin: 10px 0;
-  padding: 8px 12px;
-  background: rgba(0,0,0,.25);
-  border-left: 3px solid var(--amber);
-  font-family: var(--f-mono);
-  font-size: 13px;
-  color: var(--text);
-  letter-spacing: 1.5px;
-  word-break: break-all;
-}
-.metar-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-}
-.metar-actions .ed-btn-add:disabled { opacity: .5; cursor: not-allowed; }
-.metar-actions .ed-btn-add:disabled:hover { background: transparent; color: var(--amber); }
-.metar-actions .ed-btn-add:disabled:active { transform: none; }
-.metar-more > summary {
-  font-family: var(--f-ui);
-  font-size: 11px;
-  color: var(--text-dim);
-  cursor: pointer;
-  margin-bottom: 6px;
-}
+@@METAR_CSS@@
 
 
 @media (max-width: 600px) {
@@ -3529,24 +3457,6 @@ const I18N = {
     'editor.sitac.points':   'Points de situation',
     'editor.sitac.addPoint': '+ Ajouter un point',
     'editor.sitac.metar':           'METAR',
-    'editor.sitac.metarAssistant':  '🛠 Assistant METAR',
-    'toast.metarReplaced': 'METAR remplacé',
-    'toast.hqReplaced': 'Remplacement par la mission d’HQ : {what}',
-    'toast.hqWhat.wx': 'météo',
-    'toast.hqWhat.date': 'date',
-    'toast.hqWhat.time': 'heure',
-    'metar.hq.btn': 'Reprendre de la mission d’HQ',
-    'metar.f.calm': 'Calme (00000KT)',
-    'metar.f.speed': 'Vit kt',
-    'metar.f.gust': 'Rafales kt',
-    'hint.optional': 'facultatif',
-    'metar.f.vis': 'Visibilité m',
-    'metar.f.clouds': 'Nuages',
-    'metar.f.dew': 'Rosée °C',
-    'metar.f.more': '▸ Plus',
-    'metar.f.insert': '✔ Insérer dans METAR',
-    'metar.hq.off': 'Ouvrez un .miz dans HQ',
-    'metar.hq.nowx': 'Pas de météo dans la mission d’HQ',
     'editor.sitac.map':      'Carte SITAC (image)',
     // ── Section 03 MISSION ──
     'editor.mission.summary':      '04 APERÇU MISSION',
@@ -3699,8 +3609,6 @@ const I18N = {
     'placeholder.date':      'AAAA-MM-JJ',
     'placeholder.time':      'hh:mm',
     'placeholder.docRef':    'Référence du document',
-    'placeholder.icao':      'OACI',
-    'placeholder.ddhhmm':    'JJhhmm',
     'editor.image.label':         'Image',
     'editor.imgZone.tapShort':    '▲ TOUCHER POUR IMPORTER ▲',
     'editor.imgCard.remove':      'Suppr.',
@@ -4045,24 +3953,6 @@ const I18N = {
     'editor.sitac.points':   'SITREP points',
     'editor.sitac.addPoint': '+ Add point',
     'editor.sitac.metar':           'METAR',
-    'editor.sitac.metarAssistant':  '🛠 METAR Assistant',
-    'toast.metarReplaced': 'METAR replaced',
-    'toast.hqReplaced': 'Replaced from the HQ mission: {what}',
-    'toast.hqWhat.wx': 'weather',
-    'toast.hqWhat.date': 'date',
-    'toast.hqWhat.time': 'time',
-    'metar.hq.btn': 'Take from HQ mission',
-    'metar.f.calm': 'Calm (00000KT)',
-    'metar.f.speed': 'Speed kt',
-    'metar.f.gust': 'Gusts kt',
-    'hint.optional': 'optional',
-    'metar.f.vis': 'Visibility m',
-    'metar.f.clouds': 'Clouds',
-    'metar.f.dew': 'Dew point °C',
-    'metar.f.more': '▸ More',
-    'metar.f.insert': '✔ Insert into METAR',
-    'metar.hq.off': 'Open a .miz in HQ',
-    'metar.hq.nowx': 'No weather in the HQ mission',
     'editor.sitac.map':      'SITAC map (image)',
     // ── Section 03 MISSION ──
     'editor.mission.summary':      '04 MISSION OVERVIEW',
@@ -4215,8 +4105,6 @@ const I18N = {
     'placeholder.date':      'YYYY-MM-DD',
     'placeholder.time':      'hh:mm',
     'placeholder.docRef':    'Document reference',
-    'placeholder.icao':      'ICAO',
-    'placeholder.ddhhmm':    'DDhhmm',
     'editor.image.label':         'Image',
     'editor.imgZone.tapShort':    '▲ TAP TO IMPORT ▲',
     'editor.imgCard.remove':      'Remove',
@@ -6401,110 +6289,8 @@ function _randomAirportIcao() {
   return airports[Math.floor(Math.random() * airports.length)].icao;
 }
 
-function buildMetarString(p) {
-  let s = '';
-  if (p.icao)  s += p.icao.toUpperCase() + ' ';
-  if (p.ddhhmm) s += p.ddhhmm + 'Z ';
-  // Vent
-  if (p.calm)       s += '00000KT ';
-  else if (p.vrb)   s += 'VRB' + String(p.windSpd||0).padStart(2,'0') + 'KT ';
-  else {
-    const dir = String(p.windDir||0).padStart(3,'0');
-    const spd = String(p.windSpd||0).padStart(2,'0');
-    const gust = p.windGust ? 'G' + String(p.windGust).padStart(2,'0') : '';
-    s += dir + spd + gust + 'KT ';
-  }
-  // Visibilité
-  if (p.cavok) s += 'CAVOK ';
-  else {
-    const vis = p.visibility;
-    if (!vis || vis >= 10000) s += '9999 ';
-    else s += String(vis) + ' ';
-    // Phénomènes
-    if (p.phenomena && p.phenomena.length) s += p.phenomena.join('') + ' ';
-    // Nuages
-    if (p.cloudCover && p.cloudCover !== 'NSC') {
-      const base = String(Math.round((p.cloudBase||1500)/30.48)).padStart(3,'0');
-      s += p.cloudCover + base + ' ';
-    } else if (p.cloudCover === 'NSC') s += 'NSC ';
-  }
-  // Temp/rosée
-  const temp = p.temp != null ? (p.temp < 0 ? 'M' + String(Math.abs(p.temp)).padStart(2,'0') : String(p.temp).padStart(2,'0')) : 'XX';
-  const dew  = p.dew  != null ? (p.dew  < 0 ? 'M' + String(Math.abs(p.dew)).padStart(2,'0')  : String(p.dew).padStart(2,'0'))  : 'XX';
-  s += temp + '/' + dew + ' ';
-  // QNH
-  if (p.qnh) {
-    if (p.qnhInHg) s += 'A' + Math.round(p.qnh * 100) + ' ';
-    else           s += 'Q' + Math.round(p.qnh) + ' ';
-  }
-  return s.trim();
-}
-
-function parseMetarString(str) {
-  if (!str) return null;
-  try {
-    const p = { icao:'', ddhhmm:'', calm:false, vrb:false, windDir:0, windSpd:0, windGust:null,
-                cavok:false, visibility:9999, phenomena:[], cloudCover:'SCT', cloudBase:1500,
-                temp:20, dew:15, qnh:1013, qnhInHg:false };
-    const parts = str.trim().split(/\s+/);
-    let i = 0;
-    // ICAO
-    if (/^[A-Z]{4}$/.test(parts[i])) { p.icao = parts[i++]; }
-    // DDhhmmZ
-    if (/^\d{6}Z$/.test(parts[i])) { p.ddhhmm = parts[i++].replace('Z',''); }
-    // Vent
-    if (parts[i]) {
-      const wm = parts[i].match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/);
-      if (wm) {
-        if (wm[1]==='VRB') p.vrb=true;
-        else { p.windDir=parseInt(wm[1]); if(p.windDir===0 && parseInt(wm[2])===0) p.calm=true; }
-        p.windSpd=parseInt(wm[2]);
-        if(wm[3]) p.windGust=parseInt(wm[3]);
-        i++;
-      }
-    }
-    // CAVOK/visibilité
-    if (parts[i]==='CAVOK') { p.cavok=true; i++; }
-    else if (/^\d{4}$/.test(parts[i])) { p.visibility=parseInt(parts[i++]); }
-    // Phénomènes (RA SN BR FG TS DU SA avec intensité)
-    const phRe = /^[-+]?(RA|SN|BR|FG|TS|DU|SA)$/;
-    while (parts[i] && phRe.test(parts[i])) { p.phenomena.push(parts[i++]); }
-    // Nuages
-    const cloudRe = /^(FEW|SCT|BKN|OVC|NSC)(\d{3})?$/;
-    if (parts[i] && cloudRe.test(parts[i])) {
-      const cm = parts[i].match(cloudRe);
-      p.cloudCover = cm[1];
-      if(cm[2]) p.cloudBase = parseInt(cm[2])*30.48;
-      i++;
-    }
-    // Temp/dew
-    if (parts[i] && /^M?\d+\/M?\d+$/.test(parts[i])) {
-      const td = parts[i].split('/');
-      p.temp = parseInt(td[0].replace('M','-').replace(/^-/,v=>v));
-      if(td[0].startsWith('M')) p.temp = -parseInt(td[0].slice(1));
-      p.dew  = parseInt(td[1].replace('M','-'));
-      if(td[1].startsWith('M')) p.dew = -parseInt(td[1].slice(1));
-      i++;
-    }
-    // QNH
-    if (parts[i] && /^Q\d{4}$/.test(parts[i])) { p.qnh=parseInt(parts[i++].slice(1)); }
-    else if (parts[i] && /^A\d{4}$/.test(parts[i])) { p.qnh=parseInt(parts[i++].slice(1))/100; p.qnhInHg=true; }
-    return p;
-  } catch(e) { return null; }
-}
-
-let _metarParams = null;
-
-/* Les paramètres d'un assistant neuf (sans OACI : il se tire au sort ou se saisit) */
-function _metarDefaults() {
-  return {
-    icao: '', ddhhmm:'', calm:false, vrb:false,
-    windDir:270, windSpd:8, windGust:null,
-    cavok:true, visibility:9999, phenomena:[], cloudCover:'SCT', cloudBase:1500,
-    temp:20, dew:15, qnh:1013, qnhInHg:false
-  };
-}
-
+/* L'écriture et la lecture d'une ligne METAR, les valeurs d'origine, _metarParams, le formulaire et ses textes : le bloc commun metar_block.py (le Datacard Generator le prend aussi) */
+@@METAR_BLOCK@@
 function openMetarAssistant() {
   const panel = document.getElementById('metar-assistant-panel');
   if (!panel) return;
@@ -6526,124 +6312,36 @@ function openMetarAssistant() {
   renderMetarAssistant(params);
 }
 
+/* Le formulaire du bloc commun dans le panneau, avec ce que le BG ajoute : « Reprendre de la mission d'HQ » (et sa ligne d'aide), et ce que fait « Insérer dans METAR » */
 function renderMetarAssistant(p) {
   const cont = document.getElementById('metar-assistant-content');
   if (!cont) return;
-  const preview = buildMetarString(p);
-  cont.innerHTML = `
-    <div class="metar-form">
-      <div class="metar-row">
-        <div class="metar-field"><label>ICAO</label>
-          <input id="ma-icao" type="text" value="${escapeAttr(p.icao||'')}" placeholder="${escapeAttr(t('placeholder.icao'))}" maxlength="4"></div>
-        <div class="metar-field"><label>DDhhmmZ</label>
-          <input id="ma-ddhhmm" type="text" value="${escapeAttr(p.ddhhmm||'')}" placeholder="${escapeAttr(t('placeholder.ddhhmm'))}" maxlength="6"></div>
-      </div>
-      <div class="metar-row">
-        <label class="metar-check-label"><input id="ma-calm" type="checkbox" ${p.calm?'checked':''}> ${escapeHtml(t('metar.f.calm'))}</label>
-        <label class="metar-check-label"><input id="ma-vrb" type="checkbox" ${p.vrb?'checked':''}> VRB</label>
-        <div class="metar-field"><label>Dir °</label>
-          <input id="ma-wdir" type="number" min="0" max="360" value="${p.windDir||0}" ${p.calm||p.vrb?'disabled':''}></div>
-        <div class="metar-field"><label>${escapeHtml(t('metar.f.speed'))}</label>
-          <input id="ma-wspd" type="number" min="0" max="99" value="${p.windSpd||0}" ${p.calm?'disabled':''}></div>
-        <div class="metar-field" id="ma-gust-wrap">
-          <label>${escapeHtml(t('metar.f.gust'))}</label>
-          <input id="ma-gust" type="number" min="0" max="99" value="${p.windGust||''}" placeholder="${escapeHtml(t('hint.optional'))}"></div>
-      </div>
-      <div class="metar-row">
-        <label class="metar-check-label"><input id="ma-cavok" type="checkbox" ${p.cavok?'checked':''}> CAVOK</label>
-        <div class="metar-field" ${p.cavok?'style="display:none"':''} id="ma-vis-wrap">
-          <label>${escapeHtml(t('metar.f.vis'))}</label>
-          <input id="ma-vis" type="number" min="0" max="9999" value="${p.cavok?9999:p.visibility}"></div>
-      </div>
-      <div class="metar-row" id="ma-clouds-wrap" ${p.cavok?'style="display:none"':''}>
-        <div class="metar-field"><label>${escapeHtml(t('metar.f.clouds'))}</label>
-          <select id="ma-cloud">
-            ${['NSC','FEW','SCT','BKN','OVC'].map(c=>`<option value="${c}" ${p.cloudCover===c?'selected':''}>${c}</option>`).join('')}
-          </select></div>
-        <div class="metar-field" id="ma-base-wrap" ${p.cloudCover==='NSC'?'style="display:none"':''}>
-          <label>Base ft</label>
-          <input id="ma-base" type="number" min="0" step="100" value="${Math.round(p.cloudBase/0.3048/100)*100||1500}"></div>
-      </div>
-      <div class="metar-row">
-        <div class="metar-field"><label>Temp °C</label>
-          <input id="ma-temp" type="number" min="-50" max="50" value="${p.temp!=null?p.temp:20}"></div>
-        <div class="metar-field"><label>${escapeHtml(t('metar.f.dew'))}</label>
-          <input id="ma-dew" type="number" min="-50" max="50" value="${p.dew!=null?p.dew:15}"></div>
-        <div class="metar-field"><label>QNH hPa</label>
-          <input id="ma-qnh" type="number" min="900" max="1100" value="${p.qnhInHg?Math.round(p.qnh*33.864):p.qnh||1013}"></div>
-      </div>
-      <details class="metar-more">
-        <summary>${escapeHtml(t('metar.f.more'))}</summary>
-        <div class="metar-row" style="flex-wrap:wrap;gap:6px;">
-          ${['RA','SN','BR','FG','TS','DU','SA'].map(ph=>`<label class="metar-check-label"><input type="checkbox" class="ma-phenom" value="${ph}" ${(p.phenomena||[]).includes(ph)?'checked':''}> ${ph}</label>`).join('')}
-        </div>
-      </details>
-      <div class="metar-preview-line">${escapeHtml(preview)}</div>
-      <div class="metar-actions">
-        <button type="button" class="ed-btn-add" id="ma-take-hq" aria-describedby="ma-hq-help" data-i18n="metar.hq.btn">${escapeHtml(t('metar.hq.btn'))}</button>
-        <button type="button" class="ed-btn-add" id="ma-insert">${escapeHtml(t('metar.f.insert'))}</button>
-      </div>
-      <p class="ui-note" id="ma-hq-help" data-i18n="metar.hq.off" hidden>${escapeHtml(t('metar.hq.off'))}</p>
-    </div>
-  `;
-  bgHqSync();
-
-  // Wirer les événements
-  const update = () => {
-    _metarParams = _readMetarForm();
-    const prev = document.querySelector('.metar-preview-line');
-    if (prev) prev.textContent = buildMetarString(_metarParams);
-  };
-
-  const fields = ['ma-icao','ma-ddhhmm','ma-wdir','ma-wspd','ma-gust','ma-vis','ma-base','ma-temp','ma-dew','ma-qnh'];
-  fields.forEach(id => { const el=document.getElementById(id); if(el) el.addEventListener('input', update); });
-  ['ma-calm','ma-vrb','ma-cavok','ma-cloud'].forEach(id => {
-    const el=document.getElementById(id); if(el) el.addEventListener('change', () => { _metarParams=_readMetarForm(); renderMetarAssistant(_metarParams); });
+  maRender(cont, p, {
+    take: `<button type="button" class="ed-btn-add" id="ma-take-hq" aria-describedby="ma-hq-help" data-i18n="metar.hq.btn">${escapeHtml(t('metar.hq.btn'))}</button>`,
+    help: `<p class="ui-note" id="ma-hq-help" data-i18n="metar.hq.off" hidden>${escapeHtml(t('metar.hq.off'))}</p>`,
+    rendered: bgHqSync,
+    render: renderMetarAssistant,
+    insert: bgMetarInsert
   });
-  document.querySelectorAll('.ma-phenom').forEach(cb => cb.addEventListener('change', update));
-
-  document.getElementById('ma-insert').addEventListener('click', () => {
-    const newMetar = buildMetarString(_metarParams);
-    const setMetar = v => {
-      state.sitac.metar = v;
-      // Mettre à jour le champ data-bind
-      document.querySelectorAll('[data-bind="sitac.metar"]').forEach(inp => { inp.value = v; });
-      schedulePreview();
-    };
-    const run = () => { setMetar(newMetar); persistState(); document.getElementById('metar-assistant-panel').open = false; };       /* écrit tout de suite : « Restaurer » compare le stockage à ce qu'il était à la fin du geste */
-    if (state.sitac && state.sitac.metar && state.sitac.metar.trim() && state.sitac.metar.trim() !== newMetar) {
-      /* « Remplacer » : le METAR d'avant est gardé, « Restaurer » le rend (le texte et l'aperçu) */
-      replaceWithRestore({ keys: [STORAGE_KEY], mem: () => ({ metar: state.sitac.metar }), back: m => { setMetar(m.metar); persistState(); }, msg: t('toast.metarReplaced'), run });
-      return;
-    }
-    run();
-  });
-
   // La météo, la date et l'heure de la mission ouverte dans HQ (10C)
   document.getElementById('ma-take-hq').addEventListener('click', bgTakeFromHq);
 }
 
-function _readMetarForm() {
-  const g = id => document.getElementById(id);
-  const v = id => { const el=g(id); return el?el.value:''; };
-  const c = id => { const el=g(id); return el?el.checked:false; };
-  const n = id => { const el=g(id); const val=parseFloat(el&&el.value); return isNaN(val)?0:val; };
-  const calm = c('ma-calm'), vrb = c('ma-vrb'), cavok = c('ma-cavok');
-  const cloud = v('ma-cloud');
-  const phenom = [...document.querySelectorAll('.ma-phenom:checked')].map(cb=>cb.value);
-  return {
-    icao:     v('ma-icao').toUpperCase().slice(0,4),
-    ddhhmm:   v('ma-ddhhmm').slice(0,6),
-    calm, vrb,
-    windDir:  n('ma-wdir'), windSpd:  n('ma-wspd'),
-    windGust: v('ma-gust') ? n('ma-gust') : null,
-    cavok, visibility: n('ma-vis'),
-    phenomena: phenom,
-    cloudCover: cloud,
-    cloudBase:  n('ma-base') * 0.3048,
-    temp:  n('ma-temp'), dew: n('ma-dew'),
-    qnh:   n('ma-qnh'), qnhInHg: false
+/* « Insérer dans METAR » : écrit le METAR du briefing et referme le panneau */
+function bgMetarInsert(newMetar) {
+  const setMetar = v => {
+    state.sitac.metar = v;
+    // Mettre à jour le champ data-bind
+    document.querySelectorAll('[data-bind="sitac.metar"]').forEach(inp => { inp.value = v; });
+    schedulePreview();
   };
+  const run = () => { setMetar(newMetar); persistState(); document.getElementById('metar-assistant-panel').open = false; };       /* écrit tout de suite : « Restaurer » compare le stockage à ce qu'il était à la fin du geste */
+  if (state.sitac && state.sitac.metar && state.sitac.metar.trim() && state.sitac.metar.trim() !== newMetar) {
+    /* « Remplacer » : le METAR d'avant est gardé, « Restaurer » le rend (le texte et l'aperçu) */
+    replaceWithRestore({ keys: [STORAGE_KEY], mem: () => ({ metar: state.sitac.metar }), back: m => { setMetar(m.metar); persistState(); }, msg: t('toast.metarReplaced'), run });
+    return;
+  }
+  run();
 }
 
 /* La mission ouverte dans HQ (mission_snapshot_v1), lue comme la ligne de la mission d'HQ la lit (mlSnap : présente et lisible, sinon rien) :
@@ -11121,7 +10819,7 @@ body[data-theme^="cartes-"] .page .stamp-classif::before, body[data-theme^="cart
 
 CARTES_BG_CSS = CARTES_BG_CSS.replace('@@PAGE_DAY@@', cartes_page_vars('day')).replace('@@PAGE_NIGHT@@', cartes_page_vars('night'))
 
-HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css(plus=False) + CARTES_BG_CSS)
+HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css(plus=False) + CARTES_BG_CSS)
 HTML = HTML.replace('@@BG_TABS@@', json.dumps({k: [[t, ss] for t, ss in v] for k, v in BG_TABS.items()}, separators=(',', ':')))
 # ── ALIAS DES APPAREILS DU PLAN RADIO ──────────────────────
 # Les alias tapés (les surnoms) priment ; s'y ajoutent, pour chacun des 60 types non WWII, le nom que la suite affiche (data/aircraft_names.json)
@@ -11271,7 +10969,7 @@ def build_aircraft_radio_alias():
 
 
 HTML = HTML.replace('@@AIRCRAFT_RADIO_ALIAS@@', build_aircraft_radio_alias(), 1)
-HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@WORK_PART_BLOCK@@\n', build_work_part_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block()).replace('@@TBM_JS@@\n', build_tbm_block())
+HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@WORK_PART_BLOCK@@\n', build_work_part_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
 HTML = HTML.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
 HTML = HTML.replace('__LIB_JSZIP__', A['lib_jszip'])
 
@@ -11315,7 +11013,8 @@ def i18n_verify(html):
     blk = html[i:j]
     k = blk.index('\n  en: {')
     kre = re.compile(r"""^\s*(?:'([^'\n]+)'|"([^"\n]+)")\s*:""", re.M)
-    dicts = {'FR': {a or b for a, b in kre.findall(blk[:k])}, 'EN': {a or b for a, b in kre.findall(blk[k:])}}
+    # les textes de l'assistant METAR entrent dans I18N par son bloc (metar_block.py)
+    dicts = {'FR': {a or b for a, b in kre.findall(blk[:k])} | set(METAR_FR), 'EN': {a or b for a, b in kre.findall(blk[k:])} | set(METAR_EN)}
     # Seul le script de l'application est lu (celui du dictionnaire) : html2canvas et JSZip, injectés dans leurs propres balises, restent hors du contrôle
     app = html[html.rfind('<script>', 0, i):html.index('</script>', i)]
     used = {m.group(2) for m in re.finditer(r"""(?<![\w.$])t\(\s*(['"])([A-Za-z0-9_.\-]+)\1\s*[,)]""", app)}
@@ -11341,6 +11040,7 @@ cols_verify(HTML)
 mission_line_verify(HTML, None, None, 1)
 # « + Charts… » : la fenêtre est le bloc commun (charts_pick_block.py) ; deux fetch dans la page, ceux du bloc (l'index, une page), et l'index ne se lit qu'à l'ouverture de la fenêtre
 charts_pick_verify(HTML)
+metar_verify(HTML)
 _own = HTML.replace(A['lib_html2canvas'], '').replace(A['lib_jszip'], '')
 _nf = len(re.findall(r'\bfetch\(', _own))
 _app = _own[_own.index('/* ============= « + CHARTS… »'):_own.index('function renderAnnexes()')]

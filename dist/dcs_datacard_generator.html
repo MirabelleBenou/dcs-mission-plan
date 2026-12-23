@@ -672,6 +672,111 @@ select[data-tbm-src] { display: none !important; }
 .ed-btn-add:disabled { opacity: .35; cursor: not-allowed; }
 .ed-btn-add.sm { min-height: 44px; padding: 6px 10px; font-size: 11px; }
 .ed-btn-add.on { background: var(--olive); color: var(--paper-light); }
+/* Météo : l'assistant METAR (bloc commun metar_block.py) et « Reprendre de la mission d'HQ » sous le champ METAR, à la charte de l'éditeur */
+/* ===== ASSISTANT METAR : feuille ===== */
+
+.metar-field .tbm-trigger.tbm-field {
+  font-family: var(--f-field); font-size: 13px; width: 80px; padding: 3px 28px 3px 6px;
+  background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+}
+.metar-field .tbm-trigger.tbm-field.tbm-narrow { padding-right: 26px; transition: none; }
+/* ── Assistant METAR (10A + 10C) ─────────────────────────────────── */
+.metar-form { padding: 10px 0; }
+.metar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+.metar-field { display: flex; flex-direction: column; gap: 3px; }
+.metar-field label {
+  font-family: var(--f-ui);
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--amber);
+  letter-spacing: 1px;
+}
+.metar-field input, .metar-field select {
+  font-family: var(--f-field);
+  font-size: 13px;
+  width: 80px;
+  padding: 3px 6px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.metar-field input[type="text"] { width: 90px; }
+.metar-field input[type="number"] { width: 60px; }
+#ma-wspd, #ma-gust { width: 52px; }
+.metar-check-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--f-ui);
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--amber);
+  cursor: pointer;
+}
+.metar-check-label input[type="checkbox"] {
+  accent-color: var(--amber);
+  width: 15px; height: 15px;
+}
+.metar-preview-line {
+  margin: 10px 0;
+  padding: 8px 12px;
+  background: rgba(0,0,0,.25);
+  border-left: 3px solid var(--amber);
+  font-family: var(--f-mono);
+  font-size: 13px;
+  color: var(--text);
+  letter-spacing: 1.5px;
+  word-break: break-all;
+}
+.metar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.metar-actions .ed-btn-add:disabled { opacity: .5; cursor: not-allowed; }
+.metar-actions .ed-btn-add:disabled:hover { background: transparent; color: var(--amber); }
+.metar-actions .ed-btn-add:disabled:active { transform: none; }
+.metar-more > summary {
+  font-family: var(--f-ui);
+  font-size: 11px;
+  color: var(--text-dim);
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+/* ===== FIN DE LA FEUILLE DE L'ASSISTANT METAR ===== */
+.dg-ma { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dg-ma [hidden] { display: none; }
+.dg-ma-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.dg-ma .ed-btn-add:disabled:hover { background: transparent; color: var(--amber); }
+.dg-ma .ed-btn-add:disabled:active { transform: none; }
+.dg-ma .metar-form { min-width: 0; padding: 10px; border: 1px solid var(--olive); }
+.dg-ma .metar-row { align-items: flex-end; }
+.dg-ma .metar-field { min-width: 0; }
+.dg-ma .metar-field label { font-weight: 700; }
+.dg-ma .metar-field input[type="text"], .dg-ma .metar-field input[type="number"], .dg-ma .metar-field .tbm-trigger.tbm-field {
+  box-sizing: border-box; min-height: 44px; margin: 0; padding: 8px 9px; font-family: var(--f-typewriter); font-size: 13px;
+  color: var(--mp-field-fg); background-color: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0;
+}
+.dg-ma .metar-field input[type="text"] { width: 104px; }
+.dg-ma .metar-field input[type="number"], .dg-ma #ma-wspd { width: 76px; }
+.dg-ma #ma-gust { width: 104px; }
+.dg-ma .metar-field input:disabled { color: var(--mp-field-hint); cursor: not-allowed; }
+.dg-ma .metar-field .tbm-trigger.tbm-field {
+  display: block; width: 96px; text-align: left; cursor: pointer; padding-right: 28px; letter-spacing: normal; text-transform: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3a789' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center;
+}
+.dg-ma .metar-check-label { min-width: 44px; min-height: 44px; font-weight: 700; }
+.dg-ma .metar-check-label input[type="checkbox"] { margin: 0; flex: none; }
+.dg-ma .metar-preview-line { background: var(--mp-field-bg); font-family: var(--f-mono); color: var(--paper); overflow-wrap: anywhere; }
+.dg-ma .metar-more > summary { min-height: 44px; margin: 0; line-height: 44px; color: var(--khaki-light); }
 /* Cap : le segmenté commun (.ui-seg, 44 px) */
 /* La route d'une datacard (lot mp-dg-nav-route) : le bandeau de la section Navigation, la pastille « Pour toute la mission » des réglages (Cap et Déclinaison) */
 .nav-route { border-left: 3px solid var(--amber); background: rgba(0,0,0,.18); padding: 8px 10px; margin: 0 0 10px; display: grid; gap: 6px; }
@@ -5231,6 +5336,265 @@ function peLockGuard(root, isTimeInput) {
   root.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('.pt-tm .tm-lock') && document.activeElement && isTimeInput(document.activeElement)) ev.preventDefault(); });
 }
 /* ===== FIN DE LA SAISIE D'UN POINT ===== */
+/* L'assistant METAR : le bloc commun metar_block.py (le Briefing Generator le prend aussi) */
+/* ===== ASSISTANT METAR ===== */
+const MA_TEXTS = {
+  fr: {
+    'editor.sitac.metarAssistant': '🛠 Assistant METAR',
+    'toast.metarReplaced': 'METAR remplacé',
+    'toast.hqReplaced': 'Remplacement par la mission d’HQ : {what}',
+    'toast.hqWhat.wx': 'météo',
+    'toast.hqWhat.date': 'date',
+    'toast.hqWhat.time': 'heure',
+    'metar.hq.btn': 'Reprendre de la mission d’HQ',
+    'metar.f.calm': 'Calme (00000KT)',
+    'metar.f.speed': 'Vit kt',
+    'metar.f.gust': 'Rafales kt',
+    'hint.optional': 'facultatif',
+    'metar.f.vis': 'Visibilité m',
+    'metar.f.clouds': 'Nuages',
+    'metar.f.dew': 'Rosée °C',
+    'metar.f.more': '▸ Plus',
+    'metar.f.insert': '✔ Insérer dans METAR',
+    'metar.hq.off': 'Ouvrez un .miz dans HQ',
+    'metar.hq.nowx': 'Pas de météo dans la mission d’HQ',
+    'placeholder.icao': 'OACI',
+    'placeholder.ddhhmm': 'JJhhmm',
+  },
+  en: {
+    'editor.sitac.metarAssistant': '🛠 METAR Assistant',
+    'toast.metarReplaced': 'METAR replaced',
+    'toast.hqReplaced': 'Replaced from the HQ mission: {what}',
+    'toast.hqWhat.wx': 'weather',
+    'toast.hqWhat.date': 'date',
+    'toast.hqWhat.time': 'time',
+    'metar.hq.btn': 'Take from HQ mission',
+    'metar.f.calm': 'Calm (00000KT)',
+    'metar.f.speed': 'Speed kt',
+    'metar.f.gust': 'Gusts kt',
+    'hint.optional': 'optional',
+    'metar.f.vis': 'Visibility m',
+    'metar.f.clouds': 'Clouds',
+    'metar.f.dew': 'Dew point °C',
+    'metar.f.more': '▸ More',
+    'metar.f.insert': '✔ Insert into METAR',
+    'metar.hq.off': 'Open a .miz in HQ',
+    'metar.hq.nowx': 'No weather in the HQ mission',
+    'placeholder.icao': 'ICAO',
+    'placeholder.ddhhmm': 'DDhhmm',
+  }
+};
+Object.assign(I18N.fr, MA_TEXTS.fr); Object.assign(I18N.en, MA_TEXTS.en);
+
+function buildMetarString(p) {
+  let s = '';
+  if (p.icao)  s += p.icao.toUpperCase() + ' ';
+  if (p.ddhhmm) s += p.ddhhmm + 'Z ';
+  // Vent
+  if (p.calm)       s += '00000KT ';
+  else if (p.vrb)   s += 'VRB' + String(p.windSpd||0).padStart(2,'0') + 'KT ';
+  else {
+    const dir = String(p.windDir||0).padStart(3,'0');
+    const spd = String(p.windSpd||0).padStart(2,'0');
+    const gust = p.windGust ? 'G' + String(p.windGust).padStart(2,'0') : '';
+    s += dir + spd + gust + 'KT ';
+  }
+  // Visibilité
+  if (p.cavok) s += 'CAVOK ';
+  else {
+    const vis = p.visibility;
+    if (!vis || vis >= 10000) s += '9999 ';
+    else s += String(vis) + ' ';
+    // Phénomènes
+    if (p.phenomena && p.phenomena.length) s += p.phenomena.join('') + ' ';
+    // Nuages
+    if (p.cloudCover && p.cloudCover !== 'NSC') {
+      const base = String(Math.round((p.cloudBase||1500)/30.48)).padStart(3,'0');
+      s += p.cloudCover + base + ' ';
+    } else if (p.cloudCover === 'NSC') s += 'NSC ';
+  }
+  // Temp/rosée
+  const temp = p.temp != null ? (p.temp < 0 ? 'M' + String(Math.abs(p.temp)).padStart(2,'0') : String(p.temp).padStart(2,'0')) : 'XX';
+  const dew  = p.dew  != null ? (p.dew  < 0 ? 'M' + String(Math.abs(p.dew)).padStart(2,'0')  : String(p.dew).padStart(2,'0'))  : 'XX';
+  s += temp + '/' + dew + ' ';
+  // QNH
+  if (p.qnh) {
+    if (p.qnhInHg) s += 'A' + Math.round(p.qnh * 100) + ' ';
+    else           s += 'Q' + Math.round(p.qnh) + ' ';
+  }
+  return s.trim();
+}
+
+function parseMetarString(str) {
+  if (!str) return null;
+  try {
+    const p = { icao:'', ddhhmm:'', calm:false, vrb:false, windDir:0, windSpd:0, windGust:null,
+                cavok:false, visibility:9999, phenomena:[], cloudCover:'SCT', cloudBase:1500,
+                temp:20, dew:15, qnh:1013, qnhInHg:false };
+    const parts = str.trim().split(/\s+/);
+    let i = 0;
+    // ICAO
+    if (/^[A-Z]{4}$/.test(parts[i])) { p.icao = parts[i++]; }
+    // DDhhmmZ
+    if (/^\d{6}Z$/.test(parts[i])) { p.ddhhmm = parts[i++].replace('Z',''); }
+    // Vent
+    if (parts[i]) {
+      const wm = parts[i].match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/);
+      if (wm) {
+        if (wm[1]==='VRB') p.vrb=true;
+        else { p.windDir=parseInt(wm[1]); if(p.windDir===0 && parseInt(wm[2])===0) p.calm=true; }
+        p.windSpd=parseInt(wm[2]);
+        if(wm[3]) p.windGust=parseInt(wm[3]);
+        i++;
+      }
+    }
+    // CAVOK/visibilité
+    if (parts[i]==='CAVOK') { p.cavok=true; i++; }
+    else if (/^\d{4}$/.test(parts[i])) { p.visibility=parseInt(parts[i++]); }
+    // Phénomènes (RA SN BR FG TS DU SA avec intensité)
+    const phRe = /^[-+]?(RA|SN|BR|FG|TS|DU|SA)$/;
+    while (parts[i] && phRe.test(parts[i])) { p.phenomena.push(parts[i++]); }
+    // Nuages
+    const cloudRe = /^(FEW|SCT|BKN|OVC|NSC)(\d{3})?$/;
+    if (parts[i] && cloudRe.test(parts[i])) {
+      const cm = parts[i].match(cloudRe);
+      p.cloudCover = cm[1];
+      if(cm[2]) p.cloudBase = parseInt(cm[2])*30.48;
+      i++;
+    }
+    // Temp/dew
+    if (parts[i] && /^M?\d+\/M?\d+$/.test(parts[i])) {
+      const td = parts[i].split('/');
+      p.temp = parseInt(td[0].replace('M','-').replace(/^-/,v=>v));
+      if(td[0].startsWith('M')) p.temp = -parseInt(td[0].slice(1));
+      p.dew  = parseInt(td[1].replace('M','-'));
+      if(td[1].startsWith('M')) p.dew = -parseInt(td[1].slice(1));
+      i++;
+    }
+    // QNH
+    if (parts[i] && /^Q\d{4}$/.test(parts[i])) { p.qnh=parseInt(parts[i++].slice(1)); }
+    else if (parts[i] && /^A\d{4}$/.test(parts[i])) { p.qnh=parseInt(parts[i++].slice(1))/100; p.qnhInHg=true; }
+    return p;
+  } catch(e) { return null; }
+}
+
+/* L'état de l'assistant : les paramètres que montre le formulaire */
+let _metarParams = null;
+
+/* Les paramètres d'un assistant neuf (sans OACI : l'outil le donne) */
+function _metarDefaults() {
+  return {
+    icao: '', ddhhmm:'', calm:false, vrb:false,
+    windDir:270, windSpd:8, windGust:null,
+    cavok:true, visibility:9999, phenomena:[], cloudCover:'SCT', cloudBase:1500,
+    temp:20, dew:15, qnh:1013, qnhInHg:false
+  };
+}
+
+/* Le HTML du formulaire pour les paramètres p ; take et help : le bouton et la ligne d'aide que l'outil ajoute (facultatifs) */
+function maFormHtml(p, take, help) {
+  const preview = buildMetarString(p);
+  return `
+    <div class="metar-form">
+      <div class="metar-row">
+        <div class="metar-field"><label>ICAO</label>
+          <input id="ma-icao" type="text" value="${escapeHtml(p.icao||'')}" placeholder="${escapeHtml(t('placeholder.icao'))}" maxlength="4"></div>
+        <div class="metar-field"><label>DDhhmmZ</label>
+          <input id="ma-ddhhmm" type="text" value="${escapeHtml(p.ddhhmm||'')}" placeholder="${escapeHtml(t('placeholder.ddhhmm'))}" maxlength="6"></div>
+      </div>
+      <div class="metar-row">
+        <label class="metar-check-label"><input id="ma-calm" type="checkbox" ${p.calm?'checked':''}> ${escapeHtml(t('metar.f.calm'))}</label>
+        <label class="metar-check-label"><input id="ma-vrb" type="checkbox" ${p.vrb?'checked':''}> VRB</label>
+        <div class="metar-field"><label>Dir °</label>
+          <input id="ma-wdir" type="number" min="0" max="360" value="${p.windDir||0}" ${p.calm||p.vrb?'disabled':''}></div>
+        <div class="metar-field"><label>${escapeHtml(t('metar.f.speed'))}</label>
+          <input id="ma-wspd" type="number" min="0" max="99" value="${p.windSpd||0}" ${p.calm?'disabled':''}></div>
+        <div class="metar-field" id="ma-gust-wrap">
+          <label>${escapeHtml(t('metar.f.gust'))}</label>
+          <input id="ma-gust" type="number" min="0" max="99" value="${p.windGust||''}" placeholder="${escapeHtml(t('hint.optional'))}"></div>
+      </div>
+      <div class="metar-row">
+        <label class="metar-check-label"><input id="ma-cavok" type="checkbox" ${p.cavok?'checked':''}> CAVOK</label>
+        <div class="metar-field" ${p.cavok?'style="display:none"':''} id="ma-vis-wrap">
+          <label>${escapeHtml(t('metar.f.vis'))}</label>
+          <input id="ma-vis" type="number" min="0" max="9999" value="${p.cavok?9999:p.visibility}"></div>
+      </div>
+      <div class="metar-row" id="ma-clouds-wrap" ${p.cavok?'style="display:none"':''}>
+        <div class="metar-field"><label>${escapeHtml(t('metar.f.clouds'))}</label>
+          <select id="ma-cloud">
+            ${['NSC','FEW','SCT','BKN','OVC'].map(c=>`<option value="${c}" ${p.cloudCover===c?'selected':''}>${c}</option>`).join('')}
+          </select></div>
+        <div class="metar-field" id="ma-base-wrap" ${p.cloudCover==='NSC'?'style="display:none"':''}>
+          <label>Base ft</label>
+          <input id="ma-base" type="number" min="0" step="100" value="${Math.round(p.cloudBase/0.3048/100)*100||1500}"></div>
+      </div>
+      <div class="metar-row">
+        <div class="metar-field"><label>Temp °C</label>
+          <input id="ma-temp" type="number" min="-50" max="50" value="${p.temp!=null?p.temp:20}"></div>
+        <div class="metar-field"><label>${escapeHtml(t('metar.f.dew'))}</label>
+          <input id="ma-dew" type="number" min="-50" max="50" value="${p.dew!=null?p.dew:15}"></div>
+        <div class="metar-field"><label>QNH hPa</label>
+          <input id="ma-qnh" type="number" min="900" max="1100" value="${p.qnhInHg?Math.round(p.qnh*33.864):p.qnh||1013}"></div>
+      </div>
+      <details class="metar-more">
+        <summary>${escapeHtml(t('metar.f.more'))}</summary>
+        <div class="metar-row" style="flex-wrap:wrap;gap:6px;">
+          ${['RA','SN','BR','FG','TS','DU','SA'].map(ph=>`<label class="metar-check-label"><input type="checkbox" class="ma-phenom" value="${ph}" ${(p.phenomena||[]).includes(ph)?'checked':''}> ${ph}</label>`).join('')}
+        </div>
+      </details>
+      <div class="metar-preview-line">${escapeHtml(preview)}</div>
+      <div class="metar-actions">
+        ${take ? take + '\n        ' : ''}<button type="button" class="ed-btn-add" id="ma-insert">${escapeHtml(t('metar.f.insert'))}</button>
+      </div>${help ? '\n      ' + help : ''}
+    </div>
+  `;
+}
+
+/* Le formulaire dans cont, rempli de p, ses gestes posés (host : voir l'en-tête de metar_block.py) */
+function maRender(cont, p, host) {
+  cont.innerHTML = maFormHtml(p, host.take, host.help);
+  if (host.rendered) host.rendered();
+
+  // Wirer les événements
+  const update = () => {
+    _metarParams = _readMetarForm();
+    const prev = document.querySelector('.metar-preview-line');
+    if (prev) prev.textContent = buildMetarString(_metarParams);
+  };
+
+  const fields = ['ma-icao','ma-ddhhmm','ma-wdir','ma-wspd','ma-gust','ma-vis','ma-base','ma-temp','ma-dew','ma-qnh'];
+  fields.forEach(id => { const el=document.getElementById(id); if(el) el.addEventListener('input', update); });
+  ['ma-calm','ma-vrb','ma-cavok','ma-cloud'].forEach(id => {
+    const el=document.getElementById(id); if(el) el.addEventListener('change', () => { _metarParams=_readMetarForm(); host.render(_metarParams); });
+  });
+  document.querySelectorAll('.ma-phenom').forEach(cb => cb.addEventListener('change', update));
+
+  document.getElementById('ma-insert').addEventListener('click', () => { host.insert(buildMetarString(_metarParams)); });
+}
+
+function _readMetarForm() {
+  const g = id => document.getElementById(id);
+  const v = id => { const el=g(id); return el?el.value:''; };
+  const c = id => { const el=g(id); return el?el.checked:false; };
+  const n = id => { const el=g(id); const val=parseFloat(el&&el.value); return isNaN(val)?0:val; };
+  const calm = c('ma-calm'), vrb = c('ma-vrb'), cavok = c('ma-cavok');
+  const cloud = v('ma-cloud');
+  const phenom = [...document.querySelectorAll('.ma-phenom:checked')].map(cb=>cb.value);
+  return {
+    icao:     v('ma-icao').toUpperCase().slice(0,4),
+    ddhhmm:   v('ma-ddhhmm').slice(0,6),
+    calm, vrb,
+    windDir:  n('ma-wdir'), windSpd:  n('ma-wspd'),
+    windGust: v('ma-gust') ? n('ma-gust') : null,
+    cavok, visibility: n('ma-vis'),
+    phenomena: phenom,
+    cloudCover: cloud,
+    cloudBase:  n('ma-base') * 0.3048,
+    temp:  n('ma-temp'), dew: n('ma-dew'),
+    qnh:   n('ma-qnh'), qnhInHg: false
+  };
+}
+/* ===== FIN DE L'ASSISTANT METAR ===== */
 
 /* ============= COORDONNÉES DE NAVIGATION ============= */
 /* Datum WGS84. Lecture : MGRS, degrés-minutes-secondes, degrés-minutes décimales, degrés décimaux.
@@ -9493,7 +9857,7 @@ function dgFollowDocNow(force) {
   let nd;
   try { nd = normalizeDoc(JSON.parse(raw)); } catch (e) { return false; }
   clearTimeout(DG_DOC.timer);
-  const cur = curCard(), id = cur ? (cur.gsId || '') : '', th = doc.theatre;
+  const cur = curCard(), id = cur ? (cur.gsId || '') : '', th = doc.theatre, maOpen = dgMaOpen(cur);
   DG_DOC.raw = raw;
   if (th) nd.theatre = th;
   doc = nd;
@@ -9501,6 +9865,7 @@ function dgFollowDocNow(force) {
   doc.cards.forEach(c => { dgMassConv(c, U.mass); c.units = { mass: U.mass, distance: U.distance, altitude: U.altitude }; c.navDisplay.ref = N.ref; c.navDisplay.decl = N.decl; c.navDisplay.vmode = N.mode; });
   const k = id ? doc.cards.findIndex(c => c.gsId === id) : -1;
   curIdx = k >= 0 ? k : Math.min(curIdx, doc.cards.length - 1);
+  if (maOpen) DG_MA.card = curCard();
   gsApplyAll(); dgSyncRoutes();
   renderAll(true);
   return true;
@@ -13448,6 +13813,109 @@ function dgFuelFieldsHtml(c) {
   }).join('') + jb;
 }
 
+/* ============= MÉTÉO : L'ASSISTANT METAR ET « REPRENDRE DE LA MISSION D'HQ » ============= */
+/* Sous le champ METAR : le formulaire du bloc commun (metar_block.py), et la météo, la date et l'heure de la mission ouverte dans HQ pour la carte affichée seule.
+   DG_MA.card : la carte dont l'assistant est ouvert. Rien ne s'enregistre ; un changement de carte le referme (renderEditor). */
+const DG_MA = { card: null };
+function dgMaOpen(c) { return !!c && DG_MA.card === c; }
+/* L'OACI par défaut : celui du terrain de départ de la carte, sinon rien (jamais au hasard) */
+function dgMaIcao(c) {
+  const f = c.fields.find(x => x && x.role === 'dep'), v = f ? str(f.icao).trim().toUpperCase() : '';
+  return /^[A-Z]{4}$/.test(v) ? v : '';
+}
+/* Les paramètres d'où part l'assistant : le METAR de la carte s'il se lit (decodeMetar y trouve quelque chose), sinon les valeurs d'origine */
+function dgMaParams(c) {
+  const m = str(c.weather.metar).trim().toUpperCase();
+  const p = (decodeMetar(m).any && parseMetarString(m)) || _metarDefaults();
+  if (!p.icao) p.icao = dgMaIcao(c);
+  return p;
+}
+function dgMaHtml(c) {
+  const open = dgMaOpen(c);
+  return '<div class="dg-ma"><div class="dg-ma-btns">' +
+    '<button type="button" class="ed-btn-add" data-ma="toggle" aria-expanded="' + open + '" aria-controls="dg-ma-box">' + esc(t('editor.sitac.metarAssistant')) + '</button>' +
+    '<button type="button" class="ed-btn-add" id="dg-ma-hq" data-ma="hq" aria-describedby="dg-ma-hq-help">' + esc(t('metar.hq.btn')) + '</button></div>' +
+    '<p class="ui-note" id="dg-ma-hq-help" hidden></p>' +
+    '<div id="dg-ma-box"' + (open ? '' : ' hidden') + '></div></div>';
+}
+/* Le formulaire, posé sous les boutons (à l'ouverture, à un redessin de la section, à Calme, VRB, CAVOK et Nuages) */
+function dgMaDraw() {
+  const box = document.getElementById('dg-ma-box');
+  if (box && dgMaOpen(curCard())) maRender(box, _metarParams, { render: dgMaDraw, insert: dgMaInsert });
+}
+function dgMaToggle(btn) {
+  const c = curCard(), open = !dgMaOpen(c), box = document.getElementById('dg-ma-box');
+  DG_MA.card = open ? c : null;
+  if (open) _metarParams = dgMaParams(c);
+  btn.setAttribute('aria-expanded', String(open));
+  box.hidden = !open;
+  box.textContent = '';
+  dgMaDraw();
+}
+/* « Restaurer » après un geste de la météo : le document d'avant ; l'assistant ouvert sur la carte qui reste affichée la suit */
+function dgMaBack(m) {
+  const open = dgMaOpen(curCard()) && curIdx === m.curIdx;
+  doc = m.doc; curIdx = m.curIdx;
+  try { DG_DOC.raw = localStorage.getItem(KEY_STATE) || ''; } catch (e) { /* ignore */ }
+  if (open) { DG_MA.card = curCard(); _metarParams = dgMaParams(curCard()); }
+  renderAll();
+}
+/* « Insérer dans METAR » : le METAR de la carte, décodé ; l'assistant se referme */
+function dgMaInsert(metar) {
+  const c = curCard();
+  if (!dgMaOpen(c)) return;
+  dgeCommit(); dgTypFlush();       /* une saisie en attente s'écrit avant la copie que « Restaurer » rend */
+  const old = str(c.weather.metar).trim();
+  const run = () => {
+    DG_MA.card = null;
+    c.weather.metar = metar;
+    syncMetar(c);
+    renderEditor();
+    touch();
+    const b = document.querySelector('#editor [data-ma="toggle"]');
+    if (b) b.focus({ preventScroll: true });
+  };
+  if (old !== '' && old !== metar) replaceWithRestore({ keys: [KEY_STATE], mem: dgMem, back: dgMaBack, msg: t('toast.metarReplaced'), run });
+  else run();
+}
+/* La mission d'HQ pour le bouton : { wx : sa date, son heure et son METAR (ou null sans mission lisible), on : elle a au moins l'un des trois, why : la raison du bouton grisé } */
+function dgMaHq() {
+  const o = mlSnap() ? impReadHqObject() : null, wx = o ? dgHqWx(o) : null;
+  return { wx: wx, on: !!wx && !!(wx.date || wx.time || wx.metar), why: o ? 'metar.hq.nowx' : 'metar.hq.off' };
+}
+/* « Reprendre de la mission d'HQ » : grisé, avec sa raison (infobulle et ligne d'aide) ; il suit la mission ouverte ou retirée */
+function dgMaHqSync() {
+  const btn = document.getElementById('dg-ma-hq'), help = document.getElementById('dg-ma-hq-help');
+  if (!btn || !help) return;
+  const hq = dgMaHq();
+  btn.disabled = !hq.on;
+  btn.setAttribute('aria-disabled', String(!hq.on));
+  if (hq.on) btn.removeAttribute('title'); else btn.title = t(hq.why);
+  help.textContent = hq.on ? '' : t(hq.why);
+  help.hidden = hq.on;
+}
+/* La carte affichée seule prend la météo, la date et l'heure de la mission, comme à l'import (dgHqFillCard). Un champ vide se remplit sans rien dire ; une valeur différente passe par « Remplacer » */
+function dgMaTake() {
+  const hq = dgMaHq();
+  if (!hq.on) { dgMaHqSync(); return; }
+  dgeCommit(); dgTypFlush();
+  const c = curCard(), next = clone(c), what = [];
+  dgHqFillCard(next, hq.wx);
+  if (['metar', 'wind', 'visibility', 'qnh', 'clouds'].some(k => hasText(c.weather[k]) && c.weather[k] !== next.weather[k])) what.push('wx');
+  ['date', 'time'].forEach(k => { if (hasText(c.meta[k]) && c.meta[k].trim() !== next.meta[k]) what.push(k); });
+  const noWx = hq.wx.metar ? '' : t('metar.hq.nowx');
+  const run = () => {
+    dgHqFillCard(c, hq.wx);
+    if (hq.wx.metar && dgMaOpen(c)) _metarParams = dgMaParams(c);
+    persistState();
+    renderAll();
+    const b = document.getElementById('dg-ma-hq');
+    if (b) b.focus({ preventScroll: true });
+  };
+  if (!what.length) { run(); if (noWx) showToast(noWx); return; }
+  replaceWithRestore({ keys: [KEY_STATE], mem: dgMem, back: dgMaBack, msg: t('toast.hqReplaced', { what: what.map(k => t('toast.hqWhat.' + k)).join(', ') }) + (noWx ? ' · ' + noWx : ''), run });
+}
+
 const SECTION_BUILDERS = {
   /* L'en-tête : le même qu'au Briefing Generator (Opération · Mission, puis Date · Heure (Z)) */
   header: c =>
@@ -13510,6 +13978,7 @@ const SECTION_BUILDERS = {
 
   weather: c =>
     fInput('f.metar', 'weather.metar', c.weather.metar) +
+    dgMaHtml(c) +
     '<div class="ed-field-row">' + fInput('f.wind', 'weather.wind', c.weather.wind) + fInput('f.visibility', 'weather.visibility', c.weather.visibility) + '</div>' +
     '<div class="ed-field-row">' + fInput('f.qnh', 'weather.qnh', c.weather.qnh) + fInput('f.clouds', 'weather.clouds', c.weather.clouds) + '</div>',
 
@@ -13675,7 +14144,11 @@ function renderEditor(keep) {
   const top = ed.scrollTop;
   const c = curCard();
   if (DG_UI.other && DG_UI.other.c !== c) DG_UI.other = null;       /* la saisie libre d'un type ne survit pas à un changement de carte */
+  if (DG_MA.card !== c) DG_MA.card = null;       /* l'assistant METAR non plus */
   const act = document.activeElement;
+  /* le focus dans l'assistant METAR ou sur ses boutons (ni data-path ni data-gs : la suite ne le retrouverait pas) */
+  const maSel = act && ed.contains(act) && act.closest('.dg-ma') ? (act.id ? '#' + act.id : act.dataset.ma ? '[data-ma="' + act.dataset.ma + '"]' : '') : '';
+  const maCaret = maSel && act.type === 'text' ? [act.selectionStart, act.selectionEnd] : null;
   const cand = keep && act && ed.contains(act) && (act.tagName === 'TEXTAREA' || (act.tagName === 'INPUT' && /^(text|search|tel|url|number)$/.test(act.type))) ? act : null;
   /* Un champ de fréquence n'est gardé que si une saisie y est en cours (non validée, ou une valeur différente de celle de l'entrée) ; sinon le champ neuf prend sa place, avec la valeur à jour, et reçoit le focus */
   const isFreq = !!(cand && cand.dataset && cand.dataset.gs && cand.dataset.gs.indexOf('f.') === 0);
@@ -13697,6 +14170,10 @@ function renderEditor(keep) {
     uiTabsSolo(Array.prototype.slice.call(document.querySelectorAll('#ed-sections details.ed-section')), Array.prototype.slice.call(document.querySelectorAll('#ed-sections details.ed-section')).filter(d => DG_SOLO.indexOf(d.dataset.section) >= 0));       /* les sections seules dans leur onglet : le bloc commun les marque, comme au BG */
     dgTabsWire();
     dgFoldIcons();
+    dgMaHqSync();
+    dgMaDraw();
+    const maF = maSel ? ed.querySelector(maSel) : null;
+    if (maF) { maF.focus({ preventScroll: true }); if (maCaret) maF.setSelectionRange(maCaret[0], maCaret[1]); }
     const nw = kept && sel ? ed.querySelector(sel) : null;
     if (nw && nw !== kept && nw.tagName === kept.tagName) {
       nw.replaceWith(kept);
@@ -13966,6 +14443,8 @@ function onEditorFocusOut(e) {
   if (c.gsId && dgFlightOf(c) && el.dataset.gs.indexOf('f.') === 0) dgSetFreq(c, el.dataset.gs.slice(2), el);
 }
 function onEditorClick(e) {
+  const ma = e.target.closest('[data-ma]');
+  if (ma) { if (!ma.disabled) { if (ma.dataset.ma === 'hq') dgMaTake(); else dgMaToggle(ma); } return; }
   const tl = e.target.closest('[data-tnl]');
   if (tl) {
     if (tl.disabled) return;
@@ -14770,30 +15249,39 @@ function loadBriefingFile(file) {
 }
 
 /* La fenêtre d'import commune (import_block.py) écrit dans la fiche des groupes ; la liste des cartes la suit : chaque groupe importé a sa carte, la première est affichée */
-/* Une mission d'HQ importée : sur les cartes des groupes importés, la date et l'heure de la mission (date lue par magRouteDate ; startTime, en secondes, en HH:MM) et sa météo (le METAR, décodé comme à l'import d'un briefing), puis les rangées des terrains ;
-   les autres cartes ne changent pas. Rend vrai si une carte a été remplie. */
+/* La date, l'heure et le METAR d'une mission d'HQ (date lue par magRouteDate ; startTime, en secondes, en HH:MM), '' pour ce qu'elle n'a pas */
+function dgHqWx(o) {
+  const sm = o.sourceMission, wx = gsIsObj(o.weather) ? o.weather : {};
+  const st = typeof sm.startTime === 'number' && isFinite(sm.startTime) && sm.startTime >= 0 ? Math.floor(sm.startTime) : -1;
+  return {
+    date: magRouteDate(sm.missionDate),
+    time: st < 0 ? '' : String(Math.floor(st / 3600) % 24).padStart(2, '0') + ':' + String(Math.floor((st % 3600) / 60)).padStart(2, '0'),
+    metar: hasText(wx.metar) ? str(wx.metar) : ''
+  };
+}
+/* Une carte prend la date, l'heure et la météo (le METAR, décodé comme à l'import d'un briefing), puis les rangées de ses terrains */
+function dgHqFillCard(c, w) {
+  if (w.date) c.meta.date = w.date;
+  if (w.time) c.meta.time = w.time;
+  if (w.metar) {
+    c.weather.metar = w.metar;
+    const dm = decodeMetar(w.metar);
+    c.weather.wind = dm.wind; c.weather.visibility = dm.visibility; c.weather.qnh = dm.qnh; c.weather.clouds = dm.clouds;
+  }
+  afFillRows(c);
+}
+/* Une mission d'HQ importée : les cartes des groupes importés la prennent (dgHqFillCard) ; les autres cartes ne changent pas. Rend vrai si une carte a été remplie. */
 function dgHqFill(res) {
   const o = impReadHqObject();
   if (!o) return false;
-  const sm = o.sourceMission, wx = gsIsObj(o.weather) ? o.weather : {};
-  const date = magRouteDate(sm.missionDate);
-  const st = typeof sm.startTime === 'number' && isFinite(sm.startTime) && sm.startTime >= 0 ? Math.floor(sm.startTime) : -1;
-  const time = st < 0 ? '' : String(Math.floor(st / 3600) % 24).padStart(2, '0') + ':' + String(Math.floor((st % 3600) / 60)).padStart(2, '0');
-  const metar = hasText(wx.metar) ? str(wx.metar) : '';
+  const w = dgHqWx(o);
   let any = false;
   doc.cards.forEach(c => {
     if (!c.gsId || res.fcIds.indexOf(c.gsId) < 0) return;
-    if (date) c.meta.date = date;
-    if (time) c.meta.time = time;
-    if (metar) {
-      c.weather.metar = metar;
-      const dm = decodeMetar(metar);
-      c.weather.wind = dm.wind; c.weather.visibility = dm.visibility; c.weather.qnh = dm.qnh; c.weather.clouds = dm.clouds;
-    }
-    afFillRows(c);
+    dgHqFillCard(c, w);
     any = true;
   });
-  return any && !!(date || time || metar);
+  return any && !!(w.date || w.time || w.metar);
 }
 function dgImported(res) {
   gsApplyAll();
@@ -15069,6 +15557,9 @@ function bindEvents() {
   ed.addEventListener('focusin', onEditorFocusIn);
   ed.addEventListener('focusout', onEditorFocusOut);
   ed.addEventListener('click', onEditorClick);
+  /* « Reprendre de la mission d'HQ » suit la mission ouverte, remplacée ou retirée pendant que le module est affiché */
+  window.addEventListener('storage', e => { if (e.key === ML_KEY || e.key === null) dgMaHqSync(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') dgMaHqSync(); });
   peLockGuard(ed, el => el.matches('input[data-path$=".tos"]'));       /* le cadenas ne prend pas le focus du champ d'heure ouvert : sa saisie s'écrit à son geste (bloc commun, point_entry_block.py) */
   ed.addEventListener('toggle', e => {
     const d = e.target;
@@ -16107,7 +16598,7 @@ function init() {
   updateFlagButton();
   TBM.cfg = { others: () => mnClose(false), trig: MENU_TRIG, short: (sel, o) => sel.id === 'theatre' && uiBarCompact() ? (TH_SHORT[CURRENT_LANG] || {})[o.value] : '' };       /* ce que ce module ajoute à la liste commune */
   initToolbarMenus([['theme-select', () => t('tb.theme.tip')]]);   /* les listes de la barre au thème de l'interface */
-  initFormMenus(sel => { const f = sel.closest('.ed-field'), l = f && f.querySelector('label'); return l ? l.textContent.trim() : (sel.getAttribute('aria-label') || ''); });   /* les listes des formulaires */
+  initFormMenus(sel => { const f = sel.closest('.ed-field, .metar-field'), l = f && f.querySelector('label'); return l ? l.textContent.trim() : (sel.getAttribute('aria-label') || ''); });   /* les listes des formulaires */
   impSetup({ lang: () => CURRENT_LANG, onImported: dgImported, toast: msg => showToast('\u26a0 ' + msg, { type: 'err' }) });      /* la fenêtre d'import commune : elle écrit dans la fiche, les cartes suivent */
   gsMigrate(dgPackFn);
   loadState();

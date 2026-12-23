@@ -32,9 +32,10 @@ PLANCHE_ERRORS = []
 PLATES = []          # les planches construites, pour le compte rendu du build
 
 TOOL_SOURCES = {'hq': 'build_hq.py', 'fc': 'build_flight_configurator.py', 'dg': 'build_datacard_generator.py',
-                'rp': 'build_route_planner.py', 'bg': 'build_briefing_generator.py', 'rs': 'build_recon_station.py', 'mp': 'build_mission_plan.py'}
+                'rp': 'build_route_planner.py', 'bg': 'build_briefing_generator.py', 'rs': 'build_recon_station.py', 'mp': 'build_mission_plan.py',
+                'ma': 'metar_block.py'}       # l'assistant METAR, bloc commun au BG et au DG : ses textes sont dans le bloc
 TOOL_NAMES = {'hq': 'HQ', 'fc': 'Flight Configurator', 'dg': 'Datacard Generator',
-              'rp': 'Route Planner', 'bg': 'Briefing Generator', 'rs': 'Recon Station', 'mp': 'Mission Plan'}
+              'rp': 'Route Planner', 'bg': 'Briefing Generator', 'rs': 'Recon Station', 'mp': 'Mission Plan', 'ma': 'Assistant METAR'}
 
 
 # ═════════════════════════════════════════════════════════════════════════════════
@@ -303,7 +304,7 @@ def tool_dicts(tool, root=None):
     try:
         with open(path, encoding='utf-8') as f:
             src = f.read()
-        fr, en = (_read_py_dicts if tool == 'fc' else _read_js_dicts)(src)
+        fr, en = (_read_py_dicts if tool in ('fc', 'ma') else _read_js_dicts)(src)
         _DICTS[tool] = (fr, en)
     except Exception as e:     # noqa: BLE001 — toute erreur de lecture arrête le build, avec son texte
         PLANCHE_ERRORS.append('FAIL planche : dictionnaire de %s illisible dans %s (%s)' % (TOOL_NAMES[tool], TOOL_SOURCES[tool], e))
@@ -1495,7 +1496,11 @@ def _dg_wide(P):
             y += 38
         elif key == 'weather':
             body.append(P.lfield(E0 + 14, y + 4, 204, [L('dg', 'f.metar')], [D('LCRA 221000Z 18002KT 9999 SCT082')]))
-            y += 4 + 26 + 6
+            y += 4 + 26 + 4
+            # sous le champ : l'assistant METAR et la reprise de la mission d'HQ, l'un sous l'autre (la colonne est étroite)
+            body.append(P.btn(E0 + 14, y, 204, 15, [L('ma', 'editor.sitac.metarAssistant', icon=True)]))
+            body.append(P.btn(E0 + 14, y + 19, 204, 15, [L('ma', 'metar.hq.btn')]))
+            y += 19 + 15 + 6
     y += 4
     editor_end = y
     o[0] = P.svg_open('pl-wide', 720, editor_end + 22 + 24, 'L’écran du Datacard Generator, une carte ouverte', 'The Datacard Generator screen, with a card open', 'dgw')
@@ -1646,7 +1651,7 @@ def _dg_legend_rows():
 
 def build_plate_dg():
     """La planche de l'éditeur du Datacard Generator : le HTML (cadre, figure zoomable, légende) ; ses libellés viennent du dictionnaire du DG."""
-    P = Plate('dg', ['dg'])
+    P = Plate('dg', ['dg', 'ma'])
     wide, tall = _dg_wide(P), _dg_tall(P)
     legend = P.legend_html(_dg_legend_rows())
     P.verify(wide, tall)
