@@ -463,6 +463,101 @@ def test_restore_after_two_copies_on_two_groups_gives_both_back_and_a_forced_wri
     assert pg.errs == []
 
 
+def new_group_with_units(fc, n):
+    """Un second groupe (une unité) puis jusqu'à n unités, le groupe choisi."""
+    fc.click('#col-left [data-act="add-flight"]')
+    attendre(fc, "S.flights.length === 2", 'un second groupe')
+    for k in range(1, n):
+        fc.click('#col-left [data-act="add-unit"] >> nth=1')
+        attendre(fc, "S.flights[1].units.length === arg", 'le groupe B à %d unités' % (k + 1), arg=k + 1)
+    fc.evaluate("selectUnit(1, 0)")
+    attendre(fc, "S.sel.f === 1 && S.sel.u === 0 && !!document.getElementById('cmp-from')", "l'unité 1 du groupe B choisie")
+
+
+COPY_STATE = "() => { const b = document.querySelector('#blk-cmp [data-act=cmp-copy]'); return b ? (b.disabled ? 'inactif' : 'actif') : 'absent'; }"
+
+
+@needs_pw
+def test_the_copy_button_follows_the_adding_of_a_unit_to_the_chosen_group_at_once(browser):
+    pg, fc = open_fc_alone(browser)
+    new_group_with_units(fc, 1)
+    set_station(fc, '1', '{2x9M120_Ataka_V}')
+    attendre(fc, "!!selUnit().u.loadout", "un emport composé dans le groupe d'une seule unité")
+    assert fc.evaluate(COPY_STATE) == 'absent'
+    # une saisie en cours dans la boîte du nom : l'ajout d'une unité ne la perd pas (même champ, même texte, même foyer)
+    fc.evaluate("selectUnit(1, 0)")
+    fc.click('#blk-cmp [data-act="cmp-save"]')
+    attendre(fc, "!!document.querySelector('#blk-cmp input[data-k=\"cmp-name\"]')", 'le nom du preset demandé')
+    fc.evaluate("() => { const i = document.querySelector('#blk-cmp input[data-k=\"cmp-name\"]'); i.focus(); i.value = 'Frappe en cours'; i.dispatchEvent(new Event('input', { bubbles: true })); i.__marque = 1; }")
+    # juste après « Ajouter une unité », sans autre geste : le bouton est là et actif (la nouvelle unité a le même type)
+    state = fc.evaluate("() => { document.querySelectorAll('#col-left [data-act=\"add-unit\"]')[1].click(); return (%s)(); }" % COPY_STATE)
+    assert state == 'actif', state
+    assert fc.evaluate("() => { const i = document.querySelector('#blk-cmp input[data-k=\"cmp-name\"]'); return [!!i && i.__marque === 1, i && i.value, document.activeElement === i]; }") == [True, 'Frappe en cours', True]
+    # groupe [Mi-24P, Mi-8MT], le Mi-8MT choisi avec un emport : inactif ; une unité de plus (un Mi-8MT) : actif aussitôt
+    fc.evaluate("() => { const s = document.querySelectorAll('select[data-k=utype]')[3]; s.value = 'Mi-8MT'; s.dispatchEvent(new Event('change', { bubbles: true })); }")
+    attendre(fc, "S.flights[1].units[1].type === 'Mi-8MT' || !document.getElementById('ui-confirm').hidden", 'le type Mi-8MT posé, ou sa confirmation', lu="S.flights[1].units[1].type")
+    if fc.evaluate("S.flights[1].units[1].type") != 'Mi-8MT':
+        fc.evaluate("document.getElementById('ui-confirm-ok').click()")
+        attendre(fc, "S.flights[1].units[1].type === 'Mi-8MT'", 'le type Mi-8MT posé après confirmation')
+    fc.evaluate("selectUnit(1, 1)")
+    attendre(fc, "S.sel.f === 1 && S.sel.u === 1 && !!document.getElementById('cmp-from')", "le Mi-8MT du groupe B choisi")
+    fc.evaluate("() => { const s = document.querySelector('.cmp-row select'); const o = Array.from(s.options).filter(o => o.value)[0]; s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); }")
+    attendre(fc, "!!selUnit().u.loadout && selUnit().u.type === 'Mi-8MT'", "un emport composé sur le Mi-8MT")
+    assert fc.evaluate(COPY_STATE) == 'inactif'
+    state = fc.evaluate("() => { document.querySelectorAll('#col-left [data-act=\"add-unit\"]')[1].click(); return (%s)(); }" % COPY_STATE)
+    assert state == 'actif', state
+    assert fc.evaluate("S.flights[1].units.map(u => u.type)") == ['Mi-24P', 'Mi-8MT', 'Mi-8MT']
+    assert pg.errs == []
+
+
+@needs_pw
+def test_restore_writes_what_the_key_no_longer_holds_a_renamed_unit_survives_two_copies_and_the_restore(browser):
+    pg, fc = open_fc_alone(browser)
+    new_group_with_units(fc, 2)
+    set_station(fc, '1', '{2x9M120F_Ataka_V}')
+    set_field(fc, 'fuel', '600')
+    attendre(fc, "!!selUnit().u.loadout && selUnit().u.loadout.fuel === '600'", "l'emport du groupe B composé")
+    fc.evaluate("selectUnit(0, 0)")
+    attendre(fc, "S.sel.f === 0 && S.sel.u === 0 && !!document.getElementById('cmp-from')", "l'unité 1 du groupe A choisie")
+    compose(fc)
+    fc.evaluate("commitNow()")
+    attendre(fc, "!_saveTimer", "l'écriture faite")
+    mem = "stableJson(S.flights.map(f => f.units.map(u => [u.loadout, u.props])))"
+    file_side = "() => stableJson(gsRead().flights.map(f => f.units.map(u => [u.loadout || null, u.props])))"
+    before_mem = fc.evaluate(mem)
+    fc.click('#blk-cmp [data-act="cmp-copy"]')
+    attendre(fc, "!!document.querySelector('#toast.show button.toast-action') && S.flights[0].units[1].loadout.key === 'copy'", 'la recopie du groupe A faite')
+    attendre(fc, "!_saveTimer", "l'écriture de la recopie A faite")
+    # un renommage entre les deux recopies, attendu jusqu'à son écriture
+    fc.evaluate("""() => { const i = document.querySelectorAll('#col-left input[data-k=uname]')[1]; i.value = 'Renomme'; i.dispatchEvent(new Event('input', { bubbles: true })); }""")
+    attendre(fc, "JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].units[1].name === 'Renomme'", 'le nom neuf écrit dans la fiche')
+    fc.evaluate("selectUnit(1, 0)")
+    attendre(fc, "S.sel.f === 1 && S.sel.u === 0 && !!document.querySelector('#blk-cmp [data-act=cmp-copy]') && !document.querySelector('#blk-cmp [data-act=cmp-copy]').disabled", "l'unité 1 du groupe B choisie")
+    fc.click('#blk-cmp [data-act="cmp-copy"]')
+    attendre(fc, "S.flights[1].units[1].loadout && S.flights[1].units[1].loadout.key === 'copy' && !!document.querySelector('#toast.show button.toast-action')", 'la recopie du groupe B faite')
+    attendre(fc, "!_saveTimer", "l'écriture faite")
+    fc.click('#toast.show button.toast-action')
+    attendre(fc, "%s === arg" % mem, "l'emport d'avant les deux recopies en mémoire", arg=before_mem)
+    # après l'écriture : la fiche porte le nom neuf et aucune des deux copies ; la mémoire dit la même chose
+    attendre(fc, "!_saveTimer", "l'écriture faite après la restauration")
+    fc.evaluate("flushWork()")
+    f = json.loads(fc.evaluate("localStorage.getItem('flight_set_v1')"))['flights']
+    assert f[0]['units'][1]['name'] == 'Renomme', f[0]['units'][1]['name']
+    assert all((u.get('loadout') or {}).get('key') != 'copy' for g in f for u in g['units'])
+    assert fc.evaluate("S.flights[0].units[1].name") == 'Renomme' and fc.evaluate(mem) == before_mem == fc.evaluate(file_side)
+    # une frappe suivie de « Restaurer » dans les 400 ms s'écrit aussi
+    fc.evaluate("selectUnit(0, 0)")
+    attendre(fc, "S.sel.f === 0 && S.sel.u === 0 && !!document.querySelector('#blk-cmp [data-act=cmp-copy]') && !document.querySelector('#blk-cmp [data-act=cmp-copy]').disabled", "l'unité 1 du groupe A choisie")
+    fc.click('#blk-cmp [data-act="cmp-copy"]')
+    attendre(fc, "!!document.querySelector('#toast.show button.toast-action') && S.flights[0].units[1].loadout.key === 'copy'", 'la recopie faite')
+    attendre(fc, "!_saveTimer", "l'écriture faite")
+    fc.evaluate("""() => { const i = document.querySelectorAll('#col-left input[data-k=uname]')[1]; i.value = 'Tape'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#toast.show button.toast-action').click(); }""")
+    attendre(fc, "!_saveTimer", "l'écriture faite après la frappe et la restauration")
+    assert json.loads(fc.evaluate("localStorage.getItem('flight_set_v1')"))['flights'][0]['units'][1]['name'] == 'Tape'
+    assert fc.evaluate("S.flights[0].units[1].name") == 'Tape'
+    assert pg.errs == []
+
+
 # ----- 390 × 844 : le téléphone -----
 
 @needs_pw

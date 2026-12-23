@@ -5702,8 +5702,7 @@ function cmpUpdate() {
   if (note) note.hidden = !(lo && lo.key === '~empty' && !armed);
   const blocked = cmpBlocked(st);       // une station qui porte un conflit ou une exigence non tenue : « Garder dans mes presets » est désactivé, l'export ne l'est pas
   blk.querySelectorAll('[data-act="cmp-save"], [data-act="cmp-clear"]').forEach(b => { b.disabled = !armed || (blocked && b.getAttribute('data-act') === 'cmp-save'); });
-  const cp = blk.querySelector('[data-act="cmp-copy"]');
-  if (cp) cp.disabled = !cmpCopyTargets(su).length || !lo;       // sans autre unité du même type, ou sans emport : rien à recopier
+  cmpCopySync(blk, su);
   const keep = blk.querySelector('[data-act="cmp-save"]');
   if (keep) { if (blocked) keep.title = t('cmp.blocked'); else if (keep.hasAttribute('title')) keep.removeAttribute('title'); }
   cmpDraw();
@@ -5820,6 +5819,14 @@ function copyLoadout(type, src, from) {
 function cmpCopyTargets(su) {
   return su.f.units.map((u, k) => ({ u: u, k: k })).filter(x => x.u !== su.u && x.u.type === su.u.type);
 }
+// Le bouton suit le groupe choisi sans redessiner la boîte (une saisie en cours, le nom d'un preset, n'y perd rien) : il paraît avec la deuxième unité, s'en va avec la première, et son état suit le type des autres unités et l'emport.
+function cmpCopySync(blk, su) {
+  const acts = blk.querySelector('.cmp-acts');
+  let cp = blk.querySelector('[data-act="cmp-copy"]');
+  if (acts && su.f.units.length > 1 && !cp) { acts.insertAdjacentHTML('beforeend', cmpCopyHtml(su)); cp = blk.querySelector('[data-act="cmp-copy"]'); }
+  else if (cp && su.f.units.length < 2) { cp.remove(); cp = null; }
+  if (cp) cp.disabled = !cmpCopyTargets(su).length || !su.u.loadout;       // sans autre unité du même type, ou sans emport : rien à recopier
+}
 function cmpCopyHtml(su) {
   if (su.f.units.length < 2) return '';
   const off = !su.u.loadout || !cmpCopyTargets(su).length;
@@ -5841,9 +5848,11 @@ function cmpCopyBack(m) {
       u.loadout = x.loadout ? clone(x.loadout) : null;
       if (x.props === undefined) delete u.props; else u.props = clone(x.props);
     });
-    GS.seen[f.fcId] = gsStable(f);       // la fiche est remise à l'octet par « Restaurer » : les groupes de la mémoire sont ceux qu'elle porte, rien à réécrire
+    const g = gsRead(), raw = g ? g.flights.filter(x => x.fcId === mf.fcId)[0] : null;
+    const nf = raw ? restoreFlight(raw) : null;       // le groupe tel que la clé le porte maintenant (la photo du premier geste), lu comme le module lit la fiche (gsPull) : ce que la mémoire a de plus, un nom écrit depuis, s'écrit encore
+    if (nf) GS.seen[f.fcId] = gsStable(nf);
   });
-  renderLeft(); renderRight(); refreshAll();
+  renderLeft(); renderRight(); refreshAll();       // refreshAll garde le travail (saveWork) : ce qui diffère de la clé s'écrit ; rien à écrire, la fiche reste à l'octet
 }
 function cmpCopy() {
   const su = selUnit();
@@ -6236,7 +6245,7 @@ const ACTIONS = {
   'add-unit': c => {
     const us = S.flights[c.fi].units, first = !us.length;
     us.push(fcMadeUnit(first ? DEFAULT_TYPE : us[us.length - 1].type));
-    if (first && S.sel.f === c.fi) { S.sel.u = 0; renderAll(); } else { renderLeft(); refreshAll(); }       // la première unité d'un groupe choisi : la colonne de droite change aussi
+    if (first && S.sel.f === c.fi) { S.sel.u = 0; renderAll(); } else { renderLeft(); refreshAll(); if (S.sel.f === c.fi) cmpUpdate(); }       // la première unité d'un groupe choisi : la colonne de droite change aussi ; une unité de plus, le bouton « Recopier » de la boîte de l'emport seul
   },
   'rm-unit': c => removeUnit(c.fi, c.ui),
   'fp-plan-g': c => fpPlanOpen(c.fi, S.sel.f === c.fi ? S.sel.u : 0),
