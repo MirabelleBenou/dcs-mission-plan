@@ -268,6 +268,7 @@ def test_a_preset_keeps_the_whole_loadout_also_after_a_reload_and_an_older_prese
     assert 'modifié' not in fc.evaluate("document.getElementById('cmp-lo-line').textContent")
     assert unit_state(fc, 0)['lo']['fuel'] == '850.5'                                                              # l'unité 1 n'a pas bougé
     # un preset d'avant (stations seules) et un preset aux réglages hors règle, joints à la bibliothèque avant le rechargement
+    attendre(fc, "!_saveTimer", "l'écriture différée des gestes faite avant le rechargement")
     old_pylons = {'1': {'CLSID': '{2x9M120F_Ataka_V}'}, '6': {'CLSID': '{2x9M120F_Ataka_V}'}}
     pg.evaluate("""(op) => { const o = JSON.parse(localStorage.getItem('fc_presets_v1')); o.mine['Mi-24P'].push({ id: 'pold', name: 'Ancien', pylons: op },
         { id: 'phors', name: 'Hors règle', pylons: op, set: { fuel: '99999', flare: '0', chaff: '0', gun: '100' }, props: {} }); localStorage.setItem('fc_presets_v1', JSON.stringify(o)); }""", old_pylons)

@@ -12,6 +12,7 @@ Blocs partagés insérés tels quels (identiques à l'octet dans les modules qui
   payload_rules_block.py — les règles d'emport du Loadout Editor, recopiées au caractère (portes, incompatibilités, exigences, plafond de leurres et de paillettes) ;
                       il lit AIRCRAFT_PYLONS et PAYLOAD_GAME_RULES. Le Flight Configurator seul le reçoit.
   group_store_block.py — la fiche des groupes partagée avec le Route Planner (flight_set_v1) : lecture, écriture groupe par groupe, migration
+  route_write_block.py — l'écriture d'une route, celle du Route Planner et du Datacard Generator : choisir une base y pose le départ de la route du groupe
   import_block.py   — la fenêtre d'import commune au Route Planner (HQ, briefing en cours, fichier) : lit les sources et écrit dans la fiche ; le module en reçoit un rappel
   magvar_block.py, projection_block.py, route_pack_block.py — la déclinaison magnétique, les projections des théâtres de DCS (llToDcs, dcsToLl) et
                       packPoint (le point d'un paquet, le même texte qu'au Route Planner) : le bloc Route en tire les caps magnétiques, le croquis et les points
@@ -29,6 +30,7 @@ import subprocess
 import sys
 
 from group_store_block import build_block as build_group_store_block
+from route_write_block import build_block as build_route_write_block
 from public_host_block import build_block as build_public_host_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
 from work_part_block import build_block as build_work_part_block
@@ -460,6 +462,10 @@ I18N_FR = {
     'fp.base.near': 'Par distance du point 1 de la route',
     'fp.base.opt': '{0} · {1} km',
     'fp.base.nores': 'Aucune base de ce nom',
+    'fp.follow.base': '{0} : base de départ {1}, comme sa route',
+    'fp.follow.none': '{0} : plus de base, départ au sol ; sa route part loin d’un aérodrome',
+    'fp.gap': 'La route part de {0}, à {1} de la base.',
+    'fp.gap.go': 'Poser le départ sur {0}',
     'fp.start': 'Départ',
     'fp.start.parking': 'Sur la place, à froid',
     'fp.start.hot': 'Sur la place, moteurs en route',
@@ -934,6 +940,10 @@ I18N_EN = {
     'fp.base.near': 'By distance from waypoint 1',
     'fp.base.opt': '{0} · {1} km',
     'fp.base.nores': 'No base of that name',
+    'fp.follow.base': '{0}: departure base {1}, as its route',
+    'fp.follow.none': '{0}: no base, start on the ground; its route starts far from an airfield',
+    'fp.gap': 'The route starts at {0}, {1} from the base.',
+    'fp.gap.go': 'Move the start to {0}',
     'fp.start': 'Start',
     'fp.start.parking': 'On the stand, cold',
     'fp.start.hot': 'On the stand, engines running',
@@ -2030,6 +2040,10 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fp-sum { margin: 6px 0 0; }
 .fp-btn { min-height: 44px; margin: 0; flex: none; justify-content: center; }
 .fp-places .fp-btn { width: 100%; text-align: center; }
+.fp-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 0; }
+.fp-gap[hidden] { display: none; }
+.fp-gap .ui-note { flex: 1 1 220px; min-width: 0; }
+.fp-gap .fp-btn { max-width: 100%; white-space: normal; text-align: center; }
 .fp-unit { grid-column: 1 / -1; }
 .fp-pl { display: flex; gap: 6px; align-items: stretch; }
 .fp-pl-sel { flex: 1; min-width: 0; }
@@ -2442,6 +2456,7 @@ function thSet(id, fromKey) {
   tcAdopt();
   routeChanged();
   mlRefresh();
+  fpSay([], [fpFollowNow()]);       // le bandeau levé : les départs marqués qui attendaient sont suivis
 }
 // L'autre module a écrit mp_theatre_v1
 function thFollow() {
@@ -2478,9 +2493,9 @@ function tcKeep() {
   const tc = tcConflict(), g = gsRead();
   if (!tc || !g) return;
   fpStampBases();       // avant que la fiche change de théâtre : une base d'avant le lot est celle de la fiche
-  g.flights.forEach(raw => { delete raw.route; delete raw.routeLink; });
+  g.flights.forEach(raw => { delete raw.route; delete raw.routeLink; delete raw.depFrom; });
   if (!gsWrite(S.theatre, g.flights)) return;
-  S.flights.forEach(f => { f.route = null; delete f.routeLink; GS.seen[f.fcId] = gsStable(f); });
+  S.flights.forEach(f => { f.route = null; delete f.routeLink; delete f.depFrom; GS.seen[f.fcId] = gsStable(f); });
   GS.theatre = S.theatre;
   fpDropStale();        // la fiche prend le théâtre de l'écran : les bases choisies dans l'autre tombent (écrites par commitNow)
   UI.rtChoose = null;
@@ -2677,10 +2692,18 @@ function gsPush() {
 }
 // Ce que les autres ont écrit : les groupes changés sont remplacés, les nouveaux ajoutés (à leur place dans la fiche), ceux qui ont disparu retirés ; la sélection reste sur le même groupe (sinon le premier).
 // Un groupe en cours d'écriture locale s'écrit d'abord. Rend vrai si l'écran a changé (il est redessiné).
-function gsPull() {
+// Les départs marqués sont suivis après la relecture (un onglet en arrière-plan attend son retour). o.held : { routes, bases }, un appelant qui dit lui-même le tout en un message ;
+// o.own : la route que ce module vient d'écrire, sa reprise ne se dit pas.
+function gsPull(o) {
+  const held = (o && o.held) || { routes: [], bases: [] };
+  const done = changed => {
+    if (document.visibilityState === 'visible') held.bases.push(fpFollowNow());
+    if (!(o && o.held)) fpSay(held.routes, held.bases);
+    return changed;
+  };
   flushWork();
   gsPrintMerge();       // un groupe apparu ou remplacé depuis : les canaux de sa datacard qu'il n'a pas passent à lui avant la relecture
-  if (!GS.live) return gsRead() !== null && gsAdopt();
+  if (!GS.live) return done(gsRead() !== null && gsAdopt());
   const gs = gsRead();
   if (!gs) return false;
   const selId = S.flights[S.sel.f] ? S.flights[S.sel.f].fcId : null, byId = {}, inSet = {}, out = [], taken = [];
@@ -2694,7 +2717,7 @@ function gsPull() {
     if (cur && (GS.seen[raw.fcId] === j || gsStable(cur) !== GS.seen[raw.fcId])) { out.push(cur); return; }
     if (cur && UI.fold.has(cur)) UI.fold.set(nf, UI.fold.get(cur));
     if (cur) refusedCarry(cur, nf);
-    if (cur && cur.routeLink && nf.routeLink && cur.routeLink.rid === nf.routeLink.rid && (cur.routeLink.name !== nf.routeLink.name || JSON.stringify(cur.route ? cur.route.points : null) !== JSON.stringify(nf.route ? nf.route.points : null))) taken.push({ nf: nf, name: nf.routeLink.name });      // le Route Planner a repris la route de ce groupe
+    if (cur && cur.routeLink && nf.routeLink && cur.routeLink.rid === nf.routeLink.rid && !(o && o.own === nf.routeLink.rid) && (cur.routeLink.name !== nf.routeLink.name || JSON.stringify(cur.route ? cur.route.points : null) !== JSON.stringify(nf.route ? nf.route.points : null))) taken.push({ nf: nf, name: nf.routeLink.name });      // le Route Planner a repris la route de ce groupe
     GS.seen[raw.fcId] = j;
     if (gsHasRawLoadout(raw)) { GS.seen[raw.fcId] = gsStable(raw); rewrite = true; }       // l'emport brut est converti : gsFixRaw l'écrit, sans payloadIn
     out.push(nf);
@@ -2709,7 +2732,7 @@ function gsPull() {
   if (out.some((f, i) => f !== S.flights[i]) || out.length !== S.flights.length) changed = true;
   if (GS.theatre !== gs.theatre) changed = true;       // la fiche a changé de théâtre : le bandeau se réévalue
   GS.theatre = gs.theatre;
-  if (!changed) return false;
+  if (!changed) return done(false);
   S.flights = out;
   const k = selId === null ? -1 : out.findIndex(f => f.fcId === selId);
   S.sel = k >= 0 ? { f: k, u: S.sel.u } : { f: 0, u: 0 };
@@ -2721,9 +2744,9 @@ function gsPull() {
   tcAdopt();
   if (taken.length && document.visibilityState === 'visible') {
     const lab = taken.map(x => flightLabel(x.nf, S.flights.indexOf(x.nf)));
-    showToast(taken.length === 1 ? tf('route.toast.one', taken[0].name.trim() !== '' ? taken[0].name : t('route.unnamed'), lab[0]) : tf('route.toast.many', lab.join(', ')), 4500);
+    held.routes.push(taken.length === 1 ? tf('route.toast.one', taken[0].name.trim() !== '' ? taken[0].name : t('route.unnamed'), lab[0]) : tf('route.toast.many', lab.join(', ')));
   }
-  return true;
+  return done(true);
 }
 // Un autre onglet écrit la fiche en plusieurs temps (un groupe, puis le lien de sa route) et le stockage met un instant à arriver d'un onglet à l'autre : le module relit après 300 ms de calme
 // (la minuterie repart à chaque événement), pour ne pas convertir ni réécrire sur un état à moitié écrit.
@@ -3276,7 +3299,7 @@ function ukApply(mass, dist) {
   UMASS = mass; UDIST = dist;
   dspSync();
   if (dm) renderRight(); else if (dd) renderRouteBlock();
-  if (dd) paintRouteLines();
+  if (dd) { paintRouteLines(); fpSync(); }
 }
 // Un choix du menu « Affichage » : la clé s'écrit, avec l'altitude qu'elle porte, seulement si un champ diffère ; choisir la valeur en cours n'écrit rien
 function ukChoose(g, v) {
@@ -3739,10 +3762,14 @@ function routePick(rid) {
   if (!su || !rt || rt.points.length < 2 || !has(TM_PARAMS, S.theatre)) return;
   const f = su.f;
   if (rt.theatre !== S.theatre || tcConflict()) return;       // seulement une route du théâtre commun, et rien pendant le bandeau
-  f.route = gsRouteCopy(rpPack(rt, S.theatre, rp.state.gs), rt.missionDate);       // la date de la route du Route Planner la suit
+  const pts = rpPack(rt, S.theatre, rp.state.gs);
+  gsDepMark(f, f, pts);       // avant de remplacer la copie : un départ qui bouge est marqué
+  f.route = gsRouteCopy(pts, rt.missionDate);       // la date de la route du Route Planner la suit
   f.routeLink = { rid: rt.rid, name: rt.name };
   UI.rtChoose = null;
+  const said = fpFollowAll();
   routeChanged();
+  fpSay([], [said]);
 }
 // La reprise : chaque groupe lié dont la route du Route Planner existe (deux points au moins, même théâtre) reprend ses points s'ils diffèrent et le nom de la route
 // Rend { toast, changed } sans rien dessiner ; une route absente, trop courte ou sur un autre théâtre ne touche pas la copie du groupe.
@@ -3755,6 +3782,7 @@ function routeSync() {
     if (!f.routeLink || routeStatus(f, rp)) return;
     const rt = rp.routes.filter(r => r.rid === f.routeLink.rid)[0], pts = rpPack(rt, S.theatre, rp.state.gs);
     if (JSON.stringify(pts) === JSON.stringify(f.route ? f.route.points : null) && rt.name === f.routeLink.name && routeDateOf(f) === rt.missionDate) return;
+    gsDepMark(f, f, pts);
     f.route = gsRouteCopy(pts, rt.missionDate);
     f.routeLink = { rid: rt.rid, name: rt.name };
     done.push({ label: flightLabel(f, fi), name: rt.name.trim() !== '' ? rt.name : t('route.unnamed') });
@@ -3767,12 +3795,15 @@ function routeSync() {
 }
 function routeTakeover() {
   if (document.visibilityState !== 'visible') return;       // un onglet resté en arrière-plan n'écrit rien : à son retour (visibilitychange), il reprend
-  gsPull();       // la copie que le Route Planner tient à jour dans la fiche d'abord : s'il n'y a plus rien à reprendre, rien ne s'écrit
+  const held = { routes: [], bases: [] };
+  gsPull({ held: held });       // la copie que le Route Planner tient à jour dans la fiche d'abord : s'il n'y a plus rien à reprendre, rien ne s'écrit
   const r = routeSync();
-  if (r.changed) { clearTimeout(_saveTimer); writeState(); }
+  if (r.changed) { clearTimeout(_saveTimer); writeState(); held.routes.push(r.toast); fpSync(); }
+  held.bases.push(fpFollowNow());       // les départs que la reprise vient de marquer
   renderRouteBlock();
   paintRouteLines();
-  if (r.changed) { refreshSummaries(); showToast(r.toast, 4500); }
+  if (r.changed) refreshSummaries();
+  fpSay(held.routes, held.bases);
 }
 function routeStorage(e) {
   if (e.key !== null && e.key !== KEY_RP_SET && e.key !== KEY_RP_STATE && e.key !== KEY_HQ_MISSION) return;
@@ -4034,7 +4065,7 @@ function fpGroupHtml(f, fi) {
   return `<div class="fc-row3 fp-row">${fieldHtml(t('fp.base'), selectHtml(`data-k="fbase" data-search data-search-empty="${esc(t('fp.base.nores'))}"`, t('fp.base'), fpBaseOptions(f), b ? String(b.id) : ''))}
     ${fieldHtml(t('fp.start'), selectHtml('data-k="fstart"', t('fp.start'), fpStartOptions(!!b), fpStartOf(f)))}
     <div class="ed-field fp-places"${b ? '' : ' hidden'}><label>${esc(t('fp.places'))}</label><button type="button" class="ui-btn fp-btn fp-planbtn" data-act="fp-plan-g">${esc(b ? tf('fp.planBtn', fpPre(b.name), b.name) : '')}</button></div></div>
-    <p class="ui-note fp-sum"${b && sum ? '' : ' hidden'}>${esc(sum)}</p>`;
+    ${fpGapHtml(f)}<p class="ui-note fp-sum"${b && sum ? '' : ' hidden'}>${esc(sum)}</p>`;
 }
 function fpUnitHtml(f, fi, u, ui) {
   if (u.type === '') return '';
@@ -4062,6 +4093,9 @@ function fpSync() {
     if (pb && b) { const txt = tf('fp.planBtn', fpPre(b.name), b.name); if (pb.textContent !== txt) pb.textContent = txt; }
     const sm = el.querySelector('.fp-sum');
     if (sm) { sm.hidden = !(b && sum); if (sm.textContent !== sum) sm.textContent = sum; }
+    const gp = el.querySelector('.fp-gap'), gap = fpGapOf(f);
+    if (gp) gp.hidden = !gap;
+    if (gp && gap) { const p = gp.querySelector('p'), go = gp.querySelector('button'); if (p.textContent !== gap.text) p.textContent = gap.text; if (go.textContent !== gap.go) go.textContent = gap.go; }
     f.units.forEach((u, ui) => {
       const ue = unitEl(fi, ui), fld = ue && ue.querySelector('.fp-unit'), sel = fld && fld.querySelector('select[data-k="fstand"]');
       if (!fld) return;
@@ -4080,7 +4114,9 @@ function fpSetBase(f, v) {
   f.baseTh = id === null ? '' : rTh();
   f.units.forEach(u => { u.stand = null; });
   if (id === null) f.start = 'air'; else if (f.start === 'air' || f.start === 'ground') f.start = 'parking';
+  delete f.depFrom;       // le dernier choix gagne : un départ marqué avant ce choix ne le défait pas
   refreshAll();
+  if (id !== null && f.route) fpRouteToBase(f);
 }
 function fpSetStart(f, v) {
   const ok = fpBaseOf(f) ? ['parking', 'parkingHot'] : ['air', 'ground'];
@@ -4140,12 +4176,94 @@ function fpCarryDepartures(flights, src, pkg) {
     const d = raw.departure, b = Number.isInteger(d.airdromeId) && has(T.byId, d.airdromeId) && (d.start === 'parking' || d.start === 'parkingHot') ? T.byId[d.airdromeId] : null;
     if (b) {
       if (g.base !== b.id || g.baseTh !== src.theatre) g.units.forEach(u => { u.stand = null; });       // un groupe complété qui change de base laisse ses places d'avant
-      g.base = b.id; g.baseTh = src.theatre; g.start = d.start;
+      g.base = b.id; g.baseTh = src.theatre; g.start = d.start; delete g.depFrom;
       row.units.forEach((ru, k) => { const st = isObj(ru) && isObj(ru.stand) ? ru.stand : null; if (g.units[k] && st && Number.isInteger(st.parking) && has(b.byN, st.parking)) g.units[k].stand = st.parking; });
     } else if (d.start === 'ground') {       // au sol : sans base ni places (sinon restoreFlight rendrait le groupe « sur la place »)
-      g.base = null; g.baseTh = ''; g.units.forEach(u => { u.stand = null; }); g.start = 'ground';
+      g.base = null; g.baseTh = ''; g.units.forEach(u => { u.stand = null; }); g.start = 'ground'; delete g.depFrom;
     }       // « en vol » ou sans départ : le groupe garde le sien
   });
+}
+
+// ----- La base de départ et le premier point de la route vont ensemble (lot mp-base-depart-point0) -----
+// Le premier point de la route fait foi. La route suit le FC (fpRouteToBase) : choisir une base y pose ce point. Le FC suit la route (fpFollow) : un groupe dont le départ a bougé porte depFrom (gsDepMark, bloc
+// des groupes) ; posé sur un autre aérodrome, il en prend la base ; loin de tout, il n'a plus de base et part au sol. Sans marque, rien ne bouge : un travail d'avant qui se contredit est seulement signalé (fpGapOf).
+const FP_REACH_M = 3000;       // « sur » un aérodrome : à 3 000 m au plus
+// La base qui a des places, à FP_REACH_M au plus du point { x, y } : la plus proche, ou null
+function fpNear(p) {
+  let best = null, near = FP_REACH_M;
+  if (p && isNum(p.x) && isNum(p.y)) fpTheatre(rTh()).list.forEach(b => { const d = Math.hypot(b.x - p.x, b.y - p.y); if (b.st.length && d <= near) { best = b; near = d; } });
+  return best;
+}
+// Un groupe marqué : la marque part ; rend la phrase à dire si sa base change, sinon ''
+function fpFollow(f, fi) {
+  if (!has(f, 'depFrom')) return '';
+  const from = f.depFrom, p = fpP1(f);
+  delete f.depFrom;
+  if (!p) return '';
+  const to = fpNear(p);
+  if (to === fpNear(from) || to === fpBaseOf(f)) return '';       // le même aérodrome, ou rien à changer
+  f.units.forEach(u => { u.stand = null; });
+  if (to) {       // la règle de fpSetBase
+    f.base = to.id; f.baseTh = rTh();
+    if (f.start === 'air' || f.start === 'ground') f.start = 'parking';
+    return tf('fp.follow.base', flightLabel(f, fi), to.name);
+  }
+  f.base = null; f.baseTh = ''; f.start = 'ground';
+  return tf('fp.follow.none', flightLabel(f, fi));
+}
+// Tous les groupes marqués, sauf pendant le bandeau de théâtre (la marque attend). null : aucun groupe marqué, rien à écrire ; sinon les phrases, jointes ('' : aucune base n'a changé)
+function fpFollowAll() {
+  if (tcConflict() || !S.flights.some(f => has(f, 'depFrom'))) return null;
+  return S.flights.map(fpFollow).filter(Boolean).join(' · ');
+}
+// Le même, sur un écran déjà là : il se redessine et la fiche s'écrit. Rend les phrases ('' : rien à dire)
+function fpFollowNow() {
+  const said = fpFollowAll();
+  if (said === null) return '';
+  routeChanged();
+  return said;
+}
+// Un seul message pour un passage : les reprises de route d'abord, puis les bases ; aucun n'efface l'autre
+function fpSay(routes, bases) {
+  const text = routes.concat(bases).filter(Boolean).join(' · ');
+  if (text) showToast(text, bases.some(Boolean) ? 6000 : 4500);
+}
+// La route suit le FC : le premier point de la route du groupe est posé sur sa base, sous son nom. Une route du Route Planner y est écrite (les autres groupes qui la suivent prennent la base par la marque) ;
+// sans lien, c'est la copie du groupe qui change, et le point redevient un point de passage. Sans route : rien.
+function fpRouteToBase(f) {
+  const b = fpBaseOf(f);
+  if (!b || !f.route) return;
+  if (!f.routeLink) {
+    if (!fpP1(f)) return;
+    const pts = clone(f.route.points), p = pts[routeKeys(pts)[0]];
+    Object.assign(p, { x: b.x, y: b.y, name: b.name, type: 'Turning Point', action: 'Turning Point' });
+    delete p.airdromeId; delete p.helipadId; delete p.linkUnit;
+    f.route = gsRouteCopy(pts, f.route.missionDate);
+    routeChanged();
+    return;
+  }
+  commitNow();       // ce que l'écran a en attente s'écrit d'abord
+  const rid = f.routeLink.rid, th = rTh(), rt = rpRead().routes.filter(r => r.rid === rid)[0];
+  if (!rt || rt.theatre !== th) return;       // une route absente, ou d'un autre théâtre : rien à y écrire
+  const ll = dcsToLl(th, b.x, b.y), r7 = v => Math.round(v * 1e7) / 1e7;       // l'arrondi du Route Planner
+  const done = rwUpdateRoute(rid, route => {
+    const p = route.points.filter(q => rwObj(q) && rwValidCoord(q.lat, q.lon))[0];
+    if (!p) return false;
+    p.lat = r7(ll.lat); p.lon = r7(ll.lon); p.name = b.name;
+  });
+  if (!done.ok) { if (done.why === 'full') gsOnSaveFail(); return; }
+  gsPull({ own: rid });
+}
+// L'écart entre la base et le premier point de la route, au-delà de FP_REACH_M : les deux textes de la ligne sous la base, ou null
+function fpGapOf(f) {
+  const b = fpBaseOf(f), p = fpP1(f), d = b && p ? Math.hypot(b.x - p.x, b.y - p.y) : 0;
+  if (d <= FP_REACH_M) return null;
+  const name = str(p.name).replace(/\s+/g, ' ').trim() || 'Point 1';
+  return { text: tf('fp.gap', name, fmtDist(d / 1000 / NAV_NM_KM) + ' ' + udLabel()), go: tf('fp.gap.go', b.name) };
+}
+function fpGapHtml(f) {
+  const g = fpGapOf(f);
+  return `<div class="fp-gap"${g ? '' : ' hidden'}><p class="ui-note">${esc(g ? g.text : '')}</p><button type="button" class="ui-btn fp-btn" data-act="fp-gap">${esc(g ? g.go : '')}</button></div>`;
 }
 
 // ----- Le plan d'une base -----
@@ -6257,7 +6375,8 @@ const ACTIONS = {
   'route-pick': c => routePick(c.b.getAttribute('data-rid')),
   'route-change': () => { const su = selUnit(); if (su) { UI.rtChoose = su.f.fcId; renderRouteBlock(); } },
   'route-keep': () => { UI.rtChoose = null; renderRouteBlock(); },
-  'route-remove': () => { const su = selUnit(); if (su) { su.f.route = null; delete su.f.routeLink; UI.rtChoose = null; routeChanged(); } },
+  'route-remove': () => { const su = selUnit(); if (su) { su.f.route = null; delete su.f.routeLink; delete su.f.depFrom; UI.rtChoose = null; routeChanged(); } },
+  'fp-gap': c => fpRouteToBase(S.flights[c.fi]),
   'see-route': c => {
     if (S.sel.f !== c.fi) selectUnit(c.fi, 0);
     const b = document.getElementById('blk-route');
@@ -6602,10 +6721,11 @@ function init() {
   fnBind();                 // la fenêtre « Nom du fichier »
   kbBind();                 // la fenêtre du kneeboard et « + Fichier… »
   const taken = routeSync();      // à l'ouverture : les routes liées reprennent ce que le Route Planner a changé depuis
-  if (taken.changed) writeState();
+  const followed = fpFollowAll();       // puis les départs marqués depuis la dernière fois ; sans marque, rien ne s'écrit
+  if (taken.changed || followed !== null) writeState();
   renderAll();
   uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) boxTitlesSync(); });       // Salle des cartes : le shell pose le thème lui-même, sans redessiner
-  if (taken.changed) showToast(taken.toast, 4500);
+  fpSay([taken.toast], [followed]);
   mlSetup({ lang: () => CURRENT_LANG, read: fcMissionLine, theatreName: theatreName, livery: true });       // la ligne de la mission d'HQ (bloc commun) : ce que le module en prend
   window.addEventListener('pagehide', flushWork);
   window.addEventListener('storage', e => {
@@ -6615,7 +6735,7 @@ function init() {
     if (e.key === KEY_WING || e.key === KEY_HQ_MISSION || e.key === null) { refreshLiveryLists(); refreshSummaries(); }
     if (e.key === KEY_RP_STATE || e.key === null) mlRefresh();       // l'année et « Forcer » du Route Planner : la ligne de la mission d'HQ les suit
   });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushWork(); else { gsPull(); routeTakeover(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushWork(); else routeTakeover(); });       // routeTakeover relit la fiche d'abord
   PR.loud = true;
 }
 init();
@@ -6707,7 +6827,7 @@ def build_html():
                   .replace('@@BARLOW_COND_500@@', A['BARLOW_COND_500'])
                   .replace('@@BARLOW_COND_600@@', A['BARLOW_COND_600']))
     js = (build_radio_block() + '\n' + build_radio_bands_block() + '\n' + build_aircraft_types_block() + '\n' + tables_js() + radio_defaults_js() + '\n' + build_payload_block() + '\n' + build_payload_rules_block() + '\n' + PAD2_JS + '\n' + COORD_BLOCK + READNUM_BLOCK + build_magvar_block() + '\n' + build_projection_block() + '\n'
-          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_presets_merge() + '\n' + build_work_part_block() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
+          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_route_write_block() + '\n' + build_presets_merge() + '\n' + build_work_part_block() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
@@ -6844,7 +6964,7 @@ def check(html):
     own_w = re.sub(r"font:\s*600\b[^;}]*'Barlow Condensed'", '', re.sub(r'@font-face\s*\{[^}]*\}', '', own))       # les déclarations des faces ne sont pas des emplois ; Barlow Condensed a sa face 600 (Salle des cartes)
     ok(not re.search(r'font-weight:\s*(600|800|900|bold)|font:\s*(600|800|900|bold)\b', own_w), 'aucune graisse sans sa face (R295)')
     ok('/* ===== POSTES RADIO (COMME AU COCKPIT) ===== */' in html and '/* ===== EMPORT (PRESETS ET PAYLOAD) ===== */' in html, 'blocs partagés présents')
-    for label, blk in (('bandes et postes non pré-réglés', build_radio_bands_block()), ('déclinaison', build_magvar_block()), ('projections', build_projection_block()), ('points de paquet', build_route_pack_block()), ('théâtre d\'une route', build_route_theatre_block()), ('groupes partagés', build_group_store_block()), ('fusion des presets (celle du shell)', build_presets_merge()),
+    for label, blk in (('bandes et postes non pré-réglés', build_radio_bands_block()), ('déclinaison', build_magvar_block()), ('projections', build_projection_block()), ('points de paquet', build_route_pack_block()), ('théâtre d\'une route', build_route_theatre_block()), ('groupes partagés', build_group_store_block()), ('écriture d\'une route', build_route_write_block()), ('fusion des presets (celle du shell)', build_presets_merge()),
                        ('lecture d\'une sauvegarde (script)', build_work_part_block()), ('import commun (script)', build_import_block()), ('import commun (feuille)', build_import_css()), ('import commun (fenêtre)', build_import_html()),
                        ('ligne de la mission d\'HQ (script)', build_mission_line_block()), ('ligne de la mission d\'HQ (feuille)', build_mission_line_css()),
                        ('messages communs (script)', build_messages_block()), ('messages communs (feuille)', build_messages_css()),

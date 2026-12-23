@@ -1,5 +1,5 @@
 """Le point 1 de la route suit la base de départ (Flight Configurator) : ce que l'écran montre (routeGeo) et ce que le paquet porte (buildPackage) partent de la base choisie ;
-la route du groupe (f.route.points) reste celle du Route Planner. Joué sur le fichier de l'outil construit (dist/dcs_flight_configurator.html, chromium), sans réseau ; état seulement, jamais une durée."""
+choisir une base pose aussi ce point sur la route du groupe (ici sans lien avec le Route Planner : sa copie), où il reste quand la base redevient « Aucune ». Joué sur le fichier de l'outil construit (dist/dcs_flight_configurator.html, chromium), sans réseau ; état seulement, jamais une durée."""
 import json
 import sys
 from pathlib import Path
@@ -50,14 +50,15 @@ def test_point1_follows_the_departure_base_on_screen_and_in_the_package(browser)
     assert r['dep']['x'] == BASE_X and r['dep']['y'] == BASE_Y and r['dep']['airdromeId'] == BASE_ID
     assert r['pkgP2'] == {'x': BASE_X + 60000, 'y': BASE_Y + 55000, 'name': 'WP2'} and r['npts'] == 3
     assert abs(r['g0']['lat'] - r['ll']['lat']) < 1e-9 and abs(r['g0']['lon'] - r['ll']['lon']) < 1e-9 and r['g0']['name'] == BASE_NAME and r['gn'] == 3
-    assert r['route1'] == avant['1']          # la route du groupe n'est pas modifiée
-    assert json.loads(fr.evaluate("() => JSON.stringify(S.flights[0].route.points)")) == avant
+    moved = dict(avant['1'], x=BASE_X, y=BASE_Y, name=BASE_NAME, type='Turning Point', action='Turning Point')
+    assert r['route1'] == moved          # la route du groupe (sans lien) prend la base : position et nom, un point de passage ; altitude et vitesse gardées
+    assert json.loads(fr.evaluate("() => JSON.stringify(S.flights[0].route.points)")) == dict(avant, **{'1': moved})
 
-    # « Aucune » base : le point 1 revient à celui de la route
+    # « Aucune » base : le point ne bouge pas, il reste là où la base l'a posé
     fr.evaluate("() => fpSetBase(S.flights[0], '')")
     r = fr.evaluate(READ, arg)
-    assert r['base'] is None and r['pkgP1'] == avant['1'] and r['dep']['x'] is None
-    assert abs(r['g0']['lat'] - r['ll']['lat']) > 0.01 and r['g0']['name'] == 'Loin'
+    assert r['base'] is None and r['pkgP1'] == moved and r['dep']['x'] is None
+    assert abs(r['g0']['lat'] - r['ll']['lat']) < 1e-9 and r['g0']['name'] == BASE_NAME
 
     # un groupe sans route : la barre ne dit « sans route » que sans base (HQ crée le vol sur ses places, avec le seul point de la place)
     BAR = """() => { const f = S.flights[0]; f.route = null; refreshBar(); return { bar: document.getElementById('fc-status').textContent, warn: tf('bar.noroute', flightLabel(f, 0)), base: f.base, issues: exportIssues().length }; }"""

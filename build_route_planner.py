@@ -2933,6 +2933,8 @@ const I18N = {
     'confirm.theatre.1': 'Passer au théâtre {th} ? La route existante sera supprimée.',
     'toast.routesMax': '⚠ 12 routes au plus.',
     'toast.groupsDone': 'Groupes de la route mis à jour ✓',
+    'toast.dep.base': 'Base de départ : {a} ({g})',
+    'toast.dep.none': 'Plus de base de départ ({g}) : la route part loin d’un aérodrome',
     'toast.groupsOther': 'groupes non rattachés : ils sont sur {th}',
     'open.theatre.set': 'Théâtre de Mission Plan : {0}',
     'toast.routesMade.1': '{n} route créée',
@@ -3670,6 +3672,8 @@ const I18N = {
     'confirm.theatre.1': 'Switch to the {th} theatre? The existing route will be deleted.',
     'toast.routesMax': '⚠ At most 12 routes.',
     'toast.groupsDone': 'Route groups updated ✓',
+    'toast.dep.base': 'Departure base: {a} ({g})',
+    'toast.dep.none': 'No departure base ({g}): the route starts far from an airfield',
     'toast.groupsOther': 'groups not attached: they are on {th}',
     'open.theatre.set': 'Mission Plan theatre: {0}',
     'toast.routesMade.1': '{n} route created',
@@ -4538,6 +4542,7 @@ function rpApply(d) {
 }
 function rpMergeStale() {
   RLD.stale = false; clearTimeout(RLD.timer);
+  DEP.said = '';
   const base = RLD.base, mine = rpSnap(), d = base && mine ? rpDiff(base, mine) : null;
   const kp = sel >= 0 && S.points[sel] ? S.points[sel].pid : null, kr = selR >= 0 && S.refs[selR] ? S.refs[selR].pid : null, ui = S.ui;
   loadState();
@@ -4554,6 +4559,7 @@ function rpReload() {
   if (rpBusy()) { RLD.wait = true; return; }
   RLD.wait = false;
   RLD.stale = false;
+  DEP.said = '';
   const kp = sel >= 0 && S.points[sel] ? S.points[sel].pid : null, kr = selR >= 0 && S.refs[selR] ? S.refs[selR].pid : null, ui = S.ui;
   loadState();
   S.ui = ui;
@@ -12318,6 +12324,7 @@ function groupsOfRoute(rid) {
 /* Le groupe f qui prend la route r (ses points sont pts) / qui n'en a plus : des copies, f n'est pas touché */
 function groupTakes(f, r, pts) {
   const nf = JSON.parse(JSON.stringify(f));
+  gsDepMark(nf, f, pts);       /* un départ qui bouge est marqué sur le groupe : le Flight Configurator en tire la base de départ */
   nf.route = gsRouteCopy(JSON.parse(JSON.stringify(pts)), r.missionDate);       /* la date de la route suit sa copie */
   nf.routeLink = { rid: r.rid, name: r.name };
   return nf;
@@ -12326,6 +12333,7 @@ function groupDrops(f) {
   const nf = JSON.parse(JSON.stringify(f));
   nf.route = null;
   delete nf.routeLink;
+  delete nf.depFrom;       /* la marque part avec la route qui la portait */
   return nf;
 }
 /* Une route qui quitte le jeu n'est plus suivie. Les rid du jeu, de tous les théâtres, avant un geste (rpRids) ; après lui, rpDetachGone retire des groupes qui les suivaient
@@ -12362,7 +12370,7 @@ function gsSyncRoutes() {
   if (!g) return;
   if (!g.flights.length) { if (g.theatre !== th) gsSetTheatre(th); return; }
   if ((g.theatre !== '' && g.theatre !== th) || !hasRouteTool(th)) return;
-  g.flights.forEach(f => {
+  g.flights.forEach((f, i) => {
     const l = f.routeLink;
     if (!gsIsObj(l)) return;
     const r = RSET.routes.filter(x => x.rid === l.rid)[0];
@@ -12370,8 +12378,43 @@ function gsSyncRoutes() {
     const pts = packRoutePoints(r);
     if (gsStable(f.route && f.route.points !== undefined ? f.route.points : null) === gsStable(pts) && l.name === r.name && (gsIsObj(f.route) ? magRouteDate(f.route.missionDate) : '') === magRouteDate(r.missionDate)) return;
     if (g.theatre === '') { gsSetTheatre(th); g.theatre = th; }       /* une fiche sans théâtre prend celui de la route qu'on lui recopie */
-    gsPutFlight(groupTakes(f, r, pts));
+    if (gsPutFlight(groupTakes(f, r, pts))) depNote(f, i, pts);
   });
+}
+
+/* Le message d'un geste qui a déplacé le départ de groupes (au Flight Configurator, leur base de départ le suit). Les déplacements d'un même geste s'ajoutent (le premier « d'où », le dernier « où ») et se disent une fois, à sa fin ;
+   le même message ne se redit pas tant que cet écran n'a pas relu une route changée ailleurs. */
+const DEP = { list: new Map(), timer: 0, toast: 0, said: '', on: false };       /* on : après l'ouverture, qui n'est pas un geste */
+function depNote(f, i, pts) {
+  const m = DEP.on ? gsDepMoved(f, pts) : null;
+  if (!m) return;
+  const was = DEP.list.get(f.fcId);
+  if (!DEP.list.size) DEP.toast = showToast._n || 0;
+  DEP.list.set(f.fcId, { from: was ? was.from : m.from, to: m.to, name: groupLabel(f, i), base: Number.isInteger(f.base) && f.base >= 0 && (!f.baseTh || f.baseTh === S.theatre) });
+  clearTimeout(DEP.timer);
+  DEP.timer = setTimeout(depSay, 0);
+}
+/* L'aérodrome le plus proche du point { x, y }, à 3 000 m du jeu au plus : son nom, ou '' */
+function depField(p) {
+  let name = '', near = 3000;
+  if (p) (airfieldsOf(S.theatre) || []).forEach(a => { const c = llToDcs(S.theatre, a[1], a[2]), d = Math.hypot(c.x - p.x, c.y - p.y); if (d <= near) { name = a[0]; near = d; } });
+  return name;
+}
+function depSay() {
+  if (twHold) { DEP.timer = setTimeout(depSay, 200); return; }       /* jamais pendant un glisser : à sa fin */
+  const at = new Map(), none = [];
+  DEP.list.forEach(m => {
+    const to = depField(m.to);
+    if (to === depField(m.from)) return;       /* le même aérodrome, ou loin avant comme après */
+    if (to) at.set(to, (at.get(to) || []).concat(m.name)); else if (m.base) none.push(m.name);
+  });
+  DEP.list.clear();
+  const msg = Array.from(at, e => t('toast.dep.base', { a: e[0], g: e[1].join(', ') })).concat(none.length ? [t('toast.dep.none', { g: none.join(', ') })] : []).join(' · ');
+  if (!msg || msg === DEP.said) return;
+  DEP.said = msg;
+  const el = mpToastEl(), other = (showToast._n || 0) > DEP.toast && el.classList.contains('show') ? el.firstChild : null;       /* un toast venu du même geste reste : les deux se lisent */
+  if (other && el.classList.contains('act')) other.textContent = msg + ' · ' + other.textContent;       /* son bouton reste */
+  else showToast((other ? other.textContent + ' · ' : '') + msg, { type: other && el.classList.contains('err') ? 'err' : '', ms: 4500 });
 }
 
 /* La reprise des routes. Chaque groupe de la fiche (dans son ordre) qui porte des points (route.points, un point lisible au moins) et n'a pas de routeLink devient une route neuve du Route Planner :
@@ -12520,7 +12563,7 @@ function gaApply() {
   g.flights.forEach(f => {
     const follows = gsIsObj(f.routeLink) && f.routeLink.rid === r.rid, want = GA.checked.has(f.fcId);
     if (want === !!GA.base[f.fcId]) return;       /* case non changée : la fiche garde ce qu'elle porte */
-    if (want && !follows) gsPutFlight(groupTakes(f, r, pts));
+    if (want && !follows) { if (gsPutFlight(groupTakes(f, r, pts))) depNote(f, g.flights.indexOf(f), pts); }
     else if (!want && follows) gsPutFlight(groupDrops(f));
   });
   const nm = GA.name.trim().slice(0, 60);
@@ -15510,6 +15553,7 @@ function init() {
   mlSetup({ lang: () => CURRENT_LANG, read: rpMissionLine, theatreName: id => THEATRES.some(x => x.id === id) ? t('th.' + id) : String(id), onLayout: () => { spSync(); spResize(); } });       /* la ligne de la mission d'HQ (bloc commun) : ce que le module en prend ; le contenu change de hauteur quand elle paraît */
   persistState();
   rcuMark();
+  DEP.on = true;       /* à partir d'ici, un départ déplacé est le fait d'un geste, et se dit */
   bgLoad();       /* le calque Battleground du serveur, s'il est offert par le shell (sans toast) ; il se recharge, de même, à chaque réaffichage du Route Planner (mpOnShow) */
   /* Les polices embarquées servent au canevas : redessiner la grille une fois chargées */
   if (document.fonts && document.fonts.load) {

@@ -681,3 +681,20 @@ def test_a_route_born_from_a_cell_of_the_datacard_redraws_the_rows(browser):
     assert dg.evaluate("() => [!!document.querySelector('#editor [data-path=\"nav.2.gs\"]'), !!DGE.ed && DGE.ed.paths[0]]") == [True, 'nav.3.altitude']
     pg.keyboard.press('Escape')
     assert pg.errs == []
+
+
+@needs_pw
+def test_a_removal_cancelled_on_a_card_without_route_redraws_the_rows_and_keeps_the_speed_typed_next(browser):
+    pg, dg = group_without_route(browser)
+    cross = dg.locator('#editor [data-act="remove"][data-list="nav"][data-i="4"]')
+    cross.scroll_into_view_if_needed()
+    cross.click()       # la route naît de ce geste, puis la confirmation demande
+    attendre(dg, "(() => { const c = document.getElementById('ui-confirm'); return !!c && !c.hidden; })()", 'la confirmation ouverte')
+    dg.click('#ui-confirm-cancel')
+    attendre(dg, "document.getElementById('ui-confirm').hidden", 'la confirmation fermée')
+    attendre(dg, BORN, 'la route née du groupe')
+    assert dg.evaluate("""() => [!!document.querySelector('#editor [data-path="nav.2.gs"]'), document.querySelectorAll('#editor [data-path$=".speed"]').length]""") == [True, 0]
+    put(dg, pg, 2, '180')
+    attendre(dg, "rwReadSet().routes.find(r => r.rid === curCard().rid).points[2].gs === 180", 'la vitesse au point de la route')
+    assert shown(dg, 2)[:2] == ['180', 'gs-own']
+    assert pg.errs == []

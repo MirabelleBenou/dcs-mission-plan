@@ -740,10 +740,12 @@ function impCarryDeparture(target, row) {
   if (hasBase) {
     if (target.base !== f.base || (typeof target.baseTh === 'string' ? target.baseTh : '') !== th) clear();
     target.base = f.base; target.baseTh = th;
+    delete target.depFrom;       // la base vient de la sauvegarde : la marque d'un départ bougé ne la défait pas
     if (typeof f.start === 'string') target.start = f.start;
     row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && Number.isInteger(iu.stand) && iu.stand >= 0) target.units[k].stand = iu.stand; });
   } else if (f.start === 'ground') {
     target.base = null; target.baseTh = ''; clear(); target.start = 'ground';
+    delete target.depFrom;
   } else if (!(Number.isInteger(target.base) && target.base >= 0) && typeof f.start === 'string') target.start = f.start;
 }
 /* Les canaux à imprimer du groupe (radioPrint) : ceux de la sauvegarde s'ajoutent à ceux du groupe et l'emportent sur une entrée de même clé */
@@ -805,7 +807,7 @@ function impWrite(src, picks, side) {
     if (fi < 0) fi = g.flights.length;
     if (!Array.isArray(target.units)) target.units = [];
     const work = src.what === 'work', routed = !!(chk.route && row.points);
-    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate) : impRouteOf(row, src); delete target.routeLink; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
+    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate) : impRouteOf(row, src); delete target.routeLink; delete target.depFrom; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
     if (row.kind === 'bg') impBriefingUnits(st, target, fi, row, chk, src);
     else if (row.managed) {
       row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => {

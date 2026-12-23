@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bloc « ÉCRITURE D'UNE ROUTE » : le seul chemin par lequel un module autre que le Route Planner écrit une route.
 
-Injecté tel quel au Route Planner (qui y prend l'identifiant stable pid : tirage, validité, attribution) et au Datacard Generator (qui y écrit).
+Injecté tel quel au Route Planner (qui y prend l'identifiant stable pid : tirage, validité, attribution), au Datacard Generator (qui y écrit) et au Flight Configurator (qui pose le départ d'une route sur une base).
 Il lit et réécrit à l'instant (jamais une copie gardée) :
   1. route_set_v1 : la route par son rid (créée si neuve), les autres routes (masquées comprises) et « active » intacts ;
   2. route_state_v1 si cette route est l'active de route_set_v1 (le Route Planner la prend pour source à son chargement) ; les autres champs (unités, vitesse, ui, réglages) intacts ;
@@ -14,7 +14,7 @@ pid : chaîne [a-z0-9]{8,16}, unique dans sa liste ; il n'entre jamais dans le p
 
 La route porte, facultative, la date de la mission d'où elle vient (route.missionDate, AAAA-MM-JJ lisible par magRouteDate) : elle suit la route dans route_set_v1, route_state_v1 (la route active) et la copie du groupe ; modifier les points ne l'efface pas.
 
-Dépend, dans la page : magRouteDate (bloc de la déclinaison), routeTheatre / rtThOk (bloc du théâtre d'une route), gsRead, gsPutFlight, gsPackRoute, gsStable, gsIsObj, gsSetTheatre (bloc des groupes), TM_PARAMS (bloc des projections, facultatif :
+Dépend, dans la page : magRouteDate (bloc de la déclinaison), routeTheatre / rtThOk (bloc du théâtre d'une route), gsRead, gsPutFlight, gsPackRoute, gsStable, gsIsObj, gsSetTheatre, gsDepMark (bloc des groupes), TM_PARAMS (bloc des projections, facultatif :
 sans lui, aucune copie de groupe n'est écrite).
 
 Usage (par les builds) : from route_write_block import build_block ; texte = build_block()
@@ -143,6 +143,7 @@ function rwGs(st) { return rwObj(st) && typeof st.groundSpeed === 'number' && st
 /* La copie d'un groupe qui prend la route r (ses points au format du paquet : pts) */
 function rwGroupTakes(f, r, pts) {
   const nf = rwClone(f);
+  gsDepMark(nf, f, pts);       /* un départ qui bouge est marqué sur le groupe */
   nf.route = gsRouteCopy(rwClone(pts), r.missionDate);       /* la date de la route la suit */
   nf.routeLink = { rid: r.rid, name: r.name };
   return nf;

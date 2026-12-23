@@ -10,6 +10,7 @@ Retirer un groupe (gsRemoveFlight) retire aussi sa datacard de datacard_state_v1
 gsClearAll() : le « Tout effacer » des trois outils du Flight Leader (Flight Configurator, Route Planner, Datacard Generator), une seule fois pour les trois (voir plus bas).
 Un échec d'écriture (stockage plein) appelle une fois par série d'échecs gsOnSaveFail() si le module la définit (son toast).
 Une route porte, facultative, la date de la mission d'où elle vient (route.missionDate, AAAA-MM-JJ) : gsRouteCopy la recopie, gsMigrate la reprend de route_set_v1 ; magRouteDate (bloc de la déclinaison) la valide.
+Un départ qui bouge est marqué sur le groupe (depFrom, gsDepMark) : le Flight Configurator, seul à lire la base de départ, consomme la marque ; elle n'entre pas dans le paquet.
 Rien ici ne touche au DOM, à t() ni au réseau ; tout accès au stockage est en try/catch : sans stockage, l'écran marche.
 
 gsMigrate(packFn) : au premier chargement de l'un des deux modules, la fiche est bâtie des groupes de fc_state_v1 puis des routes de route_set_v1 qui portent un lien
@@ -185,6 +186,26 @@ function gsRouteCopy(pts, date) {
   const r = { points: pts }, d = magRouteDate(date);
   if (d !== '') r.missionDate = d;
   return r;
+}
+/* Le départ d'une route a bougé : plus de 10 m entre l'ancien premier point et le neuf. gsDepMoved(old, pts) : old est le groupe avant l'écriture, pts les points qu'il va porter ; rend { from, to }
+   (from null : le groupe n'avait pas de route), ou null. gsDepMark(nf, old, pts) pose alors sur nf la marque depFrom = { x, y } du départ d'avant (la première marque reste ; le départ revenu à 10 m d'elle
+   l'efface). Le Flight Configurator, seul à lire la base de départ, la consomme ; elle n'entre jamais dans le paquet. Ce qui retire la route, ou l'écrit à neuf par un import, retire la marque. */
+const GS_DEP_MOVE_M = 10;
+function gsFirstPoint(pts) {
+  if (!gsIsObj(pts)) return null;
+  const k = Object.keys(pts).filter(x => /^\d+$/.test(x)).sort((a, b) => a - b)[0], p = k === undefined ? null : pts[k];
+  return gsIsObj(p) && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null;
+}
+function gsApart(a, b) { return !a || !b || Math.hypot(a.x - b.x, a.y - b.y) > GS_DEP_MOVE_M; }
+function gsDepMoved(old, pts) {
+  const to = gsFirstPoint(pts), from = gsFirstPoint(old && old.route ? old.route.points : null);
+  return to && gsApart(from, to) ? { from: from, to: to } : null;
+}
+function gsDepMark(nf, old, pts) {
+  const m = gsDepMoved(old, pts);
+  if (!m) return;
+  if (!Object.prototype.hasOwnProperty.call(nf, 'depFrom')) nf.depFrom = m.from;
+  else if (nf.depFrom && !gsApart(nf.depFrom, m.to)) delete nf.depFrom;
 }
 /* Seule la migration fait naître la fiche : une écriture sur une fiche absente la fait d'abord ; si la migration ne peut pas écrire, l'écriture rend faux et rien n'est écrit. */
 let GS_PACKER = null;

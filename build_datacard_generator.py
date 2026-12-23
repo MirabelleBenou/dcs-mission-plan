@@ -4745,7 +4745,10 @@ function dgNavAct(c, act, i) {
   const arr = c.nav, x = arr[i];
   const info = dgRouteInfo(c);
   if (info.state === 'other') return true;       /* une route d'un autre théâtre : aucun geste (la carte garde sa dernière copie) */
-  if (act !== 'add' && c.nav[i] && dgGrpRoute(c)) return dgNavAct(c, act, i);       /* les points d'un groupe sans route : la route naît d'abord, le geste s'applique ensuite */
+  if (act !== 'add' && c.nav[i] && dgGrpRoute(c)) {       /* les points d'un groupe sans route : la route naît d'abord, l'éditeur est refait en entier, puis le geste s'applique (une confirmation refusée laisse les rangées en points de route) */
+    dgBornRedraw();
+    return dgNavAct(c, act, i);
+  }
   if (act === 'add') {
     if (arr.length >= LIMITS.nav) return true;
     const line = { name: '', course: '', distance: '', altitude: '', tos: '', note: '', coord: '' };

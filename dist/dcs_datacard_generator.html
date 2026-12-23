@@ -6695,6 +6695,26 @@ function gsRouteCopy(pts, date) {
   if (d !== '') r.missionDate = d;
   return r;
 }
+/* Le départ d'une route a bougé : plus de 10 m entre l'ancien premier point et le neuf. gsDepMoved(old, pts) : old est le groupe avant l'écriture, pts les points qu'il va porter ; rend { from, to }
+   (from null : le groupe n'avait pas de route), ou null. gsDepMark(nf, old, pts) pose alors sur nf la marque depFrom = { x, y } du départ d'avant (la première marque reste ; le départ revenu à 10 m d'elle
+   l'efface). Le Flight Configurator, seul à lire la base de départ, la consomme ; elle n'entre jamais dans le paquet. Ce qui retire la route, ou l'écrit à neuf par un import, retire la marque. */
+const GS_DEP_MOVE_M = 10;
+function gsFirstPoint(pts) {
+  if (!gsIsObj(pts)) return null;
+  const k = Object.keys(pts).filter(x => /^\d+$/.test(x)).sort((a, b) => a - b)[0], p = k === undefined ? null : pts[k];
+  return gsIsObj(p) && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null;
+}
+function gsApart(a, b) { return !a || !b || Math.hypot(a.x - b.x, a.y - b.y) > GS_DEP_MOVE_M; }
+function gsDepMoved(old, pts) {
+  const to = gsFirstPoint(pts), from = gsFirstPoint(old && old.route ? old.route.points : null);
+  return to && gsApart(from, to) ? { from: from, to: to } : null;
+}
+function gsDepMark(nf, old, pts) {
+  const m = gsDepMoved(old, pts);
+  if (!m) return;
+  if (!Object.prototype.hasOwnProperty.call(nf, 'depFrom')) nf.depFrom = m.from;
+  else if (nf.depFrom && !gsApart(nf.depFrom, m.to)) delete nf.depFrom;
+}
 /* Seule la migration fait naître la fiche : une écriture sur une fiche absente la fait d'abord ; si la migration ne peut pas écrire, l'écriture rend faux et rien n'est écrit. */
 let GS_PACKER = null;
 function gsEnsure() {
@@ -6949,6 +6969,7 @@ function rwGs(st) { return rwObj(st) && typeof st.groundSpeed === 'number' && st
 /* La copie d'un groupe qui prend la route r (ses points au format du paquet : pts) */
 function rwGroupTakes(f, r, pts) {
   const nf = rwClone(f);
+  gsDepMark(nf, f, pts);       /* un départ qui bouge est marqué sur le groupe */
   nf.route = gsRouteCopy(rwClone(pts), r.missionDate);       /* la date de la route la suit */
   nf.routeLink = { rid: r.rid, name: r.name };
   return nf;
@@ -8116,10 +8137,12 @@ function impCarryDeparture(target, row) {
   if (hasBase) {
     if (target.base !== f.base || (typeof target.baseTh === 'string' ? target.baseTh : '') !== th) clear();
     target.base = f.base; target.baseTh = th;
+    delete target.depFrom;       // la base vient de la sauvegarde : la marque d'un départ bougé ne la défait pas
     if (typeof f.start === 'string') target.start = f.start;
     row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && Number.isInteger(iu.stand) && iu.stand >= 0) target.units[k].stand = iu.stand; });
   } else if (f.start === 'ground') {
     target.base = null; target.baseTh = ''; clear(); target.start = 'ground';
+    delete target.depFrom;
   } else if (!(Number.isInteger(target.base) && target.base >= 0) && typeof f.start === 'string') target.start = f.start;
 }
 /* Les canaux à imprimer du groupe (radioPrint) : ceux de la sauvegarde s'ajoutent à ceux du groupe et l'emportent sur une entrée de même clé */
@@ -8181,7 +8204,7 @@ function impWrite(src, picks, side) {
     if (fi < 0) fi = g.flights.length;
     if (!Array.isArray(target.units)) target.units = [];
     const work = src.what === 'work', routed = !!(chk.route && row.points);
-    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate) : impRouteOf(row, src); delete target.routeLink; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
+    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate) : impRouteOf(row, src); delete target.routeLink; delete target.depFrom; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
     if (row.kind === 'bg') impBriefingUnits(st, target, fi, row, chk, src);
     else if (row.managed) {
       row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => {
@@ -10062,7 +10085,10 @@ function dgNavAct(c, act, i) {
   const arr = c.nav, x = arr[i];
   const info = dgRouteInfo(c);
   if (info.state === 'other') return true;       /* une route d'un autre théâtre : aucun geste (la carte garde sa dernière copie) */
-  if (act !== 'add' && c.nav[i] && dgGrpRoute(c)) return dgNavAct(c, act, i);       /* les points d'un groupe sans route : la route naît d'abord, le geste s'applique ensuite */
+  if (act !== 'add' && c.nav[i] && dgGrpRoute(c)) {       /* les points d'un groupe sans route : la route naît d'abord, l'éditeur est refait en entier, puis le geste s'applique (une confirmation refusée laisse les rangées en points de route) */
+    dgBornRedraw();
+    return dgNavAct(c, act, i);
+  }
   if (act === 'add') {
     if (arr.length >= LIMITS.nav) return true;
     const line = { name: '', course: '', distance: '', altitude: '', tos: '', note: '', coord: '' };
