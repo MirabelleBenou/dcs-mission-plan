@@ -1,4 +1,4 @@
-"""La base de départ d'un groupe et le premier point de sa route ne font qu'un (lot mp-base-depart-point0).
+"""La base de départ d'un groupe et le premier point de sa route ne font qu'un.
 Sans navigateur (node, sur le bloc des groupes) : la marque d'un départ qui a bougé (depFrom). Au navigateur (les fichiers construits du Flight Configurator, du Route Planner et du Datacard Generator,
 un seul chromium, aucun réseau ; 1 280 × 900, et 390 × 844 au doigt pour la ligne de l'écart) : la route suit la base choisie, la base suit le départ déplacé, l'écart d'un travail d'avant est signalé.
 L'exemple : le groupe CAESAR (Syrie) suit une route dont le premier point est sur Akrotiri. État et DOM seulement, jamais une capture."""

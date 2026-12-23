@@ -4184,7 +4184,7 @@ function fpCarryDepartures(flights, src, pkg) {
   });
 }
 
-// ----- La base de départ et le premier point de la route vont ensemble (lot mp-base-depart-point0) -----
+// ----- La base de départ et le premier point de la route vont ensemble -----
 // Le premier point de la route fait foi. La route suit le FC (fpRouteToBase) : choisir une base y pose ce point. Le FC suit la route (fpFollow) : un groupe dont le départ a bougé porte depFrom (gsDepMark, bloc
 // des groupes) ; posé sur un autre aérodrome, il en prend la base ; loin de tout, il n'a plus de base et part au sol. Sans marque, rien ne bouge : un travail d'avant qui se contredit est seulement signalé (fpGapOf).
 const FP_REACH_M = 3000;       // « sur » un aérodrome : à 3 000 m au plus
