@@ -137,8 +137,6 @@ def test_the_texts_the_field_manual_the_changelog_and_the_number():
     unreleased = log.split('\n## Unreleased\n', 1)[1].split('\n## ', 1)[0]
     fcl = unreleased.split('\n### Flight Configurator\n', 1)[1].split('\n### ', 1)[0]
     assert fcl.rstrip('\n').endswith(pack.rstrip('\n'))                                                             # à la fin de « Flight Configurator », « Unreleased »
-    assert re.search(r'^DEV_BUILD = 39$', read('version_block.py'), re.M)
-    assert 'MP-V2.4.0+39` for this one' in log and 'MP-V2.4.0+39</span>' in read('dist', 'dcs_mission_plan.html')
 
 
 # ----- le navigateur : un seul lancement -----

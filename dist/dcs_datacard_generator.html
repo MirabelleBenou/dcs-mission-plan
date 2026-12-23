@@ -10010,9 +10010,22 @@ function dgGrpRoute(c) {
   gsApplyAll(); dgSyncRoutes(); persistState();
   return true;
 }
-function dgNavField(c, i, k, el) {
+function dgNavField(c, i, k, el, typed) {
   if (!c.nav[i]) return;
-  dgGrpRoute(c);
+  const born = dgGrpRoute(c);
+  dgNavFieldWrite(c, i, k, el);
+  if (!born) return;
+  /* la route vient de naître de cette saisie (même refusée) : les lignes deviennent des points, l'éditeur est refait en entier. Après une saisie au clavier ou à la souris (typed), une fois le focus arrivé sur le
+     champ suivant, qui est alors gardé ; la saisie sur la datacard, elle, attend son redessin avant d'ouvrir la case voisine */
+  if (typed) setTimeout(dgBornRedraw, 0); else dgBornRedraw();
+}
+function dgBornRedraw() {
+  const a = document.activeElement, sp = a && a.dataset ? /^nav\.(\d+)\.speed$/.exec(a.dataset.path || '') : null;
+  dgAfterRouteWrite(true);
+  const f = sp ? document.querySelector('#editor [data-path="nav.' + sp[1] + '.gs"]') : null;       /* le focus était sur la VIT. libre de la ligne : il va à la VIT. du point qui la remplace */
+  if (f) { f.focus(); f.select(); }
+}
+function dgNavFieldWrite(c, i, k, el) {
   const x = c.nav[i];
   if (!x) return;
   const v = el.value;
@@ -13856,7 +13869,7 @@ function onEditorInput(e) {
   }
   const rf = /^(nav|refs)\.(\d+)\.(name|coord|altitude|course|distance)$/.exec(path);
   if (rf && e.type === 'change' && el.tagName === 'INPUT') {        /* un champ de la route : écrit à la sortie du champ, pas à chaque frappe */
-    if (rf[1] === 'nav') dgNavField(curCard(), parseInt(rf[2], 10), rf[3], el);
+    if (rf[1] === 'nav') dgNavField(curCard(), parseInt(rf[2], 10), rf[3], el, e.isTrusted);
     else if (rf[3] !== 'course' && rf[3] !== 'distance') dgRefField(curCard(), parseInt(rf[2], 10), rf[3], el);
     return;
   }

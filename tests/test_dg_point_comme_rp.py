@@ -560,8 +560,6 @@ def test_a_speed_typed_on_a_group_card_without_route_is_kept_when_the_route_is_b
     attendre(dg, "!!curCard().rid && curCard().nav.every(l => l.pid) && curCard().nav[3].name === 'RENOMME'", 'la route née du groupe')
     got = dg.evaluate("() => rwReadSet().routes.find(r => r.rid === curCard().rid).points.map(p => p.gs === undefined ? null : p.gs)")
     assert got[2] == 180 and [v for i, v in enumerate(got) if i != 2] == [None] * (len(got) - 1), got
-    dg.evaluate('() => { renderEditor(); }')       # ce geste (un nom) n'a pas refait l'éditeur : les champs de la route s'y montrent au redessin suivant
-    dg_show(dg, 'nav')
     assert shown(dg, 2)[:2] == ['180', 'gs-own']
     assert pg.errs == []
 
@@ -608,4 +606,78 @@ def test_opening_and_leaving_the_empty_speed_cell_of_a_line_changes_nothing(brow
         pg.keyboard.press('Escape')
     pg.wait_for_timeout(500)
     assert dg.evaluate(state) == before
+    assert pg.errs == []
+
+
+UNLINKED = "() => { const c = curCard(); dgPut(c.gsId, f => { delete f.routeLink; }); delete c.rid; c.nav = []; gsApplyAll(); dgSyncRoutes(); persistState(); renderEditor(); renderPreview(); }"
+# la même, sans l'ancienne route : celle qui naîtra sera la route active du Route Planner
+ALONE = "() => { const rs = JSON.parse(localStorage.getItem('route_set_v1')), st = JSON.parse(localStorage.getItem('route_state_v1')); rs.routes = []; rs.active = 0; st.points = []; localStorage.setItem('route_set_v1', JSON.stringify(rs)); localStorage.setItem('route_state_v1', JSON.stringify(st)); }"
+FOCUS = "() => (document.activeElement.dataset || {}).path || document.activeElement.tagName"
+BORN = "() => dgRouteInfo(curCard()).state === 'linked' && curCard().nav.filter(l => l.pid).length >= curCard().nav.length - 1"
+
+
+def group_without_route(browser):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    dg.evaluate(ALONE)
+    dg.evaluate(UNLINKED)
+    dg_show(dg, 'nav')
+    assert dg.evaluate("() => [dgRouteInfo(curCard()).state, !!document.querySelector('#editor [data-path=\"nav.2.speed\"]')]") == ['none', True]
+    return pg, dg
+
+
+def type_in(dg, pg, path, text, key):
+    f = dg.locator('#editor [data-path="%s"]' % path)
+    f.scroll_into_view_if_needed()
+    f.click()
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type(text)
+    pg.keyboard.press(key)
+    attendre(dg, BORN, 'la route née du groupe')
+    attendre(dg, "!!document.querySelector('#editor [data-path=\"nav.2.gs\"]')", 'les rangées refaites en points de route')
+
+
+@needs_pw
+@pytest.mark.parametrize('field,text,key,lands', [('name', 'RENOMME', 'Tab', 'altitude'), ('name', 'RENOMME', 'Enter', 'name'), ('altitude', '120', 'Tab', 'gs'),
+                                                   ('coord', 'abc', 'Tab', 'course')], ids=['nom-tab', 'nom-entree', 'altitude', 'coordonnee-refusee'])
+def test_a_route_born_from_a_typed_field_redraws_the_rows_and_keeps_the_typing(browser, field, text, key, lands):
+    pg, dg = group_without_route(browser)
+    type_in(dg, pg, 'nav.3.%s' % field, text, key)
+    # le focus est au champ suivant (ou au même, à Entrée) et le texte tapé est là ; la ligne à la coordonnée refusée, sans position, reste une ligne propre
+    assert dg.evaluate(FOCUS) == 'nav.3.%s' % lands
+    assert dg.evaluate("(p) => document.querySelector('#editor [data-path=\"' + p + '\"]').value", 'nav.3.%s' % field) == text
+    assert dg.evaluate("() => [...document.querySelectorAll('#editor [data-path$=\".speed\"]')].map(e => e.dataset.path)") == (['nav.3.speed'] if field == 'coord' else [])
+    # sans autre geste : une vitesse tapée va au point de la route
+    put(dg, pg, 2, '180')
+    attendre(dg, "rwReadSet().routes.find(r => r.rid === curCard().rid).points[2].gs === 180", 'la vitesse au point de la route')
+    assert dg.evaluate("() => curCard().nav.filter(l => l.pid).every(l => !('speed' in l))")
+    assert shown(dg, 2)[:2] == ['180', 'gs-own']
+    fr = open_rp(pg)
+    route_open(fr)
+    attendre(fr, 'S.points.length > 3 && S.points[2].gs === 180', 'la vitesse au Route Planner')
+    assert fr.evaluate("() => document.querySelector('#pts .pt-row[data-i=\"2\"] input[data-k=\"gs\"]').value") == '180'
+
+    def back(page):
+        attendre_shell(page, 60000)
+        attendre_outil(page, 'rp', delai=30000)
+    reopen(pg, back, outil='rp')
+    dg = nav_dg(pg)
+    assert shown(dg, 2)[:2] == ['180', 'gs-own']
+    assert pg.errs == []
+
+
+@needs_pw
+def test_a_route_born_from_a_cell_of_the_datacard_redraws_the_rows(browser):
+    pg, dg = group_without_route(browser)
+    cell = dg.locator('#preview table.dc-nav:not(.dc-refs) tbody tr:not(.dc-bl)').nth(3).locator('td').nth(1)
+    cell.scroll_into_view_if_needed()
+    cell.click()
+    attendre(dg, "!!DGE.ed && DGE.ed.paths[0] === 'nav.3.name'", 'la case du nom ouverte')
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type('RENOMME')
+    pg.keyboard.press('Tab')       # la case voisine s'ouvre, et le reste
+    attendre(dg, BORN, 'la route née du groupe')
+    pg.wait_for_timeout(500)
+    assert dg.evaluate("() => [!!document.querySelector('#editor [data-path=\"nav.2.gs\"]'), !!DGE.ed && DGE.ed.paths[0]]") == [True, 'nav.3.altitude']
+    pg.keyboard.press('Escape')
     assert pg.errs == []
