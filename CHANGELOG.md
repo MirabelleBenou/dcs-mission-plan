@@ -18,12 +18,22 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+1` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+2` for this one; a downloaded release shows none.
 
 ### Route Planner
 
 **Airfield charts**
 - On a large screen, the airfield chart window takes the height of the screen and the shape of the page.
+
+### Flight Configurator
+
+**Kneeboard**
+- The Charts window shows a preview of each page of the chosen airfield, and the datacard window shows its pages.
+
+### Briefing Generator
+
+**Charts**
+- The Charts window shows a preview of each page of the chosen airfield.
 
 ## MP-V2.5.0 — 2026-12-23
 

@@ -6209,7 +6209,9 @@ function acThRow(md) {
 }
 function acRender() {
   if (!AC.md) return;
-  document.getElementById('ac-body').innerHTML = acThRow(AC.md) + cpBody(AC.md);
+  const body = document.getElementById('ac-body');
+  body.innerHTML = acThRow(AC.md) + cpBody(AC.md);
+  cpThumbs(AC.md, body);
   acSync();
 }
 function acOpen() {

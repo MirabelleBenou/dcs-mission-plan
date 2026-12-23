@@ -6,7 +6,7 @@ Trois textes, identiques à l'octet dans les deux dist/ :
   build_block() — le script : l'adresse et le format de l'index, son cache (un échec n'est pas retenu ; un 404 est un index vide, « pas encore de charts », retenu), les pages
                   d'une fiche, la liste de tous les terrains du théâtre (sans saisie, tous ; la recherche, nom ou OACI sans accents, la filtre ; sans plafond ; les terrains sans
                   chart en lignes grisées .kb-acx, où rien ne se choisit), les terrains des théâtres (hélistations et OACI, lus dans airfields.json et airfield_icao.json), le corps de la fenêtre, ses trois gestes
-                  (le terrain, une page, la recherche), la lecture d'une page en Blob, les textes (fr/en) et les noms des quatorze théâtres
+                  (le terrain, une page, la recherche), les vignettes des pages, la lecture d'une page en Blob, les textes (fr/en) et les noms des quatorze théâtres
   build_css()   — la feuille : .ui-panel.kb-acp et les classes kb-ac* (le panneau, la liste des terrains, ses lignes grisées .kb-acx, le compte .kb-account, les pages, la case)
   verify(html, th_fr=None, th_en=None) — le garde-fou de build, dans la page de chaque outil
 
@@ -30,6 +30,9 @@ ce qui lui est propre (busy, title, …). Les fonctions du bloc :
   cpBind(body, host)     les trois gestes sur l'élément du corps : host = { md: () => l'état de la fenêtre ouverte ou null, render: () => redessiner, change: () => la sélection a changé }
   cpCount(md)            le nombre de pages cochées
   cpSelected(md)         [{ i, p }] : les pages cochées, dans l'ordre des pages
+  cpImg(url)             une vignette (<img>) à poser dans un cadre .kb-acpp : transparente tant qu'elle n'est pas là, retirée si elle échoue
+  cpThumbs(md, root)     après chaque dessin de cpBody : pose les vignettes du terrain choisi dans ses cadres ; les images déjà créées sont reprises (md.thumbs), aucune redemandée
+  cpUrl(th, p)           l'adresse d'une page
   cpBlob(th, p)          la page en Blob (une réponse refusée lève une erreur)
   cpPageTitle(p, i)      le titre d'une page, ou son numéro
   cpEdition(md)          l'édition de l'index
@@ -108,7 +111,9 @@ _CSS = r"""
 .kb-acp .kb-account { margin: 0 0 10px; }
 .kb-acp-l { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
 .kb-acpg { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
-.kb-acpp { box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.kb-acpp { position: relative; box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.kb-acpp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.kb-acpp img.kb-acok { background: var(--paper-light); }
 .kb-acpc { display: flex; align-items: center; gap: 6px; min-height: 44px; font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); }
 .kb-acerr { margin: 0; }
 """
@@ -201,9 +206,40 @@ function cpSelected(md) {
   return Array.from(md.sel).sort((a, b) => a - b).map(i => ({ i: i, p: pages[i] })).filter(x => !!x.p);
 }
 function cpPageTitle(p, i) { return p.titre || String(i + 1); }
-// Une page de la fiche, en Blob ; l'adresse : chaque segment encodé, les « / » gardés
+// L'adresse d'une page : chaque segment encodé, les « / » gardés
+function cpUrl(th, p) { return CP_FICHES + encodeURIComponent(th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'); }
+// Une vignette, posée sur le titre du cadre : le cadre reste tel quel tant qu'elle n'est pas là ; en échec, elle se retire.
+// Une page de l'hôte se demande en CORS, comme cpBlob : la copie que garde le navigateur sert alors aussi à l'ajout
+function cpImg(url) {
+  const im = document.createElement('img');
+  im.alt = '';
+  im.setAttribute('loading', 'lazy');
+  im.setAttribute('decoding', 'async');
+  if (url.indexOf(CP_FICHES) === 0) im.setAttribute('crossorigin', 'anonymous');
+  im.addEventListener('load', () => im.classList.add('kb-acok'));
+  im.addEventListener('error', () => im.remove());
+  im.setAttribute('src', url);
+  return im;
+}
+// Les vignettes du terrain choisi, après chaque dessin de cpBody : les images déjà créées sont reprises (null : en échec, pas redemandée), lâchées au changement de terrain
+function cpThumbs(md, root) {
+  const key = md.fiche ? md.th + '/' + md.fiche : '';
+  if (!md.thumbs || md.thumbs.key !== key) md.thumbs = { key: key, img: new Map() };
+  if (!key || !md.idx) return;
+  const pages = cpPages(md.idx.fiches[md.fiche]), kept = md.thumbs.img;
+  root.querySelectorAll('.kb-acpp').forEach((box, i) => {
+    let im = kept.get(i);
+    if (im === undefined && pages[i]) {
+      im = cpImg(cpUrl(md.th, pages[i]));
+      kept.set(i, im);
+      im.addEventListener('error', () => kept.set(i, null));
+    }
+    if (im) box.appendChild(im);
+  });
+}
+// Une page de la fiche, en Blob
 async function cpBlob(th, p) {
-  const r = await fetch(CP_FICHES + encodeURIComponent(th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'));
+  const r = await fetch(cpUrl(th, p));
   if (!r.ok) throw new Error('http');
   return r.blob();
 }
@@ -376,7 +412,8 @@ def verify(html, th_fr=None, th_en=None):
     if stranger:
         raise SystemExit("[ERREUR] charts à choisir : le bloc lit des noms qui ne sont ni les siens ni ceux de ui_block.py, PUBLIC_TILES, CURRENT_LANG, ni du navigateur : %s" % stranger)
     if len(re.findall(r'\bfetch\(', js)) != 2 or "fetch(CP_FICHES + encodeURIComponent(th) + '/index.json', { cache: 'no-cache' })" not in js \
-            or "fetch(CP_FICHES + encodeURIComponent(th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'))" not in js \
+            or "function cpUrl(th, p) { return CP_FICHES + encodeURIComponent(th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'); }" not in js \
+            or "fetch(cpUrl(th, p))" not in js \
             or "const CP_FICHES = PUBLIC_TILES + 'fiches/', CP_FICHES_FORMAT = 'dcs-fiches-v1';" not in js:
         raise SystemExit("[ERREUR] charts à choisir : les deux fetch (l'index, une page) ne sont pas aux adresses de dcs-fiches-v1")
     if set(TEXTS['fr']) != set(TEXTS['en']) or set(TH_NAMES['fr']) != set(THEATRES) or set(TH_NAMES['en']) != set(THEATRES) or len(set(THEATRES)) != 14:

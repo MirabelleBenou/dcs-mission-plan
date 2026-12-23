@@ -875,6 +875,7 @@ I18N_FR = {
     'kb.dg.card': 'Datacard',
     'kb.dg.opt': '{0} — {1} pages',
     'kb.dg.opt.one': '{0} — 1 page',
+    'kb.dg.page': 'p. {0}',
     'kb.pages': 'Pages',
     'kb.all': 'Toutes',
     'kb.pick': 'Choisir…',
@@ -1353,6 +1354,7 @@ I18N_EN = {
     'kb.dg.card': 'Datacard',
     'kb.dg.opt': '{0} — {1} pages',
     'kb.dg.opt.one': '{0} — 1 page',
+    'kb.dg.page': 'p. {0}',
     'kb.pages': 'Pages',
     'kb.all': 'All',
     'kb.pick': 'Choose…',
@@ -2010,6 +2012,8 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-cards { display: flex; flex-direction: column; }
 .kb-pk { display: flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper-light); cursor: pointer; }
 .kb-pk-n { color: var(--amber); }
+.kb-acp-l.kb-dgp { margin: 2px 0 8px 28px; }
+.kb-dgp .kb-acpg { cursor: default; }
 .kb-pk input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
 @@CP_CSS@@
 /* contrastes (4,5 : 1 au moins, texte sous 18 px) : le texte neutre de la boîte, dans les deux thèmes où --khaki-light ne les tient pas ; les teintes de .fc-post .fc-sum (MP-20) */
@@ -4974,8 +4978,8 @@ const KB_TOOL_NAME = { bg: 'Briefing Generator', dg: 'Datacard Generator', rp: '
 const KB_SIGLE = { bg: 'BG', dg: 'DG', rp: 'RP', ac: 'AC', pdf: 'PDF', img: 'IMG' };
 // « + Charts… » : la fenêtre des pages de DCS Airfield Charts (adresse, index, recherche, terrains, textes) est le bloc commun charts_pick_block.py (cp*), que le Briefing Generator partage
 // mem : id → JPEG des pages envoyées ; have : id → true (l'image est dans ce navigateur) | false (absente), sans entrée tant qu'elle n'est pas lue ; url : id → URL de la vignette ;
-// reading : les lectures en cours ; busy : l'export du paquet ; md : la fenêtre ouverte (pour « + Charts… », l'index est celui du bloc commun : cpIndex, mis en cache une fois par session)
-const KB = { db: null, mem: new Map(), have: new Map(), url: new Map(), reading: new Set(), busy: false, md: null, paint: 0, pdf: null };
+// reading : les lectures en cours ; busy : l'export du paquet ; dgBusy : un rendu de vignette de datacard en cours ; md : la fenêtre ouverte (pour « + Charts… », l'index est celui du bloc commun : cpIndex, mis en cache une fois par session)
+const KB = { db: null, mem: new Map(), have: new Map(), url: new Map(), reading: new Set(), busy: false, dgBusy: false, md: null, paint: 0, pdf: null };
 
 // Le nom d'une page dans le paquet et dans la mission : <groupe>_<nn>_<titre>.jpg, en ASCII (accents retirés, tout autre caractère qu'une lettre, un chiffre, - ou _ devient _ ; le titre coupé à 40 caractères)
 function kbAscii(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]/gu, '_'); }
@@ -5413,6 +5417,7 @@ function kbModalClose() {
   m.hidden = true;
   KB.md = null;
   document.getElementById('kb-body').textContent = '';
+  if (md && md.seen) md.seen.forEach(urls => urls.forEach(u => { if (u) URL.revokeObjectURL(u); }));
   const o = md && md.opener;
   if (o && o.isConnected && o.focus && !o.disabled) { try { o.focus({ preventScroll: true }); } catch (e) { /* le focus est facultatif */ } }
 }
@@ -5426,7 +5431,10 @@ function kbGoSync() {
 function kbModalRender() {
   const md = KB.md;
   if (!md) return;
-  document.getElementById('kb-body').innerHTML = md.body();
+  const body = document.getElementById('kb-body');
+  body.innerHTML = md.body();
+  if (md.kind === 'ac') cpThumbs(md, body);
+  else if (md.kind === 'dg') kbDgThumbs(md);
   kbGoSync();
 }
 // « + Briefing » : la liste des pages du BG, lue par le shell ; « Toutes │ Choisir… », une ligne par page choisie
@@ -5459,7 +5467,7 @@ async function kbAddDg(btn) {
   const cards = r && Array.isArray(r.cards) ? r.cards.filter(c => c.n > 0) : [];
   if (!cards.length) { showToast(tf('kb.list.none', KB_TOOL_NAME.dg), { type: 'err' }); return; }
   const k0 = cards.findIndex(c => c.gsId !== '' && c.gsId === s.f.fcId);
-  const md = { kind: 'dg', title: t('kb.dg.title'), k: k0 >= 0 ? k0 : 0, f: s.f };
+  const md = { kind: 'dg', title: t('kb.dg.title'), k: k0 >= 0 ? k0 : 0, f: s.f, cards: cards, seen: new Map() };
   md.count = () => cards[md.k].n;
   md.body = () => `<div class="ui-field"><span class="ui-lbl" id="kb-dg-lbl">${esc(t('kb.dg.card'))}</span><div class="kb-cards" role="radiogroup" aria-labelledby="kb-dg-lbl">${cards.map((c, i) =>
       `<label class="kb-pk"><input type="radio" name="kb-dg" data-kbc="${i}"${i === md.k ? ' checked' : ''}><span>${esc(c.n === 1 ? tf('kb.dg.opt.one', c.label) : tf('kb.dg.opt', c.label, c.n))}</span></label>`).join('')}</div></div>`;
@@ -5469,6 +5477,39 @@ async function kbAddDg(btn) {
     return out;
   };
   kbModalOpen(md);
+}
+// Les vignettes de la datacard choisie, sous sa rangée : md.seen : rang de la carte → une entrée par page, undefined (à rendre), null (en échec) ou l'URL d'objet de son image (révoquée à la fermeture)
+function kbDgThumbs(md) {
+  const body = document.getElementById('kb-body'), row = body.querySelector(`[data-kbc="${md.k}"]`);
+  const old = body.querySelector('.kb-dgp');
+  if (old) old.remove();
+  if (!row) return;
+  const n = md.cards[md.k].n;
+  if (!md.seen.has(md.k)) md.seen.set(md.k, new Array(n).fill(undefined));
+  const box = document.createElement('div');
+  box.className = 'kb-acp-l kb-dgp';
+  box.innerHTML = md.seen.get(md.k).map((u, i) => `<div class="kb-acpg"><span class="kb-acpp">${i + 1}</span><span class="kb-acpc">${esc(tf('kb.dg.page', i + 1))}</span></div>`).join('');
+  row.closest('label').after(box);
+  md.seen.get(md.k).forEach((u, i) => { if (u) box.querySelectorAll('.kb-acpp')[i].appendChild(cpImg(u)); });
+  kbDgRun();
+}
+// Les pages de la carte choisie, rendues par le shell une à une ; la fenêtre fermée ou la carte changée, le rendu en cours s'ignore
+async function kbDgRun() {
+  if (KB.dgBusy) return;
+  KB.dgBusy = true;
+  try {
+    for (;;) {
+      const md = KB.md;
+      if (!md || md.kind !== 'dg') return;
+      const k = md.k, c = md.cards[k], urls = md.seen.get(k), i = urls ? urls.findIndex(u => u === undefined) : -1;
+      if (i < 0) return;
+      const r = await kbvRender({ src: 'dg', card: c.ref, cs: c.cs, page: i + 1 });
+      if (KB.md !== md || md.k !== k) continue;
+      urls[i] = r.png ? URL.createObjectURL(r.png) : null;
+      const frame = document.querySelectorAll('#kb-body .kb-dgp .kb-acpp')[i];
+      if (urls[i] && frame) frame.appendChild(cpImg(urls[i]));
+    }
+  } finally { KB.dgBusy = false; }
 }
 // « + Charts… » : les pages que sert l'hôte de la suite (dcs-fiches-v1), au théâtre commun ; la fenêtre et la recherche sont celles du bloc commun (cp*)
 function kbAddAc() {
@@ -5525,7 +5566,7 @@ function kbBind() {
     const md = KB.md, el = e.target;
     if (!md) return;
     if (el.hasAttribute('data-kbp')) { const i = Number(el.getAttribute('data-kbp')); if (el.checked) md.pick.add(i); else md.pick.delete(i); }
-    else if (el.hasAttribute('data-kbc')) md.k = Number(el.getAttribute('data-kbc'));
+    else if (el.hasAttribute('data-kbc')) { md.k = Number(el.getAttribute('data-kbc')); kbDgThumbs(md); }
     kbGoSync();
   });
   cpBind(body, { md: () => KB.md, render: kbModalRender, change: kbGoSync });       // les gestes de « + Charts… » : le terrain, une page, la recherche (bloc commun)

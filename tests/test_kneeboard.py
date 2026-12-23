@@ -426,13 +426,16 @@ def test_charts_pages_from_the_host_with_a_search_and_a_failure_not_retained(bro
     assert fc.evaluate("() => document.getElementById('kb-go').disabled") is True
     fc.locator('#kb-body [data-kbap="0"]').check()
     fc.locator('#kb-body [data-kbap="1"]').check()
+    attendre(fc, "document.querySelectorAll('#kb-body .kb-acpp img.kb-acok').length === 2", 'les deux vignettes chargées')
+    seen = len([u for u in bench.log if '/fiches/' in u])           # les index et les vignettes du terrain choisi
     fc.locator('#kb-go').click()
     attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 2", 'deux pages de Charts', delai=30000)
     assert [r[:3] for r in rows(fc)] == [['Akrotiri — 10-9', 'DCS Airfield Charts · gardé dans ce navigateur', False], ['Akrotiri — 10-9A', 'DCS Airfield Charts · gardé dans ce navigateur', False]]
     lines = fc.evaluate('() => kbLines(S.flights[S.sel.f])')
     assert [(l['src'], l['theatre'], l['edition'], l['fiche'], l['fichier']) for l in lines] == [('ac', 'Syria', 'AC-V1.9.0', 'Akrotiri', 'akrotiri_10-9.png'), ('ac', 'Syria', 'AC-V1.9.0', 'Akrotiri', 'akrotiri_10-9a.png')]
     got = [u for u in bench.log if '/fiches/' in u]
-    assert got == [PT + 'fiches/Syria/index.json', PT + 'fiches/Syria/index.json', PT + 'fiches/Syria/akrotiri_10-9.png', PT + 'fiches/Syria/akrotiri_10-9a.png']
+    pages = [PT + 'fiches/Syria/akrotiri_10-9.png', PT + 'fiches/Syria/akrotiri_10-9a.png']
+    assert got[:2] == [PT + 'fiches/Syria/index.json'] * 2 and sorted(got[2:seen]) == pages and got[seen:] == pages
     im = fc.evaluate(IDB_IMG, lines[0]['id'])
     assert (im['w'], im['h']) == (1414, 2000)
     # l'adresse d'une page : chaque segment encodé, les « / » gardés ; la page d'une hélistation se prend entière (1 414 × 2 000, sans découpe au cadre)
@@ -442,9 +445,11 @@ def test_charts_pages_from_the_host_with_a_search_and_a_failure_not_retained(bro
     attendre(fc, "document.querySelectorAll('#kb-body .kb-acf').length === 1", 'At Tanf trouvé')
     fc.locator('#kb-body .kb-acf').click()
     attendre(fc, "document.querySelectorAll('#kb-body [data-kbap]').length === 1", 'sa page')
+    attendre(fc, "document.querySelectorAll('#kb-body .kb-acpp img.kb-acok').length === 1", 'sa vignette chargée')
+    seen = len(bench.log)
     fc.locator('#kb-go').click()
     attendre(fc, "document.querySelectorAll('#blk-kb .kb-row').length === 3", 'la page de l’hélistation', delai=30000)
-    assert bench.log[-1] == PT + 'fiches/Syria/h/at%20tanf.png'
+    assert bench.log[seen:] == [PT + 'fiches/Syria/h/at%20tanf.png']
     im = fc.evaluate(IDB_IMG, fc.evaluate('() => kbLines(S.flights[S.sel.f])[2].id'))
     assert (im['w'], im['h']) == (1414, 2000)
     # la fenêtre fermée pendant le téléchargement : rien n'est ajouté

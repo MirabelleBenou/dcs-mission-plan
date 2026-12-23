@@ -240,6 +240,8 @@ def test_the_window_reads_the_index_of_the_theatre_searches_by_name_and_icao_and
     fr.locator('#ac-body [data-kbap="0"]').check()
     fr.locator('#ac-body [data-kbap="1"]').check()
     assert fr.evaluate("() => document.getElementById('ac-go').textContent") == 'Ajouter 2 charts'
+    attendre(fr, "document.querySelectorAll('#ac-body .kb-acpp img.kb-acok').length === 2", 'les deux vignettes chargées')
+    seen = len(pg.host.log)                               # l'index et les vignettes du terrain choisi
     fr.locator('#ac-go').click()
     attendre(fr, "state.charts.length === arg + 2 && document.getElementById('ac-modal').hidden", 'deux charts ajoutées, la fenêtre fermée', arg=base, delai=30000,
              lu="[state.charts.length, document.getElementById('ac-modal').hidden]")
@@ -247,7 +249,8 @@ def test_the_window_reads_the_index_of_the_theatre_searches_by_name_and_icao_and
     assert [g[0] for g in got] == ['Batumi · 10-9', 'Batumi · 10-9A'] and all(g[1] == 'data:image/jpeg;base64,' and g[2] > 200 for g in got), got
     assert img_size(fr, fr.evaluate("(n) => state.charts[n].img", base)) == [150, 212]               # compressée comme une image importée (JPEG)
     assert img_size(fr, fr.evaluate("(n) => state.charts[n + 1].img", base + 0))[0] == 1600           # une page plus large que 1 600 px y est ramenée
-    assert pg.host.log == [PT + 'fiches/Caucasus/index.json', PT + 'fiches/Caucasus/batumi_10-9.png', PT + 'fiches/Caucasus/batumi_10-9a.png']
+    pages = [PT + 'fiches/Caucasus/batumi_10-9.png', PT + 'fiches/Caucasus/batumi_10-9a.png']
+    assert pg.host.log[0] == PT + 'fiches/Caucasus/index.json' and sorted(pg.host.log[1:seen]) == pages and pg.host.log[seen:] == pages
     # l'éditeur et l'aperçu
     attendre(fr, "!previewTimer", "l'aperçu refait")
     ed = fr.evaluate("() => Array.from(document.querySelectorAll('#charts-list .ed-img-card')).map(c => [c.querySelector('.chart-name-inp').value, !!c.querySelector('img')])")
@@ -334,6 +337,8 @@ def test_a_window_closed_during_the_adding_adds_nothing_and_escape_closes_it(bro
     open_window(fr)
     attendre(fr, "!!document.getElementById('kb-q')", 'le champ Terrain')
     choose(fr, 'batumi', 'Batumi')
+    attendre(fr, "document.querySelectorAll('#ac-body .kb-acpp img.kb-acok').length === 2", 'les deux vignettes chargées')
+    seen = len(host.log)
     fr.locator('#ac-go').click()
     attendre(fr, "AC.md && AC.md.busy && document.getElementById('ac-go').disabled", "l'ajout en cours")
     fr.locator('#ac-cancel').click()
@@ -341,7 +346,7 @@ def test_a_window_closed_during_the_adding_adds_nothing_and_escape_closes_it(bro
     fr.evaluate("() => window.__open()")
     attendre(fr, "window.__done === 2", "l'ajout allé au bout, les deux pages lues", lu='window.__done', delai=30000)
     attendre(fr, "!previewTimer", 'au repos')
-    assert fr.evaluate("() => state.charts.length") == base and [u for u in host.log if u.endswith('.png')] == [PT + 'fiches/Caucasus/batumi_10-9.png', PT + 'fiches/Caucasus/batumi_10-9a.png']
+    assert fr.evaluate("() => state.charts.length") == base and [u for u in host.log[seen:] if u.endswith('.png')] == [PT + 'fiches/Caucasus/batumi_10-9.png', PT + 'fiches/Caucasus/batumi_10-9a.png']
     # Échap ferme la fenêtre, le focus revient au bouton
     open_window(fr)
     pg.keyboard.press('Escape')

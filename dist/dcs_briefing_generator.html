@@ -3367,7 +3367,9 @@ body.mp-ml-on { --mp-top: 86px; }
 .kb-acp .kb-account { margin: 0 0 10px; }
 .kb-acp-l { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
 .kb-acpg { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
-.kb-acpp { box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.kb-acpp { position: relative; box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.kb-acpp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.kb-acpp img.kb-acok { background: var(--paper-light); }
 .kb-acpc { display: flex; align-items: center; gap: 6px; min-height: 44px; font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); }
 .kb-acerr { margin: 0; }
 /* ===== FIN DE LA FEUILLE DES CHARTS À CHOISIR ===== */
@@ -7282,7 +7284,9 @@ function acThRow(md) {
 }
 function acRender() {
   if (!AC.md) return;
-  document.getElementById('ac-body').innerHTML = acThRow(AC.md) + cpBody(AC.md);
+  const body = document.getElementById('ac-body');
+  body.innerHTML = acThRow(AC.md) + cpBody(AC.md);
+  cpThumbs(AC.md, body);
   acSync();
 }
 function acOpen() {
@@ -11802,9 +11806,40 @@ function cpSelected(md) {
   return Array.from(md.sel).sort((a, b) => a - b).map(i => ({ i: i, p: pages[i] })).filter(x => !!x.p);
 }
 function cpPageTitle(p, i) { return p.titre || String(i + 1); }
-// Une page de la fiche, en Blob ; l'adresse : chaque segment encodé, les « / » gardés
+// L'adresse d'une page : chaque segment encodé, les « / » gardés
+function cpUrl(th, p) { return CP_FICHES + encodeURIComponent(th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'); }
+// Une vignette, posée sur le titre du cadre : le cadre reste tel quel tant qu'elle n'est pas là ; en échec, elle se retire.
+// Une page de l'hôte se demande en CORS, comme cpBlob : la copie que garde le navigateur sert alors aussi à l'ajout
+function cpImg(url) {
+  const im = document.createElement('img');
+  im.alt = '';
+  im.setAttribute('loading', 'lazy');
+  im.setAttribute('decoding', 'async');
+  if (url.indexOf(CP_FICHES) === 0) im.setAttribute('crossorigin', 'anonymous');
+  im.addEventListener('load', () => im.classList.add('kb-acok'));
+  im.addEventListener('error', () => im.remove());
+  im.setAttribute('src', url);
+  return im;
+}
+// Les vignettes du terrain choisi, après chaque dessin de cpBody : les images déjà créées sont reprises (null : en échec, pas redemandée), lâchées au changement de terrain
+function cpThumbs(md, root) {
+  const key = md.fiche ? md.th + '/' + md.fiche : '';
+  if (!md.thumbs || md.thumbs.key !== key) md.thumbs = { key: key, img: new Map() };
+  if (!key || !md.idx) return;
+  const pages = cpPages(md.idx.fiches[md.fiche]), kept = md.thumbs.img;
+  root.querySelectorAll('.kb-acpp').forEach((box, i) => {
+    let im = kept.get(i);
+    if (im === undefined && pages[i]) {
+      im = cpImg(cpUrl(md.th, pages[i]));
+      kept.set(i, im);
+      im.addEventListener('error', () => kept.set(i, null));
+    }
+    if (im) box.appendChild(im);
+  });
+}
+// Une page de la fiche, en Blob
 async function cpBlob(th, p) {
-  const r = await fetch(CP_FICHES + encodeURIComponent(th) + '/' + p.fichier.split('/').map(encodeURIComponent).join('/'));
+  const r = await fetch(cpUrl(th, p));
   if (!r.ok) throw new Error('http');
   return r.blob();
 }
