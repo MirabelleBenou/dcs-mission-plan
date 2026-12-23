@@ -4617,7 +4617,10 @@ function dgAfterRouteWrite(full) {
   renderPreview();
 }
 function dgPointFromLine(l, pt, k, prev) {
-  return { name: hasText(l.name) ? l.name.trim() : 'WP' + k, lat: dgRound7(pt.lat), lon: dgRound7(pt.lon), alt: hasText(l.altitude) ? dgAltMeters(l.altitude) : (prev ? prev.alt : 0), altRef: prev && prev.altRef === 'MSL' ? 'MSL' : 'AGL' };
+  const p = { name: hasText(l.name) ? l.name.trim() : 'WP' + k, lat: dgRound7(pt.lat), lon: dgRound7(pt.lon), alt: hasText(l.altitude) ? dgAltMeters(l.altitude) : (prev ? prev.alt : 0), altRef: prev && prev.altRef === 'MSL' ? 'MSL' : 'AGL' };
+  const v = k > 0 ? dgSpeedRead(l.speed) : null;       /* la vitesse de la ligne passe au point (jamais au premier : aucune branche n'y arrive) ; illisible : laissée ; égale à la vitesse par défaut affichée : non écrite, le point la suit */
+  if (v != null && String(dgSpeedDisp(v)) !== dgGsDefText()) p.gs = v;
+  return p;
 }
 /* Une carte sans route : la première position saisie crée la route (nom du groupe, de l'indicatif ou de la carte) ; ses points sont les lignes positionnées de la carte, dans l'ordre. Rend vrai si la route est née. */
 function dgCreateFromLines(c) {
@@ -7716,7 +7719,8 @@ function dgeClose(commit) {
       const v = ed.inputs[n].value;
       const lk = dgLinkedPath(curCard(), p);       /* l'heure d'une ligne liée est celle du point, calculée : la valeur de la ligne ne compte pas, seule la valeur ouverte */
       const dp = p.indexOf(':') < 0;       /* un data-path : l'état dit la valeur ; un champ du groupe, une liste de terrain : la valeur de la case à l'ouverture */
-      if (lk ? (ed.orig[n] === v && !ed.dirty[n]) : dp ? getPath(curCard(), p) === v : ed.orig[n] === v) return;       /* inchangée et pas éditée : rien n'est émis */
+      const now = dp ? getPath(curCard(), p) : undefined;       /* une clé absente du document (la vitesse jamais saisie d'une ligne) vaut '' */
+      if (lk ? (ed.orig[n] === v && !ed.dirty[n]) : dp ? (now === undefined ? '' : now) === v : ed.orig[n] === v) return;       /* inchangée et pas éditée : rien n'est émis */
       const f = p === ed.paths[n] && ed.fields[n].isConnected ? ed.fields[n] : document.querySelector('#editor ' + dgeSel(p));
       if (!f) return;
       f.value = v;
@@ -8287,6 +8291,7 @@ function dgFocusSel(el) {
   if (d.navset) return '[data-navset="' + q(d.navset) + '"]';
   if (d.ntl !== undefined) return '[data-ntl="' + q(d.ntl) + '"]';
   if (d.gsdef !== undefined) return '[data-gsdef]';
+  if (d.mgdef !== undefined) return '[data-mgdef]';
   return '';
 }
 /* keep : le redessin vient d'un autre module ; le champ qu'on est en train de saisir est gardé tel quel (même nœud : sa valeur, son focus, son curseur et sa saisie
@@ -10145,7 +10150,7 @@ def build():
     diss_verify(js, 'Datacard Generator')
     if not re.search(r"const NAV_MODES = \['course', 'diss', ", js) or len(re.findall(r"'nav\.mode\.diss': '", js)) != 2 or len(re.findall(r"'dc\.b\.nav\.diss\.mag0': '", js)) != 2 or not re.search(r"diss:   \[50, 0, 72, 80, 136, 120, 84, 90, 100\]", js):
         raise SystemExit("[ERREUR] Datacard Generator : l'affichage « Cap / distance + DISS » (mode, libellés FR et EN, colonnes) n'est pas complet")
-    print("[OK] Datacard Generator : affichage « Cap / distance + DISS » (mode 'diss', libellés FR et EN, colonnes 50·164·72·80·136·120·84·90)")
+    print("[OK] Datacard Generator : affichage « Cap / distance + DISS » (mode 'diss', libellés FR et EN, colonnes 50·nom (le reste)·72·80·136·120·84·90·100)")
     mission_line_verify(html, 'dgMissionLine', 'dgNavYear(', 1)
     # Contrôles de construction
     pt, it = re.search(r"const PAYLOAD_TYPES = \[(.*?)\];", build_payload_block()), re.search(r"const IMP_TYPES = \[(.*?)\];", build_import_block())

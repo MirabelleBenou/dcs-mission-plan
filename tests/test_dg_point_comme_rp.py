@@ -496,3 +496,116 @@ def test_apply_here_writes_the_speeds_that_apply_writes_at_the_route_planner(bro
     attendre(fr, 'S.points[3].gs > 0', 'les vitesses au Route Planner')
     assert fr.evaluate(SPEEDS) == want
     assert pg.errs == []
+
+
+GS_BY_NAME = "() => Object.fromEntries(rwReadSet().routes.find(r => r.rid === curCard().rid).points.map(p => [p.name, p.gs === undefined ? null : p.gs]))"
+
+
+@needs_pw
+@pytest.mark.parametrize('typed,stored', [('195', 195), ('220', None), ('abc', None)], ids=['une-vitesse', 'celle-par-defaut', 'illisible'])
+def test_the_speed_of_a_line_goes_to_the_route_with_its_position(browser, typed, stored):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    add = dg.locator('#editor [data-act="add"][data-list="nav"]')
+    add.scroll_into_view_if_needed()
+    add.click()
+    attendre(dg, "document.querySelectorAll('#editor .li.pt-blk').length === 7", 'une ligne de plus')
+    dg_type(dg, pg, 'nav.6.name', 'NOUVEAU')
+    dg_type(dg, pg, 'nav.6.speed', typed)
+    attendre(dg, "curCard().nav[6].speed === arg", 'la vitesse de la ligne', arg=typed)
+    dg_type(dg, pg, 'nav.6.coord', '36S VD 50000 80000')
+    attendre(dg, '!!curCard().nav[6].pid', 'la ligne devenue point de la route')
+    assert dg.evaluate(GS_BY_NAME)['NOUVEAU'] == stored
+    assert 'speed' not in dg.evaluate("() => curCard().nav[6]")
+    want = str(stored or 220)
+    assert shown(dg, 6)[:2] == [want, 'gs-own' if stored else 'gs-dflt']
+    fr = open_rp(pg)
+    route_open(fr)
+    attendre(fr, 'S.points.length === 7', 'le point au Route Planner')
+    assert fr.evaluate("() => document.querySelector('#pts .pt-row[data-i=\"6\"] input[data-k=\"gs\"]').value") == want
+    assert pg.errs == []
+
+
+@needs_pw
+def test_an_imported_card_that_gets_a_route_again_keeps_its_speeds(browser, tmp_path):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    dg.evaluate("""() => { const st = JSON.parse(localStorage.getItem('route_state_v1')), rs = JSON.parse(localStorage.getItem('route_set_v1'));
+      st.points[2].gs = 150; rs.routes[rs.active].points = st.points;
+      localStorage.setItem('route_state_v1', JSON.stringify(st)); localStorage.setItem('route_set_v1', JSON.stringify(rs)); dgSyncRoutes(); }""")
+    sauvegarde, _vue, _rid = prepare_origine(dg)
+    # ici la vitesse par défaut reste 220 : après l'import, la carte n'a pas de route
+    c = importer_une_carte(pg, dg, tmp_path, sauvegarde)
+    assert [l.get('speed') for l in c['nav']] == [None, '220', '150', '220', '220', '220'] and 'rid' not in c
+    dg_show(dg, 'nav')
+    dg_type(dg, pg, 'nav.3.coord', '36S VD 64100 86500')
+    attendre(dg, '!!curCard().rid && curCard().nav.every(l => l.pid)', 'la route créée des lignes')
+    got = dg.evaluate("() => rwReadSet().routes.find(r => r.rid === curCard().rid).points.map(p => p.gs === undefined ? null : p.gs)")
+    assert got == [None, None, 150, None, None, None], got
+    assert dg.evaluate("() => [1, 2, 3].map(i => document.querySelector('#editor [data-path=\"nav.' + i + '.gs\"]').value)") == ['220', '150', '220']
+    assert pg.errs == []
+
+
+@needs_pw
+def test_a_speed_typed_on_a_group_card_without_route_is_kept_when_the_route_is_born(browser):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    # le groupe garde ses points mais plus sa route : la carte les montre en lignes
+    dg.evaluate("() => { const c = curCard(); dgPut(c.gsId, f => { delete f.routeLink; }); delete c.rid; c.nav = []; gsApplyAll(); dgSyncRoutes(); persistState(); renderEditor(); renderPreview(); }")
+    dg_show(dg, 'nav')
+    assert dg.evaluate("() => [dgRouteInfo(curCard()).state, curCard().nav.length > 3, curCard().nav.some(l => l.pid)]") == ['none', True, False]
+    dg_type(dg, pg, 'nav.2.speed', '180')
+    attendre(dg, "curCard().nav[2].speed === '180'", 'la vitesse de la ligne')
+    dg_type(dg, pg, 'nav.3.name', 'RENOMME')
+    attendre(dg, "!!curCard().rid && curCard().nav.every(l => l.pid) && curCard().nav[3].name === 'RENOMME'", 'la route née du groupe')
+    got = dg.evaluate("() => rwReadSet().routes.find(r => r.rid === curCard().rid).points.map(p => p.gs === undefined ? null : p.gs)")
+    assert got[2] == 180 and [v for i, v in enumerate(got) if i != 2] == [None] * (len(got) - 1), got
+    dg.evaluate('() => { renderEditor(); }')       # ce geste (un nom) n'a pas refait l'éditeur : les champs de la route s'y montrent au redessin suivant
+    dg_show(dg, 'nav')
+    assert shown(dg, 2)[:2] == ['180', 'gs-own']
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('field,typed,key', [('[data-gsdef]', '9', 'groundSpeed'), ('[data-mgdef]', '4', 'speedMargin')], ids=['vitesse-par-defaut', 'marge'])
+def test_a_redraw_while_typing_keeps_the_field_and_what_is_typed(browser, field, typed, key):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    f = dg.locator('#editor ' + field)
+    f.scroll_into_view_if_needed()
+    f.click()
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type(typed)
+    dg.evaluate("(s) => { window._node = document.querySelector('#editor ' + s); renderEditor(true); }", field)
+    assert dg.evaluate("(s) => { const e = document.querySelector('#editor ' + s); return [e === window._node, document.activeElement === e, e.value]; }", field) == [True, True, typed]
+    pg.keyboard.press('Tab')
+    attendre(dg, 'rwReadState()[arg[0]] === arg[1]', 'la saisie écrite en quittant', arg=[key, int(typed)])
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('leave', ['Enter', 'Tab'])
+def test_opening_and_leaving_the_empty_speed_cell_of_a_line_changes_nothing(browser, leave):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    add = dg.locator('#editor [data-act="add"][data-list="nav"]')
+    add.scroll_into_view_if_needed()
+    add.click()
+    attendre(dg, "document.querySelectorAll('#editor .li.pt-blk').length === 7", 'une ligne de plus')
+    dg_type(dg, pg, 'nav.6.name', 'NOUVEAU')
+    attendre(dg, "document.querySelectorAll('#preview table.dc-nav:not(.dc-refs) tbody tr:not(.dc-bl)').length === 7", 'la ligne au tableau')
+    pg.wait_for_timeout(500)
+    state = "() => [localStorage.getItem('datacard_state_v1'), JSON.stringify(doc)]"
+    before = dg.evaluate(state)
+    assert not dg.evaluate("() => 'speed' in curCard().nav[6]")
+    cell = dg.locator('#preview table.dc-nav:not(.dc-refs) tbody tr:not(.dc-bl)').nth(6).locator('td').nth(5)
+    cell.scroll_into_view_if_needed()
+    cell.click()
+    attendre(dg, "!!DGE.ed && DGE.ed.paths[0] === 'nav.6.speed'", 'la case VIT ouverte')
+    pg.keyboard.press(leave)
+    attendre(dg, "!DGE.ed || DGE.ed.paths[0] !== 'nav.6.speed'", 'la case quittée')
+    if dg.evaluate('() => !!DGE.ed'):
+        pg.keyboard.press('Escape')
+    pg.wait_for_timeout(500)
+    assert dg.evaluate(state) == before
+    assert pg.errs == []
