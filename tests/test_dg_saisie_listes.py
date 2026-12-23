@@ -682,12 +682,12 @@ def test_a_cell_keeps_its_route_point_when_the_state_is_read_again_during_the_ty
 
 
 def test_tab_free_card_rows(browser):
-    """Tab sur une ligne d'équipage (indicatif, pilote, n°), sur une ligne de navigation sans lien (nom, cap, distance, altitude, TOS) et sur une ligne de canal (canal, usage, fréquence, modulation) ; Maj+Tab en sens inverse"""
+    """Tab sur une ligne d'équipage (indicatif, pilote, n°), sur une ligne de navigation sans lien (nom, cap, distance, altitude, vitesse, TOS) et sur une ligne de canal (canal, usage, fréquence, modulation) ; Maj+Tab en sens inverse"""
     pg, fr = open_dg(browser, 1280, 800)
     free_card(fr)
     tab_chain(pg, fr, td('crew', 1, 0), 'crew.1.callsign', ['crew.1.pilot', 'crew.1.board'])
     tab_chain(pg, fr, td('crew', 1, 2), 'crew.1.board', ['crew.1.pilot', 'crew.1.callsign'], back=True)
-    tab_chain(pg, fr, td('nav', 1, 1), 'nav.1.name', ['nav.1.course', 'nav.1.distance', 'nav.1.altitude', 'nav.1.tos'])
+    tab_chain(pg, fr, td('nav', 1, 1), 'nav.1.name', ['nav.1.course', 'nav.1.distance', 'nav.1.altitude', 'nav.1.speed', 'nav.1.tos'])
     tab_chain(pg, fr, BOX % 'radio' + ' tbody tr >> nth=1 >> td >> nth=0', 'radios.0.channels.0.channel',
               ['radios.0.channels.0.label', 'radios.0.channels.0.frequency', 'radios.0.channels.0.modulation'])
     tab_chain(pg, fr, BOX % 'radio' + ' tbody tr >> nth=2 >> td >> nth=3', 'radios.0.channels.1.modulation',

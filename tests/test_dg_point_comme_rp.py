@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre, attendre_outil, attendre_shell  # noqa: E402
 from banc_stockage import reopen  # noqa: E402
 from test_route_heures import browser, dg_show, dg_type, nav_open, needs_pw, open_dg, open_rp, route_open, shell, tm_lock, tm_type  # noqa: E402,F401
+from test_import_travail import importer_une_carte, prepare_origine  # noqa: E402
 
 SIZES = [pytest.param(1280, 860, False, id='1280'), pytest.param(390, 844, True, id='390')]
 ROUTE = "() => rwReadSet().routes[rwReadSet().active].points"
@@ -34,6 +35,23 @@ def same_route_with_times(pg):
     fr = open_rp(pg)
     nav_open(fr)
     tm_type(fr, pg, 0, '09:45')
+    tm_type(fr, pg, 4, '10:17')
+    tm_lock(fr, 4)
+    route_open(fr)
+    f = fr.locator('#pts .pt-row[data-i="2"] input[data-k="gs"]')
+    f.scroll_into_view_if_needed()
+    f.fill('130')
+    f.press('Tab')
+    attendre(fr, 'S.points[2].gs > 0', 'la vitesse du point 2 saisie au Route Planner')
+    return fr
+
+
+def untenable(pg):
+    """Deux heures verrouillées que la marge de 15 % ne tient pas (le Décollage à 09:45, le point 4 à 10:17, le point 2 à 130) ; rend le cadre du Route Planner"""
+    fr = open_rp(pg)
+    nav_open(fr)
+    tm_type(fr, pg, 0, '09:45')
+    tm_lock(fr, 0)
     tm_type(fr, pg, 4, '10:17')
     tm_lock(fr, 4)
     route_open(fr)
@@ -210,7 +228,7 @@ def test_the_speed_unit_follows_the_distance_of_the_card(browser, w, h, touch):
     dg = nav_dg(pg)
     put(dg, pg, 2, '150')
     kmh = dg.evaluate("() => rwReadSet().routes[rwReadSet().active].points[2].gs")
-    for unit, label, head in (('km', 'Vit. km/h', 'VIT. (KM/H)'), ('nm', 'Vit. kt', 'VIT. (KT)')):
+    for unit, label, head in (('km', 'Vit. km/h', 'VIT km/h'), ('nm', 'Vit. kt', 'VIT kt')):
         dg.evaluate("(u) => { dgUnitsSet(Object.assign({}, dgU, { distance: u })); renderEditor(true); renderPreview(); }", unit)
         dg_show(dg, 'nav')
         want = str(int(kmh / (1.852 if unit == 'nm' else 1) + 0.5))
@@ -240,7 +258,7 @@ def test_the_printed_table_has_a_speed_column_and_no_note_in_the_four_displays(b
     dg.evaluate("() => { const s = document.querySelector('#editor select[data-nref=\"2\"]'); s.value = 'AGL'; s.dispatchEvent(new Event('change', { bubbles: true })); }")
     dg_type(dg, pg, 'nav.2.altitude', '32000')
     put(dg, pg, 2, '2000')
-    spd = 'VIT. (KT)' if lang == 'fr' else 'SPD (KT)'
+    spd = 'VIT kt' if lang == 'fr' else 'SPD kt'
     for mode, n, at in (('course', 7, 5), ('diss', 9, 7), ('mgrs', 6, 4), ('dms', 6, 4)):
         dg.evaluate("(m) => { const s = document.querySelector('#editor select[data-path=\"navDisplay.mode\"]'); s.value = m; s.dispatchEvent(new Event('change', { bubbles: true })); }", mode)
         attendre(dg, "dgNavMode(curCard()) === arg && !!document.querySelector('#preview section[data-block=\"nav\"] tbody tr')", "l'affichage %s" % mode, arg=mode)
@@ -292,10 +310,11 @@ def test_on_a_phone_nothing_overflows_and_the_fields_are_44_px(browser):
 
 
 GREY = """() => [...document.querySelectorAll('#editor .li.pt-blk')].map(b => ['gs', 'altRef'].map(k => { const e = b.querySelector('.pt-row [data-k="' + k + '"]'); return e ? (e.disabled ? e.value : 'saisie') : 'saisie'; }))"""
+SPD_COL = "() => [...document.querySelectorAll('#preview table.dc-nav:not(.dc-refs) tbody tr:not(.dc-bl)')].map(r => r.children[r.children.length - 2].textContent)"
 
 
 @needs_pw
-def test_a_line_that_is_not_a_computed_route_point_has_the_same_row_with_speed_and_reference_greyed(browser):
+def test_a_line_of_the_card_types_its_speed_as_free_text_and_keeps_the_reference_greyed(browser):
     pg = shell(browser, 1280, 860)
     dg = nav_dg(pg)
     add = dg.locator('#editor [data-act="add"][data-list="nav"]')
@@ -303,12 +322,177 @@ def test_a_line_that_is_not_a_computed_route_point_has_the_same_row_with_speed_a
     add.click()
     attendre(dg, "document.querySelectorAll('#editor .li.pt-blk').length === 7", 'une ligne de plus')
     g = dg.evaluate(GREY)
-    assert g[6] == ['\u2014', '\u2014'] and g[1] != g[6]
-    assert dg.evaluate("() => { const b = document.querySelectorAll('#editor .li.pt-blk')[6]; return [...b.children].map(c => c.className.split(' ')[0]); }") == ['pt-head', 'pt-row', 'pt-pos', 'ed-coord', 'pt-tm']
-    # la route passe à un autre théâtre : ses points gardent la rangée, vitesse et référence grisées, et la position figée
+    assert g[6] == ['saisie', '\u2014'] and g[1] == ['saisie', 'saisie']
+    assert dg.evaluate("() => { const b = document.querySelectorAll('#editor .li.pt-blk')[6]; return [[...b.children].map(c => c.className.split(' ')[0]), !!b.querySelector('.gs-lock'), !!curCard().nav[6].pid]; }") == [['pt-head', 'pt-row', 'pt-pos', 'ed-coord', 'pt-tm'], False, False]
+    route = dg.evaluate(ROUTE)
+    dg_type(dg, pg, 'nav.6.speed', '195')
+    attendre(dg, "curCard().nav[6].speed === '195'", 'la vitesse de la ligne propre')
+    assert dg.evaluate(SPD_COL)[6] == '195' and dg.evaluate(ROUTE) == route
+    assert dg.evaluate("() => curCard().nav.filter(l => l.pid).every(l => !('speed' in l))")       # un point de la route n'écrit jamais speed
+    # la route passe à un autre théâtre : ses points gardent la rangée, vitesse et référence grisées, et la position figée ; la ligne propre garde son texte, figé
     dg.evaluate("() => { const rs = JSON.parse(localStorage.getItem('route_set_v1')), st = JSON.parse(localStorage.getItem('route_state_v1')); rs.routes[rs.active].theatre = 'Caucasus'; st.theatre = 'Caucasus'; localStorage.setItem('route_set_v1', JSON.stringify(rs)); localStorage.setItem('route_state_v1', JSON.stringify(st)); dgSyncRoutes(); renderEditor(); renderPreview(); }")
     assert dg.evaluate("() => dgRouteInfo(curCard()).state") == 'other'
     g = dg.evaluate(GREY)
-    assert all(x == ['\u2014', '\u2014'] for x in g), g
+    assert all(x == ['\u2014', '\u2014'] for x in g[:6]) and g[6] == ['saisie', '\u2014'], g
+    assert dg.evaluate("() => { const e = document.querySelector('#editor [data-path=\"nav.6.speed\"]'); return [e.value, e.readOnly]; }") == ['195', True]
     assert dg.evaluate("() => [...document.querySelectorAll('#editor .li.pt-blk .pt-del')].every(b => b.disabled) && [...document.querySelectorAll('#editor .li.pt-blk .pt-pos input')].every(e => e.readOnly || e.disabled)")
+    assert pg.errs == []
+
+
+@needs_pw
+def test_an_imported_card_keeps_its_speeds_through_a_change_of_unit_and_a_reload(browser, tmp_path):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    sauvegarde, _vue, _rid = prepare_origine(dg)
+    before = dg.evaluate(SPD_COL)
+    assert before[0] == '\u2014' and all(v.isdigit() for v in before[1:]), before
+    # ici la carte est en nœuds : la vitesse de la sauvegarde (km/h) est convertie avec la distance, à l'entier
+    dg.evaluate("() => { dgUnitsSet(Object.assign({}, dgU, { distance: 'nm' })); renderEditor(true); renderPreview(); }")
+    c = importer_une_carte(pg, dg, tmp_path, sauvegarde)
+    want = [str(int(int(v) / 1.852 + 0.5)) for v in before[1:]]
+    assert [l.get('speed') for l in c['nav']] == [None] + want and not any(l.get('pid') for l in c['nav'])
+    assert dg.evaluate(SPD_COL) == ['\u2014'] + want
+    dg_show(dg, 'nav')
+    assert dg.evaluate("() => [...document.querySelectorAll('#editor [data-path$=\".speed\"]')].map(e => e.value)") == [''] + want
+    # l'unité change ensuite : le texte de la ligne reste, comme sa distance et son altitude ; rechargée, la carte le porte encore
+    dg.evaluate("() => { dgUnitsSet(Object.assign({}, dgU, { distance: 'km' })); renderEditor(true); renderPreview(); persistState(); }")
+
+    def back(page):
+        attendre_shell(page, 60000)
+        attendre_outil(page, 'dg', delai=30000)
+    reopen(pg, back, outil='dg')
+    dg = open_dg(pg)
+    assert dg.evaluate("() => doc.cards[doc.cards.length - 1].nav.map(l => l.speed || '')") == [''] + want
+    assert pg.errs == []
+
+
+ORDER = """() => [...document.querySelector('#editor details[data-section="nav"] .gs-def-row').parentNode.children].map(e => e.matches('.gs-def-row') ? 'defaut' : e.matches('[data-nav-red]') ? 'rouge'
+  : e.matches('[data-nav-amb]') ? 'orange' : e.matches('.nav-pts') ? 'points' : e.matches('.nav-route') ? 'route' : '').filter(x => x)"""
+
+
+@needs_pw
+def test_the_route_banners_stand_under_the_default_speed_as_in_the_route_planner(browser):
+    pg = shell(browser, 1280, 860)
+    untenable(pg)
+    dg = nav_dg(pg)
+    want = ['route', 'defaut', 'rouge', 'points']
+    assert dg.evaluate(ORDER) == want
+    dg.evaluate("() => { renderEditor(true); }")
+    dg_show(dg, 'nav')
+    dg.evaluate("() => { syncNavEditor(true); }")       # la mise à jour sur place garde la même place
+    assert dg.evaluate(ORDER) == want
+    put(dg, pg, 1, '300')
+    put(dg, pg, 1, '')
+    assert dg.evaluate(ORDER) == want
+    assert pg.errs == []
+
+
+@needs_pw
+def test_the_red_time_keeps_its_margin_in_the_four_displays(browser):
+    pg = shell(browser, 1280, 860)
+    untenable(pg)
+    dg = nav_dg(pg)
+    for mode in ('course', 'diss', 'mgrs', 'dms'):
+        dg.evaluate("(m) => { const s = document.querySelector('#editor select[data-path=\"navDisplay.mode\"]'); s.value = m; s.dispatchEvent(new Event('change', { bubbles: true })); }", mode)
+        attendre(dg, "dgNavMode(curCard()) === arg && !!document.querySelector('#preview table.dc-nav .tm-red')", "l'affichage %s" % mode, arg=mode)
+        gap = dg.evaluate("() => { const e = document.querySelector('#preview table.dc-nav .tm-red'), t = e.closest('table'), R = t.getBoundingClientRect(); return (R.right - e.getBoundingClientRect().right) / (R.width / t.offsetWidth); }")
+        assert gap >= 5, (mode, gap)
+    assert pg.errs == []
+
+
+MARGIN = "() => rwReadState().speedMargin"
+
+
+def margin_at_dg(dg, pg, text):
+    f = dg.locator('#editor [data-mgdef]')
+    f.scroll_into_view_if_needed()
+    f.click()
+    pg.keyboard.press('Control+A')
+    pg.keyboard.type(text) if text else pg.keyboard.press('Backspace')
+    pg.keyboard.press('Tab')
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', SIZES)
+def test_the_speed_margin_is_one_value_for_both_tools(browser, w, h, touch):
+    pg = shell(browser, w, h, touch)
+    fr = open_rp(pg)
+    nav_open(fr)
+    dg = nav_dg(pg)
+    assert dg.evaluate("() => [document.querySelector('#editor [data-mgdef]').value, document.querySelector('#editor .gs-mg label').textContent, !!document.querySelector('#editor .gs-def-row .gs-mg')]") == ['15', 'Marge (± %)', True]
+    box = dg.evaluate("() => ['[data-gsdef]', '[data-mgdef]'].map(s => { const b = document.querySelector('#editor ' + s).getBoundingClientRect(); return [b.left, b.right, b.top]; })")
+    assert (abs(box[0][2] - box[1][2]) < 1 and box[1][0] > box[0][1]) or box[1][2] > box[0][2], box       # à sa droite, ou dessous
+    margin_at_dg(dg, pg, '32')
+    attendre(dg, 'rwReadState().speedMargin === 32', 'la marge écrite')
+    fr = open_rp(pg)
+    attendre(fr, 'S.speedMargin === 32', 'la marge au Route Planner')
+    nav_open(fr)
+    assert fr.evaluate("() => document.getElementById('mg-def').value") == '32'
+    f = fr.locator('#mg-def')
+    f.scroll_into_view_if_needed()
+    f.fill('8')
+    f.press('Tab')
+    attendre(fr, 'S.speedMargin === 8', 'la marge changée au Route Planner')
+    dg = nav_dg(pg)
+    attendre(dg, "document.querySelector('#editor [data-mgdef]').value === '8'", 'la marge au DG')
+    assert dg.evaluate(MARGIN) == 8
+    assert pg.errs == []
+
+
+@needs_pw
+def test_a_margin_out_of_bounds_or_empty_gives_back_the_margin_before(browser):
+    pg = shell(browser, 1280, 860)
+    dg = nav_dg(pg)
+    margin_at_dg(dg, pg, '20')
+    attendre(dg, 'rwReadState().speedMargin === 20', 'la marge 20')
+    for text in ('60', '0', '', 'abc'):
+        margin_at_dg(dg, pg, text)
+        assert [dg.evaluate("() => document.querySelector('#editor [data-mgdef]').value"), dg.evaluate(MARGIN)] == ['20', 20], text
+    margin_at_dg(dg, pg, '3')       # un chiffre de 1 à 5 attend la sortie du champ (il peut devenir 30 à 39)
+    assert dg.evaluate(MARGIN) == 3
+    assert pg.errs == []
+
+
+@needs_pw
+def test_apply_here_writes_the_speeds_that_apply_writes_at_the_route_planner(browser):
+    def prepare(pg):
+        fr = untenable(pg)
+        fr.locator('#pts .pt-row[data-i="1"] .gs-lock').click()       # une branche verrouillée : « Appliquer » la laisse
+        attendre(fr, 'S.points[1].gsLock === true', 'la vitesse du point 1 verrouillée')
+        return fr
+
+    # au Route Planner
+    pg = shell(browser, 1280, 860)
+    fr = prepare(pg)
+    nav_open(fr)
+    f = fr.locator('#mg-def')
+    f.scroll_into_view_if_needed()
+    f.fill('45')
+    f.press('Tab')
+    route_open(fr)
+    fr.locator('#pts-bans [data-apply]').first.click()
+    attendre(fr, 'S.points[3].gs > 0', 'les vitesses appliquées au Route Planner')
+    want = fr.evaluate(SPEEDS)
+    pg.context.close()
+    # au Datacard Generator, sur la même route
+    pg = shell(browser, 1280, 860)
+    prepare(pg)
+    dg = nav_dg(pg)
+    assert dg.evaluate("() => [!!document.querySelector('#editor [data-nav-red]'), document.querySelectorAll('#editor [data-apply]').length]") == [True, 0]
+    margin_at_dg(dg, pg, '45')
+    attendre(dg, "!document.querySelector('#editor [data-nav-red]') && !!document.querySelector('#editor [data-apply]')", "l'heure hors marge passe à l'orange")
+    before = [dg.evaluate(SPEEDS), tos(dg)]
+    ap = dg.locator('#editor [data-apply]').first
+    ap.scroll_into_view_if_needed()
+    ap.click()
+    attendre(dg, 'rwReadSet().routes[rwReadSet().active].points[3].gs > 0', 'les vitesses appliquées au DG')
+    got = dg.evaluate(SPEEDS)
+    assert got == want and got != before[0] and got[1] == before[0][1], (got, want, before[0])       # les mêmes vitesses ; la branche verrouillée ne bouge pas
+    assert dg.evaluate("() => [1, 2, 3, 4].map(i => document.querySelector('#editor [data-path=\"nav.' + i + '.gs\"]').value)") == [str(int(s[0] + 0.5)) for s in got[1:5]]
+    assert dg.evaluate("() => document.activeElement.matches('[data-mgdef], [data-apply]')")
+    after = tos(dg)
+    assert after[2] != before[1][2] and after[0] == before[1][0], (before[1], after)       # les heures sont à jour aussitôt ; le Décollage verrouillé ne bouge pas
+    fr = open_rp(pg)
+    attendre(fr, 'S.points[3].gs > 0', 'les vitesses au Route Planner')
+    assert fr.evaluate(SPEEDS) == want
     assert pg.errs == []

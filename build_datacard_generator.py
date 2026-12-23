@@ -1172,9 +1172,12 @@ body {
 @media (pointer: coarse) { :where(.pt-blk) .in { min-height: 44px; } }
 .pt-blk span.pt-num { cursor: default; }
 .pt-blk .pt-del:disabled { opacity: .4; cursor: not-allowed; }
-.ed-field.gs-def-row { flex-direction: row; align-items: center; margin: 14px 0 10px; }
+.ed-field.gs-def-row { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 8px; margin: 14px 0 10px; }
 .ed-field.gs-def-row label { margin: 0; white-space: nowrap; }
-.ed-field.gs-def-row input[type=text] { width: 84px; flex: none; }
+.ed-field.gs-def-row input[type=text] { width: 72px; flex: none; }
+.ed-field.gs-def-row .gs-def-u { margin-right: 10px; }
+.gs-mg { display: flex; align-items: center; gap: 6px; }       /* la marge, à droite de la vitesse par défaut ; dessous, au bord gauche, quand la place manque */
+.ed-field.gs-def-row .gs-mg input[type=text] { width: 52px; }
 :where(body[data-theme="cw-soviet"]) .pt-blk .pt-head span, :where(body[data-theme="cw-soviet"]) .pt-blk .pt-del { color: #79866b; }
 :where(body[data-theme="modern-east"]) .pt-blk .pt-head span, :where(body[data-theme="modern-east"]) .pt-blk .pt-del { color: #7d846c; }
 .ui-bandeau.amb .amb-t { display: block; }
@@ -2230,6 +2233,7 @@ const I18N = {
     'ref.AGL': 'SOL',
     'ref.MSL': 'MER',
     'f.gs.def': 'Vitesse par défaut',
+    'nav.margin': 'Marge (± %)',
     'tip.gs.default': 'Vitesse par défaut : {v} {u}',
     'tip.gs.none': 'Aucune vitesse par défaut\u202f: une branche sans vitesse prend celle qui tient les heures de ses deux points.',
     'tip.gs.auto': 'Vitesse calculée pour tenir les heures des deux points.',
@@ -2389,7 +2393,7 @@ const I18N = {
     'dc.h.course': 'CAP °',
     'dc.h.dist': 'DIST {u}',
     'dc.h.alt': 'ALT {u}',
-    'dc.h.spd': 'VIT. ({u})',
+    'dc.h.spd': 'VIT {u}',
     'dc.h.tos': 'TOS',
     'dc.h.note': 'NOTE',
     'dc.h.ch': 'CH',
@@ -2839,6 +2843,7 @@ const I18N = {
     'ref.AGL': 'AGL',
     'ref.MSL': 'MSL',
     'f.gs.def': 'Default speed',
+    'nav.margin': 'Margin (± %)',
     'tip.gs.default': 'Default speed: {v} {u}',
     'tip.gs.none': 'No default speed: a leg without a speed takes the one that meets the times at both its ends.',
     'tip.gs.auto': 'Speed computed to meet the times at both ends.',
@@ -2998,7 +3003,7 @@ const I18N = {
     'dc.h.course': 'HDG °',
     'dc.h.dist': 'DIST {u}',
     'dc.h.alt': 'ALT {u}',
-    'dc.h.spd': 'SPD ({u})',
+    'dc.h.spd': 'SPD {u}',
     'dc.h.tos': 'TOS',
     'dc.h.note': 'NOTE',
     'dc.h.ch': 'CH',
@@ -3370,7 +3375,7 @@ function parseDecl(s) {
 }
 
 /* Les lignes de la datacard qui comptent : une rangée dont aucun champ n'est rempli n'existe pas pour la navigation. */
-const NAV_KEYS = ['name', 'coord', 'course', 'distance', 'altitude', 'tos', 'note'];
+const NAV_KEYS = ['name', 'coord', 'course', 'distance', 'altitude', 'tos', 'speed', 'note'];
 const NAV_PRINT_KEYS = NAV_KEYS.filter(k => k !== 'note');       /* ce qui fait une ligne au tableau : la note reste au document, elle ne s'imprime plus */
 
 /* Point d'arrivée du grand cercle depuis a, au cap initial brg (vrai, °) sur km kilomètres */
@@ -3611,6 +3616,7 @@ function normalizeCard(src) {
     c.nav = src.nav.slice(0, LIMITS.nav * 2).map(o => {       /* 30 points de route et leurs lignes propres : une fusion ne retire jamais une ligne */
       const l = { name: str(o && o.name), course: str(o && o.course), distance: str(o && o.distance),
         altitude: str(o && o.altitude), tos: str(o && o.tos), note: str(o && o.note), coord: str(o && o.coord) };
+      if (str(o && o.speed) !== '') l.speed = str(o.speed);       /* facultative : la vitesse d'une ligne qui n'est pas un point de la route (un point de la route a celle de la route) */
       if (o && rwPidValid(o.pid)) l.pid = o.pid;       /* un point de la route du Route Planner ; sans pid, une ligne propre */
       if (o && typeof o.after === 'string' && (o.after === '' || rwPidValid(o.after))) l.after = o.after;       /* l'ancre d'une ligne propre : le pid du point de route qui la précède */
       return l;
@@ -4286,10 +4292,12 @@ function dgGsLock(rt, k) {
 function dgGsDefText() { const v = rwGs(dgRouteSet().st); return v > 0 ? String(dgSpeedDisp(v)) : ''; }
 function dgGsDefHtml() {
   return '<div class="ed-field gs-def-row"><label for="dg-gs-def">' + esc(t('f.gs.def')) + '</label><input id="dg-gs-def" type="text" data-gsdef="1" inputmode="numeric" autocomplete="off" spellcheck="false" value="' + esc(dgGsDefText()) + '">' +
-    '<span class="gs-def-u">' + esc(t(dgU.distance === 'nm' ? 'u.kt' : 'u.kmh')) + '</span></div>';
+    '<span class="gs-def-u">' + esc(t(dgU.distance === 'nm' ? 'u.kt' : 'u.kmh')) + '</span>' +
+    '<span class="gs-mg"><label for="dg-mg-def">' + esc(t('nav.margin')) + '</label><input id="dg-mg-def" type="text" data-mgdef="1" inputmode="numeric" autocomplete="off" spellcheck="false" value="' + dgMgNow() + '"></span></div>';
 }
 /* Les points de la Navigation, un bloc par ligne de la carte : l'en-tête des colonnes, la rangée, la ligne Position, la ligne d'heure. Une ligne qui n'est pas un point de la route calculée (ligne propre,
-   route d'un autre théâtre) a la même rangée, VIT. et RÉF. grisés ; une route d'un autre théâtre fige ce qui écrirait une position */
+   route d'un autre théâtre) a la même rangée, RÉF. grisé. Sur une ligne propre, VIT. est un texte libre de la ligne (speed), comme l'altitude, sans cadenas ; un point d'une route qu'on ne calcule pas garde VIT. grisé
+   (sa vitesse est celle de sa route) ; une route d'un autre théâtre fige les champs */
 function dgNavListHtml(c, rtT) {
   const legs = navLegs(c), frozen = dgRouteInfo(c).state === 'other', spd = t(dgU.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh');
   const head = peHeadHtml({ no: t('th.no'), name: t('th.name'), alt: t('th.alt', { u: t('u.' + dgU.altitude) }), spd: spd, ref: t('th.ref') });
@@ -4302,6 +4310,7 @@ function dgNavListHtml(c, rtT) {
       const v = dgGsInfo(rtT, k), lk = dgGsLock(rtT, k);
       field = { cls: v.cls, value: v.value, ph: v.ph, title: v.title, attr: path('gs'), lockHtml: peGsLockHtml({ lock: lk.lock, none: lk.none, label: lk.label, svg: dgLockSvg(lk.lock) }) };
     }
+    else if (!rt) field = { free: true, value: x.speed || '', attr: path('speed') + ro };
     const al = rt && !frozen ? (DG_ALTREF[dgAltKey(c, x.pid)] || 'AGL') : '';
     const row = peRowHtml({ i: i, sel: false, num: {},
       name: { value: x.name, attr: path('name') + phAttr('nav.' + i + '.name') + ' aria-label="' + esc(t('f.nav.name')) + '"' + (rt ? ro : '') },
@@ -4349,7 +4358,7 @@ function dgSyncPoint(li, rt, i, x, act, wrote) {
   }
 }
 function dgSyncBanners(rt) {
-  const head = document.querySelector('#editor details[data-section="nav"] .nav-route');
+  const head = document.querySelector('#editor details[data-section="nav"] .gs-def-row');       /* les bandeaux suivent la vitesse par défaut */
   if (!head) return;
   const box = document.createElement('div');
   box.innerHTML = dgRedBanner(rt) + dgAmbBanner(rt);
@@ -4370,9 +4379,24 @@ function dgGsDef(el, done) {
   if (done) { el.value = dgGsDefText(); return; }
   const v = el.value.trim() === '' ? 0 : dgSpeedRead(el.value);
   if (v == null) return;
-  const r = rwSetGroundSpeed(v);
+  const r = rwSetSpeedSetting('groundSpeed', v);
   if (!r.ok) { dgRouteFail(r.why); return; }
   dgAfterRouteWrite(false);
+}
+/* La marge des vitesses (± %), la même qu'au Route Planner (route_state_v1.speedMargin), avec ses règles : un entier de 1 à 50. À la frappe, elle s'écrit quand la saisie est dans les bornes et n'est pas le début d'une
+   saisie plus longue (un chiffre de 1 à 5 peut devenir 10 à 50) ; en quittant le champ, une saisie hors bornes (ou vide) rend la valeur qu'il avait à l'entrée, une saisie valide s'écrit. */
+function dgMgNow() { const st = dgRouteSet().st; return rtmMargin(rwObj(st) ? st.speedMargin : null); }
+function dgMgRead(s) { const m = /^\s*(\d{1,2})\s*$/.exec(s), v = m ? parseInt(m[1], 10) : 0; return v >= 1 && v <= 50 ? v : 0; }
+function dgMgDef(el, done) {
+  let v = dgMgRead(el.value);
+  if (!done) { if (!v || (v < 10 && !/^\s*0/.test(el.value) && v <= 5)) return; }
+  else if (!v) { const before = parseInt(el.dataset.before, 10); v = before >= 1 && before <= 50 ? before : dgMgNow(); }
+  if (v !== dgMgNow()) {
+    const r = rwSetSpeedSetting('speedMargin', v);
+    if (!r.ok) { dgRouteFail(r.why); return; }
+    dgAfterRouteWrite(false);
+  }
+  if (done) el.value = String(dgMgNow());
 }
 /* Le cadenas d'une vitesse : verrouiller (sans vitesse propre, la vitesse par défaut s'écrit d'abord) ou libérer */
 function dgGsLockClick(c, i) {
@@ -4455,6 +4479,9 @@ function dgApplyAmb(c, b) {
   });
   if (!r.ok) { if (r.why !== 'abort' && r.why !== 'gone') dgRouteFail(r.why); return; }
   dgAfterRouteWrite(true);
+  const left = [...document.querySelectorAll('#editor [data-apply]')].filter(x => x.offsetParent !== null);       /* le focus va à « Appliquer » du bandeau suivant, sinon au champ de la marge, comme au Route Planner */
+  const nxt = left.find(x => parseInt(x.dataset.apply, 10) > b) || left[0] || document.querySelector('#editor [data-mgdef]');
+  if (nxt) nxt.focus();
 }
 /* Au Décollage (rôle « to ») le premier point de la route liée, à RTB (rôle « rtb ») le dernier, toujours, avec ou sans heure dans la route ; sans route liée (ou sans point), elles restent libres (leur valeur) */
 function dgRoleTimes(c, rs) {
@@ -6321,7 +6348,7 @@ function fmtDecl(v) {
 /* Colonnes du bloc Navigation selon l'affichage (largeurs en px ; 0 : le nom du point, qui prend le reste) */
 const NAV_COLS = {
   course: [50, 0, 90, 108, 89, 100, 136],
-  diss:   [50, 0, 72, 80, 136, 120, 84, 100, 90],
+  diss:   [50, 0, 72, 80, 136, 120, 84, 90, 100],
   mgrs:   [50, 0, 236, 84, 100, 100],
   dms:    [50, 0, 290, 84, 100, 100]
 };
@@ -6350,7 +6377,7 @@ function dgDissD0(c, o) {
 /* L'en-tête du tableau de navigation selon l'affichage ; hc : l'intitulé de la colonne du cap (mode « course ») */
 function navHead(c, mode, hc) {
   const du = unitLabel(c, 'distance'), au = unitLabel(c, 'altitude');
-  const spd = '<th class="r">' + esc(t('dc.h.spd', { u: t(dgU.distance === 'nm' ? 'u.kt' : 'u.kmh').toUpperCase() })) + '</th>';
+  const spd = '<th class="r">' + esc(t('dc.h.spd', { u: t(dgU.distance === 'nm' ? 'u.kt' : 'u.kmh') })) + '</th>';
   if (mode === 'course' || mode === 'diss') {
     return '<th>#</th><th>' + esc(t('dc.h.point')) + '</th>' +
       '<th class="r">' + esc(hc) + '</th>' +
@@ -6364,10 +6391,10 @@ function navHead(c, mode, hc) {
     '<th class="r">' + esc(t('dc.h.alt', { u: au })) + '</th>' + spd +
     '<th class="r">' + esc(t('dc.h.tos')) + '</th>';
 }
-/* La cellule VIT. d'une ligne de nav : la vitesse que montre l'éditeur ; « — » au premier point et sans vitesse (aucune couleur ni style à l'imprimé) */
+/* La cellule VIT. d'une ligne de nav : la vitesse que montre l'éditeur (celle de la route, ou le texte de la ligne qui n'en est pas un point) ; « — » au premier point et sans vitesse (aucune couleur ni style à l'imprimé) */
 function dgGsCell(c, r) {
   const rt = dgRTget(c), k = dgPtOf(rt, r);
-  return k < 1 ? '—' : dash(dgGsInfo(rt, k).value);
+  return k < 0 ? dash(r.speed) : k === 0 ? '—' : dash(dgGsInfo(rt, k).value);
 }
 /* La colonne d'altitude s'élargit quand une cellule porte « AGL » (une altitude à 5 chiffres en pieds, suivie de AGL, tient sans déborder) ; le reste de la rangée garde ses largeurs */
 const ALR_EXTRA = 40;
@@ -7144,6 +7171,7 @@ function dgeCellVal(c, b, rid, key, path) {
   const m = /^(crew|nav|refs|fields)\.(\d+)$/.exec(rid), i = m ? m[2] : '', tries = [];
   if (b === 'crew' && c.gsId && i !== '') { const g = { callsign: 'callsign', type: 'type', board: 'onboard' }[key]; if (g) tries.push('gs:u.' + i + '.' + g); }
   tries.push(path || rid + '.' + key);
+  if (b === 'nav' && key === 'gs') tries.push(rid + '.speed');       /* une ligne qui n'est pas un point de la route : sa vitesse est son texte */
   if (b === 'fields' && i !== '') { if (key === 'name') tries.push('af:' + i); if (key === 'runway') tries.push('afr:' + i); }
   for (const p of tries) { const f = dgeFieldAny(p); if (f) return { path: p, kind: f.tagName === 'SELECT' ? 'list' : 'txt' }; }
   return { path: '', kind: 'calc' };
@@ -8010,6 +8038,8 @@ function syncNavEditor(force, wrote) {
   });
   const def = document.querySelector('#editor [data-gsdef]');
   if (def && def !== act) def.value = dgGsDefText();
+  const mg = document.querySelector('#editor [data-mgdef]');
+  if (mg && mg !== act) mg.value = String(dgMgNow());
   dgSyncBanners(rt);
   dgSuSync(c);
   const w = document.querySelector('#editor [data-nav-warn]');
@@ -8060,10 +8090,10 @@ const SECTION_BUILDERS = {
 
   group: c => groupBoxHtml(c),
 
-  /* La Navigation et ses horaires : l'en-tête de la route, les bandeaux, la Mise en route seule, les réglages, la vitesse par défaut, les points (la saisie du Route Planner), puis « Autres horaires » */
+  /* La Navigation et ses horaires : l'en-tête de la route, la Mise en route seule, les réglages, la vitesse par défaut, les bandeaux et les points (comme au Route Planner), puis « Autres horaires » */
   nav: c => {
     const rtT = dgRTcalc(c);
-    return navBannerHtml(c) + dgRedBanner(rtT) + dgAmbBanner(rtT) + dgSuHtml(c, rtT) + navSettingsHtml(c) + dgGsDefHtml() + dgNavListHtml(c, rtT) + dgOtherHtml(c, rtT);
+    return navBannerHtml(c) + dgSuHtml(c, rtT) + navSettingsHtml(c) + dgGsDefHtml() + dgRedBanner(rtT) + dgAmbBanner(rtT) + dgNavListHtml(c, rtT) + dgOtherHtml(c, rtT);
   },
 
   refs: c => {
@@ -8490,6 +8520,7 @@ function onEditorInput(e) {
   if (el && el.dataset && el.dataset.rshow !== undefined) { dgRefShow(curCard(), el.dataset.rshow, el.checked); return; }        /* la case « Sur cette datacard » */
   if (el && el.dataset && el.dataset.ntl !== undefined) { if (e.type === 'change') dgPtLabel(curCard(), parseInt(el.dataset.ntl, 10), el); return; }        /* le libellé horaire d'un point de la route */
   if (el && el.dataset && el.dataset.gsdef !== undefined) { dgGsDef(el, e.type !== 'input'); return; }        /* la vitesse par défaut */
+  if (el && el.dataset && el.dataset.mgdef !== undefined) { dgMgDef(el, e.type !== 'input'); return; }        /* la marge des vitesses */
   const path = el && el.dataset ? el.dataset.path : '';
   if (!path) return;
   { const sp = /^nav\.(\d+)\.gs$/.exec(path); if (sp) { dgNavSpeed(curCard(), parseInt(sp[1], 10), el, e.type !== 'input'); return; } }       /* la vitesse d'un point : dans la route, jamais dans la ligne */
@@ -8541,6 +8572,7 @@ function onEditorFocusIn(e) {
   const el = e.target;
   if (DG_UI.rendering) return;
   DG_UI.fk = null;       /* le champ d'une ligne de route se repère par (pid, champ), pas par l'index : la route peut changer pendant la saisie */
+  if (el && el.dataset && el.dataset.mgdef !== undefined) el.dataset.before = String(dgMgNow());       /* la marge à l'entrée : celle qu'une saisie hors bornes rend */
   { const m = el && el.dataset && el.dataset.path ? /^(nav|refs)\.(\d+)\.(\w+)$/.exec(el.dataset.path) : null, l = m ? curCard()[m[1]][+m[2]] : null;
     if (l && l.pid) DG_UI.fk = { el: el, list: m[1], pid: l.pid, field: m[3] }; }       /* le focus rendu par un redessin ne change pas la référence */
   if (el && el.dataset && el.dataset.gs && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) el._dgBase = el.value;       /* la valeur du champ à l'entrée : la référence de « rien n'a changé » */
@@ -9063,13 +9095,14 @@ function dgWorkRoutes(parsed) {
   if (set) rwFresh(set, st);
   return { set: set, st: st };
 }
-/* La carte sans sa route : les horaires et le TOS que la route lui donnait (les routes de la sauvegarde, la carte lue avant de perdre son rid) deviennent du texte ; un horaire que la route ne calcule pas garde sa valeur écrite.
+/* La carte sans sa route : les horaires, le TOS et la vitesse que la route lui donnait (les routes de la sauvegarde, la carte lue avant de perdre son rid) deviennent du texte ; un horaire que la route ne calcule pas garde sa valeur écrite.
    Les lignes de navigation restent, avec leur coordonnée, sans pid ni ancre (l'altitude d'un point AGL garde « AGL » dans son texte) ; les références du Route Planner que la carte masquait (refsOff) partent, les autres perdent leur pid. */
 function dgFreezeCard(c, rs) {
   dgRoleTimes(c, rs); dgLabelTimes(c, rs);       /* ce que la carte montrait : le Décollage, le RTB et les libellés suivent les points de leur route */
   const rt = dgRTcalc(c, rs), calc = !!rt && rt.tm.has;
   c.times.forEach(x => { const k = dgPtOf(rt, x); if (calc && k >= 0) dgDetachTime(x, dgTimeVal(x, rt)); else delete x.pid; });
   c.nav.forEach(l => { const k = dgPtOf(rt, l); if (calc && k >= 0) l.tos = rt.tm.t[k] === null ? '' : rtmClockMin(rt.tm.t[k]); });
+  c.nav.forEach(l => { const k = dgPtOf(rt, l), v = k >= 1 ? dgGsInfo(rt, k).value : ''; if (v !== '') l.speed = v; });       /* la vitesse que la carte montrait, avec ou sans heures (déjà dans l'unité d'ici) */
   /* « AGL » : la cellule d'altitude d'un point (ou d'une référence) AGL de la route le montrait après le nombre (altCell) ; le texte le garde, après la conversion des unités */
   const rte = rs && rs.set && c.rid ? rs.set.routes.find(x => x.rid === c.rid) : null;
   const agl = (l, ref) => {
@@ -9085,7 +9118,7 @@ function dgFreezeCard(c, rs) {
   delete c.rid;
   delete c.refsOff;
 }
-/* Les valeurs que la carte a saisies dans ses unités (c.units) passent à celles de la clé : les masses (dgMassConv, le chemin de tout changement d'unité), et, quand elles sont purement numériques, l'altitude et la distance de la navigation
+/* Les valeurs que la carte a saisies dans ses unités (c.units) passent à celles de la clé : les masses (dgMassConv, le chemin de tout changement d'unité), et, quand elles sont purement numériques, l'altitude, la distance et la vitesse de la navigation
    et l'altitude des références (ft ↔ m à l'unité, NM ↔ km au dixième) ; un texte (« FL120 », « 1500 AGL ») ne change pas. Une carte dont le fichier ne disait pas ses unités (_noUnits) n'est pas convertie. */
 function dgCardUnits(c) {
   if (!c._noUnits) {
@@ -9099,7 +9132,7 @@ function dgCardUnits(c) {
     }
     if (c.units.distance !== dgU.distance) {
       const f = dgU.distance === 'nm' ? n => n / NAV_NM_KM : n => n * NAV_NM_KM;
-      c.nav.forEach(l => { l.distance = conv(l.distance, f, 10); });
+      c.nav.forEach(l => { l.distance = conv(l.distance, f, 10); if (l.speed !== undefined) l.speed = conv(l.speed, f, 1); });       /* la vitesse suit la distance (km/h ↔ kt), à l'entier */
     }
   }
   c.units = { mass: dgU.mass, distance: dgU.distance, altitude: dgU.altitude };
@@ -10110,7 +10143,7 @@ def build():
     cols_verify(html)
     pe_verify(html)
     diss_verify(js, 'Datacard Generator')
-    if not re.search(r"const NAV_MODES = \['course', 'diss', ", js) or len(re.findall(r"'nav\.mode\.diss': '", js)) != 2 or len(re.findall(r"'dc\.b\.nav\.diss\.mag0': '", js)) != 2 or not re.search(r"diss:   \[50, 0, 72, 80, 136, 120, 84, 100, 90\]", js):
+    if not re.search(r"const NAV_MODES = \['course', 'diss', ", js) or len(re.findall(r"'nav\.mode\.diss': '", js)) != 2 or len(re.findall(r"'dc\.b\.nav\.diss\.mag0': '", js)) != 2 or not re.search(r"diss:   \[50, 0, 72, 80, 136, 120, 84, 90, 100\]", js):
         raise SystemExit("[ERREUR] Datacard Generator : l'affichage « Cap / distance + DISS » (mode, libellés FR et EN, colonnes) n'est pas complet")
     print("[OK] Datacard Generator : affichage « Cap / distance + DISS » (mode 'diss', libellés FR et EN, colonnes 50·164·72·80·136·120·84·90)")
     mission_line_verify(html, 'dgMissionLine', 'dgNavYear(', 1)

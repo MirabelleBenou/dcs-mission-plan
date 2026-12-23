@@ -283,15 +283,15 @@ function rwUpdateRefs(mut) {
   if (!rwCommit([{ k: RW_KEY_STATE, v: JSON.stringify(st) }])) return { ok: false, why: 'full' };
   return { ok: true, refs: st.refs };
 }
-/* La vitesse par défaut de la route (route_state_v1.groundSpeed, km/h ; 0 : aucune), la même qu'au Route Planner. Les vitesses déduites des heures de la route active suivent (rtmSettle) et chaque groupe d'une route
-   du théâtre de l'état en reçoit la copie, comme à un enregistrement du Route Planner ; les autres réglages restent ; un état absent naît minimal. */
-function rwSetGroundSpeed(v) {
+/* Un réglage des vitesses de la route, le même qu'au Route Planner. key : 'groundSpeed' (la vitesse par défaut, km/h ; 0 : aucune) ou 'speedMargin' (la marge permise, ± %, 1 à 50). Les vitesses déduites des heures de la
+   route active suivent (rtmSettle) et chaque groupe d'une route du théâtre de l'état en reçoit la copie, comme à un enregistrement du Route Planner ; les autres réglages restent ; un état absent naît minimal. */
+function rwSetSpeedSetting(key, v) {
   const set = rwReadSet(), st0 = rwReadState();
   const oldSet = rwRaw(RW_KEY_SET), oldState = rwRaw(RW_KEY_STATE), flightRaw = rwRaw(RW_KEY_FLIGHT);
   const st = st0 || rwMinimalState(set, null);
-  st.groundSpeed = v;
+  st[key] = v;
   const act = set ? rwFresh(set, st) : null, shared = !!act && act.points === st.points;       /* la route active est celle de l'état (même théâtre) */
-  if (typeof rtmSettle === 'function') rtmSettle(st.points.filter(p => rwObj(p) && rwValidCoord(p.lat, p.lon)), v, rtmMargin(st.speedMargin));
+  if (typeof rtmSettle === 'function') rtmSettle(st.points.filter(p => rwObj(p) && rwValidCoord(p.lat, p.lon)), rwGs(st), rtmMargin(st.speedMargin));
   const items = [{ k: RW_KEY_STATE, v: JSON.stringify(st) }];
   if (shared) items.push({ k: RW_KEY_SET, v: JSON.stringify(set) });
   if (!rwCommit(items)) return { ok: false, why: 'full' };

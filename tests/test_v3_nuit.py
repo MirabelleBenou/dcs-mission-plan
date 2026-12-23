@@ -23,10 +23,10 @@ STATE_KEY = 'briefing_state_v2'
 JETONS = {'cw-nato': ('#17140d', '#e6dcc4', '#b3a789'), 'cw-soviet': ('#14150f', '#e6dcc4', '#b3a789'),
           'modern-nato': ('#0f1216', '#e6dcc4', '#b3a789'), 'modern-east': ('#15110c', '#e6dcc4', '#b3a789')}
 # l'aperçu de la base (MP-V2.4.0+4), exemples « mc » et « fl », jour, 1 366 px, français : l'empreinte de #preview, celle de l'état écrit et le nombre de pages
-# 'dg' : refaite au lot mp-dg-point-comme-rp ; seul le tableau de navigation a changé (la colonne VIT. entre l'altitude et le TOS, la colonne NOTE partie, le nom qui prend le reste)
+# 'dg' : refaite au lot mp-dg-point-comme-rp ; seul le tableau de navigation a changé (la colonne VIT entre l'altitude et le TOS, la colonne NOTE partie, le nom qui prend le reste)
 BASE_JOUR = {'bg_simple': '4ae3c8559c07b69ba72f01c8ac16f3bdad3aff2b09705faf77799ccc37029fba', 'bg_simple_state': '61216240d34a9651df8f8709a6aa2cf99e85aff96e55817934016d6dce1d02ac', 'bg_simple_pages': 4,
              'bg_full': 'd08ef3745d432a32796559461ed197b20d8cdaa49c7c2f7d00ea941518174080', 'bg_full_state': '2fcc1ee2aaf15cf09e8d341b29ee8b2ccbb4312605351d5d9aca7dfea800b458', 'bg_full_pages': 9,
-             'dg': 'fa1525564210d1fc0ab4068f4a06fd934606d104030798e593da290418480301', 'dg_pages': 2}
+             'dg': '1c024e4e3dd151d236e4a34886044a1cf21ddb182ee032c5fd4745f43d167f26', 'dg_pages': 2}
 MESURES = []                                            # { taille, outil, thème, quoi, ratio }
 PAGE_NUIT = 'rgb(28, 25, 18)'                            # #1c1912
 APERCU_PRET = "document.querySelectorAll('#preview .page').length >= 1 && !previewTimer"

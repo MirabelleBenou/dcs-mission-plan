@@ -183,6 +183,7 @@ function peRowHtml(o) {
     '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false"' + peAttr(o.name.attr) + ' value="' + esc(o.name.value) + '">' +
     '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off"' + peAttr(o.alt.attr) + ' value="' + esc(o.alt.value) + '">' +
     (!f ? grey('gs', g.label, g.none)
+      : f.free ? '<input class="in" data-k="gs" type="text" inputmode="numeric" autocomplete="off"' + peAttr(f.attr) + ' aria-label="' + esc(g.label) + '" value="' + esc(f.value) + '">'
       : '<span class="gs-wrap"><input class="in' + f.cls + '" data-k="gs" type="text" inputmode="numeric" autocomplete="off"' + peAttr(f.attr) + ' aria-label="' + esc(g.label) + '" value="' + esc(f.value) + '" placeholder="' + esc(f.ph) + '" title="' + esc(f.title) + '">' + f.lockHtml + '</span>') +
     (r.none != null ? grey('altRef', r.label, r.none)
       : '<select class="in" data-k="altRef"' + peAttr(r.attr) + '><option value="AGL"' + (r.value === 'AGL' ? ' selected' : '') + '>' + esc(r.agl) + '</option>' +

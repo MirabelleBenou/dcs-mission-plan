@@ -108,7 +108,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - A datacard imported from a work file no longer lists twice the reference points the Route Planner already has.
 
 **Route points as in the Route Planner**
-- Navigation: the points are entered on the same rows as in the Route Planner, speed included, with the same default speed. The arrows and the note of a point are gone.
+- Navigation: the points are entered on the same rows as in the Route Planner, speed included, with the same default speed and speed margin. The arrows and the note of a point are gone.
 - Printed navigation table: a speed column replaces the note column.
 
 ### Flight Configurator
