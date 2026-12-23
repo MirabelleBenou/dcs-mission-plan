@@ -5858,6 +5858,9 @@ function cmpCopy() {
   const su = selUnit();
   if (!su || !su.u.loadout) return;
   flushWork();       // ce que l'on a tapé part dans la fiche avant la copie : « Restaurer » rend l'état d'avant, frappe comprise
+  // la fiche n'est plus celle que la recopie d'avant a laissée (un groupe ou une unité ajouté ou retiré, un nom changé) : sa photo est oubliée, comme uiRestore la refuserait ; cette recopie prend la sienne et « Restaurer » ne défait qu'elle
+  const prev = UIK.restore;
+  if (prev && prev.after && prev.after[KEY_FLIGHT_SET] !== lsGet(KEY_FLIGHT_SET)) UIK.restore = null;
   const fcId = su.f.fcId;
   let n = 0;
   replaceWithRestore({

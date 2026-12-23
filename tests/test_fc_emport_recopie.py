@@ -511,7 +511,7 @@ def test_the_copy_button_follows_the_adding_of_a_unit_to_the_chosen_group_at_onc
 
 
 @needs_pw
-def test_restore_writes_what_the_key_no_longer_holds_a_renamed_unit_survives_two_copies_and_the_restore(browser):
+def test_a_rename_between_two_copies_is_kept_and_restore_undoes_the_second_copy_only(browser):
     pg, fc = open_fc_alone(browser)
     new_group_with_units(fc, 2)
     set_station(fc, '1', '{2x9M120F_Ataka_V}')
@@ -524,7 +524,6 @@ def test_restore_writes_what_the_key_no_longer_holds_a_renamed_unit_survives_two
     attendre(fc, "!_saveTimer", "l'écriture faite")
     mem = "stableJson(S.flights.map(f => f.units.map(u => [u.loadout, u.props])))"
     file_side = "() => stableJson(gsRead().flights.map(f => f.units.map(u => [u.loadout || null, u.props])))"
-    before_mem = fc.evaluate(mem)
     fc.click('#blk-cmp [data-act="cmp-copy"]')
     attendre(fc, "!!document.querySelector('#toast.show button.toast-action') && S.flights[0].units[1].loadout.key === 'copy'", 'la recopie du groupe A faite')
     attendre(fc, "!_saveTimer", "l'écriture de la recopie A faite")
@@ -533,18 +532,19 @@ def test_restore_writes_what_the_key_no_longer_holds_a_renamed_unit_survives_two
     attendre(fc, "JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].units[1].name === 'Renomme'", 'le nom neuf écrit dans la fiche')
     fc.evaluate("selectUnit(1, 0)")
     attendre(fc, "S.sel.f === 1 && S.sel.u === 0 && !!document.querySelector('#blk-cmp [data-act=cmp-copy]') && !document.querySelector('#blk-cmp [data-act=cmp-copy]').disabled", "l'unité 1 du groupe B choisie")
+    before_b = fc.evaluate(mem)       # ce que la seconde recopie trouve : le groupe A recopié, le groupe B non
     fc.click('#blk-cmp [data-act="cmp-copy"]')
     attendre(fc, "S.flights[1].units[1].loadout && S.flights[1].units[1].loadout.key === 'copy' && !!document.querySelector('#toast.show button.toast-action')", 'la recopie du groupe B faite')
     attendre(fc, "!_saveTimer", "l'écriture faite")
     fc.click('#toast.show button.toast-action')
-    attendre(fc, "%s === arg" % mem, "l'emport d'avant les deux recopies en mémoire", arg=before_mem)
-    # après l'écriture : la fiche porte le nom neuf et aucune des deux copies ; la mémoire dit la même chose
+    attendre(fc, "%s === arg" % mem, "la seule recopie du groupe B défaite, en mémoire", arg=before_b)
+    # après l'écriture : la fiche porte le nom neuf et la recopie du groupe A, plus celle du groupe B ; la mémoire dit la même chose
     attendre(fc, "!_saveTimer", "l'écriture faite après la restauration")
     fc.evaluate("flushWork()")
     f = json.loads(fc.evaluate("localStorage.getItem('flight_set_v1')"))['flights']
     assert f[0]['units'][1]['name'] == 'Renomme', f[0]['units'][1]['name']
-    assert all((u.get('loadout') or {}).get('key') != 'copy' for g in f for u in g['units'])
-    assert fc.evaluate("S.flights[0].units[1].name") == 'Renomme' and fc.evaluate(mem) == before_mem == fc.evaluate(file_side)
+    assert f[0]['units'][1]['loadout']['key'] == 'copy' and (f[1]['units'][1].get('loadout') or {}).get('key') != 'copy'
+    assert fc.evaluate("S.flights[0].units[1].name") == 'Renomme' and fc.evaluate(mem) == before_b == fc.evaluate(file_side)
     # une frappe suivie de « Restaurer » dans les 400 ms s'écrit aussi
     fc.evaluate("selectUnit(0, 0)")
     attendre(fc, "S.sel.f === 0 && S.sel.u === 0 && !!document.querySelector('#blk-cmp [data-act=cmp-copy]') && !document.querySelector('#blk-cmp [data-act=cmp-copy]').disabled", "l'unité 1 du groupe A choisie")
@@ -555,6 +555,90 @@ def test_restore_writes_what_the_key_no_longer_holds_a_renamed_unit_survives_two
     attendre(fc, "!_saveTimer", "l'écriture faite après la frappe et la restauration")
     assert json.loads(fc.evaluate("localStorage.getItem('flight_set_v1')"))['flights'][0]['units'][1]['name'] == 'Tape'
     assert fc.evaluate("S.flights[0].units[1].name") == 'Tape'
+    assert pg.errs == []
+
+
+MEM = "stableJson(S.flights.map(f => f.units.map(u => [u.loadout, u.props])))"
+FILE_SIDE = "() => stableJson(gsRead().flights.map(f => f.units.map(u => [u.loadout || null, u.props])))"
+TOAST_UP = "!!document.querySelector('#toast.show button.toast-action')"
+
+
+def copy_from(fc, fi, ui=0):
+    """« Recopier » depuis l'unité (fi, ui), l'écriture faite."""
+    fc.evaluate("([fi, ui]) => selectUnit(fi, ui)", [fi, ui])
+    attendre(fc, "S.sel.f === arg[0] && S.sel.u === arg[1] && !!document.querySelector('#blk-cmp [data-act=cmp-copy]') && !document.querySelector('#blk-cmp [data-act=cmp-copy]').disabled", "le bouton actif", arg=[fi, ui])
+    fc.click('#blk-cmp [data-act="cmp-copy"]')
+    attendre(fc, TOAST_UP, 'le toast « Restaurer »')
+    attendre(fc, "!_saveTimer", "l'écriture faite")
+
+
+def restore_click(fc):
+    fc.click('#toast.show button.toast-action')
+    attendre(fc, "!document.querySelector('#toast.show')", 'le toast parti')
+    attendre(fc, "!_saveTimer", "l'écriture faite après la restauration")
+
+
+def compose_group_a(fc):
+    fc.evaluate("selectUnit(0, 0)")
+    attendre(fc, "S.sel.f === 0 && S.sel.u === 0 && !!document.getElementById('cmp-from')", "l'unité 1 du groupe A choisie")
+    set_station(fc, '1', '{2x9M120_Ataka_V}')
+    attendre(fc, "!!selUnit().u.loadout && !_saveTimer", "l'emport composé et écrit")
+
+
+@needs_pw
+def test_a_group_added_between_two_copies_is_still_there_after_restore(browser):
+    pg, fc = open_fc_alone(browser)
+    compose_group_a(fc)
+    copy_from(fc, 0)
+    fc.click('#col-left [data-act="add-flight"]')
+    attendre(fc, "S.flights.length === 2 && !_saveTimer", 'un groupe ajouté et écrit')
+    before = fc.evaluate(MEM)
+    copy_from(fc, 0)
+    restore_click(fc)
+    assert fc.evaluate("[S.flights.length, gsRead().flights.length]") == [2, 2]
+    assert fc.evaluate(MEM) == before == fc.evaluate(FILE_SIDE)
+    assert pg.errs == []
+
+
+@needs_pw
+def test_a_group_removed_between_two_copies_does_not_come_back_with_restore(browser):
+    pg, fc = open_fc_alone(browser)
+    new_group_with_units(fc, 1)
+    compose_group_a(fc)
+    copy_from(fc, 0)
+    fc.evaluate("removeFlight(1)")
+    attendre(fc, "S.flights.length === 1 && !_saveTimer", 'le groupe B retiré')
+    before = fc.evaluate(MEM)
+    copy_from(fc, 0)
+    restore_click(fc)
+    assert fc.evaluate("[S.flights.length, gsRead().flights.length]") == [1, 1]
+    assert fc.evaluate(MEM) == before == fc.evaluate(FILE_SIDE)
+    assert pg.errs == []
+
+
+@needs_pw
+def test_a_unit_removed_between_two_copies_leaves_every_remaining_unit_its_own_loadout(browser):
+    pg, fc = open_fc_alone(browser)
+    fc.click('#col-left [data-act="add-unit"]')
+    attendre(fc, "S.flights[0].units.length === 3", 'le groupe A à trois unités')
+    for ui, fuel in ((0, '500'), (1, '600'), (2, '700')):
+        fc.evaluate("(ui) => selectUnit(0, ui)", ui)
+        attendre(fc, "S.sel.u === arg && !!document.getElementById('cmp-from')", "l'unité choisie", arg=ui)
+        set_station(fc, '1', '{2x9M120_Ataka_V}')
+        set_field(fc, 'fuel', fuel)
+        attendre(fc, "!!selUnit().u.loadout && selUnit().u.loadout.fuel === arg", 'son carburant', arg=fuel)
+    new_group_with_units(fc, 2)
+    set_station(fc, '1', '{2x9M120F_Ataka_V}')
+    attendre(fc, "!!selUnit().u.loadout && !_saveTimer", "l'emport du groupe B écrit")
+    copy_from(fc, 1)
+    fc.evaluate("document.querySelectorAll('#col-left [data-act=\"rm-unit\"]')[0].click()")
+    attendre(fc, "S.flights[0].units.length === 2 && !_saveTimer", "la première unité du groupe A retirée")
+    before = fc.evaluate(MEM)
+    copy_from(fc, 1)
+    restore_click(fc)
+    assert fc.evaluate("S.flights[0].units.map(u => u.loadout.fuel)") == ['600', '700']
+    assert fc.evaluate("gsRead().flights[0].units.map(u => u.loadout.fuel)") == ['600', '700']
+    assert fc.evaluate(MEM) == before == fc.evaluate(FILE_SIDE)
     assert pg.errs == []
 
 
