@@ -438,11 +438,6 @@ button, input, select { font: inherit; }
   outline: none; border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber);
   border-top-color: var(--khaki) !important; border-right-color: var(--khaki) !important; border-bottom-color: var(--khaki) !important;
 }
-@media (max-width: 520px) {
-  .pt-row.pts .in.tbm-trigger { padding: 8px 14px 8px 5px; background-position: right 4px center; }
-  .pt-row .in.tbm-trigger { padding: 8px 18px 8px 6px; font-size: 12px; background-position: right 5px center; }
-}
-
 .leaflet-bar a, .leaflet-bar a:hover { font-family: var(--f-ui); font-weight: 700; }
 .tb-label { font-family: var(--f-ui); font-size: 10px; font-weight: 500; letter-spacing: 1.5px; color: var(--khaki-light); text-transform: uppercase; flex: none; margin-left: 4px; }
 .tb-sep { width: 1px; height: 28px; background: var(--khaki); opacity: .6; flex: none; margin: 0 2px; }
@@ -589,42 +584,11 @@ select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
   background-repeat: no-repeat; background-position: right 7px center; }
 .rn { margin-bottom: 14px; }
 
-.pt-row { display: grid; grid-template-columns: 30px 1fr 84px 76px 34px; gap: 6px; align-items: center; margin-bottom: 6px; }
-.pt-row.sel .pt-num { background: var(--amber-dark); color: var(--paper-light); }
-.pt-num { font-family: var(--f-stencil); font-weight: 700; color: var(--paper); border: 1px solid var(--khaki); height: 40px; background: transparent; padding: 0;
-  display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
-.pt-del { height: 40px; border: 1px solid var(--khaki); background: transparent; color: var(--khaki-light); cursor: pointer; font-size: 16px; padding: 0; }
-.pt-del:hover, .pt-del:focus-visible { border-color: var(--red-faded); color: var(--paper-light); background: var(--rust); }
-.pt-head { display: grid; grid-template-columns: 30px 1fr 84px 76px 34px; gap: 6px; margin-bottom: 4px; }
-.pt-head[hidden] { display: none; }
-.pt-head span { font-size: 10px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; min-width: 0; }
-.pt-row.pts, .pt-head.pts { grid-template-columns: 30px minmax(0, 1fr) 58px 62px 66px 34px; }
-.pt-row.pts input.in[data-k="alt"], .pt-row.pts input.in[data-k="gs"] { padding: 8px 5px 8px 7px; }
-/* le cadenas de vitesse : dans le champ, à droite (ni colonne ni largeur de plus) */
-.gs-wrap { position: relative; display: block; min-width: 0; }
-.gs-wrap > input.in { width: 100%; box-sizing: border-box; }
-.pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 22px; }
-.gs-lock { position: absolute; right: 0; top: 0; bottom: 0; width: 20px; min-width: 0; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--mp-field-hint); opacity: .65; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
-.gs-lock.on { opacity: 1; color: var(--mp-field-fg); }
-.pt-row.pts input.in.gs-own { font-weight: 700; }       /* une vitesse saisie : en gras ; la vitesse par défaut (gs-dflt) est au poids normal */
-.pt-row.pts input.in.gs-auto { font-style: italic; color: var(--mp-sig-orange); }       /* une vitesse déduite des deux heures : en italique ambre, sans fond */
-.pt-row.pts input.in.gs-err { color: var(--mp-sig-red); border-color: var(--mp-sig-red); }       /* une branche sans vitesse dont un point n'a pas d'heure : contour et texte rouges, le fond du champ ne change pas */
-/* la vitesse par défaut, en tête du tableau des points */
-.gs-def-row { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
-.gs-def-row .lbl { margin: 0; white-space: nowrap; }
-.gs-def-row .in { width: 84px; flex: none; }
-.gs-def-u { font-size: 12px; color: var(--khaki-light); white-space: nowrap; }
-/* un point et sa ligne d'heure forment un bloc */
-.pt-blk { margin-bottom: 10px; }
-.pt-blk > .pt-row { margin-bottom: 6px; }
-.pt-blk:last-child .pt-tm { border-bottom: 0; padding-bottom: 0; }
-.pt-blk.sel .pt-tm-n { background: var(--amber-dark); }
+/* la rangée d'un point et son en-tête (.pt-head, .pt-row, .pt-num, .pt-del, .gs-*, .pt-blk) et leurs paliers : point_entry_block.py */
 .pts-bans { margin: 10px 0 12px; }
 .pts-bans:empty { display: none; }
 .pts-bans .ui-bandeau, .ed-section .pts-bans .ui-bandeau { margin: 0; }
 .pts-bans > * + * { margin-top: 8px; }
-.gs-lock .tm-ico { width: 13px; height: 13px; }
-.gs-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; opacity: 1; }
 .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--khaki-light); -webkit-text-fill-color: var(--khaki-light);
   text-align: center; cursor: not-allowed; opacity: 1; padding-left: 5px; }
 .ed-section .ui-note { margin: 8px 0 0; }
@@ -1509,39 +1473,10 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 /* « Calques » sans calque : la note qui dit comment en avoir, et pas de « Retirer tous les calques » */
 #layers-empty[hidden], #btn-layers-clear[hidden] { display: none; }
 @media (max-width: 520px) {
-  .pt-row, .pt-head { grid-template-columns: 28px 1fr 62px 80px 30px; gap: 4px; }
-  .pt-row.pts, .pt-head.pts { grid-template-columns: 28px minmax(0, 1fr) 62px 54px 64px 30px; }
-  .pt-row.pts select.in { padding: 8px 14px 8px 5px; background-position: right 4px center; }
-  .pt-row select.in { padding: 8px 18px 8px 6px; font-size: 12px; background-position: right 5px center; }
   .panel { padding: 10px; }
   table.nav { font-size: 11px; }
   .tb-btn { padding: 0 8px; min-width: 40px; }
 }
-/* sous 520 px la ligne de point (.pt-row.pts et son en-tête seulement) passe sur deux lignes : le nom en haut, entre le n° et ✕ ; dessous l'altitude, la vitesse et la référence en trois colonnes égales ;
-   le n° et ✕ font 44 px de large et prennent les deux lignes ; un filet pointillé sépare deux points. La ligne des points de référence ne change pas. */
-@media (max-width: 519.98px) {
-  .pt-row.pts, .pt-head.pts { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; gap: 4px; }
-  .pt-row.pts > .pt-num { grid-column: 1; grid-row: 1 / span 2; height: auto; align-self: stretch; }
-  .pt-row.pts > .pt-del { grid-column: 5; grid-row: 1 / span 2; height: auto; align-self: stretch; }
-  .pt-row.pts > input[data-k="name"] { grid-column: 2 / span 3; grid-row: 1; }
-  .pt-row.pts > input[data-k="alt"] { grid-column: 2; grid-row: 2; }
-  .pt-row.pts > input[data-k="gs"], .pt-row.pts > .gs-wrap { grid-column: 3; grid-row: 2; }
-  .pt-row.pts > .tbm-trigger { grid-column: 4; grid-row: 2; }
-  .pt-blk + .pt-blk > .pt-head.pts { border-top: 1px dashed var(--khaki); padding-top: 6px; }       /* chaque point est dans un bloc, l'en-tête des colonnes en tête : le filet pointillé qui sépare deux points s'y pose (et non sur la rangée), au lieu du filet plein de la ligne d'heure */
-  .pt-blk .pt-tm { border-bottom: 0; padding-bottom: 0; }
-  .pt-head.pts > :nth-child(1) { grid-column: 1; grid-row: 1; }
-  .pt-head.pts > :nth-child(2) { grid-column: 2 / span 3; grid-row: 1; }
-  .pt-head.pts > :nth-child(3) { grid-column: 2; grid-row: 2; }
-  .pt-head.pts > :nth-child(4) { grid-column: 3; grid-row: 2; }
-  .pt-head.pts > :nth-child(5) { grid-column: 4; grid-row: 2; }
-  .pt-head.pts > :nth-child(6) { grid-column: 5; grid-row: 1; }
-}
-/* sous 520 px la ligne de point passe sur deux lignes : au doigt, le texte de ses champs et de sa liste est à 16 px (la page ne zoome plus pendant la saisie) ; la ligne des points de référence garde le sien */
-@media (pointer: coarse) and (max-width: 519.98px) {
-  .pt-row.pts .in { font-size: 16px !important; }
-  .pt-row.pts select.in, .pt-row.pts .in.tbm-trigger { font-size: 16px !important; }
-}
-
 /* heures réelles : sous un point de la carte (cadenas, pastille rouge C13 bis), au tableau de Navigation (le temps, son champ, son cadenas) et le bandeau des tronçons intenables */
 .wp-time { display: inline-flex; align-items: center; gap: 4px; }
 .wp-time .tm-ico { flex: none; width: 11px; height: 11px; }
@@ -1590,29 +1525,13 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
   .tb-btn, .tapmode .tb-btn { min-width: 44px; }                    /* la barre des modes (Point · Réf. · Lire · Dessin · Règle) */
   /* les commandes de la carte (dans .leaflet-container, que la règle commune n'atteint pas) : le bouton de recherche (son champ et sa croix sont déjà à 44 px) et la barre des modes */
   .rp-search-btn, .rp-full-btn, .tapmode .tb-btn { min-width: 44px; min-height: 44px; }
-  .pt-num, .pt-del { min-width: 0; }                                /* les lignes de références gardent leurs largeurs ; la ligne de point d'une seule rangée a sa règle plus bas (44 × 44) */
-  .gs-lock { width: 24px; }                                         /* le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; quatre chiffres à côté */
-  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
-}
-/* sous 520 px au doigt, le texte est à 16 px dans une colonne de 63 px : trois chiffres tiennent à côté du cadenas en serrant la marge de gauche */
-@media (pointer: coarse) and (max-width: 519.98px) {
-  .gs-lock { width: 28px; }
-  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 28px; }
-}
-/* la ligne de point d'une seule rangée (à partir de 520,02 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT., VIT. et RÉF. inchangées, le nom prend le reste */
-@media (pointer: coarse) and (min-width: 520.02px) {
-  .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 62px 66px 44px; }
-  .pt-row.pts > .pt-num, .pt-row.pts > .pt-del { min-width: 44px; height: 44px; }
 }
 /* la poignée entre la carte et le panneau : 44 px de haut, son trait au centre (flex), inchangé */
 @media (pointer: coarse) and (max-width: 1023px) {
   .app { grid-template-rows: auto 44px minmax(0, 1fr) !important; }
   .rp-split { height: 44px; }
 }
-/* de 520 à 759 px les champs de la ligne de point gardent la taille de texte de la base : les 16 px de la suite n'y tiendraient pas à côté des colonnes fixes (un nom serait coupé) ; sous 520 px la ligne est sur deux lignes (plus bas) */
 @media (pointer: coarse) and (max-width: 759px) {
-  .pt-row .in { font-size: 13px !important; }
-  .pt-row select.in, .pt-row .in.tbm-trigger { font-size: 12px !important; }
   /* la liste des routes : à 16 px le nom de la route est coupé de 4 px à 390 ; un peu moins de marge, sans changer la disposition */
   .rs-pick .tbm-trigger { padding: 0 32px 0 10px; }
 }
@@ -10445,10 +10364,10 @@ function rpTabsInit() {
 
 /* ============= PANNEAU ============= */
 /* Le cadenas de vitesse, à l'intérieur du champ VIT. (à droite) : ouvert ou fermé, son nom change (v.lock / v.unlock), sans aria-pressed */
-function gsLockNone(p) { return p.gsLock !== true && !(S.groundSpeed > 0) && !(typeof p.gs === 'number' && p.gs > 0); }      /* rien à verrouiller : ni vitesse propre ni vitesse par défaut (une vitesse déduite est écrite dans le point : son cadenas reste actif) */
+function gsLockNone(p) { return peGsLockNone(p, S.groundSpeed); }
 function gsLockHtml(p, i) {
-  const lk = p.gsLock === true, none = gsLockNone(p), lbl = esc(t(none ? 'tip.gs.none' : lk ? 'v.unlock' : 'v.lock'));
-  return '<button type="button" class="gs-lock' + (lk ? ' on' : '') + '" data-act="gslock"' + (none ? ' disabled' : '') + ' aria-label="' + lbl + '" title="' + lbl + '">' + lockSvg(lk) + '</button>';
+  const lk = p.gsLock === true, none = gsLockNone(p);
+  return peGsLockHtml({ lock: lk, none: none, label: t(none ? 'tip.gs.none' : lk ? 'v.unlock' : 'v.lock'), svg: lockSvg(lk) });
 }
 /* Le cadenas d'une rangée déjà dessinée : état, nom (ou la raison du blocage), blocage */
 function gsLockSync(lb, p) {
@@ -10457,8 +10376,7 @@ function gsLockSync(lb, p) {
 }
 /* L'en-tête des colonnes, en tête de chaque point (les unités en texte : l'altitude et la vitesse suivent les unités de la route) */
 function ptHeadHtml() {
-  return '<div class="pt-head pts"><span>' + esc(t('th.no')) + '</span><span>' + esc(t('th.name')) + '</span><span>' + esc(t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') })) + '</span><span>' +
-    esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '</span><span>' + esc(t('th.ref')) + '</span><span></span></div>';
+  return peHeadHtml({ no: t('th.no'), name: t('th.name'), alt: t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') }), spd: t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh'), ref: t('th.ref') });
 }
 function refHeadHtml() {
   return '<div class="pt-head"><span>#</span><span>' + esc(t('th.name')) + '</span><span>' + esc(t('th.alt', { u: t(S.units.altitude === 'ft' ? 'u.ft' : 'u.m') })) + '</span><span>' + esc(t('th.ref')) + '</span><span></span></div>';
@@ -10474,16 +10392,14 @@ function posLineHtml(kind, p, i) {
 }
 function renderPts() {
   const tm = timing();
-  $('pts').innerHTML = S.points.map((p, i) => { const gf = i > 0 ? gsFieldInfo(p, i, tm) : null; return (
-    '<div class="pt-blk' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">' + ptHeadHtml() +
-    '<div class="pt-row pts' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><button type="button" class="pt-num" data-act="select">' + i + '</button>' +
-    '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
-    '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off" value="' + altValue(p.alt) + '">' +
-    (i === 0 ? '<input class="in" data-k="gs" type="text" disabled tabindex="-1" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + esc(t('spd.none')) + '">'
-             : '<span class="gs-wrap"><input class="in' + gf.cls + '" data-k="gs" type="text" inputmode="numeric" autocomplete="off" aria-label="' + esc(t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh')) + '" value="' + gf.value + '" placeholder="' + gf.ph + '" title="' + esc(gf.title) + '">' + gsLockHtml(p, i) + '</span>') +
-    '<select class="in" data-k="altRef"><option value="AGL"' + (p.altRef === 'AGL' ? ' selected' : '') + '>' + esc(t('ref.AGL')) + '</option>' +
-    '<option value="MSL"' + (p.altRef === 'MSL' ? ' selected' : '') + '>' + esc(t('ref.MSL')) + '</option></select>' +
-    '<button type="button" class="pt-del" data-act="delete" title="' + esc(t('tip.delete')) + '" aria-label="' + esc(t('tip.delete')) + '">×</button></div>' + posLineHtml('wp', p, i) + ptTmHtml(p, i, tm) + '</div>'); }).join('');
+  $('pts').innerHTML = S.points.map((p, i) => {
+    const gf = i > 0 ? gsFieldInfo(p, i, tm) : null;
+    return '<div class="pt-blk' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">' + ptHeadHtml() +
+      peRowHtml({ i: i, sel: i === sel, num: { attr: 'data-act="select"' }, name: { value: p.name }, alt: { value: altValue(p.alt) },
+        gs: { label: t(S.units.distance === 'nm' ? 'th.spd.kt' : 'th.spd.kmh'), none: t('spd.none'), field: gf ? { cls: gf.cls, value: gf.value, ph: gf.ph, title: gf.title, lockHtml: gsLockHtml(p, i) } : null },
+        ref: { value: p.altRef, agl: t('ref.AGL'), msl: t('ref.MSL') }, del: { attr: 'data-act="delete"', label: t('tip.delete') } }) +
+      posLineHtml('wp', p, i) + ptTmHtml(p, i, tm) + '</div>';
+  }).join('');
   $('pt-count').textContent = t('sec.points', { n: S.points.length });
   dspSync();
 }
@@ -10514,16 +10430,9 @@ function gsErrTip(tm, i) {
   if (lg && lg.v0 !== undefined && tm.h.red[lg.v0]) return rtmRedMsg(S.points, tm.h, lg.v0, o).text;
   return '';
 }
-/* Ce que le champ VIT. de la branche qui arrive au point i montre : sa valeur, sa classe (une seule : gs-dflt la vitesse par défaut, poids normal ; gs-own une vitesse saisie, en gras ; gs-auto une vitesse déduite des deux heures, en italique ambre ;
-   gs-err une branche en erreur, contour et texte rouges), son exemple et son infobulle */
+/* Ce que le champ VIT. de la branche qui arrive au point i montre (peGsInfo, point_entry_block.py) */
 function gsFieldInfo(p, i, tm) {
-  const lg = tm.legs[i], r = { value: '', cls: '', ph: '', title: gsDefaultTip() };
-  const own = typeof p.gs === 'number' && isFinite(p.gs) && p.gs > 0 && p.gsAuto !== true;
-  if (lg && lg.err) { r.cls = ' gs-err'; r.ph = '\u2014'; r.title = gsErrTip(tm, i) || r.title; }
-  else if (lg && lg.auto) { r.cls = ' gs-auto'; r.title = t('tip.gs.auto'); r.value = String(speedDisp(p.gsAuto === true && typeof p.gs === 'number' ? p.gs : lg.v)); }
-  else if (own) { r.cls = ' gs-own'; r.value = String(speedDisp(p.gs)); }
-  else if (S.groundSpeed > 0) { r.cls = ' gs-dflt'; r.value = String(speedDisp(S.groundSpeed)); }
-  return r;
+  return peGsInfo(p, tm.legs[i], { gsDef: S.groundSpeed, disp: speedDisp, defTip: gsDefaultTip(), autoTip: t('tip.gs.auto'), errTip: () => gsErrTip(tm, i) });
 }
 const GS_CLS = ['gs-dflt', 'gs-own', 'gs-auto', 'gs-err'];
 /* Les champs VIT. suivent le calcul sans refaire les rangées : valeur (sauf dans le champ qui a le focus), classe, exemple, infobulle */

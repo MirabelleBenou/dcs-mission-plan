@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""Bloc « SAISIE D'UN POINT » : ce que le Route Planner et le Datacard Generator ont de commun quand on tape la position d'un point, écrit une fois
+"""Bloc « SAISIE D'UN POINT » : ce que le Route Planner et le Datacard Generator ont de commun quand on saisit un point d'une route (sa rangée, sa position, son heure), écrit une fois
 et injecté tel quel dans les deux outils.
 
 Deux textes, identiques à l'octet dans les deux dist/ :
-  build_css()   — la feuille : la ligne Position d'un point ou d'une référence (.pt-pos), la ligne d'heure d'un point (.pt-tm et le cadenas .tm-lock) et le pied des listes (.pts-add), aux paliers de la ligne de point ; rien d'autre
-  build_block() — le script : peLegPos, peDistText, pePosHtml, peTimeHtml et peLockGuard
+  build_css()   — la feuille : la rangée d'un point et son en-tête (.pt-head, .pt-row, .pt-num, .pt-del, le champ de la vitesse et son cadenas .gs-*, le bloc d'un point .pt-blk), la ligne Position d'un point ou d'une référence (.pt-pos),
+                  la ligne d'heure d'un point (.pt-tm et le cadenas .tm-lock) et le pied des listes (.pts-add), aux paliers de la ligne de point ; rien d'autre
+  build_block() — le script : peHeadHtml, peRowHtml, peGsLockNone, peGsLockHtml, peGsInfo, peLegPos, peDistText, pePosHtml, peTimeHtml et peLockGuard (des fonctions sans état : chaque outil garde son branchement)
 
 Le bloc ne dépend que de gridDest (projection_block.py, qui appelle legDest), de readNum et de esc de l'outil et des variables de thème communes.
 
+peHeadHtml(o) : l'en-tête des colonnes d'un point ; o : no, name, alt, spd, ref (les cinq intitulés ; la sixième colonne, celle de ×, n'en a pas).
+peRowHtml(o) : la rangée N° / Nom / Alt. / Vit. / Réf. / × (le gabarit du Route Planner). o : i (le rang, écrit en data-i), sel (rangée sélectionnée), num { attr } (avec attr, un bouton ; sans, le numéro seul, sans geste),
+  name { value, attr }, alt { value, attr }, gs { label, none (le texte du champ grisé) } et, quand la vitesse se saisit, field { cls, value, ph, title, attr, lockHtml } ; ref { value ('AGL' ou 'MSL'), agl, msl, label, attr, none }
+  (avec none, un champ grisé qui montre ce texte, à la place de la liste) ; del { attr, label, off }. Chaque attr porte les attributs propres à l'outil (data-act, data-path…), sans espace en tête.
+peGsLockNone(p, gsDef) : rien à verrouiller (ni vitesse propre au point ni vitesse par défaut). peGsLockHtml(o) : le cadenas de vitesse, o : lock, none, label, svg (le dessin du cadenas, rendu par l'outil).
+peGsInfo(p, lg, o) : ce que le champ Vit. de la branche qui arrive au point p montre ({ value, cls, ph, title }) ; lg la branche (rtmCompute), o : gsDef (la vitesse par défaut, km/h), disp(km/h) (l'entier de l'unité affichée),
+  defTip, autoTip, errTip() (le message d'une branche en erreur).
 peLegPos(theatre, base, cur, field, capText, distText, decl, nm) : le point { lat, lon } où mène un Cap ou une Distance saisis, ou null.
   base  le point dont on part ; cur { brg, km } le cap grille et la distance actuels de la branche, ou null ; field 'course' ou 'distance' (le champ qui vient d'être saisi)
   capText, distText  les deux textes (celui du champ saisi, et l'autre champ) ; decl la déclinaison au point base (degrés, + vers l'Est), null en cap vrai ; nm vrai : la distance saisie est en NM
@@ -32,6 +40,91 @@ CSS_BEGIN = '/* ===== SAISIE D\'UN POINT : feuille ===== */'
 CSS_END = '/* ===== FIN DE LA FEUILLE DE LA SAISIE D\'UN POINT ===== */'
 
 _CSS = r"""
+/* la rangée d'un point : N°, Nom, Alt., Vit., Réf., ×, sous son en-tête (point_entry_block.py ; la rangée .pt-row sans .pts est aussi celle d'un point de référence du Route Planner) */
+.pt-row { display: grid; grid-template-columns: 30px 1fr 84px 76px 34px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.pt-row.sel .pt-num { background: var(--amber-dark); color: var(--paper-light); }
+.pt-num { font-family: var(--f-stencil); font-weight: 700; color: var(--paper); border: 1px solid var(--khaki); height: 40px; background: transparent; padding: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
+.pt-del { height: 40px; border: 1px solid var(--khaki); background: transparent; color: var(--khaki-light); cursor: pointer; font-size: 16px; padding: 0; }
+.pt-del:hover, .pt-del:focus-visible { border-color: var(--red-faded); color: var(--paper-light); background: var(--rust); }
+.pt-head { display: grid; grid-template-columns: 30px 1fr 84px 76px 34px; gap: 6px; margin-bottom: 4px; }
+.pt-head[hidden] { display: none; }
+.pt-head span { font-size: 10px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; min-width: 0; }
+.pt-row.pts, .pt-head.pts { grid-template-columns: 30px minmax(0, 1fr) 58px 62px 66px 34px; }
+.pt-row.pts input.in[data-k="alt"], .pt-row.pts input.in[data-k="gs"] { padding: 8px 5px 8px 7px; }
+/* le cadenas de vitesse : dans le champ, à droite (ni colonne ni largeur de plus) */
+.gs-wrap { position: relative; display: block; min-width: 0; }
+.gs-wrap > input.in { width: 100%; box-sizing: border-box; }
+.pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 22px; }
+.gs-lock { position: absolute; right: 0; top: 0; bottom: 0; width: 20px; min-width: 0; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--mp-field-hint); opacity: .65; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
+.gs-lock.on { opacity: 1; color: var(--mp-field-fg); }
+.pt-row.pts input.in.gs-own { font-weight: 700; }       /* une vitesse saisie : en gras ; la vitesse par défaut (gs-dflt) est au poids normal */
+.pt-row.pts input.in.gs-auto { font-style: italic; color: var(--mp-sig-orange); }       /* une vitesse déduite des deux heures : en italique ambre, sans fond */
+.pt-row.pts input.in.gs-err { color: var(--mp-sig-red); border-color: var(--mp-sig-red); }       /* une branche sans vitesse dont un point n'a pas d'heure : contour et texte rouges, le fond du champ ne change pas */
+/* la vitesse par défaut, en tête du tableau des points */
+.gs-def-row { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.gs-def-row .lbl { margin: 0; white-space: nowrap; }
+.gs-def-row .in { width: 84px; flex: none; }
+.gs-def-u { font-size: 12px; color: var(--khaki-light); white-space: nowrap; }
+/* un point et sa ligne d'heure forment un bloc */
+.pt-blk { margin-bottom: 10px; }
+.pt-blk > .pt-row { margin-bottom: 6px; }
+.pt-blk:last-child .pt-tm { border-bottom: 0; padding-bottom: 0; }
+.pt-blk.sel .pt-tm-n { background: var(--amber-dark); }
+.gs-lock .tm-ico { width: 13px; height: 13px; }
+.gs-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; opacity: 1; }
+@media (max-width: 520px) {
+  .pt-row .in.tbm-trigger { padding: 8px 18px 8px 6px; font-size: 12px; background-position: right 5px center; }
+  .pt-row.pts .in.tbm-trigger { padding: 8px 14px 8px 5px; background-position: right 4px center; }
+  .pt-row, .pt-head { grid-template-columns: 28px 1fr 62px 80px 30px; gap: 4px; }
+  .pt-row.pts, .pt-head.pts { grid-template-columns: 28px minmax(0, 1fr) 62px 54px 64px 30px; }
+  .pt-row.pts select.in { padding: 8px 14px 8px 5px; background-position: right 4px center; }
+  .pt-row select.in { padding: 8px 18px 8px 6px; font-size: 12px; background-position: right 5px center; }
+}
+/* sous 520 px la ligne de point (.pt-row.pts et son en-tête seulement) passe sur deux lignes : le nom en haut, entre le n° et ✕ ; dessous l'altitude, la vitesse et la référence en trois colonnes égales ;
+   le n° et ✕ font 44 px de large et prennent les deux lignes ; un filet pointillé sépare deux points. La ligne des points de référence ne change pas. */
+@media (max-width: 519.98px) {
+  .pt-row.pts, .pt-head.pts { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; gap: 4px; }
+  .pt-row.pts > .pt-num { grid-column: 1; grid-row: 1 / span 2; height: auto; align-self: stretch; }
+  .pt-row.pts > .pt-del { grid-column: 5; grid-row: 1 / span 2; height: auto; align-self: stretch; }
+  .pt-row.pts > input[data-k="name"] { grid-column: 2 / span 3; grid-row: 1; }
+  .pt-row.pts > input[data-k="alt"] { grid-column: 2; grid-row: 2; }
+  .pt-row.pts > input[data-k="gs"], .pt-row.pts > .gs-wrap { grid-column: 3; grid-row: 2; }
+  .pt-row.pts > .tbm-trigger { grid-column: 4; grid-row: 2; }
+  .pt-blk + .pt-blk > .pt-head.pts { border-top: 1px dashed var(--khaki); padding-top: 6px; }       /* chaque point est dans un bloc, l'en-tête des colonnes en tête : le filet pointillé qui sépare deux points s'y pose (et non sur la rangée), au lieu du filet plein de la ligne d'heure */
+  .pt-blk .pt-tm { border-bottom: 0; padding-bottom: 0; }
+  .pt-head.pts > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .pt-head.pts > :nth-child(2) { grid-column: 2 / span 3; grid-row: 1; }
+  .pt-head.pts > :nth-child(3) { grid-column: 2; grid-row: 2; }
+  .pt-head.pts > :nth-child(4) { grid-column: 3; grid-row: 2; }
+  .pt-head.pts > :nth-child(5) { grid-column: 4; grid-row: 2; }
+  .pt-head.pts > :nth-child(6) { grid-column: 5; grid-row: 1; }
+}
+/* sous 520 px la ligne de point passe sur deux lignes : au doigt, le texte de ses champs et de sa liste est à 16 px (la page ne zoome plus pendant la saisie) ; la ligne des points de référence garde le sien */
+@media (pointer: coarse) and (max-width: 519.98px) {
+  .pt-row.pts .in { font-size: 16px !important; }
+  .pt-row.pts select.in, .pt-row.pts .in.tbm-trigger { font-size: 16px !important; }
+}
+@media (pointer: coarse) {
+  .pt-num, .pt-del { min-width: 0; }                                /* les lignes de références gardent leurs largeurs ; la ligne de point d'une seule rangée a sa règle plus bas (44 × 44) */
+  .gs-lock { width: 24px; }                                         /* le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; quatre chiffres à côté */
+  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
+}
+/* sous 520 px au doigt, le texte est à 16 px dans une colonne de 63 px : trois chiffres tiennent à côté du cadenas en serrant la marge de gauche */
+@media (pointer: coarse) and (max-width: 519.98px) {
+  .gs-lock { width: 28px; }
+  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 28px; }
+}
+/* la ligne de point d'une seule rangée (à partir de 520,02 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT., VIT. et RÉF. inchangées, le nom prend le reste */
+@media (pointer: coarse) and (min-width: 520.02px) {
+  .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 62px 66px 44px; }
+  .pt-row.pts > .pt-num, .pt-row.pts > .pt-del { min-width: 44px; height: 44px; }
+}
+/* de 520 à 759 px les champs de la ligne de point gardent la taille de texte de la base : les 16 px de la suite n'y tiendraient pas à côté des colonnes fixes (un nom serait coupé) ; sous 520 px la ligne est sur deux lignes (plus haut) */
+@media (pointer: coarse) and (max-width: 759px) {
+  .pt-row .in { font-size: 13px !important; }
+  .pt-row select.in, .pt-row .in.tbm-trigger { font-size: 12px !important; }
+}
 /* la ligne Position sous un point ou une référence (point_entry_block.py) : la cellule du n° (vide, elle se colore avec la sélection), les coordonnées, puis Cap et Dist. depuis le point d'avant.
    À partir de 520,02 px une seule ligne ; sous 519,98 px (le palier de la ligne de point) les coordonnées prennent toute la ligne, Cap et Dist. dessous. La première colonne suit celle de la ligne d'heure (.pt-tm). */
 .pt-pos { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 46px auto 54px; gap: 6px; align-items: center; margin: 0 0 6px; }
@@ -76,6 +169,43 @@ _CSS = r"""
 """
 
 _JS = r"""
+/* L'en-tête des colonnes d'un point, et sa rangée : voir l'en-tête de point_entry_block.py */
+function peAttr(a) { return a ? ' ' + a : ''; }
+function peHeadHtml(o) {
+  return '<div class="pt-head pts"><span>' + esc(o.no) + '</span><span>' + esc(o.name) + '</span><span>' + esc(o.alt) + '</span><span>' +
+    esc(o.spd) + '</span><span>' + esc(o.ref) + '</span><span></span></div>';
+}
+function peRowHtml(o) {
+  const g = o.gs, f = g.field, r = o.ref, d = o.del;
+  const grey = (k, label, text) => '<input class="in" data-k="' + k + '" type="text" disabled tabindex="-1" aria-label="' + esc(label) + '" value="' + esc(text) + '">';
+  return '<div class="pt-row pts' + (o.sel ? ' sel' : '') + '" data-i="' + o.i + '">' +
+    (o.num.attr ? '<button type="button" class="pt-num" ' + o.num.attr + '>' + o.i + '</button>' : '<span class="pt-num">' + o.i + '</span>') +
+    '<input class="in" data-k="name" type="text" autocomplete="off" spellcheck="false"' + peAttr(o.name.attr) + ' value="' + esc(o.name.value) + '">' +
+    '<input class="in" data-k="alt" type="text" inputmode="numeric" autocomplete="off"' + peAttr(o.alt.attr) + ' value="' + esc(o.alt.value) + '">' +
+    (!f ? grey('gs', g.label, g.none)
+      : '<span class="gs-wrap"><input class="in' + f.cls + '" data-k="gs" type="text" inputmode="numeric" autocomplete="off"' + peAttr(f.attr) + ' aria-label="' + esc(g.label) + '" value="' + esc(f.value) + '" placeholder="' + esc(f.ph) + '" title="' + esc(f.title) + '">' + f.lockHtml + '</span>') +
+    (r.none != null ? grey('altRef', r.label, r.none)
+      : '<select class="in" data-k="altRef"' + peAttr(r.attr) + '><option value="AGL"' + (r.value === 'AGL' ? ' selected' : '') + '>' + esc(r.agl) + '</option>' +
+        '<option value="MSL"' + (r.value === 'MSL' ? ' selected' : '') + '>' + esc(r.msl) + '</option></select>') +
+    '<button type="button" class="pt-del" ' + d.attr + ' title="' + esc(d.label) + '" aria-label="' + esc(d.label) + '"' + (d.off ? ' disabled' : '') + '>×</button></div>';
+}
+/* La vitesse de la branche qui arrive à un point et son cadenas : voir l'en-tête de point_entry_block.py */
+function peGsLockNone(p, gsDef) { return p.gsLock !== true && !(gsDef > 0) && !(typeof p.gs === 'number' && p.gs > 0); }      /* rien à verrouiller : ni vitesse propre ni vitesse par défaut (une vitesse déduite est écrite dans le point : son cadenas reste actif) */
+function peGsLockHtml(o) {
+  const lbl = esc(o.label);
+  return '<button type="button" class="gs-lock' + (o.lock ? ' on' : '') + '" data-act="gslock"' + (o.none ? ' disabled' : '') + ' aria-label="' + lbl + '" title="' + lbl + '">' + o.svg + '</button>';
+}
+/* Ce que le champ VIT. montre : sa valeur, sa classe (une seule : gs-dflt la vitesse par défaut, poids normal ; gs-own une vitesse saisie, en gras ; gs-auto une vitesse déduite des deux heures, en italique ambre ;
+   gs-err une branche en erreur, contour et texte rouges), son exemple et son infobulle */
+function peGsInfo(p, lg, o) {
+  const r = { value: '', cls: '', ph: '', title: o.defTip };
+  const own = typeof p.gs === 'number' && isFinite(p.gs) && p.gs > 0 && p.gsAuto !== true;
+  if (lg && lg.err) { r.cls = ' gs-err'; r.ph = '\u2014'; r.title = o.errTip() || r.title; }
+  else if (lg && lg.auto) { r.cls = ' gs-auto'; r.title = o.autoTip; r.value = String(o.disp(p.gsAuto === true && typeof p.gs === 'number' ? p.gs : lg.v)); }
+  else if (own) { r.cls = ' gs-own'; r.value = String(o.disp(p.gs)); }
+  else if (o.gsDef > 0) { r.cls = ' gs-dflt'; r.value = String(o.disp(o.gsDef)); }
+  return r;
+}
 /* La saisie d'un Cap ou d'une Distance sur la ligne Position d'un point : voir l'en-tête de point_entry_block.py. Rend { lat, lon } (brut : l'outil arrondit) ou null. */
 const PE_NM_KM = 1.852;
 function peGrid(cap, decl) { return decl == null ? cap : (((cap + decl) % 360) + 360) % 360; }
