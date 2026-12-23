@@ -55,6 +55,21 @@ out({ bare: bare.depFrom, near: 'depFrom' in near, m1: m1.depFrom, m2: m2.depFro
     assert r['born'] is None
 
 
+@needs_node
+def test_a_neighbour_takes_over_only_when_the_start_is_put_on_it():
+    r = node("""
+const o = { n: 'o', x: 0, y: 0 }, v = { n: 'v', x: 1700, y: 0 }, loin = { n: 'loin', x: 20000, y: 0 }, L = [o, v, loin];
+const at = (x, from) => { const a = gsDepField(L, { x: x, y: 0 }, from); return a ? a.n : null; };
+out({ same: at(100, o), far: at(1000, o), on: at(1200, o), edge: at(1199, o), gone: at(19000, o), none: at(1000, null), back: at(0, v), nowhere: at(9000, o), nowhere2: at(9000, null) });
+""")
+    assert r['same'] == 'o'
+    assert r['far'] == 'o' and r['edge'] == 'o'                  # le voisin est plus proche, mais à plus de 500 m
+    assert r['on'] == 'v' and r['back'] == 'o'                    # posé à 500 m au plus de l'autre
+    assert r['gone'] == 'loin'                                    # l'aérodrome d'où il vient est à plus de 3 000 m
+    assert r['none'] == 'v'                                      # sans aérodrome d'origine : le plus proche
+    assert r['nowhere'] is None and r['nowhere2'] is None
+
+
 # ---------------------------------------------------------------------------------------------------- le banc
 # chaque message affiché est noté (showToast pose son texte dans un <span> ajouté à #toast), et chaque écriture des clés partagées comptée ; les prototypes survivent au document que le cadre remplace
 SPY = """(() => {
@@ -600,7 +615,7 @@ def test_the_route_planner_does_not_name_an_airfield_without_a_stand(browser):
     ctx = context(browser, example(browser))
     pr, rp = open_tool(ctx, 'rp')
     got = rp.evaluate("""() => { const th = S.theatre; S.theatre = 'Nevada';
-      const at = n => { const a = airfieldsOf('Nevada').filter(x => x[0] === n)[0]; return depField(llToDcs('Nevada', a[1], a[2])); };
+      const at = n => { const a = airfieldsOf('Nevada').filter(x => x[0] === n)[0], f = gsAirfield(depFields(), llToDcs('Nevada', a[1], a[2])); return f ? f.name : ''; };
       const out = [at('Mina'), at('Nellis')]; S.theatre = th; return out; }""")
     assert got == ['', 'Nellis'] and ctx.errs == [], got
     ctx.close()
@@ -684,4 +699,57 @@ def test_a_start_moved_on_the_same_airfield_keeps_the_base_and_the_stands(browse
     close(ctx, pr, rp)
     pg, fc = open_tool(ctx, 'fc')
     assert state(fc) == {'base': A_ID, 'start': 'parking', 'stands': STANDS, 'mark': False} and toasts(fc) == [] and ctx.errs == []
+    ctx.close()
+
+
+# ---------------------------------------------------------------------------------------------------- les aérodromes voisins
+BY_NAME = {b[1]: b for b in PARKINGS.values()}
+H, M = BY_NAME['Herzliya'], BY_NAME['HMed20']       # à 1 709 m l'un de l'autre
+
+
+@needs_pw
+@pytest.mark.parametrize('choice', ['base', 'none'])
+def test_a_start_moved_towards_a_neighbouring_field_keeps_its_base_until_it_is_put_on_it(browser, choice):
+    ctx = context(browser, example(browser))
+    pg, fc = open_tool(ctx, 'fc')
+    choose_base(fc, H[0])
+    stands = [p[0] for p in H[4][:2]]
+    fc.evaluate("(st) => { S.flights[0].units.forEach((u, k) => { u.stand = st[k]; }); refreshAll(); commitNow(); }", stands)
+    if choice == 'none':
+        choose_base(fc, '')
+        fc.evaluate('() => commitNow()')
+    close(ctx, pg, fc)
+    kept = {'base': H[0], 'start': 'parking', 'stands': stands, 'mark': False} if choice == 'base' else {'base': None, 'start': 'air', 'stands': [None, None], 'mark': False}
+    part = 1000 / math.hypot(M[2] - H[2], M[3] - H[3])       # à 1 000 m de Herzliya vers HMed20 : HMed20 est plus proche, à 709 m
+    pr, rp = open_tool(ctx, 'rp')
+    type_start(rp, pr, *ll_of(rp, H[2] + (M[2] - H[2]) * part, H[3] + (M[3] - H[3]) * part))
+    attendre(rp, "!!JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].depFrom", 'le départ marqué')
+    pr.wait_for_timeout(300)
+    assert not any('ase de départ' in t for t in toasts(rp)), toasts(rp)
+    close(ctx, pr, rp)
+    pg, fc = open_tool(ctx, 'fc')
+    assert state(fc) == kept and toasts(fc) == [], (state(fc), toasts(fc))
+    if choice == 'base':       # posé sur HMed20 : sa base devient HMed20
+        close(ctx, pg, fc)
+        pr, rp = open_tool(ctx, 'rp')
+        type_start(rp, pr, *ll_of(rp, M[2], M[3]))
+        attendre(rp, "!!JSON.parse(localStorage.getItem('flight_set_v1')).flights[0].depFrom", 'le départ marqué')
+        close(ctx, pr, rp)
+        pg, fc = open_tool(ctx, 'fc')
+        said(fc, 'CAESAR : base de départ HMed20, comme sa route')
+        assert state(fc)['base'] == M[0]
+    assert ctx.errs == []
+    ctx.close()
+
+
+@needs_pw
+def test_a_start_put_on_the_neighbouring_field_is_announced_at_the_route_planner(browser):
+    ctx = context(browser, example(browser))
+    pg, fc = open_tool(ctx, 'fc')
+    choose_base(fc, H[0])
+    close(ctx, pg, fc)
+    pr, rp = open_tool(ctx, 'rp')
+    type_start(rp, pr, *ll_of(rp, M[2], M[3]))
+    said(rp, 'Base de départ : HMed20 (CAESAR)')
+    assert ctx.errs == []
     ctx.close()

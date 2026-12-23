@@ -207,6 +207,22 @@ function gsDepMark(nf, old, pts) {
   if (!Object.prototype.hasOwnProperty.call(nf, 'depFrom')) nf.depFrom = m.from;
   else if (nf.depFrom && !gsApart(nf.depFrom, m.to)) delete nf.depFrom;
 }
+/* Les aérodromes voisins. gsAirfield(list, p) : l'aérodrome { x, y, … } de list le plus proche de p, à 3 000 m au plus, ou null. gsDepField(list, p, o) : celui où est le départ p d'un groupe venu de l'aérodrome o (null : d'aucun).
+   Tant que p reste à 3 000 m au plus de o, un autre ne le remplace que si p est posé à 500 m au plus de lui, et plus près que de o. */
+const GS_AF_REACH_M = 3000, GS_AF_ON_M = 500;
+function gsAirfield(list, p) {
+  let best = null, near = GS_AF_REACH_M;
+  if (p) list.forEach(a => { const d = Math.hypot(a.x - p.x, a.y - p.y); if (d <= near) { best = a; near = d; } });
+  return best;
+}
+function gsDepField(list, p, o) {
+  const m = gsAirfield(list, p);
+  if (!o || m === o) return m;
+  const far = Math.hypot(o.x - p.x, o.y - p.y);
+  if (far > GS_AF_REACH_M) return m;
+  const d = m ? Math.hypot(m.x - p.x, m.y - p.y) : Infinity;
+  return d <= GS_AF_ON_M && d < far ? m : o;
+}
 /* Seule la migration fait naître la fiche : une écriture sur une fiche absente la fait d'abord ; si la migration ne peut pas écrire, l'écriture rend faux et rien n'est écrit. */
 let GS_PACKER = null;
 function gsEnsure() {

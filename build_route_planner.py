@@ -12399,21 +12399,19 @@ function depNote(f, i, pts) {
   clearTimeout(DEP.timer);
   DEP.timer = setTimeout(depSay, 0);
 }
-/* L'aérodrome à places le plus proche du point { x, y }, à 3 000 m du jeu au plus : son nom, ou '' */
-function depField(p) {
-  let name = '', near = 3000;
+/* Les aérodromes à places du théâtre, aux coordonnées du jeu */
+function depFields() {
   const bare = AF_NO_STANDS[S.theatre] || [];
-  if (p) (airfieldsOf(S.theatre) || []).forEach(a => { const c = llToDcs(S.theatre, a[1], a[2]), d = Math.hypot(c.x - p.x, c.y - p.y); if (d <= near && bare.indexOf(a[0]) < 0) { name = a[0]; near = d; } });
-  return name;
+  return (airfieldsOf(S.theatre) || []).filter(a => bare.indexOf(a[0]) < 0).map(a => { const c = llToDcs(S.theatre, a[1], a[2]); return { name: a[0], x: c.x, y: c.y }; });
 }
 function depSay() {
   /* jamais pendant un glisser, ni pendant un remplacement qui posera son « Restaurer » (replaceWithRestore, 30 s au plus) : à leur fin */
   if (twHold || (UIK.busy && performance.now() - UIK.busy.t0 < 30000)) { DEP.timer = setTimeout(depSay, 100); return; }
-  const at = new Map(), none = [];
+  const at = new Map(), none = [], list = depFields();
   DEP.list.forEach(m => {
-    const to = depField(m.to);
-    if (to === depField(m.from)) return;       /* le même aérodrome, ou loin avant comme après */
-    if (to) at.set(to, (at.get(to) || []).concat(m.name)); else if (m.base) none.push(m.name);
+    const o = gsAirfield(list, m.from), to = gsDepField(list, m.to, o);       /* la base n'est pas lue ici : l'aérodrome d'avant est le plus proche du départ d'avant */
+    if (to === o) return;       /* le même aérodrome, ou loin avant comme après */
+    if (to) at.set(to.name, (at.get(to.name) || []).concat(m.name)); else if (m.base) none.push(m.name);
   });
   DEP.list.clear();
   const msg = Array.from(at, e => t('toast.dep.base', { a: e[0], g: e[1].join(', ') })).concat(none.length ? [t('toast.dep.none', { g: none.join(', ') })] : []).join(' · ');

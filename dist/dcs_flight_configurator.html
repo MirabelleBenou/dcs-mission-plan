@@ -15995,6 +15995,22 @@ function gsDepMark(nf, old, pts) {
   if (!Object.prototype.hasOwnProperty.call(nf, 'depFrom')) nf.depFrom = m.from;
   else if (nf.depFrom && !gsApart(nf.depFrom, m.to)) delete nf.depFrom;
 }
+/* Les aérodromes voisins. gsAirfield(list, p) : l'aérodrome { x, y, … } de list le plus proche de p, à 3 000 m au plus, ou null. gsDepField(list, p, o) : celui où est le départ p d'un groupe venu de l'aérodrome o (null : d'aucun).
+   Tant que p reste à 3 000 m au plus de o, un autre ne le remplace que si p est posé à 500 m au plus de lui, et plus près que de o. */
+const GS_AF_REACH_M = 3000, GS_AF_ON_M = 500;
+function gsAirfield(list, p) {
+  let best = null, near = GS_AF_REACH_M;
+  if (p) list.forEach(a => { const d = Math.hypot(a.x - p.x, a.y - p.y); if (d <= near) { best = a; near = d; } });
+  return best;
+}
+function gsDepField(list, p, o) {
+  const m = gsAirfield(list, p);
+  if (!o || m === o) return m;
+  const far = Math.hypot(o.x - p.x, o.y - p.y);
+  if (far > GS_AF_REACH_M) return m;
+  const d = m ? Math.hypot(m.x - p.x, m.y - p.y) : Infinity;
+  return d <= GS_AF_ON_M && d < far ? m : o;
+}
 /* Seule la migration fait naître la fiche : une écriture sur une fiche absente la fait d'abord ; si la migration ne peut pas écrire, l'écriture rend faux et rien n'est écrit. */
 let GS_PACKER = null;
 function gsEnsure() {
@@ -22828,13 +22844,7 @@ function fpCarryDepartures(flights, src, pkg) {
 // ----- La base de départ et le premier point de la route vont ensemble -----
 // Le premier point de la route fait foi. La route suit le FC (fpRouteToBase) : choisir une base y pose ce point. Le FC suit la route (fpFollow) : un groupe dont le départ a bougé porte depFrom (gsDepMark, bloc
 // des groupes) ; posé sur un autre aérodrome, il en prend la base ; loin de tout, il n'a plus de base et part au sol. Sans marque, rien ne bouge : un travail d'avant qui se contredit est seulement signalé (fpGapOf).
-const FP_REACH_M = 3000;       // « sur » un aérodrome : à 3 000 m au plus
-// La base qui a des places, à FP_REACH_M au plus du point { x, y } : la plus proche, ou null
-function fpNear(p) {
-  let best = null, near = FP_REACH_M;
-  if (p && isNum(p.x) && isNum(p.y)) fpTheatre(rTh()).list.forEach(b => { const d = Math.hypot(b.x - p.x, b.y - p.y); if (b.st.length && d <= near) { best = b; near = d; } });
-  return best;
-}
+const fpFields = () => fpTheatre(rTh()).list.filter(b => b.st.length);       // les bases qui ont des places
 const fpBaseId = f => (Number.isInteger(f.base) ? f.base : null);
 // Un groupe marqué : la marque part ; si sa base change, rend ce qu'il y a à en dire { id, was, now (la base d'avant et la nouvelle), text }, sinon null
 function fpFollow(f, fi) {
@@ -22842,8 +22852,11 @@ function fpFollow(f, fi) {
   const from = f.depFrom, p = fpP1(f), was = fpBaseId(f);
   delete f.depFrom;
   if (!p) return null;
-  const to = fpNear(p);
-  if (to === fpNear(from) || to === fpBaseOf(f)) return null;       // le même aérodrome, ou rien à changer
+  const b = fpBaseOf(f), list = fpFields();
+  // d'où vient le départ : de la base du groupe s'il en était à 3 000 m au plus, sinon de l'aérodrome le plus proche de lui
+  const o = b && from && Math.hypot(b.x - from.x, b.y - from.y) <= GS_AF_REACH_M ? b : gsAirfield(list, from);
+  const to = gsDepField(list, p, o);
+  if (to === o || to === b) return null;       // le même aérodrome (un voisin ne l'emporte que si le départ est posé dessus), ou rien à changer
   f.units.forEach(u => { u.stand = null; });
   if (to) {       // la règle de fpSetBase
     f.base = to.id; f.baseTh = rTh();
@@ -22916,10 +22929,10 @@ function fpRouteToBase(f) {
   if (!done.ok) { if (done.why === 'full') gsOnSaveFail(); return; }
   gsPull({ own: rid });
 }
-// L'écart entre la base et le premier point de la route, au-delà de FP_REACH_M : les deux textes de la ligne sous la base, ou null
+// L'écart entre la base et le premier point de la route, au-delà de 3 000 m : les deux textes de la ligne sous la base, ou null
 function fpGapOf(f) {
   const b = fpBaseOf(f), p = fpP1(f), d = b && p ? Math.hypot(b.x - p.x, b.y - p.y) : 0;
-  if (d <= FP_REACH_M) return null;
+  if (d <= GS_AF_REACH_M) return null;
   const name = str(p.name).replace(/\s+/g, ' ').trim() || 'Point 1';
   return { text: tf('fp.gap', name, fmtDist(d / 1000 / NAV_NM_KM) + ' ' + udLabel()), go: tf('fp.gap.go', b.name) };
 }
