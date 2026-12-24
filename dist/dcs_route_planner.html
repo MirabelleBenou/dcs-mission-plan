@@ -3745,7 +3745,7 @@ const THEATRE_TILES = {
    DCS_LEVELS : juste au-dessus de la dernière dont le niveau natif le plus fin (maxNativeZoom) est inférieur ou égal au sien, sous celles qui sont plus
    fines ; une couche plus fine que toutes est donc au-dessus de tout. GermanyCW : le niveau 14 entre la couche 13 et la 15 (là où la 15 manque, le 14
    se voit au lieu du 13 agrandi ; là où elle existe, elle le couvre), le 16 au-dessus de tout. Le miroir de la page hôte porte ces niveaux, qu'Olympus
-   ne sert pas : pas de repli sur Olympus pour elles, et rien quand le miroir est coupé. */
+   ne sert pas : pas de repli sur Olympus pour elles. Celui de la page hôte n'est jamais coupé ; quand la copie publique l'est, elles ne sont pas posées. */
 const DCS_EXTRA = {
   'alt-GermanyCW': [[14, 14, 14], [16, 16, 16]]
 };
@@ -9067,10 +9067,14 @@ function ownTilesLate() {
 
 /* Le miroir des tuiles DCS. La page hôte peut écrire localStorage['map_layers_v1'] (même origine que ce module ; le module ne
    l'écrit jamais) : {"configSchemaVersion":1,"dcs":{"url":"/chemin/{key}/{z}/{x}/{y}.png"}}. Deux cas : avec cette clé valide,
-   chaque tuile vient d'abord du miroir de la page hôte, puis d'Olympus ; sans cette clé, ou si elle n'est pas valide, chaque tuile
-   vient d'abord de la copie publique (PUBLIC_TILES + « {key}/{z}/{x}/{y}.png »), puis d'Olympus. Lu à chaque setBase(). */
+   chaque tuile vient du seul miroir de la page hôte (il demande lui-même à Olympus ce qui lui manque : jamais Olympus en direct) ;
+   sans cette clé, ou si elle n'est pas valide, chaque tuile vient d'abord de la copie publique (PUBLIC_TILES +
+   « {key}/{z}/{x}/{y}.png »), puis d'Olympus. Lu à chaque setBase(). */
 const KEY_MAP_LAYERS = 'map_layers_v1';
 const MIRROR_FAIL_MAX = 8;
+const OLYMPUS_WAIT_MS = 5000;          /* délai d'une tuile demandée à Olympus (jamais au miroir) */
+const OLYMPUS_FAIL_MAX = 8;            /* tuiles abandonnées de suite avant de laisser Olympus */
+const OLYMPUS_PAUSE_MS = 300000;       /* durée pendant laquelle Olympus n'est plus demandé */
 function readMirrorUrl() {
   try {
     const raw = localStorage.getItem(KEY_MAP_LAYERS);
@@ -9086,7 +9090,8 @@ function readMirrorUrl() {
   } catch (e) { return null; }
 }
 
-/* Disjoncteur du miroir, pour la vie de la page : coupé dès 8 échecs sans une seule réussite, puis jusqu'au rechargement */
+/* Disjoncteur de la copie publique, pour la vie de la page : coupée dès 8 échecs sans une seule réussite, puis jusqu'au rechargement
+   (le miroir de la page hôte n'est jamais coupé : ses échecs ne sont pas comptés) */
 let mirrorOk = 0, mirrorFail = 0, mirrorCut = false;
 function mirrorNote(ok) {
   if (ok) { mirrorOk++; return; }
@@ -9094,8 +9099,24 @@ function mirrorNote(ok) {
   if (mirrorOk === 0 && mirrorFail >= MIRROR_FAIL_MAX) mirrorCut = true;
 }
 
+/* Disjoncteur d'Olympus. Seuls comptent les abandons au délai : une erreur rapide (404 hors de sa couverture) n'est pas une panne. */
+let olympusFail = 0, olympusUntil = 0, olympusGot = -1;       /* abandons de suite ; fin de la pause ; heure de la dernière tuile reçue (performance.now()) */
+function olympusPaused() { return performance.now() < olympusUntil; }
+function olympusReceived() { olympusGot = performance.now(); olympusFail = 0; }
+/* L'échéance d'une tuile demandée à Olympus à l'heure `asked` : 'again' (une tuile est arrivée depuis, le serveur répond : elle repart),
+   'drop' (abandonnée) ou 'cut' (abandonnée, et c'est la huitième de suite : la pause commence). Pendant la pause, rien ne se compte. */
+function olympusDeadline(asked) {
+  if (olympusGot > asked) return 'again';
+  if (olympusPaused() || ++olympusFail < OLYMPUS_FAIL_MAX) return 'drop';
+  olympusFail = 0;
+  olympusUntil = performance.now() + OLYMPUS_PAUSE_MS;
+  return 'cut';
+}
+
 /* Couche de tuiles DCS : chaque tuile est d'abord demandée au miroir ; si son image échoue, elle est redemandée une fois à
-   Olympus (sauf couche « mirrorOnly »). La tuile n'est en erreur que si le dernier essai échoue. Miroir coupé : Olympus direct. */
+   Olympus (sauf couche « mirrorOnly », et jamais avec le miroir de la page hôte, option « host »). La tuile n'est en erreur que si
+   le dernier essai échoue. Copie publique coupée : Olympus direct. Olympus a un délai (olympusDeadline) ; pendant sa pause, il
+   n'est plus demandé, et la copie publique l'est même coupée : il ne reste qu'elle. */
 function fillTile(tpl, z, x, y) { return tpl.split('{z}').join(z).split('{x}').join(x).split('{y}').join(y); }
 const DcsTileLayer = L.TileLayer.extend({
   createTile: function (coords, done) {
@@ -9103,26 +9124,45 @@ const DcsTileLayer = L.TileLayer.extend({
     img.alt = '';
     const z = this._getZoomForUrl(), o = this.options;
     const mirrorUrl = fillTile(o.mirrorUrl, z, coords.x, coords.y);
-    const olympusUrl = o.mirrorOnly ? null : fillTile(o.olympusUrl, z, coords.x, coords.y);
-    let stage = mirrorCut ? 'olympus' : 'mirror';
+    const olympusUrl = o.mirrorOnly || o.host ? null : fillTile(o.olympusUrl, z, coords.x, coords.y);
+    const cut = mirrorCut && !o.host;
+    let stage = cut && !(olympusUrl && olympusPaused()) ? 'olympus' : 'mirror';
     if (stage === 'olympus' && !olympusUrl) {
       setTimeout(() => done(new Error('mirror cut'), img), 0);
       return img;
     }
     /* Une tuile abandonnée par Leaflet (changement de zoom) voit son src remplacé par l'image vide de Leaflet : cette image
-       se charge, mais ne compte ni comme réussite ni comme échec du miroir, n'est pas redemandée à Olympus et n'appelle pas done */
-    let cur = stage === 'mirror' ? mirrorUrl : olympusUrl;
+       se charge, mais ne compte ni comme réussite ni comme échec, n'est pas redemandée à Olympus, n'a plus de délai et
+       n'appelle pas done */
+    let cur = '', timer = 0, asked = 0;
     const aborted = () => img.getAttribute('src') !== cur;
-    img.addEventListener('load', () => { if (aborted()) return; if (stage === 'mirror') mirrorNote(true); done(null, img); });
+    const late = () => {
+      if (aborted()) return;
+      if (olympusDeadline(asked) === 'again') { timer = setTimeout(late, OLYMPUS_WAIT_MS); return; }
+      done(new Error('olympus timeout'), img);       /* avant de vider l'image : Leaflet ignore le done d'une image déjà vide */
+      img.src = L.Util.emptyImageUrl;                /* la demande s'arrête ; aborted() écarte ce qui suit */
+    };
+    const ask = url => {
+      cur = url;
+      img.src = url;
+      if (stage === 'olympus') { asked = performance.now(); timer = setTimeout(late, OLYMPUS_WAIT_MS); }
+    };
+    img.addEventListener('load', () => {
+      clearTimeout(timer);
+      if (aborted()) return;
+      if (stage === 'mirror') mirrorNote(true); else olympusReceived();
+      done(null, img);
+    });
     img.addEventListener('error', e => {
+      clearTimeout(timer);
       if (aborted()) return;
       if (stage === 'mirror') {
-        if (!o.mirrorOnly) mirrorNote(false);       /* une couche du miroir seul : un 404 y veut dire « pas de tuile ici », pas une panne du miroir */
-        if (olympusUrl) { stage = 'olympus'; cur = olympusUrl; img.src = olympusUrl; return; }
+        if (!o.mirrorOnly && !o.host) mirrorNote(false);       /* une couche du miroir seul : un 404 y veut dire « pas de tuile ici », pas une panne du miroir */
+        if (olympusUrl && !olympusPaused()) { stage = 'olympus'; ask(olympusUrl); return; }
       }
       done(e, img);
     });
-    img.src = cur;
+    ask(stage === 'mirror' ? mirrorUrl : olympusUrl);
     return img;
   }
 });
@@ -9167,13 +9207,14 @@ function tileLayersFor(id) {
   if (id === 'dcs') {
     const key = dcsKey();
     const levels = DCS_LEVELS[key] || [];
-    const mirror = readMirrorUrl() || PUBLIC_TILES + '{key}/{z}/{x}/{y}.png';
+    const host = readMirrorUrl();
+    const mirror = host || PUBLIC_TILES + '{key}/{z}/{x}/{y}.png';
     const mirrorUrl = mirror.split('{key}').join(key), olympusUrl = DCS_URL.replace('{key}', key);
     const mk = (lv, mirrorOnly) => new DcsTileLayer(mirrorUrl,
       { minNativeZoom: lv[0], maxNativeZoom: lv[1], minZoom: lv[2], maxZoom: 18, attribution: attribution,
-        mirrorUrl: mirrorUrl, olympusUrl: olympusUrl, mirrorOnly: mirrorOnly });
+        mirrorUrl: mirrorUrl, olympusUrl: olympusUrl, mirrorOnly: mirrorOnly, host: !!host });
     const order = levels.map(lv => ({ lv: lv, mirrorOnly: false }));
-    if (!mirrorCut) (DCS_EXTRA[key] || []).forEach(lv => {       /* à la place de son niveau natif (voir DCS_EXTRA) */
+    if (host || !mirrorCut) (DCS_EXTRA[key] || []).forEach(lv => {       /* à la place de son niveau natif (voir DCS_EXTRA) */
       let i = order.length;
       while (i > 0 && order[i - 1].lv[1] > lv[1]) i--;
       order.splice(i, 0, { lv: lv, mirrorOnly: true });
@@ -9507,6 +9548,7 @@ function syncPlaces() {
   if (!mapCreated) return;
   const want = !!S.ui.places && !inFallback;
   if (want && !placesLayer) {
+    if (document.readyState !== 'complete') { waitLoad(); return; }
     placesLayer = L.tileLayer(PLACES_URL, { pane: 'places', maxNativeZoom: 19, maxZoom: 18, attribution: t('attr.places') });
     placesLayer.addTo(map);
   } else if (!want && placesLayer) {
@@ -11719,6 +11761,15 @@ function checkFallback() {
   if (!inFallback || fbReason !== why) setFallback(true, why);
 }
 
+/* Les images de tuiles demandées avant le « load » de la page le retardent (et la page hôte attend ce « load » pour montrer l'outil) :
+   d'ici là, ni fond ni noms de lieux ne sont posés ; les deux sont rejoués au « load », une seule fois. */
+let loadWait = false;
+function waitLoad() {
+  if (loadWait) return;
+  loadWait = true;
+  window.addEventListener('load', () => { setBase(); syncPlaces(); }, { once: true });
+}
+
 /* (Re)crée le fond de ui.layer. Le repli en grille seule ne change pas ui.layer ; choisir à nouveau le fond retente. */
 function setBase() {
   clearBase();
@@ -11731,7 +11782,8 @@ function setBase() {
   if (id === 'grid') { setFallback(false); return; }
   if (navigator.onLine === false) { setFallback(true, 'offline'); return; }
   const gen = baseGen;
-  if (isPaper(id)) paperBase(id, gen);       /* le fond papier : sa couche se pose quand ses bibliothèques et son style sont là */
+  if (document.readyState !== 'complete') waitLoad();       /* aucune couche avant le « load » */
+  else if (isPaper(id)) paperBase(id, gen);       /* le fond papier : sa couche se pose quand ses bibliothèques et son style sont là */
   else { baseLayers = tileLayersFor(id); ownTilesRead(id); }
   baseLayers.forEach(l => {
     l.on('tileload', () => { if (gen !== baseGen) return; tileOk++; if (inFallback) setFallback(false); });

@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+7` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+8` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -30,6 +30,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Point names**
 - The first and last points of a route take the name of the airfield they are placed on or moved to (within 3 km), and their number again when they leave it. A typed name never changes.
+
+**DCS map**
+- The Route Planner opens without waiting for its map tiles. When the DCS Olympus server stops answering, a tile is given up after 5 seconds, and after eight in a row the server is left alone for 5 minutes.
 
 ### Flight Configurator
 
