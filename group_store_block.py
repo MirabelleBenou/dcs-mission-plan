@@ -11,6 +11,7 @@ gsClearAll() : le « Tout effacer » des trois outils du Flight Leader (Flight C
 Un échec d'écriture (stockage plein) appelle une fois par série d'échecs gsOnSaveFail() si le module la définit (son toast).
 Une route porte, facultative, la date de la mission d'où elle vient (route.missionDate, AAAA-MM-JJ) : gsRouteCopy la recopie, gsMigrate la reprend de route_set_v1 ; magRouteDate (bloc de la déclinaison) la valide.
 Un départ qui bouge est marqué sur le groupe (depFrom, gsDepMark) : le Flight Configurator, seul à lire la base de départ, consomme la marque ; elle n'entre pas dans le paquet.
+Le premier et le dernier point d'une route prennent le nom de leur aérodrome (nextName, gsEndName, gsPassName) : la règle du Route Planner et du Datacard Generator.
 Rien ici ne touche au DOM, à t() ni au réseau ; tout accès au stockage est en try/catch : sans stockage, l'écran marche.
 
 gsMigrate(packFn) : au premier chargement de l'un des deux modules, la fiche est bâtie des groupes de fc_state_v1 puis des routes de route_set_v1 qui portent un lien
