@@ -743,7 +743,8 @@ def test_7_le_telephone(browser):
       return a.width > 0 && a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom; })()""", 'la fiche du repérage dans la carte',
              lu="""(() => { const p = document.querySelector('.cf-popup .leaflet-popup-content-wrapper'), m = document.getElementById('map'); return [p && p.getBoundingClientRect().toJSON(), m && m.getBoundingClientRect().toJSON()]; })()""")
     assert fr.evaluate("() => Array.from(document.querySelectorAll('.cf-popup .cf-f-links a')).length") == 2
-    assert fr.evaluate("() => document.querySelector('.cf-popup .rt-btn').getBoundingClientRect().height >= 44")
+    h = fr.evaluate("() => document.querySelector('.cf-popup .rt-btn').offsetHeight")          # la hauteur mise en page : la carte peut encore glisser
+    assert h >= 44, 'bouton de la fiche : %s px de haut' % h
     assert pg.errs == []
 
 

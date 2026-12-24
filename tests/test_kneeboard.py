@@ -453,7 +453,7 @@ def test_charts_pages_from_the_host_with_a_search_and_a_failure_not_retained(bro
     im = fc.evaluate(IDB_IMG, fc.evaluate('() => kbLines(S.flights[S.sel.f])[2].id'))
     assert (im['w'], im['h']) == (1414, 2000)
     # la fenêtre fermée pendant le téléchargement : rien n'est ajouté
-    fc.evaluate("() => { const o = kbJpegOf; window.__kbSlow = 0; window.kbJpegOf = b => new Promise(r => setTimeout(() => r(o(b)), 600)).then(x => { window.__kbSlow++; return x; }); }")
+    fc.evaluate("() => { const o = kbJpegOf; window.__kbCalls = window.__kbSlow = 0; const gate = new Promise(r => window.__kbOpen = r); window.kbJpegOf = b => { window.__kbCalls++; return gate.then(() => o(b)).then(x => { window.__kbSlow++; return x; }); }; }")
     fc.locator('[data-act="kb-ac"]').click()
     attendre(fc, "!!document.getElementById('kb-q')", 'le champ Terrain')
     fc.locator('#kb-q').fill('akr')
@@ -461,9 +461,11 @@ def test_charts_pages_from_the_host_with_a_search_and_a_failure_not_retained(bro
     fc.locator('#kb-body .kb-acf').click()
     attendre(fc, "document.querySelectorAll('#kb-body [data-kbap]').length === 2", 'ses pages')
     fc.locator('#kb-go').click()
-    attendre(fc, 'KB.md && KB.md.busy', "l'ajout en cours")
+    attendre(fc, 'KB.md && KB.md.busy && window.__kbCalls >= 1', "l'ajout en cours, la première image à la vanne")
     fc.locator('#kb-cancel').click()
-    attendre(fc, 'window.__kbSlow === 2 && !KB.md', 'le téléchargement lent achevé, sa fenêtre fermée', delai=30000)
+    attendre(fc, '!KB.md', 'la fenêtre fermée')
+    fc.evaluate('() => window.__kbOpen()')
+    attendre(fc, 'window.__kbSlow === 2', 'les deux conversions achevées', delai=30000)
     for _ in range(200):                                                           # les deux images gardées : l'ajout est allé au bout, puis s'est tu
         if len(fc.evaluate(IDB_KEYS)) == 5:
             break
