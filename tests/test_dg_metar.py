@@ -43,6 +43,7 @@ CAS = {
     'nsc': dict(cloudCover='NSC', cloudBase=1500, visibility=9999),
     'froid': dict(temp=-5, dew=-10, phenomena=['SN'], cloudCover='OVC', cloudBase=5 * 30.48, qnh=1003),
     'pouces': dict(qnh=29.92, qnhInHg=True),
+    'basses': dict(qnh=998, phenomena=['BR', 'DU'], visibility=800, dew=None),
 }
 
 
@@ -60,6 +61,25 @@ def test_ecrire_puis_relire_un_metar_redonne_les_memes_parametres():
         assert reecrit == metar, (nom, metar, reecrit)
     assert out['calme'][0].split()[2] == '00000KT' and out['variable'][0].split()[2] == 'VRB05KT' and out['rafales'][0].split()[2] == '09008G18KT'
     assert 'CAVOK' in out['cavok'][0] and ' NSC ' in out['nsc'][0] and ' M05/M10 ' in out['froid'][0]
+    assert out['basses'][0] == 'LCRA 221000Z 18012KT 0800 BR DU SCT082 20/XX Q0998'
+
+
+# une ligne lue puis réécrite : les lignes déjà enregistrées, celles d'HQ, un groupe inconnu, une tendance
+RELUS = [
+    ('LTAG 010101Z 18002KT 4000 OVC005 03/01 Q998', 'LTAG 010101Z 18002KT 4000 OVC005 03/01 Q0998'),
+    ('UGKO 111200Z 27008KT 3000 BRDU SCT015 20/15 Q1013', 'UGKO 111200Z 27008KT 3000 BR DU SCT015 20/15 Q1013'),
+    ('UGKO 111200Z 27008KT 800 FG SCT015 20/15 Q1013', 'UGKO 111200Z 27008KT 0800 FG SCT015 20/15 Q1013'),
+    ('ZZZZXX 020930Z 09005KT 3000 SS NSC M05/XX Q1003', '020930Z 09005KT 3000 SS NSC M05/XX Q1003'),
+    ('UGKO 111200Z AUTO 27008KT 6000 FEW020 BKN080 12/08 Q0998 TEMPO 2000 SN', 'UGKO 111200Z 27008KT 6000 FEW020 12/08 Q0998'),
+]
+
+
+@needs_node
+def test_lire_un_metar_en_entier_puis_le_reecrire():
+    script = ('const I18N = { fr: {}, en: {} };\n' + build_block() + '\nconsole.log(JSON.stringify(' + json.dumps([lu for lu, _ in RELUS]) + '.map(m => buildMetarString(parseMetarString(m)))));')
+    res = subprocess.run([NODE, '-e', script], capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(res.stdout) == [reecrit for _, reecrit in RELUS]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -110,8 +130,8 @@ def mission(pg, fr, sm=None, weather=METEO, retirer=False):
 
 # --- le Briefing Generator : le formulaire, à l'octet ------------------------------------------------------------------------
 BG_CAS = ['', 'UGKO 111200Z 27008G18KT 8000 -RA BR SCT015 20/15 Q1013', 'LCRA 221000Z 00000KT CAVOK 20/15 Q1013', 'VRB05KT 9999 NSC M05/M10 A2992', 'LTAG 010101Z 18002KT 4000 OVC005 03/01 Q0998']
-# empreintes prises à la base 5037b4e, avant la mise en commun
-BG_EMPREINTES = {'fr': '7cdeb9048d715a9265d068b777293cb5bcddc4e020b2cc59e23579514b390240', 'en': '6ad030d049f42cd9bfdb0134c79957a8733ff2da384ab487d6ef028cc2e320f7'}
+# le formulaire de la base 5037b4e (avant la mise en commun), à deux écarts voulus près : la case SS, et la ligne d'aperçu des cas « -RA BR » et « Q0998 »
+BG_EMPREINTES = {'fr': '92248ac715244b82333652a443878e8b2096c6e47506f653de86b36da1dfa231', 'en': 'fe9af14b0ed1d1f53cc618b4c93d2c022739d58c26eb79280319b2ec19a9f0df'}
 BG_FORMULAIRE = """(m) => { renderMetarAssistant(parseMetarString(m) || _metarDefaults()); return document.getElementById('metar-assistant-content').innerHTML; }"""
 
 
@@ -294,6 +314,25 @@ def test_les_textes_anglais(browser):
     assert 'METAR replaced' in fr.evaluate(TOAST)
     mission(pg, fr, sm={'theatre': 'Syria', 'filename': 'B.miz'}, weather='')
     attendre(fr, "document.getElementById('dg-ma-hq-help').textContent === 'No weather in the HQ mission'", 'la raison en anglais')
+    assert pg.errs == []
+
+
+# --- la météo d'une mission d'HQ se relit en entier --------------------------------------------------------------------------
+@needs_pw
+def test_le_metar_d_une_mission_d_hq_se_relit_en_entier(browser):
+    pg, fr = ouvrir(browser, 'dg', groupe='fl')
+    mission(pg, fr, weather='ZZZZXX 020800Z 09005KT 8000 BKN050 12/XX Q0998')
+    attendre(fr, "!document.getElementById('dg-ma-hq').disabled", 'le bouton actif quand la mission arrive')
+    cliquer(fr, '#dg-ma-hq')
+    basculer(fr)
+    assert fr.evaluate("() => ['ma-temp', 'ma-dew', 'ma-qnh'].map(i => document.getElementById(i).value)") == ['12', '', '998']
+    cliquer(fr, '#ma-insert')
+    meteo = json.loads(fr.evaluate(CARTE))['weather']
+    assert meteo['metar'] == 'LCRA 020800Z 09005KT 8000 BKN050 12/XX Q0998' and meteo['qnh'] == '0998 hPa'
+    attendre(fr, "[...document.querySelectorAll('.dc-page')].some(p => p.textContent.includes('0998 hPa'))", 'le QNH sur la carte')
+    # une ligne déjà enregistrée : visibilité et QNH de trois chiffres
+    d = fr.evaluate("() => decodeMetar('LCRA 09005KT 800 FG Q998')")
+    assert d['visibility'] == '800 m' and d['qnh'] == '0998 hPa'
     assert pg.errs == []
 
 

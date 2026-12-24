@@ -176,9 +176,9 @@ function buildMetarString(p) {
   else {
     const vis = p.visibility;
     if (!vis || vis >= 10000) s += '9999 ';
-    else s += String(vis) + ' ';
+    else s += String(Math.round(vis)).padStart(4,'0') + ' ';
     // Phénomènes
-    if (p.phenomena && p.phenomena.length) s += p.phenomena.join('') + ' ';
+    if (p.phenomena && p.phenomena.length) s += p.phenomena.join(' ') + ' ';
     // Nuages
     if (p.cloudCover && p.cloudCover !== 'NSC') {
       const base = String(Math.round((p.cloudBase||1500)/30.48)).padStart(3,'0');
@@ -192,7 +192,7 @@ function buildMetarString(p) {
   // QNH
   if (p.qnh) {
     if (p.qnhInHg) s += 'A' + Math.round(p.qnh * 100) + ' ';
-    else           s += 'Q' + Math.round(p.qnh) + ' ';
+    else           s += 'Q' + String(Math.round(p.qnh)).padStart(4,'0') + ' ';
   }
   return s.trim();
 }
@@ -203,49 +203,46 @@ function parseMetarString(str) {
     const p = { icao:'', ddhhmm:'', calm:false, vrb:false, windDir:0, windSpd:0, windGust:null,
                 cavok:false, visibility:9999, phenomena:[], cloudCover:'SCT', cloudBase:1500,
                 temp:20, dew:15, qnh:1013, qnhInHg:false };
-    const parts = str.trim().split(/\s+/);
-    let i = 0;
-    // ICAO
-    if (/^[A-Z]{4}$/.test(parts[i])) { p.icao = parts[i++]; }
-    // DDhhmmZ
-    if (/^\d{6}Z$/.test(parts[i])) { p.ddhhmm = parts[i++].replace('Z',''); }
-    // Vent
-    if (parts[i]) {
-      const wm = parts[i].match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/);
-      if (wm) {
-        if (wm[1]==='VRB') p.vrb=true;
-        else { p.windDir=parseInt(wm[1]); if(p.windDir===0 && parseInt(wm[2])===0) p.calm=true; }
-        p.windSpd=parseInt(wm[2]);
-        if(wm[3]) p.windGust=parseInt(wm[3]);
-        i++;
+    // Les groupes de gauche à droite : un groupe inconnu est sauté, et pour chaque donnée le premier groupe reconnu compte
+    const seen = new Set();
+    const first = k => !seen.has(k) && !!seen.add(k);
+    const degres = v => v === 'XX' ? null : v[0] === 'M' ? -parseInt(v.slice(1)) : parseInt(v);
+    for (const g of str.trim().split(/\s+/)) {
+      let m;
+      if (/^(TEMPO|BECMG|NOSIG|RMK)$/.test(g)) break;
+      // ICAO : avant tout autre groupe reconnu (AUTO n'en est pas un)
+      if (!seen.size && g !== 'AUTO' && /^[A-Z]{4}$/.test(g)) { p.icao = g; seen.add('icao'); }
+      // DDhhmmZ
+      else if (/^\d{6}Z$/.test(g)) { if (first('ddhhmm')) p.ddhhmm = g.slice(0,6); }
+      // Vent
+      else if ((m = g.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/))) {
+        if (first('wind')) {
+          if (m[1]==='VRB') p.vrb=true;
+          else { p.windDir=parseInt(m[1]); if(p.windDir===0 && parseInt(m[2])===0) p.calm=true; }
+          p.windSpd=parseInt(m[2]);
+          if(m[3]) p.windGust=parseInt(m[3]);
+        }
       }
+      // CAVOK/visibilité (trois chiffres : les lignes déjà enregistrées)
+      else if (g==='CAVOK') { if (first('vis')) p.cavok=true; }
+      else if (/^\d{3,4}$/.test(g)) { if (first('vis')) p.visibility=parseInt(g); }
+      // Phénomènes, avec intensité ; collés (« -RABR »), le signe va au premier
+      else if ((m = g.match(/^([-+]?)((?:RA|SN|BR|FG|TS|DU|SA|SS)+)$/))) {
+        seen.add('phenomena');
+        m[2].match(/../g).forEach((ph, i) => p.phenomena.push(i ? ph : m[1] + ph));
+      }
+      // Nuages : la première couche
+      else if ((m = g.match(/^(FEW|SCT|BKN|OVC|NSC)(\d{3})?$/))) {
+        if (first('clouds')) { p.cloudCover = m[1]; if(m[2]) p.cloudBase = parseInt(m[2])*30.48; }
+      }
+      // Temp/dew (XX : inconnu)
+      else if ((m = g.match(/^(M?\d+|XX)\/(M?\d+|XX)$/))) {
+        if (first('temp')) { p.temp = degres(m[1]); p.dew = degres(m[2]); }
+      }
+      // QNH
+      else if (/^Q\d{3,4}$/.test(g)) { if (first('qnh')) p.qnh=parseInt(g.slice(1)); }
+      else if (/^A\d{4}$/.test(g)) { if (first('qnh')) { p.qnh=parseInt(g.slice(1))/100; p.qnhInHg=true; } }
     }
-    // CAVOK/visibilité
-    if (parts[i]==='CAVOK') { p.cavok=true; i++; }
-    else if (/^\d{4}$/.test(parts[i])) { p.visibility=parseInt(parts[i++]); }
-    // Phénomènes (RA SN BR FG TS DU SA avec intensité)
-    const phRe = /^[-+]?(RA|SN|BR|FG|TS|DU|SA)$/;
-    while (parts[i] && phRe.test(parts[i])) { p.phenomena.push(parts[i++]); }
-    // Nuages
-    const cloudRe = /^(FEW|SCT|BKN|OVC|NSC)(\d{3})?$/;
-    if (parts[i] && cloudRe.test(parts[i])) {
-      const cm = parts[i].match(cloudRe);
-      p.cloudCover = cm[1];
-      if(cm[2]) p.cloudBase = parseInt(cm[2])*30.48;
-      i++;
-    }
-    // Temp/dew
-    if (parts[i] && /^M?\d+\/M?\d+$/.test(parts[i])) {
-      const td = parts[i].split('/');
-      p.temp = parseInt(td[0].replace('M','-').replace(/^-/,v=>v));
-      if(td[0].startsWith('M')) p.temp = -parseInt(td[0].slice(1));
-      p.dew  = parseInt(td[1].replace('M','-'));
-      if(td[1].startsWith('M')) p.dew = -parseInt(td[1].slice(1));
-      i++;
-    }
-    // QNH
-    if (parts[i] && /^Q\d{4}$/.test(parts[i])) { p.qnh=parseInt(parts[i++].slice(1)); }
-    else if (parts[i] && /^A\d{4}$/.test(parts[i])) { p.qnh=parseInt(parts[i++].slice(1))/100; p.qnhInHg=true; }
     return p;
   } catch(e) { return null; }
 }
@@ -302,16 +299,16 @@ function maFormHtml(p, take, help) {
       </div>
       <div class="metar-row">
         <div class="metar-field"><label>Temp °C</label>
-          <input id="ma-temp" type="number" min="-50" max="50" value="${p.temp!=null?p.temp:20}"></div>
+          <input id="ma-temp" type="number" min="-50" max="50" value="${p.temp!=null?p.temp:''}"></div>
         <div class="metar-field"><label>${escapeHtml(t('metar.f.dew'))}</label>
-          <input id="ma-dew" type="number" min="-50" max="50" value="${p.dew!=null?p.dew:15}"></div>
+          <input id="ma-dew" type="number" min="-50" max="50" value="${p.dew!=null?p.dew:''}"></div>
         <div class="metar-field"><label>QNH hPa</label>
           <input id="ma-qnh" type="number" min="900" max="1100" value="${p.qnhInHg?Math.round(p.qnh*33.864):p.qnh||1013}"></div>
       </div>
       <details class="metar-more">
         <summary>${escapeHtml(t('metar.f.more'))}</summary>
         <div class="metar-row" style="flex-wrap:wrap;gap:6px;">
-          ${['RA','SN','BR','FG','TS','DU','SA'].map(ph=>`<label class="metar-check-label"><input type="checkbox" class="ma-phenom" value="${ph}" ${(p.phenomena||[]).includes(ph)?'checked':''}> ${ph}</label>`).join('')}
+          ${['RA','SN','BR','FG','TS','DU','SA','SS'].map(ph=>`<label class="metar-check-label"><input type="checkbox" class="ma-phenom" value="${ph}" ${(p.phenomena||[]).includes(ph)?'checked':''}> ${ph}</label>`).join('')}
         </div>
       </details>
       <div class="metar-preview-line">${escapeHtml(preview)}</div>
@@ -349,6 +346,7 @@ function _readMetarForm() {
   const v = id => { const el=g(id); return el?el.value:''; };
   const c = id => { const el=g(id); return el?el.checked:false; };
   const n = id => { const el=g(id); const val=parseFloat(el&&el.value); return isNaN(val)?0:val; };
+  const deg = id => v(id) === '' ? null : n(id);     // température, rosée : un champ vide est inconnu
   const calm = c('ma-calm'), vrb = c('ma-vrb'), cavok = c('ma-cavok');
   const cloud = v('ma-cloud');
   const phenom = [...document.querySelectorAll('.ma-phenom:checked')].map(cb=>cb.value);
@@ -362,7 +360,7 @@ function _readMetarForm() {
     phenomena: phenom,
     cloudCover: cloud,
     cloudBase:  n('ma-base') * 0.3048,
-    temp:  n('ma-temp'), dew: n('ma-dew'),
+    temp:  deg('ma-temp'), dew: deg('ma-dew'),
     qnh:   n('ma-qnh'), qnhInHg: false
   };
 }

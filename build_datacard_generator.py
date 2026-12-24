@@ -6060,14 +6060,14 @@ function decodeMetar(raw) {
       if (!out.visibility) out.visibility = 'CAVOK';
       if (!out.clouds) out.clouds = 'CAVOK';
       sawVis = true;
-    } else if (!sawVis && /^\d{4}$/.test(p)) {
+    } else if (!sawVis && /^\d{3,4}$/.test(p)) {
       const n = parseInt(p, 10);
       out.visibility = n >= 9999 ? '≥ 10 km' : (n < 5000 ? n + ' m' : (n / 1000) + ' km');
       sawVis = true;
     } else if (!out.clouds && (m = /^(FEW|SCT|BKN|OVC)(\d{3})/.exec(p))) {
       out.clouds = m[1] + ' ' + (parseInt(m[2], 10) * 100) + ' ft';
-    } else if (!out.qnh && (m = /^Q(\d{4})$/.exec(p))) {
-      out.qnh = m[1] + ' hPa';
+    } else if (!out.qnh && (m = /^Q(\d{3,4})$/.exec(p))) {
+      out.qnh = m[1].padStart(4, '0') + ' hPa';
     } else if (!out.qnh && (m = /^A(\d{2})(\d{2})$/.exec(p))) {
       out.qnh = m[1] + '.' + m[2] + ' inHg';
     }
