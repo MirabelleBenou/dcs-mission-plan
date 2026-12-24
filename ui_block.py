@@ -874,6 +874,7 @@ function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o
 /* Les sigles que la casse de titre garde en capitales */
 const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
 function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
+function uiArchives() { return /^archives-/.test(document.body.getAttribute('data-theme') || ''); }
 
 /* Le critère « ordinateur » de la suite : un pointeur précis qui survole (souris, pavé tactile), relu à chaque appel. Écrit ici une seule fois : la recherche des listes, la saisie sur place du Datacard et du Briefing le prennent. */
 const UI_FINE = '(hover: hover) and (pointer: fine)';
@@ -910,7 +911,7 @@ function uiThemeWatch(fn) {
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
 }
 /* les icônes « Tout replier » ne sont reposées que si un des deux thèmes (celui qu'on quitte, celui qu'on prend) est de Salle des cartes : entre les quatre autres, rien ne bouge */
-function uiFoldIconsWatch() { uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) uiFoldIconsPlace(); }); }
+function uiFoldIconsWatch() { uiThemeWatch((now, was) => { if (/^(cartes|archives)-/.test(now) || /^(cartes|archives)-/.test(was)) uiFoldIconsPlace(); }); }
 if (document.body) uiFoldIconsWatch(); else document.addEventListener('DOMContentLoaded', uiFoldIconsWatch);
 
 /* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;
@@ -2246,10 +2247,20 @@ _CARTES_DOC = ("--paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c;
                "--f-typewriter: %s; --f-mono: 'Roboto Mono', 'Courier New', monospace;")
 
 
-def cartes_doc_css(selectors, typewriter="'Roboto Mono', 'Courier New', 'Courier', monospace"):
-    """Les jetons de document de Cold War OTAN posés, sous les deux thèmes Salle des cartes, sur les conteneurs de documents `selectors`."""
+def cartes_doc_css(selectors, typewriter="'Roboto Mono', 'Courier New', 'Courier', monospace", herite='color: var(--paper); font-family: var(--f-typewriter);'):
+    """Les jetons de document de Cold War OTAN posés, sous les thèmes Salle des cartes et Archives, sur les conteneurs de documents `selectors`."""
     return ('/* ---- Salle des cartes : les documents gardent la palette de document de Cold War OTAN ---- */\n'
-            'body[data-theme^="cartes-"] :is(%s) { %s }\n' % (', '.join(selectors), _CARTES_DOC % typewriter))
+            'body[data-theme^="cartes-"] :is(%s) { %s }\n' % (', '.join(selectors), _CARTES_DOC % typewriter)) + archives_doc_css(selectors, typewriter, herite)
+
+
+# les champs et les gestes posés dans un document : les valeurs de Cold War OTAN (les jetons Archives de l'interface ne les atteignent pas)
+_DOC_CHAMPS = '--mp-field-bg: #17140d; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki);'
+
+
+def archives_doc_css(selectors, typewriter="'Roboto Mono', 'Courier New', 'Courier', monospace", herite='color: var(--paper); font-family: var(--f-typewriter);'):
+    """La même chose sous les deux thèmes Archives seuls. `herite` : ce que le document héritait du corps de page sous Cold War OTAN, posé sans spécificité."""
+    z = 'body[data-theme^="archives-"] :is(%s)' % ', '.join(selectors)
+    return '%s { %s %s }\n' % (z, _CARTES_DOC % typewriter, _DOC_CHAMPS) + (':where(%s) { %s }\n' % (z, herite) if herite else '')
 
 
 def cartes_palette_css():
@@ -2276,6 +2287,72 @@ def cartes_tokens_css():
     return ('/* ---- Salle des cartes (cartes-nuit, cartes-jour) : les palettes, puis les jetons du dist tirés d\'elles ; ni kraft, ni grain, ni balayage, ni rotation ---- */\n'
             + cartes_palette_css()
             + ''.join('body[data-theme="%s"] {\n%s}\n' % (th, _CARTES_TOKENS) for th in CARTES_THEMES))
+
+
+# ---- Archives : deux thèmes (archives-jour, archives-nuit), une seule feuille en variables --ar-* ----
+ARCHIVES_THEMES = ('archives-jour', 'archives-nuit')
+_ARCHIVES_JOUR = r"""  --ar-sous:#2b3226; --ar-bond:#efe9d8; --ar-champ:#f6f1e4; --ar-kraft:#dcc898; --ar-kraft2:#b9a676; --ar-encre:#1b1a17; --ar-encre2:#4f4a3e;
+  --ar-rouge:#9a1e16; --ar-bleu:#22407e; --ar-od:#4b5320; --ar-regle:#857c66; --ar-regle2:#c9c0a8; --ar-bas:#b9b39f; --ar-ombre:rgba(0,0,0,.42);
+  --ar-type:'Courier Prime','Courier New',monospace; --ar-form:'Barlow Condensed','Arial Narrow',sans-serif; --ar-sten:'Big Shoulders Stencil Display','Impact',sans-serif;
+  --a-hq: #275a42; --a-bg: #6e460b; --a-rs: #6b3263; --a-rp: #2a5561; --a-dg: #34475f; --a-fc: #7d3818;
+"""
+_ARCHIVES_NUIT = r"""  --ar-sous:#0b0e14; --ar-bond:#121722; --ar-champ:#171d2b; --ar-kraft:#1a2030; --ar-kraft2:#2b3550; --ar-encre:#dcd6c4; --ar-encre2:#a7a394;
+  --ar-rouge:#ec7a6c; --ar-bleu:#9db3ea; --ar-od:#9aa86a; --ar-regle:#6d7387; --ar-regle2:#2f3750; --ar-bas:#a7a394; --ar-ombre:rgba(0,0,0,.7);
+  --a-hq:#6fae8f; --a-bg:#d3a25a; --a-rs:#c08ab8; --a-rp:#7fb2c2; --a-dg:#93abc9; --a-fc:#dc8f6c;
+"""
+# les rôles de --paper, --ink et --olive-dark sont ceux de Salle des cartes : --paper est le texte posé sur --olive-dark (fenêtres, messages, menus), --ink le texte posé sur un fond plein
+_ARCHIVES_TOKENS = r"""  --paper: var(--ar-encre); --paper-light: var(--ar-encre); --paper-dark: var(--ar-encre2); --paper-edge: var(--ar-regle); --page-bg: var(--ar-bond);
+  --ink: var(--ar-bond); --ink-faded: var(--ar-kraft);
+  --olive: var(--ar-kraft); --olive-dark: var(--ar-bond); --olive-deep: var(--ar-bond);
+  --khaki: var(--ar-regle); --khaki-light: var(--ar-encre2); --rust: var(--ar-rouge); --red-stamp: var(--ar-rouge); --red-faded: var(--ar-rouge);
+  --amber-dark: var(--ar-encre); --green-radar: var(--ar-od); --kraft-bg: none;
+  --f-stencil: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-typewriter: 'Courier Prime', 'Courier New', monospace; --f-field: 'Courier Prime', 'Courier New', monospace;
+  --f-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-ui: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-mono: 'Courier Prime', 'Courier New', monospace;
+  --mp-action: var(--ar-encre); --mp-on-action: var(--ar-bond); --mp-text: var(--ar-encre); --mp-text-2: var(--ar-encre2); --mp-line: var(--ar-regle);
+  --mp-field-bg: var(--ar-champ); --mp-field-fg: var(--ar-bleu); --mp-field-hint: var(--ar-encre2);
+  --accent: var(--ar-encre2); --stamp: var(--ar-rouge); --amber: var(--ar-encre); --board: var(--ar-sous); --board-2: var(--ar-sous);
+  --lamp: rgba(255,250,235,.06); --line: rgba(27,26,23,.35); --grain: 0; --scan: 0; --rot: 0deg; --rad: 0;
+  --f-disp: 'Courier Prime', 'Courier New', monospace; --f-sten: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-body: 'Barlow Condensed', 'Arial Narrow', sans-serif; --ink-2: var(--ar-encre2);
+  color: var(--ar-encre);
+"""
+
+
+def archives_tokens_css():
+    """Les palettes puis les jetons du dist tirés d'elles."""
+    return ('/* ---- Archives (archives-jour, archives-nuit) : les palettes, puis les jetons du dist ; ni kraft, ni grain, ni balayage, ni rotation ; coins droits ---- */\n'
+            + 'body[data-theme^="archives-"] {\n%s}\nbody[data-theme="archives-nuit"] {\n%s}\n' % (_ARCHIVES_JOUR, _ARCHIVES_NUIT)
+            + ''.join('body[data-theme="%s"] {\n%s}\n' % (th, _ARCHIVES_TOKENS) for th in ARCHIVES_THEMES))
+
+
+# ce qui, d'une règle Salle des cartes, change pour sa jumelle Archives (dans cet ordre)
+_ARCHIVES_DE = (('data-theme^="cartes-"', 'data-theme^="archives-"'), ('data-theme="cartes-jour"', 'data-theme="archives-jour"'),
+                ('var(--c-tx2)', 'var(--ar-encre2)'), ('var(--c-tx)', 'var(--ar-encre)'), ('var(--c-surf2)', 'var(--ar-champ)'), ('var(--c-surf)', 'var(--ar-bond)'), ('var(--c-filet)', 'var(--ar-regle)'),
+                ('var(--c-fond)', 'var(--ar-bond)'), ('var(--c-or)', 'var(--ar-encre)'), ('var(--c-prim-bg)', 'var(--ar-encre)'), ('var(--c-prim-fg)', 'var(--ar-bond)'), ('var(--c-rouge)', 'var(--ar-rouge)'),
+                ("'B612 Mono', monospace", 'var(--ar-type)'), ("'B612', sans-serif", 'var(--ar-form)'),
+                ('border-radius: 4px 4px 0 0', 'border-radius: 0'), ('border-radius: 4px', 'border-radius: 0'), ('border-radius: 3px', 'border-radius: 0'), ('border-radius: 2px', 'border-radius: 0'),
+                ('15px', '16px'), ('rgba(20, 33, 61, .05)', 'rgba(27, 26, 23, .05)'))
+
+
+def archives_de(css):
+    """La jumelle Archives de règles écrites pour Salle des cartes : mêmes sélecteurs, jetons Archives, coins droits. Aucune règle d'un autre thème n'en sort."""
+    for a, b in _ARCHIVES_DE:
+        css = css.replace(a, b)
+    return css
+
+
+# Ce qu'Archives ajoute aux jumelles, dans les six outils : la barre au filet d'encre, les textes posés sur un aplat
+_ARCHIVES_UI_PLUS = r"""
+/* ---- Archives : ce que les jumelles ne disent pas ---- */
+body[data-theme^="archives-"] .toolbar { border-bottom: 2px solid var(--ar-encre) !important; }
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-sub, .tb-classif) { font-family: var(--ar-type) !important; }
+body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { border-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.toolbar, .editor, .panel, .ui-panel, .ui-tabbar, .tab-bar, .toast, .tbm-panel, .editor *, .ui-panel *) { border-radius: 0 !important; }
+body[data-theme^="archives-"] :is(.tbm-opt.active, .tbm-opt:hover, .tbm-opt:focus-visible, .tbm-cat[aria-pressed="true"]):not(.mn-danger) { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.ui-btn.primary:hover) { background: var(--ar-encre); color: var(--ar-bond); }
+body[data-theme^="archives-"] :is(.btn-remove-row:hover, .logo-thumb-del:hover, .wing-action-reset:hover, .dc-warn) { color: var(--ar-bond) !important; }
+body[data-theme^="archives-"] ::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
+"""
 
 
 # Le panneau des six outils sous Salle des cartes : écrit une fois, lu par les six builds (le Field Manual ne le prend pas). Posé après la feuille de la charte : un filet entre les sections, des titres en B612 gras sans numéro
@@ -2334,7 +2411,8 @@ def cartes_panel_css(plus=True):
     (CARTES_PANEL_ZONES) et les boutons choisis ou principaux (CARTES_PANEL_ETATS) comme ils étaient ; plus=False rend au BG sa règle d'avant, au caractère près."""
     z = ':not(:where(%s), :where(%s) *)' % (CARTES_PANEL_ZONES, CARTES_PANEL_ZONES) if plus else ''
     b = ':not(:where(%s))' % CARTES_PANEL_ETATS if plus else ''
-    return (_CARTES_PANEL_CSS + (_CARTES_PANEL_PLUS_CSS if plus else '')).replace('@Z@', z).replace('@B@', b)
+    css = (_CARTES_PANEL_CSS + (_CARTES_PANEL_PLUS_CSS if plus else '')).replace('@Z@', z).replace('@B@', b)
+    return css + archives_de(css)
 
 
 _TOKENS_CSS = r"""/* L'ambre à l'action (charte v3) : cinq jetons, les mêmes dans les quatre thèmes, à côté de ceux des champs. --mp-action : l'action principale (Sauvegarder plein), l'onglet actif, l'état choisi, le focus,
@@ -2493,12 +2571,12 @@ def build_css():
 
 def build_tokens_css():
     """Les jetons de la charte v3 (--mp-action, --mp-on-action, --mp-text, --mp-text-2, --mp-line) : ceux de la feuille du bloc, pour le Field Manual, qui n'a pas la feuille."""
-    return _TOKENS_CSS.replace('@@CARTES_TOKENS@@\n', cartes_tokens_css())
+    return _TOKENS_CSS.replace('@@CARTES_TOKENS@@\n', cartes_tokens_css() + archives_tokens_css())
 
 
 def build_charte_css():
     """La feuille de la charte v3 (l'ambre à l'action, une police en moins, la marque et son ▾ encadré), délimitée, terminée par un saut de ligne : posée en dernier dans la feuille de chaque module."""
-    return CHARTE_BEGIN + _CHARTE_CSS.replace('@@CARTES_UI@@\n', _CARTES_UI_CSS) + CHARTE_END + '\n'
+    return CHARTE_BEGIN + _CHARTE_CSS.replace('@@CARTES_UI@@\n', _CARTES_UI_CSS + archives_de(_CARTES_UI_CSS) + _ARCHIVES_UI_PLUS) + CHARTE_END + '\n'
 
 
 def build_tbm_css():

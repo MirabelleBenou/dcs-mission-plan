@@ -1256,6 +1256,48 @@ body[data-theme="cartes-jour"] {
   --f-disp: 'B612 Mono', monospace; --f-sten: 'Barlow Condensed', sans-serif; --f-body: 'B612', sans-serif; --ink-2: var(--c-tx2);
   color: var(--c-tx);
 }
+/* ---- Archives (archives-jour, archives-nuit) : les palettes, puis les jetons du dist ; ni kraft, ni grain, ni balayage, ni rotation ; coins droits ---- */
+body[data-theme^="archives-"] {
+  --ar-sous:#2b3226; --ar-bond:#efe9d8; --ar-champ:#f6f1e4; --ar-kraft:#dcc898; --ar-kraft2:#b9a676; --ar-encre:#1b1a17; --ar-encre2:#4f4a3e;
+  --ar-rouge:#9a1e16; --ar-bleu:#22407e; --ar-od:#4b5320; --ar-regle:#857c66; --ar-regle2:#c9c0a8; --ar-bas:#b9b39f; --ar-ombre:rgba(0,0,0,.42);
+  --ar-type:'Courier Prime','Courier New',monospace; --ar-form:'Barlow Condensed','Arial Narrow',sans-serif; --ar-sten:'Big Shoulders Stencil Display','Impact',sans-serif;
+  --a-hq: #275a42; --a-bg: #6e460b; --a-rs: #6b3263; --a-rp: #2a5561; --a-dg: #34475f; --a-fc: #7d3818;
+}
+body[data-theme="archives-nuit"] {
+  --ar-sous:#0b0e14; --ar-bond:#121722; --ar-champ:#171d2b; --ar-kraft:#1a2030; --ar-kraft2:#2b3550; --ar-encre:#dcd6c4; --ar-encre2:#a7a394;
+  --ar-rouge:#ec7a6c; --ar-bleu:#9db3ea; --ar-od:#9aa86a; --ar-regle:#6d7387; --ar-regle2:#2f3750; --ar-bas:#a7a394; --ar-ombre:rgba(0,0,0,.7);
+  --a-hq:#6fae8f; --a-bg:#d3a25a; --a-rs:#c08ab8; --a-rp:#7fb2c2; --a-dg:#93abc9; --a-fc:#dc8f6c;
+}
+body[data-theme="archives-jour"] {
+  --paper: var(--ar-encre); --paper-light: var(--ar-encre); --paper-dark: var(--ar-encre2); --paper-edge: var(--ar-regle); --page-bg: var(--ar-bond);
+  --ink: var(--ar-bond); --ink-faded: var(--ar-kraft);
+  --olive: var(--ar-kraft); --olive-dark: var(--ar-bond); --olive-deep: var(--ar-bond);
+  --khaki: var(--ar-regle); --khaki-light: var(--ar-encre2); --rust: var(--ar-rouge); --red-stamp: var(--ar-rouge); --red-faded: var(--ar-rouge);
+  --amber-dark: var(--ar-encre); --green-radar: var(--ar-od); --kraft-bg: none;
+  --f-stencil: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-typewriter: 'Courier Prime', 'Courier New', monospace; --f-field: 'Courier Prime', 'Courier New', monospace;
+  --f-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-ui: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-mono: 'Courier Prime', 'Courier New', monospace;
+  --mp-action: var(--ar-encre); --mp-on-action: var(--ar-bond); --mp-text: var(--ar-encre); --mp-text-2: var(--ar-encre2); --mp-line: var(--ar-regle);
+  --mp-field-bg: var(--ar-champ); --mp-field-fg: var(--ar-bleu); --mp-field-hint: var(--ar-encre2);
+  --accent: var(--ar-encre2); --stamp: var(--ar-rouge); --amber: var(--ar-encre); --board: var(--ar-sous); --board-2: var(--ar-sous);
+  --lamp: rgba(255,250,235,.06); --line: rgba(27,26,23,.35); --grain: 0; --scan: 0; --rot: 0deg; --rad: 0;
+  --f-disp: 'Courier Prime', 'Courier New', monospace; --f-sten: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-body: 'Barlow Condensed', 'Arial Narrow', sans-serif; --ink-2: var(--ar-encre2);
+  color: var(--ar-encre);
+}
+body[data-theme="archives-nuit"] {
+  --paper: var(--ar-encre); --paper-light: var(--ar-encre); --paper-dark: var(--ar-encre2); --paper-edge: var(--ar-regle); --page-bg: var(--ar-bond);
+  --ink: var(--ar-bond); --ink-faded: var(--ar-kraft);
+  --olive: var(--ar-kraft); --olive-dark: var(--ar-bond); --olive-deep: var(--ar-bond);
+  --khaki: var(--ar-regle); --khaki-light: var(--ar-encre2); --rust: var(--ar-rouge); --red-stamp: var(--ar-rouge); --red-faded: var(--ar-rouge);
+  --amber-dark: var(--ar-encre); --green-radar: var(--ar-od); --kraft-bg: none;
+  --f-stencil: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-typewriter: 'Courier Prime', 'Courier New', monospace; --f-field: 'Courier Prime', 'Courier New', monospace;
+  --f-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-ui: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-mono: 'Courier Prime', 'Courier New', monospace;
+  --mp-action: var(--ar-encre); --mp-on-action: var(--ar-bond); --mp-text: var(--ar-encre); --mp-text-2: var(--ar-encre2); --mp-line: var(--ar-regle);
+  --mp-field-bg: var(--ar-champ); --mp-field-fg: var(--ar-bleu); --mp-field-hint: var(--ar-encre2);
+  --accent: var(--ar-encre2); --stamp: var(--ar-rouge); --amber: var(--ar-encre); --board: var(--ar-sous); --board-2: var(--ar-sous);
+  --lamp: rgba(255,250,235,.06); --line: rgba(27,26,23,.35); --grain: 0; --scan: 0; --rot: 0deg; --rad: 0;
+  --f-disp: 'Courier Prime', 'Courier New', monospace; --f-sten: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-body: 'Barlow Condensed', 'Arial Narrow', sans-serif; --ink-2: var(--ar-encre2);
+  color: var(--ar-encre);
+}
 
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
@@ -1389,14 +1431,65 @@ body[data-theme="cartes-jour"] .snap-unit-radio { color: var(--c-tx); }
 body[data-theme="cartes-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { color: #66490a; }
 body[data-theme^="cartes-"] .ui-seg-btn[aria-pressed="true"] { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
 body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
+
+/* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
+@media screen { body[data-theme^="archives-"] { background: var(--ar-bond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
+/* l'ascenseur (voir la charte, plus haut) : la poignée prend le texte secondaire de la Salle des cartes (jour et nuit), à 75 % ; au survol, plein */
+body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)); }
+body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--ar-encre2); }
+@supports not selector(::-webkit-scrollbar) { body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)) var(--olive-deep); } }
+body[data-theme^="archives-"] .toolbar { background: var(--ar-bond) !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; }
+body[data-theme^="archives-"] .toolbar .tb-brand-main, body[data-theme^="archives-"] .toolbar .tb-brand-short { color: var(--ar-encre) !important; font-family: var(--ar-form) !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] .toolbar .tb-brand-sub { color: var(--ar-encre2) !important; font-family: var(--ar-form) !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background-color: transparent !important; border-radius: 0 !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] .toolbar .tb-btn svg { color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--ar-encre) !important; color: var(--ar-bond) !important; border-color: var(--ar-encre) !important; font-weight: 700 !important; }
+body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--ar-bond) !important; }
+body[data-theme^="archives-"] .toolbar .tb-classif { color: var(--ar-rouge) !important; border-color: var(--ar-rouge) !important; border-radius: 0 !important; font-family: var(--ar-type) !important; }
+body[data-theme^="archives-"] .toolbar .tb-sep { background: var(--ar-regle) !important; opacity: 1 !important; }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) { background: var(--ar-bond) !important; border-top: 1px solid var(--ar-regle) !important; }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--ar-encre2) !important; background: transparent !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--ar-encre) !important; box-shadow: inset 0 3px 0 var(--ar-encre) !important; background: transparent !important; }
+:where(body[data-theme^="archives-"]) :is(.ed-section, .fc-block, .pack-bar, .shape-row) { background-color: var(--ar-bond); }      /* les cadres des panneaux : le fond de surface, au lieu du voile sombre des quatre thèmes (illisible sous le jour) */
+:where(body[data-theme="archives-jour"]) :is(.miz-btn, .ui-seg-btn) { background-color: transparent; }
+:where(body[data-theme="archives-jour"]) :is(.li, .nav-route, .rt-box, .lo-grp, .fc-flight, .fc-post, .fc-unit, .ed-img-zone, .ed-img-card) { background-color: rgba(27, 26, 23, .05); }
+body[data-theme^="archives-"] :is(.ui-fold-head, button.ed-head, summary.ed-head) { background-image: none; background-color: var(--ar-champ); }      /* l'entête de section : le fond de surface 2, au lieu du dégradé d'olive */
+/* l'avertissement (C13, C13 bis) sous le jour : le texte prend une teinte plus sombre de la même couleur (#8a4503, 5,73 : 1 au plus bas sur --c-fond) ; une pastille, un trait ou un fond gardent --mp-warn */
+body[data-theme="archives-jour"] :is(.ui-avert, .rc-msg, .fc-msg, .fc-flag, .cmp-over, .cmp-oneof, .cmp-rule, .kb-s.warn, .pk-absent, .pk-stt.pk-why, .pk-why, .pk-chint.pk-why, .pk-rep .w, .cr-flag, .ed-field input.bad, .fc-ch input.bad, .tbm-opt.mn-danger:not(:hover, :focus-visible, .active), .mp-ml.warn > :is(.mp-ml-lbl, .mp-ml-right), .ed-coord.bad, .cr-tag.gone, .dr-tool.danger) { color: #8a4503 !important; }
+/* les textes posés sur un fond écrit en dur (une voile sombre, une teinte) gardent, sous le jour, une couleur qui lit 4,5 : 1 sur lui : clair sur les voiles sombres, plus sombre sur les teintes claires */
+body[data-theme="archives-jour"] :is(.fallback, .eb-hint, .ed-img-zone .img-info) { color: var(--ar-bond); }
+body[data-theme="archives-jour"].rp-mapfull-exp .eb-hint { color: var(--ar-encre); }
+body[data-theme="archives-jour"] .logo-thumb-del { color: #ff7a6b; }
+body[data-theme="archives-jour"] .snap-unit-radio { color: var(--ar-encre); }
+body[data-theme="archives-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { color: #66490a; }
+body[data-theme^="archives-"] .ui-seg-btn[aria-pressed="true"] { background: var(--ar-encre); color: var(--ar-bond); border-color: var(--ar-encre); box-shadow: inset 0 -3px 0 var(--ar-encre); }
+body[data-theme^="archives-"] .mp-sv-line { background: var(--ar-bond) !important; color: var(--ar-encre2) !important; border-bottom: 1px solid var(--ar-regle) !important; }
+
+/* ---- Archives : ce que les jumelles ne disent pas ---- */
+body[data-theme^="archives-"] .toolbar { border-bottom: 2px solid var(--ar-encre) !important; }
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-sub, .tb-classif) { font-family: var(--ar-type) !important; }
+body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { border-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.toolbar, .editor, .panel, .ui-panel, .ui-tabbar, .tab-bar, .toast, .tbm-panel, .editor *, .ui-panel *) { border-radius: 0 !important; }
+body[data-theme^="archives-"] :is(.tbm-opt.active, .tbm-opt:hover, .tbm-opt:focus-visible, .tbm-cat[aria-pressed="true"]):not(.mn-danger) { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.ui-btn.primary:hover) { background: var(--ar-encre); color: var(--ar-bond); }
+body[data-theme^="archives-"] :is(.btn-remove-row:hover, .logo-thumb-del:hover, .wing-action-reset:hover, .dc-warn) { color: var(--ar-bond) !important; }
+body[data-theme^="archives-"] ::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
 /* ===== FIN DE LA FEUILLE DE LA CHARTE v3 ===== */
 /* ---- Salle des cartes : les documents gardent la palette de document de Cold War OTAN ---- */
 body[data-theme^="cartes-"] :is(.fm-schema, .fm-plate, .zm-box, .fm-hero-img, .cover-img-box, .fm-hero-caption, .xb) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Special Elite', 'Courier New', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; }
+body[data-theme^="archives-"] :is(.fm-schema, .fm-plate, .zm-box, .fm-hero-img, .cover-img-box, .fm-hero-caption, .xb) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Special Elite', 'Courier New', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; --mp-field-bg: #17140d; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki); }
+:where(body[data-theme^="archives-"] :is(.fm-schema, .fm-plate, .zm-box, .fm-hero-img, .cover-img-box, .fm-hero-caption, .xb)) { color: var(--paper); font-family: var(--f-typewriter); }
 
 body[data-theme^="cartes-"] #fm-root { background: var(--c-fond); --ink: var(--c-tx); --ink-faded: var(--c-tx2); }   /* la lecture du manuel prend l'interface ; ses planches gardent la palette de document */
 body[data-theme^="cartes-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) { color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
 body[data-theme^="cartes-"] .fm-plaque { background: var(--c-surf); }   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
 body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var(--c-tx2); }
+body[data-theme^="archives-"] #fm-root { background: var(--ar-bond); --ink: var(--ar-encre); --ink-faded: var(--ar-encre2); }   /* la lecture du manuel prend l'interface ; ses planches gardent la palette de document */
+body[data-theme^="archives-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) { color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
+body[data-theme^="archives-"] .fm-plaque { background: var(--ar-bond); }   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
+body[data-theme^="archives-"] :is(.fm-plaque-desc, .fm-section-title) { color: var(--ar-encre2); }
+
 </style>
 </head>
 <body data-theme="cw-nato">

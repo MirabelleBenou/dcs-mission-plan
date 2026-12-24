@@ -2925,6 +2925,8 @@ __CSS__
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
     <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">CLASSIFIED // FOR EYES ONLY</div>
@@ -3725,6 +3727,8 @@ const I18N = {
     'theme.modern-east':  "Bloc de l’Est moderne",
     'theme.cartes-nuit':  "Salle des cartes · nuit",
     'theme.cartes-jour':  "Salle des cartes · jour",
+    'theme.archives-jour':  "Archives",
+    'theme.archives-nuit':  "Archives · nuit",
     // ── Affichage : le format du brief, Standard · Avancé ──
     'toolbar.display':            'Affichage',
     'toolbar.display.tip':        'Format du brief',
@@ -4223,6 +4227,8 @@ const I18N = {
     'theme.modern-east':  'Modern Eastern Bloc',
     'theme.cartes-nuit':  'Chart room · night',
     'theme.cartes-jour':  'Chart room · day',
+    'theme.archives-jour':  'Archives',
+    'theme.archives-nuit':  'Archives · night',
     // ── Display: the briefing format, Standard · Advanced ──
     'toolbar.display':            'Display',
     'toolbar.display.tip':        'Briefing format',
@@ -9276,7 +9282,7 @@ function applyWingBranding() {
    et du briefing. Stocké en localStorage[KEY_THEME] sous forme d'identifiant
    string. 4 valeurs valides : 'cw-nato' (défaut), 'cw-soviet', 'modern-nato',
    'modern-east'. Toute valeur inconnue ou absente → fallback 'cw-nato'. */
-const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'];
+const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'];
 
 function loadTheme() {
   try {

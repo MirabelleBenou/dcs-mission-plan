@@ -1010,6 +1010,48 @@ body[data-theme="cartes-jour"] {
   --f-disp: 'B612 Mono', monospace; --f-sten: 'Barlow Condensed', sans-serif; --f-body: 'B612', sans-serif; --ink-2: var(--c-tx2);
   color: var(--c-tx);
 }
+/* ---- Archives (archives-jour, archives-nuit) : les palettes, puis les jetons du dist ; ni kraft, ni grain, ni balayage, ni rotation ; coins droits ---- */
+body[data-theme^="archives-"] {
+  --ar-sous:#2b3226; --ar-bond:#efe9d8; --ar-champ:#f6f1e4; --ar-kraft:#dcc898; --ar-kraft2:#b9a676; --ar-encre:#1b1a17; --ar-encre2:#4f4a3e;
+  --ar-rouge:#9a1e16; --ar-bleu:#22407e; --ar-od:#4b5320; --ar-regle:#857c66; --ar-regle2:#c9c0a8; --ar-bas:#b9b39f; --ar-ombre:rgba(0,0,0,.42);
+  --ar-type:'Courier Prime','Courier New',monospace; --ar-form:'Barlow Condensed','Arial Narrow',sans-serif; --ar-sten:'Big Shoulders Stencil Display','Impact',sans-serif;
+  --a-hq: #275a42; --a-bg: #6e460b; --a-rs: #6b3263; --a-rp: #2a5561; --a-dg: #34475f; --a-fc: #7d3818;
+}
+body[data-theme="archives-nuit"] {
+  --ar-sous:#0b0e14; --ar-bond:#121722; --ar-champ:#171d2b; --ar-kraft:#1a2030; --ar-kraft2:#2b3550; --ar-encre:#dcd6c4; --ar-encre2:#a7a394;
+  --ar-rouge:#ec7a6c; --ar-bleu:#9db3ea; --ar-od:#9aa86a; --ar-regle:#6d7387; --ar-regle2:#2f3750; --ar-bas:#a7a394; --ar-ombre:rgba(0,0,0,.7);
+  --a-hq:#6fae8f; --a-bg:#d3a25a; --a-rs:#c08ab8; --a-rp:#7fb2c2; --a-dg:#93abc9; --a-fc:#dc8f6c;
+}
+body[data-theme="archives-jour"] {
+  --paper: var(--ar-encre); --paper-light: var(--ar-encre); --paper-dark: var(--ar-encre2); --paper-edge: var(--ar-regle); --page-bg: var(--ar-bond);
+  --ink: var(--ar-bond); --ink-faded: var(--ar-kraft);
+  --olive: var(--ar-kraft); --olive-dark: var(--ar-bond); --olive-deep: var(--ar-bond);
+  --khaki: var(--ar-regle); --khaki-light: var(--ar-encre2); --rust: var(--ar-rouge); --red-stamp: var(--ar-rouge); --red-faded: var(--ar-rouge);
+  --amber-dark: var(--ar-encre); --green-radar: var(--ar-od); --kraft-bg: none;
+  --f-stencil: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-typewriter: 'Courier Prime', 'Courier New', monospace; --f-field: 'Courier Prime', 'Courier New', monospace;
+  --f-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-ui: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-mono: 'Courier Prime', 'Courier New', monospace;
+  --mp-action: var(--ar-encre); --mp-on-action: var(--ar-bond); --mp-text: var(--ar-encre); --mp-text-2: var(--ar-encre2); --mp-line: var(--ar-regle);
+  --mp-field-bg: var(--ar-champ); --mp-field-fg: var(--ar-bleu); --mp-field-hint: var(--ar-encre2);
+  --accent: var(--ar-encre2); --stamp: var(--ar-rouge); --amber: var(--ar-encre); --board: var(--ar-sous); --board-2: var(--ar-sous);
+  --lamp: rgba(255,250,235,.06); --line: rgba(27,26,23,.35); --grain: 0; --scan: 0; --rot: 0deg; --rad: 0;
+  --f-disp: 'Courier Prime', 'Courier New', monospace; --f-sten: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-body: 'Barlow Condensed', 'Arial Narrow', sans-serif; --ink-2: var(--ar-encre2);
+  color: var(--ar-encre);
+}
+body[data-theme="archives-nuit"] {
+  --paper: var(--ar-encre); --paper-light: var(--ar-encre); --paper-dark: var(--ar-encre2); --paper-edge: var(--ar-regle); --page-bg: var(--ar-bond);
+  --ink: var(--ar-bond); --ink-faded: var(--ar-kraft);
+  --olive: var(--ar-kraft); --olive-dark: var(--ar-bond); --olive-deep: var(--ar-bond);
+  --khaki: var(--ar-regle); --khaki-light: var(--ar-encre2); --rust: var(--ar-rouge); --red-stamp: var(--ar-rouge); --red-faded: var(--ar-rouge);
+  --amber-dark: var(--ar-encre); --green-radar: var(--ar-od); --kraft-bg: none;
+  --f-stencil: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-typewriter: 'Courier Prime', 'Courier New', monospace; --f-field: 'Courier Prime', 'Courier New', monospace;
+  --f-condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-ui: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-mono: 'Courier Prime', 'Courier New', monospace;
+  --mp-action: var(--ar-encre); --mp-on-action: var(--ar-bond); --mp-text: var(--ar-encre); --mp-text-2: var(--ar-encre2); --mp-line: var(--ar-regle);
+  --mp-field-bg: var(--ar-champ); --mp-field-fg: var(--ar-bleu); --mp-field-hint: var(--ar-encre2);
+  --accent: var(--ar-encre2); --stamp: var(--ar-rouge); --amber: var(--ar-encre); --board: var(--ar-sous); --board-2: var(--ar-sous);
+  --lamp: rgba(255,250,235,.06); --line: rgba(27,26,23,.35); --grain: 0; --scan: 0; --rot: 0deg; --rad: 0;
+  --f-disp: 'Courier Prime', 'Courier New', monospace; --f-sten: 'Big Shoulders Stencil Display', 'Impact', sans-serif; --f-body: 'Barlow Condensed', 'Arial Narrow', sans-serif; --ink-2: var(--ar-encre2);
+  color: var(--ar-encre);
+}
 :where(input, textarea)::placeholder { color: var(--mp-field-hint); opacity: 1; }
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
@@ -1487,6 +1529,50 @@ body[data-theme="cartes-jour"] .snap-unit-radio { color: var(--c-tx); }
 body[data-theme="cartes-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { color: #66490a; }
 body[data-theme^="cartes-"] .ui-seg-btn[aria-pressed="true"] { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
 body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
+
+/* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
+@media screen { body[data-theme^="archives-"] { background: var(--ar-bond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
+/* l'ascenseur (voir la charte, plus haut) : la poignée prend le texte secondaire de la Salle des cartes (jour et nuit), à 75 % ; au survol, plein */
+body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)); }
+body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--ar-encre2); }
+@supports not selector(::-webkit-scrollbar) { body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)) var(--olive-deep); } }
+body[data-theme^="archives-"] .toolbar { background: var(--ar-bond) !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; }
+body[data-theme^="archives-"] .toolbar .tb-brand-main, body[data-theme^="archives-"] .toolbar .tb-brand-short { color: var(--ar-encre) !important; font-family: var(--ar-form) !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] .toolbar .tb-brand-sub { color: var(--ar-encre2) !important; font-family: var(--ar-form) !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background-color: transparent !important; border-radius: 0 !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] .toolbar .tb-btn svg { color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--ar-encre) !important; color: var(--ar-bond) !important; border-color: var(--ar-encre) !important; font-weight: 700 !important; }
+body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--ar-bond) !important; }
+body[data-theme^="archives-"] .toolbar .tb-classif { color: var(--ar-rouge) !important; border-color: var(--ar-rouge) !important; border-radius: 0 !important; font-family: var(--ar-type) !important; }
+body[data-theme^="archives-"] .toolbar .tb-sep { background: var(--ar-regle) !important; opacity: 1 !important; }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) { background: var(--ar-bond) !important; border-top: 1px solid var(--ar-regle) !important; }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--ar-encre2) !important; background: transparent !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--ar-encre) !important; box-shadow: inset 0 3px 0 var(--ar-encre) !important; background: transparent !important; }
+:where(body[data-theme^="archives-"]) :is(.ed-section, .fc-block, .pack-bar, .shape-row) { background-color: var(--ar-bond); }      /* les cadres des panneaux : le fond de surface, au lieu du voile sombre des quatre thèmes (illisible sous le jour) */
+:where(body[data-theme="archives-jour"]) :is(.miz-btn, .ui-seg-btn) { background-color: transparent; }
+:where(body[data-theme="archives-jour"]) :is(.li, .nav-route, .rt-box, .lo-grp, .fc-flight, .fc-post, .fc-unit, .ed-img-zone, .ed-img-card) { background-color: rgba(27, 26, 23, .05); }
+body[data-theme^="archives-"] :is(.ui-fold-head, button.ed-head, summary.ed-head) { background-image: none; background-color: var(--ar-champ); }      /* l'entête de section : le fond de surface 2, au lieu du dégradé d'olive */
+/* l'avertissement (C13, C13 bis) sous le jour : le texte prend une teinte plus sombre de la même couleur (#8a4503, 5,73 : 1 au plus bas sur --c-fond) ; une pastille, un trait ou un fond gardent --mp-warn */
+body[data-theme="archives-jour"] :is(.ui-avert, .rc-msg, .fc-msg, .fc-flag, .cmp-over, .cmp-oneof, .cmp-rule, .kb-s.warn, .pk-absent, .pk-stt.pk-why, .pk-why, .pk-chint.pk-why, .pk-rep .w, .cr-flag, .ed-field input.bad, .fc-ch input.bad, .tbm-opt.mn-danger:not(:hover, :focus-visible, .active), .mp-ml.warn > :is(.mp-ml-lbl, .mp-ml-right), .ed-coord.bad, .cr-tag.gone, .dr-tool.danger) { color: #8a4503 !important; }
+/* les textes posés sur un fond écrit en dur (une voile sombre, une teinte) gardent, sous le jour, une couleur qui lit 4,5 : 1 sur lui : clair sur les voiles sombres, plus sombre sur les teintes claires */
+body[data-theme="archives-jour"] :is(.fallback, .eb-hint, .ed-img-zone .img-info) { color: var(--ar-bond); }
+body[data-theme="archives-jour"].rp-mapfull-exp .eb-hint { color: var(--ar-encre); }
+body[data-theme="archives-jour"] .logo-thumb-del { color: #ff7a6b; }
+body[data-theme="archives-jour"] .snap-unit-radio { color: var(--ar-encre); }
+body[data-theme="archives-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { color: #66490a; }
+body[data-theme^="archives-"] .ui-seg-btn[aria-pressed="true"] { background: var(--ar-encre); color: var(--ar-bond); border-color: var(--ar-encre); box-shadow: inset 0 -3px 0 var(--ar-encre); }
+body[data-theme^="archives-"] .mp-sv-line { background: var(--ar-bond) !important; color: var(--ar-encre2) !important; border-bottom: 1px solid var(--ar-regle) !important; }
+
+/* ---- Archives : ce que les jumelles ne disent pas ---- */
+body[data-theme^="archives-"] .toolbar { border-bottom: 2px solid var(--ar-encre) !important; }
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-sub, .tb-classif) { font-family: var(--ar-type) !important; }
+body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { border-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.toolbar, .editor, .panel, .ui-panel, .ui-tabbar, .tab-bar, .toast, .tbm-panel, .editor *, .ui-panel *) { border-radius: 0 !important; }
+body[data-theme^="archives-"] :is(.tbm-opt.active, .tbm-opt:hover, .tbm-opt:focus-visible, .tbm-cat[aria-pressed="true"]):not(.mn-danger) { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.ui-btn.primary:hover) { background: var(--ar-encre); color: var(--ar-bond); }
+body[data-theme^="archives-"] :is(.btn-remove-row:hover, .logo-thumb-del:hover, .wing-action-reset:hover, .dc-warn) { color: var(--ar-bond) !important; }
+body[data-theme^="archives-"] ::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
 /* ===== FIN DE LA FEUILLE DE LA CHARTE v3 ===== */
 /* ============ SALLE DES CARTES (cartes-nuit, cartes-jour) : le panneau sans cadres, le même dans les six outils ============ */
 /* le panneau : un filet entre les sections, des champs à filet bas, une croix sans cadre */
@@ -1523,6 +1609,41 @@ body[data-theme^="cartes-"] :is(.editor, .panel) select:focus:not(:where(.sheet,
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(legend, th):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
 /* un bouton choisi ou principal garde les couleurs que la charte lui donne (la règle commune ne le met pas au trait) ; il prend la forme des autres : coins, B612, sans capitales */
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(button, .ed-btn):where([aria-pressed="true"], .on, .active, .primary):not(.ed-btn-icon):not(.ui-foldic):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+/* ============ SALLE DES CARTES (cartes-nuit, cartes-jour) : le panneau sans cadres, le même dans les six outils ============ */
+/* le panneau : un filet entre les sections, des champs à filet bas, une croix sans cadre */
+body[data-theme^="archives-"] :is(.editor, .panel) { background: var(--ar-bond) !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(details.ed-section, .ed-section) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head { background: transparent !important; border: 0 !important; min-height: 52px !important; padding: 0 18px !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head::before { border-left-color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head > span:first-child { font: 700 16px/1 var(--ar-form) !important; color: var(--ar-encre) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-foldic { border-left: 0 !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(.ed-body, .ed-section-body, details > div) { padding-left: 18px !important; padding-right: 18px !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre) !important; border: 0 !important; border-bottom: 2px solid var(--ar-regle) !important;
+  border-radius: 0 !important; font-family: var(--ar-form) !important; font-variant-numeric: tabular-nums; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-bottom-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ed-btn-icon:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(label, .ed-label, .ui-lbl, .ed-label-hint):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *):not(:where([aria-pressed="true"], .on, .active, .primary)) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background: transparent !important; border-radius: 0 !important;
+  font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre2) !important; border-color: var(--ar-regle) !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(p, small, .ui-note, .ed-hint):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { color: var(--ar-encre2) !important; }
+/* ---- le panneau des cinq autres outils : ce que la règle commune ne dit pas ---- */
+body[data-theme^="archives-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) { background-image: none !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head.ui-fa-on { padding-right: 56px !important; }       /* la place de l'icône « Tout replier » : le résumé à droite ne passe pas dessous */
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fa-box { background: transparent !important; border: 0 !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 16px/1 var(--ar-form) !important; color: var(--ar-encre) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head { font: 700 16px/1.2 var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }       /* un titre écrit en texte nu dans la tête (Flight Configurator) */
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head { min-height: 44px !important; padding: 0 !important; font: 700 13px/1.2 var(--ar-form) !important; }       /* la tête de la boîte « Importer » : une sous-tête, pas un titre de section */
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head > span:first-child { font: 700 13px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head > :is(.ui-sum, small, .fc-count, .fc-sum):first-child { font: 400 12px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; }       /* le résumé placé le premier : il n'est pas le titre */
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-foldic { background: transparent !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) select:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre) !important; border: 0 !important; border-bottom: 2px solid var(--ar-regle) !important; border-radius: 0 !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) select:focus:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-bottom-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(legend, th):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+/* un bouton choisi ou principal garde les couleurs que la charte lui donne (la règle commune ne le met pas au trait) ; il prend la forme des autres : coins, B612, sans capitales */
+body[data-theme^="archives-"] :is(.editor, .panel) :is(button, .ed-btn):where([aria-pressed="true"], .on, .active, .primary):not(.ed-btn-icon):not(.ui-foldic):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-radius: 0 !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
 
 /* ============ SALLE DES CARTES : le HQ, la liste des groupes en lignes à filet ============ */
 body[data-theme^="cartes-"] :is(.hq-groups, .pk-fwrap, .pk-flt) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
@@ -1537,6 +1658,19 @@ body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:disabled { background: tra
 body[data-theme^="cartes-"] .snap-metar { font-family: 'B612 Mono', monospace !important; background: var(--c-surf2) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; }
 body[data-theme^="cartes-"] .snap-fingerprint { color: var(--c-tx2) !important; opacity: 1 !important; }
 body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) { font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--c-tx2) !important; }
+body[data-theme^="archives-"] :is(.hq-groups, .pk-fwrap, .pk-flt) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+body[data-theme^="archives-"] .hq-left { border-right: 1px solid var(--ar-regle); }
+body[data-theme^="archives-"] .snap-header { font: 700 16px/1.2 var(--ar-form) !important; color: var(--ar-encre) !important; letter-spacing: 0 !important; text-transform: none !important; border-bottom: 1px solid var(--ar-regle) !important; padding: 14px 0 10px !important; }
+body[data-theme^="archives-"] .snap-flight { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; border-radius: 0 !important; }
+body[data-theme^="archives-"] .snap-flight-header :is(span, b, strong) { text-transform: none !important; letter-spacing: 0 !important; font-family: var(--ar-form) !important; }
+body[data-theme^="archives-"] .snap-flight-header .snap-flight-tag { background: transparent !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; border-radius: 0 !important; font-size: 12px !important; }
+body[data-theme^="archives-"] .hq-acts .miz-btn.primary { text-transform: none !important; letter-spacing: 0 !important; font-family: var(--ar-form) !important; border-radius: 0 !important; }
+body[data-theme^="archives-"] .hq-acts .miz-btn.primary:not(:disabled) { background: var(--ar-encre) !important; color: var(--ar-bond) !important; border-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .hq-acts .miz-btn.primary:disabled { background: transparent !important; color: var(--ar-encre2) !important; border-color: var(--ar-regle) !important; opacity: .7; }
+body[data-theme^="archives-"] .snap-metar { font-family: var(--ar-type) !important; background: var(--ar-champ) !important; border: 0 !important; border-bottom: 2px solid var(--ar-regle) !important; }
+body[data-theme^="archives-"] .snap-fingerprint { color: var(--ar-encre2) !important; opacity: 1 !important; }
+body[data-theme^="archives-"] :is(.pk-flt-f, .pk-count, .snap-meta) { font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--ar-encre2) !important; }
+
 </style>
 </head>
 <body data-theme="cw-nato">
@@ -1624,6 +1758,8 @@ body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) { font-family:
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
     <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">OPERATIONS // NEED TO KNOW</div>
@@ -1936,6 +2072,8 @@ const I18N = {
     'theme.modern-east':        "Bloc de l’Est moderne",
     'theme.cartes-nuit':        "Salle des cartes · nuit",
     'theme.cartes-jour':        "Salle des cartes · jour",
+    'theme.archives-jour':        "Archives",
+    'theme.archives-nuit':        "Archives · nuit",
     'editor.wing.identity':     'Identité du wing',
     'editor.wing.shortName':    'Nom court (toolbar, branding)',
     'editor.wing.id':           'Identifiant (sans espace ni /)',
@@ -2446,6 +2584,8 @@ const I18N = {
     'theme.modern-east':        'Modern Eastern Bloc',
     'theme.cartes-nuit':        'Chart room · night',
     'theme.cartes-jour':        'Chart room · day',
+    'theme.archives-jour':        'Archives',
+    'theme.archives-nuit':        'Archives · night',
     'editor.wing.identity':     'Wing identity',
     'editor.wing.shortName':    'Short name (toolbar, branding)',
     'editor.wing.id':           'Identifier (no spaces or /)',
@@ -2979,6 +3119,7 @@ function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o
 /* Les sigles que la casse de titre garde en capitales */
 const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
 function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
+function uiArchives() { return /^archives-/.test(document.body.getAttribute('data-theme') || ''); }
 
 /* Le critère « ordinateur » de la suite : un pointeur précis qui survole (souris, pavé tactile), relu à chaque appel. Écrit ici une seule fois : la recherche des listes, la saisie sur place du Datacard et du Briefing le prennent. */
 const UI_FINE = '(hover: hover) and (pointer: fine)';
@@ -3015,7 +3156,7 @@ function uiThemeWatch(fn) {
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
 }
 /* les icônes « Tout replier » ne sont reposées que si un des deux thèmes (celui qu'on quitte, celui qu'on prend) est de Salle des cartes : entre les quatre autres, rien ne bouge */
-function uiFoldIconsWatch() { uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) uiFoldIconsPlace(); }); }
+function uiFoldIconsWatch() { uiThemeWatch((now, was) => { if (/^(cartes|archives)-/.test(now) || /^(cartes|archives)-/.test(was)) uiFoldIconsPlace(); }); }
 if (document.body) uiFoldIconsWatch(); else document.addEventListener('DOMContentLoaded', uiFoldIconsWatch);
 
 /* ---- l'indicateur de sauvegarde : le shell dit l'état (vide, s, u, n) et sa phrase ; elle s'écrit sous le nom du bouton qui sauvegarde le travail (#btn-save ; #btn-json-export au Datacard Generator), ou sur une ligne sous la barre quand le bouton n'a plus son nom (étape 5) ;

@@ -64,6 +64,12 @@ _CARTES_VARS = {'--amber': 'var(--c-or)', '--amber-dark': 'var(--c-filet)', '--g
                 '--f-ui': "'B612', Arial, sans-serif", '--f-stencil': "'Barlow Condensed', 'Arial Narrow', sans-serif"}
 THEME_VARS['cartes-nuit'] = dict(_CARTES_VARS)
 THEME_VARS['cartes-jour'] = dict(_CARTES_VARS)
+# Archives : de même, leurs jetons sont tirés des variables --ar-* (ui_block.py, archives_tokens_css)
+_ARCHIVES_VARS = {'--amber': 'var(--ar-encre)', '--amber-dark': 'var(--ar-encre)', '--green-radar': 'var(--ar-od)', '--khaki': 'var(--ar-regle)', '--khaki-light': 'var(--ar-encre2)', '--mp-warn': '#e8806a', '--mp-sig-orange': '#e07a12',
+                  '--mp-sig-orange-line': '#a95604', '--mp-sig-red': '#c0392b', '--olive': 'var(--ar-kraft)', '--olive-dark': 'var(--ar-bond)', '--paper': 'var(--ar-encre)', '--paper-light': 'var(--ar-encre)',
+                  '--f-ui': "'Barlow Condensed', 'Arial Narrow', sans-serif", '--f-stencil': "'Big Shoulders Stencil Display', 'Impact', sans-serif"}
+THEME_VARS['archives-jour'] = dict(_ARCHIVES_VARS)
+THEME_VARS['archives-nuit'] = dict(_ARCHIVES_VARS)
 
 # Les types d'appareil dont les presets se gardent : ceux du Flight Configurator (PAYLOAD_TYPES de payload_block.py), lus là pour que le shell et le module n'aient qu'une liste.
 _PT = re.search(r"const PAYLOAD_TYPES = (\[[^\]]*\]);", payload_block.build_block())
@@ -1389,7 +1395,8 @@ function trameRefresh() {
       TRAME_ETATS.forEach(e => card.classList.toggle('tr-' + e, e === st.etat));
       trameAttr(card, 'data-etat', st.etat);
       const what = t('tr.' + role + '.' + st.n), quoi = t('tr.step').replace('{0}', st.n) + ' · ' + what;
-      trameSet(card.querySelector('.tr-quoi'), 'textContent', quoi);
+      const q = card.querySelector('.tr-quoi');       /* le numéro d'étape dans sa balise : Archives le masque sur les fiches */
+      if (q && (q.textContent !== quoi || !q.firstElementChild)) { q.textContent = what; const num = document.createElement('span'); num.className = 'tr-quoi-n'; num.textContent = quoi.slice(0, quoi.length - what.length); q.prepend(num); }
       const b = card.querySelector('.tr-etat');
       if (b) {
         trameAttr(b, 'aria-pressed', st.done ? 'true' : 'false');
@@ -1402,7 +1409,9 @@ function trameRefresh() {
       if (card.classList.contains('print')) trameSet(card.querySelector('.cta'), 'textContent', st.etat === 'suivante' ? t('tr.cta.start').replace('{0}', st.n) : t('cta'));
       else { trameSet(card.querySelector('.tr-band-txt'), 'textContent', t('tr.band.txt')); trameSet(card.querySelector('.tr-band-cta'), 'textContent', t('tr.band.cta')); }
     });
-    trameSet(document.getElementById('tr-prog-' + role), 'textContent', r.nDone === r.nReq ? t('tr.ready') : t('tr.prog').replace('{0}', r.nDone).replace('{1}', r.nReq));
+    const prog = r.nDone === r.nReq ? t('tr.ready') : t('tr.prog').replace('{0}', r.nDone).replace('{1}', r.nReq);
+    trameSet(document.getElementById('tr-prog-' + role), 'textContent', prog);
+    trameSet(document.getElementById('ar-prog-' + role), 'textContent', prog);       /* le cartouche de la couverture (Archives) */
   }));
   const sig = ['mc', 'fl'].map(role => TRAME_LAST[role] ? TRAME_LAST[role].steps.map(st => st.etat + st.hand).join(',') + '/' + TRAME_LAST[role].nDone + '/' + TRAME_LAST[role].nReq : '').join('|');
   if (sig !== TRAME_SIG) { TRAME_SIG = sig; if (typeof mpListsRefresh === 'function') mpListsRefresh(); }       /* les listes ne se refont que quand un état change : jamais à chaque relecture */

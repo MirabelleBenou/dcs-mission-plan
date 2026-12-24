@@ -11,7 +11,7 @@ from airfield_tables import airfield_facts, airfield_icao
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_de, verify as ui_verify, verify_bar as ui_verify_bar
 
 CONTRAST_CSS = r"""
 /* MP-20 begin */
@@ -289,6 +289,21 @@ function renderWingDefLiveries() {
   }
   wingFoldRefresh();       // le résumé de la boîte suit la liste
 }
+"""
+
+# Salle des cartes : les règles propres à HQ ; Archives en prend la jumelle (ui_block.archives_de)
+CARTES_HQ_CSS = r"""body[data-theme^="cartes-"] :is(.hq-groups, .pk-fwrap, .pk-flt) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+body[data-theme^="cartes-"] .hq-left { border-right: 1px solid var(--c-filet); }
+body[data-theme^="cartes-"] .snap-header { font: 700 15px/1.2 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; border-bottom: 1px solid var(--c-filet) !important; padding: 14px 0 10px !important; }
+body[data-theme^="cartes-"] .snap-flight { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; }
+body[data-theme^="cartes-"] .snap-flight-header :is(span, b, strong) { text-transform: none !important; letter-spacing: 0 !important; font-family: 'B612', sans-serif !important; }
+body[data-theme^="cartes-"] .snap-flight-header .snap-flight-tag { background: transparent !important; border: 1px solid var(--c-filet) !important; color: var(--c-tx2) !important; border-radius: 2px !important; font-size: 12px !important; }
+body[data-theme^="cartes-"] .hq-acts .miz-btn.primary { text-transform: none !important; letter-spacing: 0 !important; font-family: 'B612', sans-serif !important; border-radius: 4px !important; }
+body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:not(:disabled) { background: var(--c-prim-bg) !important; color: var(--c-prim-fg) !important; border-color: var(--c-prim-bg) !important; }
+body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:disabled { background: transparent !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; opacity: .7; }
+body[data-theme^="cartes-"] .snap-metar { font-family: 'B612 Mono', monospace !important; background: var(--c-surf2) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; }
+body[data-theme^="cartes-"] .snap-fingerprint { color: var(--c-tx2) !important; opacity: 1 !important; }
+body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) { font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--c-tx2) !important; }
 """
 
 HTML = f"""<!DOCTYPE html>
@@ -1164,18 +1179,7 @@ body[data-theme] {{
 }}
 {CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}
 /* ============ SALLE DES CARTES : le HQ, la liste des groupes en lignes à filet ============ */
-body[data-theme^="cartes-"] :is(.hq-groups, .pk-fwrap, .pk-flt) {{ background: transparent !important; border: 0 !important; box-shadow: none !important; }}
-body[data-theme^="cartes-"] .hq-left {{ border-right: 1px solid var(--c-filet); }}
-body[data-theme^="cartes-"] .snap-header {{ font: 700 15px/1.2 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; border-bottom: 1px solid var(--c-filet) !important; padding: 14px 0 10px !important; }}
-body[data-theme^="cartes-"] .snap-flight {{ background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; }}
-body[data-theme^="cartes-"] .snap-flight-header :is(span, b, strong) {{ text-transform: none !important; letter-spacing: 0 !important; font-family: 'B612', sans-serif !important; }}
-body[data-theme^="cartes-"] .snap-flight-header .snap-flight-tag {{ background: transparent !important; border: 1px solid var(--c-filet) !important; color: var(--c-tx2) !important; border-radius: 2px !important; font-size: 12px !important; }}
-body[data-theme^="cartes-"] .hq-acts .miz-btn.primary {{ text-transform: none !important; letter-spacing: 0 !important; font-family: 'B612', sans-serif !important; border-radius: 4px !important; }}
-body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:not(:disabled) {{ background: var(--c-prim-bg) !important; color: var(--c-prim-fg) !important; border-color: var(--c-prim-bg) !important; }}
-body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:disabled {{ background: transparent !important; color: var(--c-tx2) !important; border-color: var(--c-filet) !important; opacity: .7; }}
-body[data-theme^="cartes-"] .snap-metar {{ font-family: 'B612 Mono', monospace !important; background: var(--c-surf2) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; }}
-body[data-theme^="cartes-"] .snap-fingerprint {{ color: var(--c-tx2) !important; opacity: 1 !important; }}
-body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) {{ font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--c-tx2) !important; }}
+{CARTES_HQ_CSS}{archives_de(CARTES_HQ_CSS)}
 </style>
 </head>
 <body data-theme="cw-nato">
@@ -1224,6 +1228,8 @@ body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) {{ font-family
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
     <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">OPERATIONS // NEED TO KNOW</div>
@@ -1536,6 +1542,8 @@ const I18N = {{
     'theme.modern-east':        "Bloc de l’Est moderne",
     'theme.cartes-nuit':        "Salle des cartes · nuit",
     'theme.cartes-jour':        "Salle des cartes · jour",
+    'theme.archives-jour':        "Archives",
+    'theme.archives-nuit':        "Archives · nuit",
     'editor.wing.identity':     'Identit\u00e9 du wing',
     'editor.wing.shortName':    'Nom court (toolbar, branding)',
     'editor.wing.id':           'Identifiant (sans espace ni /)',
@@ -2046,6 +2054,8 @@ const I18N = {{
     'theme.modern-east':        'Modern Eastern Bloc',
     'theme.cartes-nuit':        'Chart room · night',
     'theme.cartes-jour':        'Chart room · day',
+    'theme.archives-jour':        'Archives',
+    'theme.archives-nuit':        'Archives · night',
     'editor.wing.identity':     'Wing identity',
     'editor.wing.shortName':    'Short name (toolbar, branding)',
     'editor.wing.id':           'Identifier (no spaces or /)',

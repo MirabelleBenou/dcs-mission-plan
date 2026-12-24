@@ -34,7 +34,7 @@ from brand_block import add_tab_icons as brand_tab_icons, INSIGNE_MP, INSIGNE_RR
 from shell_only_block import build_block as build_shell_only_block, BLOCK_BEGIN as SHELL_ONLY_BEGIN, BLOCK_END as SHELL_ONLY_END
 from credits_block import build_block as build_credits_block, verify as credits_verify
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_css as build_ui_css, build_bar_js, fingerprint as ui_fingerprint, CARTES_THEMES
+from ui_block import build_css as build_ui_css, build_bar_js, fingerprint as ui_fingerprint, CARTES_THEMES, ARCHIVES_THEMES
 BAR_JS_TEXT = build_bar_js()
 from suite_file_block import build_presets_merge, build_block as build_suite_file_block, build_html as build_suite_file_html, build_css as build_suite_file_css, THEME_VARS as SUITE_THEME_VARS
 import group_store_block
@@ -278,6 +278,120 @@ CARTES_CSS = r"""
 """
 
 
+# Archives (archives-jour, archives-nuit) : l'accueil est un dossier ouvert (couverture, bordereau des pièces). Le balisage .ar-* est écrit une fois, caché sous les six autres thèmes ; .ar-wrap et .ar-chemise
+# n'y ont pas de boîte. Les polices ne sont posées dans les outils que sous ces deux thèmes (style#mp-ar-fonts, mpFrameTheme).
+ARCHIVES_CSS = r"""
+/* ===== ARCHIVES : l'accueil ===== */
+.ar-only { display: none; }
+.ar-wrap, .ar-chemise { display: contents; }
+@A .atmos, @A .soviet-star, @A .print .pin, @A .print .shot, @A .print::before, @A .print::after, @A .board::before, @A .board::after { display: none !important; }
+@A .rail { background: var(--ar-bond); border-bottom: 2px solid var(--ar-encre); backdrop-filter: none; }
+@A .rail .plate { background: none; border: 0; }
+@A .rail .plate .mark { color: var(--ar-encre); font: 18px/1 var(--ar-sten); letter-spacing: .03em; }
+@A .rail :is(button, select) { color: var(--ar-encre) !important; border: 1px solid var(--ar-encre) !important; border-radius: 0 !important; background: transparent !important; font-family: var(--ar-form) !important; font-weight: 600 !important; font-size: 14px !important; letter-spacing: .02em !important; text-transform: none !important; }
+@A .rail :is(button, select) svg { color: var(--ar-encre2); }
+@A .rail #btn-work-save { background: var(--ar-encre) !important; }
+@A .rail #btn-work-save, @A .rail #btn-work-save :is(svg, .mp-sv-word) { color: var(--ar-bond) !important; }
+@A .rail .mp-sv-word { font-size: 12px !important; }
+@A .rail .mp-sep { background: var(--ar-encre); }
+@A .mp-sv-hub { background: var(--ar-bond); color: var(--ar-encre2); border-bottom-color: var(--ar-regle2); }
+@A .ar-bande { display: block; position: relative; z-index: 6; text-align: center; font: 600 13px/24px var(--ar-form); letter-spacing: .32em; color: var(--ar-rouge); background: var(--ar-bond); border-bottom: 1px solid var(--ar-regle2); }
+@A .tbm-panel { background: var(--ar-bond); border: 1px solid var(--ar-encre); border-top-width: 3px; }
+@A .tbm-head { font-size: 12px; color: var(--ar-encre2); }
+@A .tbm-opt { color: var(--ar-encre); text-transform: none; letter-spacing: .02em; font-size: 14px; }
+@A .tbm-opt:is(.active, :hover, :focus-visible, [aria-selected="true"]) { color: var(--ar-encre) !important; }
+@A .tbm-opt:is(.active, :hover, :focus-visible) { background: var(--ar-kraft) !important; }
+@A .tbm-opt[aria-selected="true"]::before { background: var(--ar-encre); }
+@A #module-loading { background: var(--ar-sous); color: var(--ar-bas); }
+@A #module-loading[data-err] button { color: var(--ar-bas); border-color: var(--ar-bas); }
+@A .board { background: var(--ar-sous); padding: 48px 28px 34px; }
+@A .ar-wrap { display: block; max-width: 1440px; margin: 0 auto; container: arw / inline-size; }
+@A .ar-chemise { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; position: relative; padding: 24px; background: var(--ar-kraft); box-shadow: 0 18px 40px var(--ar-ombre); }
+@A .ar-onglet { display: flex; align-items: center; position: absolute; left: 0; top: -32px; height: 33px; padding: 0 24px; background: var(--ar-kraft); font: 600 14px/1 var(--ar-form); letter-spacing: .14em; color: var(--ar-encre2); text-transform: uppercase; }
+@A .ar-chemise > :is(.wall-head, .wall-stage) { margin: 0; max-width: none; width: auto; min-width: 0; background: var(--ar-bond); box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
+/* la couverture */
+@A .wall-head { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 34px 30px 30px 44px; }
+@A .ar-trous { display: flex; position: absolute; left: 14px; top: 0; bottom: 0; flex-direction: column; justify-content: space-around; }
+@A .ar-trous i { width: 13px; height: 13px; border-radius: 50%; background: var(--ar-kraft2); box-shadow: inset 0 1px 2px var(--ar-ombre); }
+@A .wall-head .tab { display: flex; flex-direction: column; align-items: flex-start; background: none; border: 0; box-shadow: none; transform: none; padding: 0; }
+@A #mp-crest { position: static; width: 128px; height: 128px; margin: 0 0 24px; transform: none; filter: none; }
+@A .wall-head .tab h1 { order: 1; margin: 0; font: 92px/.88 var(--ar-sten); letter-spacing: .01em; color: var(--ar-encre); }
+@A .wall-head .tab h1 .x { display: block; color: inherit; }
+@A .wall-head .tab .ribbon { order: 2; margin: 18px 0 0; padding: 0; font: 400 14px/1.5 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre); }
+@A .wall-head #bigstamp { right: 26px; top: 66px; color: var(--ar-rouge); background: var(--ar-bond); border: 3px solid var(--ar-rouge); border-radius: 0; padding: 6px 12px 5px; font: 24px/1 var(--ar-sten); letter-spacing: .1em; transform: rotate(-7deg); opacity: 1; }
+@A .ar-cartouche { display: block; margin: auto 0 0; border: 1px solid var(--ar-encre); font: 400 14px/1.3 var(--ar-type); color: var(--ar-encre); }
+@A .ar-cartouche div { display: grid; grid-template-columns: 124px 1fr; border-top: 1px solid var(--ar-regle2); }
+@A .ar-cartouche div:first-child { border-top: 0; }
+@A .ar-cartouche span { padding: 9px 10px; font: 500 14px/1.1 var(--ar-form); color: var(--ar-encre2); border-right: 1px solid var(--ar-regle2); }
+@A .ar-cartouche em { font-style: normal; padding: 8px 10px; }
+/* le bordereau */
+@A .wall-stage { display: block; padding: 26px 34px 28px; counter-reset: partie; }
+@A .ar-titre { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; font: 600 18px/1 var(--ar-form); letter-spacing: .16em; color: var(--ar-encre); text-transform: uppercase; }
+@A .ar-titre small { font: 400 14px/1.3 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre2); }
+@A .mp-grp { padding: 0; margin: 14px 0 0; background: none; border: 0; counter-increment: partie; }
+@A .mp-tab { position: static; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0 7px; background: none; color: var(--ar-encre); border: 0; border-bottom: 2px solid var(--ar-encre); border-radius: 0; box-shadow: none; transform: none; }
+@A .mp-tab b { font: 600 24px/1 var(--ar-form); letter-spacing: 0; white-space: normal; }
+@A .mp-tab b::before { content: counter(partie, upper-alpha) '. '; }
+@A .mp-tab small { font: 400 14px/1 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre2); }
+@A .mp-tab .tr-prog { margin-left: auto; padding: 0; border: 0; color: var(--ar-encre); font-weight: 700; }
+@A .active-row { display: block; }
+@A :is(.print, .tr-band) { display: grid !important; grid-template-columns: 34px 62px auto minmax(0, 1fr) 190px; grid-template-rows: auto auto; column-gap: 14px; row-gap: 3px; align-items: center; width: auto; margin: 0; padding: 10px 0; background: none; color: var(--ar-encre); border: 0; border-bottom: 1px solid var(--ar-regle2); border-radius: 0; box-shadow: none; transform: none !important; }
+@A :is(.print, .tr-band):not(:focus-visible) { outline: 0 !important; }
+@A .print:focus-visible { outline: 2px solid var(--ar-encre); outline-offset: -2px; }
+@A .print :is(.caption, .cap-row) { display: contents; }
+@A :is(.print, .tr-band) .tr-num { position: static; grid-column: 1; grid-row: 1 / span 2; justify-self: center; display: grid; place-items: center; width: 32px; height: 32px; border: 0; box-shadow: none; background: none; color: var(--ar-encre); font: 24px/1 var(--ar-sten); }
+@A .print .logo { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 62px; height: 46px; padding: 0; color: var(--ar-encre); background: none; border: 1.5px solid var(--ar-encre); border-left: 8px solid var(--card-accent); font: 600 16px/1 var(--ar-form); letter-spacing: .08em; }
+@A .print .ptitle { grid-column: 3; grid-row: 1; align-self: baseline; font: 600 18px/1.1 var(--ar-form); color: var(--ar-encre); white-space: nowrap; }
+@A .print .tr-quoi { grid-column: 4; grid-row: 1; min-width: 0; margin: 0; align-self: baseline; font: 400 14px/1.2 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@A .print .tr-quoi-n { display: none; }
+@A .print .pdesc { grid-column: 3 / span 2; grid-row: 2; margin: 0; font: 400 13px/1.35 var(--ar-type); color: var(--ar-encre2); opacity: 1; }
+@A :is(.print, .tr-band) .pstatus { grid-column: 5; grid-row: 1; justify-self: end; display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; font: 500 14px/1 var(--ar-form); letter-spacing: .03em; text-transform: none; color: var(--ar-encre); }
+@media (pointer: coarse) { @A :is(.print, .tr-band) .pstatus { min-height: 44px; } }
+@A :is(.print, .tr-band) .tr-ico { box-sizing: border-box; width: 14px; height: 14px; flex: none; border: 1.5px solid currentColor; font-size: 0; -webkit-text-stroke: 0; }
+@A .tr-option .tr-ico { border-style: dashed; }
+@A .tr-fait .tr-ico { background: linear-gradient(45deg, transparent 43%, currentColor 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, currentColor 43% 57%, transparent 57%); }
+@A :is(.print, .tr-band) .cta { grid-column: 5; grid-row: 2; justify-self: stretch; display: grid; place-items: center; min-height: 44px; margin: 3px 0 0; padding: 0 10px; background: transparent !important; color: var(--ar-encre) !important; border: 1.5px solid var(--ar-encre); border-radius: 0; font: 600 14px/1 var(--ar-form); letter-spacing: .02em; text-transform: none; white-space: nowrap; opacity: 1; filter: none !important; }
+/* l'étape à faire maintenant : la ligne sur kraft, le numéro dans un rond plein, le seul bouton plein de son cadre */
+@A :is(.print, .tr-band).tr-suivante { background: color-mix(in srgb, var(--ar-kraft) 46%, var(--ar-bond)); box-shadow: -12px 0 0 color-mix(in srgb, var(--ar-kraft) 46%, var(--ar-bond)), 12px 0 0 color-mix(in srgb, var(--ar-kraft) 46%, var(--ar-bond)); }
+@A .tr-suivante .tr-num { background: var(--ar-encre); color: var(--ar-bond); border-radius: 50%; font-size: 18px; }
+@A :is(.print, .tr-band).tr-suivante .pstatus { font-weight: 600; }
+@A :is(.print, .tr-band).tr-suivante .cta { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
+@A .tr-band { border-bottom: 0; padding-bottom: 0; }
+@A .tr-band .tr-r-txt { grid-column: 2 / span 3; grid-row: 1 / span 2; }
+@A .tr-band .tr-quoi { margin: 0; font: 600 18px/1.1 var(--ar-form); letter-spacing: 0; text-transform: none; color: var(--ar-encre); }
+@A .tr-band p { margin: 4px 0 0; font: 400 13px/1.35 var(--ar-type); color: var(--ar-encre2); }
+@A .tr-band .tr-r-act { display: contents; }
+@A #credits, @A #credits .mp-signature, @A .foot, @A .foot .right { color: var(--ar-bas); opacity: 1; }
+@A #credits, @A #credits .mp-signature, @A .foot { font-size: 12px; }
+@container arw (max-width: 1223px) {
+  @A .ar-chemise { grid-template-columns: 300px minmax(0, 1fr); gap: 18px; padding: 18px; }
+  @A .wall-head .tab h1 { font-size: 68px; } @A .wall-head #bigstamp { right: 14px; font-size: 18px; padding: 5px 8px 4px; }
+  @A #mp-crest { width: 104px; height: 104px; }
+  @A .wall-stage { padding: 22px; } @A .ar-cartouche div { grid-template-columns: 96px 1fr; }
+  @A .print .ptitle { grid-column: 3 / span 2; } @A .print .tr-quoi { display: none; }
+}
+@media (max-width: 1023px) {
+  @A .ar-chemise { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  @A .wall-head { padding: 20px 20px 18px 44px; } @A .ar-cartouche { display: none; }
+  @A .wall-head .tab { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  @A #mp-crest { grid-column: 1; grid-row: 1 / span 2; width: 88px; height: 88px; margin: 0; }
+  @A .wall-head .tab h1 { grid-column: 2; grid-row: 1; font-size: 52px; } @A .wall-head .tab .ribbon { grid-column: 2; grid-row: 2; margin: 6px 0 0; font-size: 13px; }
+}
+@media (max-width: 719px) {
+  @A .board { padding: 40px 8px 24px; } @A .ar-chemise { padding: 10px; gap: 10px; }
+  @A .ar-bande { letter-spacing: .14em; font-size: 12px; } @A .ar-onglet { font-size: 12px; padding: 0 14px; letter-spacing: .08em; }
+  @A .wall-head { padding: 16px 12px 16px 34px; } @A .wall-head .tab { grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; }
+  @A #mp-crest { width: 72px; height: 72px; } @A .wall-head .tab h1 { font-size: 44px; }
+  @A .wall-stage { padding: 16px 14px; }
+  @A :is(.print, .tr-band) { grid-template-columns: 30px 54px minmax(0, 1fr) auto; grid-template-rows: auto auto auto; column-gap: 10px; }
+  @A .print .logo { width: 54px; height: 40px; grid-row: 1; border-left-width: 6px; font-size: 14px; } @A :is(.print, .tr-band) .tr-num { grid-row: 1; }
+  @A .print .ptitle { grid-column: 3 / span 2; white-space: normal; } @A .print .pdesc { grid-column: 2 / -1; padding-top: 4px; }
+  @A :is(.print, .tr-band) .pstatus { grid-column: 2 / span 2; grid-row: 3; justify-self: start; min-height: 44px; } @A :is(.print, .tr-band) .cta { grid-column: 4; grid-row: 3; }
+  @A .tr-band .tr-r-txt { grid-column: 2 / -1; grid-row: 1 / span 2; }
+}
+""".replace('@A', '[data-theme^="archives-"]')
+
+
 # ── Configuration ──────────────────────────────────────────────────────────────
 OUT_FILE = 'dist/dcs_mission_plan.html'
 
@@ -309,7 +423,7 @@ FOOT_VERSION = (f'<span id="foot-version" data-dev-build>MP-V{SUITE_VERSION}+{DE
 # Les polices : celles de la suite, embarquées (octets d'assets.json) ; la page n'appelle aucune police distante
 with open(os.path.join(SCRIPT_DIR, 'assets.json')) as _f:
     A = json.load(_f)
-for _k in ('OSWALD_500', 'OSWALD_700', 'STARDOS_400', 'STARDOS_700', 'ROBOTO_MONO_400', 'B612_400', 'B612_700', 'B612_MONO_400', 'BARLOW_COND_500', 'BARLOW_COND_600'):
+for _k in ('OSWALD_500', 'OSWALD_700', 'STARDOS_400', 'STARDOS_700', 'ROBOTO_MONO_400', 'B612_400', 'B612_700', 'B612_MONO_400', 'BARLOW_COND_500', 'BARLOW_COND_600', 'COURIER_PRIME_400', 'COURIER_PRIME_700', 'BIG_SHOULDERS_STENCIL_800'):
     if not A.get(_k):
         raise SystemExit(f"[ERREUR] Entrée manquante : {_k} dans assets.json")
 
@@ -370,13 +484,13 @@ def check_suite_colors():
             for var, val in vs.items():
                 if var in ('--f-ui', '--f-stencil'):
                     pat = re.escape(var) + r'\s*:\s*' + re.escape(val)
-                elif len({SUITE_THEME_VARS[x][var] for x in SUITE_THEME_VARS if x not in CARTES_THEMES}) == 1 and (th not in CARTES_THEMES or val == SUITE_THEME_VARS['cw-nato'][var]):
+                elif len({SUITE_THEME_VARS[x][var] for x in SUITE_THEME_VARS if x not in CARTES_THEMES + ARCHIVES_THEMES}) == 1 and (th not in CARTES_THEMES + ARCHIVES_THEMES or val == SUITE_THEME_VARS['cw-nato'][var]):
                     pat = r'(?::root|html)\s*\{[^}]*?' + re.escape(var) + r'\s*:\s*' + re.escape(val) + r'\s*[;}]'
                 else:
                     pat = r'\[data-theme="' + th + r'"\]\s*\{[^}]*?' + re.escape(var) + r'\s*:\s*' + re.escape(val) + r'\s*[;}]'
                 if not re.search(pat, html, re.I):
                     raise SystemExit(f"[ERREUR] {mod['src']} : {var} n'a pas la valeur {val} au thème {th} (la fenêtre du nom et le toast du shell l'ont) — build arrêté")
-    print('  [OK] couleurs de la fenêtre du nom et du toast : celles des six outils, aux six thèmes')
+    print('  [OK] couleurs de la fenêtre du nom et du toast : celles des six outils, aux huit thèmes')
 
 
 # Les textes de l'exemple de l'accueil : une seule table, la même en FR et en EN ; le shell en porte les libellés, le build les compare à celle-ci (les cinq outils n'ont plus de menu Exemple)
@@ -786,7 +900,7 @@ async function kbCallNow(id, req) {
     try { var h = await decodeModule(MODULE_HTML[id]); await kbCleanWait(); temp.mpKb = 'loading'; temp.srcdoc = h; }
     catch (e) { temp.remove(); return { err: 'nothing' }; }
     if (!await loaded) { temp.remove(); return { err: 'nothing' }; }
-    try { temp.contentDocument.body.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'cw-nato'); } catch (e) { /* le thème est facultatif */ }
+    try { mpFrameTheme(temp.contentDocument, document.body.getAttribute('data-theme') || 'cw-nato'); } catch (e) { /* le thème est facultatif */ }
   }
   try {
     var win = (temp || f).contentWindow;
@@ -1157,7 +1271,12 @@ select[data-tbm-src] {{ display: none !important; }}
 @media(max-width:768px){{
   .bigstamp,.soviet-star{{display:none;}}
 }}
-{MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}{CARTES_CSS}</style>
+{MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}{CARTES_CSS}{ARCHIVES_CSS}</style>
+<style id="mp-ar-fonts">
+@font-face{{ font-family:'Courier Prime'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["COURIER_PRIME_400"]}') format('woff2'); }}
+@font-face{{ font-family:'Courier Prime'; font-weight:700; font-display:swap; src:url('data:font/woff2;base64,{A["COURIER_PRIME_700"]}') format('woff2'); }}
+@font-face{{ font-family:'Big Shoulders Stencil Display'; font-weight:800; font-display:swap; src:url('data:font/woff2;base64,{A["BIG_SHOULDERS_STENCIL_800"]}') format('woff2'); }}
+</style>
 </head>
 <body data-theme="cw-nato">
 
@@ -1185,6 +1304,8 @@ select[data-tbm-src] {{ display: none !important; }}
         <option value="modern-east" data-i18n="theme.moderneast">Bloc de l’Est moderne</option>
         <option value="cartes-nuit" data-i18n="theme.cartesnuit">Salle des cartes · nuit</option>
         <option value="cartes-jour" data-i18n="theme.cartesjour">Salle des cartes · jour</option>
+        <option value="archives-jour" data-i18n="theme.archivesjour">Archives</option>
+        <option value="archives-nuit" data-i18n="theme.archivesnuit">Archives · nuit</option>
       </select>
       <button type="button" class="mp-railbtn tb-btn" id="btn-work-clear" data-i18n-title="wc.tip" data-i18n-aria="wc.tip" title="Effacer tout le travail…" aria-label="Effacer tout le travail…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span class="tb-btn-label" data-i18n="wc.row">Tout effacer…</span></button>
       <button class="flag tb-lang-btn" id="flag-btn" title="Passer en anglais" aria-label="Passer en anglais"><svg viewBox="0 0 20 14" width="22" height="15" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.8"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.6"/><rect x="8" width="4" height="14" fill="#fff"/><rect y="5" width="20" height="4" fill="#fff"/><rect x="9" width="2" height="14" fill="#C8102E"/><rect y="6" width="20" height="2" fill="#C8102E"/></svg></button>
@@ -1192,13 +1313,17 @@ select[data-tbm-src] {{ display: none !important; }}
   </div>
   <div class="mp-sv-hub" id="mp-sv-hub" aria-hidden="true" hidden></div>
   <div class="mp-sv-live" id="mp-sv-live" role="status" aria-live="polite"></div>
+  <div class="ar-only ar-bande" data-i18n="ar.bande">DIFFUSION RESTREINTE — ENTRAÎNEMENT</div>
 
   <!-- ============ WALL ============ -->
   <div id="dir-wall" class="board">
     <div class="ct-ticks" aria-hidden="true"><span style="top:6px;left:14%">32°20′E</span><span style="top:6px;left:36%">32°40′E</span><span style="top:6px;left:58%">33°00′E</span><span style="top:6px;left:80%">33°20′E</span><span style="left:8px;top:180px">35°00′N</span><span style="left:8px;top:560px">34°50′N</span><span style="left:8px;top:940px">34°40′N</span></div>
     <svg class="soviet-star" viewBox="0 0 100 100"><polygon points="50,4 61,38 97,38 68,60 79,95 50,73 21,95 32,60 3,38 39,38" fill="var(--stamp)" stroke="var(--amber)" stroke-width="1.5"/></svg>
 
+    <div class="ar-wrap"><div class="ar-chemise">
+    <div class="ar-only ar-onglet" data-i18n="ar.onglet">Mission Plan — dossier de préparation</div>
     <div class="wall-head">
+      <div class="ar-only ar-trous" aria-hidden="true"><i></i><i></i></div>
       <div class="ct-route" aria-hidden="true"><svg viewBox="0 0 1440 330" preserveAspectRatio="xMaxYMid meet"><g fill="none" stroke="var(--c-mag)" stroke-width="3" stroke-linecap="round"><path d="M1380 280 L1180 220 L1050 90 L880 60"/></g><g stroke="var(--c-mag)" stroke-width="2"><path d="M1327 256l-5 16M1275 241l-5 16M1223 225l-5 16M1153 186l12-12M1125 158l12-12M1097 130l12-12M1000 74l-3 16M940 66l-3 16"/></g><g fill="var(--c-fond)" stroke="var(--c-mag)" stroke-width="3"><circle cx="1380" cy="280" r="11"/><circle cx="1180" cy="220" r="11"/><circle cx="1050" cy="90" r="11"/><circle cx="880" cy="60" r="11"/></g><g font-family="B612" font-size="13" fill="var(--c-tx2)"><text x="1300" y="312">AKROTIRI</text><text x="1160" y="252">WP1</text><text x="1068" y="112">POLIS</text><text x="840" y="40">IP</text><text x="1228" y="208" fill="var(--c-mag)">289° · 30.1 km</text><text x="1130" y="130" fill="var(--c-mag)">336° · 47.1 km</text></g><g transform="translate(1290 30)" stroke="var(--c-tx2)" fill="none" opacity=".55"><circle r="58" cx="58" cy="58"/><circle r="44" cx="58" cy="58" stroke-dasharray="2 6"/><path d="M58 0v116M0 58h116" stroke-width=".8"/><path d="M58 8l7 50-7 6-7-6z" fill="var(--c-tx2)"/></g><text x="1341" y="22" font-family="B612" font-size="12" fill="var(--c-tx2)">N</text></svg></div>
       <div class="tab reveal d2">
         <div class="ribbon" data-i18n="ribbon">// Suite de préparation opérationnelle</div>
@@ -1206,9 +1331,16 @@ select[data-tbm-src] {{ display: none !important; }}
         <img id="mp-crest" src="{INSIGNE_MP}" alt="Mission Plan" data-source="mp">
       </div>
       <div class="bigstamp" id="bigstamp">Declassified</div>
+      <div class="ar-only ar-cartouche">
+        <div><span data-i18n="ar.classement">Classement</span><em data-i18n="ar.restreint">Diffusion restreinte</em></div>
+        <div><span>Mission Commander</span><em id="ar-prog-mc"></em></div>
+        <div><span>Flight Leader</span><em id="ar-prog-fl"></em></div>
+        <div><span data-i18n="ar.pieces">Pièces</span><em data-i18n="ar.outils">6 outils, Field Manual</em></div>
+      </div>
     </div>
 
     <div class="wall-stage">
+      <div class="ar-only ar-titre"><span data-i18n="ar.bordereau">Bordereau des pièces</span> <small data-i18n="ar.ordre">dans l’ordre du travail</small></div>
 
       <!-- Modules actifs : dossiers ouverts, traitement identique, en deux cadres selon le rôle, chaque rôle suivant une trame numérotée (la trame, ses états et son avancement : suite_file_block.py, trameRefresh).
            Mission Commander : 1 Recon Station (facultative) · 2 Briefing Generator · 3 HQ (le .miz s'ouvre depuis le bouton « Ouvrir un .miz… » de la barre du haut).
@@ -1337,6 +1469,7 @@ select[data-tbm-src] {{ display: none !important; }}
       </div>
 
     </div>
+    </div></div>
   </div>
 
   <div id="credits">
@@ -1376,7 +1509,9 @@ select[data-tbm-src] {{ display: none !important; }}
     'modern-nato':{{label:'OTAN moderne',        stamp:'Restricted'}},
     'modern-east':{{label:"Bloc de l’Est moderne",    stamp:'MZ-7 // Restr'}},
     'cartes-nuit':{{label:'Salle des cartes · nuit', stamp:'Declassified'}},
-    'cartes-jour':{{label:'Salle des cartes · jour', stamp:'Declassified'}}
+    'cartes-jour':{{label:'Salle des cartes · jour', stamp:'Declassified'}},
+    'archives-jour':{{label:'Archives', stamp:'Declassified'}},
+    'archives-nuit':{{label:'Archives · nuit', stamp:'Declassified'}}
   }};
 
   var I18N = {{
@@ -1522,6 +1657,16 @@ select[data-tbm-src] {{ display: none !important; }}
       'theme.moderneast': "Bloc de l’Est moderne",
       'theme.cartesnuit': "Salle des cartes · nuit",
       'theme.cartesjour': "Salle des cartes · jour",
+      'theme.archivesjour': "Archives",
+      'theme.archivesnuit': "Archives · nuit",
+      'ar.bande': 'DIFFUSION RESTREINTE — ENTRAÎNEMENT',
+      'ar.onglet': 'Mission Plan — dossier de préparation',
+      'ar.classement': 'Classement',
+      'ar.restreint': 'Diffusion restreinte',
+      'ar.pieces': 'Pièces',
+      'ar.outils': '6 outils, Field Manual',
+      'ar.bordereau': 'Bordereau des pièces',
+      'ar.ordre': 'dans l’ordre du travail',
       'theme.sel': 'Thème'
     }},
     en: {{
@@ -1666,6 +1811,16 @@ select[data-tbm-src] {{ display: none !important; }}
       'theme.moderneast': 'Modern Eastern Bloc',
       'theme.cartesnuit': 'Chart room · night',
       'theme.cartesjour': 'Chart room · day',
+      'theme.archivesjour': 'Archives',
+      'theme.archivesnuit': 'Archives · night',
+      'ar.bande': 'RESTRICTED — TRAINING',
+      'ar.onglet': 'Mission Plan — planning folder',
+      'ar.classement': 'Classification',
+      'ar.restreint': 'Restricted',
+      'ar.pieces': 'Items',
+      'ar.outils': '6 tools, Field Manual',
+      'ar.bordereau': 'List of items',
+      'ar.ordre': 'in working order',
       'theme.sel': 'Theme'
     }}
   }};
@@ -1699,11 +1854,18 @@ select[data-tbm-src] {{ display: none !important; }}
   }}
   /* Salle des cartes : le titre « Mission Plan » en casse normale et le ruban sans « // » de tête ; sous les quatre autres thèmes, le titre en capitales et le ruban avec ses « // », comme avant (les dictionnaires ne changent pas) */
   function mpHeadText(val) {{
-    var cartes = val.indexOf('cartes-') === 0;
+    var cartes = val.indexOf('cartes-') === 0, nu = cartes || val.indexOf('archives-') === 0;
     var h1 = document.querySelector('.wall-head .tab h1'), rb = document.querySelector('.wall-head .tab .ribbon');
     var want = cartes ? 'Mission Plan' : 'MISSION <span class="x">PLAN</span>';
     if (h1 && h1.innerHTML !== want) h1.innerHTML = want;
-    if (rb) {{ var tx = t('ribbon'); tx = cartes ? tx.replace(/^ *[/][/] */, '') : tx; if (rb.textContent !== tx) rb.textContent = tx; }}
+    if (rb) {{ var tx = t('ribbon'); tx = nu ? tx.replace(/^ *[/][/] */, '') : tx; if (rb.textContent !== tx) rb.textContent = tx; }}
+  }}
+  /* le thème d'un outil ouvert dans le shell ; sous Archives seulement, ses polices avec lui (la feuille du shell, une fois par cadre) */
+  function mpFrameTheme(doc, val) {{
+    if (val.indexOf('archives-') === 0 && !doc.getElementById('mp-ar-fonts')) {{
+      var st = doc.createElement('style'); st.id = 'mp-ar-fonts'; st.textContent = document.getElementById('mp-ar-fonts').textContent; doc.head.appendChild(st);
+    }}
+    doc.body.setAttribute('data-theme', val);
   }}
   function setTheme(val) {{
     if (!THEMES[val]) return;
@@ -1720,7 +1882,7 @@ select[data-tbm-src] {{ display: none !important; }}
     try {{ localStorage.setItem(KEY_THEME, val); }} catch(e) {{}}
     /* Propagation live : pousser data-theme dans les modules ouverts (CSS body[data-theme]) */
     Object.keys(iframes).forEach(function(iid) {{
-      try {{ iframes[iid].contentDocument.body.setAttribute('data-theme', val); }} catch(e) {{}}
+      try {{ mpFrameTheme(iframes[iid].contentDocument, val); }} catch(e) {{}}
     }});
   }}
 
@@ -2124,6 +2286,7 @@ select[data-tbm-src] {{ display: none !important; }}
             + '.toolbar .tb-brand.mp-brand-step{{padding-bottom:12px;}}'
             + 'body[data-theme^="cartes-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;bottom:calc(11.2px - 1lh);}}'
             + 'body[data-theme^="cartes-"] .toolbar button.mp-trame-role.tb-brand-sub{{color:var(--c-or) !important;}}'
+            + 'body[data-theme^="archives-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;bottom:calc(11.2px - 1lh);}}'
             + '.toolbar.tb-st7 .mp-trame-anc{{display:none;}}'
             + '.toolbar.tb-st7 .tb-brand.mp-brand-step{{padding-bottom:0;}}'
             + '@media (max-width:479px){{.toolbar .tb-brand.mp-brand-step{{padding-bottom:0;}}}}'
@@ -2168,7 +2331,7 @@ select[data-tbm-src] {{ display: none !important; }}
         var btnLang = doc.getElementById('btn-lang');
         if (btnLang) toolbar.appendChild(btnLang);
       }}
-      try {{ doc.body.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'cw-nato'); }} catch(e) {{}}
+      try {{ mpFrameTheme(doc, document.body.getAttribute('data-theme') || 'cw-nato'); }} catch(e) {{}}
       if (activeModule === id) {{ try {{ iframe.contentWindow.focus(); }} catch(e) {{}} }}       /* l'outil ouvert reçoit le clavier : Ctrl+S lui parvient sans clic ; un outil caché ne le prend pas */
     }});
 
@@ -2231,7 +2394,7 @@ select[data-tbm-src] {{ display: none !important; }}
       }} catch(e) {{ console.warn('[M·P] réaffichage du module ' + id + ' : ' + e); }}
       if (barSync[id]) barSync[id]();
       document.getElementById('module-loading').classList.add('hidden');
-      try {{ iframes[id].contentDocument.body.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'cw-nato'); }} catch(e) {{}}
+      try {{ mpFrameTheme(iframes[id].contentDocument, document.body.getAttribute('data-theme') || 'cw-nato'); }} catch(e) {{}}
       try {{ iframes[id].contentWindow.focus(); }} catch(e) {{}}
     }}
 

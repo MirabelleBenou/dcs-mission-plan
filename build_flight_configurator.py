@@ -40,7 +40,7 @@ from credits_block import build_block as build_credits_block, verify as credits_
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, archives_de, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 from suite_file_block import build_presets_merge
@@ -432,6 +432,8 @@ I18N_FR = {
     'theme.modern-east': "Bloc de l’Est moderne",
     'theme.cartes-nuit': "Salle des cartes · nuit",
     'theme.cartes-jour': "Salle des cartes · jour",
+    'theme.archives-jour': "Archives",
+    'theme.archives-nuit': "Archives · nuit",
 
     'tb.display': 'Affichage',
     'tb.display.tip': 'Unités d\'affichage',
@@ -910,6 +912,8 @@ I18N_EN = {
     'theme.modern-east': 'Modern Eastern Bloc',
     'theme.cartes-nuit': 'Chart room · night',
     'theme.cartes-jour': 'Chart room · day',
+    'theme.archives-jour': 'Archives',
+    'theme.archives-nuit': 'Archives · night',
 
     'tb.display': 'Display',
     'tb.display.tip': 'Display units',
@@ -2106,6 +2110,8 @@ BODY = r"""
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
     <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">FLIGHT LEAD // COPY 1</div>
@@ -6888,7 +6894,7 @@ def build_html():
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
-            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_FC_CSS + cartes_doc_css(['.rt-paper', '.rt-mini', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st']) + '\n</style>\n'
+            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_FC_CSS + archives_de(CARTES_FC_CSS) + cartes_doc_css(['.rt-paper', '.rt-mini', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st']) + '\n</style>\n'
             '<!-- JSZip v3.10.1 — embarqué pour lire un paquet .zip -->\n<script>' + A['lib_jszip'] + '</script>\n</head>\n'
             + BODY.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1) + '\n<script>\n' + js + '\n</script>\n' + pdfjs_html() + '</body>\n</html>\n')
 

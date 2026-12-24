@@ -1611,6 +1611,8 @@ __CSS__
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
     <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">NAV LOG // RESTRICTED</div>
@@ -2230,7 +2232,7 @@ const KEY_LANG = 'lang_v1';
 const FORMAT_ID = 'dcs-route-v1';
 const SET_FORMAT = 'dcs-route-set-v1';
 const PACKAGE_FORMATS = ['dcs-flight-package-v1', 'dcs-flight-package-v2'];     /* la v1 ne reste qu'en lecture */
-const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'];
+const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'];
 const LAYER_IDS = ['dcs', 'flappie', 'topo', 'sat', 'grid', 'papier', 'papier-sombre'];
 const MAX_POINTS = 30;
 const MAX_REFS = 12;
@@ -2663,6 +2665,8 @@ const I18N = {
     'theme.modern-east': "Bloc de l’Est moderne",
     'theme.cartes-nuit': "Salle des cartes · nuit",
     'theme.cartes-jour': "Salle des cartes · jour",
+    'theme.archives-jour': "Archives",
+    'theme.archives-nuit': "Archives · nuit",
     'th.Caucasus': 'Caucase',
     'th.GermanyCW': 'Allemagne (guerre froide)',
     'th.Syria': 'Syrie',
@@ -3405,6 +3409,8 @@ const I18N = {
     'theme.modern-east': 'Modern Eastern Bloc',
     'theme.cartes-nuit': 'Chart room · night',
     'theme.cartes-jour': 'Chart room · day',
+    'theme.archives-jour': 'Archives',
+    'theme.archives-nuit': 'Archives · night',
     'th.Caucasus': 'Caucasus',
     'th.GermanyCW': 'Cold War Germany',
     'th.Syria': 'Syria',
@@ -15817,7 +15823,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
         html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'rp')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip']))
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip'], herite='color: var(--paper); font-family: var(--f-ui);'))
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
     html = html.replace('__LIB_LEAFLET_CSS__', A['lib_leaflet_css'])
     html = html.replace('__LIB_LEAFLET__', lib)

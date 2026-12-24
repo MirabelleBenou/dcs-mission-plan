@@ -36,7 +36,7 @@ from work_part_block import build_block as build_work_part_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from metar_block import build_block as build_metar_block, build_css as build_metar_css, verify as metar_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from point_entry_block import build_block as build_pe_block, build_css as build_pe_css, verify as pe_verify
 from shell_only_block import build_block as build_shell_only_block
@@ -1551,6 +1551,12 @@ body[data-theme^="cartes-"] .dc-page .dc-chip { border-width: 1.5px; border-radi
 body[data-theme^="cartes-"] .dc-sheet { box-shadow: 0 16px 40px rgba(0,0,0,.35); outline: 1px solid var(--c-filet); }
 """
 
+# Archives : la datacard reste Cold War OTAN, jour comme nuit ; elle est posée sur le sous-main
+ARCHIVES_DG_CSS = r"""
+body[data-theme^="archives-"] .editor .sh { background: transparent !important; color: var(--ar-encre2) !important; border: 1px solid var(--ar-regle) !important; border-radius: 0 !important; }
+@media screen { body[data-theme^="archives-"] :is(.preview-wrap, #preview) { background-color: var(--ar-sous) !important; } }
+""" + archives_doc_css(['.dc-page', '.dc-psheet'], "'Roboto Mono', 'Courier New', 'Courier', monospace", 'color: var(--ink); font-family: var(--f-typewriter);')
+
 
 # Les sept onglets de la barre du bas sous 1 024 px, et les sections que chacun montre (l'ordre de l'éditeur : en-tête, groupe et équipage, mission, navigation et horaires, références, radio, terrains, météo, carburant et emport, menaces et notes, méta).
 # Une seule source : les règles d'affichage ci-dessous et le script (DG_TAB_SECTIONS) en sont tirés.
@@ -1634,6 +1640,8 @@ __CSS__
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
     <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">COCKPIT COPY // DO NOT REMOVE</div>
@@ -1763,7 +1771,7 @@ const FORMAT_ID = 'dcs-datacard-v1';
 const KEY_ROUTE = 'route_state_v1';
 const ROUTE_FORMAT = 'dcs-route-v1';
 const FT_M = 0.3048;
-const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'];
+const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'];
 const MOBILE_BREAKPOINT = 1023;
 const PAGE_W = 1000;
 const PAGE_H = 1414;
@@ -1867,6 +1875,8 @@ const I18N = {
     'theme.modern-east': "Bloc de l’Est moderne",
     'theme.cartes-nuit': "Salle des cartes · nuit",
     'theme.cartes-jour': "Salle des cartes · jour",
+    'theme.archives-jour': "Archives",
+    'theme.archives-nuit': "Archives · nuit",
     'modal.close': 'Fermer',
     'ex.title': 'Exporter la datacard',
     'ex.note.pdf': 'Impression système',
@@ -2476,6 +2486,8 @@ const I18N = {
     'theme.modern-east': 'Modern Eastern Bloc',
     'theme.cartes-nuit': 'Chart room · night',
     'theme.cartes-jour': 'Chart room · day',
+    'theme.archives-jour': 'Archives',
+    'theme.archives-nuit': 'Archives · night',
     'modal.close': 'Close',
     'ex.title': 'Export the datacard',
     'ex.note.pdf': 'System print',
@@ -10313,7 +10325,7 @@ def build():
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'dg')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS)
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS)
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])

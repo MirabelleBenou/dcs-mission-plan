@@ -8,7 +8,7 @@ import re
 
 from version_block import SUITE_VERSION
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_de, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
@@ -1607,6 +1607,20 @@ function mnBind() {
 }
 """
 
+# Salle des cartes : la zone de l'image au fond de l'interface, la barre de dessin au cadre de l'interface ; l'image, ses annotations et l'export gardent la palette de document. Archives en prend la jumelle
+CARTES_RS_CSS = r"""body[data-theme^="cartes-"] #preview-panel { background: var(--c-fond); }
+body[data-theme^="cartes-"] #preview-panel .dr-bar { background: var(--c-surf); border: 1px solid var(--c-filet); border-radius: 6px; box-shadow: none; }
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool { color: var(--c-tx); border-color: var(--c-filet); }
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool.on { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel small { color: var(--c-tx2); }
+body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel span { color: var(--c-tx); }
+body[data-theme^="cartes-"] #preview-panel .preview-placeholder { color: var(--c-tx2); }       /* le texte d'attente de l'image : 4,5 : 1 sur le fond de la zone */
+body[data-theme^="cartes-"] .img-credit { color: var(--c-tx2); }
+body[data-theme^="cartes-"] .logo-thumb-none { color: var(--c-tx2); }
+body[data-theme^="cartes-"] .point-marker { color: var(--c-tx2); border-color: var(--c-filet); background: transparent; }
+body[data-theme^="cartes-"] .cartouche-point-toggle input:checked + .point-marker { color: var(--c-rouge); border-color: var(--c-rouge); background: transparent; }
+"""
+
 HTML = f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -2560,17 +2574,7 @@ body {{
 {RS_MENU_CSS}
 {CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}{cartes_doc_css(['#preview-panel'])}
 /* Salle des cartes : la zone de l'image au fond de l'interface, la barre des outils de dessin au cadre de l'interface ; l'image, ses annotations, leurs couleurs et l'export gardent la palette de document (posée sur #preview-panel) */
-body[data-theme^="cartes-"] #preview-panel {{ background: var(--c-fond); }}
-body[data-theme^="cartes-"] #preview-panel .dr-bar {{ background: var(--c-surf); border: 1px solid var(--c-filet); border-radius: 6px; box-shadow: none; }}
-body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool {{ color: var(--c-tx); border-color: var(--c-filet); }}
-body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-tool.on {{ background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }}
-body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel small {{ color: var(--c-tx2); }}
-body[data-theme^="cartes-"] #preview-panel .dr-bar .dr-sel span {{ color: var(--c-tx); }}
-body[data-theme^="cartes-"] #preview-panel .preview-placeholder {{ color: var(--c-tx2); }}       /* le texte d'attente de l'image : 4,5 : 1 sur le fond de la zone */
-body[data-theme^="cartes-"] .img-credit {{ color: var(--c-tx2); }}
-body[data-theme^="cartes-"] .logo-thumb-none {{ color: var(--c-tx2); }}
-body[data-theme^="cartes-"] .point-marker {{ color: var(--c-tx2); border-color: var(--c-filet); background: transparent; }}
-body[data-theme^="cartes-"] .cartouche-point-toggle input:checked + .point-marker {{ color: var(--c-rouge); border-color: var(--c-rouge); background: transparent; }}</style>
+{CARTES_RS_CSS}{archives_de(CARTES_RS_CSS)}</style>
 </head>
 <body data-theme="cw-nato">
 
@@ -2606,6 +2610,8 @@ body[data-theme^="cartes-"] .cartouche-point-toggle input:checked + .point-marke
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
     <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
   <div class="tb-classif">IMINT // CONFIDENTIAL</div>
@@ -2923,6 +2929,8 @@ const I18N = {{
     'theme.modern-east': "Bloc de l’Est moderne",
     'theme.cartes-nuit': "Salle des cartes · nuit",
     'theme.cartes-jour': "Salle des cartes · jour",
+    'theme.archives-jour': "Archives",
+    'theme.archives-nuit': "Archives · nuit",
     'editor.image.title': 'IMAGE SOURCE',
     'editor.image.drop': '↓ DÉPOSER UNE IMAGE ICI',
     'editor.image.drop.hint': 'PNG · JPEG — cliquer pour parcourir',
@@ -3085,6 +3093,8 @@ const I18N = {{
     'theme.modern-east': 'Modern Eastern Bloc',
     'theme.cartes-nuit': 'Chart room · night',
     'theme.cartes-jour': 'Chart room · day',
+    'theme.archives-jour': 'Archives',
+    'theme.archives-nuit': 'Archives · night',
     'editor.image.title': 'SOURCE IMAGE',
     'editor.image.drop': '↓ DROP IMAGE HERE',
     'editor.image.drop.hint': 'PNG · JPEG — click to browse',

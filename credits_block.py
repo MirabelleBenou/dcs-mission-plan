@@ -28,7 +28,7 @@ _JS = r"""
   const key = text => '<span class="mpc-k">' + text + '</span>';
   const SOURCE = link(REPO, 'github.com/MirabelleBenou/dcs-mission-plan') + ' · ' + link(REPO + '/blob/main/LICENSE', 'AGPL-3.0-or-later');
   const PYDCS = link('https://github.com/pydcs/dcs', 'pydcs') + ' (LGPL-3.0-or-later)';
-  const FONTS = 'Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0)';
+  const FONTS = 'Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed, Courier Prime, Big Shoulders Stencil Display (SIL OFL 1.1), Special Elite (Apache 2.0)';
   const LICENSES = link(REPO + '/blob/main/fonts/LICENSES.md', 'fonts/LICENSES.md');
   const TEXTS = {
     fr: {

@@ -11,7 +11,7 @@ import tempfile
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 from version_block import SUITE_VERSION
-from ui_block import build_bar_css, build_bar_js, build_tbm_css, build_tokens_css, build_charte_css, cartes_doc_css
+from ui_block import build_bar_css, build_bar_js, build_tbm_css, build_tokens_css, build_charte_css, cartes_doc_css, archives_de
 import threats_block
 THREATS = threats_block.load()
 # La garde du module seul : premier élément du <body> (build_mission_plan.py la vérifie dans le dist/)
@@ -1399,6 +1399,13 @@ PAGES_SRC['fc'] = [
 TOC_HTML = build_toc()
 PAGES_HTML = '\n\n'.join(_page(pid, PAGES_SRC[pid]) for pid in ('start', 'minimum', 'hq', 'bg', 'rs', 'rp', 'dg', 'fc'))
 
+# Salle des cartes : la lecture du manuel prend l'interface, ses planches gardent la palette de document ; Archives en prend la jumelle
+CARTES_FM_CSS = r"""body[data-theme^="cartes-"] #fm-root { background: var(--c-fond); --ink: var(--c-tx); --ink-faded: var(--c-tx2); }   /* la lecture du manuel prend l'interface ; ses planches gardent la palette de document */
+body[data-theme^="cartes-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) { color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
+body[data-theme^="cartes-"] .fm-plaque { background: var(--c-surf); }   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
+body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var(--c-tx2); }
+"""
+
 HTML = f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -2203,10 +2210,7 @@ kbd {{
    (700 demandé sur Special Elite, qui n'a que sa face 400 : gras synthétisé par le navigateur). La barre et l'interface du manuel restent dans la règle. */
 {FM_EXTRA_CSS}
 {build_tokens_css()}{CONTRAST_CSS}{build_charte_css()}{cartes_doc_css(['.fm-schema', '.fm-plate', '.zm-box', '.fm-hero-img', '.cover-img-box', '.fm-hero-caption', '.xb'], "'Special Elite', 'Courier New', monospace")}
-body[data-theme^="cartes-"] #fm-root {{ background: var(--c-fond); --ink: var(--c-tx); --ink-faded: var(--c-tx2); }}   /* la lecture du manuel prend l'interface ; ses planches gardent la palette de document */
-body[data-theme^="cartes-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) {{ color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }}   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
-body[data-theme^="cartes-"] .fm-plaque {{ background: var(--c-surf); }}   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
-body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) {{ color: var(--c-tx2); }}
+{CARTES_FM_CSS}{archives_de(CARTES_FM_CSS)}
 </style>
 </head>
 <body data-theme="cw-nato">
