@@ -3622,6 +3622,13 @@ body[data-theme^="archives-"] :is(.tbm-opt.active, .tbm-opt:hover, .tbm-opt:focu
 body[data-theme^="archives-"] :is(.ui-btn.primary:hover) { background: var(--ar-encre); color: var(--ar-bond); }
 body[data-theme^="archives-"] :is(.btn-remove-row:hover, .logo-thumb-del:hover, .wing-action-reset:hover, .dc-warn) { color: var(--ar-bond) !important; }
 body[data-theme^="archives-"] ::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
+/* un aplat d'encre (choix fait) ou de rouge (retrait survolé) porte le texte du papier */
+body[data-theme^="archives-"] :is(.tb-btn.active, .tb-btn.on, .tb-btn.go, .dsp-seg .tb-btn.on, .ui-seg-btn[aria-pressed="true"], .ui-btn.primary:hover, .miz-btn.primary:hover, .rt-btn.go, .fi-tabs .rt-btn[aria-pressed="true"],
+  .ed-phase-card .phase-num, .ed-btn-move:hover:not(:disabled), .pt-row.sel .pt-num, .dr-tool.on, .wing-restore-btn:hover, .wing-restore-btn:focus-visible, .dsx-badge, .tb-count) { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
+body[data-theme^="archives-"] :is(.toolbar .tb-btn.danger:hover, .tb-btn.danger:focus-visible, .ed-img-zone .img-rm, .phase-bar button.danger:hover:not(:disabled), .ed-phase-card .phase-rm, .ed-ch-toggle.is-custom, .ed-img-card-rm, .pt-del:hover, .pt-del:focus-visible, .cf-del:hover, .cf-del:focus-visible) { background: var(--ar-rouge) !important; color: var(--ar-bond) !important; }
+/* les textes que le dist écrit à la couleur des filets (--khaki) ou estompés */
+body[data-theme^="archives-"] .toolbar .tb-brand.tb-switch::after,
+body[data-theme^="archives-"] :is(.dsp-sub, .wing-hint, .wing-size-counter, .empty-placeholder, .ed-label-hint, .img-credit, .logo-thumb-none, .preview-placeholder, .snap-fingerprint, .fm-stub-placeholder small, .fm-section-title, .tb-more-chev) { color: var(--ar-encre2) !important; opacity: 1 !important; }
 /* ===== FIN DE LA FEUILLE DE LA CHARTE v3 ===== */
 /* ============ SALLE DES CARTES (cartes-nuit, cartes-jour) : le panneau sans cadres, le même dans les six outils ============ */
 /* le panneau : un filet entre les sections, des champs à filet bas, une croix sans cadre */

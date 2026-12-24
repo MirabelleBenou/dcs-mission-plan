@@ -1554,6 +1554,7 @@ body[data-theme^="cartes-"] .dc-sheet { box-shadow: 0 16px 40px rgba(0,0,0,.35);
 # Archives : la datacard reste Cold War OTAN, jour comme nuit ; elle est posée sur le sous-main
 ARCHIVES_DG_CSS = r"""
 body[data-theme^="archives-"] .editor .sh { background: transparent !important; color: var(--ar-encre2) !important; border: 1px solid var(--ar-regle) !important; border-radius: 0 !important; }
+body[data-theme^="archives-"] .editor :is(.rc-top, .rc-extra) .ed-field > input { border-bottom-color: var(--ar-encre2) !important; }
 @media screen { body[data-theme^="archives-"] :is(.preview-wrap, #preview) { background-color: var(--ar-sous) !important; } }
 """ + archives_doc_css(['.dc-page', '.dc-psheet'], "'Roboto Mono', 'Courier New', 'Courier', monospace", 'color: var(--ink); font-family: var(--f-typewriter);')
 
