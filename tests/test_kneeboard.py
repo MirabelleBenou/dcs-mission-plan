@@ -286,7 +286,7 @@ def test_send_to_the_kneeboard_from_the_datacard_generator_and_without_a_group_f
     attendre(dg, "!!document.querySelector('#preview .dc-page') && dgMeasurable() && !DG_UI.needLayout", "l'aperçu mesuré", delai=30000)
     dg.evaluate('() => openExportModal()')
     attendre(dg, "!document.getElementById('export-modal').hidden", "la fenêtre d'export")
-    assert dg.evaluate("() => ['pdf', 'png', 'kb'].map(v => document.getElementById('export-fmt-' + v).textContent)") == ['PDF', 'PNG · 2 000 × 2 828', 'Kneeboard']
+    assert dg.evaluate("() => ['pdf', 'png', 'kb'].map(v => document.getElementById('export-fmt-' + v).textContent)") == ['PDF', 'PNG', 'Kneeboard']
     assert dg.evaluate("() => { document.getElementById('export-fmt-png').click(); return document.getElementById('export-fmt-note').textContent; }") == 'Impression haute définition · 2 000 × 2 828, A4'
     dg.locator('#export-fmt-kb').click()
     n = dg.evaluate('() => allExportPages().length')

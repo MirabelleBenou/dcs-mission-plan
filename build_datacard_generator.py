@@ -1876,7 +1876,6 @@ const I18N = {
     'toast.kb.one': '1 page envoyée au kneeboard de {g}',
     'toast.kb.many': '{n} pages envoyées au kneeboard de {g}',
     'toast.kb.nogroup': 'Créez d’abord un groupe dans le Flight Configurator.',
-    'ex.png.label': 'PNG · 2 000 × 2 828',
     'ex.pick': 'Choisir…',
     'ex.checkAll': 'Tout cocher',
     'ex.uncheckAll': 'Tout décocher',
@@ -2486,7 +2485,6 @@ const I18N = {
     'toast.kb.one': '1 page sent to the kneeboard of {g}',
     'toast.kb.many': '{n} pages sent to the kneeboard of {g}',
     'toast.kb.nogroup': 'Create a group in the Flight Configurator first.',
-    'ex.png.label': 'PNG · 2 000 × 2 828',
     'ex.pick': 'Choose…',
     'ex.checkAll': 'Check all',
     'ex.uncheckAll': 'Uncheck all',
@@ -9668,8 +9666,6 @@ function openExportModal() {
     count: page => dgExportSel(page).length,
     clean: cleanFname, go: dgExportGo
   });
-  const pngBtn = document.getElementById('export-fmt-png');
-  if (pngBtn) pngBtn.textContent = t('ex.png.label');       /* la taille des pages PNG, annoncée à côté de « PNG » */
 }
 function closeExportModal() { uiExportClose(); }
 /* La trame de l'accueil de la suite : une datacard exportée (PNG ou PDF) fait l'étape 3 du Flight Leader ; hors de la suite, rien */

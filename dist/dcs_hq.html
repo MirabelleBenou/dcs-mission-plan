@@ -824,6 +824,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-seg-btn[aria-pressed="true"] { background: var(--amber-dark, var(--olive)); color: #fff; border-color: var(--amber); box-shadow: inset 0 -3px 0 var(--amber); position: relative; }
 .ui-seg-btn:focus-visible { position: relative; }
 .ui-seg-btn:disabled { opacity: .4; cursor: default; }
+@media (max-width: 400px) { .ui-xbody .ui-seg-btn { padding: 0 11px; } }       /* la fenêtre d'export : ses quatre formats tiennent sur une ligne à 360 px */
 .ui-row { display: flex; align-items: center; gap: 8px; }
 .ui-in {
   flex: 1 1 auto; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 10px 11px; background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark, var(--amber));
@@ -3938,9 +3939,10 @@ function initToastPlace() {
 /* ---- la fenêtre d'export (BG, DG) : format, pages, nom du fichier ----
    cfg : modal (id de la fenêtre), title, note { pdf, png, kb? }, pages [{ id, label, dis }], page (le choix de départ), pick (élément montré sous les pages quand page === 'pick'),
          defName(fmt, page) → nom sans extension, ext(fmt, page) → '.pdf' | '.png' | '.zip', count(page) → nombre de pages choisies, clean(nom), go({ fmt, page, name }),
-         send (facultatif, avec note.kb) : le libellé du bouton du troisième format, « Kneeboard » (dans le shell seulement : les pages vont au Flight Configurator) ; ce format n'a pas de nom de fichier */
+         send (facultatif, avec note.kb) : le libellé du bouton du troisième format, « Kneeboard » (dans le shell seulement : les pages vont au Flight Configurator) ; ce format n'a pas de nom de fichier.
+         note.rr (facultatif) : le format « Ready Room » (le BG, dans une Ready Room), avec rrEl (l'élément de l'outil, montré entre Format et Pages), rrReady() (faux : le bouton est inactif) et send ; son nom de fichier reste */
 function uiExportEl(id) { return document.getElementById(id); }
-function uiExportFmts(cfg) { return cfg.note && cfg.note.kb ? ['pdf', 'png', 'kb'] : ['pdf', 'png']; }
+function uiExportFmts(cfg) { const n = cfg.note || {}; return ['pdf', 'png'].concat(n.kb ? ['kb'] : [], n.rr ? ['rr'] : []); }
 function uiExportBuild(cfg) {
   const m = uiExportEl(cfg.modal), body = m.querySelector('.ui-xbody');
   const mk = (tag, cls, id) => { const e = document.createElement(tag); if (cls) e.className = cls; if (id) e.id = id; return e; };
@@ -3949,7 +3951,7 @@ function uiExportBuild(cfg) {
   const l1 = mk('span', 'ui-lbl', 'export-fmt-lbl'); l1.textContent = uiT('ui.fmt');
   const s1 = mk('div', 'ui-seg'); s1.setAttribute('role', 'group'); s1.setAttribute('aria-labelledby', 'export-fmt-lbl');
   uiExportFmts(cfg).forEach(v => {
-    const b = mk('button', 'ui-seg-btn', 'export-fmt-' + v); b.type = 'button'; b.dataset.v = v; b.textContent = v === 'kb' ? 'Kneeboard' : v.toUpperCase();
+    const b = mk('button', 'ui-seg-btn', 'export-fmt-' + v); b.type = 'button'; b.dataset.v = v; b.textContent = v === 'kb' ? 'Kneeboard' : v === 'rr' ? 'Ready Room' : v.toUpperCase();
     b.addEventListener('click', () => { UIK.ex.fmt = v; uiExportSync(true); });
     s1.appendChild(b);
   });
@@ -3984,6 +3986,7 @@ function uiExportBuild(cfg) {
   go.addEventListener('click', uiExportGo);
   ac.appendChild(no); ac.appendChild(go);
   body.appendChild(f1); body.appendChild(f2); body.appendChild(f3); body.appendChild(ac);
+  if (cfg.rrEl) { const w = mk('div', 'ui-field', 'export-rr-field'); w.appendChild(cfg.rrEl); body.insertBefore(w, f2); }
 }
 function uiExportSync(rename) {
   const x = UIK.ex; if (!x) return;
@@ -3995,11 +3998,14 @@ function uiExportSync(rename) {
   const inp = $('export-png-fname');
   if (rename && !x.edited) { x.name = c.clean(c.defName(x.fmt, x.page)); inp.value = x.name; }
   $('export-png-ext').textContent = x.fmt === 'kb' ? '' : c.ext(x.fmt, x.page);
-  const kb = x.fmt === 'kb', n = c.count(x.page);
+  const kb = x.fmt === 'kb', rr = x.fmt === 'rr', n = c.count(x.page);
+  const rf = $('export-rr-field'); if (rf) rf.hidden = !rr;
   $('export-fname-field').hidden = kb;       /* « Kneeboard » : rien n'est téléchargé, aucun nom de fichier */
-  $('export-go-label').textContent = kb ? c.send : uiT('ui.export');
-  $('export-png-count').textContent = ((x.fmt === 'png' || kb) && n > 1) ? ' (' + n + ')' : '';
-  $('export-png-go').disabled = n === 0 || (!kb && c.clean(x.name) === '') || x.busy;
+  if (!x.busy) {       /* pendant un envoi, le bouton dit son avancement */
+    $('export-go-label').textContent = kb || rr ? c.send : uiT('ui.export');
+    $('export-png-count').textContent = ((x.fmt === 'png' || kb || rr) && n > 1) ? ' (' + n + ')' : '';
+  }
+  $('export-png-go').disabled = n === 0 || (!kb && c.clean(x.name) === '') || (rr && !c.rrReady()) || x.busy;
 }
 function uiExportOpen(cfg) {
   const m = uiExportEl(cfg.modal);
@@ -4025,7 +4031,7 @@ function uiExportClose() {
 function uiExportGo() {
   const x = UIK.ex; if (!x || x.busy) return;
   const c = x.cfg, name = c.clean(x.name);
-  if ((name === '' && x.fmt !== 'kb') || c.count(x.page) === 0) return;
+  if ((name === '' && x.fmt !== 'kb') || c.count(x.page) === 0 || (x.fmt === 'rr' && !c.rrReady())) return;
   c.go({ fmt: x.fmt, page: x.page, name: name });
 }
 function uiExportBusy(on) { if (UIK.ex) { UIK.ex.busy = !!on; document.getElementById('export-png-go').disabled = !!on || document.getElementById('export-png-go').disabled; if (!on) uiExportSync(false); } }

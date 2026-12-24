@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+10` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+11` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -46,6 +46,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Charts**
 - The Charts window shows a preview of each page of the chosen airfield.
+
+**Send to the Ready Room**
+- Opened from a Ready Room, the Export window sends the chosen pages, as a single PDF, to the page of one of your upcoming missions. Sending again replaces it.
 
 **Weather**
 - The METAR assistant writes the QNH and the visibility on four digits and separates the phenomena; it reads the whole METAR of an HQ mission, and an unknown dew point stays empty.

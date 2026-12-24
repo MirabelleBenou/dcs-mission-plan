@@ -707,7 +707,9 @@ function suiteShareOpen() {
   };
   SUITE.rrReady.then(go, go);
 }
-async function suiteShareLoad(tok) {
+/* Les missions à venir où je suis présent (de −12 h à 7 jours), dans l'ordre ; « mine » : un dépôt à moi du genre `kind` y est déjà. La même lecture pour « Partager avec la mission » (travail) et pour le briefing
+   du Briefing Generator (briefing, MP_RR_BRIEF). Rend null si la liste ne se lit pas. `live` (facultatif) : une fois faux, l'appelant n'attend plus rien et les dépôts ne sont pas demandés. */
+async function suiteShareList(kind, live) {
   const now = Date.now(), day = ms => new Date(ms).toISOString().slice(0, 10), lo = now - 12 * 3600000, hi = now + 7 * 86400000;
   let list;
   try {
@@ -715,8 +717,8 @@ async function suiteShareLoad(tok) {
     if (r.status !== 200) throw new Error('statut ' + r.status);
     list = await r.json();
     if (!Array.isArray(list)) throw new Error('pas un tableau');
-  } catch (e) { if (tok === SUITE.shareTok) suiteSharePaint('err'); return; }
-  if (tok !== SUITE.shareTok) return;
+  } catch (e) { return null; }
+  if (live && !live()) return null;
   const occ = [];
   list.forEach(o => {
     if (!o || typeof o !== 'object' || o.my_state !== 'present' || (typeof o.event_id !== 'string' && typeof o.event_id !== 'number') || typeof o.occ_date !== 'string' || o.occ_date === '') return;
@@ -731,10 +733,16 @@ async function suiteShareLoad(tok) {
       const r = await fetch('/api/events/' + encodeURIComponent(o.id) + '/occurrences/' + encodeURIComponent(o.date) + '/depots', { credentials: 'same-origin' });
       if (r.status !== 200) return;
       const j = await r.json();
-      o.mine = !!j && Array.isArray(j.depots) && j.depots.some(d => !!d && d.kind === 'travail' && d.mien === true);
+      o.mine = !!j && Array.isArray(j.depots) && j.depots.some(d => !!d && d.kind === kind && d.mien === true);
     } catch (e) { /* aucune mention */ }
   }));
-  if (tok !== SUITE.shareTok) return;
+  return occ;
+}
+async function suiteShareLoad(tok) {
+  const live = () => tok === SUITE.shareTok;
+  const occ = await suiteShareList('travail', live);
+  if (!live()) return;
+  if (!occ) { suiteSharePaint('err'); return; }
   SUITE.shareOcc = occ;
   if (!occ.length) { suiteSharePaint('none'); return; }
   suiteShareRows();
@@ -771,6 +779,41 @@ async function suiteShareGo() {
   else if (r.status === 413) err('share.err.size', suiteShareSize(bytes));
   else showToast(suiteShareNet(r.status), { type: 'err' });
 }
+
+/* ---- la Ready Room : le briefing en PDF sur la fiche d'une mission ----
+   window.parent.MP_RR_BRIEF, pour le Briefing Generator ; ses textes sont dans la langue du shell, l'outil les affiche tels quels.
+     on()        vrai dans une Ready Room (sans requête, sans attendre la détection)
+     missions()  { rows: [{ id, date, when, title, map, mine }], note, none, mineText }, ou { msg } si la liste ne se lit pas ; loadText : le texte de l'attente
+     send({ id, date, title, name, pdf })  le dépôt `briefing` : { ok: true, msg }, ou { msg }. Un PDF de plus de `max` octets n'est pas envoyé.
+   Un envoi de briefing ne marque aucune étape de la trame. */
+window.MP_RR_BRIEF = {
+  max: 8 * 1024 * 1024,       /* le PDF entier, au plus : le serveur en prend 10, la marge est pour la pièce jointe Discord */
+  on: () => SUITE.rr === true,
+  get loadText() { return t('share.load'); },
+  missions: async function () {
+    const occ = await suiteShareList('briefing');
+    if (!occ) return { msg: t('share.err.list') };
+    return { rows: occ.map(o => ({ id: o.id, date: o.date, when: suiteShareWhen(o.at), title: o.title, map: o.map, mine: o.mine })), note: t('share.note'), none: t('share.none'), mineText: t('share.brief.mine') };
+  },
+  send: async function (b) {
+    const err = (key, v) => ({ msg: t(key).replace('{0}', v === undefined ? '' : v) });
+    const body = new Blob([await b.pdf.arrayBuffer()], { type: 'application/pdf' });       /* le Blob vient d'une iframe : refait ici, comme MP_KB_SEND */
+    if (body.size > window.MP_RR_BRIEF.max) return err('share.brief.size', suiteShareSize(body.size));
+    let r = null;
+    try {
+      r = await fetch('/api/events/' + encodeURIComponent(b.id) + '/occurrences/' + encodeURIComponent(b.date) + '/depots?kind=briefing&nom=' + encodeURIComponent(b.name),
+                      { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/pdf' }, body: body });
+    } catch (e) { r = null; }
+    if (r === null) return { msg: suiteShareNet(null) };
+    if (r.status === 200 || r.status === 201) return { ok: true, msg: t('share.brief.done').replace('{1}', suiteShareSize(body.size)).replace('{0}', () => b.title) };
+    if (r.status === 401) return err('share.err.auth');
+    if (r.status === 403) return err('share.brief.denied');
+    if (r.status === 404) return err('share.err.gone');
+    if (r.status === 413) return err('share.brief.size', suiteShareSize(body.size));
+    if (r.status === 422) return err('share.brief.old');
+    return { msg: suiteShareNet(r.status) };
+  }
+};
 
 /* ---- le calme du stockage ---- */
 function suiteSettled() {

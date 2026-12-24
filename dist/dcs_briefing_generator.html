@@ -2590,6 +2590,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-seg-btn[aria-pressed="true"] { background: var(--amber-dark, var(--olive)); color: #fff; border-color: var(--amber); box-shadow: inset 0 -3px 0 var(--amber); position: relative; }
 .ui-seg-btn:focus-visible { position: relative; }
 .ui-seg-btn:disabled { opacity: .4; cursor: default; }
+@media (max-width: 400px) { .ui-xbody .ui-seg-btn { padding: 0 11px; } }       /* la fenêtre d'export : ses quatre formats tiennent sur une ligne à 360 px */
 .ui-row { display: flex; align-items: center; gap: 8px; }
 .ui-in {
   flex: 1 1 auto; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 10px 11px; background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark, var(--amber));
@@ -3103,6 +3104,15 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 .export-png-page-cb { accent-color: var(--amber); width: 20px; height: 20px; flex: none; margin: 0; }
 .export-png-page-num { font-family: var(--f-stencil); letter-spacing: 1px; min-width: 60px; color: var(--paper); }
 .export-png-page-hint { color: var(--khaki-light); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* « Ready Room » : la liste des missions où déposer le briefing */
+.rr-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.rr-row { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; align-items: start; box-sizing: border-box; min-height: 44px; padding: 9px 11px; border: 1px solid var(--khaki); cursor: pointer; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; letter-spacing: .02em; }
+.rr-row[aria-checked="true"] { border-color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); background: rgba(0, 0, 0, 0.18); }
+.rr-row input { margin: 2px 0 0; accent-color: var(--amber); }
+.rr-when { color: var(--mp-text-2); }
+.rr-what { grid-column: 2; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.rr-what small { font-weight: 400; color: var(--mp-text-2); }
+.rr-mine { grid-column: 2; font-size: 12px; color: var(--amber); }
 
 /* ============= CARTE DU ROUTE PLANNER (v2.5.0) : la fenêtre « Placer la carte » ============= */
 .rpmap-thumb {
@@ -4232,9 +4242,11 @@ const I18N = {
     'modal.export.title':          'Exporter le briefing',
     'modal.export.pdf.desc':       'Impression système',
     'modal.export.png.desc':       'Impression haute définition · 2 000 × 2 828, A4',
-    'modal.export.png.label':      'PNG · 2 000 × 2 828',
     'modal.export.kb.desc':        'Page de kneeboard · JPEG 1 414 × 2 000, envoyée au Flight Configurator, dans le groupe choisi',
     'modal.export.kb.send':        'Envoyer',
+    'modal.export.rr.desc':        'PDF déposé sur la fiche de la mission, dans la Ready Room',
+    'modal.export.rr.mission':     'Mission',
+    'modal.export.rr.sending':     'Envoi…',
     'toast.kb.sent.one':           '1 page envoyée au kneeboard de {g}',
     'toast.kb.sent.many':          '{n} pages envoyées au kneeboard de {g}',
     'toast.kb.nogroup':            'Créez d’abord un groupe dans le Flight Configurator.',
@@ -4728,9 +4740,11 @@ const I18N = {
     'modal.export.title':          'Export the briefing',
     'modal.export.pdf.desc':       'System print',
     'modal.export.png.desc':       'High-definition print · 2,000 × 2,828, A4',
-    'modal.export.png.label':      'PNG · 2 000 × 2 828',
     'modal.export.kb.desc':        'Kneeboard page · JPEG 1,414 × 2,000, sent to the Flight Configurator, into the selected group',
     'modal.export.kb.send':        'Send',
+    'modal.export.rr.desc':        'PDF placed on the mission page, in the Ready Room',
+    'modal.export.rr.mission':     'Mission',
+    'modal.export.rr.sending':     'Sending…',
     'toast.kb.sent.one':           '1 page sent to the kneeboard of {g}',
     'toast.kb.sent.many':          '{n} pages sent to the kneeboard of {g}',
     'toast.kb.nogroup':            'Create a group in the Flight Configurator first.',
@@ -11304,9 +11318,10 @@ function initToastPlace() {
 /* ---- la fenêtre d'export (BG, DG) : format, pages, nom du fichier ----
    cfg : modal (id de la fenêtre), title, note { pdf, png, kb? }, pages [{ id, label, dis }], page (le choix de départ), pick (élément montré sous les pages quand page === 'pick'),
          defName(fmt, page) → nom sans extension, ext(fmt, page) → '.pdf' | '.png' | '.zip', count(page) → nombre de pages choisies, clean(nom), go({ fmt, page, name }),
-         send (facultatif, avec note.kb) : le libellé du bouton du troisième format, « Kneeboard » (dans le shell seulement : les pages vont au Flight Configurator) ; ce format n'a pas de nom de fichier */
+         send (facultatif, avec note.kb) : le libellé du bouton du troisième format, « Kneeboard » (dans le shell seulement : les pages vont au Flight Configurator) ; ce format n'a pas de nom de fichier.
+         note.rr (facultatif) : le format « Ready Room » (le BG, dans une Ready Room), avec rrEl (l'élément de l'outil, montré entre Format et Pages), rrReady() (faux : le bouton est inactif) et send ; son nom de fichier reste */
 function uiExportEl(id) { return document.getElementById(id); }
-function uiExportFmts(cfg) { return cfg.note && cfg.note.kb ? ['pdf', 'png', 'kb'] : ['pdf', 'png']; }
+function uiExportFmts(cfg) { const n = cfg.note || {}; return ['pdf', 'png'].concat(n.kb ? ['kb'] : [], n.rr ? ['rr'] : []); }
 function uiExportBuild(cfg) {
   const m = uiExportEl(cfg.modal), body = m.querySelector('.ui-xbody');
   const mk = (tag, cls, id) => { const e = document.createElement(tag); if (cls) e.className = cls; if (id) e.id = id; return e; };
@@ -11315,7 +11330,7 @@ function uiExportBuild(cfg) {
   const l1 = mk('span', 'ui-lbl', 'export-fmt-lbl'); l1.textContent = uiT('ui.fmt');
   const s1 = mk('div', 'ui-seg'); s1.setAttribute('role', 'group'); s1.setAttribute('aria-labelledby', 'export-fmt-lbl');
   uiExportFmts(cfg).forEach(v => {
-    const b = mk('button', 'ui-seg-btn', 'export-fmt-' + v); b.type = 'button'; b.dataset.v = v; b.textContent = v === 'kb' ? 'Kneeboard' : v.toUpperCase();
+    const b = mk('button', 'ui-seg-btn', 'export-fmt-' + v); b.type = 'button'; b.dataset.v = v; b.textContent = v === 'kb' ? 'Kneeboard' : v === 'rr' ? 'Ready Room' : v.toUpperCase();
     b.addEventListener('click', () => { UIK.ex.fmt = v; uiExportSync(true); });
     s1.appendChild(b);
   });
@@ -11350,6 +11365,7 @@ function uiExportBuild(cfg) {
   go.addEventListener('click', uiExportGo);
   ac.appendChild(no); ac.appendChild(go);
   body.appendChild(f1); body.appendChild(f2); body.appendChild(f3); body.appendChild(ac);
+  if (cfg.rrEl) { const w = mk('div', 'ui-field', 'export-rr-field'); w.appendChild(cfg.rrEl); body.insertBefore(w, f2); }
 }
 function uiExportSync(rename) {
   const x = UIK.ex; if (!x) return;
@@ -11361,11 +11377,14 @@ function uiExportSync(rename) {
   const inp = $('export-png-fname');
   if (rename && !x.edited) { x.name = c.clean(c.defName(x.fmt, x.page)); inp.value = x.name; }
   $('export-png-ext').textContent = x.fmt === 'kb' ? '' : c.ext(x.fmt, x.page);
-  const kb = x.fmt === 'kb', n = c.count(x.page);
+  const kb = x.fmt === 'kb', rr = x.fmt === 'rr', n = c.count(x.page);
+  const rf = $('export-rr-field'); if (rf) rf.hidden = !rr;
   $('export-fname-field').hidden = kb;       /* « Kneeboard » : rien n'est téléchargé, aucun nom de fichier */
-  $('export-go-label').textContent = kb ? c.send : uiT('ui.export');
-  $('export-png-count').textContent = ((x.fmt === 'png' || kb) && n > 1) ? ' (' + n + ')' : '';
-  $('export-png-go').disabled = n === 0 || (!kb && c.clean(x.name) === '') || x.busy;
+  if (!x.busy) {       /* pendant un envoi, le bouton dit son avancement */
+    $('export-go-label').textContent = kb || rr ? c.send : uiT('ui.export');
+    $('export-png-count').textContent = ((x.fmt === 'png' || kb || rr) && n > 1) ? ' (' + n + ')' : '';
+  }
+  $('export-png-go').disabled = n === 0 || (!kb && c.clean(x.name) === '') || (rr && !c.rrReady()) || x.busy;
 }
 function uiExportOpen(cfg) {
   const m = uiExportEl(cfg.modal);
@@ -11391,7 +11410,7 @@ function uiExportClose() {
 function uiExportGo() {
   const x = UIK.ex; if (!x || x.busy) return;
   const c = x.cfg, name = c.clean(x.name);
-  if ((name === '' && x.fmt !== 'kb') || c.count(x.page) === 0) return;
+  if ((name === '' && x.fmt !== 'kb') || c.count(x.page) === 0 || (x.fmt === 'rr' && !c.rrReady())) return;
   c.go({ fmt: x.fmt, page: x.page, name: name });
 }
 function uiExportBusy(on) { if (UIK.ex) { UIK.ex.busy = !!on; document.getElementById('export-png-go').disabled = !!on || document.getElementById('export-png-go').disabled; if (!on) uiExportSync(false); } }
@@ -11926,10 +11945,11 @@ function fnDefault(base, stamp) {
   return (b ? b + '_' : '') + stamp;
 }
 
-/* Le nom par défaut d'un briefing : celui que propose la fenêtre d'export, pour le PDF comme pour le PNG */
+/* Le nom par défaut d'un briefing : celui que propose la fenêtre d'export, pour le PDF comme pour le PNG ; stamp === '' : sans date ni heure (Ready Room) */
 function defaultBriefingName(stamp) {
   const op = fnPart((state.meta.operation || 'op').toLowerCase().replace(/\s+/g, '_'), 'op');
   const ms = fnPart((state.meta.mission || 'm').toLowerCase().replace(/\s+/g, '_'), 'm');
+  if (stamp === '') return cleanFname(`briefing_${op}_${ms}`).slice(0, 84).replace(/_+$/, '');
   return fnDefault(`briefing_${op}_${ms}`, stamp || fnStamp());
 }
 function fallbackDownload(blob, fname, toastMsg) {
@@ -14154,9 +14174,10 @@ function exportPickedIdx() {
   return Array.from(document.querySelectorAll('.export-png-page-cb:checked')).map(function(cb) { return parseInt(cb.dataset.idx, 10); });
 }
 function exportIdx(page) { return page === 'all' ? EXPT.pageEls.map(function(_, i) { return i; }) : exportPickedIdx(); }
-/* Un document, un nom : le champ « Nom du fichier » sert au PDF (<nom>.pdf) comme au PNG (<nom>.zip, ou <nom>.png pour une seule page) ; son nom par défaut ne dépend ni du format ni des pages */
-function exportDefName() {
-  return defaultBriefingName(EXPT.stamp);
+/* Un document, un nom : le champ « Nom du fichier » sert au PDF (<nom>.pdf) comme au PNG (<nom>.zip, ou <nom>.png pour une seule page) ; son nom par défaut ne dépend ni du format ni des pages,
+   sauf pour « Ready Room », dont le nom n'a ni date ni heure (un second envoi remplace le premier) */
+function exportDefName(fmt) {
+  return defaultBriefingName(fmt === 'rr' ? '' : EXPT.stamp);
 }
 function openExportModal() {
   // S'assurer que l'aperçu est rendu (les .page doivent exister dans le DOM) ; on ne force PAS le mode
@@ -14190,22 +14211,26 @@ function openExportModal() {
   list.addEventListener('change', function(e) { if (e.target.classList.contains('export-png-page-cb')) refresh(); });
   const note = { pdf: t('modal.export.pdf.desc'), png: t('modal.export.png.desc') };
   if (kbShell()) note.kb = t('modal.export.kb.desc');       // « Kneeboard » : dans le shell seulement, les pages vont au Flight Configurator
+  const br = bgRrBridge();                                  // « Ready Room » : dans le shell d'une Ready Room seulement
+  EXPT.rr = br ? bgRrNew(br) : null;
+  if (br) note.rr = t('modal.export.rr.desc');
   uiExportOpen({
     modal: 'export-modal', title: t('modal.export.title'), send: t('modal.export.kb.send'),
     note: note,
     pages: [{ id: 'all', label: t('ui.all') }, { id: 'pick', label: t('modal.export.pick') }], page: 'all', pick: pick,
     defName: exportDefName,
-    ext: function(fmt, page) { return fmt === 'pdf' ? '.pdf' : (exportIdx(page).length > 1 ? '.zip' : '.png'); },
+    ext: function(fmt, page) { return fmt === 'pdf' || fmt === 'rr' ? '.pdf' : (exportIdx(page).length > 1 ? '.zip' : '.png'); },
     count: function(page) { return exportIdx(page).length; },
-    clean: cleanFname, go: exportGo
+    clean: cleanFname, go: exportGo,
+    rrEl: EXPT.rr ? EXPT.rr.el : null, rrReady: function() { return !!EXPT.rr && EXPT.rr.sel >= 0; }
   });
-  const pngBtn = document.getElementById('export-fmt-png');
-  if (pngBtn) pngBtn.textContent = t('modal.export.png.label');       // la taille des pages PNG, annoncée à côté de « PNG »
+  if (br) document.getElementById('export-fmt-rr').addEventListener('click', bgRrLoad);
 }
 function exportGo(o) {
   bgeCommit();       // une saisie en cours se valide avant un export ou une impression
   const idx = exportIdx(o.page);
   if (o.fmt === 'kb') { exportKbSend(idx); return; }
+  if (o.fmt === 'rr') { exportRrSend(idx, o.name); return; }
   if (o.fmt === 'pdf') {
     // PDF : le nom devient le titre du document le temps de l'impression ; les pages non choisies sont masquées
     const hide = o.page === 'all' ? [] : EXPT.pageEls.filter(function(_, i) { return idx.indexOf(i) < 0; });
@@ -14401,6 +14426,153 @@ async function exportKbSend(idx) {
     goBtn.disabled = false;
     goBtn.removeAttribute('aria-busy');
     uiExportBusy(false);
+  }
+}
+/* ============= « READY ROOM » : LE BRIEFING PART EN PDF SUR LA FICHE D'UNE MISSION ============= */
+/* Le pont du shell (window.parent.MP_RR_BRIEF) : on(), missions(), send() ; ses textes sont dans la langue du shell, posés tels quels, et ce qui vient du serveur ne passe que par textContent */
+function bgRrBridge() { try { const b = window.parent !== window && window.parent.MP_RR_BRIEF; return b && b.on() ? b : null; } catch (e) { return null; } }
+function bgEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+/* L'état d'une ouverture de la fenêtre : le champ « Mission », les missions reçues, la choisie (-1 : aucune) */
+function bgRrNew(br) {
+  const el = bgEl('div'), lbl = bgEl('span', 'ui-lbl', t('modal.export.rr.mission')), body = bgEl('div');
+  lbl.id = 'export-rr-lbl'; body.id = 'export-rr-body';
+  el.appendChild(lbl); el.appendChild(body);
+  return { br: br, el: el, body: body, rows: [], sel: -1, asked: false };
+}
+function bgRrSay(rr, text) {
+  const p = bgEl('p', 'ui-note', text);
+  p.setAttribute('role', 'status');
+  rr.body.textContent = '';
+  rr.body.appendChild(p);
+}
+/* Au premier choix de « Ready Room » d'une ouverture : les missions sont demandées une fois ; une réponse qui arrive après la fermeture de cette fenêtre est ignorée */
+async function bgRrLoad() {
+  const rr = EXPT.rr, win = UIK.ex;
+  if (!rr || rr.asked || !win) return;
+  rr.asked = true;
+  bgRrSay(rr, rr.br.loadText);
+  let res = null;
+  try { res = await rr.br.missions(); } catch (e) { console.error('[Ready Room]', e); }
+  if (UIK.ex !== win) return;
+  if (!res || res.msg) { bgRrSay(rr, res ? res.msg : t('msg.exportFailed')); return; }
+  if (!res.rows.length) { bgRrSay(rr, res.none); return; }
+  bgRrRows(rr, res);
+}
+function bgRrRows(rr, res) {
+  const ul = bgEl('ul', 'rr-list');
+  ul.setAttribute('role', 'radiogroup');
+  ul.setAttribute('aria-labelledby', 'export-rr-lbl');
+  rr.rows = Array.from(res.rows);
+  const sync = () => {
+    ul.querySelectorAll('.rr-row').forEach((li, i) => { const c = li.querySelector('input').checked; li.setAttribute('aria-checked', String(c)); if (c) rr.sel = i; });
+    uiExportRefresh(false);
+  };
+  rr.rows.forEach((o, i) => {
+    const li = bgEl('li', 'rr-row'), rd = bgEl('input'), when = bgEl('span', 'rr-when', o.when), what = bgEl('span', 'rr-what'), title = bgEl('span', '', o.title);
+    li.setAttribute('role', 'radio');
+    rd.type = 'radio'; rd.name = 'export-rr-occ'; rd.checked = i === 0;
+    what.appendChild(title);
+    if (o.map !== '') { what.appendChild(document.createTextNode(' ')); what.appendChild(bgEl('small', '', '· ' + o.map)); }
+    rd.setAttribute('aria-label', when.textContent + ' — ' + what.textContent);
+    li.appendChild(rd); li.appendChild(when); li.appendChild(what);
+    if (o.mine) li.appendChild(bgEl('span', 'rr-mine', res.mineText));
+    li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; sync(); rd.focus({ preventScroll: true }); });
+    rd.addEventListener('change', sync);
+    ul.appendChild(li);
+  });
+  rr.body.textContent = '';
+  rr.body.appendChild(ul);
+  rr.body.appendChild(bgEl('p', 'ui-note', res.note));
+  sync();
+}
+
+/* ---- le PDF, écrit ici, sans bibliothèque ---- */
+/* bgPdf(pages, title) : pages = [{ jpeg: Uint8Array, w, h }] ; rend le Uint8Array d'un PDF 1.4, une page A4 portrait par image, l'image sur toute la page.
+   Objets : 1 le catalogue, 2 les pages, 3 les informations, puis par page : la page, son contenu, son image. */
+function bgPdf(pages, title) {
+  const bytes = s => Uint8Array.from(s, c => c.charCodeAt(0));       // le texte du PDF : un octet par caractère
+  const chunks = [], offsets = [];
+  let len = 0;
+  const put = d => { const u = typeof d === 'string' ? bytes(d) : d; chunks.push(u); len += u.length; };
+  const obj = (n, dict, stream) => {
+    offsets[n] = len;
+    put(n + ' 0 obj\n<< ' + dict + (stream ? ' /Length ' + stream.length : '') + ' >>\n');
+    if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); }
+    put('endobj\n');
+  };
+  const pageId = i => 4 + 3 * i;
+  let hex = 'FEFF';       // le titre en UTF-16BE, avec sa marque d'ordre
+  for (let i = 0; i < title.length; i++) hex += title.charCodeAt(i).toString(16).padStart(4, '0').toUpperCase();
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, '/Type /Catalog /Pages 2 0 R');
+  obj(2, '/Type /Pages /Kids [' + pages.map((p, i) => pageId(i) + ' 0 R').join(' ') + '] /Count ' + pages.length);
+  obj(3, '/Title <' + hex + '> /Producer (DCS Mission Plan)');
+  pages.forEach((p, i) => {
+    const id = pageId(i);
+    obj(id, '/Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ' + (id + 2) + ' 0 R >> >> /Contents ' + (id + 1) + ' 0 R');
+    obj(id + 1, '', bytes('q 595.28 0 0 841.89 0 0 cm /Im0 Do Q'));
+    obj(id + 2, '/Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', p.jpeg);
+  });
+  const xref = len, size = pageId(pages.length);
+  put('xref\n0 ' + size + '\n0000000000 65535 f \n');
+  for (let n = 1; n < size; n++) put(String(offsets[n]).padStart(10, '0') + ' 00000 n \n');
+  put('trailer\n<< /Size ' + size + ' /Root 1 0 R /Info 3 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  const out = new Uint8Array(len);
+  chunks.reduce((at, c) => { out.set(c, at); return at + c.length; }, 0);
+  return out;
+}
+/* Les pages rendues (les PNG de renderPageToPng) en JPEG de w × h, sur fond blanc */
+async function bgPdfPages(pngs, w, h) {
+  const pages = [];
+  for (const png of pngs) {
+    const img = await createImageBitmap(png), canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, w, h);
+    img.close();
+    const jpeg = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error(t('error.canvasToBlob'))), 'image/jpeg', 0.85));
+    pages.push({ jpeg: new Uint8Array(await jpeg.arrayBuffer()), w: w, h: h });
+  }
+  return pages;
+}
+/* La règle du poids : 200 points par pouce, et 150 si le PDF dépasse `max` octets ; encode(w, h) rend les pages à cette taille. Rend le dernier essai, même trop lourd : le shell ne l'envoie pas et le dit. */
+const BG_PDF_SIZES = [[1654, 2339], [1240, 1754]];
+async function bgPdfFit(encode, title, max) {
+  let pdf = null;
+  for (const [w, h] of BG_PDF_SIZES) {
+    pdf = bgPdf(await encode(w, h), title);
+    if (pdf.length <= max) break;
+  }
+  return pdf;
+}
+/* « Envoyer » : les pages choisies, rendues comme à l'export PNG, partent en un PDF. Fenêtre fermée pendant la génération : rien n'est envoyé ; pendant l'envoi : le résultat est dit quand même. */
+async function exportRrSend(idx, name) {
+  const rr = EXPT.rr, win = UIK.ex, o = rr && rr.rows[rr.sel];
+  if (!o || !idx.length) return;
+  const goBtn = document.getElementById('export-png-go'), label = document.getElementById('export-go-label'), count = document.getElementById('export-png-count');
+  const say = msg => { label.textContent = msg; count.textContent = ''; };
+  goBtn.setAttribute('aria-busy', 'true');
+  uiExportBusy(true);
+  try {
+    const all = document.querySelectorAll('#preview .page'), els = idx.map(i => all[i]).filter(Boolean), pngs = [];
+    for (let k = 0; k < els.length; k++) {
+      say(t('toast.exportGenProgress') + (k + 1) + '/' + els.length + '…');
+      pngs.push(await renderPageToPng(els[k]));
+      if (UIK.ex !== win) return;
+    }
+    const pdf = await bgPdfFit((w, h) => bgPdfPages(pngs, w, h), name, rr.br.max);
+    if (UIK.ex !== win) return;
+    say(t('modal.export.rr.sending'));
+    const r = await rr.br.send({ id: o.id, date: o.date, title: o.title, name: name, pdf: new Blob([pdf], { type: 'application/pdf' }) });
+    if (r.ok) { if (UIK.ex === win) uiExportClose(); showToast(r.msg, { type: 'ok' }); }
+    else showToast(r.msg, { type: 'err' });
+  } catch (err) {
+    console.error('[Ready Room]', err);
+    showToast(t('msg.exportFailed'), { type: 'err' });
+  } finally {
+    if (UIK.ex === win) { goBtn.removeAttribute('aria-busy'); uiExportBusy(false); }
   }
 }
 /* La seule fonction que le shell appelle (MP_KB_TOOL) : elle liste les pages de l'aperçu ou les rend en PNG par le code de l'export (renderPreview, renderPageToPng), telles que l'export PNG les donne.
