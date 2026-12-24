@@ -32,6 +32,7 @@ from route_timing_block import build_block as build_route_timing_block
 from route_freehand_block import build_block as build_route_freehand_block
 from route_turns_block import build_block as build_route_turns_block
 from route_write_block import build_block as build_route_write_block
+from symbol_silhouettes_block import build_block as build_symbol_silhouettes_block
 from group_store_block import build_block as build_group_store_block
 from airfields_block import build_block as build_airfields_block
 from public_host_block import build_block as build_public_host_block
@@ -1267,6 +1268,11 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 /* L'icône posée sur la carte */
 .ms-ic { background: none; border: none; }
 .ms-ic svg { display: block; overflow: visible; }
+/* les textes d'une silhouette : l'étiquette papier des aérodromes ; elle ne prend pas le toucher (mesures reprises sur les bandes : bndSymLabels) */
+.ms-ic .sil-t { position: absolute; white-space: nowrap; pointer-events: none; padding: 0 4px; font: 600 12px/15px var(--f-condensed); color: #1f1c16; background: rgba(240,232,214,.86); }
+.ms-ic .sil-n { right: calc(100% + 3px); top: 50%; margin-top: -7.5px; }
+.ms-ic .sil-f { left: calc(100% + 3px); top: 50%; margin-top: -7.5px; }
+.ms-ic .sil-e { left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); }
 /* ce que la maquette ne dit pas : la fiche d'une unité (la plus haute) tient sans défiler en 1 280 × 800 et en 800 × 1 280, même « à venir » */
 .ms-sh .dr-f { margin-top: 4px; }
 .ms-sh .sh-x { width: 34px; height: 34px; }
@@ -2363,6 +2369,29 @@ function symOpts(sidc, style, px, name, formation) {
   return o;
 }
 function symPx(size) { const x = symFind(SYM.tailles, size); return x ? x.px : 34; }
+@@SYMBOL_SILHOUETTES_BLOCK@@
+/* « Affichage » › Symboles › Dessin : une préférence d'affichage (DISP.symSet, 'nato' ou 'sil'), sans effet dans le profil Mission Map */
+function symSilOn() { return DISP.symSet === 'sil' && !rpProfileMM(); }
+/* Une silhouette n'existe que pour un code du catalogue et un camp F, H, N ou U ; tout autre symbole (calque importé, calque du serveur) reste en OTAN */
+function symHasSil(sidc) { return /^[FHNU]$/.test(sidc[1]) && !!symCatOf(symCode(sidc)); }
+/* Les textes d'une silhouette : le nom (à gauche), la formation (à droite) et l'échelon en toutes lettres (au-dessus), les deux derniers pour les seules unités ; '' : pas d'étiquette */
+function symLabels(it) {
+  const unit = symIsUnit(it.sidc), ech = unit ? symFind(SYM.echelons, it.sidc[11]) : null;
+  return { n: hasText(it.name) ? it.name : '', f: unit && hasText(it.formation) ? it.formation : '', e: ech && ech.v !== '-' ? ech[CURRENT_LANG] : '' };
+}
+/* Le dessin d'un symbole, pour la carte, la grille du catalogue et les bandes : { svg, w, h (sa taille), ax, ay (son ancre : le point), labels, canvas }.
+   En silhouette, l'ancre est le centre de la pastille et les textes sont à part (labels) ; en OTAN, le SVG est celui de milsymbol, textes compris (labels null),
+   et canvas(s), quand milsymbol sait dessiner sur un canevas, le rend à l'échelle s. null : un symbole que milsymbol ne sait pas lire */
+function symRender(it, px) {
+  if (symSilOn() && symHasSil(it.sidc)) {
+    const k = SIL.icon(it.sidc, it.style, px);
+    return { svg: k.svg, w: k.w, h: k.h, ax: k.w / 2, ay: k.h / 2, labels: symLabels(it), canvas: null };
+  }
+  let sy;
+  try { sy = new ms.Symbol(it.sidc, symOpts(it.sidc, it.style, px, it.name, it.formation)); } catch (e) { return null; }
+  const z = sy.getSize(), a = sy.getAnchor();
+  return { get svg() { return sy.asSVG(); }, w: z.width, h: z.height, ax: a.x, ay: a.y, labels: null, canvas: typeof sy.asCanvas === 'function' ? s => sy.asCanvas(s) : null };
+}
 /* Un réglage posé sur un symbole : le SIDC se refait en place (camp : 2e caractère ; symbole : préfixe et caractères 3 à 10 ; échelon : 12e) ;
    d'une unité à un autre genre, l'échelon revient à « - » et la formation se vide ; false si le réglage ne le concerne pas */
 function symSet(it, f, v) {
@@ -2512,7 +2541,10 @@ const I18N = {
     'dsp.routes.all': 'Toutes',
     'dsp.refs': 'Points de réf.',
     'dsp.draw': 'Dessins',
-    'dsp.sym': 'Symboles OTAN',
+    'dsp.sym': 'Symboles',
+    'dsp.symset': 'Dessin',
+    'dsp.symset.nato': 'OTAN',
+    'dsp.symset.sil': 'Silhouettes',
     'dsp.cf': 'Calques importés',
     'dsp.pts': '{n} pts',
     'tb.grid': 'Grille MGRS',
@@ -2615,7 +2647,7 @@ const I18N = {
     'clr.routes': 'Toutes les routes',
     'clr.refs': 'Les points de référence',
     'clr.draw': 'Les dessins',
-    'clr.sym': 'Les symboles OTAN',
+    'clr.sym': 'Les symboles',
     'clr.layers': 'Les calques importés',
     'clr.routes.1': '{n} route',
     'clr.routes.n': '{n} routes',
@@ -3251,7 +3283,10 @@ const I18N = {
     'dsp.routes.all': 'All',
     'dsp.refs': 'Ref. points',
     'dsp.draw': 'Drawings',
-    'dsp.sym': 'NATO symbols',
+    'dsp.sym': 'Symbols',
+    'dsp.symset': 'Style',
+    'dsp.symset.nato': 'NATO',
+    'dsp.symset.sil': 'Silhouettes',
     'dsp.cf': 'Imported layers',
     'dsp.pts': '{n} pts',
     'tb.grid': 'MGRS grid',
@@ -3354,7 +3389,7 @@ const I18N = {
     'clr.routes': 'All routes',
     'clr.refs': 'Reference points',
     'clr.draw': 'Drawings',
-    'clr.sym': 'NATO symbols',
+    'clr.sym': 'Symbols',
     'clr.layers': 'Imported layers',
     'clr.routes.1': '{n} route',
     'clr.routes.n': '{n} routes',
@@ -4046,7 +4081,7 @@ let S = defaultState();
 let sel = -1;                 /* point sélectionné (non enregistré) */
 let selR = -1;                /* point de référence sélectionné (non enregistré) */
 const KEY_DISPLAY = 'rp_display_v1';
-const DISP = { routes: 'all', refs: true, draw: true, sym: true, cf: true, diss: false, relief: false, threats: true, profile: false, profFold: false, legFold: false, thrStep: 2, bandScale: 100000, bgInt: 100 };     /* ce que le menu « Affichage » montre ; gardé dans rp_display_v1, jamais dans route_state_v1 ; routes : 'none' | 'active' | 'all' */
+const DISP = { routes: 'all', refs: true, draw: true, sym: true, symSet: 'nato', cf: true, diss: false, relief: false, threats: true, profile: false, profFold: false, legFold: false, thrStep: 2, bandScale: 100000, bgInt: 100 };     /* ce que le menu « Affichage » montre ; gardé dans rp_display_v1, jamais dans route_state_v1 ; routes : 'none' | 'active' | 'all' */
 const ROUTES_SHOW = ['none', 'active', 'all'];
 function routeShown() { return DISP.routes !== 'none'; }
 let tapMode = 'read';         /* ce que fait un toucher sur la carte : 'read' (ouvre les fiches des calques, ne pose rien : le mode de chaque ouverture), 'wp' (pose un point), 'ref' (pose une référence), 'draw' (dessine dans un calque) ou 'ruler' (mesure sur la carte, ne pose rien) — non enregistré */
@@ -8275,13 +8310,16 @@ function cfDrawPoint(it) {
   cfPointMarks.push({ mk: mk, name: it.name });
 }
 
-/* Un symbole OTAN : un marqueur dont l'icône est le SVG de milsymbol (désignation à gauche, formation à droite, échelon au-dessus) ; il agit comme un point */
+/* Un symbole : un marqueur dont l'icône est son dessin (symRender : OTAN ou silhouette ; désignation à gauche, formation à droite, échelon au-dessus) ; il agit comme un point */
+function symLabelsHtml(l) {
+  if (!l) return '';
+  return ['e', 'n', 'f'].map(k => (l[k] ? '<span class="sil-t sil-' + k + '">' + esc(l[k]) + '</span>' : '')).join('');
+}
 function cfDrawSymbol(it) {
-  let sy;
-  try { sy = new ms.Symbol(it.sidc, symOpts(it.sidc, it.style, symPx(it.size), it.name, it.formation)); } catch (e) { return; }
-  const z = sy.getSize(), a = sy.getAnchor();
+  const r = symRender(it, symPx(it.size));
+  if (!r) return;
   const mk = L.marker([it.lat, it.lon], { pane: 'layers', interactive: true, zIndexOffset: 100000, keyboard: false, title: it.name,
-    icon: L.divIcon({ className: 'ms-ic', iconSize: [z.width, z.height], iconAnchor: [a.x, a.y], popupAnchor: [0, -Math.round(a.y)], html: sy.asSVG() }) });
+    icon: L.divIcon({ className: r.labels ? 'ms-ic sil-ic' : 'ms-ic', iconSize: [r.w, r.h], iconAnchor: [r.ax, r.ay], popupAnchor: [0, -Math.round(r.ay)], html: r.svg + symLabelsHtml(r.labels) }) });
   if (tapMode === 'read') cfBindPopup(mk, it, true);   /* un point garde sa fiche en mode Lire, avec ou sans Relief */
   else mk.on('click', ev => { L.DomEvent.stop(ev); addFromAirfield(it.lat, it.lon, hasText(it.name) ? it.name : symLabel(it.sidc)); });   /* comme un aérodrome */
   mk.addTo(cfGroup);
@@ -9665,7 +9703,7 @@ function drSymSheetHtml(it, draft) {
   const grid = '<div class="ms-cat">' + cat.symboles.map(x => {
     const sd = symSidc(side, x.code, '-');
     let svg = '';
-    try { svg = new ms.Symbol(sd, symOpts(sd, it.style, 26, '', '')).asSVG(); } catch (e) { svg = ''; }
+    try { svg = symRender({ sidc: sd, style: it.style, name: '', formation: '' }, symSilOn() ? 30 : 26).svg; } catch (e) { svg = ''; }
     return '<button type="button" data-f="sym" data-v="' + x.code + '"' + (x.code === code ? ' class="on"' : '') + ' aria-pressed="' + (x.code === code ? 'true' : 'false') +
       '" title="' + esc(x[lg]) + '">' + svg + '<span>' + esc(x[lg]) + '</span></button>';
   }).join('') + '</div>';
@@ -13604,6 +13642,7 @@ function loadDisplay() {
       if (Number.isInteger(o.thrStep) && o.thrStep >= 0 && o.thrStep <= 99) DISP.thrStep = o.thrStep;      /* le rang de la hauteur vérifiée (menaces) */
       DISP.bgInt = Number.isInteger(o.bgInt) && o.bgInt >= 20 && o.bgInt <= 100 && o.bgInt % 5 === 0 ? o.bgInt : 100;      /* l'intensité du fond : 20 à 100, de 5 en 5, sinon 100 */
       if (BND_SCALES.indexOf(o.bandScale) !== -1) DISP.bandScale = o.bandScale;      /* l'échelle des bandes de carte */
+      DISP.symSet = o.symSet === 'sil' ? 'sil' : 'nato';      /* le dessin des symboles : « nato » (OTAN) sauf « sil » */
       if (ROUTES_SHOW.indexOf(o.routes) !== -1) DISP.routes = o.routes;
       else if (o.route === false) DISP.routes = 'none';
       else if (o.route === true) DISP.routes = 'all';
@@ -13611,7 +13650,7 @@ function loadDisplay() {
   } catch (e) { /* valeurs par défaut */ }
 }
 function saveDisplay() {
-  try { localStorage.setItem(KEY_DISPLAY, JSON.stringify({ routes: DISP.routes, refs: DISP.refs, draw: DISP.draw, sym: DISP.sym, cf: DISP.cf, diss: DISP.diss, relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, legFold: DISP.legFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale, bgInt: DISP.bgInt })); } catch (e) { /* stockage indisponible */ }
+  try { localStorage.setItem(KEY_DISPLAY, JSON.stringify({ routes: DISP.routes, refs: DISP.refs, draw: DISP.draw, sym: DISP.sym, symSet: DISP.symSet, cf: DISP.cf, diss: DISP.diss, relief: DISP.relief, threats: DISP.threats, profile: DISP.profile, profFold: DISP.profFold, legFold: DISP.legFold, thrStep: DISP.thrStep, bandScale: DISP.bandScale, bgInt: DISP.bgInt })); } catch (e) { /* stockage indisponible */ }
 }
 
 /* L'état d'une ligne : cochée, grisée, info-bulle */
@@ -13641,7 +13680,7 @@ function dspState(k) {
 /* Le point ambre : au moins un réglage du panneau n'est pas à sa valeur par défaut (fond Carte DCS, intensité 100, km et m, tout affiché, sauf Lieux masqué) */
 function dspChanged() {
   return !(DISP.routes === 'all' && DISP.refs && DISP.draw && DISP.sym && DISP.cf && S.ui.grid && S.ui.towns && S.ui.airfields) || !!S.ui.places
-    || S.ui.layer !== (dcsKey() ? 'dcs' : 'topo') || DISP.bgInt !== 100 || S.units.distance !== 'km' || S.units.altitude !== 'm' || !!DISP.relief || !DISP.threats || !!DISP.profile;
+    || S.ui.layer !== (dcsKey() ? 'dcs' : 'topo') || DISP.bgInt !== 100 || S.units.distance !== 'km' || S.units.altitude !== 'm' || symSilOn() || !!DISP.relief || !DISP.threats || !!DISP.profile;
 }
 
 function dspSync() {
@@ -13659,6 +13698,7 @@ function dspSync() {
     if (bo) bo.textContent = bgIntText(DISP.bgInt);
   }
   DSP.panel.querySelectorAll('[data-un]').forEach(b => mark(b, S.units[b.getAttribute('data-g')] === b.getAttribute('data-un')));
+  DSP.panel.querySelectorAll('[data-ss]').forEach(b => mark(b, b.getAttribute('data-ss') === DISP.symSet));
   DSP_ROWS.forEach(r => {
     const row = DSP.panel.querySelector('[data-k="' + r.k + '"]');
     if (!row) return;
@@ -13748,6 +13788,17 @@ function dspBuild() {
     row.appendChild(mkSeg(t(u.l), seg => u.opts.forEach(o => seg.appendChild(mkBtn(t(o[1]), { 'data-un': o[0], 'data-g': u.g }, false)))));
     ul.appendChild(row);
   });
+  /* « Dessin » : le dessin des symboles, juste sous leur case (elle reste active case décochée) ; absent du profil Mission Map */
+  const mkSymSet = () => {
+    const row = document.createElement('div');
+    row.className = 'dsp-urow';
+    const lb = document.createElement('span');
+    lb.className = 'ui-lbl';
+    lb.textContent = t('dsp.symset');
+    row.appendChild(lb);
+    row.appendChild(mkSeg(t('dsp.symset'), seg => ['nato', 'sil'].forEach(v => seg.appendChild(mkBtn(t('dsp.symset.' + v), { 'data-ss': v }, false)))));
+    return row;
+  };
   /* puis ce que la carte montre */
   mkHead(t('dsp.head'));
   let g = '';
@@ -13813,6 +13864,7 @@ function dspBuild() {
       row.appendChild(n);
     }
     ul.appendChild(row);
+    if (r.k === 'sym' && !rpProfileMM()) ul.appendChild(mkSymSet());
   });
   dspSync();
 }
@@ -13854,6 +13906,8 @@ function dspOpen() {
     if (bs) { if (bs.getAttribute('aria-disabled') !== 'true') dspSetBase(bs.getAttribute('data-base')); return; }
     const us = e.target.closest ? e.target.closest('[data-un]') : null;
     if (us) { unChoose(us.getAttribute('data-un')); return; }
+    const ss = e.target.closest ? e.target.closest('[data-ss]') : null;
+    if (ss) { dspSetSymSet(ss.getAttribute('data-ss')); return; }
     const row = e.target.closest ? e.target.closest('.dsp-opt') : null;
     if (!row || row.getAttribute('aria-disabled') === 'true') return;
     dspToggle(row.getAttribute('data-k'));
@@ -13878,9 +13932,9 @@ function dspClose(refocus) {
 }
 
 function dspKey(e) {
-  const rows = Array.prototype.slice.call(DSP.panel.querySelectorAll('.dsp-opt:not([aria-disabled="true"]), [data-routes], [data-base]:not([aria-disabled="true"]), #dsp-int:not(:disabled), [data-un]'));
-  const isSeg = el => el.hasAttribute('data-routes') || el.hasAttribute('data-base') || el.hasAttribute('data-un');
-  const pick = el => { if (el.hasAttribute('data-routes')) dspSetRoutes(el.getAttribute('data-routes')); else if (el.hasAttribute('data-base')) dspSetBase(el.getAttribute('data-base')); else if (el.hasAttribute('data-un')) unChoose(el.getAttribute('data-un')); else dspToggle(el.getAttribute('data-k')); };
+  const rows = Array.prototype.slice.call(DSP.panel.querySelectorAll('.dsp-opt:not([aria-disabled="true"]), [data-routes], [data-base]:not([aria-disabled="true"]), #dsp-int:not(:disabled), [data-un], [data-ss]'));
+  const isSeg = el => el.hasAttribute('data-routes') || el.hasAttribute('data-base') || el.hasAttribute('data-un') || el.hasAttribute('data-ss');
+  const pick = el => { if (el.hasAttribute('data-routes')) dspSetRoutes(el.getAttribute('data-routes')); else if (el.hasAttribute('data-base')) dspSetBase(el.getAttribute('data-base')); else if (el.hasAttribute('data-un')) unChoose(el.getAttribute('data-un')); else if (el.hasAttribute('data-ss')) dspSetSymSet(el.getAttribute('data-ss')); else dspToggle(el.getAttribute('data-k')); };
   const cur = rows.indexOf(document.activeElement);
   const go = k => { if (rows[k]) { rows[k].focus({ preventScroll: true }); rows[k].scrollIntoView({ block: 'nearest' }); } };
   const k = e.key;
@@ -13915,6 +13969,16 @@ function dspSetRoutes(v) {
   saveDisplay();
   drawRoute();
   thrSync();       /* des routes masquées : ni halo, ni ligne de navigation */
+  dspSync();
+}
+
+/* Le dessin des symboles : la carte et, si elle est ouverte, la grille de la fiche se refont ; le panneau reste ouvert */
+function dspSetSymSet(v) {
+  if ((v !== 'nato' && v !== 'sil') || DISP.symSet === v) return;
+  DISP.symSet = v;
+  saveDisplay();
+  drawLayers();
+  if (drOn()) drRenderSheet(true);
   dspSync();
 }
 
@@ -14905,20 +14969,34 @@ function bndSvgImg(svg) {
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
 }
-/* Les images des points des calques (et des symboles si milsymbol ne sait pas dessiner sur un canevas), chargées avant le rendu : le dessin reste dans l'ordre */
+/* Les images des points des calques (et des symboles en silhouettes, ou si milsymbol ne sait pas dessiner sur un canevas), chargées avant le rendu : le dessin reste dans l'ordre */
 async function bndPrepLayers() {
   const cache = new Map();
   for (const it of bndItems()) {
     let svg = '';
     if (it.type === 'point') svg = cfSymbolSvg(it.kind, it.color);
     else if (it.type === 'symbol') {
-      try { const sy = new ms.Symbol(it.sidc, symOpts(it.sidc, it.style, symPx(it.size), it.name, it.formation)); if (typeof sy.asCanvas !== 'function') svg = sy.asSVG(); } catch (e) { /* symbole illisible : rien */ }
+      try { const r = symRender(it, symPx(it.size)); if (r && !r.canvas) svg = r.svg; } catch (e) { /* symbole illisible : rien */ }
     }
     if (svg && !cache.has(svg)) cache.set(svg, await bndSvgImg(svg));
   }
   return cache;
 }
-/* Les marqueurs des calques, droits, à leur place et à l'échelle de la bande : symboles (milsymbol), points (leur SVG), textes, noms des tracés */
+/* Les étiquettes d'une silhouette sur une bande : les places et les mesures de la carte (.sil-t), à l'échelle s de la bande ; (x, y) : le coin haut gauche de la pastille */
+function bndSymLabels(g, r, x, y, s) {
+  const l = r.labels, th = 15 * s;
+  g.font = '600 ' + (12 * s) + "px 'Oswald', 'Arial Narrow', sans-serif"; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const tag = (txt, left, top) => {
+    const tw = g.measureText(txt).width + 8 * s;
+    g.fillStyle = 'rgba(240,232,214,.86)'; g.fillRect(left(tw), top, tw, th);
+    g.fillStyle = BND_INK; g.fillText(txt, left(tw) + 4 * s, top + th / 2);
+  };
+  const mid = y + r.ay * s - th / 2;
+  if (l.e) tag(l.e, tw => x + r.ax * s - tw / 2, y - s - th);
+  if (l.n) tag(l.n, tw => x - 3 * s - tw, mid);
+  if (l.f) tag(l.f, () => x + (r.w + 3) * s, mid);
+}
+/* Les marqueurs des calques, droits, à leur place et à l'échelle de la bande : symboles (milsymbol ou silhouettes), points (leur SVG), textes, noms des tracés */
 function bndDrawLayers(g, geo, cache) {
   const s = geo.s, w = geo.w, h = geo.h;
   const name = (txt, x, y, col, al, size, weight) => {
@@ -14930,11 +15008,12 @@ function bndDrawLayers(g, geo, cache) {
     if (it.type === 'symbol') {
       const q = bndP(geo, it.lat, it.lon);
       if (!bndInside(q, w, h, 300)) return;
-      let sy;
-      try { sy = new ms.Symbol(it.sidc, symOpts(it.sidc, it.style, symPx(it.size), it.name, it.formation)); } catch (e) { return; }
-      const an = sy.getAnchor();
-      if (typeof sy.asCanvas === 'function') g.drawImage(sy.asCanvas(s), q.x - an.x * s, q.y - an.y * s);
-      else { const im = cache.get(sy.asSVG()), sz = sy.getSize(); if (im) g.drawImage(im, q.x - an.x * s, q.y - an.y * s, sz.width * s, sz.height * s); }
+      const r = symRender(it, symPx(it.size));
+      if (!r) return;
+      const x = q.x - r.ax * s, y = q.y - r.ay * s;
+      if (r.canvas) g.drawImage(r.canvas(s), x, y);
+      else { const im = cache.get(r.svg); if (im) g.drawImage(im, x, y, r.w * s, r.h * s); }
+      if (r.labels) bndSymLabels(g, r, x, y, s);
     } else if (it.type === 'point') {
       const q = bndP(geo, it.lat, it.lon);
       if (!bndInside(q, w, h, 300)) return;
@@ -15415,6 +15494,7 @@ function setLang(lang) {
   applyI18nStatic();
   updateFlagButton();
   renderAll();
+  if (symSilOn()) drawLayers();      /* l'échelon d'une silhouette est dans la langue */
   refreshAttribution();
   if (rtVisible('rt-open-modal')) rtOpenRender();
   if (rtVisible('rt-export-modal')) rtExportRender();
@@ -15711,7 +15791,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     towns_js = json.dumps(TW['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = JS.replace('__AF_NO_STANDS__', json.dumps(AF_NO_STANDS, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')).replace('__TOWNS__', towns_js)
     js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@AIRFIELDS_BLOCK@@\n', build_airfields_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_work_part_block() + build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block())
-    js = js.replace('@@TBM_JS@@\n', build_tbm_block())
+    js = js.replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@SYMBOL_SILHOUETTES_BLOCK@@\n', build_symbol_silhouettes_block())
     js = js.replace('@@RELIEF_PNG_BLOCK@@\n', build_relief_png_block()).replace('@@THREATS_BLOCK@@\n', threats_block.build_block()).replace('@@COAST_BLOCK@@\n', build_coast_block())
     if '@@' in js:
         raise SystemExit("[ERREUR] Marqueur @@ non remplacé dans le script")

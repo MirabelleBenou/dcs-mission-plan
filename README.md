@@ -227,6 +227,7 @@ The output `dist/dcs_mission_plan.html` is the distributable (and the file publi
 ├── build_field_manual.py          # Field Manual builder
 ├── build_datacard_generator.py    # Datacard Generator builder
 ├── build_route_planner.py         # Route Planner builder
+├── symbol_silhouettes_block.py    # Shared symbol silhouettes block (22 drawings and their badge per side), no DOM
 ├── assets.json                    # Embedded fonts, libraries, kraft texture (base64)
 ├── airfields.json                 # DCS airfield & helipad positions (from pydcs and the DCS mission editor)
 ├── airdromes.json                 # DCS airfield names and ids per theatre (from pydcs and the DCS mission editor, via DCS Airfield Charts)
