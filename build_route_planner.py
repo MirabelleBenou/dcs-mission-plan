@@ -5123,7 +5123,7 @@ function mirrorNote(ok) {
 let olympusFail = 0, olympusUntil = 0, olympusGot = -1;       /* abandons de suite ; fin de la pause ; heure de la dernière tuile reçue (performance.now()) */
 function olympusPaused() { return performance.now() < olympusUntil; }
 function olympusReceived() { olympusGot = performance.now(); olympusFail = 0; }
-/* L'échéance d'une tuile demandée à Olympus à l'heure `asked` : 'again' (une tuile est arrivée depuis, le serveur répond : elle repart),
+/* L'échéance d'une tuile partie à l'heure `asked` (sa demande à Olympus, ou sa dernière relance) : 'again' (une tuile est arrivée depuis, le serveur répond : elle repart),
    'drop' (abandonnée) ou 'cut' (abandonnée, et c'est la huitième de suite : la pause commence). Pendant la pause, rien ne se compte. */
 function olympusDeadline(asked) {
   if (olympusGot > asked) return 'again';
@@ -5158,7 +5158,11 @@ const DcsTileLayer = L.TileLayer.extend({
     const aborted = () => img.getAttribute('src') !== cur;
     const late = () => {
       if (aborted()) return;
-      if (olympusDeadline(asked) === 'again') { timer = setTimeout(late, OLYMPUS_WAIT_MS); return; }
+      if (olympusDeadline(asked) === 'again') {       /* elle repart : son heure est remise à maintenant, seule une réception à venir la fera repartir encore */
+        asked = performance.now();
+        timer = setTimeout(late, OLYMPUS_WAIT_MS);
+        return;
+      }
       done(new Error('olympus timeout'), img);       /* avant de vider l'image : Leaflet ignore le done d'une image déjà vide */
       img.src = L.Util.emptyImageUrl;                /* la demande s'arrête ; aborted() écarte ce qui suit */
     };

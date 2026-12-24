@@ -27,6 +27,7 @@ CORS = {'Access-Control-Allow-Origin': '*'}
 
 CHARGEES = "__RP.baseLayers.length > 0 && __RP.baseLayers.every(l => !l.isLoading())"
 ETAT = "({ n: __RP.baseLayers.length, charge: __RP.baseLayers.map(l => l.isLoading()), abandons: olympusFail, pause: olympusUntil, coupe: mirrorCut })"
+EN_ATTENTE = "(() => { const a = [...document.querySelectorAll('.leaflet-tile-pane img.leaflet-tile')]; return a.length > 0 && a.every(i => i.src.indexOf('dcsolympus') !== -1); })()"
 VUES = "document.querySelectorAll('.leaflet-tile-pane img.leaflet-tile-loaded').length"
 
 
@@ -167,6 +168,22 @@ def test_the_deadline_decision(ouvrir):
 
 
 @needs_pw
+def test_a_tile_sent_again_is_given_up_when_nothing_else_arrives(ouvrir):
+    pg, b = ouvrir()
+    fr = carte(pg)
+    attendre(fr, EN_ATTENTE, 'toutes les tuiles en attente chez Olympus', lu=ETAT)
+    n = fr.evaluate("""() => { window.__issues = [];
+      const f = olympusDeadline; olympusDeadline = a => { const r = f(a); __issues.push(r); return r; };
+      olympusReceived();       // une réception, après toutes les demandes
+      return document.querySelectorAll('.leaflet-tile-pane img.leaflet-tile').length; }""")
+    chargees(fr)
+    issues = fr.evaluate("__issues")
+    assert issues.count('again') == n and len(issues) == 2 * n and 'cut' in issues, (n, issues)
+    assert fr.evaluate("olympusPaused()") is True
+    assert pg.errs == []
+
+
+@needs_pw
 def test_a_quick_error_from_olympus_never_stops_it(ouvrir):
     pg, b = ouvrir(olympus=404)
     fr = carte(pg)
@@ -216,8 +233,7 @@ def test_with_the_host_mirror_olympus_is_never_asked_and_the_mirror_never_cut(ou
 def test_tiles_dropped_by_leaflet_count_nowhere(ouvrir):
     pg, b = ouvrir()
     fr = carte(pg)
-    attendre(fr, "(() => { const a = [...document.querySelectorAll('.leaflet-tile-pane img.leaflet-tile')]; return a.length > 0 && a.every(i => i.src.indexOf('dcsolympus') !== -1); })()",
-             'toutes les tuiles en attente chez Olympus', lu=ETAT)
+    attendre(fr, EN_ATTENTE, 'toutes les tuiles en attente chez Olympus', lu=ETAT)
     fr.evaluate("""() => { window.__echeances = 0; window.__abandons = 0; window.__laissees = 0;
       const f = olympusDeadline; olympusDeadline = a => { __echeances++; return f(a); };
       __RP.baseLayers.forEach(l => { l.on('tileabort tileunload', () => __laissees++); l.on('tileerror', e => { if (e.error.message === 'olympus timeout') __abandons++; }); });
