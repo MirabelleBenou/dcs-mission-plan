@@ -7,6 +7,7 @@ import base64
 import re
 
 from version_block import SUITE_VERSION
+from airfield_tables import airfield_facts, airfield_icao
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
@@ -3705,13 +3706,12 @@ const DCS_CLOUD_PRESETS = {{
 // =============================================================
 //  P2.3 — CONVERSION MÉTÉO → METAR
 // =============================================================
-function mizWeatherToMetar(wx, dateObj, startTime, theatre) {{
+function mizWeatherToMetar(wx, dateObj, startTime, icao) {{
   const month  = String(dateObj.Month  || 1).padStart(2,'0');
   const day    = String(dateObj.Day    || 1).padStart(2,'0');
   const hh     = String(Math.floor((startTime || 0) / 3600)).padStart(2,'0');
   const mm     = String(Math.floor(((startTime || 0) % 3600) / 60)).padStart(2,'0');
   const dtg    = day + hh + mm + 'Z';
-  const icao   = (theatre === 'Syria' ? 'OS' : 'ZZZZ') + 'XX';  // placeholder
   // Vent — DCS stocke la direction "vers où ça souffle", METAR veut "venant de"
   const windSpeed  = wx.wind && wx.wind.atGround ? (wx.wind.atGround.speed || 0) : 0;
   const windDirDCS = wx.wind && wx.wind.atGround ? (wx.wind.atGround.dir   || 0) : 0;
@@ -3760,7 +3760,7 @@ function mizWeatherToMetar(wx, dateObj, startTime, theatre) {{
   const qnh = Math.round((wx.qnh || 760) * 1.333);
   const qnhStr = 'Q' + String(qnh).padStart(4,'0');
   // Assemblage
-  const parts = [icao, dtg, windPart];
+  const parts = icao ? [icao, dtg, windPart] : [dtg, windPart];   // sans code connu, la ligne commence à la date
   if (!cavok) {{
     parts.push(visPart);
     if (fogPart) parts.push(fogPart);
@@ -3771,6 +3771,21 @@ function mizWeatherToMetar(wx, dateObj, startTime, theatre) {{
   }}
   parts.push(tempStr, qnhStr);
   return parts.join(' ');
+}}
+
+// Les codes OACI d'aujourd'hui (airfield_icao.json, OurAirports, domaine public) : théâtre -> nom -> code ; un aérodrome absent a un code inconnu
+const HQ_AIRFIELD_ICAO = @@HQ_AIRFIELD_ICAO@@;
+
+// La station du METAR : l'aérodrome d'où partent le plus de groupes (`names` : un nom par groupe parti d'un aérodrome, dans l'ordre des groupes) ; à égalité, le premier.
+// Rend son code, ou '' (aucune station, ou un code inconnu : jamais celui d'une autre base)
+function hqStationIcao(theatre, names) {{
+  const count = new Map();
+  for (const n of names) count.set(n, (count.get(n) || 0) + 1);
+  let station = null, best = 0;
+  for (const [n, c] of count) if (c > best) {{ station = n; best = c; }}
+  const th = String(theatre || '').trim();
+  const codes = Object.prototype.hasOwnProperty.call(HQ_AIRFIELD_ICAO, th) ? HQ_AIRFIELD_ICAO[th] : {{}};
+  return station !== null && Object.prototype.hasOwnProperty.call(codes, station) ? codes[station] : '';
 }}
 
 // =============================================================
@@ -4126,10 +4141,9 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
   // Weather
   const wxNode = getMissionValue(['weather']);
   const wxRaw  = wxNode ? tableToObj(wxNode) : {{}};
-  const metar  = mizWeatherToMetar(wxRaw, dateObj, startTime, theatre);
   const weather = {{
     raw:  wxRaw,
-    metar: metar,
+    metar: '',     // écrit après le relevé des départs : la station du METAR en dépend
     windDir:   wxRaw.wind && wxRaw.wind.atGround ? Math.round(((wxRaw.wind.atGround.dir + 180) % 360)) : 0,
     windKt:    wxRaw.wind && wxRaw.wind.atGround ? Math.round(wxRaw.wind.atGround.speed * 1.944) : 0,
     qnhHpa:    Math.round((wxRaw.qnh || 760) * 1.333),
@@ -4250,6 +4264,7 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
   const _depId = (v) => (typeof v === 'number' && isFinite(v)) ? v : null;
   const _depHow = {{ TakeOffParking: 'cold', TakeOffParkingHot: 'hot', TakeOff: 'runway', TakeOffGround: 'ground', TakeOffGroundHot: 'groundHot' }};
   const _afNames = DYN_AIRDROMES[String(theatre || '').trim()] || {{}};
+  const _stations = [];     // un nom par groupe parti d'un aérodrome de la table : pour la station du METAR
   for (const f of flights) {{
     const p1 = f.route.points && typeof f.route.points === 'object' ? f.route.points['1'] : null;
     if (!p1 || typeof p1 !== 'object') continue;
@@ -4260,6 +4275,7 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
       let name = null;
       if (adId !== null) {{
         name = _depStr(_afNames[String(adId)]);
+        if (name !== null && Object.prototype.hasOwnProperty.call(_afNames, String(adId))) _stations.push(name);
         if (name === null) dep.fallback = 'ad:' + adId;      // le texte « Aérodrome n » se dit au dessin : la langue peut changer
       }} else {{
         const ids = [_depId(p1.helipadId), _depId(p1.linkUnit)].filter(x => x !== null);
@@ -4273,6 +4289,7 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
     }}
     f.depart = dep;
   }}
+  weather.metar = mizWeatherToMetar(wxRaw, dateObj, startTime, hqStationIcao(theatre, _stations));
   return {{
     schema: 'dcs-mission-snapshot-v2',
     sourceMission: {{
@@ -8214,6 +8231,9 @@ _AIRCRAFT_TEMPLATES_BLOCK = ('/* AIRCRAFT_TEMPLATES:BEGIN */\n// Gabarits des ty
 with open(os.path.join(HERE, 'airdromes.json'), encoding='utf-8') as _f:
     _DYN_AIRDROMES_JS = json.dumps(json.load(_f)['theatres'], ensure_ascii=True, separators=(',', ':'))
 assert '</' not in _DYN_AIRDROMES_JS
+# Les codes OACI des aérodromes, vérifiés comme au Datacard Generator (airfield_tables.py) : HQ n'embarque que les codes
+_HQ_AIRFIELD_ICAO_JS = json.dumps(airfield_icao(airfield_facts()), ensure_ascii=True, separators=(',', ':'))
+assert '</' not in _HQ_AIRFIELD_ICAO_JS
 
 HTML_FINAL = (HTML
     .replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
@@ -8232,6 +8252,7 @@ HTML_FINAL = (HTML
     .replace('@@AIRCRAFT_TEMPLATES_BLOCK@@\n', _AIRCRAFT_TEMPLATES_BLOCK)
     .replace('@@WING_DEF_BLOCK@@\n', _WING_DEF_JS.replace('@@LIVERIES_DEFAULT_TXT@@', _LIVERIES_DEFAULT_TXT))
     .replace('@@DYN_AIRDROMES@@', _DYN_AIRDROMES_JS)
+    .replace('@@HQ_AIRFIELD_ICAO@@', _HQ_AIRFIELD_ICAO_JS)
     .replace('@@DYN_SPAWN_TYPES@@', _DYN_SPAWN_TYPES_TXT)
 )
 

@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+6` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+7` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -53,6 +53,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Point names**
 - The first and last points of the linked route follow the same rule as in the Route Planner when their position is typed.
+
+### HQ
+
+**Weather**
+- The METAR of the mission starts with the ICAO code of the airfield most player groups leave from; without a known code, it starts with the date.
 
 ## MP-V2.5.0 — 2026-12-23
 

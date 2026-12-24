@@ -7875,13 +7875,12 @@ const DCS_CLOUD_PRESETS = {
 // =============================================================
 //  P2.3 — CONVERSION MÉTÉO → METAR
 // =============================================================
-function mizWeatherToMetar(wx, dateObj, startTime, theatre) {
+function mizWeatherToMetar(wx, dateObj, startTime, icao) {
   const month  = String(dateObj.Month  || 1).padStart(2,'0');
   const day    = String(dateObj.Day    || 1).padStart(2,'0');
   const hh     = String(Math.floor((startTime || 0) / 3600)).padStart(2,'0');
   const mm     = String(Math.floor(((startTime || 0) % 3600) / 60)).padStart(2,'0');
   const dtg    = day + hh + mm + 'Z';
-  const icao   = (theatre === 'Syria' ? 'OS' : 'ZZZZ') + 'XX';  // placeholder
   // Vent — DCS stocke la direction "vers où ça souffle", METAR veut "venant de"
   const windSpeed  = wx.wind && wx.wind.atGround ? (wx.wind.atGround.speed || 0) : 0;
   const windDirDCS = wx.wind && wx.wind.atGround ? (wx.wind.atGround.dir   || 0) : 0;
@@ -7930,7 +7929,7 @@ function mizWeatherToMetar(wx, dateObj, startTime, theatre) {
   const qnh = Math.round((wx.qnh || 760) * 1.333);
   const qnhStr = 'Q' + String(qnh).padStart(4,'0');
   // Assemblage
-  const parts = [icao, dtg, windPart];
+  const parts = icao ? [icao, dtg, windPart] : [dtg, windPart];   // sans code connu, la ligne commence à la date
   if (!cavok) {
     parts.push(visPart);
     if (fogPart) parts.push(fogPart);
@@ -7941,6 +7940,21 @@ function mizWeatherToMetar(wx, dateObj, startTime, theatre) {
   }
   parts.push(tempStr, qnhStr);
   return parts.join(' ');
+}
+
+// Les codes OACI d'aujourd'hui (airfield_icao.json, OurAirports, domaine public) : théâtre -> nom -> code ; un aérodrome absent a un code inconnu
+const HQ_AIRFIELD_ICAO = {"Afghanistan":{"Bagram":"OAIX","Bamyan":"OABN","Bost":"OABT","Camp Bastion":"OAZI","Chaghcharan":"OACC","Dwyer":"OADY","FOB Salerno":"OASL","Farah":"OAFR","Gardez":"OAGZ","Herat":"OAHR","Jalalabad":"OAJL","Kabul":"OAKB","Kandahar":"OAKN","Maymana Zahiraddin Faryabi":"OAMN","Nimroz":"OANZ","Qala i Naw":"OAQN","Sharana":"OASA","Shindand":"OASD","Tarinkot":"OATN","Urgoon Heliport":"OAOG","Zaranj":"OAZJ"},"Caucasus":{"Anapa-Vityazevo":"URKA","Batumi":"UGSB","Beslan":"URMO","Gelendzhik":"URKG","Gudauta":"UGSG","Krasnodar-Pashkovsky":"URKK","Kutaisi":"UGKO","Mineralnye Vody":"URMM","Nalchik":"URMN","Sochi-Adler":"URSS","Sukhumi-Babushara":"UGSS","Tbilisi-Lochini":"UGTB"},"Falklands":{"Almirante Schroeders":"SCDW","El Calafate":"SAWC","Franco Bianco":"SCSB","Gobernador Gregores":"SAWR","Mount Pleasant":"EGYP","O'Higgins":"SCOH","Pampa Guanaco":"SCBI","Port Stanley":"SFAL","Porvenir":"SCFM","Puerto Natales":"SCNT","Puerto Santa Cruz":"SAWU","Puerto Williams":"SCGZ","Punta Arenas":"SCCI","Rio Gallegos":"SAWG","Rio Grande":"SAWE","Rio Turbio":"SAWT","San Julian":"SAWJ","Tolhuin":"SAWL","Ushuaia":"SAWH","Ushuaia Helo Port":"SAWO"},"GermanyCW":{"Allstedt":"EDBT","Bad Durkheim":"EDRF","Baden-Soellingen":"EDSB","Barth":"EDBH","Bienenfarm":"EDOI","Bindersleben":"EDDE","Bitburg":"EDRB","Bornholm":"EKRN","Braunschweig":"EDVE","Bremen":"EDDW","Bruchsal":"EDTC","Buchel":"ETSB","Buckeburg":"ETHB","Celle":"ETHC","Cochstedt":"EDBC","Cologne":"EDDK","Dessau":"EDAD","Dusseldorf":"EDDL","Falkenberg":"EDUF","Fassberg":"ETHS","Finow":"EDAV","Finsterwalde":"EDUS","Frankfurt":"EDDF","Fritzlar":"ETHF","Gardelegen":"EDOC","Garz":"EDAH","Gelnhausen":"EDFG","Giebelstadt":"EDQG","Glindbruchkippe":"EDVP","H FRG 42":"EDFW","H Med FRG 29":"ETIY","H Radar GDR 09":"EDCE","Hahn":"EDFH","Haina":"EDGE","Hamburg":"EDDH","Hamburg Finkenwerder":"EDHI","Hannover":"EDDV","Herrenteich":"EDEH","Hildesheim":"EDVM","Hockenheim":"EDFX","Holzdorf":"ETSH","Kastrup":"EKCH","Kiel":"EDHK","Kolobrzeg-Bagicz":"EPKG","Kothen":"EDCK","Laage":"ETNL","Lahr":"EDTL","Landstuhl":"ETIP","Larz":"EDAX","Lolland-Falster":"EKMB","Lubeck":"EDHL","Luneburg":"EDHG","Mainz Finthen":"EDFZ","Marxwalde":"EDON","Mendig":"EDRE","Merseburg":"EDAM","Neubrandenburg":"EDBN","Nordholz":"ETMN","Norvenich":"ETNN","Ober-Morlen":"EDFP","Obermehler Schlotheim":"EDCO","Pattonville":"EDTQ","Peenemunde":"EDCP","Phalsbourg":"LFQP","Pinnow":"EDBP","Pottschutthohe":"EDRP","Ramstein":"ETAR","Rinteln":"EDVR","Schkeuditz":"EDDP","Schweinfurt":"ETOA","Spangdahlem":"ETAD","Stendal":"EDOV","Strasbourg Entzeim":"LFST","Sturup":"ESMS","Stuttgart":"EDDS","Szczecin-Goleniow":"EPSC","Tagra":"ESMI","Tutow":"EDUW","Uelzen":"EDVU","Uetersen":"EDHE","Verden-Scharnhorst":"EDWV","Walldorf":"EDGX","Waren Vielist":"EDOW","Werneuchen":"EDBW","Weser Wumme":"EDWM","Wiesbaden":"ETOU","Wismar":"EDCW","Worms":"EDFV","Wunstorf":"ETNW","Zerbst":"EDUZ","Zweibrucken":"EDRZ"},"Kola":{"Alta":"ENAT","Andoya":"ENAN","Arvidsjaur":"ESNX","Banak":"ENNA","Bardufoss":"ENDU","Bodo":"ENBO","Enontekio":"EFET","Evenes":"ENEV","Hemavan":"ESUT","Ivalo":"EFIV","Jokkmokk":"ESNJ","Kalevala":"ULPK","Kalixfors":"ESUK","Kallax":"ESPA","Kemi Tornio":"EFKE","Kirkenes":"ENKR","Kiruna":"ESNQ","Kittila":"EFKT","Kuusamo":"EFKS","Murmansk International":"ULMM","Rovaniemi":"EFRO","Sodankyla":"EFSO","Tromso":"ENTC","Vidsel":"ESPE"},"MarianaIslands":{"Andersen AFB":"PGUA","Antonio B. Won Pat Intl":"PGUM","Rota Intl":"PGRO","Saipan Intl":"PGSN","Tinian Intl":"PGWT"},"Nevada":{"Beatty":"KBTY","Boulder City":"KBVU","Creech":"KINS","Groom Lake":"KXTA","Henderson Executive":"KHND","Laughlin":"KIFP","McCarran International":"KLAS","Nellis":"KLSV","North Las Vegas":"KVGT","Tonopah":"KTPH","Tonopah Test Range":"KTNX"},"Normandy":{"Abbeville Drucat":"LFOI","Alderney":"EGJA","Amiens-Glisy":"LFAY","Avranches Le Val-Saint-Pere":"LFRW","Beauvais-Tille":"LFOB","Bembridg":"EGHJ","Bernay Saint Martin":"LFPD","Biggin Hill":"EGKB","Carpiquet":"LFRK","Cormeilles-en-Vexin":"LFPT","Creil":"LFPC","Deanland":"EGKL","Deauville":"LFRG","Dinan-Trelivan":"LFEB","Evreux":"LFOE","Farnborough":"EGLF","Flers":"LFOG","Guernsey":"EGJB","Jersey":"EGJJ","Kenley":"EGKN","Lashenden":"EGKH","Lessay":"LFOM","Maupertus":"LFRC","Merville Calonne":"LFQT","Northolt":"EGWU","Odiham":"EGVO","Orly":"LFPO","Rouen-Boos":"LFOP","Saint-Andre-de-lEure":"LFFD","Saint-Aubin":"LFAB","Saint-Omer Wizernes":"LFQN","Villacoublay":"LFPV"},"PersianGulf":{"Abu Dhabi Intl":"OMAA","Abu Musa Island":"OIBA","Al Ain Intl":"OMAL","Al Dhafra AFB":"OMAM","Al Maktoum Intl":"OMDW","Al Minhad AFB":"OMDM","Al-Bateen":"OMAD","Bandar Abbas Intl":"OIKB","Bandar Lengeh":"OIBL","Bandar-e-Jask":"OIZJ","Dubai Intl":"OMDB","Fujairah Intl":"OMFJ","Havadarya":"OIKP","Jiroft":"OIKJ","Kerman":"OIKK","Khasab":"OOKB","Kish Intl":"OIBK","Lar":"OISL","Lavan Island":"OIBV","Liwa AFB":"OMLW","Qeshm Island":"OIKQ","Ras Al Khaimah Intl":"OMRK","Sas Al Nakheel":"OMNK","Sharjah Intl":"OMSJ","Shiraz Intl":"OISS","Sir Abu Nuayr":"OMSN","Sirri Island":"OIBS","Tunb Island AFB":"OIBX"},"SinaiMap":{"Al Ismailiyah":"HEIS","Ben-Gurion":"LLBG","Beni Suef":"HEBS","Borg El Arab International Airport":"HEAX","Cairo West":"HESX","Damascus Intl":"OSDI","Ein Shamer":"LLES","El Arish":"HEAR","El Gora":"HEGR","El Minya":"HEMN","Hatzerim":"LLHB","Hatzor":"LLHS","Hurghada International Airport":"HEGN","Jiyanklis Air Base":"HEGS","King Feisal Air Base":"OJKF","Megiddo":"LLMG","Nevatim":"LLNV","Ovda":"LLOV","Rafic Hariri Intl":"OLBA","Ramat David":"LLRD","Ramon Airbase":"LLRM","Ramon International Airport":"LLER","Sharm El Sheikh International Airport":"HESH","St Catherine":"HESC","Taba International Airport":"HETB","Tabuk":"OETB","Tel Nof":"LLEK","Wadi al Jandali":"HECP"},"Syria":{"Adana Sakirpasa":"LTAF","Adiyaman":"LTCP","Akrotiri":"LCRA","Aleppo":"OSAP","Bassel Al-Assad":"OSLK","Beirut-Rafic Hariri":"OLBA","Ben Gurion":"LLBG","Chukurova":"LTDB","Damascus":"OSDI","Deir ez-Zor":"OSDZ","Diyarbakir":"LTCC","Ercan":"LCEN","Eyn Shemer":"LLES","Gaziantep":"LTAJ","Gazipasa":"LTFG","Gecitkale":"LCGK","H4":"OJHR","HI26":"LLIC","H_med_orig_07":"LLRB","Haifa":"LLHA","Hatay":"LTDA","Hatzerim":"LLHB","Hatzor":"LLHS","Herzliya":"LLHZ","Incirlik":"LTAG","Kahramanmaras":"LTCN","King Abdullah II":"OJKA","King Hussein Air College":"OJMF","Kingsfield":"LCRE","Kiryat Shmona":"LLKS","Konya":"LTAN","Larnaca":"LCLK","Marka":"OJAM","Megiddo":"LLMG","Muwaffaq Salti":"OJMS","Nevatim":"LLNV","Palmyra":"OSPR","Paphos":"LCPH","Pinarbashi":"LCIK","Prince Hassan":"OJPH","Ramat David":"LLRD","Rayak":"OLRA","Rene Mouawad":"OLKA","Rosh Pina":"LLIB","Sanliurfa":"LTCS","Tel Nof":"LLEK","Teyman":"LLBS"},"TheChannel":{"Abbeville Drucat":"LFOI","Biggin Hill":"EGKB","Merville Calonne":"LFQT","Saint Omer Longuenesse":"LFQN"}};
+
+// La station du METAR : l'aérodrome d'où partent le plus de groupes (`names` : un nom par groupe parti d'un aérodrome, dans l'ordre des groupes) ; à égalité, le premier.
+// Rend son code, ou '' (aucune station, ou un code inconnu : jamais celui d'une autre base)
+function hqStationIcao(theatre, names) {
+  const count = new Map();
+  for (const n of names) count.set(n, (count.get(n) || 0) + 1);
+  let station = null, best = 0;
+  for (const [n, c] of count) if (c > best) { station = n; best = c; }
+  const th = String(theatre || '').trim();
+  const codes = Object.prototype.hasOwnProperty.call(HQ_AIRFIELD_ICAO, th) ? HQ_AIRFIELD_ICAO[th] : {};
+  return station !== null && Object.prototype.hasOwnProperty.call(codes, station) ? codes[station] : '';
 }
 
 // =============================================================
@@ -8296,10 +8310,9 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
   // Weather
   const wxNode = getMissionValue(['weather']);
   const wxRaw  = wxNode ? tableToObj(wxNode) : {};
-  const metar  = mizWeatherToMetar(wxRaw, dateObj, startTime, theatre);
   const weather = {
     raw:  wxRaw,
-    metar: metar,
+    metar: '',     // écrit après le relevé des départs : la station du METAR en dépend
     windDir:   wxRaw.wind && wxRaw.wind.atGround ? Math.round(((wxRaw.wind.atGround.dir + 180) % 360)) : 0,
     windKt:    wxRaw.wind && wxRaw.wind.atGround ? Math.round(wxRaw.wind.atGround.speed * 1.944) : 0,
     qnhHpa:    Math.round((wxRaw.qnh || 760) * 1.333),
@@ -8420,6 +8433,7 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
   const _depId = (v) => (typeof v === 'number' && isFinite(v)) ? v : null;
   const _depHow = { TakeOffParking: 'cold', TakeOffParkingHot: 'hot', TakeOff: 'runway', TakeOffGround: 'ground', TakeOffGroundHot: 'groundHot' };
   const _afNames = DYN_AIRDROMES[String(theatre || '').trim()] || {};
+  const _stations = [];     // un nom par groupe parti d'un aérodrome de la table : pour la station du METAR
   for (const f of flights) {
     const p1 = f.route.points && typeof f.route.points === 'object' ? f.route.points['1'] : null;
     if (!p1 || typeof p1 !== 'object') continue;
@@ -8430,6 +8444,7 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
       let name = null;
       if (adId !== null) {
         name = _depStr(_afNames[String(adId)]);
+        if (name !== null && Object.prototype.hasOwnProperty.call(_afNames, String(adId))) _stations.push(name);
         if (name === null) dep.fallback = 'ad:' + adId;      // le texte « Aérodrome n » se dit au dessin : la langue peut changer
       } else {
         const ids = [_depId(p1.helipadId), _depId(p1.linkUnit)].filter(x => x !== null);
@@ -8443,6 +8458,7 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
     }
     f.depart = dep;
   }
+  weather.metar = mizWeatherToMetar(wxRaw, dateObj, startTime, hqStationIcao(theatre, _stations));
   return {
     schema: 'dcs-mission-snapshot-v2',
     sourceMission: {
