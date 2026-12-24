@@ -20,7 +20,7 @@ LIBELLES = {
 FORM = "() => document.querySelector('#metar-assistant-content .metar-form').textContent.replace(/\\s+/g, ' ').trim()"
 # le texte du formulaire à la base pour ce METAR (les libellés français écrits ici, à la main), à la ligne d'aperçu près
 TEXTE_FR = ('ICAO DDhhmmZ Calme (00000KT) VRB Dir ° Vit kt Rafales kt CAVOK Visibilité m Nuages SCT NSCFEWSCTBKNOVC Base ft Temp °C Rosée °C QNH hPa '
-            '▸ Plus RA SN BR FG TS DU SA @@ Reprendre de la mission d’HQ ✔ Insérer dans METAR Ouvrez un .miz dans HQ')
+            '▸ Plus RA SN BR FG TS DU SA SS @@ Reprendre de la mission d’HQ ✔ Insérer dans METAR Ouvrez un .miz dans HQ')
 
 
 def ouvrir_assistant(fr, lang):
