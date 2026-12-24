@@ -90,8 +90,9 @@ def test_shell_home_screen():
     tab = html[html.index('<div class="tab reveal d2">'):html.index('<div class="wall-stage">')]
     assert tab.count(crest) == 1 and tab.count('id="mp-crest"') == 1 and html.count('id="mp-crest"') == 1
     credits = html[html.index('<div id="credits">'):]
-    assert credits.startswith('<div id="credits">\n    <div class="mp-signature"><img src="' + picto + '" alt="" width="18" height="18">Squadron Ready Room family</div>\n    <p>Based on Mission Plan')
-    assert '#credits .mp-signature{text-align:center; font:500 12px var(--f-ui); letter-spacing:2.5px; text-transform:uppercase; color:#C9A64A; margin:0 0 8px; opacity:.9;}' in html
+    assert credits.startswith('<div id="credits">\n    <div class="mp-signature"><img src="' + picto + '" alt="" width="18" height="18">Squadron Ready Room family</div>\n  </div>')
+    assert "document.querySelectorAll('#credits .mp-signature')" in html       # la ligne de signature porte le « i » (credits_block.py)
+    assert '#credits .mp-signature{text-align:center; font:500 12px var(--f-ui); letter-spacing:2.5px; text-transform:uppercase; color:#C9A64A; margin:0; opacity:.9; display:flex; justify-content:center; align-items:center;}' in html
     # l'insigne de la Ready Room : une fois, dans le script de l'écusson
     assert html.count("var MP_CREST_RR = '" + url('insigne-ready-room.svg') + "';") == 1
     assert "'crest.wingAlt': 'Emblème de l’escadre'" in html and "'crest.wingAlt': 'Wing emblem'" in html

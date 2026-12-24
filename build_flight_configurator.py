@@ -36,6 +36,7 @@ from route_timing_block import build_block as build_route_timing_block
 from public_host_block import build_block as build_public_host_block
 from import_block import build_block as build_import_block, build_css as build_import_css, build_html as build_import_html
 from work_part_block import build_block as build_work_part_block
+from credits_block import build_block as build_credits_block, verify as credits_verify
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
@@ -686,7 +687,6 @@ I18N_FR = {
 
     'lo.pylon': 'Station {0}',
 
-    'cmp.credit': 'Illustration : Goldwolf, DCS Reference Guide — avec son accord',
     'cmp.mirror': '↔ station jumelle : {0}',
     'cmp.noMirror': '↔ pas d\'équivalent sur la station jumelle {0}',
     'cmp.back': '↑ Retour à l’unité',
@@ -1165,7 +1165,6 @@ I18N_EN = {
 
     'lo.pylon': 'Station {0}',
 
-    'cmp.credit': 'Illustration: Goldwolf, DCS Reference Guide — used with permission',
     'cmp.mirror': '↔ twin station: {0}',
     'cmp.noMirror': '↔ no equivalent on twin station {0}',
     'cmp.back': '↑ Back to the unit',
@@ -1900,8 +1899,8 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .cmp-svgbox > svg { display: block; width: 100%; height: auto; }
 .cmp-svgbox svg [stroke]:not([stroke="none"]) { stroke: var(--paper); }
 .cmp-svgbox svg [fill="#ffffff"] { fill: var(--cmp-frame); }
-/* le crédit est en haut à droite de la vue, comme au Loadout Editor de Mission Tools : la vue lui laisse sa marge haute, aucun trait ne le traverse */
-.cmp-credit { position: absolute; right: 10px; top: 6px; z-index: 4; max-width: calc(100% - 20px); font-family: var(--f-typewriter); font-size: 10px; line-height: 1.3; color: var(--khaki-light); background: var(--cmp-frame); padding: 0 4px; text-align: right; }
+/* le « i » du crédit (credits_block.py) est en haut à droite de la vue, comme au Loadout Editor de Mission Tools : la vue lui laisse sa marge haute, aucun trait ne passe dessous */
+.cmp-credit { position: absolute; right: 4px; top: 4px; z-index: 4; display: flex; font-family: var(--f-typewriter); font-size: 10px; line-height: 1.3; color: var(--khaki-light); background: var(--cmp-frame); padding: 0; }
 #cmp-leads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
 #cmp-leads path { fill: none; stroke: var(--fc); stroke-width: 1.4; stroke-dasharray: 5 4; opacity: .9; }
 #cmp-leads path.on { stroke-width: 2.4; opacity: 1; }
@@ -1915,7 +1914,8 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .cmp-st.sel .n { color: var(--fc); }
 .cmp-st:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 /* étroit : la rangée ne porte que les numéros (les armes sont dans la liste), régulièrement espacés */
-.cmp-wrap-flat .cmp-view { padding: 34px 10px 12px; border-radius: 4px 4px 0 0; }      /* étroit : le crédit tient sur deux lignes, en haut */
+.cmp-wrap-flat .cmp-view { padding: 34px 10px 12px; border-radius: 4px 4px 0 0; }
+@media (pointer: coarse) { .cmp-wrap-flat .cmp-view { padding-top: 44px; } }       /* au doigt : la marge haute du « i » */
 .cmp-wrap-flat .cmp-strip { height: 34px; }
 .cmp-wrap-flat .cmp-st { top: 6px; width: calc(100% / var(--n) - 2px); max-width: 30px; padding: 1px 0; cursor: default; }
 .cmp-wrap-flat .cmp-st .w { display: none; }
@@ -5775,7 +5775,7 @@ function paintCmpNames() {
 function cmpDrawingHtml() {
   const view = CMP.view, W = view.viewBox[0], H = view.viewBox[1], small = CMP.small;
   const ids = Object.keys(view.stations).sort((a, b) => view.stations[a].x - view.stations[b].x);
-  const credit = `<div class="cmp-credit">${esc(t('cmp.credit'))}</div>`;
+  const credit = `<div class="cmp-credit">${window.mpcButton('art')}</div>`;
   const cells = ids.map((k, i) => `<div class="cmp-st" data-st="${esc(k)}"${small ? '' : ' role="button" tabindex="0"'} style="left:${((i + 0.5) / ids.length * 100).toFixed(3)}%"><span class="n">${esc(stationLabel(CMP.type, k))}</span><span class="w"></span></div>`).join('');
   return `<div id="cmp-wrap" class="${small ? 'cmp-wrap-flat' : 'cmp-wrap-strip'}"><div class="cmp-view"><div class="cmp-svgbox" style="--r:${W / H}">${view.svg}</div>${credit}</div>
     <svg id="cmp-leads" aria-hidden="true"></svg><div class="cmp-strip" style="--n:${ids.length}">${cells}</div></div>`;
@@ -6884,7 +6884,7 @@ def build_html():
                   .replace('@@BARLOW_COND_500@@', A['BARLOW_COND_500'])
                   .replace('@@BARLOW_COND_600@@', A['BARLOW_COND_600']))
     js = (build_radio_block() + '\n' + build_radio_bands_block() + '\n' + build_aircraft_types_block() + '\n' + tables_js() + radio_defaults_js() + '\n' + build_payload_block() + '\n' + build_payload_rules_block() + '\n' + PAD2_JS + '\n' + COORD_BLOCK + READNUM_BLOCK + build_magvar_block() + '\n' + build_projection_block() + '\n'
-          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_route_timing_block() + '\n' + build_route_write_block() + '\n' + build_presets_merge() + '\n' + build_work_part_block() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
+          + build_route_pack_block() + '\n' + build_route_theatre_block() + '\n' + build_group_store_block() + '\n' + build_route_timing_block() + '\n' + build_route_write_block() + '\n' + build_presets_merge() + '\n' + build_work_part_block() + '\n' + build_import_block() + '\n' + build_mission_line_block() + '\n' + build_messages_block() + '\n' + build_credits_block() + '\n' + build_ui_block() + '\n' + JS_TBM.replace('@@TBM_JS@@\n', build_tbm_block()) + '\n' + build_public_host_block() + '\n' + build_charts_pick_block() + '\n' + app_js())
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
@@ -7034,6 +7034,7 @@ def check(html):
     charts_pick_verify(html, {k[3:]: v for k, v in I18N_FR.items() if k.startswith('th.')}, {k[3:]: v for k, v in I18N_EN.items() if k.startswith('th.')})
     ok(not re.search(r"'kb\.ac\.", ''.join(I18N_FR) + ''.join(I18N_EN)) and not re.search(r"\bt\('kb\.ac\.|\bkbAc[A-Z]|\bKB_FICHES|\bKB_AF\b|\bkbNorm", JS_APP) and re.search(r'\bcpNew\(S\.theatre\)|cpNew\(th\)', fn_body('kbAddAc')) is not None,
        "la fenêtre « + Charts… » vient du bloc commun : plus de clé kb.ac.* dans le dictionnaire du module, plus de kbAc*, KB_FICHES, KB_AF ni kbNorm dans son script")
+    credits_verify(html)
     mission_line_verify(html, 'fcMissionLine', 'declSource(', 3)
     fcl = re.search(r'^function fcMissionLine\(\).*$', JS_APP, re.M).group(0)
     ok('rpRead(' not in fcl and 'rpNav()' in fcl and 'rpNavOf(st)' in fn_body('rpRead'), "la ligne de la mission d'HQ lit seulement l'affichage des caps (rpNav), dont rpRead partage la normalisation (rpNavOf)")

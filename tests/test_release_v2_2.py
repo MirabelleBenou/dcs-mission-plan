@@ -137,8 +137,9 @@ def test_in_english_no_index_plaque_is_named_by_its_french_text(browser):
 @pytest.mark.parametrize('lang', ['fr', 'en'])
 def test_the_home_credits_threats_names_its_four_sources(browser, lang):
     pg = shell(browser, 1280, 900, lang=lang)
-    txt = pg.evaluate("() => { const e = document.querySelector('#credits [data-i18n=\"credits.threats\"]'); return e ? e.textContent : null; }")
-    assert txt, 'credits.threats absent de l\'accueil'
+    pg.click('#credits .mpc-i')
+    txt = pg.evaluate("() => { const e = [...document.querySelectorAll('#credits .mpc-pop p')].find(p => p.textContent.includes('Flak 38')); return e ? e.textContent : null; }")
+    assert txt, 'le crédit des menaces est absent de la bulle de l\'accueil'
     for name in ('DCS World', 'pydcs', 'Goldwolf', 'Whiskey 188'):
         assert name in txt, (lang, name, txt)
     assert (txt.startswith('Menaces') if lang == 'fr' else txt.startswith('Threats')), txt

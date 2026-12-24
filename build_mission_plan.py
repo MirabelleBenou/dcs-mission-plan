@@ -32,6 +32,7 @@ import zlib
 from version_block import SUITE_VERSION, DEV_BUILD
 from brand_block import add_tab_icons as brand_tab_icons, INSIGNE_MP, INSIGNE_RR, PICTO
 from shell_only_block import build_block as build_shell_only_block, BLOCK_BEGIN as SHELL_ONLY_BEGIN, BLOCK_END as SHELL_ONLY_END
+from credits_block import build_block as build_credits_block, verify as credits_verify
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from ui_block import build_css as build_ui_css, build_bar_js, fingerprint as ui_fingerprint, CARTES_THEMES
 BAR_JS_TEXT = build_bar_js()
@@ -852,6 +853,7 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
     BAR_JS = build_bar_js()                      # la séquence de réduction de la barre et le menu « ⋯ » de ui_block.py, tels quels : le rail de l'accueil les prend (la part « barre » du script du bloc, comme le Field Manual)
     SUITE_CSS = build_suite_file_css()           # les couleurs de ces deux feuilles, posées sur la fenêtre du nom et sur #toast
     MESSAGES_JS = build_messages_block()
+    CREDITS_JS = build_credits_block()         # le « i » des crédits et sa bulle (credits_block.py)
     SUITE_JS = build_suite_file_block()
     NAV_JS = NAV_JS_SRC
     KB_JS = KB_JS_SRC
@@ -1124,9 +1126,8 @@ select[data-tbm-src] {{ display: none !important; }}
 /* ===== CRÉDIT (l'attribution de la licence, à l'accueil seulement) ===== */
 #credits{{margin-top:24px; padding:0 24px 14px; text-align:center; font-family:var(--f-mono); font-size:11px; line-height:1.55; color:var(--accent); position:relative; z-index:6;
   overflow-wrap:anywhere;}}
-#credits p + p{{margin-top:3px;}}
-#credits a{{color:inherit; text-decoration:underline;}}
-#credits .mp-signature{{text-align:center; font:500 12px var(--f-ui); letter-spacing:2.5px; text-transform:uppercase; color:#C9A64A; margin:0 0 8px; opacity:.9;}}
+#credits .mp-signature{{text-align:center; font:500 12px var(--f-ui); letter-spacing:2.5px; text-transform:uppercase; color:#C9A64A; margin:0; opacity:.9; display:flex; justify-content:center; align-items:center;}}
+#credits .mp-signature .mpc-i{{margin-left:4px;}}
 #credits .mp-signature img{{vertical-align:-4px; margin-right:8px;}}
 
 /* ===== PIED ===== */
@@ -1340,10 +1341,6 @@ select[data-tbm-src] {{ display: none !important; }}
 
   <div id="credits">
     <div class="mp-signature"><img src="{PICTO}" alt="" width="18" height="18">Squadron Ready Room family</div>
-    <p>Based on Mission Plan by MirabelleBenou and the 4th VEAW virtual wing — <a href="https://github.com/MirabelleBenou/dcs-mission-plan" target="_blank" rel="noopener">github.com/MirabelleBenou/dcs-mission-plan</a> · <a href="https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0-or-later</a></p>
-    <p><span data-i18n="credits.data">Données des appareils et des terrains : </span><a href="https://github.com/pydcs/dcs" target="_blank" rel="noopener">pydcs</a><span data-i18n="credits.rest"> (LGPL-3.0-or-later) · vues de face : Goldwolf, DCS Reference Guide, avec son autorisation</span></p>
-    <p data-i18n="credits.threats">Menaces : lues dans DCS World et pydcs ; plafond du Flak 38 : Goldwolf, DCS Threats Guide ; comparées au DCS SAM Threat Guide de [107th] Whiskey 188 et au DCS Threats Guide de Goldwolf</p>
-    <p><span data-i18n="credits.fonts">Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : </span><a href="https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/fonts/LICENSES.md" target="_blank" rel="noopener">fonts/LICENSES.md</a></p>
   </div>
 
   <div class="foot">
@@ -1499,10 +1496,6 @@ select[data-tbm-src] {{ display: none !important; }}
       'fc.desc': "Assemble un groupe — identité, radios, emport composé sur la vue de face ou tiré de mes presets, livrée — et l'exporte en paquet de vol que HQ applique à une mission.",
       'rp.desc': 'Tracé de route sur carte — carte DCS, topographique ou satellite, grille MGRS, villes et aérodromes, recherche ; points de référence ; caps, distances, vitesse sol et minutage ; calques CombatFlite et dessin au doigt (zones, FLOT, couloirs, orbites, boîtes) ; MGRS et DMS, envoyés à la datacard ; import et export du Route Tool de DCS.',
       'crest.wingAlt': 'Emblème de l\u2019escadre',
-      'credits.data': 'Données des appareils et des terrains : ',
-      'credits.rest': ' (LGPL-3.0-or-later) · vues de face : Goldwolf, DCS Reference Guide, avec son autorisation',
-      'credits.threats': 'Menaces : lues dans DCS World et pydcs ; plafond du Flak 38 : Goldwolf, DCS Threats Guide ; comparées au DCS SAM Threat Guide de [107th] Whiskey 188 et au DCS Threats Guide de Goldwolf',
-      'credits.fonts': 'Polices : Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences : ',
       cta: '▶ Ouvrir l’outil',
       soon: 'À venir',
       loading: 'Chargement',
@@ -1642,10 +1635,6 @@ select[data-tbm-src] {{ display: none !important; }}
       'fc.desc': "Assembles a group — identity, radios, loadout built on the front view or started from my presets, livery — and exports it as a flight package that HQ applies to a mission.",
       'rp.desc': 'Lay a route on a map — DCS, topographic or satellite, MGRS grid, towns and airfields, search; reference points; headings, distances, ground speed and minute marks; CombatFlite layers and touch drawing (zones, FLOT, corridors, orbits, boxes); MGRS and DMS, sent to the datacard; DCS Route Tool import and export.',
       'crest.wingAlt': 'Wing emblem',
-      'credits.data': 'Aircraft and airfield data: ',
-      'credits.rest': ' (LGPL-3.0-or-later) · front views: Goldwolf, DCS Reference Guide, used with permission',
-      'credits.threats': "Threats: read from DCS World and pydcs; Flak 38 ceiling: Goldwolf, DCS Threats Guide; compared with [107th] Whiskey 188's DCS SAM Threat Guide and Goldwolf's DCS Threats Guide",
-      'credits.fonts': 'Fonts: Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0) · html2canvas, JSZip (MIT) · licences: ',
       cta: '▶ Open the tool',
       soon: 'Coming soon',
       loading: 'Loading',
@@ -2335,6 +2324,7 @@ select[data-tbm-src] {{ display: none !important; }}
 {NAV_JS}
 {KB_JS}
 {MESSAGES_JS}
+{CREDITS_JS}
 {SUITE_JS}
 /* ============= LISTES DE LA BARRE — thème de l'interface (lot mp-ui-listes) =============
    Le <select> reste dans la page (id, options, écouteurs) : il garde la valeur, mais il est masqué.
@@ -2978,6 +2968,7 @@ def main():
             raise SystemExit(f"[ERREUR] {what} ne figure pas une fois, tel quel, dans le shell — build arrêté")
     if shell_text.count(BAR_JS_TEXT) != 1 or shell_text.count('function uiBarMore(') != 1:
         raise SystemExit("[ERREUR] la séquence de la barre et le menu « ⋯ » (build_bar_js) ne figurent pas une fois, tels quels, dans le shell — build arrêté")
+    credits_verify(shell_text)
     if 'function askConfirm' in shell_text or 'function uiConfirmEl' in shell_text:
         raise SystemExit("[ERREUR] le script de ui_block figure dans le shell (il n'en prend que la feuille) — build arrêté")
     print(f'  [OK] toast et feuille de ui_block identiques à leurs blocs ; le script de ui_block n\'est pas dans le shell (empreinte {ui_fingerprint()})')

@@ -623,8 +623,8 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .cmp-svgbox > svg { display: block; width: 100%; height: auto; }
 .cmp-svgbox svg [stroke]:not([stroke="none"]) { stroke: var(--paper); }
 .cmp-svgbox svg [fill="#ffffff"] { fill: var(--cmp-frame); }
-/* le crédit est en haut à droite de la vue, comme au Loadout Editor de Mission Tools : la vue lui laisse sa marge haute, aucun trait ne le traverse */
-.cmp-credit { position: absolute; right: 10px; top: 6px; z-index: 4; max-width: calc(100% - 20px); font-family: var(--f-typewriter); font-size: 10px; line-height: 1.3; color: var(--khaki-light); background: var(--cmp-frame); padding: 0 4px; text-align: right; }
+/* le « i » du crédit (credits_block.py) est en haut à droite de la vue, comme au Loadout Editor de Mission Tools : la vue lui laisse sa marge haute, aucun trait ne passe dessous */
+.cmp-credit { position: absolute; right: 4px; top: 4px; z-index: 4; display: flex; font-family: var(--f-typewriter); font-size: 10px; line-height: 1.3; color: var(--khaki-light); background: var(--cmp-frame); padding: 0; }
 #cmp-leads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
 #cmp-leads path { fill: none; stroke: var(--fc); stroke-width: 1.4; stroke-dasharray: 5 4; opacity: .9; }
 #cmp-leads path.on { stroke-width: 2.4; opacity: 1; }
@@ -638,7 +638,8 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .cmp-st.sel .n { color: var(--fc); }
 .cmp-st:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 /* étroit : la rangée ne porte que les numéros (les armes sont dans la liste), régulièrement espacés */
-.cmp-wrap-flat .cmp-view { padding: 34px 10px 12px; border-radius: 4px 4px 0 0; }      /* étroit : le crédit tient sur deux lignes, en haut */
+.cmp-wrap-flat .cmp-view { padding: 34px 10px 12px; border-radius: 4px 4px 0 0; }
+@media (pointer: coarse) { .cmp-wrap-flat .cmp-view { padding-top: 44px; } }       /* au doigt : la marge haute du « i » */
 .cmp-wrap-flat .cmp-strip { height: 34px; }
 .cmp-wrap-flat .cmp-st { top: 6px; width: calc(100% / var(--n) - 2px); max-width: 30px; padding: 1px 0; cursor: default; }
 .cmp-wrap-flat .cmp-st .w { display: none; }
@@ -17984,6 +17985,170 @@ function showToast(msg, opts) {
 function showToastAction(msg, label, fn, ms) { showToast(msg, { action: { label: label, fn: fn }, ms: ms }); }
 /* ===== FIN DES MESSAGES COMMUNS ===== */
 
+/* ===== CRÉDITS ===== */
+/* Crédits : un « i » qui ouvre une bulle. */
+(function () {
+  if (window.mpcButton) return;
+  const REPO = 'https://github.com/MirabelleBenou/dcs-mission-plan';
+  const link = (href, text) => '<a href="' + href + '" target="_blank" rel="noopener">' + text + '</a>';
+  const key = text => '<span class="mpc-k">' + text + '</span>';
+  const SOURCE = link(REPO, 'github.com/MirabelleBenou/dcs-mission-plan') + ' · ' + link(REPO + '/blob/main/LICENSE', 'AGPL-3.0-or-later');
+  const PYDCS = link('https://github.com/pydcs/dcs', 'pydcs') + ' (LGPL-3.0-or-later)';
+  const FONTS = 'Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0)';
+  const LICENSES = link(REPO + '/blob/main/fonts/LICENSES.md', 'fonts/LICENSES.md');
+  const TEXTS = {
+    fr: {
+      title: 'Crédits',
+      all: [
+        'Based on Mission Plan by MirabelleBenou and the 4th VEAW virtual wing — ' + SOURCE,
+        key('Appareils et terrains : ') + PYDCS,
+        key('Vues de face : ') + 'Goldwolf, DCS Reference Guide, avec son accord',
+        key('Menaces : ') + 'DCS World et pydcs ; plafond du Flak 38 : Goldwolf, DCS Threats Guide ; comparées au DCS SAM Threat Guide de [107th] Whiskey 188 et au DCS Threats Guide de Goldwolf',
+        key('Polices et bibliothèques : ') + FONTS + ' ; html2canvas, JSZip (MIT) ; ' + LICENSES
+      ],
+      art: [key('Illustration : ') + 'Goldwolf, DCS Reference Guide, avec son accord']
+    },
+    en: {
+      title: 'Credits',
+      all: [
+        'Based on Mission Plan by MirabelleBenou and the 4th VEAW virtual wing — ' + SOURCE,
+        key('Aircraft and airfields: ') + PYDCS,
+        key('Front views: ') + 'Goldwolf, DCS Reference Guide, used with permission',
+        key('Threats: ') + "DCS World and pydcs; Flak 38 ceiling: Goldwolf, DCS Threats Guide; compared with [107th] Whiskey 188's DCS SAM Threat Guide and Goldwolf's DCS Threats Guide",
+        key('Fonts and libraries: ') + FONTS + '; html2canvas, JSZip (MIT); ' + LICENSES
+      ],
+      art: [key('Illustration: ') + 'Goldwolf, DCS Reference Guide, used with permission']
+    }
+  };
+  const CSS = `
+.mpc-i { box-sizing: border-box; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+.mpc-i:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.mpc-i svg { width: 18px; height: 18px; }
+.mpc-pop { position: fixed; inset: auto; z-index: 2000; box-sizing: border-box; width: 460px; height: auto; margin: 0; padding: 14px 16px;
+  overflow: auto; overscroll-behavior: contain; background: var(--c-surf, #1b1f16); color: var(--c-tx, #e9e2cf); border: 1px solid var(--c-or, #C9A64A);
+  border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.5); font: 400 14px/1.45 var(--f-ui);
+  letter-spacing: normal; text-transform: none; text-align: left; overflow-wrap: anywhere; cursor: auto; }
+.mpc-t { margin: 0 0 8px; font: 700 16px/1.45 var(--f-ui); color: var(--c-or, #C9A64A); }
+.mpc-pop p { margin: 0; }
+.mpc-pop p + p { margin-top: 8px; }
+.mpc-k { color: var(--mp-text-2, #b3a789); }
+.mpc-pop a { color: inherit; text-decoration: underline; }
+/* le dessin de l'emport est toujours sombre : les mêmes couleurs dans tous les thèmes */
+.mpc-pop.mpc-art { width: max-content; background: var(--cmp-frame); color: #e9e2cf; border-color: #C9A64A; }
+.mpc-art .mpc-t { color: #C9A64A; }
+.mpc-art .mpc-k { color: #b3a789; }
+body[data-theme^="cartes-"] .mpc-pop, body[data-theme^="cartes-"] .mpc-t { font-family: 'B612', sans-serif; }
+@media (pointer: coarse) {
+  .mpc-i { width: 44px; height: 44px; }
+  .mpc-pop a { display: inline-block; min-width: 44px; min-height: 44px; line-height: 44px; text-align: center; }
+}
+`;
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
+  const texts = () => TEXTS[document.documentElement.lang === 'en' ? 'en' : 'fr'];
+  let pop = null, opener = null, at = null;  /* at : la place du « i » à l'ouverture */
+
+  window.mpcButton = function (kind) {
+    try {
+      const title = texts().title;
+      return '<button type="button" class="mpc-i" data-mpc-kind="' + (kind === 'art' ? 'art' : 'all') + '" aria-expanded="false" title="' +
+        title + '" aria-label="' + title + '">' + ICON + '</button>';
+    } catch (e) { return ''; }
+  };
+
+  function close(refocus) {
+    if (!pop) return;
+    const p = pop, b = opener;
+    pop = opener = null;
+    p.remove();
+    b.setAttribute('aria-expanded', 'false');
+    if (refocus && b.isConnected) b.focus({ preventScroll: true });
+  }
+
+  /* Centrée sur le « i », à 6 px, à 8 px au moins des bords ; trop haute, elle défile en elle-même. */
+  function place(b, art) {
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    pop.style.maxWidth = Math.min(440, vw - 16) + 'px';
+    pop.style.maxHeight = (vh - 16) + 'px';
+    const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    const above = r.top - 6 - h, below = r.bottom + 6;
+    const fitsAbove = above >= 8, fitsBelow = below + h <= vh - 8;
+    const top = art ? (fitsBelow || !fitsAbove ? below : above) : (fitsAbove ? above : below);
+    pop.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - 8 - w)) + 'px';
+    pop.style.top = Math.max(8, Math.min(top, vh - 8 - h)) + 'px';
+  }
+
+  function open(b) {
+    close(false);
+    const art = b.getAttribute('data-mpc-kind') === 'art';
+    const x = texts();
+    const el = document.createElement('div');
+    el.className = 'mpc-pop' + (art ? ' mpc-art' : '');
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-labelledby', 'mpc-title');
+    el.setAttribute('popover', 'manual');
+    el.tabIndex = -1;  /* un clic dans la bulle y laisse le focus, sans le rendre à une fenêtre autour (le composeur) */
+    el.innerHTML = '<div class="mpc-t" id="mpc-title">' + x.title + '</div>' + x[art ? 'art' : 'all'].map(l => '<p>' + l + '</p>').join('');
+    b.after(el);
+    pop = el;
+    opener = b;
+    b.setAttribute('aria-expanded', 'true');
+    if (el.showPopover) el.showPopover();
+    place(b, art);
+    at = b.getBoundingClientRect();
+  }
+
+  function listen() {
+    document.addEventListener('click', e => {
+      const t = e.target;
+      const b = t && t.closest ? t.closest('.mpc-i') : null;
+      if (b) { if (opener === b) close(false); else open(b); return; }
+      if (pop && !pop.contains(t)) close(false);
+    }, true);
+    document.addEventListener('pointerdown', e => {
+      if (pop && !pop.contains(e.target) && !opener.contains(e.target)) close(false);
+    }, true);
+    /* Avant les écoutes d'Échap de l'outil (le composeur) : la bulle se ferme seule. */
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !pop) return;
+      if (!opener.isConnected || !opener.getClientRects().length) { close(false); return; }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close(true);
+    }, true);
+    /* Le focus part ailleurs : la bulle se ferme, sans le reprendre. */
+    document.addEventListener('focusin', e => { if (pop && !pop.contains(e.target) && e.target !== opener) close(false); }, true);
+    window.addEventListener('resize', () => close(false));
+    /* Seul un défilement qui déplace le « i » ferme la bulle : ni le sien, ni celui d'avant le clic, dont l'évènement arrive après. */
+    document.addEventListener('scroll', () => {
+      if (!pop) return;
+      const r = opener.getBoundingClientRect();
+      if (Math.abs(r.top - at.top) > 1 || Math.abs(r.left - at.left) > 1) close(false);
+    }, true);
+    new MutationObserver(() => {
+      close(false);
+      const title = texts().title;
+      document.querySelectorAll('.mpc-i').forEach(b => { b.title = title; b.setAttribute('aria-label', title); });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  }
+
+  function mark() {
+    if (!document.querySelector('style[data-mpc]')) {
+      const st = document.createElement('style');
+      st.setAttribute('data-mpc', '');
+      st.textContent = CSS;
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll('#credits .mp-signature').forEach(host => {
+      if (!host.querySelector(':scope > .mpc-i')) host.insertAdjacentHTML('beforeend', window.mpcButton('all'));
+    });
+  }
+  function safe() { try { mark(); } catch (e) {} }
+  try { listen(); } catch (e) {}
+  if (document.body) safe(); else document.addEventListener('DOMContentLoaded', safe);
+})();
+/* ===== FIN DES CRÉDITS ===== */
+
 /* ===== INTERFACE COMMUNE (fenêtre, confirmation, repli, notes) ===== */
 /* ---- dans la suite : le module le sait par window.self !== window.top, à son démarrage ---- */
 try { if (window.self !== window.top) document.documentElement.classList.add('mp-in-shell'); } catch (e) { document.documentElement.classList.add('mp-in-shell'); }
@@ -20412,7 +20577,6 @@ const I18N = {
   "rule.mi24-atgm-asym": "emport asymétrique : seuls les missiles des stations 1 et 4 resteraient utilisables (Symétrique pose les deux côtés)",
   "rule.mi24-bombs": "les bombes des stations 2 et 3 ne se largueraient pas",
   "lo.pylon": "Station {0}",
-  "cmp.credit": "Illustration : Goldwolf, DCS Reference Guide — avec son accord",
   "cmp.mirror": "↔ station jumelle : {0}",
   "cmp.noMirror": "↔ pas d'équivalent sur la station jumelle {0}",
   "cmp.back": "↑ Retour à l’unité",
@@ -20867,7 +21031,6 @@ const I18N = {
   "rule.mi24-atgm-asym": "asymmetric loadout: only the missiles on stations 1 and 4 would remain usable (Symmetric fits both sides)",
   "rule.mi24-bombs": "the bombs on stations 2 and 3 would not release",
   "lo.pylon": "Station {0}",
-  "cmp.credit": "Illustration: Goldwolf, DCS Reference Guide — used with permission",
   "cmp.mirror": "↔ twin station: {0}",
   "cmp.noMirror": "↔ no equivalent on twin station {0}",
   "cmp.back": "↑ Back to the unit",
@@ -24467,7 +24630,7 @@ function paintCmpNames() {
 function cmpDrawingHtml() {
   const view = CMP.view, W = view.viewBox[0], H = view.viewBox[1], small = CMP.small;
   const ids = Object.keys(view.stations).sort((a, b) => view.stations[a].x - view.stations[b].x);
-  const credit = `<div class="cmp-credit">${esc(t('cmp.credit'))}</div>`;
+  const credit = `<div class="cmp-credit">${window.mpcButton('art')}</div>`;
   const cells = ids.map((k, i) => `<div class="cmp-st" data-st="${esc(k)}"${small ? '' : ' role="button" tabindex="0"'} style="left:${((i + 0.5) / ids.length * 100).toFixed(3)}%"><span class="n">${esc(stationLabel(CMP.type, k))}</span><span class="w"></span></div>`).join('');
   return `<div id="cmp-wrap" class="${small ? 'cmp-wrap-flat' : 'cmp-wrap-strip'}"><div class="cmp-view"><div class="cmp-svgbox" style="--r:${W / H}">${view.svg}</div>${credit}</div>
     <svg id="cmp-leads" aria-hidden="true"></svg><div class="cmp-strip" style="--n:${ids.length}">${cells}</div></div>`;
