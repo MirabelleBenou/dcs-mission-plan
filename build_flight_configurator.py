@@ -6787,7 +6787,7 @@ function init() {
   const followed = fpFollowAll();       // puis les départs marqués depuis la dernière fois ; sans marque, rien ne s'écrit
   if (taken.changed || followed !== null) writeState();
   renderAll();
-  uiThemeWatch((now, was) => { if (/^cartes-/.test(now) || /^cartes-/.test(was)) boxTitlesSync(); });       // Salle des cartes : le shell pose le thème lui-même, sans redessiner
+  uiThemeWatch((now, was) => { if (/^(cartes|archives)-/.test(now) || /^(cartes|archives)-/.test(was)) boxTitlesSync(); });       // Salle des cartes : le shell pose le thème lui-même, sans redessiner
   fpSay(taken.said, followed || []);
   mlSetup({ lang: () => CURRENT_LANG, read: fcMissionLine, theatreName: theatreName, livery: true });       // la ligne de la mission d'HQ (bloc commun) : ce que le module en prend
   window.addEventListener('pagehide', flushWork);

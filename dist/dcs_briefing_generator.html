@@ -3730,6 +3730,128 @@ body[data-theme^="cartes-"] .page .stamp-classif { background: transparent !impo
 body[data-theme^="cartes-"] .page .stamp-classif::before, body[data-theme^="cartes-"] .page .stamp-classif::after { color: var(--c-pg-ink2) !important; }
 @media print { body[data-theme^="cartes-"] .page { box-shadow: none !important; } }       /* l'ombre de l'aperçu ne s'imprime pas */
 
+/* ============ ARCHIVES : le panneau ============ */
+.ar-form { display: none; }
+body[data-theme^="archives-"] #editor { margin: 16px 0 16px 16px; padding: 18px 22px 60px !important; background: var(--ar-bond) !important; border: 0 !important; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre) !important; }
+@media screen { body[data-theme^="archives-"] :is(.app, .ui-vsplit, .preview-wrap) { background: var(--ar-sous) !important; } }
+body[data-theme^="archives-"] #editor .ar-form { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 0 0 8px; border-bottom: 2px solid var(--ar-encre); font: 600 18px/1 var(--ar-form); letter-spacing: .12em; color: var(--ar-encre); text-transform: uppercase; }
+body[data-theme^="archives-"] #editor .ar-form small { font: 400 13px/1 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre2); }
+body[data-theme^="archives-"] #editor details.ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #editor .ed-section > .ui-fold-head { min-height: 46px !important; padding: 0 !important; }
+body[data-theme^="archives-"] #editor .ed-section > .ui-fold-head > span:not(.ui-sum) { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+body[data-theme^="archives-"] #editor .ed-content { padding: 2px 0 18px !important; row-gap: 14px !important; }
+body[data-theme^="archives-"] #editor label { font: 500 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor label::before { content: none; }
+/* les rangées : des cases jointes, numérotées d'une section à l'autre */
+body[data-theme^="archives-"] #editor .ed-content > .ed-field-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; margin: 0; border: 1px solid var(--ar-encre); }
+body[data-theme^="archives-"] #editor .ed-content > .ed-field-row:has(+ .ed-field-row) { margin-bottom: -14px; border-bottom: 0; }
+body[data-theme^="archives-"] #editor .ed-content > .ed-field-row > .ed-field { position: relative; margin: 0; min-width: 0; }
+body[data-theme^="archives-"] #editor .ed-content > .ed-field-row > .ed-field + .ed-field { border-left: 1px solid var(--ar-encre); }
+body[data-theme^="archives-"] #editor .ed-content > .ed-field-row > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 6px; margin: 0; pointer-events: none; line-height: 1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme^="archives-"] #editor .ed-content > .ed-field-row > .ed-field > label[data-arn]::before { content: attr(data-arn) '. '; content: attr(data-arn) '. ' / ''; display: inline; position: static; width: auto; height: auto; margin: 0; background: none; }
+body[data-theme^="archives-"] #editor :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; color: var(--ar-bleu) !important; font: 400 14px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] #editor :is(input, textarea)::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
+body[data-theme^="archives-"] #editor .ed-content > .ed-field-row > .ed-field > input { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor :is(input, textarea, select, button, .tbm-trigger, summary):focus-visible { outline: 2px solid var(--ar-encre) !important; outline-offset: -2px; }
+/* les listes : a., b., c. sur pointillés */
+body[data-theme^="archives-"] #editor .ed-list { display: block; counter-reset: pt; border-top: 1px solid var(--ar-regle2); }
+body[data-theme^="archives-"] #editor .ed-list-item { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) 44px; align-items: center; gap: 0 !important; margin: 0 !important; border-bottom: 1px dotted var(--ar-regle); counter-increment: pt; }
+body[data-theme^="archives-"] #editor .ed-list-item::before { content: counter(pt, lower-alpha) '.'; align-self: start; padding-top: 12px; font: 400 14px/1.35 var(--ar-type); color: var(--ar-encre2); }
+body[data-theme^="archives-"] #editor .ed-list-item textarea { box-sizing: border-box; min-height: 44px !important; padding: 12px 4px 8px !important; border: 0 !important; font: 400 14px/1.35 var(--ar-type) !important; resize: none; }
+body[data-theme^="archives-"] #editor .ed-btn-icon { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor .ed-list-item .ed-btn-icon { width: 44px; height: 44px; font-size: 18px !important; font-weight: 400 !important; }
+/* le reste : ajouts sans cadre, cartes de groupe au trait */
+body[data-theme^="archives-"] #editor button:is(.ed-btn-add, .ed-btn-subtask-add) { justify-content: flex-start; min-height: 44px; padding: 0 2px !important; background: none !important; border: 0 !important; font: 600 14px/1 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre) !important; text-align: left; }
+body[data-theme^="archives-"] #editor button.ui-impbtn { background: none !important; border: 1px solid var(--ar-encre) !important; font-family: var(--ar-form) !important; }
+body[data-theme^="archives-"] #editor button.ui-impbtn, body[data-theme^="archives-"] #editor button.ui-impbtn * { color: var(--ar-encre) !important; text-transform: none !important; }
+body[data-theme^="archives-"] #editor .ui-impbox { border-top: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #editor :is(.ed-phase-card, .ed-img-card, .ed-radio-block) { background: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
+body[data-theme^="archives-"] #editor .ed-img-card { padding: 10px 12px 12px !important; }
+body[data-theme^="archives-"] #editor .ed-img-card-num { position: static !important; display: block; height: 0; line-height: 44px !important; transform: none !important; padding: 0 !important; background: none !important; border: 0 !important; color: var(--ar-encre) !important; font: 600 16px/1 var(--ar-form) !important; letter-spacing: .06em !important; }
+body[data-theme^="archives-"] #editor .ed-img-zone { background: none !important; border: 1px dashed var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor .ed-img-zone, body[data-theme^="archives-"] #editor .ed-img-zone .img-text { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor :is(.ed-radio-item-row, .ed-airfield-row) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #editor :is(.metar-panel, .phase-empty) { background: none !important; border: 1px dashed var(--ar-regle) !important; color: var(--ar-encre2) !important; font: 400 13px/1.4 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor .metar-panel > summary { background: none !important; color: var(--ar-encre) !important; font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
+body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
+@media (max-width: 760px) { body[data-theme^="archives-"] #editor { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
+
+/* ============ ARCHIVES : la page ============ */
+body[data-theme^="archives-"] :is(#preview .page, .page) { --pg: #efe9d8; --pi: #1b1a17; --pi2: #4f4a3e; --pr: #9a1e16; --pl: #c9c0a8; }
+body[data-theme^="archives-"] :is(#preview[data-mode="night"] .page, .page[data-mode="night"]) { --pg: #121722; --pi: #dcd6c4; --pi2: #a7a394; --pr: #ec7a6c; --pl: #353e57; }
+body[data-theme^="archives-"] :is(#preview .page, .page) { --paper: var(--pg); --paper-light: var(--pg); --paper-dark: var(--pl); --paper-edge: var(--pl); --page-bg: var(--pg); --ink: var(--pi); --ink-faded: var(--pi2); --olive: var(--pi); --olive-dark: var(--pi); --amber: var(--pi); --amber-dark: var(--pi); --khaki: var(--pl); --khaki-light: var(--pi2); --rust: var(--pr); --red-stamp: var(--pr); --red-faded: var(--pr); --kraft-bg: none;
+  border: 0 !important; background: var(--pg) !important; color: var(--pi) !important; counter-reset: partie; padding: 40px 44px 50px 52px !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page)::before, body[data-theme^="archives-"] :is(#preview .page, .page)::after, body[data-theme^="archives-"] :is(#preview .page, .page) .doc-meta { display: none !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-header { grid-template-columns: 78px minmax(0, 1fr); gap: 18px; align-items: center; margin: 0; padding: 0 0 12px; border: 0; border-bottom: 2px solid var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-header::after { display: none; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-header .p-header-logo, body[data-theme^="archives-"] :is(#preview .page, .page) .p-header .p-header-logo img { width: 78px; height: 78px; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-header .p-title { position: static; text-align: left; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-header .p-title h1 { margin: 3px 0 0; font: 40px/1 var(--ar-sten); letter-spacing: .03em; color: var(--pi); text-shadow: none; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-header .p-title .p-classif { position: absolute; left: 0; right: 0; top: 14px; margin: 0; padding: 0; border: 0; background: none; transform: none; text-align: center; font: 600 14px/1 var(--ar-form); letter-spacing: .4em; color: var(--pr); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-doc { font: 400 13px/1.3 var(--ar-type); color: var(--pi2); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-cart { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; margin: 0 0 14px; border: 1px solid var(--pi); border-top: 0; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-cart div { min-width: 0; padding: 6px 9px 7px; border-left: 1px solid var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-cart div:first-child { border-left: 0; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-cart div > span { display: block; font: 500 13px/1 var(--ar-form); color: var(--pi2); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-cart em { display: block; min-height: 1.15em; margin-top: 4px; overflow-wrap: anywhere; font: 700 16px/1.15 var(--ar-type); font-style: normal; color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-para { margin: 13px 0 4px; font: 700 16px/1.1 var(--ar-type); color: var(--pi); text-transform: uppercase; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-sub { margin: 5px 0 1px 27px; font: 700 14px/1.4 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-sub i { font-style: normal; font-weight: 400; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .op-note { margin-top: 5px; font: 400 14px/1.45 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.p-bullets, .p-bullets-num) { margin: 0 0 0 27px; padding: 0; counter-reset: pb; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-bullets.op-n { margin-left: 54px; }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.p-bullets, .p-bullets-num) > li { position: relative; counter-increment: pb; padding: 1px 0 1px 34px; border: 0; background: none; font: 400 14px/1.45 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.p-bullets, .p-bullets-num) > li::before { content: '(' counter(pb) ')'; position: absolute; left: 0; top: 1px; width: auto; height: auto; margin: 0; padding: 0; transform: none; background: none; border: 0; border-radius: 0; font: inherit; color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-bullets:not(.op-n) > li::before { content: counter(pb, lower-alpha) '.'; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-subsection + .p-bullets > li::before { content: '(' counter(pb) ')'; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-subtasks li::before { background: none; color: var(--pi); border-color: var(--pi2); }
+body[data-theme^="archives-"] :is(#preview .page, .page) table { width: 100%; margin: 2px 0 0; border-collapse: collapse; border: 0; }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(th, td), body[data-theme^="archives-"] :is(#preview .page, .page) :is(th, td) * { background: none !important; color: var(--pi) !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page) td, body[data-theme^="archives-"] :is(#preview .page, .page) td * { font: 400 14px/1.3 var(--ar-type) !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page) td { padding: 5px 6px !important; border: 0 !important; border-bottom: 1px solid var(--pl) !important; text-align: left !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page) td.fl-vol { font-weight: 700 !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page) th { padding: 6px !important; font: 600 13px/1 var(--ar-form) !important; letter-spacing: .08em !important; text-align: left !important; text-transform: uppercase; border: 0 !important; border-top: 1px solid var(--pi) !important; border-bottom: 1px solid var(--pi) !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page) td .radio-cr { color: var(--pi2) !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page) td :is(.radio-freq, .radio-mod) { display: inline; margin: 0 8px 0 0 !important; padding: 0 !important; border: 0 !important; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-2col { gap: 28px; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-section { display: block; margin: 14px 0 8px; padding: 0; background: none; border: 0; text-align: left; font: 700 18px/1.1 var(--ar-type); letter-spacing: 0; text-transform: uppercase; color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-section::before, body[data-theme^="archives-"] :is(#preview .page, .page) .p-section::after, body[data-theme^="archives-"] :is(#preview .page, .page) .p-subsection::after { content: none; display: none; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-subsection { display: block; counter-increment: partie; margin: 12px 0 3px; padding: 0; background: none; border: 0; text-align: left; font: 700 14px/1.3 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-subsection::before { content: counter(partie, lower-alpha) '. '; display: inline; position: static; width: auto; height: auto; margin: 0; background: none; border: 0; font: inherit; color: inherit; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-body, body[data-theme^="archives-"] :is(#preview .page, .page) .p-body p { font: 400 14px/1.5 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .metar-line { padding: 0 0 0 27px; background: none; border: 0; font: 400 14px/1.4 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .metar-line::before { content: none; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-footer { left: 52px; right: 44px; border: 0; font: 400 12px/1 var(--ar-type); color: var(--pi2); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-footer * { color: inherit; font: inherit; letter-spacing: 0; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-footer .p-classif-foot { padding: 0; border: 0; background: none; font: 600 14px/1 var(--ar-form); letter-spacing: .4em; color: var(--pr); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-imgframe { border: 1px solid var(--pi); background: none; box-shadow: none; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-imgframe::before, body[data-theme^="archives-"] :is(#preview .page, .page) .p-imglab { background: var(--pg); color: var(--pi); border: 1px solid var(--pi); font: 500 13px/1.2 var(--ar-form); letter-spacing: 0; text-transform: none; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-imglab span { color: inherit; font: inherit; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .p-imgframe.empty::after { background: var(--pg); color: var(--pi2); }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.p-photo-caption, .p-img-block-title, .p-img-block-caption, .p-annexe-caption) { background: none; font: 400 14px/1.4 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .menace-grid { display: block; border-top: 1px solid var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .menace-cell { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: baseline; margin: 0; padding: 7px 6px; background: none; border: 0; border-bottom: 1px solid var(--pl); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .menace-cell strong { font: 600 14px/1.2 var(--ar-form); letter-spacing: .06em; color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .menace-cell .menace-val { font: 400 14px/1.35 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .txt-small { margin-top: 8px; font: 400 14px/1.4 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.squadron-cell, .squadron-chip) { background: none; border: 1px solid var(--pi); border-radius: 0; box-shadow: none; color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.squadron-cell, .squadron-chip) * { color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .squadron-cell .squadron-info strong { font: 600 16px/1.2 var(--ar-form); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.squadron-aircraft, .squadron-phases) { font: 400 13px/1.3 var(--ar-type); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .phase-title { border-color: var(--pi); font: 700 16px/1.2 var(--ar-type); letter-spacing: 0; color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .phase-num-tag { background: none; border: 1.5px solid var(--pi); border-radius: 0; color: var(--pi); font: 18px/1 var(--ar-sten); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .phase-block { background: none; border: 0; border-top: 1px solid var(--pi); border-radius: 0; padding: 8px 0 0; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .phase-block * { font-family: var(--ar-type); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .phase-block .phase-block-label { font: 500 14px/1.2 var(--ar-form); letter-spacing: .04em; color: var(--pi2); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .radio-block-name { background: none; border: 0; border-bottom: 1px solid var(--pi); color: var(--pi); font: 600 14px/1.2 var(--ar-form); letter-spacing: .06em; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .rmt-group-name { color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) .stamp-classif { display: none; }
+body[data-theme^="archives-"] :is(#preview .page, .page) .stamp-receipt { display: block; position: absolute; right: 60px; bottom: 84px; width: max-content; margin: 0; padding: 8px 16px; background: none; border: 3px solid var(--pr); border-radius: 0; transform: rotate(-6deg); opacity: .82; text-align: center; font: 16px/1.25 var(--ar-sten); letter-spacing: .08em; color: var(--pr); }
+@media screen { body[data-theme^="archives-"] :is(#preview .page, .page) { box-shadow: 0 2px 0 rgba(0,0,0,.15), 0 14px 30px var(--ar-ombre); } }
+@media print { body[data-theme^="archives-"] :is(#preview .page, .page) { box-shadow: none; } }
+
 </style>
 <!-- html2canvas v1.4.1 — embarqué pour export PNG kneeboard -->
 <script>/*!
@@ -3922,6 +4044,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
   <!-- ============ EDITOR ============ -->
   <aside class="editor" id="editor">
+    <div class="ar-form"><span data-i18n="ar.form">Formulaire BG-1</span><small data-i18n="ar.formSub">Rédaction du briefing</small></div>
     <!-- 01 EN-TÊTE (les deux formats) : le même qu'au Datacard Generator -->
     <details class="ed-section" data-section="header">
       <summary class="ui-fold-head"><span data-i18n="editor.header.summary">01 EN-TÊTE</span></summary>
@@ -4652,6 +4775,30 @@ const I18N = {
     'theme.cartes-jour':  "Salle des cartes · jour",
     'theme.archives-jour':  "Archives",
     'theme.archives-nuit':  "Archives · nuit",
+    'ar.form': 'Formulaire BG-1',
+    'ar.formSub': 'Rédaction du briefing',
+    'op.situation': 'Situation',
+    'op.mission': 'Mission',
+    'op.execution': 'Exécution',
+    'op.signal': 'Transmissions',
+    'op.support': 'Soutien',
+    'op.general': 'Généralités',
+    'op.enemy': 'Forces ennemies',
+    'op.see': 'Voir annexe {x}.',
+    'op.weather': 'Météo',
+    'op.net': 'Réseau',
+    'op.freq': 'Fréq.',
+    'op.mod': 'Mod.',
+    'op.icao': 'OACI',
+    'op.field': 'Terrain',
+    'op.rwy': 'Piste',
+    'op.atc': 'ATC',
+    'op.chart': "Plans d'aérodrome : annexe {x}.",
+    'op.charts': "Plans d'aérodrome : annexes {x}.",
+    'op.and': 'et',
+    'op.annex': 'ANNEXE',
+    'op.enemyTitle': 'FORCES ENNEMIES',
+    'op.chartTitle': 'PLAN',
     // ── Affichage : le format du brief, Standard · Avancé ──
     'toolbar.display':            'Affichage',
     'toolbar.display.tip':        'Format du brief',
@@ -5152,6 +5299,30 @@ const I18N = {
     'theme.cartes-jour':  'Chart room · day',
     'theme.archives-jour':  'Archives',
     'theme.archives-nuit':  'Archives · night',
+    'ar.form': 'Form BG-1',
+    'ar.formSub': 'Writing the briefing',
+    'op.situation': 'Situation',
+    'op.mission': 'Mission',
+    'op.execution': 'Execution',
+    'op.signal': 'Signal',
+    'op.support': 'Support',
+    'op.general': 'General',
+    'op.enemy': 'Enemy forces',
+    'op.see': 'See annex {x}.',
+    'op.weather': 'Weather',
+    'op.net': 'Net',
+    'op.freq': 'Freq.',
+    'op.mod': 'Mod.',
+    'op.icao': 'ICAO',
+    'op.field': 'Airfield',
+    'op.rwy': 'Runway',
+    'op.atc': 'ATC',
+    'op.chart': 'Airfield charts: annex {x}.',
+    'op.charts': 'Airfield charts: annexes {x}.',
+    'op.and': 'and',
+    'op.annex': 'ANNEX',
+    'op.enemyTitle': 'ENEMY FORCES',
+    'op.chartTitle': 'CHART',
     // ── Display: the briefing format, Standard · Advanced ──
     'toolbar.display':            'Display',
     'toolbar.display.tip':        'Briefing format',
@@ -5354,12 +5525,26 @@ function initLang() {
 function bgPanelTitle(s) { return uiPanelTitle(s); }
 /* le panneau du Briefing Generator ne change pas : ses icônes « Tout replier » ne sont pas reposées au changement de thème (ui_block.py, uiFoldIconsPlace) */
 window.UI_KEEP_FOLD_ICONS = true;
+/* Archives : le panneau est un formulaire. Les sections sont lettrées au rang de la section affichée dans le format courant (« A. EN-TÊTE »), les cases des rangées numérotées d'une section à l'autre (le numéro
+   n'entre pas dans le nom) ; calculé à l'affichage, les dictionnaires ne changent pas. Sous les autres thèmes : rien (applyI18nStatic a déjà remis les titres). */
+function bgArPanel() {
+  if (!bgArchives()) return;
+  const fmt = document.body.dataset.format;
+  let rank = 0, box = 0;
+  document.querySelectorAll('#editor > details.ed-section').forEach(sec => {
+    if (sec.dataset.fmt && sec.dataset.fmt !== fmt) return;
+    const letter = String.fromCharCode(65 + rank++);
+    sec.querySelectorAll(':scope > summary [data-i18n]').forEach(el => { el.textContent = letter + '. ' + t(el.dataset.i18n).replace(/^\s*\d\d\s+/, ''); });
+    sec.querySelectorAll(':scope > .ed-content > .ed-field-row > .ed-field > label').forEach(l => { l.dataset.arn = ++box; });
+  });
+}
 function applyI18nStatic() {
   // textContent (éléments courants + <option>)
   document.querySelectorAll('[data-i18n]').forEach(el => {
     el.textContent = t(el.dataset.i18n);
   });
   if (bgCartes()) document.querySelectorAll('summary.ui-fold-head [data-i18n]').forEach(el => { el.textContent = bgPanelTitle(el.textContent); });
+  bgArPanel();
   // title attribute
   document.querySelectorAll('[data-i18n-title]').forEach(el => {
     el.title = t(el.dataset.i18nTitle);
@@ -8129,10 +8314,10 @@ function renderAirfieldPreviewItems() {
   }).join('');
 }
 /* Salle des cartes : les aérodromes en tableau à quatre colonnes (OACI, terrain, piste, ATC), sans ligne d'en-tête ; une FARP garde le mot de son cap devant la valeur */
-function renderAirfieldPreviewTable() {
+function renderAirfieldPreviewTable(head) {
   const items = (state.mission.farp || []).filter(f => typeof f === 'object' && f !== null);
   if (!items.length) return '';
-  return '<table class="p-airfields">' + items.map(af => {
+  return '<table class="p-airfields">' + (head || '') + items.map(af => {
     const at = 'mission.farp.' + state.mission.farp.indexOf(af);
     const icao = !af.isFarp && af.icao ? bgSpan(at + '.icao', 't', escapeHtml(af.icao)) : '';
     const rwy = af.rwy ? (af.isFarp ? escapeHtml(t('preview.capLabel')) + ' ' : '') + bgSpan(at + '.rwy', 't', escapeHtml(af.rwy)) : '';
@@ -8517,6 +8702,19 @@ function pageHeader(opts) {
   // html2canvas le peint à sa taille CSS et l'échelle de l'export PNG (2 000 px de large, ≈ 2,52) le floute.
   const logoBox = (cls, src, alt) =>
     `<div class="${cls}"${bgMk('wing', 'ed')}>${src ? `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}">` : ''}</div>`;
+  if (bgArchives()) {
+    /* Archives : un seul écusson, la référence au-dessus du titre, la classification en haut de page ; le cartouche est au corps de la première page (bgArCart) */
+    return `
+    <header class="p-header">
+      ${logoBox('p-header-logo', wingConfig.wing.logo, wingConfig.wing.shortName)}
+      <div class="p-title">
+        <div class="p-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
+        ${state.meta.docRef ? `<div class="op-doc">DOC ${bgSpan('meta.docRef', 't', escapeHtml(state.meta.docRef))}</div>` : ''}
+        <h1${bgMk('wing', 'ed')}>${wingIsSet() ? escapeHtml(wingConfig.wing.shortName) + ' · BRIEFING' : 'BRIEFING'}</h1>
+      </div>
+    </header>
+  `;
+  }
   if (bgCartes()) {
     /* Salle des cartes : l'écusson (celui de gauche seul), le titre en casse de titre et son sous-titre, le bloc Opération · Mission · Date · Heure, la classification en étiquette */
     const op = state.meta.operation, mi = state.meta.mission, tz = fmtTimeZ(state.meta.time), dt = bgDateShort();
@@ -8581,6 +8779,7 @@ function imgFrame(label, url, extraClass, mk, lab) {
 }
 
 function pageMeta() {
+  if (bgArchives()) return '';
   if (bgCartes()) return '';       /* Salle des cartes : la ligne « DOC ▸ … » n'existe plus, l'en-tête et le pied portent la référence, la date et l'heure */
   const d = formatMissionDate(state.meta.date);
   // v2.3.0 : un élément vide est omis avec son séparateur (briefing vierge)
@@ -8602,12 +8801,12 @@ function formatMissionDate(d) {
 
 /* ============= RADIO RENDER HELPERS ============= */
 /* Salle des cartes : les fréquences en tableau à trois colonnes (réseau en casse de titre, fréquence, modulation) ; le poste et le canal, s'il y en a, suivent le réseau */
-function cartesRadioTable(items) {
-  return '<table class="radio-summary">' + items.map(it => {
+function cartesRadioTable(items, head) {
+  return '<table class="radio-summary">' + (head || '') + items.map(it => {
     const at = 'radioPlan.items.' + state.radioPlan.items.indexOf(it);
     const radio = String(it.radio == null ? '' : it.radio).trim(), ch = String(it.channel == null ? '' : it.channel).trim();
     const cr = [bgSpan(at + '.radio', 't', escapeHtml(radio)), (/^\d+$/.test(ch) ? 'CH ' : '') + bgSpan(at + '.channel', 't', escapeHtml(ch))].filter(Boolean).join(' \u00B7 ');
-    return '<tr><td class="rs-net"><span' + bgMk(at + '.label', 't') + '>' + escapeHtml(bgUserCase(it.label || '—')) + '</span>' + (cr ? ' <span class="radio-cr">' + cr + '</span>' : '') + '</td>'
+    return '<tr><td class="rs-net"><span' + bgMk(at + '.label', 't') + '>' + escapeHtml(head ? it.label || '—' : bgUserCase(it.label || '—')) + '</span>' + (cr ? ' <span class="radio-cr">' + cr + '</span>' : '') + '</td>'
       + '<td class="rs-m"><span class="radio-freq"' + bgMk(at + '.frequency', 't') + '>' + escapeHtml(it.frequency || '—') + '</span></td>'
       + '<td class="rs-m"><span class="radio-mod"' + (it.modulation ? bgMk(at + '.modulation', 'ed') : '') + '>' + escapeHtml(it.modulation || '') + '</span></td></tr>';
   }).join('') + '</table>';
@@ -8620,6 +8819,7 @@ function renderRadioSummary() {
     return '<div class="empty-placeholder">' + t('preview.noRadioItems') + '</div>';
   }
   if (bgCartes()) return cartesRadioTable(items);
+  if (bgArchives()) return cartesRadioTable(items, bgArHead(['op.net', 'op.freq', 'op.mod']));
   return `<table class="radio-summary">
     ${items.map(it => { const at = 'radioPlan.items.' + state.radioPlan.items.indexOf(it); return `
       <tr>
@@ -8760,7 +8960,7 @@ const THREAT_CATS = [
 /* Une cellule du bloc Menaces : le nom de la catégorie et les menaces sur la même ligne. */
 function threatCellHtml(nameKey, value, k) {
   const p = 'mission.threats.' + k;
-  return `<div class="menace-cell"${bgMk(p, 'ed')}><strong>${t(nameKey)}</strong><span class="menace-val"${bgMk(p, 't')}>${escapeHtml(value)}</span></div>`;
+  return `<div class="menace-cell"${bgMk(p, 'ed')}><strong>${bgArchives() ? t(nameKey).replace(/^◣ */, '') : t(nameKey)}</strong><span class="menace-val"${bgMk(p, 't')}>${escapeHtml(value)}</span></div>`;
 }
 
 /* Les cibles qui comptent : une cible dont les quatre champs sont vides est ignorée. */
@@ -8802,7 +9002,95 @@ function simplePhotoBlock(p, n, mk) {
   return `<div class="p-photo"${mk || ''}>${frame}${p.caption ? `<div class="p-photo-caption p-ml"${bgMk(at + '.caption', 'm')}>${escapeHtml(p.caption)}</div>` : ''}</div>`;
 }
 
+/* ============= ARCHIVES : L'ORDRE D'OPÉRATION =============
+   Format Standard : cinq paragraphes (un bloc chacun, Transmissions et Soutien côte à côte en un seul), numérotés sans trou, puis les annexes, une lettre par sujet dans l'ordre des pages ;
+   les lettres sont posées avant la pagination, les renvois les citent. Les valeurs gardent leur casse et leur repère. */
+function bgArHead(keys) { return '<thead><tr>' + keys.map(k => '<th>' + escapeHtml(t(k)) + '</th>').join('') + '</tr></thead>'; }
+/* Le cartouche de la première page ; une valeur vide laisse sa case vide ; « 08:00 » s'écrit « 0800Z » */
+function bgArCart() {
+  const raw = String(state.meta.time || '').trim(), tz = /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw) ? raw.replace(':', '').padStart(4, '0') + 'Z' : raw;
+  const box = (key, v) => `<div><span>${escapeHtml(t(key))}</span><em>${v}</em></div>`;
+  const val = (path, kind, v) => bgSpan(path, kind, escapeHtml(v || ''));
+  return `<div class="op-cart">${box('editor.meta.operation', val('meta.operation', 't', state.meta.operation))}${box('editor.meta.missionCode', val('meta.mission', 't', state.meta.mission))}${box('editor.meta.date', val('meta.date', 'ed', state.meta.date ? bgDateShort() : ''))}${box('pg.time', val('meta.time', 'ed', tz))}</div>`;
+}
+function bgArAnnex(letter, title) { return `${escapeHtml(t('op.annex'))} ${letter} — ${escapeHtml(title)}.`; }
+
+function bgArSimplePages() {
+  const pages = [];
+  const points = bgLive(state.sitac && state.sitac.points);
+  const objectives = bgLive(state.mission && state.mission.objectives);
+  const rows = simpleFlightRows();
+  const radioItems = ((state.radioPlan && state.radioPlan.items) || []).filter(it => it && (it.label || it.frequency));
+  const airfields = (state.mission && Array.isArray(state.mission.farp)) ? renderAirfieldPreviewTable(bgArHead(['op.icao', 'op.field', 'op.rwy', 'op.atc'])) : '';
+  const metar = ((state.sitac && state.sitac.metar) || '').trim();
+  const mapUrl = (state.sitac && state.sitac.mapImage) || '';
+  const th = (state.mission && state.mission.threats) || {};
+  const threatCells = THREAT_CATS.filter(([k]) => String(th[k] == null ? '' : th[k]).trim()).map(([k, key]) => threatCellHtml(key, th[k], k));
+  const threatNote = String(th.note == null ? '' : th.note).trim() ? th.note : '';
+  const hasThreats = threatCells.length > 0 || !!threatNote;
+  const tgList = nonEmptyTargets();
+  const photos = (state.photos || []).filter(p => p && (p.img || p.title || p.caption));
+  let used = 0;
+  const letter = () => String.fromCharCode(65 + used++);
+  const serie = (mapUrl || hasThreats || tgList.length) ? letter() : '';
+  const photoL = photos.length ? letter() : '';
+  const chartL = state.charts.filter(c => c.img || c.name).map(letter);
+
+  let num = 0;
+  const para = (key, sec) => `<div class="op-para"${bgMk('', 'ed', sec)}>${++num}. ${escapeHtml(t('op.' + key))}.</div>`;
+  const list = (items, path, cls) => `<ul class="p-bullets${cls}">${items.map(x => `<li class="p-ml"${bgMk(path + '.' + x.i, 'm')}>${escapeHtml(x.v)}</li>`).join('')}</ul>`;
+  const blocks = [];
+  if (points.length || hasThreats || metar) {
+    let b = para('situation', 's-situation'), k = 0;
+    const titled = hasThreats || !!metar;
+    const sous = (key, sec, after) => `<div class="op-sub"${bgMk('', 'ed', sec)}>${'abc'[k++]}. ${escapeHtml(t(key))}.${after ? ' <i>' + after + '</i>' : ''}</div>`;
+    if (points.length) b += (titled ? sous('op.general', 's-situation') : '') + list(points, 'sitac.points', titled ? ' op-n' : '');
+    if (hasThreats) b += sous('op.enemy', 's-situation', escapeHtml(t('op.see').replace('{x}', serie)));
+    if (metar) b += sous('op.weather', 's-coord', `<span${bgMk('sitac.metar', 't')}>${escapeHtml(metar)}</span>`);
+    blocks.push(b);
+  }
+  if (objectives.length) blocks.push(para('mission', 's-mission') + list(objectives, 'mission.objectives', ''));
+  if (rows.length) {
+    const dash = v => escapeHtml(v || '—');
+    blocks.push(para('execution', 's-mission') + `<table class="p-flights">${bgArHead(['simple.th.flight', 'simple.th.aircraft', 'simple.task', 'simple.departure'])}<tbody>${rows.map((r, k) => `<tr>
+          <td class="fl-vol"${bgMk('phases.' + k, 'ed')}>${dash(r[0])}</td>
+          <td class="fl-ac"${bgMk('phases.' + k, 'ed')}>${dash(r[1])}</td>
+          <td class="fl-task"${bgMk('phases.' + k + '.title', 't')}>${dash(r[2])}</td>
+          <td class="fl-dep"${bgMk('phases.' + k + '.departure', 't')}>${dash(r[3])}</td>
+        </tr>`).join('')}</tbody></table>`);
+  }
+  const cols = [];
+  if (radioItems.length) cols.push(para('signal', 's-coord') + cartesRadioTable(radioItems, bgArHead(['op.net', 'op.freq', 'op.mod'])));
+  if (airfields || chartL.length) {
+    const ref = chartL.length > 1 ? chartL.slice(0, -1).join(', ') + ' ' + t('op.and') + ' ' + chartL[chartL.length - 1] : chartL[0];
+    cols.push(para('support', 's-coord') + airfields + (chartL.length ? `<div class="op-note"${bgMk('', 'ed', 'charts')}>${escapeHtml(t(chartL.length > 1 ? 'op.charts' : 'op.chart').replace('{x}', ref))}</div>` : ''));
+  }
+  if (cols.length) blocks.push(cols.length > 1 ? `<div class="p-2col"><div>${cols[0]}</div><div>${cols[1]}</div></div>` : cols[0]);
+
+  paginateBlocks(cont => cont ? '' : bgArCart(), blocks).forEach(body => pages.push({ body }));
+
+  if (serie) {
+    const tb = [];
+    if (mapUrl) tb.push({ tag: 'map', html: imgFrame(t('preview.sitacImgCaption'), mapUrl, hasThreats || tgList.length ? 'p-map-cap' : 'p-map-full', bgMk('sitac.mapImage', 'ed')) });
+    if (hasThreats) tb.push({ tag: 'threats', html: (threatCells.length ? `<div class="menace-grid">${threatCells.join('')}</div>` : '') +
+      (threatNote ? `<div class="txt-small p-ml">▲ ${bgSpan('mission.threats.note', 'm', escapeHtml(threatNote))}</div>` : '') });
+    if (tgList.length) tb.push({ tag: 'targets', html: `<div class="p-subsection"${bgMk('', 'ed', 's-mission')}>${t('preview.targets')}</div>${targetsTableHtml(tgList)}` });
+    paginateBlocks((cont, tags) => pSection(bgMk('', 'ed', tags.indexOf('threats') < 0 && tags.indexOf('targets') >= 0 ? 's-mission' : 's-situation'),
+      bgArAnnex(serie, tags.map(g => t(g === 'threats' ? 'op.enemyTitle' : 'simple.hdr.' + g)).join(' · '))), tb).forEach(body => pages.push({ body }));
+  }
+  for (let k = 0; k < photos.length; k += 2) {
+    pages.push({
+      body: pSection(bgMk('', 'ed', 's-photos'), bgArAnnex(photoL, t('simple.photosBanner'))) +
+        photos.slice(k, k + 2).map((p, j) => simplePhotoBlock(p, k + j + 1, bgMk('photos.' + (state.photos || []).indexOf(p), 'ed'))).join('')
+    });
+  }
+  let c = 0;
+  chartPages(idx => bgArAnnex(chartL[c++], t('op.chartTitle') + ', ' + t('preview.chartPage').replace(/^.*· */, '') + ' ' + (idx + 1))).forEach(pg => pages.push(pg));
+  return pages;
+}
+
 function buildSimplePages() {
+  if (bgArchives()) return bgArSimplePages();
   const pages = [];
   const points = bgLive(state.sitac && state.sitac.points);
   const objectives = bgLive(state.mission && state.mission.objectives);
@@ -8935,13 +9223,13 @@ function buildSimplePages() {
 }
 
 /* Les pages des charts, une par chart non vide : celles du format Avancé (après les radios) et du Standard (après les photos) */
-function chartPages() {
+function chartPages(titre) {
   const pages = [];
   state.charts.forEach((chart, idx) => {
     if (chart.img || chart.name) {
       pages.push({
         body: `
-          ${pSection(bgMk('charts.' + idx, 'ed', 'charts'), `${bgD(t('preview.chartPage'))} ${idx + 1}`)}
+          ${pSection(bgMk('charts.' + idx, 'ed', 'charts'), titre ? titre(idx) : `${bgD(t('preview.chartPage'))} ${idx + 1}`)}
           <div class="p-subsection"${bgMk('charts.' + idx + '.name', 't')}>${escapeHtml(chart.name || t('preview.airportFallback'))}</div>
           ${imgFrame('CHART OPS', chart.img, '', bgMk('charts.' + idx + '.img', 'ed'))}
         `
@@ -8962,7 +9250,7 @@ function buildPages() {
     : `${pSection(bgMk('', 'ed', 'cover'), `${escapeHtml(bgPre(bgD(t('simple.hdr.operation')), state.meta.operation, 'operation'))}${bgSpan('meta.operation', 't', escapeHtml(bgV(state.meta.operation)))}`)}`;
   const coverDate = formatMissionDate(state.meta.date);
   pages.push({
-    body: `
+    body: `${bgArchives() ? bgArCart() : ''}
       ${coverBanner}
       ${imgFrame(t('preview.theaterMap'), state.cover.mapImage, '', bgMk('cover.mapImage', 'ed'))}
       <div class="p-body"${bgMk('cover.narrative', 'm')} style="margin-top:14px;">
@@ -9044,7 +9332,7 @@ function buildPages() {
       <div class="p-2col" style="margin-top:14px;">
         <div>
           <div class="p-subsection"${bgMk('', 'ed', 'mission')}>${t('preview.farpAirports')}</div>
-          ${bgCartes() ? renderAirfieldPreviewTable() : `<ul class="p-bullets">
+          ${bgCartes() ? renderAirfieldPreviewTable() : bgArchives() ? renderAirfieldPreviewTable(bgArHead(['op.icao', 'op.field', 'op.rwy', 'op.atc'])) : `<ul class="p-bullets">
             ${renderAirfieldPreviewItems()}
           </ul>`}
         </div>
@@ -9549,7 +9837,9 @@ function renderPreview() {
 /* Salle des cartes : deux thèmes. Le mode (state.meta.mode : 'night', 'day' ou rien) rien = le défaut du thème : la nuit sous cartes-nuit, le jour sous les cinq autres. */
 const BG_CARTES = ['cartes-nuit', 'cartes-jour'];
 function bgCartes() { return BG_CARTES.indexOf(document.body.getAttribute('data-theme')) !== -1; }
-function bgNightDefault() { return document.body.getAttribute('data-theme') === 'cartes-nuit'; }
+const BG_ARCHIVES = ['archives-jour', 'archives-nuit'];
+function bgArchives() { return BG_ARCHIVES.indexOf(document.body.getAttribute('data-theme')) !== -1; }
+function bgNightDefault() { return /^(cartes|archives)-nuit$/.test(document.body.getAttribute('data-theme')); }
 function bgIsNight() {
   const m = state && state.meta && state.meta.mode;
   return m === 'night' || (m !== 'day' && bgNightDefault());
@@ -9660,7 +9950,7 @@ function bgFullBind() {
 const BGE = { hov: null, hovEl: null, mp: null, raf: 0, ed: null, mark: null, flash: null, flashBox: null, pend: null, skip: 0, tap: null, after: null };
 const BGE_TABS = window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)');
 /* Le bloc qu'entoure la saisie (le cadre ambre) ou que marque le téléphone : le plus proche de ces contenants */
-const BGE_BLOCK = '.phase-block, .p-body, ul.p-bullets, .menace-cell, .phase-title, .p-section, .metar-line, .squadron-cell, .squadron-chip, .p-imgframe, .roster-mega, .p-targets, .radio-summary, .p-flights, .p-photo, .p-img-block, .radio-block, .doc-meta, .p-sub, .p-footer, .p-classif, .txt-small, .p-annexe-caption, .stamp-classif, .stamp-receipt, .p-dmeta, table.p-airfields, .p-foot1, .p-subsection[data-bgp]';       /* .p-subsection[data-bgp] : le nom d'une chart (les autres titres de bloc n'ont pas de chemin) */
+const BGE_BLOCK = '.op-cart, .op-doc, .op-para, .op-sub, .op-note, .phase-block, .p-body, ul.p-bullets, .menace-cell, .phase-title, .p-section, .metar-line, .squadron-cell, .squadron-chip, .p-imgframe, .roster-mega, .p-targets, .radio-summary, .p-flights, .p-photo, .p-img-block, .radio-block, .doc-meta, .p-sub, .p-footer, .p-classif, .txt-small, .p-annexe-caption, .stamp-classif, .stamp-receipt, .p-dmeta, table.p-airfields, .p-foot1, .p-subsection[data-bgp]';       /* .p-subsection[data-bgp] : le nom d'une chart (les autres titres de bloc n'ont pas de chemin) */
 function bgeWrap() { return document.getElementById('preview-wrap'); }
 /* Le rectangle d'un élément dans la zone défilante de l'aperçu (px de l'écran, défilement compris) */
 function bgeRect(el) {
@@ -12674,13 +12964,25 @@ function bgThemeWatch() {
     const now = document.body.getAttribute('data-theme'), was = _bgThemeSeen;
     if (now === was) return;
     _bgThemeSeen = now;
-    if (BG_CARTES.indexOf(was) === -1 && BG_CARTES.indexOf(now) === -1) return;
+    const skins = BG_CARTES.concat(BG_ARCHIVES);
+    if (skins.indexOf(was) === -1 && skins.indexOf(now) === -1) return;
     bgeBeforeRedraw();
     applyI18nStatic();
     scheduleReflow();
     bgDispSync();
+    bgArRefit();
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (bgArchives()) { scheduleReflow(); fitListBoxes(document); } });
+  bgArRefit();
 }
+
+/* Archives : ses polices arrivent avec le thème (le shell les pose dans le cadre de l'outil). La page et les zones de texte sont remesurées quand elles sont prêtes, et les exports les attendent. */
+const BG_AR_FONTS = ["400 14px 'Courier Prime'", "700 14px 'Courier Prime'", "800 18px 'Big Shoulders Stencil Display'", "500 14px 'Barlow Condensed'", "600 14px 'Barlow Condensed'"];
+function bgArFontsReady() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  return Promise.all(BG_AR_FONTS.map(f => document.fonts.load(f).catch(() => null))).then(() => document.fonts.ready);
+}
+function bgArRefit() { if (bgArchives()) bgArFontsReady().then(() => { if (bgArchives()) { scheduleReflow(); fitListBoxes(document); } }); }
 
 function applyTheme(themeId) {
   if (THEME_IDS.indexOf(themeId) === -1) themeId = 'cw-nato';
@@ -12772,6 +13074,7 @@ function applyFormatUi() {
   bgTabsWire();
   bgDispSync();
   placeMetarPanel(fmt);
+  bgArPanel();
   // l'onglet courant doit exister dans ce format : sinon l'onglet de même place dans l'autre (la 4e : Coord. ↔ Coord. ; la 5e : Photos ↔ Annexes)
   const ids = bgTabIds(fmt);
   if (ids.indexOf(activeTab) < 0) {
@@ -14343,6 +14646,10 @@ function openExportModal() {
 }
 function exportGo(o) {
   bgeCommit();       // une saisie en cours se valide avant un export ou une impression
+  if (bgArchives() && !o.fonts) {       // les polices du thème, puis la page remesurée, avant tout export
+    bgArFontsReady().then(() => { renderPreview(); if (EXPT.pageEls) EXPT.pageEls = Array.from(document.querySelectorAll('#preview .page')); exportGo(Object.assign({}, o, { fonts: true })); });
+    return;
+  }
   const idx = exportIdx(o.page);
   if (o.fmt === 'kb') { exportKbSend(idx); return; }
   if (o.fmt === 'rr') { exportRrSend(idx, o.name); return; }
@@ -14696,6 +15003,7 @@ async function exportRrSend(idx, name) {
 window.MP_KB_PAGES = async function (req) {
   const op = req && req.op;
   if (op === 'ready') return document.readyState === 'complete' && !!document.querySelector('#preview .page');
+  if (bgArchives()) await bgArFontsReady();
   renderPreview();
   const els = Array.from(document.querySelectorAll('#preview .page'));
   if (op === 'list') return { name: (state.meta.operation || '').trim(), pages: els.map(el => { const sec = el.querySelector('.p-section'); return { hint: sec ? sec.textContent.trim() : '' }; }) };

@@ -318,7 +318,7 @@ ARCHIVES_CSS = r"""
 @A .wall-head .tab h1 { order: 1; margin: 0; font: 92px/.88 var(--ar-sten); letter-spacing: .01em; color: var(--ar-encre); }
 @A .wall-head .tab h1 .x { display: block; color: inherit; }
 @A .wall-head .tab .ribbon { order: 2; margin: 18px 0 0; padding: 0; font: 400 14px/1.5 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre); }
-@A .wall-head #bigstamp { right: 26px; top: 66px; color: var(--ar-rouge); background: var(--ar-bond); border: 3px solid var(--ar-rouge); border-radius: 0; padding: 6px 12px 5px; font: 24px/1 var(--ar-sten); letter-spacing: .1em; transform: rotate(-7deg); opacity: 1; }
+@A .wall-head #bigstamp { right: 26px; top: 66px; color: var(--ar-rouge); background: var(--ar-bond); border: 3px solid var(--ar-rouge); border-radius: 0; padding: 6px 12px 5px; font: 24px/1 var(--ar-sten); letter-spacing: .1em; transform: rotate(-7deg); opacity: .82; }
 @A .ar-cartouche { display: block; margin: auto 0 0; border: 1px solid var(--ar-encre); font: 400 14px/1.3 var(--ar-type); color: var(--ar-encre); }
 @A .ar-cartouche div { display: grid; grid-template-columns: 124px 1fr; border-top: 1px solid var(--ar-regle2); }
 @A .ar-cartouche div:first-child { border-top: 0; }
