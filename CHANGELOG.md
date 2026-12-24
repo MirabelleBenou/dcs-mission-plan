@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+5` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+6` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -27,6 +27,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Airfield charts**
 - On a large screen, the airfield chart window takes the height of the screen and the shape of the page.
+
+**Point names**
+- The first and last points of a route take the name of the airfield they are placed on or moved to (within 3 km), and their number again when they leave it. A typed name never changes.
 
 ### Flight Configurator
 
@@ -47,6 +50,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The METAR assistant of the Briefing Generator is available under the METAR field.
 - *Take from HQ mission* fills the weather, date and time of the displayed card from the mission open in HQ; *Restore* brings the previous ones back.
 - The METAR assistant writes the QNH and the visibility on four digits and separates the phenomena; it reads the whole METAR of an HQ mission, and an unknown dew point stays empty.
+
+**Point names**
+- The first and last points of the linked route follow the same rule as in the Route Planner when their position is typed.
 
 ## MP-V2.5.0 — 2026-12-23
 

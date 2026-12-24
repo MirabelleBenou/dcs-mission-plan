@@ -24,6 +24,7 @@ from radio_block import build_block as build_radio_block
 from projection_block import build_block as build_projection_block
 from diss_block import build_block as build_diss_block, verify as diss_verify
 from group_store_block import build_block as build_group_store_block
+from airfields_block import build_block as build_airfields_block
 from route_pack_block import build_block as build_route_pack_block
 from route_theatre_block import build_block as build_route_theatre_block
 from route_write_block import build_block as build_route_write_block
@@ -3899,6 +3900,7 @@ function setDoc(next) {
 @@ROUTE_PACK_BLOCK@@
 @@ROUTE_THEATRE_BLOCK@@
 @@GROUP_STORE_BLOCK@@
+@@AIRFIELDS_BLOCK@@
 @@ROUTE_WRITE_BLOCK@@
 @@ROUTE_TIMING_BLOCK@@
 @@IMPORT_BLOCK@@
@@ -4661,6 +4663,7 @@ function dgCreateFromLines(c) {
   const gp = c.gsId ? dgGroupPoints(c) : [];       /* les points du groupe : leur référence AGL ou MSL passe à la route */
   c.nav.forEach((l, i) => { if (legs[i].pt && pts.length < RW_MAX_POINTS) { const p = dgPointFromLine(l, legs[i].pt, pts.length, null), g = gp[pts.length]; if (g && g.altRef === 'MSL') p.altRef = 'MSL'; pts.push(p); idx.push(i); } });
   if (!pts.length) return false;
+  [0, pts.length - 1].forEach(k => { if (!hasText(c.nav[idx[k]].name)) afNameEnd(dgCommonTheatre(), pts, k, null); });       /* la route naît : ses extrémités sans nom prennent celui de leur aérodrome */
   const gf = c.gsId ? dgFlightOf(c) : null;
   const r = rwCreateRoute({ name: dgNewRouteName(c), theatre: dgCommonTheatre(), points: pts, fcId: c.gsId || '', missionDate: gp.length && gf && gsIsObj(gf.route) ? gf.route.missionDate : undefined });       /* la route née des points importés d'un groupe garde la date reçue avec eux ; tracée de rien : aucune */
   if (!r.ok) { dgRouteFail(r.why); return false; }
@@ -4673,11 +4676,13 @@ function dgReanchor(c) {
   let last = '';
   c.nav.forEach(l => { if (l.pid) last = l.pid; else l.after = last; });
 }
-/* L'écriture d'un champ de route d'une ligne : pt + champ → mut(point brut) ; rend vrai si la route a été écrite */
+/* Les points lisibles d'une route brute : le premier et le dernier sont ses extrémités */
+function dgEndPoints(route) { return route.points.filter(q => rwObj(q) && rwValidCoord(q.lat, q.lon)); }
+/* L'écriture d'un champ de route d'une ligne : pt + champ → mut(point brut, route) ; rend vrai si la route a été écrite */
 function dgWritePoint(c, pid, mut) {
   const info = dgRouteInfo(c);
   if (info.state !== 'linked') return false;
-  const r = rwUpdateRoute(info.rid, route => { const p = route.points.find(q => rwObj(q) && q.pid === pid); if (!p) return false; mut(p); });
+  const r = rwUpdateRoute(info.rid, route => { const p = route.points.find(q => rwObj(q) && q.pid === pid); if (!p) return false; mut(p, route); });
   if (!r.ok) { if (r.why !== 'abort' && r.why !== 'gone') dgRouteFail(r.why); return false; }
   return true;
 }
@@ -4695,6 +4700,9 @@ function dgPromote(c, i, pt) {
     np = dgPointFromLine(l, pt, at + 1, prev);
     np.pid = rwNewPid(new Set(route.points.map(q => q && q.pid)));
     route.points.splice(at + 1, 0, np);
+    const pts = dgEndPoints(route), k = pts.indexOf(np);
+    if (k === pts.length - 1) afNamePass(dgCommonTheatre(), pts, k - 1);       /* posée à la fin, la route continue */
+    if (!hasText(l.name)) afNameEnd(dgCommonTheatre(), pts, k, null);
   });
   if (!r.ok) { dgRouteFail(r.why); return false; }
   l.pid = np.pid; delete l.after;
@@ -4768,7 +4776,14 @@ function dgNavFieldWrite(c, i, k, el) {
     x.coord = toMGRS(d.lat, d.lon) || '';
     x.course = ''; x.distance = '';
   } else return;
-  if (!own && info.state === 'linked') { dgWritePoint(c, x.pid, p => { p.lat = dgRound7(pt.lat); p.lon = dgRound7(pt.lon); }); dgAfterRouteWrite(false); return; }
+  if (!own && info.state === 'linked') {
+    dgWritePoint(c, x.pid, (p, route) => {
+      const was = { lat: p.lat, lon: p.lon }, pts = dgEndPoints(route);
+      p.lat = dgRound7(pt.lat); p.lon = dgRound7(pt.lon);
+      afNameEnd(dgCommonTheatre(), pts, pts.indexOf(p), was);
+    });
+    dgAfterRouteWrite(false); return;
+  }
   if (own && info.state === 'linked') { if (dgPromote(c, i, pt)) dgAfterRouteWrite(true); else syncNavEditor(true); return; }
   if (info.state === 'none' || info.state === 'gone') { if (dgCreateFromLines(c)) dgAfterRouteWrite(true); else { persistState(); syncNavEditor(true); renderPreview(); } return; }
   persistState(); syncNavEditor(true); renderPreview();       /* full ou autre théâtre : la nav reste propre */
@@ -8087,6 +8102,8 @@ function syncNavEditor(force, wrote) {
     });
     const co = li.querySelector('[data-path="nav.' + i + '.coord"]');
     if (co && force && x.pid && co.value !== x.coord) co.value = x.coord;
+    const nm = li.querySelector('[data-path="nav.' + i + '.name"]');
+    if (nm && x.pid && nm !== act && nm.value !== x.name) nm.value = x.name;       /* une extrémité de la route renommée */
     dgSyncPoint(li, rt, i, x, act, wrote);
   });
   const def = document.querySelector('#editor [data-gsdef]');
@@ -10342,7 +10359,7 @@ def build():
     js = js.replace('__AIRFIELD_ICAO__', icao_js)
     beacons_js = json.dumps(airfield_beacons(_facts), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = js.replace('__AIRFIELD_BEACONS__', beacons_js)
-    js = js.replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block())
+    js = js.replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@AIRFIELDS_BLOCK@@\n', build_airfields_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block())
     js = js.replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@DISS_BLOCK@@\n', build_diss_block())
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)

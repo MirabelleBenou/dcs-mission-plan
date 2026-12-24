@@ -5,7 +5,7 @@ Produit dist/dcs_route_planner.html : un fichier unique, hors ligne, sans serveu
 seules les tuiles de carte (DCS Olympus, OpenTopoMap, Esri) viennent du réseau, et le
 module retombe de lui-même sur la grille seule quand elles sont injoignables.
 Les polices et les bibliothèques (Leaflet 1.9.4, BSD-2 ; milsymbol 3.0.5, MIT, construction réduite) viennent d'assets.json, à la
-racine du dépôt ; les aérodromes DCS (noms et positions, pydcs, LGPL-3.0) viennent d'airfields.json ;
+racine du dépôt ; les aérodromes DCS (noms et positions, pydcs, LGPL-3.0) viennent d'airfields.json (airfields_block.py) ;
 les villes DCS (noms et positions) viennent de towns.json ; la déclinaison magnétique (coefficients IGRF 1900–1985 et WMM 1985–2025, comme DCS) vient des dossiers igrf/ et wmm/
 via magvar_block.py.
 
@@ -33,6 +33,7 @@ from route_freehand_block import build_block as build_route_freehand_block
 from route_turns_block import build_block as build_route_turns_block
 from route_write_block import build_block as build_route_write_block
 from group_store_block import build_block as build_group_store_block
+from airfields_block import build_block as build_airfields_block
 from public_host_block import build_block as build_public_host_block
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
@@ -175,7 +176,6 @@ PROFILE_MM_JS = r"""
 })();
 """
 ASSETS_PATH = os.path.join(HERE, 'assets.json')
-AIRFIELDS_PATH = os.path.join(HERE, 'airfields.json')
 TOWNS_PATH = os.path.join(HERE, 'towns.json')
 
 REQUIRED_ASSETS = ['STARDOS_400', 'STARDOS_700', 'OSWALD_500', 'OSWALD_700', 'ROBOTO_MONO_400', 'B612_400', 'B612_700', 'B612_MONO_400', 'BARLOW_COND_500', 'BARLOW_COND_600', 'lib_leaflet', 'lib_leaflet_css', 'lib_milsymbol', 'lib_html2canvas', 'lib_jszip',
@@ -195,19 +195,6 @@ with open(ASSETS_PATH, encoding='utf-8') as f:
 for _k in REQUIRED_ASSETS:
     if _k not in A or not A[_k]:
         raise SystemExit(f"[ERREUR] Entrée manquante dans assets.json : {_k}")
-
-# Aérodromes DCS : { "format": "dcs-airfields-v1", "theatres": { "<théâtre>": [ ["Nom", lat, lon, "a" | "h"], … ] } }
-if not os.path.isfile(AIRFIELDS_PATH):
-    raise SystemExit(f"[ERREUR] Entrée manquante : {AIRFIELDS_PATH} (airfields.json attendu à la racine du dépôt)")
-with open(AIRFIELDS_PATH, encoding='utf-8') as f:
-    AF = json.load(f)
-if not isinstance(AF, dict) or AF.get('format') != 'dcs-airfields-v1' or not isinstance(AF.get('theatres'), dict):
-    raise SystemExit("[ERREUR] airfields.json : le format doit être « dcs-airfields-v1 » avec une table « theatres »")
-for _th, _list in AF['theatres'].items():
-    for _a in _list:
-        if not (isinstance(_a, list) and len(_a) == 4 and isinstance(_a[0], str) and isinstance(_a[1], (int, float))
-                and isinstance(_a[2], (int, float)) and _a[3] in ('a', 'h')):
-            raise SystemExit(f"[ERREUR] airfields.json : entrée illisible dans {_th} : {_a!r}")
 
 # Les aérodromes sans place (data/parkings.json, les places du Flight Configurator), par théâtre : le FC n'en fait pas une base de départ, le Route Planner ne les annonce pas
 with open(os.path.join(HERE, 'data', 'parkings.json'), encoding='utf-8') as f:
@@ -2427,7 +2414,7 @@ const THEATRE_IDS = THEATRES.map(x => x.id);
 @@PROJECTION_BLOCK@@
 
 /* Aérodromes DCS par théâtre : [ nom, lat, lon, « a » (terrain à piste) ou « h » (hélistation) ] — pydcs, LGPL-3.0 */
-const AIRFIELDS = __AIRFIELDS__;
+@@AIRFIELDS_BLOCK@@
 const AF_NO_STANDS = __AF_NO_STANDS__;       /* par théâtre, les noms des aérodromes sans place */
 
 /* Villes DCS par théâtre : [ nom, lat, lon ] — les noms tels qu'ils sont écrits dans les cartes de DCS */
@@ -4068,15 +4055,6 @@ function r7(v) { return Math.round(v * 1e7) / 1e7; }
 
 function validCoord(lat, lon) {
   return typeof lat === 'number' && typeof lon === 'number' && isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
-}
-
-/* WP<k> : le plus petit entier k ≥ 0 qu'aucun point ne porte déjà sous la forme WP<k> */
-function nextName(points, rank) {
-  const used = {};
-  points.forEach(p => { used[p.name] = true; });
-  let k = rank > 0 ? rank : 0;
-  while (used['WP' + k]) k++;
-  return 'WP' + k;
 }
 
 /* REF<k> : k le plus petit entier ≥ (rang + 1) qu'aucune référence ne porte déjà sous la forme REF<k> */
@@ -6654,8 +6632,6 @@ function profInit() {
 
 /* Les aérodromes du théâtre choisi, dans leur panneau (au-dessus de la grille, sous les références et la route).
    Tous les marqueurs sont portés par la couche ; le zoom décide de ce qui se dessine (classes du panneau, CSS). */
-function airfieldsOf(theatre) { return Object.prototype.hasOwnProperty.call(AIRFIELDS, theatre) ? AIRFIELDS[theatre] : null; }
-
 function syncAfZoom() {
   const pane = map.getPane('airfields');
   const z = map.getZoom();
@@ -7631,7 +7607,8 @@ function drawRoute() {
   pts.forEach((p, i) => {
     const mk = L.marker([p.lat, p.lon], { draggable: tapMode !== 'read', autoPan: true, zIndexOffset: i === sel ? 2000 : 1000, icon: wpIcon(p, i, tm), title: p.name });
     ptMarkers.push(mk);
-    mk.on('dragstart', twDragStart);
+    let was = null;       /* la position au début du glisser : le nom d'une extrémité se décide au lâcher */
+    mk.on('dragstart', () => { twDragStart(); was = { lat: p.lat, lon: p.lon }; });
     mk.on('drag', ev => {
       const q = ev.target.getLatLng();
       p.lat = r7(q.lat); p.lon = r7(q.lng);
@@ -7644,8 +7621,9 @@ function drawRoute() {
     mk.on('dragend', () => {
       twDragEnd();
       sel = i; selR = -1;
+      if (was && S.points[i] === p) afNameEnd(S.theatre, S.points, i, was);
       persistState();
-      setTimeout(() => { drawRoute(); drawRefs(); syncRows(); renderNav(); }, 0);
+      setTimeout(() => { drawRoute(); drawRefs(); syncRows(); syncNames(); renderNav(); }, 0);
     });
     mk.on('click', ev => {
       L.DomEvent.stop(ev);
@@ -7878,14 +7856,16 @@ function newRefFrom(src, lat, lon, rank) {
   return { name: nextRefName(S.refs, rank), lat: r7(lat), lon: r7(lon), alt: src ? src.alt : 0, altRef: src ? src.altRef : 'MSL', pid: newPid(pidsOf(S.refs)) };
 }
 
-/* Ajoute un point à la fin de la route (null au plafond) ; name : le nom imposé (un aérodrome), sinon WP<k> */
-function addPoint(lat, lon, name) {
+/* Ajoute un point à la fin de la route (null au plafond) ; name : le nom imposé (un aérodrome), sinon WP<k>, ou celui de l'aérodrome où il est posé ; wait : la position reste à donner, il reste WP<k> */
+function addPoint(lat, lon, name, wait) {
   if (S.points.length >= MAX_POINTS) { showToast(t('toast.max'), { type: 'err' }); return null; }
   const last = S.points.length ? S.points[S.points.length - 1] : null;
   const p = newPointFrom(last, lat, lon, S.points.length);
   if (name) p.name = name;
   S.points.push(p);
   sel = S.points.length - 1; selR = -1;
+  afNamePass(S.theatre, S.points, sel - 1);       /* la route continue : l'ancien dernier */
+  if (!name && !wait) afNameEnd(S.theatre, S.points, sel, null);
   afterEdit(true);
   return p;
 }
@@ -10533,6 +10513,13 @@ function commitPtLabel(inp, cancel) {
 }
 function syncSpeedPlaceholders() { syncSpeedFields(); }
 
+/* Les champs Nom des points suivent la route (une extrémité renommée), sans refaire les rangées */
+function syncNames() {
+  document.querySelectorAll('#pts .pt-row').forEach(row => {
+    const p = S.points[parseInt(row.dataset.i, 10)], el = row.querySelector('input[data-k="name"]');
+    if (p && el && el.value !== p.name) el.value = p.name;
+  });
+}
 function syncRows() {
   document.querySelectorAll('#pts .pt-row, #pts .pt-blk').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === sel));
   document.querySelectorAll('#refs .pt-row, #refs .ref-blk').forEach(r => r.classList.toggle('sel', parseInt(r.dataset.i, 10) === selR));
@@ -10944,12 +10931,14 @@ function onPosChange(ev, kind) {
   } else return;
   if (pos) {
     row.querySelectorAll('[data-pend]').forEach(e => { delete e.dataset.pend; delete e.dataset.pendAt; });
+    const was = { lat: p.lat, lon: p.lon };
     p.lat = r7(pos.lat); p.lon = r7(pos.lon);
-    if (kind === 'ref') { selR = i; sel = -1; } else { sel = i; selR = -1; }
+    if (kind === 'ref') { selR = i; sel = -1; } else { sel = i; selR = -1; afNameEnd(S.theatre, S.points, i, was); }
     persistState();
     drawRoute();
     drawRefs();
     syncRows();
+    syncNames();
     renderNav();
     map.setView([p.lat, p.lon], map.getZoom(), { animate: false });
   }
@@ -10973,7 +10962,7 @@ function addPointFromButton() {
     insertPoint(at, a.lat + (b.lat - a.lat) * INSERT_AT, a.lon + (b.lon - a.lon) * INSERT_AT);
   } else {
     const last = n ? S.points[n - 1] : null, c = last ? null : map.getCenter();
-    if (addPoint(last ? last.lat : c.lat, last ? last.lon : c.lng)) at = S.points.length - 1;
+    if (addPoint(last ? last.lat : c.lat, last ? last.lon : c.lng, '', true)) at = S.points.length - 1;
   }
   if (S.points.length > n && at >= 0) focusPosCoord('wp', at);
 }
@@ -15663,10 +15652,9 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     add_css, add_js = list(add_css or []), list(add_js or [])
     css_texts, js_texts = _profile_inputs(profile, out_path, add_css, add_js, title)
     out_path = OUT_PATH if profile is None else out_path
-    airfields_js = json.dumps(AF['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     towns_js = json.dumps(TW['theatres'], ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    js = JS.replace('__AF_NO_STANDS__', json.dumps(AF_NO_STANDS, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')).replace('__AIRFIELDS__', airfields_js).replace('__TOWNS__', towns_js)
-    js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_work_part_block() + build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block())
+    js = JS.replace('__AF_NO_STANDS__', json.dumps(AF_NO_STANDS, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')).replace('__TOWNS__', towns_js)
+    js = js.replace('@@PROJECTION_BLOCK@@\n', build_projection_block()).replace('@@GEO_BLOCK@@\n', GEO_BLOCK).replace('@@ROUTE_TIMING_BLOCK@@\n', build_route_timing_block()).replace('@@ROUTE_TURNS_BLOCK@@\n', build_route_turns_block()).replace('@@ROUTE_FREEHAND_BLOCK@@\n', build_route_freehand_block()).replace('@@READNUM_BLOCK@@\n', READNUM_BLOCK).replace('@@MAGVAR_BLOCK@@\n', build_magvar_block()).replace('@@DISS_BLOCK@@\n', build_diss_block()).replace('@@PUBLIC_HOST_BLOCK@@\n', build_public_host_block()).replace('@@ROUTE_PACK_BLOCK@@\n', build_route_pack_block()).replace('@@ROUTE_THEATRE_BLOCK@@\n', build_route_theatre_block()).replace('@@ROUTE_WRITE_BLOCK@@\n', build_route_write_block()).replace('@@GROUP_STORE_BLOCK@@\n', build_group_store_block()).replace('@@AIRFIELDS_BLOCK@@\n', build_airfields_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_work_part_block() + build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block())
     js = js.replace('@@TBM_JS@@\n', build_tbm_block())
     js = js.replace('@@RELIEF_PNG_BLOCK@@\n', build_relief_png_block()).replace('@@THREATS_BLOCK@@\n', threats_block.build_block()).replace('@@COAST_BLOCK@@\n', build_coast_block())
     if '@@' in js:

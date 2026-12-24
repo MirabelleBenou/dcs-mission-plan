@@ -223,6 +223,30 @@ function gsDepField(list, p, o) {
   const d = m ? Math.hypot(m.x - p.x, m.y - p.y) : Infinity;
   return d <= GS_AF_ON_M && d < far ? m : o;
 }
+/* Le nom des extrémités d'une route. WP<k> : le plus petit entier k ≥ rank qu'aucun point ne porte déjà sous la forme WP<k> */
+function nextName(points, rank) {
+  const used = {};
+  points.forEach(p => { used[p.name] = true; });
+  let k = rank > 0 ? rank : 0;
+  while (used['WP' + k]) k++;
+  return 'WP' + k;
+}
+function gsNameFold(s) { return typeof s === 'string' ? s.trim().toLowerCase() : ''; }       /* les noms se comparent sans casse ni espaces de bord */
+/* gsEndName(list, name, was, now, free) : le nom d'un point d'extrémité posé en now ({ x, y } ; was : sa position d'avant, null s'il vient d'être ajouté ; free : le nom numéroté à prendre s'il le faut) ;
+   list : tous les aérodromes { name, x, y } du théâtre. Le nom est automatique s'il est WP<nombre> ou celui d'un aérodrome à 3 000 m au plus de was ; sinon il a été tapé et il est rendu tel quel. */
+function gsEndName(list, name, was, now, free) {
+  const key = gsNameFold(name), numbered = /^wp\d+$/.test(key);
+  const worn = was ? list.find(a => gsNameFold(a.name) === key && Math.hypot(a.x - was.x, a.y - was.y) <= GS_AF_REACH_M) || null : null;
+  if (!numbered && !worn) return name;
+  const to = gsDepField(list, now, worn || gsAirfield(list, was));
+  if (to) return gsNameFold(to.name) === key ? name : to.name.toUpperCase();
+  return worn ? free : name;
+}
+/* gsPassName(list, name, at, free) : le point en at était le dernier et la route continue ; il ne garde le nom d'un aérodrome à 3 000 m au plus que s'il en est à 500 m au plus */
+function gsPassName(list, name, at, free) {
+  const key = gsNameFold(name);
+  return list.some(a => { const d = Math.hypot(a.x - at.x, a.y - at.y); return gsNameFold(a.name) === key && d > GS_AF_ON_M && d <= GS_AF_REACH_M; }) ? free : name;
+}
 /* Seule la migration fait naître la fiche : une écriture sur une fiche absente la fait d'abord ; si la migration ne peut pas écrire, l'écriture rend faux et rien n'est écrit. */
 let GS_PACKER = null;
 function gsEnsure() {
