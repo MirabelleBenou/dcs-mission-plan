@@ -720,7 +720,11 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-seg-btn[aria-pressed="true"] { background: var(--amber-dark, var(--olive)); color: #fff; border-color: var(--amber); box-shadow: inset 0 -3px 0 var(--amber); position: relative; }
 .ui-seg-btn:focus-visible { position: relative; }
 .ui-seg-btn:disabled { opacity: .4; cursor: default; }
-@media (max-width: 400px) { .ui-xbody .ui-seg-btn { padding: 0 11px; } }       /* la fenêtre d'export : ses quatre formats tiennent sur une ligne à 360 px */
+/* la fenêtre d'export : ses quatre formats tiennent sur une ligne à 360 px ; B612, la police de Salle des cartes, est plus large : sans interlettrage, à 10 px de marge */
+@media (max-width: 400px) {
+  .ui-xbody .ui-seg-btn { padding: 0 11px; }
+  body[data-theme^="cartes-"] .ui-xbody .ui-seg-btn { padding: 0 10px; letter-spacing: 0; }
+}
 .ui-row { display: flex; align-items: center; gap: 8px; }
 .ui-in {
   flex: 1 1 auto; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 10px 11px; background: var(--mp-field-bg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark, var(--amber));
