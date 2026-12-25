@@ -2585,7 +2585,7 @@ _ARCHIVES_FORM_EMPILEE_CSS = r"""@media (max-width: 1023px) { @E { margin-right:
 # Deux feuilles côte à côte sur le fond sombre (Flight Configurator, HQ) : @S le fond sombre, @C les deux colonnes, @R leur rangée
 _ARCHIVES_FORM_DEUX_CSS = r"""@S { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
 @E @R { gap: 20px !important; }
-@E :is(@C) { background: var(--ar-bond); padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
+@E :is(@C) { background: var(--ar-bond); padding: 18px 22px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
 @media (max-width: 760px) { @S { padding: 8px !important; } @E :is(@C) { padding: 14px 14px 22px; } }
 """
 

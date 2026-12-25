@@ -1045,6 +1045,19 @@ def test_rp_le_focus_du_numero_choisi(browser, tmp_path, th):
     assert d and d['ratio'] is not None and d['ratio'] >= 3, d
 
 
+@needs_pw
+def test_fc_l_emport_reste_en_grand_sur_un_grand_ecran(browser, tmp_path):
+    """À 1 920 px, la feuille de droite garde au moins 900 px de contenu : le grand mode de l'emport, sous Archives comme sous Cold War OTAN."""
+    pg, frs = cinq(browser, tmp_path, th='cw-nato', w=1920, h=1080, outils=['fc'])
+    fr = vue(pg, 'fc')
+    for th in ('cw-nato',) + ARCHIVES:
+        theme(pg, frs, th)
+        attendre_style_pose(fr)
+        d = fr.evaluate("() => { renderRight(); return [CMP.small, colW(document.getElementById('col-right')), !!document.getElementById('cmp-wrap')]; }")
+        assert d[0] is False and d[1] >= 900 and d[2], (th, d)
+    assert pg.errs == [], pg.errs
+
+
 DEBORD_PANNEAU = r"""(sel) => { const out = [], d = document.documentElement, p = document.querySelector(sel); if (d.scrollWidth > d.clientWidth + 1) out.push('page ' + d.scrollWidth + ' > ' + d.clientWidth);
   if (!p.checkVisibility() || !p.getBoundingClientRect().width) return out;
   if (p.scrollWidth > p.clientWidth + 1) out.push('panneau ' + p.scrollWidth + ' > ' + p.clientWidth);
