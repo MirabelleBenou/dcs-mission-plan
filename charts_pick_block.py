@@ -111,7 +111,7 @@ _CSS = r"""
 .kb-acp .kb-account { margin: 0 0 10px; }
 .kb-acp-l { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
 .kb-acpg { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
-.kb-acpp { position: relative; box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.kb-acpp { position: relative; box-sizing: border-box; width: 84px; height: 119px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border: 2px solid var(--amber); background: var(--paper-light); color: var(--ink); font-family: var(--f-ui); font-weight: 700; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
 .kb-acpp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .kb-acpp img.kb-acok { background: var(--paper-light); }
 .kb-acpc { display: flex; align-items: center; gap: 6px; min-height: 44px; font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); }

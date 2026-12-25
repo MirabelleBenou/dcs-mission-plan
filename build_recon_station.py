@@ -157,7 +157,7 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
 .dr-hint[hidden] { display: none; }
 .dr-hint .dr-msg { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .3px; line-height: 1.25; }
 .dr-hint .dr-msg b { font-weight: 700; color: var(--amber); letter-spacing: 1.2px; text-transform: uppercase; margin-right: 6px; }
-.dr-hint .tb-btn { height: 36px; font-size: 11px; padding: 0 10px; border-color: var(--khaki); }
+.dr-hint .tb-btn { height: 36px; font-size: 12px; padding: 0 10px; border-color: var(--khaki); }
 .dr-hint .tb-btn.go { background: var(--amber-dark); color: var(--paper-light); border-color: var(--amber); }
 .dr-hint .dr-acts { display: flex; gap: 4px; flex: none; }
 .dr-hint .dr-acts[hidden] { display: none; }
@@ -169,11 +169,11 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
   min-height: 52px; background: transparent; color: var(--paper); border: 1px solid var(--khaki); border-left: none; cursor: pointer; padding: 4px 2px; }
 .dr-tool:first-child { border-left: 1px solid var(--khaki); }
 .dr-tool svg { width: 22px; height: 22px; display: block; }
-.dr-tool i { font-style: normal; font-weight: 700; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; line-height: 1; }
+.dr-tool i { font-style: normal; font-weight: 700; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; line-height: 1; }
 .dr-tool.on { background: var(--amber-dark); color: var(--paper-light); border-color: var(--amber); box-shadow: inset 0 -3px 0 var(--amber); }
 .dr-tool.danger { color: #f0a090; }
 .dr-sel { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 6px; color: var(--paper-light); }
-.dr-sel small { font-weight: 700; font-size: 10px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
+.dr-sel small { font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
 .dr-sel span { font-family: var(--f-mono); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-bar.selmode .dr-tools { flex: 0 0 auto; }
 .dr-bar.selmode .dr-tool { width: 60px; flex: none; }
@@ -184,10 +184,10 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
   padding: 10px 12px 12px; font-family: var(--f-ui); max-height: calc(100% - 130px); overflow: auto; }
 .dr-sheet[hidden] { display: none; }
 .dr-sheet .sh-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.dr-sheet .sh-head b { font-weight: 700; font-size: 11px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
+.dr-sheet .sh-head b { font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
 .dr-sheet .sh-x { width: 40px; height: 40px; background: transparent; border: 1px solid var(--khaki); color: var(--paper); font-size: 16px; cursor: pointer; }
 .dr-f { margin-top: 8px; }
-.dr-f > label { display: block; font-weight: 700; font-size: 10px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; margin-bottom: 4px; }
+.dr-f > label { display: block; font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; margin-bottom: 4px; }
 .dr-f input[type=text], .dr-f input[type=number], .dr-f select { width: 100%; height: 40px; box-sizing: border-box; font-family: var(--f-mono); font-size: 13px;
   padding: 0 8px; background: var(--paper-light); color: var(--ink); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); }
 .dr-sw { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -224,7 +224,7 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
 /* 1.7.0 : barrettes de bord, rotation, réglages de l'objet à venir */
 @media (max-width: 600px) {
   .dr-tool { min-width: 0; padding: 4px 0; }
-  .dr-tool i { font-size: 10px; letter-spacing: .4px; }
+  .dr-tool i { font-size: 12px; letter-spacing: .4px; }
   .dr-tool svg { width: 21px; height: 21px; }
 }
 .dr-h.v.edge i { width: 22px; height: 10px; margin: -5px 0 0 -11px; border-radius: 2px; background: var(--paper-light); }
@@ -247,13 +247,16 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
 .rsd-ui .dr-tools { justify-content: center; flex: 1 1 auto; }
 .rsd-ui .dr-tool { max-width: 78px; }
 .dr-sw.rsd-sw button { width: auto; min-width: 86px; height: 40px; padding: 0 10px; display: flex; align-items: center; justify-content: center; }
-.dr-sw.rsd-sw button span { font-family: var(--f-ui); font-weight: 700; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: #fff; }
+.dr-sw.rsd-sw button span { font-family: var(--f-ui); font-weight: 700; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: #fff; }
 .dr-sw.rsd-sw button[data-v=white] span { color: #111; }
 @media (max-width: 600px) {
   .rsd-ui .dr-tool { min-width: 0; padding: 4px 0; }
-  .rsd-ui .dr-tool i { font-size: 10px; letter-spacing: .4px; }
+  .rsd-ui .dr-tool i { font-size: 12px; letter-spacing: .4px; }
   .rsd-ui .dr-tool svg { width: 21px; height: 21px; }
   .rsd-sheet { bottom: 86px; }
+}
+@media (max-width: 400px) {       /* sept ou huit outils de 41 px : « CROCHET » tient à 12 px dans la police étroite */
+  .dr-tool i, .rsd-ui .dr-tool i { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; letter-spacing: 0; }
 }
 /* sous 1 101 px, la barre d'onglets (48 px, fixe) occupe le bas : la barre de dessin et la fiche se posent au-dessus */
 @media (max-width: 1023px) {
@@ -271,7 +274,7 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
   padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 0; box-shadow: none; }
 .rsd-ui .tb-btn.on, .rsd-sheet .tb-btn.on, .rsd-ui .tb-btn.go { background: var(--amber-dark); color: var(--paper-light); border-color: var(--amber); box-shadow: inset 0 -3px 0 var(--amber); }
 .rsd-sheet .dr-seg .tb-btn + .tb-btn { border-left: none; }
-.rsd-ui .dr-hint .tb-btn { height: 36px; font-size: 11px; padding: 0 10px; }
+.rsd-ui .dr-hint .tb-btn { height: 36px; font-size: 12px; padding: 0 10px; }
 .rsd-sheet .sh-x { background: transparent; color: var(--paper); border: 1px solid var(--khaki); }
 .rsd-sheet input[type=text] { width: 100%; height: 40px; box-sizing: border-box; font-family: 'Roboto Mono', monospace; font-size: 13px; padding: 0 8px;
   background: var(--paper-light); color: var(--ink); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); }
@@ -1816,7 +1819,7 @@ body {{
 }}
 .tb-brand-sub {{
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--khaki-light);
   text-transform: uppercase;
@@ -1916,7 +1919,7 @@ body {{
   .tb-brand {{ min-width: 0; }}
   .tb-brand-sub, .tb-sep {{ display: none; }}
   .tb-brand-main {{ font-size: 13px; letter-spacing: 2px; }}
-  .tb-select {{ font-size: 11px; letter-spacing: .5px; padding: 0 22px 0 8px; background-position: right 6px center; }}
+  .tb-select {{ font-size: 12px; letter-spacing: .5px; padding: 0 22px 0 8px; background-position: right 6px center; }}
   .tb-select.tbm-trigger {{ min-width: 0; flex: 0 1 auto; }}
   .tb-lang-btn {{ min-width: 36px; padding: 0 4px; }}
 }}
@@ -1929,7 +1932,7 @@ body {{
 .tb-brand-main {{ color: #d47db1; }}
 .tb-brand-short {{ color: #c95a9c; }}
 .tb-brand-short {{ display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }}
-.tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
+.tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
 .tb-lang-btn svg {{ display: block; }}
 .tb-brand-sub {{ font-weight: 500; }}
 .toolbar .tb-btn {{ width: auto; height: 38px; min-width: 38px; padding: 0 12px; gap: 6px; font-family: var(--f-ui); font-weight: 500; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; white-space: nowrap; }}
@@ -1983,7 +1986,7 @@ body {{
 }}
 .ed-label {{ font-weight: 500;
   font-family: var(--f-ui);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   color: var(--khaki-light);
   text-transform: uppercase;
@@ -2008,7 +2011,7 @@ body {{
   align-items: center;
   gap: 8px;
   font-family: var(--f-typewriter);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--paper-light);
   cursor: pointer;
 }}
@@ -2023,7 +2026,7 @@ body {{
   color: var(--mp-field-fg);
   padding: 5px 8px;
   font-family: var(--f-typewriter);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }}
 .ed-select:focus {{ border-color: var(--amber); }}
@@ -2085,7 +2088,7 @@ body {{
 .img-credit {{ font-weight: 500;
   margin-top: 6px;
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-align: center;
   color: var(--khaki);
@@ -2164,7 +2167,7 @@ body {{
   padding: 7px 14px;
   cursor: pointer;
   font-family: var(--f-ui);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   transition: all .15s;
@@ -2213,7 +2216,7 @@ body {{
 }}
 .shape-badge {{
   font-family: var(--f-stencil);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--amber);
   text-transform: uppercase;
@@ -2229,7 +2232,7 @@ body {{
   color: var(--khaki-light);
   padding: 3px 7px;
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
@@ -2251,7 +2254,7 @@ body {{
   color: var(--khaki-light);
   padding: 3px 8px;
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
@@ -2290,7 +2293,7 @@ body {{
   border: 1px solid var(--khaki);
   color: var(--khaki-light);
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
   transition: all .15s;
@@ -2315,7 +2318,7 @@ body {{
 }}
 .inset-num {{
   font-family: var(--f-stencil);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--green-radar);
   text-transform: uppercase;
@@ -2330,7 +2333,7 @@ body {{
   color: var(--khaki-light);
   padding: 3px 7px;
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
@@ -2354,7 +2357,7 @@ body {{
   color: var(--mp-field-fg);
   padding: 4px 7px;
   font-family: var(--f-typewriter);
-  font-size: 11px;
+  font-size: 12px;
 }}
 .inset-label-input:focus {{ border-color: var(--amber); }}
 
@@ -2386,7 +2389,7 @@ body {{
   position: absolute; left: 0; bottom: 0;
   padding: 1px 5px;
   background: var(--olive-dark); color: var(--paper);
-  font-family: var(--f-ui); font-weight: 500; font-size: 10px; line-height: 14px; letter-spacing: 1px;
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px; line-height: 15px; letter-spacing: 1px;
   pointer-events: none;
 }}
 .logo-thumb-del {{
@@ -2405,7 +2408,7 @@ body {{
 .logo-thumb-none {{ font-weight: 500;
   color: var(--khaki);
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-align: center;
 }}
@@ -2422,7 +2425,7 @@ body {{
   color: var(--khaki-light);
   padding: 7px;
   font-family: var(--f-ui);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   cursor: pointer;
@@ -2438,7 +2441,7 @@ body {{
   color: var(--khaki-light);
   padding: 7px 12px;
   font-family: var(--f-ui);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   cursor: pointer;
@@ -2453,7 +2456,7 @@ body {{
 /* Logo mode — boutons segmentés */
 .logo-mode-label {{ font-weight: 500;
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   color: var(--khaki-light);
   text-transform: uppercase;
@@ -2471,7 +2474,7 @@ body {{
   color: var(--khaki-light);
   padding: 6px 4px;
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   cursor: pointer;
@@ -2566,7 +2569,7 @@ body {{
     border: none;
     color: var(--khaki-light);
     font-family: var(--f-ui);
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 1.5px;
     text-transform: uppercase;
     cursor: pointer;

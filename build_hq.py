@@ -294,7 +294,7 @@ function renderWingDefLiveries() {
 # Salle des cartes : les règles propres à HQ ; Archives en prend la jumelle (ui_block.archives_de)
 CARTES_HQ_CSS = r"""body[data-theme^="cartes-"] :is(.hq-groups, .pk-fwrap, .pk-flt) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] .hq-left { border-right: 1px solid var(--c-filet); }
-body[data-theme^="cartes-"] .snap-header { font: 700 15px/1.2 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; border-bottom: 1px solid var(--c-filet) !important; padding: 14px 0 10px !important; }
+body[data-theme^="cartes-"] .snap-header { font: 700 16px/1.2 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; border-bottom: 1px solid var(--c-filet) !important; padding: 14px 0 10px !important; }
 body[data-theme^="cartes-"] .snap-flight { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; }
 body[data-theme^="cartes-"] .snap-flight-header :is(span, b, strong) { text-transform: none !important; letter-spacing: 0 !important; font-family: 'B612', sans-serif !important; }
 body[data-theme^="cartes-"] .snap-flight-header .snap-flight-tag { background: transparent !important; border: 1px solid var(--c-filet) !important; color: var(--c-tx2) !important; border-radius: 2px !important; font-size: 12px !important; }
@@ -505,7 +505,7 @@ body {{
 }}
 .tb-brand-sub {{
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--khaki-light);
   text-transform: uppercase;
@@ -605,7 +605,7 @@ body {{
   .tb-brand {{ min-width: 0; }}
   .tb-brand-sub, .tb-sep {{ display: none; }}
   .tb-brand-main {{ font-size: 13px; letter-spacing: 2px; }}
-  .tb-select {{ font-size: 11px; letter-spacing: .5px; padding: 0 22px 0 8px; background-position: right 6px center; }}
+  .tb-select {{ font-size: 12px; letter-spacing: .5px; padding: 0 22px 0 8px; background-position: right 6px center; }}
   .tb-select.tbm-trigger {{ min-width: 0; flex: 0 1 auto; }}
   .tb-lang-btn {{ min-width: 36px; padding: 0 4px; }}
 }}
@@ -616,7 +616,7 @@ body {{
    la version avec le titre ; le tampon de décor dès 1101 px. Seuils mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais. */
 .tb-brand-main, .tb-brand-short {{ color: #4FB286; }}
 .tb-brand-short {{ display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }}
-.tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
+.tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
 .tb-lang-btn svg {{ display: block; }}
 .tb-brand-sub {{ font-weight: 500; }}
 .tb-btn {{ width: auto; height: 38px; min-width: 38px; padding: 0 12px; gap: 6px; font-family: var(--f-ui); font-weight: 500; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; white-space: nowrap; }}
@@ -670,7 +670,7 @@ body {{
 .ed-field label {{
   font-family: var(--f-ui);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1.8px;
   text-transform: uppercase;
   color: var(--amber);
@@ -730,7 +730,7 @@ body {{
   transition: all .15s;
 }}
 .ed-btn-add:hover {{ background: var(--olive); color: var(--paper-light); }}
-.ed-btn-add-sm {{ padding: 6px 10px; min-height: 36px; font-size: 10px; }}
+.ed-btn-add-sm {{ padding: 6px 10px; min-height: 36px; font-size: 12px; }}
 
 /* IMAGE ZONE */
 .ed-img-zone {{
@@ -741,7 +741,7 @@ body {{
   cursor: pointer;
   font-family: var(--f-ui);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--khaki-light);
   text-transform: uppercase;
   letter-spacing: 1.5px;
@@ -780,7 +780,7 @@ body {{
 .ed-img-zone .img-info {{
   position: absolute; bottom: 6px; left: 6px;
   background: rgba(0,0,0,.7); color: var(--paper);
-  font-family: var(--f-typewriter); font-size: 10px; font-weight: 400;
+  font-family: var(--f-typewriter); font-size: 12px; font-weight: 400;
   letter-spacing: 1px; padding: 2px 6px;
 }}
 .ed-img-zone input[type=file] {{ display: none; }}
@@ -791,12 +791,12 @@ body {{
   border-radius: 4px; padding: 12px; margin: 0 0 14px 0;
 }}
 .wing-legend {{
-  font-family: var(--f-stencil); font-size: 11px;
+  font-family: var(--f-stencil); font-size: 12px;
   letter-spacing: .08em; color: var(--khaki-light);
   padding: 0 6px; text-transform: uppercase;
 }}
 .wing-hint {{
-  font-family: var(--f-typewriter); font-size: 10px;
+  font-family: var(--f-typewriter); font-size: 12px;
   color: var(--khaki); font-weight: normal; font-style: italic;
 }}
 .wing-logo-zone {{ min-height: 80px; }}
@@ -844,7 +844,7 @@ body {{
 }}
 .wing-ac-tag {{
   background: var(--olive); color: var(--paper-light);
-  font-family: var(--f-typewriter); font-size: 11px;
+  font-family: var(--f-typewriter); font-size: 12px;
   padding: 2px 0 2px 8px; border-radius: 3px; min-height: 44px; max-width: 100%;
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 0;
 }}
@@ -854,7 +854,7 @@ body {{
   cursor: pointer; padding: 0; min-width: 44px; min-height: 44px; margin: -2px 0; font-size: 16px; line-height: 1; opacity: .7;
 }}
 .wing-ac-tag button:hover {{ opacity: 1; }}
-.wing-ac-flag {{ font-size: 10px; letter-spacing: .3px; color: #e8b840; cursor: pointer; text-decoration: underline dotted; }}
+.wing-ac-flag {{ font-size: 12px; letter-spacing: .3px; color: #e8b840; cursor: pointer; text-decoration: underline dotted; }}
 .wing-ac-flag:focus-visible {{ outline: 2px solid var(--amber); outline-offset: 2px; }}
 .wing-ac-item {{ display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: 100%; min-width: 0; }}
 .wing-ac-item.wing-ac-item-rep {{ flex: 1 1 100%; }}   /* l'étiquette et sa liste de types proches ont leur ligne : aucune autre étiquette ne passe entre elles */
@@ -930,7 +930,7 @@ body {{
 
 /* Size counter */
 .wing-size-counter {{
-  font-family: var(--f-typewriter); font-size: 11px;
+  font-family: var(--f-typewriter); font-size: 12px;
   color: var(--khaki); text-align: right;
   padding: 4px 2px 0; opacity: .75;
 }}
@@ -968,24 +968,24 @@ body {{
 .dsx-card {{ border: 1px solid rgba(128,116,84,.55); border-radius: 3px; padding: 10px 12px 12px; margin: 0 0 12px; background: rgba(0,0,0,.12); }}
 .dsx-head {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-family: var(--f-stencil); letter-spacing: 1px; color: var(--paper-light); }}
 .dsx-name {{ color: var(--amber); margin-right: 4px; word-break: break-word; }}
-.dsx-badge {{ font-family: var(--f-stencil); font-size: 11px; letter-spacing: 1px; padding: 2px 7px; border-radius: 2px; background: var(--amber); color: #14110a; }}
+.dsx-badge {{ font-family: var(--f-stencil); font-size: 12px; letter-spacing: 1px; padding: 2px 7px; border-radius: 2px; background: var(--amber); color: #14110a; }}
 .dsx-step {{ margin-top: 12px; }}
 .dsx-later {{ opacity: .4; }}
 .dsx-step-t {{ font-family: var(--f-stencil); font-size: 12px; letter-spacing: 1px; color: var(--amber); text-transform: uppercase; word-break: break-word; }}
-.dsx-n {{ display: inline-block; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border: 1px solid var(--amber); border-radius: 50%; margin-right: 6px; font-size: 11px; }}
-.dsx-sub {{ margin: 8px 0 2px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--khaki-light); }}
+.dsx-n {{ display: inline-block; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border: 1px solid var(--amber); border-radius: 50%; margin-right: 6px; font-size: 12px; }}
+.dsx-sub {{ margin: 8px 0 2px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--khaki-light); }}
 .dsx-help {{ font-family: var(--f-typewriter); margin: 6px 0 8px; font-size: 12px; line-height: 1.5; color: var(--khaki-light); }}
 .dsx-row {{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }}
 .dsx-row .dsx-help {{ flex: 1 1 280px; margin: 4px 0; }}
 .dsx-wh {{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; }}
 .dsx-wh .pk-chk {{ min-height: 44px; min-width: 0; }}
-.dsx-wh .snap-meta {{ font-size: 11px; }}
+.dsx-wh .snap-meta {{ font-size: 12px; }}
 .dsx-lib {{ word-break: break-word; }}
-.dsx-btn {{ min-height: 44px; padding: 4px 14px; font-size: 11px; }}
+.dsx-btn {{ min-height: 44px; padding: 4px 14px; font-size: 12px; }}
 .dsx-why {{ margin-top: 8px; }}
 .dsx-act {{ margin-top: 8px; }}
-.dsx-why > summary, .dsx-act > summary {{ cursor: pointer; font-size: 11px; color: var(--khaki-light); min-height: 44px; display: flex; align-items: center; }}
-.dsx-why p {{ margin: 4px 0; font-size: 11px; line-height: 1.5; color: var(--khaki-light); word-break: break-word; }}
+.dsx-why > summary, .dsx-act > summary {{ cursor: pointer; font-size: 12px; color: var(--khaki-light); min-height: 44px; display: flex; align-items: center; }}
+.dsx-why p {{ margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--khaki-light); word-break: break-word; }}
 @media (max-width: 439px) {{
   .dsx-wh {{ align-items: flex-start; }}
   .dsx-lib {{ order: 2; flex: 0 0 100%; padding-left: 26px; box-sizing: border-box; }}
@@ -1002,7 +1002,7 @@ body {{
 .tb-btn.primary:hover, .tb-btn.primary:focus-visible {{ background: #d9a54a; border-color: #d9a54a; color: #15120c; }}
 .tb-count {{
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none; min-width: 18px; height: 18px; padding: 0 5px;
-  background: var(--amber); color: #15120c; border-radius: 9px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1; letter-spacing: 0;
+  background: var(--amber); color: #15120c; border-radius: 9px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1; letter-spacing: 0;
 }}
 .tb-count[hidden] {{ display: none; }}
 /* sans libellé (étape 5 de la réduction de la barre), la pastille se pose au coin du bouton, dans son cadre : elle ne déborde pas sur le bouton voisin */
@@ -1051,14 +1051,14 @@ body {{
 
 /* Mission snapshot read-only display */
 .snap-header {{
-  font-family: var(--f-stencil); font-size: 11px;
+  font-family: var(--f-stencil); font-size: 12px;
   letter-spacing: 2px; text-transform: uppercase;
   color: var(--amber); padding: 8px 0 4px;
   border-bottom: 1px solid var(--khaki);
   margin-bottom: 8px;
 }}
 .snap-meta {{
-  font-family: var(--f-typewriter); font-size: 11px;
+  font-family: var(--f-typewriter); font-size: 12px;
   color: var(--khaki-light); line-height: 1.6;
 }}
 .snap-metar {{
@@ -1080,7 +1080,7 @@ body {{
   color: var(--amber); letter-spacing: 1px;
 }}
 .snap-flight-tag {{
-  font-family: var(--f-ui); font-weight: 500; font-size: 10px;
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px;
   padding: 2px 6px; border-radius: 2px;
   background: var(--olive); color: var(--paper-light);
   text-transform: uppercase; letter-spacing: 1px;
@@ -1088,21 +1088,21 @@ body {{
 .snap-flight-tag[data-depart] {{ max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }}
 .snap-unit-list {{
   margin-top: 6px; font-family: var(--f-typewriter);
-  font-size: 11px; color: var(--khaki-light);
+  font-size: 12px; color: var(--khaki-light);
   display: flex; flex-direction: column; gap: 3px;
 }}
 .snap-unit-row {{
   display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline;
 }}
 .snap-unit-cs {{ color: var(--paper); font-size: 12px; min-width: 80px; }}
-.snap-unit-livery {{ color: var(--khaki-light); font-size: 10px; font-style: italic; }}
+.snap-unit-livery {{ color: var(--khaki-light); font-size: 12px; font-style: italic; }}
 .snap-unit-radio {{
-  font-size: 10px; color: var(--paper-dark);
+  font-size: 12px; color: var(--paper-dark);
   background: rgba(0,0,0,.2); padding: 1px 5px;
   border-radius: 2px;
 }}
 .snap-fingerprint {{
-  font-family: var(--f-typewriter); font-size: 10px;
+  font-family: var(--f-typewriter); font-size: 12px;
   color: var(--khaki); opacity: .6; margin-top: 8px;
   word-break: break-all;
 }}
@@ -1143,7 +1143,7 @@ body[data-theme] {{
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   font-family: var(--f-stencil); font-size: 12px; letter-spacing: 1px; color: var(--paper);
 }}
-.pk-found, .pk-absent {{ font-family: var(--f-typewriter); font-size: 11px; letter-spacing: 0; }}
+.pk-found, .pk-absent {{ font-family: var(--f-typewriter); font-size: 12px; letter-spacing: 0; }}
 .pk-found {{ color: var(--pk-ok); }}
 .pk-absent {{ color: var(--mp-warn); }}
 .pk-parts {{ display: flex; flex-wrap: wrap; column-gap: 16px; margin-top: 2px; }}
@@ -1157,11 +1157,11 @@ body[data-theme] {{
 .pk-stt {{ flex: 1 1 200px; min-width: 0; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); overflow-wrap: anywhere; }}
 .pk-stt.pk-why {{ color: var(--mp-warn); }}
 .pk-stl .pk-flt-f.pk-stsel {{ flex: 1 1 190px; max-width: 260px; }}
-.pk-chint {{ margin: 0 0 4px 26px; font-family: var(--f-typewriter); font-size: 11px; color: var(--khaki-light); }}
+.pk-chint {{ margin: 0 0 4px 26px; font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); }}
 .pk-parts.pk-in {{ margin-left: 26px; }}
-.pk-why, .pk-chint.pk-why {{ font-family: var(--f-typewriter); font-size: 11px; letter-spacing: 0; color: var(--mp-warn); }}
+.pk-why, .pk-chint.pk-why {{ font-family: var(--f-typewriter); font-size: 12px; letter-spacing: 0; color: var(--mp-warn); }}
 .pk-rep {{
-  font-family: var(--f-typewriter); font-size: 11px; color: var(--paper); line-height: 1.55;
+  font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); line-height: 1.55;
   display: flex; flex-direction: column; gap: 5px; word-break: break-word;
 }}
 .pk-rep .w {{ color: var(--mp-warn); }}
@@ -1182,7 +1182,7 @@ body[data-theme] {{
 }}
 .pk-flt-row {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }}
 .pk-flt-f {{ display: flex; align-items: center; gap: 6px; flex: 1 1 120px; min-width: 0; }}
-.pk-flt-f > span {{ flex: none; font-family: var(--f-ui); font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--amber); }}
+.pk-flt-f > span {{ flex: none; font-family: var(--f-ui); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--amber); }}
 .pk-flt-f select, .pk-flt-f input {{
   box-sizing: border-box; flex: 1 1 0; width: 0; min-width: 0; height: 34px; padding: 0 6px;
   font-family: var(--f-typewriter); font-size: 12px;
@@ -1191,18 +1191,18 @@ body[data-theme] {{
 }}
 .pk-flt-f input:focus, .pk-flt-f select:focus {{ border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); }}
 .pk-flt-name {{ flex: 2 1 170px; }}
-.pk-flt .miz-btn {{ margin: 0; min-height: 34px; padding: 4px 9px; font-size: 11px; flex: 0 1 auto; text-align: left; text-transform: none; letter-spacing: 0; }}
+.pk-flt .miz-btn {{ margin: 0; min-height: 34px; padding: 4px 9px; font-size: 12px; flex: 0 1 auto; text-align: left; text-transform: none; letter-spacing: 0; }}
 @media (max-height: 480px) {{ .pk-flt {{ position: static; }} }}   /* téléphone à l'horizontale : la barre mangerait l'écran */
-.pk-count {{ font-family: var(--f-typewriter); font-size: 11px; color: var(--khaki-light); margin-left: auto; align-self: center; }}
+.pk-count {{ font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); margin-left: auto; align-self: center; }}
 .snap-flight.pk-hide {{ display: none; }}
-.pk-info {{ font-family: var(--f-typewriter); font-size: 11px; color: var(--khaki-light); margin-top: 6px; word-break: break-word; cursor: help; }}
+.pk-info {{ font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); margin-top: 6px; word-break: break-word; cursor: help; }}
 
 /* Dynamic Spawn (lecture) : le panneau reprend les styles de la liste des vols ; seule la flèche de repli reprend celle des sections */
 .dyn-panel {{ margin-top: 4px; }}
 .dyn-panel > summary {{ list-style: none; min-height: 44px; }}
 .dyn-row {{ border: 1px solid var(--khaki); border-radius: 3px; padding: 8px 10px; background: rgba(0,0,0,.15); margin-bottom: 6px; }}
 .dyn-name {{ font-family: var(--f-stencil); font-size: 12px; color: var(--amber); letter-spacing: 1px; word-break: break-word; }}
-.dyn-links {{ margin-top: 6px; font-family: var(--f-typewriter); font-size: 11px; line-height: 1.6; color: var(--khaki-light); word-break: break-word; }}
+.dyn-links {{ margin-top: 6px; font-family: var(--f-typewriter); font-size: 12px; line-height: 1.6; color: var(--khaki-light); word-break: break-word; }}
 .dyn-where {{ margin-top: 4px; word-break: break-word; }}
 
 

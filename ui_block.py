@@ -64,7 +64,7 @@ _BAR_CSS = r"""/* la barre qui manque de place se réduit dans un seul ordre, pa
 .toolbar .tb-btn.tb-more-btn {
   box-sizing: border-box; flex: 0 0 44px; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important;
   padding: 0 !important; margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 22px; line-height: 1; letter-spacing: 0; text-transform: none;
+  font-size: 24px; line-height: 1; letter-spacing: 0; text-transform: none;
 }
 .toolbar .tb-btn.tb-more-btn[aria-expanded="true"] { border-color: var(--amber) !important; color: var(--amber); }
 .tbm-panel.tb-more-panel { right: auto; }
@@ -79,7 +79,7 @@ _BAR_CSS = r"""/* la barre qui manque de place se réduit dans un seul ordre, pa
 .tb-more-why { margin-top: 2px; font-family: var(--f-ui); font-weight: 500; font-size: 12px; line-height: 1.3; letter-spacing: 0; text-transform: none; white-space: normal; color: var(--paper); }
 /* Changer d'outil (uiSwitchSet) : la marque de la barre (.tb-brand : le sigle, ou le titre et son sous-titre) devient un bouton, suivie de « ▾ » (khaki ; ambre liste ouverte, comme « ⋯ ») ; 44 px de haut au moins, la largeur de la marque et du chevron ; le dessin du titre et du sigle ne change pas */
 .toolbar .tb-brand.tb-switch { position: relative; box-sizing: border-box; min-width: 0; min-height: 44px; justify-content: center; padding-right: 7px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.toolbar .tb-brand.tb-switch::after { content: '▾'; position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-family: var(--f-ui); font-weight: 700; font-size: 10px; line-height: 1; color: var(--khaki); pointer-events: none; }
+.toolbar .tb-brand.tb-switch::after { content: '▾'; position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-family: var(--f-ui); font-weight: 700; font-size: 12px; line-height: 1; color: var(--khaki); pointer-events: none; }
 .toolbar .tb-brand.tb-switch[aria-expanded="true"]::after { color: var(--amber); }
 .toolbar .tb-brand.tb-switch { margin-right: -7px; }       /* en titre, le chevron vit dans l'écart qui sépare la marque de l'élément suivant : largeur nette zéro */
 .toolbar.tb-st7 .tb-brand.tb-switch { margin-right: 0; }       /* au sigle, le chevron coûte 4 px (l'espacement des lettres du sigle lui est rendu, ci-dessous) */
@@ -99,9 +99,9 @@ _BAR_CSS = r"""/* la barre qui manque de place se réduit dans un seul ordre, pa
 .tb-sw-cur .tbm-mark { margin-left: auto; background: var(--amber); border-color: var(--amber); }
 /* La check-list (la liste des outils et le menu Check-list de l'accueil) : le numéro de l'étape, puis l'état au bout de la ligne ; le compte du rôle au bout de son titre */
 .tb-sw-panel .tbm-group { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
-.tb-sw-count { flex: none; font-weight: 500; letter-spacing: .6px; text-transform: none; font-size: 11px; color: var(--mp-text, var(--paper)); white-space: nowrap; }
+.tb-sw-count { flex: none; font-weight: 500; letter-spacing: .6px; text-transform: none; font-size: 12px; color: var(--mp-text, var(--paper)); white-space: nowrap; }
 .tb-sw-n { flex: none; min-width: 9px; text-align: right; font-family: var(--f-mono, var(--f-ui)); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--mp-text-2, var(--khaki-light)); }
-.tb-sw-st { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; letter-spacing: .5px; text-transform: none; color: var(--mp-text-2, var(--khaki-light)); }
+.tb-sw-st { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; letter-spacing: .5px; text-transform: none; color: var(--mp-text-2, var(--khaki-light)); }
 .tb-sw-ico { display: inline-block; width: 12px; text-align: center; font-size: 12px; line-height: 1; }
 .tb-sw-suivante { color: var(--mp-action, var(--amber)); font-weight: 700; letter-spacing: 0; }       /* « À faire maintenant » est la ligne la plus longue : sans interlettrage, le nom de l'outil reste entier à 360 px */
 .tb-sw-panel .tbm-opt .tb-sw-st + .tbm-mark { margin-left: 0; }
@@ -610,7 +610,7 @@ _CSS = r"""
 /* ---- l'état de sauvegarde en mots : sous le nom du bouton qui sauvegarde le travail (l'accueil le pose aussi sur le sien), Oswald 500, 11 px, sans capitales, au texte secondaire (--mp-text-2) ; sur le plein de Sauvegarder, au texte de l'action (--mp-on-action).
    Quand le bouton n'a plus son nom (étape 5 de la barre, donc toute la mise en page téléphone), la même phrase s'écrit sur une ligne de 26 px sous la barre (et sous la ligne de la mission d'HQ, s'il y en a une) et le contenu descend d'autant (--mp-top) ; « vide » : ni mot ni ligne ---- */
 .mp-sv-col { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; line-height: 1.05; }
-.mp-sv-word { font-family: var(--f-ui); font-weight: 500; font-size: 11px; line-height: 1.15; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: var(--mp-text-2); }
+.mp-sv-word { font-family: var(--f-ui); font-weight: 500; font-size: 12px; line-height: 1.15; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: var(--mp-text-2); }
 .mp-sv-word[hidden] { display: none; }
 .toolbar.tb-st5 .mp-sv-col { display: none; }
 .mp-sv-line {
@@ -639,7 +639,7 @@ body.mp-svl-on.mp-ml-on { --mp-top: 112px; }
 .ui-panel > h2, .ui-title { margin: 0 44px 14px 0; font-family: var(--f-stencil); font-weight: 400; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--amber); line-height: 1.25; overflow-wrap: anywhere; }
 .ui-close {
   position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; background: none; border: 0; cursor: pointer;
-  color: var(--paper); font-family: inherit; font-size: 22px; line-height: 1;
+  color: var(--paper); font-family: inherit; font-size: 24px; line-height: 1;
 }
 .ui-close:hover, .ui-close:focus-visible { color: var(--amber); }
 /* la fenêtre coupe ce qui déborde : le contour reste à l'intérieur de la croix */
@@ -665,7 +665,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 @media print { .ui-modal { display: none !important; } }
 
 /* ---- les notes ---- */
-.ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1.4; color: var(--khaki-light); overflow-wrap: anywhere; }
+.ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--khaki-light); overflow-wrap: anywhere; }
 /* les imports d'un fichier ou d'un autre outil, dans la section qui s'en sert : « Importer », une boîte qui se replie, ses boutons à deux lignes (le nom, puis ce qu'ils prennent) */
 .ui-impbox, .ui-tplrow { margin: 12px 0 0; }
 .ui-impbox > .ui-fold-head { font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
@@ -673,8 +673,8 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 .ui-impbox > .ui-impbtn, .ui-tplrow > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
 .ui-impbox > .ui-impbtn:last-child, .ui-tplrow > .ui-impbtn:last-child { margin-bottom: 0; }
 .ui-imp-t { display: block; }
-.ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--khaki-light); }
-.ui-avert { margin: 6px 0 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; line-height: 1.4; color: var(--mp-warn); overflow-wrap: anywhere; }
+.ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--khaki-light); }
+.ui-avert { margin: 6px 0 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--mp-warn); overflow-wrap: anywhere; }
 .ui-bandeau {
   box-sizing: border-box; margin: 0 0 12px; padding: 7px 12px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4;
   color: var(--paper-light); background: var(--olive-dark); border: 1px solid var(--khaki); border-left: 3px solid var(--khaki); overflow-wrap: anywhere;
@@ -846,7 +846,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
     flex: 1 1 0; min-width: auto; min-height: 44px; box-sizing: border-box; overflow: hidden; white-space: nowrap;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
     background: transparent; border: 1px solid transparent; color: var(--khaki-light); cursor: pointer; transition: all .15s;
-    font-family: var(--f-ui); font-weight: 700; font-size: 10px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
+    font-family: var(--f-ui); font-weight: 700; font-size: 12px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
   }
   .ui-tabbar > [role="tab"] .tab-ico { display: flex; justify-content: center; align-items: center; height: 20px; line-height: 1; }
   .ui-tabbar > [role="tab"] .tab-ico svg { display: block; flex: none; }
@@ -1479,7 +1479,7 @@ select[data-tbm-src] { display: none !important; }
 .tbm-trigger { display: inline-block; text-align: left; white-space: nowrap; }
 .tbm-lbl { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding: 4px 0; margin: -3.25px 0 -2.75px; pointer-events: none; }
 .tbm-lbl.tbm-has-chip { position: relative; padding-left: 27px; }
-.tbm-chip { display: inline-block; box-sizing: border-box; flex: none; width: 18px; height: 18px; margin-right: 8px; border-radius: 3px; text-align: center; font: 700 11px/18px var(--f-ui); letter-spacing: 0; text-transform: none; color: #f4ecd8; }
+.tbm-chip { display: inline-block; box-sizing: border-box; flex: none; width: 18px; height: 18px; margin-right: 8px; border-radius: 3px; text-align: center; font: 700 12px/18px var(--f-ui); letter-spacing: 0; text-transform: none; color: #f4ecd8; }
 .tbm-lbl > .tbm-chip { position: absolute; left: 1px; top: 50%; margin: -9px 0 0; }
 .tbm-chip.tbm-chip-ink { box-shadow: 0 0 0 1px #f4ecd8; }
 .tbm-opt > .tbm-chip { margin-right: -2px; }       /* dans la liste ouverte : 10 px d'écart de la ligne moins 2 = 8 px entre le carré et le texte */
@@ -1497,7 +1497,7 @@ select[data-tbm-src] { display: none !important; }
 }
 @keyframes tbm-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .tbm-head {
-  font-family: var(--f-ui); font-weight: 500; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase;
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase;
   color: color-mix(in srgb, var(--paper) 72%, var(--olive-dark)); padding: 8px 14px 6px; border-bottom: 1px solid rgba(168,154,114,.25); margin-bottom: 2px;
 }
 .tbm-opt {
@@ -1516,7 +1516,7 @@ select[data-tbm-src] { display: none !important; }
 .tbm-opt[aria-selected="true"] .tbm-mark { background: var(--amber); border-color: var(--amber); }
 .tbm-opt[aria-disabled="true"] { color: var(--khaki); cursor: not-allowed; background: none; }
 .tbm-opt[aria-disabled="true"] .tbm-mark { border-style: dashed; border-color: var(--khaki); background: none; }
-.tbm-opt[aria-disabled="true"] .tbm-note { color: var(--khaki); font-size: 10px; letter-spacing: 1px; margin-left: auto; padding-left: 14px; }
+.tbm-opt[aria-disabled="true"] .tbm-note { color: var(--khaki); font-size: 12px; letter-spacing: 1px; margin-left: auto; padding-left: 14px; }
 .tbm-off { display: none !important; }
 /* La recherche en tête d'une liste (option data-search du <select>) : collée en haut du panneau qui défile */
 .tbm-list { margin: 0; padding: 0; list-style: none; outline: none; }
@@ -1526,7 +1526,7 @@ select[data-tbm-src] { display: none !important; }
 .tbm-q::placeholder { color: var(--mp-field-hint); opacity: 1; }
 /* La rangée de catégories (attribut data-tbm-cats du <select>) : collée sous la recherche, au haut du panneau qui défile ; son top est posé par le script (la hauteur de la recherche) */
 .tbm-cats { position: sticky; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; background: var(--olive-dark); border-bottom: 1px solid rgba(168,154,114,.25); }
-.tbm-cat { font-family: var(--f-ui); font-weight: 500; font-size: 11px; letter-spacing: 1px; min-height: 26px; padding: 3px 8px; border: 1px solid rgba(168,154,114,.45); border-radius: 0; background: transparent; color: var(--paper); white-space: nowrap; cursor: pointer; }
+.tbm-cat { font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1px; min-height: 26px; padding: 3px 8px; border: 1px solid rgba(168,154,114,.45); border-radius: 0; background: transparent; color: var(--paper); white-space: nowrap; cursor: pointer; }
 .tbm-cat .c { margin-left: 4px; color: var(--paper); }       /* --khaki-light ne tient pas 4,5 : 1 sur le fond de la rangée dans deux thèmes (2,6 et 3,2) ; --paper les tient tous */
 .tbm-cat[aria-pressed="true"] { border-color: var(--amber); background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
 .tbm-cat[aria-pressed="true"] .c { color: inherit; }
@@ -2408,7 +2408,7 @@ body[data-theme^="cartes-"] :is(.editor, .panel) { background: var(--c-surf) !im
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(details.ed-section, .ed-section) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { background: transparent !important; border: 0 !important; min-height: 52px !important; padding: 0 18px !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head::before { border-left-color: var(--c-tx2) !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > span:first-child { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head > span:first-child { font: 700 16px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-foldic { border-left: 0 !important; color: var(--c-tx2) !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ed-body, .ed-section-body, details > div) { padding-left: 18px !important; padding-right: 18px !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger)@Z@ { background: var(--c-surf2) !important; color: var(--c-tx) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important;
@@ -2428,9 +2428,9 @@ _CARTES_PANEL_PLUS_CSS = r"""/* ---- le panneau des cinq autres outils : ce que 
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) { background-image: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head.ui-fa-on { padding-right: 56px !important; }       /* la place de l'icône « Tout replier » : le résumé à droite ne passe pas dessous */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box { background: transparent !important; border: 0 !important; }
-body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 15px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 16px/1 'B612', sans-serif !important; color: var(--c-tx) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
-body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { font: 700 15px/1.2 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }       /* un titre écrit en texte nu dans la tête (Flight Configurator) */
+body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { font: 700 16px/1.2 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }       /* un titre écrit en texte nu dans la tête (Flight Configurator) */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head { min-height: 44px !important; padding: 0 !important; font: 700 13px/1.2 'B612', sans-serif !important; }       /* la tête de la boîte « Importer » : une sous-tête, pas un titre de section */
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head > span:first-child { font: 700 13px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum)@Z@ { font: 400 12px/1.2 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
@@ -2718,9 +2718,9 @@ body .toolbar .mp-back-injected { font-family: var(--f-ui); font-weight: 500; le
 /* ---- les titres et les libellés ---- */
 /* le titre de section de premier niveau (BG, DG, RS : summary de .ed-section ; RP : button.ed-head ; FC : summary.fc-bh) : un seul style, sur le titre lui-même, quel que soit l'élément qui porte son texte
    (un <span>, le premier ou le second, ou un texte direct) : Oswald 500, 15 px, espacement .06em, capitales par la feuille ; le résumé et le compte qui le suivent gardent leur casse et leur style */
-body :is(.ed-section > summary.ui-fold-head, button.ed-head.ui-fold-head, summary.fc-bh) { font-family: var(--f-ui); font-weight: 500; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--mp-text); }
+body :is(.ed-section > summary.ui-fold-head, button.ed-head.ui-fold-head, summary.fc-bh) { font-family: var(--f-ui); font-weight: 500; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--mp-text); }
 body :is(.ed-section > summary.ui-fold-head, button.ed-head.ui-fold-head, summary.fc-bh) > :is(.ui-sum, small, .fc-count, .fc-sum) { text-transform: none; }
-.ui-fold-head { font-family: var(--f-ui); font-weight: 500; font-size: 15px; letter-spacing: .06em; color: var(--mp-text); }
+.ui-fold-head { font-family: var(--f-ui); font-weight: 500; font-size: 16px; letter-spacing: .06em; color: var(--mp-text); }
 .ui-fold-head::before { border-left-color: var(--mp-action); }
 :is(.ui-lbl, .ed-field label, .fc-set .ed-field label, .fc-ch label, label.lbl, div.lbl, .lbl, .ed-label, .logo-mode-label) { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; text-transform: none; color: var(--mp-text-2); }
 :is(.ed-field label, .lbl, .ed-label)::before { display: none; }

@@ -64,8 +64,8 @@ LANDING_CSS = r"""
 .mp-grp{position:relative; padding:34px 0 22px;}
 .mp-tab{position:absolute; top:-15px; left:22px; z-index:7; display:flex; gap:10px; align-items:baseline; background:var(--paper); color:var(--ink);
   border:1px solid var(--paper-edge); padding:5px 14px; border-radius:4px; box-shadow:0 6px 14px rgba(0,0,0,.45); transform:rotate(-1deg);}
-.mp-tab b{font-family:var(--f-sten); font-size:20px; letter-spacing:.04em;}
-.mp-tab small{font-family:var(--f-mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2);}
+.mp-tab b{font-family:var(--f-sten); font-size:18px; letter-spacing:.04em;}
+.mp-tab small{font-family:var(--f-mono); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2);}
 /* ===== La barre du haut : Ouvrir…, Sauvegarder, Exemple ▾, Field Manual (icône et texte ; l'icône seule sous 760 px) ===== */
 .mp-sep{width:1px; align-self:stretch; background:var(--line); margin:0 2px;}
 .mp-railbtn{display:inline-flex; align-items:center; justify-content:center; gap:7px; box-sizing:border-box; min-width:44px; min-height:44px; padding:7px 12px;
@@ -101,7 +101,7 @@ LANDING_CSS = r"""
 .rail .ctrl.tb-st9{column-gap:2px;}
 .rail .ctrl.tb-st9 > *{margin-left:0 !important; margin-right:0 !important;}
 .rail .tb-more-btn{box-sizing:border-box; width:44px; min-width:44px; height:44px; padding:0; margin-left:auto; display:inline-flex; align-items:center; justify-content:center;
-  font-family:var(--f-ui); font-weight:500; font-size:22px; line-height:1; letter-spacing:0; color:var(--mp-text); background:transparent; border:1px solid var(--mp-line); border-radius:4px; cursor:pointer;}
+  font-family:var(--f-ui); font-weight:500; font-size:24px; line-height:1; letter-spacing:0; color:var(--mp-text); background:transparent; border:1px solid var(--mp-line); border-radius:4px; cursor:pointer;}
 .rail .tb-more-btn:hover{border-color:var(--mp-text-2);}
 .rail .tb-more-btn[aria-expanded="true"]{border-color:var(--mp-action);}
 @media(max-width:760px){
@@ -115,14 +115,14 @@ LANDING_CSS = r"""
 @media(max-width:900px){
   .mp-tab{flex-direction:column; gap:0; padding:4px 12px;}
   .mp-tab b{font-size:16px; white-space:nowrap;}
-  .mp-tab small{font-size:10px;}
+  .mp-tab small{font-size:12px;}
 }
 
 /* ===== La trame par rôle (lot mp-retex-lde-trame) : numéro, ce que fait l'étape, état fait / à faire / suivante / si besoin, tampon, bande du retour du vol, avancement sur l'onglet ===== */
 .print .tr-num, .tr-band .tr-num{position:absolute; top:-13px; left:-13px; z-index:8; width:40px; height:40px; border-radius:50%; box-sizing:border-box;
   display:flex; align-items:center; justify-content:center; font-family:var(--f-sten); font-size:24px; line-height:1;
   color:var(--ink); background:var(--paper); border:2px solid var(--ink); box-shadow:0 4px 9px rgba(0,0,0,.5);}
-.tr-quoi{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2); margin:0 0 7px;}
+.tr-quoi{font-family:var(--f-mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2); margin:0 0 7px;}
 /* la ligne d'état est un bouton (aria-pressed) : il bascule « fait » sans ouvrir l'outil ; son aspect reste celui de l'ancien état, une ligne de texte */
 button.tr-etat{appearance:none; -webkit-appearance:none; background:none; border:0; padding:0; margin:8px 0 0; text-align:left; cursor:pointer; border-radius:2px;}
 button.tr-etat:hover .tr-txt{text-decoration:underline;}
@@ -153,7 +153,7 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
 .tr-band.tr-suivante{outline:3px solid var(--mp-action); outline-offset:3px;}
 .tr-band .tr-r-txt{flex:1; min-width:0;}
 .tr-band .tr-quoi{margin:0 0 4px;}
-.tr-band p{margin:0; font-family:var(--f-ui); font-size:13.5px; line-height:1.4;}
+.tr-band p{margin:0; font-family:var(--f-ui); font-size:14px; line-height:1.4;}
 .tr-band .tr-r-act{display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:none;}
 .tr-band button.tr-etat{margin:0;}
 .tr-band .cta{margin:0; cursor:pointer;}
@@ -163,7 +163,7 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
   .tr-band .tr-r-act{flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;}
   .tr-band .tr-etat{white-space:nowrap;}
   .mp-tab .tr-prog{margin-left:0; padding-left:0; border-left:0;}
-  .print .tr-num, .tr-band .tr-num{width:34px; height:34px; font-size:20px; top:-11px; left:-9px;}
+  .print .tr-num, .tr-band .tr-num{width:34px; height:34px; font-size:18px; top:-11px; left:-9px;}
 }
 """
 
@@ -189,7 +189,7 @@ CARTES_CSS = r"""
 [data-theme^="cartes-"] .rail #btn-work-save svg, [data-theme^="cartes-"] .rail #btn-work-save .mp-sv-word { color: var(--c-prim-fg) !important; }
 [data-theme^="cartes-"] .rail .mp-sep { background: var(--c-filet) !important; }
 [data-theme^="cartes-"] .mp-sv-hub { background: var(--c-surf); color: var(--c-tx2); border-bottom-color: var(--c-filet); }
-[data-theme^="cartes-"] .ct-ticks { display: block; position: absolute; inset: 0; pointer-events: none; font: 400 11px/1 'B612 Mono', monospace; color: var(--c-tx2); z-index: 0; }
+[data-theme^="cartes-"] .ct-ticks { display: block; position: absolute; inset: 0; pointer-events: none; font: 400 12px/1 'B612 Mono', monospace; color: var(--c-tx2); z-index: 0; }
 [data-theme^="cartes-"] .ct-ticks span { position: absolute; }
 [data-theme^="cartes-"] .wall-head { position: relative; min-height: 300px; padding-top: 40px; }
 [data-theme^="cartes-"] .ct-route { display: block; position: absolute; inset: 0 -40px 0 0; pointer-events: none; z-index: 0; }
@@ -202,8 +202,8 @@ CARTES_CSS = r"""
 [data-theme^="cartes-"] .mp-grp { background: none !important; border: 0 !important; padding-top: 0 !important; }
 [data-theme^="cartes-"] .mp-tab { position: static !important; display: flex !important; flex-direction: row !important; align-items: baseline; flex-wrap: wrap; column-gap: 14px; row-gap: 4px;
   background: none !important; color: var(--c-tx) !important; transform: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; margin: 0 0 14px !important; }
-[data-theme^="cartes-"] .mp-tab b { font: 600 30px/1 'Barlow Condensed', sans-serif !important; letter-spacing: 0 !important; }
-[data-theme^="cartes-"] .mp-tab small { font: 400 15px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; letter-spacing: 0 !important; text-transform: none !important; }
+[data-theme^="cartes-"] .mp-tab b { font: 600 24px/1 'Barlow Condensed', sans-serif !important; letter-spacing: 0 !important; }
+[data-theme^="cartes-"] .mp-tab small { font: 400 16px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; letter-spacing: 0 !important; text-transform: none !important; }
 [data-theme^="cartes-"] .print { display: grid !important; grid-template-columns: 72px 1fr auto; grid-template-rows: auto auto auto; column-gap: 18px; row-gap: 0; padding: 20px !important; align-items: start;
   background: var(--c-surf) !important; transform: none !important; border: 1px solid var(--c-filet) !important; border-radius: 6px !important; box-shadow: none !important; }
 [data-theme^="cartes-"] .active-row .print:hover { transform: none !important; box-shadow: 0 0 0 2px var(--c-or) !important; }
@@ -1072,7 +1072,7 @@ body{{font-family:var(--f-body); background:var(--board-2); color:var(--paper); 
 .plate{{display:flex; align-items:baseline; gap:9px; padding:5px 11px; border:1px solid var(--line); border-radius:var(--rad);
   background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.3));}}
 .plate .mark{{font-family:var(--f-ui); font-weight:500; font-size:16px; letter-spacing:.06em; color:var(--mp-text);}}
-.plate .sub{{font-family:var(--f-mono); font-size:10px; letter-spacing:.24em; color:var(--accent); text-transform:uppercase;}}
+.plate .sub{{font-family:var(--f-mono); font-size:12px; letter-spacing:.24em; color:var(--accent); text-transform:uppercase;}}
 .plate .mp-plate-picto{{vertical-align:-6px; margin-right:10px;}}
 .rail .spacer{{flex:1;}}
 .ctrl{{display:flex; align-items:center; gap:8px;}}
@@ -1106,7 +1106,7 @@ select[data-tbm-src] {{ display: none !important; }}
 }}
 @keyframes tbm-in {{ from {{ opacity: 0; transform: translateY(-4px); }} to {{ opacity: 1; transform: none; }} }}
 .tbm-head {{
-  font-family: var(--f-ui); font-weight: 500; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase;
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase;
   color: var(--accent); padding: 8px 14px 6px; border-bottom: 1px solid var(--line); margin-bottom: 2px;
 }}
 .tbm-opt {{
@@ -1123,7 +1123,7 @@ select[data-tbm-src] {{ display: none !important; }}
 .tbm-opt[aria-selected="true"] .tbm-mark {{ background: var(--amber); border-color: var(--amber); }}
 .tbm-opt[aria-disabled="true"] {{ color: var(--accent); cursor: not-allowed; background: none; }}
 .tbm-opt[aria-disabled="true"] .tbm-mark {{ border-style: dashed; border-color: var(--accent); background: none; }}
-.tbm-opt[aria-disabled="true"] .tbm-note {{ color: var(--accent); font-size: 10px; letter-spacing: 1px; margin-left: auto; padding-left: 14px; }}
+.tbm-opt[aria-disabled="true"] .tbm-note {{ color: var(--accent); font-size: 12px; letter-spacing: 1px; margin-left: auto; padding-left: 14px; }}
 @media (prefers-reduced-motion: reduce) {{ .tbm-panel {{ animation: none; }} }}
 @media print {{ .tbm-panel {{ display: none; }} }}
 
@@ -1152,9 +1152,10 @@ select[data-tbm-src] {{ display: none !important; }}
 .wall-head{{position:relative; z-index:2; max-width:1200px; margin:0 auto 44px; width:100%; display:flex; align-items:flex-end; gap:20px; flex-wrap:wrap;}}
 .tab{{position:relative; background:var(--paper); color:var(--ink); padding:13px 22px 15px; border-radius:6px 6px 0 0;
   box-shadow:0 10px 26px rgba(0,0,0,.5); transform:rotate(-1deg); border:1px solid var(--paper-edge); border-bottom:none;}}
-.tab .ribbon{{font-family:var(--f-mono); font-size:10px; letter-spacing:.26em; color:var(--ink-2); text-transform:uppercase;}}
-.tab h1{{font-family:var(--f-sten); font-size:clamp(28px,4.8vw,48px); line-height:.9; letter-spacing:.02em; color:var(--ink); margin-top:4px;}}
+.tab .ribbon{{font-family:var(--f-mono); font-size:12px; letter-spacing:.26em; color:var(--ink-2); text-transform:uppercase;}}
+.tab h1{{font-family:var(--f-sten); font-size:clamp(40px,4.8vw,48px); line-height:.9; letter-spacing:.02em; color:var(--ink); margin-top:4px;}}
 .tab h1 .x{{color:var(--stamp);}}
+@media(max-width:666px){{.tab h1{{font-size:24px;}}}}
 /* L'insigne de Mission Plan, ou l'emblème de l'escadre quand la Ready Room ouvre Mission Plan (mpCrestRefresh) : posé sur la plaque du titre, en absolu, à toutes les largeurs ; il garde ses couleurs sur tous les thèmes */
 #mp-crest{{position:absolute; left:calc(100% + 18px); top:-14px; width:120px; height:120px; object-fit:contain; transform:rotate(7deg); filter:drop-shadow(2px 4px 6px rgba(0,0,0,.6)); z-index:3;}}
 @media(max-width:759px){{
@@ -1168,7 +1169,7 @@ select[data-tbm-src] {{ display: none !important; }}
 }}
 .note{{display:flex; border:1px solid var(--line); border-radius:var(--rad); overflow:hidden; background:rgba(0,0,0,.32); transform:rotate(.6deg);}}
 .note .cell{{padding:8px 13px; border-right:1px solid var(--line);}} .note .cell:last-child{{border-right:none;}}
-.note .k{{font-family:var(--f-mono); font-size:10px; letter-spacing:.18em; color:var(--accent); text-transform:uppercase; display:block;}}
+.note .k{{font-family:var(--f-mono); font-size:12px; letter-spacing:.18em; color:var(--accent); text-transform:uppercase; display:block;}}
 .note .v{{font-family:var(--f-ui); font-weight:500; font-size:13px; color:var(--mp-text);}}
 
 .wall-stage{{position:relative; z-index:1; max-width:1200px; margin:0 auto; width:100%; display:flex; flex-direction:column; gap:36px;}}
@@ -1195,7 +1196,7 @@ select[data-tbm-src] {{ display: none !important; }}
 .shot{{position:relative; border-radius:1px; overflow:hidden; background:var(--board-2) center/cover no-repeat;}}
 /* les six images sont étalonnées ensemble : un seul filtre, les images ne changent pas */
 .print .shot{{filter:sepia(.32) saturate(.62) contrast(1.06) brightness(.94);}}
-.shot .tagchip{{position:absolute; top:9px; left:9px; font-family:var(--f-mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+.shot .tagchip{{position:absolute; top:9px; left:9px; font-family:var(--f-mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase;
   color:#f3ecd9; background:rgba(0,0,0,.6); padding:3px 8px; border:1px solid rgba(255,255,255,.18);}}
 .caption{{padding:11px 8px 13px; color:var(--ink);}}
 .cap-row{{display:flex; align-items:center; gap:9px;}}
@@ -1203,10 +1204,10 @@ select[data-tbm-src] {{ display: none !important; }}
 #card-hq{{--tool-ink:#275a42;}} #card-bg{{--tool-ink:#6e460b;}} #card-rs{{--tool-ink:#6b3263;}} #card-rp{{--tool-ink:#2a5561;}} #card-dg{{--tool-ink:#34475f;}} #card-fc{{--tool-ink:#7d3818;}}
 .logo{{position:relative; z-index:4; font-family:var(--f-mono); font-weight:400; font-size:12px; color:var(--tool-ink); background:var(--paper); border:1.5px solid var(--tool-ink); padding:3px 6px; border-radius:0; letter-spacing:.05em;}}
 .ptitle{{font-family:var(--f-ui); font-size:16px; font-weight:700; color:var(--ink);}}
-.pver{{margin-left:auto; font-family:var(--f-mono); font-size:10px; color:var(--ink-2); border:1px solid var(--paper-edge); padding:1px 6px; border-radius:2px;}}
+.pver{{margin-left:auto; font-family:var(--f-mono); font-size:12px; color:var(--ink-2); border:1px solid var(--paper-edge); padding:1px 6px; border-radius:2px;}}
 .pdesc{{font-family:var(--f-body); font-weight:500; font-size:13px; color:var(--ink-2); line-height:1.4; margin-top:6px;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}}
-.pstatus{{display:flex; align-items:center; gap:7px; margin-top:8px; font-family:var(--f-mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--olive);}}
+.pstatus{{display:flex; align-items:center; gap:7px; margin-top:8px; font-family:var(--f-mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--olive);}}
 .pstatus .dot{{width:7px; height:7px; border-radius:50%; background:#4f8a3a; box-shadow:0 0 8px #4f8a3a;}}
 
 /* ── Cartes ACTIVES (dossiers ouverts) : BG + Recon, traitement identique ── */
@@ -1246,9 +1247,9 @@ select[data-tbm-src] {{ display: none !important; }}
 .soon-row .print:nth-child(1){{transform:rotate(-3deg) translate(2px,0);}}
 .print.sealed .shot{{height:150px;}}
 .print.sealed .shot::after{{content:''; position:absolute; inset:0; background:rgba(10,8,6,.32);}}
-.avenir{{position:absolute; top:10px; right:10px; z-index:4; font-family:var(--f-disp); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+.avenir{{position:absolute; top:10px; right:10px; z-index:4; font-family:var(--f-disp); font-size:12px; letter-spacing:.16em; text-transform:uppercase;
   color:var(--stamp); border:2px solid var(--stamp); padding:3px 8px; background:rgba(0,0,0,.4); transform:rotate(-6deg);}}
-[data-theme="modern-nato"] .avenir,[data-theme="modern-east"] .avenir{{border-width:1.5px; font-family:var(--f-mono); font-size:10px;}}
+[data-theme="modern-nato"] .avenir,[data-theme="modern-east"] .avenir{{border-width:1.5px; font-family:var(--f-mono); font-size:12px;}}
 .print.sealed .caption{{padding:9px 8px 11px;}}
 .print.sealed .ptitle{{font-size:16px; color:var(--ink-2);}}
 
@@ -1266,7 +1267,7 @@ select[data-tbm-src] {{ display: none !important; }}
 [data-theme="cw-soviet"] .soviet-star{{opacity:.55;}}
 
 /* ===== CRÉDIT (l'attribution de la licence, à l'accueil seulement) ===== */
-#credits{{margin-top:24px; padding:0 24px 14px; text-align:center; font-family:var(--f-mono); font-size:11px; line-height:1.55; color:var(--accent); position:relative; z-index:6;
+#credits{{margin-top:24px; padding:0 24px 14px; text-align:center; font-family:var(--f-mono); font-size:12px; line-height:1.55; color:var(--accent); position:relative; z-index:6;
   overflow-wrap:anywhere;}}
 #credits .mp-signature{{text-align:center; font:500 12px var(--f-ui); letter-spacing:2.5px; text-transform:uppercase; color:#C9A64A; margin:0; opacity:.9; display:flex; justify-content:center; align-items:center;}}
 #credits .mp-signature .mpc-i{{margin-left:4px;}}
@@ -1274,7 +1275,7 @@ select[data-tbm-src] {{ display: none !important; }}
 
 /* ===== PIED ===== */
 .foot{{padding:13px 24px; border-top:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; position:relative; z-index:6;
-  font-family:var(--f-mono); font-size:10px; letter-spacing:.16em; color:var(--accent); text-transform:uppercase;}}
+  font-family:var(--f-mono); font-size:12px; letter-spacing:.16em; color:var(--accent); text-transform:uppercase;}}
 .foot .dot{{opacity:.5;}} .foot .right{{margin-left:auto; color:var(--mp-text-2);}}
 
 /* Animations — translate, jamais transform (cf. DESIGN §6.1) */
@@ -1291,7 +1292,7 @@ select[data-tbm-src] {{ display: none !important; }}
   display:flex; align-items:center; justify-content:center;
   font-family:var(--f-mono); font-size:13px; letter-spacing:.18em; color:var(--mp-text-2); text-transform:uppercase;}}
 #module-loading.hidden{{display:none;}}
-#module-loading[data-err]{{flex-direction:column; gap:22px; padding:24px; text-align:center; text-transform:none; letter-spacing:.02em; font-size:15px; line-height:1.5;}}
+#module-loading[data-err]{{flex-direction:column; gap:22px; padding:24px; text-align:center; text-transform:none; letter-spacing:.02em; font-size:16px; line-height:1.5;}}
 #module-loading[data-err] p{{margin:0; max-width:34em;}}
 #module-loading[data-err] button{{font:inherit; font-size:13px; letter-spacing:.06em; cursor:pointer; color:var(--mp-action); background:transparent; border:1px solid var(--mp-action); border-radius:3px; padding:0 18px; min-height:44px; min-width:44px;}}
 
@@ -2150,15 +2151,15 @@ select[data-tbm-src] {{ display: none !important; }}
     }});
   }}
 
-  /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5 ; la forme de l'addendum 3) : sous le sous-titre de l'outil, une ligne « Étape N · SIGLE ▶ » (N : l'étape qui suit celle de l'outil dans la trame de son rôle,
+  /* La trame dans la barre d'un outil (lot mp-retex-lde-trame, R5 ; la forme de l'addendum 3) : sous le nom de l'outil, à la place de son sous-titre (caché tant que la ligne paraît), une ligne « Étape N · SIGLE ▶ » (N : l'étape qui suit celle de l'outil dans la trame de son rôle,
      SIGLE : l'outil qu'elle ouvre), la même dans les cinq outils : RS → « Étape 2 · BG », BG → « Étape 3 · HQ », FC → « Étape 2 · RP », RP → « Étape 3 · DG », DG → « Étape 4 · FC » (la remise du vol ouvre le FC) ;
      HQ, dernière étape, « Étape 3 / 3 », sans bouton ; le Field Manual, hors trame, rien. La ligne porte la classe .tb-brand-sub : elle prend, sans rien mesurer, la police, la taille, la graisse, l'interlettrage et la casse
      du sous-titre de l'outil (la couleur de l'action en plus) ; son texte ne change qu'avec la langue ou l'outil suivant.
      Construction : la ligne n'est PAS dans la marque (.tb-brand est un role="button" : pas de contrôle dans un contrôle ; Échap, Ctrl+S et la fermeture des menus passent comme depuis tout bouton de la barre). Elle vit dans un
      support de largeur nulle (.mp-trame-anc), frère de la marque : dans l'ordre du DOM (donc du clavier et des lecteurs d'écran) il la suit (la marque, puis la ligne), à l'écran il la précède (order : ◄ -3, le tampon -2,
      le support -1, la marque 0), si bien que son bord gauche est celui de la marque : sa marge droite négative rend à la marque l'écart que le support prend (la valeur est celle de la barre, --mp-fade-gap, déjà tenue par
-     mpBindToolbar). La ligne, posée en bas de ce support (44 px, comme la marque), paraît sous le sous-titre ; ni mesure ni écriture de style. La marque reçoit la classe .mp-brand-step : 12 px de marge basse, qui lui font
-     laisser la place de la ligne (comme la marque de trois lignes d'avant). Ni la marque commune, ni uiSwitchSet n'y changent.
+     mpBindToolbar). La ligne, posée en bas de ce support (44 px, comme la marque), paraît sous le nom ; ni mesure ni écriture de style. La marque reçoit la classe .mp-brand-step : 14 px de marge basse, qui lui font
+     laisser la place de la ligne (la marque montre deux lignes : le nom et l'étape). Ni la marque commune, ni uiSwitchSet n'y changent.
      Quand le sous-titre n'est plus là (étape 7 de la séquence C5 : le sigle) ou que le pointeur est grossier (tablette, téléphone), la ligne et son support sont cachés ; le bouton « N ▶ » (44 px) paraît alors après la marque,
      avant les boutons de fichier (jamais les deux ; « ⋯ » ne le prend jamais). */
   var TRAME_BAR = {{ rs: ['mc', 1, 'bg'], bg: ['mc', 2, 'hq'], hq: ['mc', 3, null], fc: ['fl', 1, 'rp'], rp: ['fl', 2, 'dg'], dg: ['fl', 3, 'fc'] }};
@@ -2319,17 +2320,18 @@ select[data-tbm-src] {{ display: none !important; }}
             + '.toolbar.tb-st7 .mp-step-btn{{display:inline-flex;}}'
             + '.toolbar::before{{order:-4;}}.toolbar .mp-back-injected{{order:-3;}}.toolbar .mp-wing-stamp{{order:-2;}}'
             + '.toolbar .mp-trame-anc{{display:block;position:relative;z-index:1;order:-1;flex:0 0 0;width:0;min-width:0;height:44px;align-self:center;margin:0 calc(-1 * var(--mp-fade-gap,8px)) 0 0;padding:0;border:0;overflow:visible;}}'
-            + '.toolbar .mp-trame-role{{position:absolute;left:0;bottom:1px;margin:0;padding:0;border:0;background:none;box-sizing:content-box;text-align:left;line-height:1.1;text-decoration:none;}}'
+            + '.toolbar .mp-trame-role{{position:absolute;left:0;bottom:calc(12.5px - .5lh);margin:0;padding:0;border:0;background:none;box-sizing:content-box;text-align:left;line-height:1.1;text-decoration:none;}}'
             + '.toolbar button.mp-trame-role.tb-brand-sub{{cursor:pointer;color:var(--amber);}}'
             + '.toolbar button.mp-trame-role:focus-visible{{outline:2px solid var(--amber);outline-offset:1px;}}'
-            + '.toolbar .tb-brand.mp-brand-step{{padding-bottom:12px;}}'
-            + 'body[data-theme^="cartes-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;bottom:calc(11.2px - 1lh);}}'
+            + '.toolbar .tb-brand.mp-brand-step{{padding-bottom:14px;}}'
+            + '@media not all and (pointer:coarse){{.toolbar:not(.tb-st7) .tb-brand.mp-brand-step .tb-brand-sub{{visibility:hidden;height:0;margin-top:-1px;overflow:hidden;}}'
+            + 'body[data-theme^="archives-"] .toolbar :is(.mp-brand-step .tb-brand-sub,.mp-trame-role.tb-brand-sub){{letter-spacing:.04em !important;}}}}'       /* la ligne d’étape, à 12 px, tient sous le nom sans toucher le « ▾ » */
+            + 'body[data-theme^="cartes-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;}}'
             + 'body[data-theme^="cartes-"] .toolbar button.mp-trame-role.tb-brand-sub{{color:var(--c-or) !important;}}'
-            + 'body[data-theme^="archives-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;bottom:calc(11.2px - 1lh);}}'
+            + 'body[data-theme^="archives-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;}}'
             + 'body[data-theme^="archives-"] .toolbar button.mp-trame-role.tb-brand-sub{{color:var(--ar-encre) !important;}}'
             + '.toolbar.tb-st7 .mp-trame-anc{{display:none;}}'
             + '.toolbar.tb-st7 .tb-brand.mp-brand-step{{padding-bottom:0;}}'
-            + '@media (max-width:479px){{.toolbar .tb-brand.mp-brand-step{{padding-bottom:0;}}}}'
             + '@media (pointer:coarse){{.toolbar .mp-trame-anc{{display:none;}}.toolbar .tb-brand.mp-brand-step{{padding-bottom:0;}}.toolbar .mp-step-btn{{display:inline-flex;}}}}'
             + '@media (max-width:759px){{'
             + '.mp-wing-stamp{{display:none !important;}}'

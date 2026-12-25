@@ -373,7 +373,7 @@ def test_typefaces(browser, w, h, touch):
             assert lb['font'] == 'Oswald' and lb['size'] == '13px' and lb['weight'] == '500' and lb['tt'] == 'none' and lb['color'] == TEXTE_2 and lb['before'] in ('none', 'normal'), (tid, lb)
         if r['titre']:
             t = r['titre']
-            assert t['font'] == 'Oswald' and t['size'] == '15px' and t['weight'] == '500' and t['color'] == TEXTE, (tid, t)
+            assert t['font'] == 'Oswald' and t['size'] == '16px' and t['weight'] == '500' and t['color'] == TEXTE, (tid, t)
         if not touch and r['main']:
             m = r['main']
             assert m['font'] == 'Oswald' and m['size'] == '16px' and m['weight'] == '500' and m['color'] == TEXTE, (tid, m)
@@ -550,7 +550,7 @@ TITRE_JS = r"""() => { const out = [], f = e => { const cs = getComputedStyle(e)
       if (n.nodeType === 1 && vis(n) && !n.matches('.ui-sum, small, .fc-count, .fc-sum, .ui-foldic') && n.textContent.trim()) out.push({ txt: n.textContent.trim().slice(0, 24), part: n.className || n.tagName, f: f(n) }); }
   });
   return out; }"""
-TITRE = ['Oswald', '500', '15px', '0.9px', 'uppercase', TEXTE]
+TITRE = ['Oswald', '500', '16px', '0.96px', 'uppercase', TEXTE]
 
 
 def verifie_titres(fr, tid, ou):

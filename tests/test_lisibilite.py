@@ -291,7 +291,7 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
             attendre(fr, "(() => { const w = document.querySelector('.mp-sv-word'); return !!w && (arg ? !w.hidden && w.textContent === arg : w.hidden); })()", '%s : le mot de l\'état %s' % (tid, st), arg=phrase, lu="document.documentElement.outerHTML.length", delai=15000, polling=100)
             d = fr.evaluate(MOT)
             note(echecs, d['mot'] == phrase and d['st'] == st and d['motW'] > 0 and not d['st5'] and d['ligneCachee'] is True and not d['actif'], '%s %s : %s' % (tid, st, d))
-            note(echecs, d['couleur'] == couleur and d['taille'] == '11px' and d['poids'] == '500' and d['casse'] == 'none' and 'Oswald' in d['police'], '%s %s : mise en forme %s' % (tid, st, d))
+            note(echecs, d['couleur'] == couleur and d['taille'] == '12px' and d['poids'] == '500' and d['casse'] == 'none' and 'Oswald' in d['police'], '%s %s : mise en forme %s' % (tid, st, d))
             note(echecs, d['points'] == 0 and (d['titre'] or '').startswith(phrase + ' — ') and d['aria'] == d['titre'], '%s %s : infobulle %s' % (tid, st, d))
             if st in ('u', 's'):
                 for th in THEMES:

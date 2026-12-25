@@ -219,7 +219,8 @@ LIGNE = """() => { const tb = document.querySelector('.toolbar'), br = tb.queryS
   const vis = e => !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
   const st = e => { const c = getComputedStyle(e); return [c.fontFamily, c.fontSize, c.fontWeight, c.letterSpacing, c.textTransform, c.lineHeight, c.textDecorationLine, c.fontStyle]; };
   const r = e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
-  return { ln: ln ? ln.textContent : null, tag: ln && ln.tagName, inBrand: !!ln && br.contains(ln), visLn: vis(ln), visBtn: vis(bt), btn: bt ? bt.textContent : null, subShown: vis(sub), tip: ln && ln.title, aria: ln && ln.getAttribute('aria-label'),
+  return { ln: ln ? ln.textContent : null, tag: ln && ln.tagName, inBrand: !!ln && br.contains(ln), visLn: vis(ln), visBtn: vis(bt), btn: bt ? bt.textContent : null, subShown: vis(sub),       /* subShown : le sous-titre a sa boîte ; subVu : on le lit (il s'efface sous la ligne de l'étape, sa boîte sans hauteur garde sa place) */
+    subVu: vis(sub) && getComputedStyle(sub).visibility !== 'hidden', tip: ln && ln.title, aria: ln && ln.getAttribute('aria-label'),
     fit: !!ln && ln.scrollWidth <= ln.clientWidth, stLn: ln && st(ln), stSub: st(sub), colLn: ln && getComputedStyle(ln).color, colSub: getComputedStyle(sub).color,
     colBtn: bt && getComputedStyle(bt).color,       /* le bouton « N ▶ » porte la même couleur d'action (--amber, tel que la barre le résout), même caché */
     subTxt: sub.textContent.trim(), rLn: ln && r(ln), rSub: r(sub), rBr: r(br), rBar: r(tb), cls: tb.className }; }"""
@@ -254,7 +255,7 @@ def test_the_step_line_is_the_same_in_the_five_tools_and_sits_under_the_subtitle
     for tid in OUTILS:
         fr = ouvrir_outil(pg, tid)
         lu = fr.evaluate(LIGNE)
-        assert lu['ln'] == textes[tid] and lu['visLn'] and lu['subShown'] and not lu['visBtn'], (tid, lu)
+        assert lu['ln'] == textes[tid] and lu['visLn'] and lu['subShown'] and not lu['subVu'] and not lu['visBtn'], (tid, lu)
         assert not lu['inBrand'], (tid, lu)       # D1 d : un frère de la marque, jamais son descendant
         assert lu['stLn'] == lu['stSub'] and lu['stLn'][6] == 'none', (tid, lu['stLn'], lu['stSub'])      # la même typographie que le sous-titre propre de l'outil, sans soulignement
         assert abs(lu['rLn'][0] - lu['rSub'][0]) <= 1, (tid, lu)           # le bord gauche du sous-titre, à 1 px
@@ -290,7 +291,7 @@ def test_the_step_line_sits_just_under_the_subtitle_in_the_six_themes(browser, t
         theme(pg, {tid: fr}, th)
         attendre_barre_stable(fr)
         lu = fr.evaluate(LIGNE)
-        assert lu['visLn'] and lu['subShown'], (th, tid, lu)
+        assert lu['visLn'] and lu['subShown'] and not lu['subVu'], (th, tid, lu)
         assert abs(lu['rLn'][0] - lu['rSub'][0]) <= 1, (th, tid, lu['rLn'], lu['rSub'])
         assert lu['rLn'][1] >= lu['rSub'][3] - 0.05, (th, tid, lu['rLn'], lu['rSub'])             # aucun chevauchement
         assert lu['rLn'][1] - lu['rSub'][3] <= 4, (th, tid, lu['rLn'], lu['rSub'])                # et juste dessous
@@ -396,6 +397,7 @@ def test_the_line_or_the_button_never_both_and_the_button_takes_over_where_the_s
         lu = fr.evaluate(LIGNE)
         assert not (lu['visLn'] and lu['visBtn']), (w, tid, lu)
         assert lu['visLn'] == lu['subShown'], (w, tid, lu)                 # la ligne suit le sous-titre
+        assert not (lu['visLn'] and lu['subVu']), (w, tid, lu)             # et le remplace à la lecture
         assert lu['visLn'] or lu['visBtn'] or tid == 'hq', (w, tid, lu)    # exactement une des deux formes (HQ : la ligne ou rien) : jamais aucune hors HQ
         if lu['visLn']:
             assert lu['rLn'][1] >= lu['rSub'][3] - 0.05, (w, tid, lu['rLn'], lu['rSub'])        # R3 : si la ligne est visible, elle est sous le sous-titre (à 420 et 450 px souris elle est cachée et le bouton présent : fixé par les assertions ci-dessus)

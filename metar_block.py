@@ -94,7 +94,7 @@ _CSS = r"""
 .metar-field { display: flex; flex-direction: column; gap: 3px; }
 .metar-field label {
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   color: var(--amber);
   letter-spacing: 1px;
@@ -116,7 +116,7 @@ _CSS = r"""
   align-items: center;
   gap: 5px;
   font-family: var(--f-ui);
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   color: var(--amber);
   cursor: pointer;
@@ -147,7 +147,7 @@ _CSS = r"""
 .metar-actions .ed-btn-add:disabled:active { transform: none; }
 .metar-more > summary {
   font-family: var(--f-ui);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-dim);
   cursor: pointer;
   margin-bottom: 6px;

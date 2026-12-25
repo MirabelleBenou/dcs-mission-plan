@@ -362,7 +362,7 @@ body {
 }
 .tb-brand-sub {
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--khaki-light);
   text-transform: uppercase;
@@ -520,7 +520,7 @@ body {
 .dsp-block { padding: 6px 18px 8px; }
 .dsp-note { padding: 0 18px 8px; }
 .dsp-seg { display: flex; width: 100%; }
-.dsp-seg .tb-btn { flex: 1 1 auto; min-width: 0; height: auto; min-height: 44px; padding: 0 8px; font-size: 11px; letter-spacing: .2px; white-space: nowrap; margin: 0 -1px 0 0; }
+.dsp-seg .tb-btn { flex: 1 1 auto; min-width: 0; height: auto; min-height: 44px; padding: 0 8px; font-size: 12px; letter-spacing: .2px; white-space: nowrap; margin: 0 -1px 0 0; }
 .dsp-seg .tb-btn.on, .dsp-seg .tb-btn.on:hover { background: var(--amber-dark); border-color: var(--amber); color: #f6efdc; box-shadow: inset 0 -3px 0 var(--amber); position: relative; }
 .dsp-seg .tb-btn:last-child { margin-right: 0; }
 .mn-hint { margin-left: auto; padding-left: 14px; flex: 0 1 auto; min-width: 0; text-align: right; }
@@ -619,7 +619,7 @@ body {
 .ed-field label {
   font-family: var(--f-ui);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1.8px;
   text-transform: uppercase;
   color: var(--amber);
@@ -722,7 +722,7 @@ body {
   cursor: pointer;
   font-family: var(--f-ui);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--khaki-light);
   text-transform: uppercase;
   letter-spacing: 1.5px;
@@ -773,7 +773,7 @@ body {
   background: rgba(0,0,0,.7);
   color: var(--paper);
   font-family: var(--f-mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   padding: 2px 6px;
 }
@@ -861,7 +861,7 @@ body {
   background: var(--amber-dark);
   color: var(--paper);
   font-family: var(--f-stencil);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1px;
   padding: 2px 8px;
   border: 1px solid var(--amber);
@@ -876,7 +876,7 @@ body {
   padding: 2px 10px;
   font-family: var(--f-ui);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
   height: 22px;
@@ -895,7 +895,7 @@ body {
 }
 .wing-legend {
   font-family: var(--f-stencil);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: .08em;
   color: var(--khaki-light);
   padding: 0 6px;
@@ -903,7 +903,7 @@ body {
 }
 .wing-hint {
   font-family: var(--f-typewriter);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--khaki);
   font-weight: normal;
   font-style: italic;
@@ -922,7 +922,7 @@ body {
   background: var(--olive);
   color: var(--paper-light);
   font-family: var(--f-typewriter);
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 6px;
   border-radius: 3px;
   display: flex;
@@ -954,7 +954,7 @@ body {
 /* Size counter */
 .wing-size-counter {
   font-family: var(--f-typewriter);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--khaki);
   text-align: right;
   padding: 4px 2px 0;
@@ -1008,7 +1008,7 @@ body {
 }
 .wing-ro-full {
   font-family: var(--f-typewriter);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--paper-dark);
   margin-top: 2px;
   overflow: hidden;
@@ -1017,7 +1017,7 @@ body {
 }
 .wing-ro-meta {
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 1px;
   color: var(--khaki-light);
@@ -1042,11 +1042,11 @@ body {
 .bge-box { position: absolute; z-index: 5; border: 2px dashed #c0892a; pointer-events: none; box-sizing: border-box; border-radius: 2px; }
 .bge-box.on { border-style: solid; border-radius: 0; }
 .bge-box.follow { border-style: solid; background: rgba(192,137,42,.14); }
-.bge-pen { position: absolute; top: 3px; right: 6px; color: #c0892a; font: 700 15px/1 var(--f-ui); }
+.bge-pen { position: absolute; top: 3px; right: 6px; color: #c0892a; font: 700 16px/1 var(--f-ui); }
 .bge-ed { position: absolute; z-index: 6; display: flex; gap: 6px; box-sizing: border-box; }
 .bge-ed input, .bge-ed textarea { flex: 1 1 0; min-width: 0; height: 100%; box-sizing: border-box; margin: 0; padding: 0 4px; border: 0; border-radius: 0; outline: none; background: #fbf1d2; color: #14130f; text-transform: none; box-shadow: inset 0 -2px 0 #c0892a, 0 0 0 1px rgba(192,137,42,.55); }
 .bge-ed textarea { resize: none; padding-top: 0; padding-bottom: 0; white-space: pre-wrap; overflow: hidden; }
-.bge-tip { position: absolute; z-index: 6; background: #14130f; color: #f1ecdf; border: 1px solid #c0892a; font: 500 11px/1.2 var(--f-ui); letter-spacing: .5px; padding: 4px 7px; white-space: nowrap; pointer-events: none; }
+.bge-tip { position: absolute; z-index: 6; background: #14130f; color: #f1ecdf; border: 1px solid #c0892a; font: 500 12px/1.2 var(--f-ui); letter-spacing: .5px; padding: 4px 7px; white-space: nowrap; pointer-events: none; }
 .bge-go { position: absolute; z-index: 6; min-height: 48px; padding: 0 18px; background: #c0892a; color: #14130f; border: 0; border-radius: 0; font: 700 13px/1 var(--f-ui); letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.5); cursor: pointer; }
 .bge-go:focus-visible { outline: 2px solid #f1ecdf; outline-offset: 2px; }
 #editor .bge-flash { outline: 2px solid #c0892a !important; outline-offset: 1px; }
@@ -1479,7 +1479,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 .ed-btn-subtask-add {
   font-family: var(--f-ui);
   font-weight: 700;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
   background: transparent;
@@ -1671,7 +1671,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 .ed-ch-toggle {
   font-family: var(--f-ui);
   font-weight: 700;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
   background: var(--olive);
@@ -1757,7 +1757,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   align-items: center;
   gap: 4px;
   font-family: var(--f-ui);
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   color: var(--amber);
   cursor: pointer;
@@ -1833,7 +1833,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 .ed-btn-add-sm {
   padding: 6px 10px;
   min-height: 36px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 /* Mobile: tighter rows */
@@ -2072,7 +2072,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   background: var(--olive);
   color: var(--paper);
   font-family: var(--f-stencil);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   padding: 2px 8px;
   border: 1px solid var(--khaki);
@@ -2087,7 +2087,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   padding: 2px 10px;
   font-family: var(--f-condensed);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
 }
 .ed-img-card-rm:hover { background: var(--red-stamp); }
@@ -2333,7 +2333,7 @@ body[data-theme="modern-east"] .stamp-classif::after {
 
 .ed-label-hint {
   font-weight: 500;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.5px;
   color: var(--khaki);
   text-transform: none;
@@ -2522,7 +2522,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 .tb-brand-main { color: #c88f2c; }
 .tb-brand-short { color: #c0892a; }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }
-.tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }
+.tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }
 .tb-lang-btn svg { display: block; }
 .tb-brand-sub { font-weight: 500; }
 /* Seuils de la barre, mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais, en paysage et en portrait (lot mp-ui-disposition-b : le format est passé dans « Affichage ») : la barre tient sans défiler dès 590 px, sauf de 760 à 823 px où le tampon
@@ -2599,7 +2599,7 @@ __TAB_SECTION_RULES__
 .export-png-page-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 12px; cursor: pointer; }
 .export-png-page-cb { accent-color: var(--amber); width: 20px; height: 20px; flex: none; margin: 0; }
 .export-png-page-num { font-family: var(--f-stencil); letter-spacing: 1px; min-width: 60px; color: var(--paper); }
-.export-png-page-hint { color: var(--khaki-light); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.export-png-page-hint { color: var(--khaki-light); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* « Ready Room » : la liste des missions où déposer le briefing */
 .rr-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
 .rr-row { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; align-items: start; box-sizing: border-box; min-height: 44px; padding: 9px 11px; border: 1px solid var(--khaki); cursor: pointer; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; letter-spacing: .02em; }
@@ -3291,7 +3291,7 @@ __CSS__
       </div>
     </details>
 
-    <div class="ui-note" data-wing-label style="text-align:center; padding:12px 4px;">
+    <div class="ui-note" data-wing-label style="text-align:center; padding:6px 4px;">
       <span data-wing-line hidden>◆ MY WING ◆<br></span>
       <span data-i18n="editor.autoSave">Sauvegarde locale automatique</span><br>
       <span data-i18n="editor.exportTip">Sauvegardez le travail pour garder le briefing et vos gabarits</span>
@@ -5130,7 +5130,7 @@ function renderPilots(container, gi) {
   if (pilots.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'phase-empty';
-    empty.style.fontSize = '11px';
+    empty.style.fontSize = '12px';
     empty.textContent = t('editor.roster.noPilot');
     container.appendChild(empty);
     return;

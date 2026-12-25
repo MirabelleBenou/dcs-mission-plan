@@ -55,7 +55,7 @@ BG_PANNEAU = {
     '.editor .ui-fold-head | borderBottomWidth = 0px',
     '.editor .ui-fold-head > span:first-child | fontFamily = B612, sans-serif',
     '.editor .ui-fold-head > span:first-child | fontWeight = 700',
-    '.editor .ui-fold-head > span:first-child | fontSize = 15px',
+    '.editor .ui-fold-head > span:first-child | fontSize = 16px',
     '.editor .ui-fold-head > span:first-child | textTransform = none',
     '.editor .ui-fold-head > span:first-child | letterSpacing = normal',
     '.editor .ui-fold-head > span:first-child | color = rgb(233, 228, 214)',
@@ -114,7 +114,7 @@ BG_PANNEAU = {
     '.editor .ui-fold-head | borderBottomWidth = 0px',
     '.editor .ui-fold-head > span:first-child | fontFamily = B612, sans-serif',
     '.editor .ui-fold-head > span:first-child | fontWeight = 700',
-    '.editor .ui-fold-head > span:first-child | fontSize = 15px',
+    '.editor .ui-fold-head > span:first-child | fontSize = 16px',
     '.editor .ui-fold-head > span:first-child | textTransform = none',
     '.editor .ui-fold-head > span:first-child | letterSpacing = normal',
     '.editor .ui-fold-head > span:first-child | color = rgb(20, 33, 61)',
@@ -280,7 +280,7 @@ def test_r1_les_titres_les_tetes_les_champs(browser, tmp_path, th, lang):
         mots = re.findall(r'[^\W\d_]+', txt)
         if txt == txt.upper() and len(mots) > 1 or any(m[0].isupper() and not m.isupper() for m in mots[1:]):
             echecs.append('%s : « %s » n\'est pas en casse de phrase' % (tid, txt))
-        if r['tt'] != 'none' or r['ls'] not in ('normal', '0px') or not r['ff'].startswith('B612') or r['fw'] != '700' or r['fs'] != '15px':
+        if r['tt'] != 'none' or r['ls'] not in ('normal', '0px') or not r['ff'].startswith('B612') or r['fw'] != '700' or r['fs'] != '16px':
             echecs.append('%s : titre %r' % (tid, r))
         bad = fr.evaluate(TETES_JS)
         if bad:
@@ -312,7 +312,7 @@ def test_r1_les_titres_les_tetes_les_champs(browser, tmp_path, th, lang):
                fl: f && [f.borderBottomWidth, f.borderBottomColor, f.borderTopWidth, f.backgroundColor], tag: [...document.querySelectorAll('.snap-flight-header span')].slice(0, 6).map(x => getComputedStyle(x).textTransform) }; }""")
     if h['g'][:4] != ['0px', '0px', '0px', '0px']:
         echecs.append('hq : .hq-groups encadré %r' % h['g'])
-    if not h['s'][0].startswith('B612') or h['s'][1] != '700' or h['s'][2] != '15px' or h['s'][3] != 'none':
+    if not h['s'][0].startswith('B612') or h['s'][1] != '700' or h['s'][2] != '16px' or h['s'][3] != 'none':
         echecs.append('hq : .snap-header %r' % h['s'])
     if h['l'] != ['1px', rgb(p['filet'])]:
         echecs.append('hq : le trait à droite de la colonne %r' % h['l'])
@@ -720,7 +720,7 @@ FC_ZONES_BASE = {
         '.rt-thumb': ["rgb(233, 228, 214)", "B612", "400", "12px", "none", "normal", "rgb(227, 214, 181)"],
         '.kb-mini': ["rgb(169, 180, 198)", "B612", "400", "12px", "none", "normal", "rgb(227, 214, 181)"],
         '.cmp-view': ["rgb(233, 228, 214)", "B612", "400", "13px", "none", "normal", "rgb(31, 31, 31)"],
-        '.cmp-credit': ["rgb(168, 154, 114)", "\"Roboto Mono\"", "400", "10px", "none", "normal", "rgb(31, 31, 31)"],
+        '.cmp-credit': ["rgb(168, 154, 114)", "\"Roboto Mono\"", "400", "12px", "none", "normal", "rgb(31, 31, 31)"],
         '.cmp-strip': ["rgb(233, 228, 214)", "B612", "400", "13px", "none", "normal", "rgb(21, 26, 31)"],
         '.cmp-st': ["rgb(233, 228, 214)", "B612", "400", "13px", "none", "normal", "rgb(31, 31, 31)"],
     },
@@ -729,7 +729,7 @@ FC_ZONES_BASE = {
         '.rt-thumb': ["rgb(20, 33, 61)", "B612", "400", "12px", "none", "normal", "rgb(227, 214, 181)"],
         '.kb-mini': ["rgb(74, 86, 112)", "B612", "400", "12px", "none", "normal", "rgb(227, 214, 181)"],
         '.cmp-view': ["rgb(20, 33, 61)", "B612", "400", "13px", "none", "normal", "rgb(31, 31, 31)"],
-        '.cmp-credit': ["rgb(168, 154, 114)", "\"Roboto Mono\"", "400", "10px", "none", "normal", "rgb(31, 31, 31)"],
+        '.cmp-credit': ["rgb(168, 154, 114)", "\"Roboto Mono\"", "400", "12px", "none", "normal", "rgb(31, 31, 31)"],
         '.cmp-strip': ["rgb(20, 33, 61)", "B612", "400", "13px", "none", "normal", "rgb(21, 26, 31)"],
         '.cmp-st': ["rgb(20, 33, 61)", "B612", "400", "13px", "none", "normal", "rgb(31, 31, 31)"],
     },

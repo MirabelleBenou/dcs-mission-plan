@@ -74,19 +74,19 @@ body.mp-ml-on { --mp-top: 86px; }
   position: fixed; top: 60px; left: 0; right: 0; height: 26px; z-index: 900; box-sizing: border-box; margin: 0; padding: 0 14px;
   display: flex; align-items: center; gap: 10px; overflow: hidden; white-space: nowrap;
   background: var(--olive-dark); border-bottom: 1px solid var(--amber); color: var(--paper);
-  font-size: 11px; line-height: 25px;
+  font-size: 12px; line-height: 25px;
 }
 .mp-ml[hidden] { display: none; }
 .mp-ml.narrow { gap: 8px; padding: 0 10px; }
 .mp-ml > span { flex: none; }
 .mp-ml > .mp-ml-dot { width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--amber); }
-.mp-ml > .mp-ml-lbl { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1.5px; }
+.mp-ml > .mp-ml-lbl { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 1.5px; }
 .mp-ml-lbl { color: var(--amber); }
 :where(body[data-theme="cw-nato"]) .mp-ml-lbl { color: @@MP20@@; }
-.mp-ml > .mp-ml-when, .mp-ml > .mp-ml-file { font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 11px; }
+.mp-ml > .mp-ml-when, .mp-ml > .mp-ml-file { font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; }
 .mp-ml > .mp-ml-file { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mp-ml > .mp-ml-file::before { content: '·'; margin-right: 10px; }
-.mp-ml > .mp-ml-right { margin-left: auto; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 500; font-size: 11px; letter-spacing: .5px; }
+.mp-ml > .mp-ml-right { margin-left: auto; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 500; font-size: 12px; letter-spacing: .5px; }
 .mp-ml.warn { border-bottom-color: var(--mp-warn); }
 .mp-ml.warn > .mp-ml-dot { background: transparent; border: 2px solid var(--mp-warn); }
 .mp-ml.warn > .mp-ml-lbl, .mp-ml.warn > .mp-ml-right { color: var(--mp-warn); }

@@ -1394,7 +1394,7 @@ function trameRefresh() {
       if (!card) return;
       TRAME_ETATS.forEach(e => card.classList.toggle('tr-' + e, e === st.etat));
       trameAttr(card, 'data-etat', st.etat);
-      const what = t('tr.' + role + '.' + st.n), quoi = t('tr.step').replace('{0}', st.n) + ' · ' + what;
+      const what = t('tr.' + role + '.' + st.n).replace(/ \(.*\)$/, ''), quoi = t('tr.step').replace('{0}', st.n) + ' · ' + what;       /* le titre sans sa parenthèse « (si besoin) » : l'état, sous le titre, le dit ; les infobulles la gardent */
       const q = card.querySelector('.tr-quoi');       /* le numéro d'étape dans sa balise : Archives le masque sur les fiches */
       if (q && (q.textContent !== quoi || !q.firstElementChild)) { q.textContent = what; const num = document.createElement('span'); num.className = 'tr-quoi-n'; num.textContent = quoi.slice(0, quoi.length - what.length); q.prepend(num); }
       const b = card.querySelector('.tr-etat');

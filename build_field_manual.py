@@ -329,7 +329,7 @@ FM_EXTRA_CSS = SCHEMAS_CSS + PLANCHES_CSS + r'''
   background: rgba(26, 30, 16, .66);
   color: #f0e8d0;
   font-family: system-ui, 'Segoe UI Symbol', 'DejaVu Sans', sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 26px;
   text-align: center;
   opacity: .72;
@@ -428,13 +428,13 @@ body.zm-open #fm-root { overflow: hidden; }
   top: max(10px, env(safe-area-inset-top));
   right: max(10px, env(safe-area-inset-right));
   z-index: 2;
-  font-size: 28px;
+  font-size: 24px;
 }
 /* ── LA TABLE DES SYSTÈMES (page Route Planner, « Les menaces ») : elle défile en largeur au téléphone ── */
 .fm-tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 28px; }
 .fm-tbl { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 12px; line-height: 1.4; color: var(--ink); }
 .fm-tbl th, .fm-tbl td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--khaki); vertical-align: top; font-weight: 400; }
-.fm-tbl thead th { font-family: var(--f-stencil); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); border-bottom: 2px solid var(--ink); }
+.fm-tbl thead th { font-family: var(--f-stencil); font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); border-bottom: 2px solid var(--ink); }
 .fm-tbl td.n, .fm-tbl thead th.n { text-align: right; white-space: nowrap; }
 .fm-tbl td.n { font-variant-numeric: tabular-nums; }
 .fm-tbl tbody th.s { font-weight: 700; }
@@ -1259,7 +1259,7 @@ PAGES_SRC['rp'] = [
     ('p', ['Les **points de référence** marquent ce qui compte hors de la route : une cible, un repère, un terrain. Posez-les en mode Réf. ou par + Réf. ; ils ne comptent ni dans les branches ni dans le total, passent à la datacard, mais pas au Route Tool de DCS.'], ['**Reference points** mark what matters off the route: a target, a landmark, an airfield. Place them in Ref. mode or with + Ref.; they count neither in the legs nor in the total, and go to the datacard but not to the DCS Route Tool.']),
     ('h', "La navigation", "Navigation"),
     ('p', ['La section Navigation donne cap, temps et distance de chaque branche, et le total ; son titre dit le cap employé. Cap : Vrai (nord du jeu, grille) ou Magnétique. En magnétique, la déclinaison est **Calculée**, d’après la date de la mission d’HQ quand elle existe, ou **Saisie** ; **Forcer** impose l’année saisie. Sans valeur saisie, le cap reste vrai et l’avertissement le dit.'], ['The Navigation section gives each leg’s heading, time and distance, and the total; its title says which heading is used. Heading: True (game north, grid) or Magnetic. In magnetic, the variation is **Computed**, from the HQ mission date when there is one, or **Entered**; **Override** imposes the entered year. With no value entered, the heading stays true and the warning says so.']),
-    ('p', ['**Heures** — Sous chaque point de l’onglet **Route**, tapez une heure réelle (dans la référence de la datacard) : les autres heures en découlent aux vitesses de la route, et se corrigent quand vous en changez une ; toucher une heure dans la Navigation ou sur la carte y ramène. Une heure tapée est en gras. Le cadenas garde une heure fixe. Le **libellé horaire** donne le rôle d’un point (IP, TGT ou un autre nom) : la carte l’affiche devant l’heure, la Navigation en étiquette — l’heure d’un TGT s’y lit **TOT** —, et le Datacard Generator la reprend dans ses Horaires. Le premier et le dernier point portent d’office les libellés **Décollage** et **RTB**, qui ne se changent pas. Si deux heures fixes ne se tiennent pas aux vitesses de la route, la seconde passe au rouge, avec ⚠, et un bandeau, en tête de l’onglet Route et de la Navigation, dit de combien il faudrait changer les vitesses. Dans la **marge** de la Navigation, les branches à reprendre passent à l’orange avec la vitesse qui tiendrait l’heure ; **Appliquer**, dans le bandeau orange, l’écrit dans la route. La **vitesse par défaut**, en tête des points, remplit les champs de vitesse : une vitesse saisie est en gras, et un cadenas dans le champ la garde. Laissez-la vide pour n’en donner aucune : une branche sans vitesse prend celle qui tient les heures de ses deux points, en italique ambre, et passe au rouge si l’un des deux n’a pas d’heure.'], ['**Times** — Under each waypoint of the **Route** tab, type a real time (in the datacard’s time reference): the other times follow at the route’s speeds, and update when you change one; touching a time in the Navigation or on the map brings you there. A typed time is in bold. The padlock keeps a time fixed. The **time label** gives a waypoint’s role (IP, TGT or another name): the map shows it before the time, the Navigation as a tag — a TGT’s time reads **TOT** there —, and the Datacard Generator picks it up in its Times. The first and last waypoints always carry the labels **Take-off** and **RTB**, which cannot be changed. If two fixed times cannot both be met at the route’s speeds, the later one turns red, with ⚠, and a banner, at the top of the Route tab and of the Navigation, says by how much the speeds would have to change. Within the Navigation’s **margin**, the legs to adjust turn orange with the speed that would meet the time; **Apply**, in the orange banner, writes it into the route. The **default speed**, above the waypoints, fills the speed fields: a typed speed is in bold, and a padlock inside the field keeps it. Leave it empty to give none: a leg without a speed takes the one that meets the times at both its ends, in amber italics, and turns red if one of them has no time.']),
+    ('p', ['**Heures** — Sous chaque point de l’onglet **Route**, tapez une heure réelle (dans la référence de la datacard) : les autres heures en découlent aux vitesses de la route, et se corrigent quand vous en changez une ; toucher une heure dans la Navigation ou sur la carte y ramène. Une heure tapée est en gras. Le cadenas garde une heure fixe. Le **Libellé** donne le rôle d’un point (IP, TGT ou un autre nom) : la carte l’affiche devant l’heure, la Navigation en étiquette — l’heure d’un TGT s’y lit **TOT** —, et le Datacard Generator la reprend dans ses Horaires. Le premier et le dernier point portent d’office les libellés **Décollage** et **RTB**, qui ne se changent pas. Si deux heures fixes ne se tiennent pas aux vitesses de la route, la seconde passe au rouge, avec ⚠, et un bandeau, en tête de l’onglet Route et de la Navigation, dit de combien il faudrait changer les vitesses. Dans la **marge** de la Navigation, les branches à reprendre passent à l’orange avec la vitesse qui tiendrait l’heure ; **Appliquer**, dans le bandeau orange, l’écrit dans la route. La **vitesse par défaut**, en tête des points, remplit les champs de vitesse : une vitesse saisie est en gras, et un cadenas dans le champ la garde. Laissez-la vide pour n’en donner aucune : une branche sans vitesse prend celle qui tient les heures de ses deux points, en italique ambre, et passe au rouge si l’un des deux n’a pas d’heure.'], ['**Times** — Under each waypoint of the **Route** tab, type a real time (in the datacard’s time reference): the other times follow at the route’s speeds, and update when you change one; touching a time in the Navigation or on the map brings you there. A typed time is in bold. The padlock keeps a time fixed. The **Label** gives a waypoint’s role (IP, TGT or another name): the map shows it before the time, the Navigation as a tag — a TGT’s time reads **TOT** there —, and the Datacard Generator picks it up in its Times. The first and last waypoints always carry the labels **Take-off** and **RTB**, which cannot be changed. If two fixed times cannot both be met at the route’s speeds, the later one turns red, with ⚠, and a banner, at the top of the Route tab and of the Navigation, says by how much the speeds would have to change. Within the Navigation’s **margin**, the legs to adjust turn orange with the speed that would meet the time; **Apply**, in the orange banner, writes it into the route. The **default speed**, above the waypoints, fills the speed fields: a typed speed is in bold, and a padlock inside the field keeps it. Leave it empty to give none: a leg without a speed takes the one that meets the times at both its ends, in amber italics, and turns red if one of them has no time.']),
     ('p', ['**Virages** — Dans l’onglet Navigation, une inclinaison (15°, 30° ou 45°) dessine chaque virage à l’échelle : un arc en pointillé dans le coin et un point là où commencer à tourner, d’après la vitesse sol de la branche qui arrive. Le tableau donne le rayon et l’anticipation de chaque virage de 10° ou plus ; un virage trop large pour sa branche est cerclé d’orange. Le minutage reste de point à point.'], ['**Turns** — In the Navigation tab, a bank angle (15°, 30° or 45°) draws each turn to scale: a dotted arc in the corner and a dot where to start turning, from the incoming leg’s ground speed. The table gives the radius and lead distance of each turn of 10° or more; a turn too wide for its leg is circled in orange. Timings stay point to point.']),
     ('p', ['**DISS-15** — Pour un Mi-24P ou un Mi-8MTV2, le réglage DISS-15 de la section Navigation ajoute sous chaque point ses valeurs pour l’indicateur de coordonnées : avant ou arrière, gauche ou droite, en km depuis le premier point, angle de carte à 000. Le nord est celui de l’appareil du premier groupe de la route : nord de la grille pour le Mi-24P, dont le KM-2 se règle à la valeur indiquée, nord magnétique pour le Mi-8MTV2. Chaque point est un point de recalage : au-dessus de lui, posez les compteurs à ses valeurs.'], ['**DISS-15** — For a Mi-24P or a Mi-8MTV2, the DISS-15 setting of the Navigation section adds under each waypoint its values for the coordinate indicator: forward or aft, left or right, in km from the first waypoint, map angle 000. The north is that of the aircraft of the route’s first group: grid north for the Mi-24P, whose KM-2 is set to the value shown, magnetic north for the Mi-8MTV2. Each waypoint is an update point: over it, set the counters to its values.']),
     ('p', ['**Coordonnées d’un point** — Un clic droit sur la carte (au toucher, un appui long) ouvre une bulle au point : ses coordonnées en **MGRS** (10 chiffres), en **DDM** (degrés et minutes décimales, comme la carte F10) et en **DMS**, et l’altitude du sol quand Relief est coché. **Copier** met la ligne dans le presse-papiers ; un clic ailleurs ou Échap ferme la bulle. À la souris, le bandeau en bas à droite de la carte donne le MGRS sous le pointeur. Le geste ne vaut pas en mode Dessin.'], ['**A point’s coordinates** — Right-click the map (on a touch screen, long-press it) to open a bubble at that point: its coordinates in **MGRS** (10 digits), in **DDM** (degrees and decimal minutes, as on the F10 map) and in **DMS**, and the ground elevation when Relief is ticked. **Copy** puts the line on the clipboard; a click elsewhere or Esc closes the bubble. With a mouse, the strip at the bottom right of the map shows the MGRS under the pointer. The gesture does not work in Draw mode.']),
@@ -1342,7 +1342,7 @@ PAGES_SRC['dg'] = [
      ["Each unit’s fuel and take-off weight follow the same rule as the Flight Configurator, the DCS mission editor’s: the empty aircraft with its equipment options, the fuel, the stores and the gun rounds at the chosen percentage. Flares and chaff weigh nothing."]),
     ('h', "La navigation", "Navigation"),
     ('p', ['Un point sans coordonnées se place par cap et distance depuis son voisin. Les points de référence sont ceux du Route Planner ; chaque datacard choisit ceux qu’elle affiche. **Lier à une autre route** lie la carte affichée à une route du Route Planner ; … › **Une datacard par route** en crée une par route d’un coup. Les réglages de cap sont communs au Route Planner et au Datacard Generator.'], ['A point with no coordinates is placed by heading and distance from its neighbour. The reference points are the Route Planner’s; each datacard chooses which ones it shows. **Link to another route** links the displayed card to a Route Planner route; … › **One datacard per route** creates one per route at once. The heading settings are shared by the Route Planner and the Datacard Generator.']),
-    ('p', ['Sous chaque point de la route, la ligne **Position** (coordonnées, cap, distance) puis la ligne d’heure du Route Planner : **Heure**, cadenas et **libellé horaire** ; une heure tapée va à la route, avec ou sans heure dans la route. **Décollage** suit toujours le premier point et **RTB** le dernier ; la **Mise en route**, en tête de la Navigation, se saisit et doit précéder le décollage. Un horaire sans point (**Autres horaires**, en bas) suit un point dès que ce point prend son libellé horaire. Un tronçon orange s’applique d’ici (**Appliquer**).'], ['Under each waypoint of the route, the **Position** line (coordinates, heading, distance), then the Route Planner’s time line: **Time**, padlock and **time label**; a typed time goes to the route, whether or not the route has times. **Take-off** always follows the first waypoint and **RTB** the last; **Start-up**, at the top of the Navigation, is typed and must come before take-off. A time without a waypoint (**Other times**, at the foot) follows a waypoint as soon as that waypoint takes its time label. An orange stretch is applied from here (**Apply**).']),
+    ('p', ['Sous chaque point de la route, la ligne **Position** (coordonnées, cap, distance) puis la ligne d’heure du Route Planner : **Heure**, cadenas et **Libellé** ; une heure tapée va à la route, avec ou sans heure dans la route. **Décollage** suit toujours le premier point et **RTB** le dernier ; la **Mise en route**, en tête de la Navigation, se saisit et doit précéder le décollage. Un horaire sans point (**Autres horaires**, en bas) suit un point dès que ce point prend son libellé horaire. Un tronçon orange s’applique d’ici (**Appliquer**).'], ['Under each waypoint of the route, the **Position** line (coordinates, heading, distance), then the Route Planner’s time line: **Time**, padlock and **Label**; a typed time goes to the route, whether or not the route has times. **Take-off** always follows the first waypoint and **RTB** the last; **Start-up**, at the top of the Navigation, is typed and must come before take-off. A time without a waypoint (**Other times**, at the foot) follows a waypoint as soon as that waypoint takes its time label. An orange stretch is applied from here (**Apply**).']),
     ('p', ['**Cap / distance + DISS** — Pour une datacard de Mi-24P ou de Mi-8MTV2, cet affichage ajoute au cap et à la distance les valeurs du DISS-15 de chaque point, depuis le premier. Le titre du bloc dit ce qu’il faut régler : angle de carte 000, puis nord de la grille et valeur du KM-2 pour le Mi-24P, nord magnétique pour le Mi-8MTV2.'], ['**Heading / distance + DISS** — For a Mi-24P or Mi-8MTV2 datacard, this display adds to heading and distance each waypoint’s DISS-15 values, from the first one. The block title tells what to set: map angle 000, then grid north and the KM-2 value for the Mi-24P, magnetic north for the Mi-8MTV2.']),
     ('h', "Importer", "Importing"),
     ('p', ['Les **groupes** (mission d’HQ, paquet de vol, briefing en cours) s’importent par … › **Importer des groupes**, la [[start:start-4|fenêtre d’import commune]] : une carte par groupe, avec, pour la mission d’HQ, la date, l’heure et la météo. **Datacards › Importer d’un briefing, d’une route, de HQ ou d’un paquet…** lit un **briefing**, en cours ou pris dans une sauvegarde du travail, et ajoute une datacard par vol coché, avec tout ce que le briefing en dit ; une ligne Données générales couvre un briefing sans groupe. Elle lit aussi les routes d’une sauvegarde : **Lier la carte à cette route** ou **Nouvelle datacard**. Restent à la main les horaires, et le carburant et l’emport quand le FC ne les donne pas. Une datacard importée vit ensuite seule : modifier le briefing ne la change pas. Sous le champ METAR, **Assistant METAR** compose la ligne par un formulaire, et **Reprendre de la mission d’HQ** remplit la météo, la date et l’heure de la carte affichée.'], ['The **groups** (HQ mission, flight package, current briefing) are imported through … › **Import groups**, the [[start:start-4|common import window]]: one card per group, with, for the HQ mission, the date, time and weather. **Datacards › Import from a briefing, a route, HQ or a package…** reads a **briefing**, current or taken from a work file, and adds a datacard per ticked flight, with everything the briefing says about it; a General data line covers a briefing with no group. It also reads the routes of a work file: **Link the card to this route** or **New datacard**. Still to do by hand: the timings, and the fuel and loadout when the FC does not provide them. An imported datacard then lives on its own: changing the briefing does not change it. Under the METAR field, **METAR Assistant** builds the line from a form, and **Take from HQ mission** fills the weather, date and time of the displayed card.']),
@@ -1524,7 +1524,7 @@ body {{
 }}
 .tb-brand-sub {{
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--khaki-light);
   text-transform: uppercase;
@@ -1615,7 +1615,7 @@ body.fmnav-open .fmnav-panel {{ transform: none; }}
 .fmnav-head {{
   display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 14px; margin-bottom: 2px;
   border-bottom: 1px solid rgba(168,154,114,.25);
-  font-family: var(--f-ui); font-weight: 500; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase; color: color-mix(in srgb, var(--paper) 72%, var(--olive-dark));
+  font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: color-mix(in srgb, var(--paper) 72%, var(--olive-dark));
 }}
 .fmnav-x {{ font-size: 16px; padding: 0; width: 44px; height: 44px; }}
 .fmnav-ch, .fmnav-sec {{ position: relative; box-sizing: border-box; text-decoration: none; color: var(--paper); }}
@@ -1644,7 +1644,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 .tb-brand-main {{ color: #8c9baf; }}
 .tb-brand-short {{ color: #7E8FA6; }}
 .tb-brand-short {{ display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }}
-.tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 11px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
+.tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
 #btn-lang svg {{ display: block; }}
 .tb-brand-sub {{ font-weight: 500; }}
 {TBM_CSS}
@@ -1734,7 +1734,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 }}
 .cover-classif-top {{
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 3px;
   color: var(--red-stamp);
   text-transform: uppercase;
@@ -1880,7 +1880,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 }}
 .fm-plaque-name {{
   font-family: var(--f-stencil);
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 2px;
   color: var(--ink);
   margin-bottom: 3px;
@@ -1889,7 +1889,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   font-weight: 500;   /* idem */
   font-weight: 500;   /* idem */
   font-family: var(--f-ui);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1px;
   color: var(--khaki);
   text-transform: uppercase;
@@ -1897,6 +1897,11 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   overflow-wrap: break-word;
 }}
 .fm-plaque-wide .fm-plaque-desc {{ white-space: normal; }}       /* la plaque 0 : sa description passe à la ligne au lieu d'être coupée */
+@media (max-width: 400px) {{       /* écran étroit : la plaque se resserre, ses deux lignes ne passent pas à la ligne pour leur taille */
+  .fm-plaque {{ gap: 12px; padding: 16px 12px; }}
+  .fm-plaque-name {{ letter-spacing: 1px; }}
+  .fm-plaque-desc {{ letter-spacing: .4px; }}
+}}
 /* Tampon SOON en diagonal */
 .fm-plaque.soon .fm-soon-stamp {{
   position: absolute;
@@ -1928,7 +1933,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 .fmnav-pn a {{ display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; text-decoration: none; border: 1px solid var(--fm-accent); transition: all .12s; }}
 .fmnav-pn a:hover {{ background: rgba(126,143,166,.12); }}
 .fmnav-nx {{ text-align: right; align-items: flex-end; }}
-.fmnav-k {{ font-family: var(--f-ui); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-faded); }}
+.fmnav-k {{ font-family: var(--f-ui); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-faded); }}
 .fmnav-n {{ font-family: var(--f-stencil); font-size: 13px; letter-spacing: 1.5px; color: var(--accent-ink); overflow-wrap: anywhere; }}
 @media (max-width: 759px) {{
   .fmnav-pn {{ grid-template-columns: 1fr; gap: 10px; }}
@@ -1982,7 +1987,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 }}
 .fm-hero-sub {{
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--chapter-accent, var(--fm-accent));
   text-transform: uppercase;
@@ -2005,7 +2010,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 }}
 .fm-prose h4 {{
   font-family: var(--f-stencil);
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   color: var(--accent-ink);
   text-transform: uppercase;
@@ -2039,17 +2044,17 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 .fm-min-n {{ width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--accent-ink, var(--fm-accent)); display: flex; align-items: center; justify-content: center; font-family: var(--f-stencil); font-size: 18px; line-height: 1; color: var(--accent-ink, var(--fm-accent)); }}
 .fm-min-step.opt .fm-min-n {{ border-style: dashed; }}
 .fm-min-head {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }}
-.fm-min-tool {{ font-family: var(--f-stencil); font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); }}
+.fm-min-tool {{ font-family: var(--f-stencil); font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); }}
 .fm-min-tool a.fm-lnk {{ text-decoration: none; color: inherit; border-bottom: 1px solid var(--chapter-accent, var(--fm-accent)); }}
-.fm-min-tag {{ font-family: var(--f-ui); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 1px 7px; border: 1px solid currentColor; line-height: 1.5; }}
+.fm-min-tag {{ font-family: var(--f-ui); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; padding: 1px 7px; border: 1px solid currentColor; line-height: 1.5; }}
 .fm-min-tag.req {{ color: var(--accent-ink, var(--fm-accent)); font-weight: 700; }}
 .fm-min-tag.opt {{ color: var(--ink-faded); border-style: dashed; }}
 .fm-min-tag.lang-block {{ display: inline-block; }}
 body[lang="en"] .fm-min-tag.lang-block[data-lang="fr"], body[lang="fr"] .fm-min-tag.lang-block[data-lang="en"] {{ display: none; }}
 .fm-min .fm-min-what {{ margin: 4px 0 2px; font-size: 14px; line-height: 1.5; color: var(--ink); }}
-.fm-min .fm-min-out {{ margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-faded); }}
-.fm-min .fm-min-out b {{ font-family: var(--f-ui); font-size: 10.5px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 6px; color: var(--ink-faded); }}
-@media (max-width: 759px) {{ .fm-min-step {{ grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 10px 10px 8px; }} .fm-min-n {{ width: 28px; height: 28px; font-size: 15px; }} }}
+.fm-min .fm-min-out {{ margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-faded); }}
+.fm-min .fm-min-out b {{ font-family: var(--f-ui); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 6px; color: var(--ink-faded); }}
+@media (max-width: 759px) {{ .fm-min-step {{ grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 10px 10px 8px; }} .fm-min-n {{ width: 28px; height: 28px; font-size: 16px; }} }}
 
 /* Lang blocks */
 .lang-block {{ display: block; }}
@@ -2067,7 +2072,7 @@ body[lang="fr"] .lang-block[data-lang="en"] {{ display: none; }}
 .fm-callout::before {{
   display: block;
   font-family: var(--f-stencil);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 3px;
   text-transform: uppercase;
   margin-bottom: 8px;
@@ -2103,7 +2108,7 @@ body[lang="fr"] .lang-block[data-lang="en"] {{ display: none; }}
 
 kbd {{
   font-family: var(--f-typewriter);
-  font-size: 11px;
+  font-size: 12px;
   background: var(--olive-dark);
   border: 1px solid var(--khaki);
   border-bottom-width: 2px;
@@ -2127,7 +2132,7 @@ kbd {{
 }}
 .fm-callout-key-icon {{
   font-family: var(--f-stencil);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--khaki-light);
   white-space: nowrap;
@@ -2182,7 +2187,7 @@ kbd {{
 }}
 .fm-stub-placeholder small {{
   font-family: var(--f-ui);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: var(--khaki);
   text-transform: uppercase;

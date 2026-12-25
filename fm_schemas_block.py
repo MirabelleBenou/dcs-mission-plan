@@ -813,11 +813,11 @@ SCHEMAS_CSS = r'''
   color: var(--accent-ink); margin: 14px 0 8px; padding-left: 10px; border-left: 3px solid var(--chapter-accent, var(--fm-accent));
 }
 .fm-xlegend ul { list-style: none; padding: 0; margin: 0; }
-.fm-xlegend li { font-size: 12.5px; line-height: 1.55; color: var(--ink); padding: 3px 0 3px 30px; position: relative; opacity: .92; }
+.fm-xlegend li { font-size: 13px; line-height: 1.55; color: var(--ink); padding: 3px 0 3px 30px; position: relative; opacity: .92; }
 .fm-xkey { font-size: 12px; color: var(--ink); opacity: .85; margin: 0 0 6px; }
-.fm-xgo { white-space: nowrap; font-size: 11.5px; opacity: .85; }
+.fm-xgo { white-space: nowrap; font-size: 12px; opacity: .85; }
 .fm-xl { color: var(--accent-ink, inherit); text-decoration: underline; text-underline-offset: 2px; }
-.fm-xset { font-size: 12.5px; line-height: 1.55; color: var(--ink); margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--khaki); }
+.fm-xset { font-size: 13px; line-height: 1.55; color: var(--ink); margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--khaki); }
 .xb, .xs {
   position: absolute; left: 0; top: 4px; width: 20px; height: 18px; line-height: 16px; text-align: center; font-weight: 700; font-size: 12px;
   color: var(--ink); background: var(--paper-light); border: 1.2px solid var(--ink); border-radius: 3px;

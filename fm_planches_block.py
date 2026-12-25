@@ -359,11 +359,12 @@ D_EXCEPTIONS = {
     ('hq', 'red'): 'le même, par mot (K1) : valeur brute de coalition affichée par l’outil',
     # le nom de la mission d'exemple, STEPPE WIND, est une donnée ; « wind » est aussi un libellé de météo du dictionnaire du DG
     ('dg', 'wind'): 'mot du nom de la mission d’exemple STEPPE WIND, pas le libellé de la météo',
-    # la ligne d'heure de la planche du RP écrit « Libellé horaire » / « Time label » sur deux lignes (le mot n'a que 33 px avant le champ) : les deux moitiés du libellé tm.lbl
-    ('rp', 'Libellé'): 'première ligne du libellé tm.lbl coupé en deux pour la place',
-    ('rp', 'libellé'): 'le même, par mot (K1)',
-    ('rp', 'Time'): 'première ligne du libellé tm.lbl (EN) coupé en deux pour la place',
-    ('rp', 'time'): 'le même, par mot (K1)',
+    # les barres dessinées portent le nom de l'outil (TOOL_NAMES), écrit en dur dans la marque de la barre à l'écran, jamais traduit ; il tombe sur des valeurs des dictionnaires
+    ('dg', 'Datacard Generator'): 'nom de l’outil, écrit en dur dans la marque de sa barre',
+    ('dg', 'datacard'): 'le même, par mot (K1)',
+    ('rp', 'Route Planner'): 'le même, au RP',
+    ('rp', 'route'): 'le même, par mot (K1)',
+    ('bg', 'briefing'): 'le même, au BG : premier mot du nom, aussi une valeur du dictionnaire',
     # valeur d'exemple de la ligne Paillettes : le reste du gabarit « {0} % » une fois l'argument retiré
     ('fc', '0'): 'nombre d’exemple, égal au résidu du gabarit lo.pct',
     # la boîte Kneeboard (lot mp-kneeboard) : le numéro d'une page est écrit par l'outil (pad2), hors dictionnaire ; il égale le résidu « _01 » des gabarits kb.dest.*
@@ -925,11 +926,11 @@ def _brand_chev(P, x, y=62):
             + P.text(x + 6, y - .2, 6.5, D('▾'), op=.9))
 
 
-def _toolbar_wide(P, X0, X1, tool, sub_key, buttons):
-    """La barre du haut de la variante large : cadre, sous-titre de l'outil, boutons. Renvoie (SVG, {clé: (x, largeur)})."""
-    o = [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L(tool, sub_key), anchor='start', op=.7, ls=.6)]
-    o.append(_brand_chev(P, X0 + 96))
-    bx, x = {}, X0 + 112
+def _toolbar_wide(P, X0, X1, tool, buttons):
+    """La barre du haut de la variante large : cadre, nom de l'outil (comme à l'écran, où la ligne d'étape prend la place du sous-titre), boutons. Renvoie (SVG, {clé: (x, largeur)})."""
+    o = [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, D(TOOL_NAMES[tool]), anchor='start', op=.7, ls=.6)]
+    o.append(_brand_chev(P, X0 + 108))
+    bx, x = {}, X0 + 124
     for key, w, parts in buttons:
         o.append(P.btn(x, 49, w, 18, parts))
         bx[key] = (x, w)
@@ -1152,7 +1153,7 @@ def _fc_wide(P):
     o.append(P.title_wide('L’ÉCRAN DU FLIGHT CONFIGURATOR', 'THE FLIGHT CONFIGURATOR SCREEN', 24, 32))
     o.append('<g transform="translate(0,22)">')
     X0, X1 = 110, 610
-    tb, bx = _toolbar_wide(P, X0, X1, 'fc', 'toolbar.subtitle',
+    tb, bx = _toolbar_wide(P, X0, X1, 'fc',
                            (('open', 56, [L('fc', 'tb.open')]), ('save', 68, [L('fc', 'tb.save')]), ('export', 54, [L('fc', 'tb.export')]),
                             ('display', 66, [L('fc', 'tb.display', add='▾')]), ('clear', 48, [L('fc', 'tb.clear')])))
     o += tb
@@ -1455,7 +1456,7 @@ def _dg_wide(P):
     o.append(P.title_wide('L’ÉCRAN DU DATACARD GENERATOR', 'THE DATACARD GENERATOR SCREEN', 24, 32))
     o.append('<g transform="translate(0,22)">')
     X0, X1 = 110, 610
-    tb, bx = _toolbar_wide(P, X0, X1, 'dg', 'tb.subtitle',
+    tb, bx = _toolbar_wide(P, X0, X1, 'dg',
                            (('open', 56, [L('dg', 'tb.json.import')]), ('save', 68, [L('dg', 'tb.json.export')]), ('export', 54, [L('dg', 'tb.export')]),
                             ('display', 66, [L('dg', 'tb.display', add='▾')]), ('clear', 48, [L('dg', 'tb.reset')])))
     o += tb
@@ -1626,8 +1627,8 @@ def _dg_legend_rows():
          'marque les champs partagés : la carte d’un groupe reprend de la fiche des groupes ce que le Flight Configurator règle — unités, radios, emport, carburant et poids.',
          'marks the shared fields: a group’s card takes from the group sheet what the Flight Configurator sets — units, radios, loadout, fuel and weight.'),
         (8, [L('dg', 'sec.nav')],
-         'la navigation d’une datacard est une route du Route Planner : un point saisi, déplacé ou supprimé ici l’est aussi là-bas, et inversement ; chaque point se saisit sur les mêmes rangées qu’au Route Planner : nom, altitude, vitesse, référence, puis position, heure, cadenas et libellé horaire ; la vitesse par défaut et la Mise en route en tête, les autres horaires en bas.',
-         'a datacard’s navigation is a Route Planner route: a point entered, moved or deleted here is so there too, and the other way round; each point is entered on the same rows as in the Route Planner: name, altitude, speed, reference, then position, time, padlock and time label; the default speed and start-up at the top, other times at the foot.'),
+         'la navigation d’une datacard est une route du Route Planner : un point saisi, déplacé ou supprimé ici l’est aussi là-bas, et inversement ; chaque point se saisit sur les mêmes rangées qu’au Route Planner : nom, altitude, vitesse, référence, puis position, heure, cadenas et libellé ; la vitesse par défaut et la Mise en route en tête, les autres horaires en bas.',
+         'a datacard’s navigation is a Route Planner route: a point entered, moved or deleted here is so there too, and the other way round; each point is entered on the same rows as in the Route Planner: name, altitude, speed, reference, then position, time, padlock and label; the default speed and start-up at the top, other times at the foot.'),
         (9, [L('dg', 'sec.radio')],
          'les canaux à imprimer se cochent ici, comme au Flight Configurator.',
          'the channels to print are ticked here, as in the Flight Configurator.'),
@@ -1828,9 +1829,9 @@ def _rp_wide(P):
     o.append('<g transform="translate(0,22)">')
     X0, X1 = 110, 610
     # ── la barre du haut ────────────────────────────────────────────────────────
-    o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('rp', 'tb.subtitle'), anchor='start', op=.7, ls=.6)]
-    o.append(_brand_chev(P, X0 + 74))
-    bx, x = {}, X0 + 92
+    o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, D(TOOL_NAMES['rp']), anchor='start', op=.7, ls=.6)]
+    o.append(_brand_chev(P, X0 + 80))
+    bx, x = {}, X0 + 98
     for key, w, parts in (('open', 50, [L('rp', 'tb.open')]), ('save', 60, [L('rp', 'tb.save')]),
                           ('export', 52, [L('rp', 'tb.export', add='▾')]), ('display', 58, [L('rp', 'tb.display', add='▾')])):
         o.append(P.btn(x, 49, w, 18, parts))
@@ -1904,8 +1905,7 @@ def _rp_wide(P):
         o.append(P.field(a + 42, ty, 44, 12))
         o.append(P.text(a + 47, ty + 9, 8, D(tm), anchor='start', op=.85, extra=' font-weight="700"' if typed else ''))
         o.append(_rp_padlock(a + 89, ty - .5, lk))
-        o.append(P.text(a + 106, ty + 5.2, 6.5, D('Libellé', 'Time'), anchor='start', op=.7))         # « Libellé horaire » / « Time label » sur deux lignes : le mot n'a que 33 px avant le champ
-        o.append(P.text(a + 106, ty + 11.2, 6.5, D('horaire', 'label'), anchor='start', op=.7))
+        o.append(P.text(a + 106, ty + 9, 7.5, L('rp', 'tm.lblw'), anchor='start', op=.7))
         if i in (0, len(_RP_ROWS) - 1):         # le premier et le dernier point : Décollage et RTB posés d'office, l'étiquette figée en tirets
             o.append(_rp_rect(a + 139, ty, 55, 12, op=.7, dash=True))
             o.append(P.text(a + 166.5, ty + 9, 7, L('rp', 'tl.to' if i == 0 else 'tl.rtb', up=True), op=.85, extra=' font-weight="700"'))
@@ -2196,7 +2196,7 @@ def _bg_wide(P):
     o.append(P.title_wide('L’ÉCRAN DU BRIEFING GENERATOR', 'THE BRIEFING GENERATOR SCREEN', 24, 32))
     o.append('<g transform="translate(0,22)">')
     X0, X1 = 110, 610
-    o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('bg', 'toolbar.subtitle'), anchor='start', op=.7, ls=.6)]
+    o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, D(TOOL_NAMES['bg']), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 114))
     bx, x = {}, X0 + 130
     for key, w, parts in (('open', 56, [L('bg', 'toolbar.load')]), ('save', 68, [L('bg', 'toolbar.save')]), ('export', 54, [L('bg', 'toolbar.export')]),
@@ -2436,7 +2436,7 @@ def _rs_wide(P):
     o.append(P.title_wide('L’ÉCRAN DE RECON STATION', 'THE RECON STATION SCREEN', 24, 32))
     o.append('<g transform="translate(0,22)">')
     X0, X1 = 110, 610
-    o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, L('rs', 'toolbar.subtitle'), anchor='start', op=.7, ls=.6)]
+    o += [sv_box(X0, 44, X1 - X0, 28), P.text(X0 + 8, 62, 8, D(TOOL_NAMES['rs']), anchor='start', op=.7, ls=.6)]
     o.append(_brand_chev(P, X0 + 96))
     bx, x = {}, X0 + 112
     for key, w, parts in (('open', 56, [L('rs', 'toolbar.open')]), ('save', 68, [L('rs', 'toolbar.save')]), ('export', 62, [L('rs', 'toolbar.export', add='▾')]),
