@@ -3120,7 +3120,7 @@ body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head, body[data-them
 body[data-theme^="archives-"] #panel .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #panel .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] #panel :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
-body[data-theme^="archives-"] #panel .ui-seg-btn[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #panel :is(.pt-del, .pk-x):focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
+body[data-theme^="archives-"] #panel :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #panel .pt-del:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 body[data-theme^="archives-"] #panel .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
@@ -3180,6 +3180,7 @@ body[data-theme^="archives-"] #panel .ed-head.ui-fold-head.ui-fa-on { padding-ri
 @media (max-width: 1023px) { body[data-theme^="archives-"] #panel { margin-right: 16px; } }
 @media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin-right: 8px; } }
 body[data-theme^="archives-"] #panel :is(.co-h, .co-k, .co-cp, .wp-time, .rs-head small, .rs-btns .tb-btn, .rs-groups b, .rt-row .rt-two small, .pt-head span, .pt-pos .pt-tm-w, .pt-tm .pt-tm-w) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #panel .sheet :is(button, input, textarea, select, .tbm-trigger, summary):focus-visible { outline-color: #1b1a17 !important; }       /* le nav log est un document, sur papier clair dans les deux thèmes */
 
 </style>
 <script>/* @preserve

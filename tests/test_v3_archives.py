@@ -857,6 +857,13 @@ def test_les_lettres_des_cinq_outils(browser, tmp_path, w, h, touch):
     assert lit() == ar
     theme(pg, frs, 'cw-nato')
     assert lit() == base
+    theme(pg, frs, 'archives-jour')
+    for tid in CINQ:        # un changement de langue : les lettres tout de suite, sur les titres de l'autre langue
+        fr = vue(pg, tid)
+        fr.evaluate("() => setLang('en')")
+        attendre_style_pose(fr)
+        en = fr.evaluate(LETTRES[tid])
+        assert lettrees(en) and en != ar[tid], (tid, en)
     assert pg.errs == [], pg.errs
 
 
@@ -1027,6 +1034,7 @@ def test_le_focus_dans_les_formulaires(browser, tmp_path, th):
       for (let s = e.parentElement; s && s !== document.body; s = s.parentElement) { if (getComputedStyle(s).overflowX === 'visible') continue; const R = s.getBoundingClientRect();
         if (r.left - x < R.left - .5 || r.right + x > R.right + .5) return e.tagName + '#' + e.id + '.' + e.className + ' dans ' + s.id + '.' + s.className; }
       return null; }"""
+    fautes = {}
     for tid in CINQ:
         fr = vue(pg, tid)
         fr.evaluate(OUVRE_TOUT, PANNEAUX[tid])
@@ -1034,13 +1042,12 @@ def test_le_focus_dans_les_formulaires(browser, tmp_path, th):
         pg.keyboard.press('Tab')
         n = fr.evaluate("(s) => { window.__f = [...document.querySelectorAll(s + ' :is(input, textarea, select, button, summary, a[href], [tabindex])')].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 4 && !e.disabled && e.tabIndex >= 0); return window.__f.length; }", PANNEAUX[tid])
         assert n > 3, (tid, n)
-        fautes = []
         for i in range(n):
             fr.evaluate("(i) => window.__f[i].focus()", i)
             d, cp = fr.evaluate(CONTOUR), fr.evaluate(coupe)
             if not d or d['ratio'] is None or d['ratio'] < 3 or cp:
-                fautes.append((tid, d, cp))
-        assert fautes == [], fautes[:8]
+                fautes[(tid, d and d['nom'], cp)] = d and d['ratio']
+    assert fautes == {}, fautes
 
 
 @needs_pw
