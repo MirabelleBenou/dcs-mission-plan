@@ -6889,6 +6889,7 @@ ARCHIVES_FC_FORM_CSS = r"""/* ============ ARCHIVES : le Flight Configurator ===
 @E .fc-fhead { position: relative; min-height: 44px; padding-right: 92px !important; }
 @E .fc-fhead > .pk-x { position: absolute; right: 46px; top: 0; margin: 0 !important; }
 @E .fc-fold { max-width: 100%; }
+@E .fc-fhead > .ui-foldic { bottom: auto !important; height: 44px !important; }       /* des étiquettes passées dessous ne font pas descendre l'icône de repli */
 /* une unité : un filet d'encre en tête ; l'unité choisie sur kraft, avec un filet plus épais à gauche */
 @E .fc-unit { background: none !important; border: 0 !important; border-top: 2px solid var(--ar-encre) !important; border-left: 1px solid var(--ar-regle) !important; margin: 12px 0 0 !important; padding: 10px 12px 12px 15px !important; box-shadow: none !important; }
 @E .fc-unit.sel { border-left: 4px solid var(--ar-encre) !important; padding-left: 12px !important; background: color-mix(in srgb, var(--ar-kraft) 46%, var(--ar-bond)) !important; }

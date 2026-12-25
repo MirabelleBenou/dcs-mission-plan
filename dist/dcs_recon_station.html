@@ -2046,6 +2046,7 @@ body[data-theme^="archives-"] #editor-panel .ed-head small { font: 400 13px/1.2 
 body[data-theme^="archives-"] #editor-panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
 body[data-theme^="archives-"] #editor-panel details.ed-section:not([open]) > .ui-fold-head:has(> .ui-sum), body[data-theme^="archives-"] #editor-panel .ed-section[data-open="false"] .ed-head.ui-fold-head:has(> .ui-sum) { padding-top: 6px !important; padding-bottom: 6px !important; }
+body[data-theme^="archives-"] #editor-panel details.ed-section:not([open]) > .ui-fold-head > .ui-sum, body[data-theme^="archives-"] #editor-panel .ed-section[data-open="false"] .ed-head.ui-fold-head > .ui-sum { margin: 0 !important; }       /* sans la remontée du style commun : le résumé ne mord pas sur le titre de 18 px */
 body[data-theme^="archives-"] #editor-panel .ed-body { padding: 2px 0 18px !important; background: none !important; }
 body[data-theme^="archives-"] #editor-panel .ui-note:not(.ui-avert), body[data-theme^="archives-"] #editor-panel .ui-note:not(.ui-avert) * { font: 400 13px/1.4 var(--ar-type) !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor-panel .ui-note.ui-avert { font-size: 13px !important; }

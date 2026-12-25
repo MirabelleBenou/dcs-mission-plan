@@ -2527,6 +2527,7 @@ _ARCHIVES_FORM_OUTILS_CSS = r"""/* ============ ARCHIVES : ce que les cinq autre
 @E .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
 @E details.ed-section:not([open]) > .ui-fold-head:has(> .ui-sum), @E .ed-section[data-open="false"] .ed-head.ui-fold-head:has(> .ui-sum) { padding-top: 6px !important; padding-bottom: 6px !important; }
+@E details.ed-section:not([open]) > .ui-fold-head > .ui-sum, @E .ed-section[data-open="false"] .ed-head.ui-fold-head > .ui-sum { margin: 0 !important; }       /* sans la remontée du style commun : le résumé ne mord pas sur le titre de 18 px */
 @E .ed-body { padding: 2px 0 18px !important; background: none !important; }
 @E .ui-note:not(.ui-avert), @E .ui-note:not(.ui-avert) * { font: 400 13px/1.4 var(--ar-type) !important; color: var(--ar-encre2) !important; }
 @E .ui-note.ui-avert { font-size: 13px !important; }

@@ -1715,6 +1715,7 @@ body[data-theme^="archives-"] #editor-panel .ed-head small { font: 400 13px/1.2 
 body[data-theme^="archives-"] #editor-panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
 body[data-theme^="archives-"] #editor-panel details.ed-section:not([open]) > .ui-fold-head:has(> .ui-sum), body[data-theme^="archives-"] #editor-panel .ed-section[data-open="false"] .ed-head.ui-fold-head:has(> .ui-sum) { padding-top: 6px !important; padding-bottom: 6px !important; }
+body[data-theme^="archives-"] #editor-panel details.ed-section:not([open]) > .ui-fold-head > .ui-sum, body[data-theme^="archives-"] #editor-panel .ed-section[data-open="false"] .ed-head.ui-fold-head > .ui-sum { margin: 0 !important; }       /* sans la remontée du style commun : le résumé ne mord pas sur le titre de 18 px */
 body[data-theme^="archives-"] #editor-panel .ed-body { padding: 2px 0 18px !important; background: none !important; }
 body[data-theme^="archives-"] #editor-panel .ui-note:not(.ui-avert), body[data-theme^="archives-"] #editor-panel .ui-note:not(.ui-avert) * { font: 400 13px/1.4 var(--ar-type) !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor-panel .ui-note.ui-avert { font-size: 13px !important; }
@@ -1775,6 +1776,7 @@ body[data-theme^="archives-"] #editor-panel .fc-ftitle { font: 800 24px/1 var(--
 body[data-theme^="archives-"] #editor-panel .fc-fhead { position: relative; min-height: 44px; padding-right: 92px !important; }
 body[data-theme^="archives-"] #editor-panel .fc-fhead > .pk-x { position: absolute; right: 46px; top: 0; margin: 0 !important; }
 body[data-theme^="archives-"] #editor-panel .fc-fold { max-width: 100%; }
+body[data-theme^="archives-"] #editor-panel .fc-fhead > .ui-foldic { bottom: auto !important; height: 44px !important; }       /* des étiquettes passées dessous ne font pas descendre l'icône de repli */
 /* une unité : un filet d'encre en tête ; l'unité choisie sur kraft, avec un filet plus épais à gauche */
 body[data-theme^="archives-"] #editor-panel .fc-unit { background: none !important; border: 0 !important; border-top: 2px solid var(--ar-encre) !important; border-left: 1px solid var(--ar-regle) !important; margin: 12px 0 0 !important; padding: 10px 12px 12px 15px !important; box-shadow: none !important; }
 body[data-theme^="archives-"] #editor-panel .fc-unit.sel { border-left: 4px solid var(--ar-encre) !important; padding-left: 12px !important; background: color-mix(in srgb, var(--ar-kraft) 46%, var(--ar-bond)) !important; }
