@@ -1577,10 +1577,18 @@ body[data-theme^="archives-"] .dc-page .dc-pill.thr-moderate { color: var(--dc-m
 body[data-theme^="archives-"] .dc-page .dc-pill.thr-low { color: var(--dc-lo); }
 body[data-theme^="archives-"] .dc-page .dc-body { counter-reset: bloc; }       /* le compte de départ d'une page suivante est écrit par le rendu (dgArNumber) */
 body[data-theme^="archives-"] .dc-page .dc-block { border: 1px solid var(--dc-bd); counter-increment: bloc; }
-body[data-theme^="archives-"] .dc-page .dc-bh { font: 600 17px/1.2 var(--dc-fo); letter-spacing: .06em; border-bottom: 1px solid var(--dc-bd); padding-top: 5px; padding-bottom: 5px; }
+body[data-theme^="archives-"] .dc-page .dc-bh { font: 600 17px/1.2 var(--dc-fo); letter-spacing: .06em; border-bottom: 1px solid var(--dc-bd); padding-top: 3.3px; padding-bottom: 3.3px; }       /* 28 px filet compris, comme sous Cold War OTAN */
 body[data-theme^="archives-"] .dc-page .dc-bh::before { content: counter(bloc) '. '; }
 body[data-theme^="archives-"] .dc-page .dc-tab th { border-bottom: 1px solid var(--dc-bd); }
 body[data-theme^="archives-"] .dc-page .dc-tab td, body[data-theme^="archives-"] .dc-page .dc-trow { border-bottom: 1px solid var(--dc-sep); }
+/* la hauteur de Cold War OTAN : le filet d'une rangée se paie sur le retrait du bas (un par famille de tableau), le cadre d'un bloc, plus fin, est rendu au retrait du bas du bloc */
+body[data-theme^="archives-"] .dc-page .dc-block { padding-bottom: 11px; }
+body[data-theme^="archives-"] .dc-page .dc-tab th { padding-bottom: 3px; }
+body[data-theme^="archives-"] .dc-page .dc-tab td { padding-bottom: 2px; }
+body[data-theme^="archives-"] .dc-page .dc-radio3 th { padding-bottom: 3px; }
+body[data-theme^="archives-"] .dc-page .dc-radio3 td { padding-bottom: 1px; }
+body[data-theme^="archives-"] .dc-page .dc-tab.dc-fields:not(.dc-blank) th, body[data-theme^="archives-"] .dc-page .dc-tab.dc-fields:not(.dc-blank) td { padding-bottom: 1px; }
+body[data-theme^="archives-"] .dc-page tr.dc-bl td { padding-bottom: 0; }
 body[data-theme^="archives-"] .dc-page :is(.dc-tv, .dc-tab td.fq, .dc-crew td.nm, .dc-nav td.nm) { font-weight: 700; }
 body[data-theme^="archives-"] .dc-page :is(.dc-obj, .dc-steps li) { font-family: var(--dc-fm); font-weight: 400; letter-spacing: 0; font-size: 18px; }
 body[data-theme^="archives-"] .dc-page .dc-rname { color: var(--dc-ink) !important; font-weight: 600; }

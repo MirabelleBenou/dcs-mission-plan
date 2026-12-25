@@ -15,9 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import miz_fixture  # noqa: E402
 from banc_attente import attendre, attendre_accueil_stable, attendre_images, attendre_miz, attendre_style_pose, attendre_theme  # noqa: E402
-from test_lisibilite import browser, shell, ouvre, montre, theme, needs_pw  # noqa: E402,F401
+from test_lisibilite import browser, shell, ouvre, montre, theme, needs_pw, CONTRASTE_JS  # noqa: E402,F401
 from test_v3_nuit import ouvre_bg, empreinte, BASE_JOUR, APERCU_PRET, STATE_KEY, apercu_repos  # noqa: E402,F401
-from test_route_heures import shell as shell_route, open_rp, open_dg, nav_open, set_margin, dg_pick  # noqa: E402
+from test_route_heures import shell as shell_route, open_rp, open_dg, nav_open, route_open, set_margin, dg_pick  # noqa: E402
 from test_route_vitesses import lock_two  # noqa: E402
 
 ARCHIVES = ('archives-jour', 'archives-nuit')
@@ -482,6 +482,7 @@ DC_DEBORDS = """() => [...document.querySelectorAll('#preview .dc-page .dc-body'
 DC_TAILLES = """() => [...document.querySelectorAll('#preview .dc-page')].map(p => [...p.querySelectorAll('*')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
   .map(e => { const z = e.closest('[data-block], .dc-head, .dc-top, .dc-foot');       // la boîte du texte : elle le retrouve d'un découpage à l'autre
     return [['dc-ttl', 'dc-obj', 'dc-steps'].find(c => e.closest('.' + c)) || '', (z.dataset.block || z.classList[z.classList.length - 1]) + ' ' + e.tagName + '.' + e.className, parseFloat(getComputedStyle(e).fontSize)]; }))"""
+DC_HAUTEURS = """() => [...document.querySelectorAll('#preview .dc-page')].map(p => [...p.querySelectorAll('.dc-block')].map(b => [b.dataset.block, Math.round(b.getBoundingClientRect().height / dgeScale() * 10) / 10]))"""
 DC_HTML = """() => document.getElementById('preview').innerHTML.replace(/ style="counter-reset: bloc \\d+"/g, '')"""
 DC_PALETTE = """() => { const p = document.querySelector('#preview .dc-page'), f = s => { const e = p.querySelector(s); return e ? getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g, '') : null; }, c = getComputedStyle(p);
   return [p.getAttribute('data-mode'), c.backgroundColor, c.color, f('.dc-obj'), f('.dc-tv'), f('.dc-cs'), f('.dc-bh')]; }"""
@@ -594,15 +595,20 @@ def test_l_export_de_la_datacard_lance_aussitot(browser):
 
 @needs_pw
 def test_la_carte_pleine_et_les_tailles(browser):
-    """(e) la carte pleine ne déborde d'aucune page ; D1 : page par page, seuls le titre, l'objectif et les étapes descendent."""
+    """(e) la carte pleine ne déborde d'aucune page ; E1 : deux pages et les hauteurs de Cold War OTAN ; D1 : page par page, seuls le titre, l'objectif et les étapes descendent."""
     pg, fr = dg_en(browser, 'cw-nato', 'day')
     for pleine in (False, True):
         if pleine:
             fr.evaluate(DC_PLEINE)
         dg_theme(pg, fr, 'cw-nato')
-        base = fr.evaluate(DC_TAILLES)
+        base, hb = fr.evaluate(DC_TAILLES), fr.evaluate(DC_HAUTEURS)
         dg_theme(pg, fr, 'archives-jour')
-        ici = fr.evaluate(DC_TAILLES)
+        ici, ha = fr.evaluate(DC_TAILLES), fr.evaluate(DC_HAUTEURS)
+        # E1 : les mêmes pages, les mêmes blocs, chacun à la hauteur de Cold War OTAN à 2 px près
+        assert len(ha) == len(hb) == 2 and [[n for n, _ in p] for p in ha] == [[n for n, _ in p] for p in hb], (ha, hb)
+        ecarts = [(n, a, b) for p, q in zip(ha, hb) for (n, a), (_, b) in zip(p, q) if abs(a - b) > 2]
+        assert ecarts == [], ecarts
+        MESURES['hauteurs %s' % ('carte pleine' if pleine else 'exemple')] = {'ratio': 0, 'cw-nato': hb, 'archives': ha}
         if pleine:
             assert fr.evaluate(DC_COMPTE) == [8, 12, 10]
         else:
@@ -612,24 +618,10 @@ def test_la_carte_pleine_et_les_tailles(browser):
         assert fr.evaluate("() => document.getElementById('dc-warn').hidden")
         MESURES['pages %s' % ('carte pleine' if pleine else 'exemple')] = {'ratio': 0, 'cw-nato': len(base), 'archives': len(ici)}
         # page par page : la taille de chaque texte face à la même boîte de Cold War OTAN (le découpage de la carte pleine peut différer : la boîte est cherchée dans toute la carte)
-        if not pleine:
-            assert [[x[:2] for x in p] for p in base] == [[x[:2] for x in p] for p in ici]
-        avant = {}
-        for x in (x for p in base for x in p):
-            avant[x[1]] = max(x[2], avant.get(x[1], 0))
-        for n, page in enumerate(ici):
-            neufs = [x[1] for x in page if x[1] not in avant]
-            assert all(k.startswith(('dc-head2 ', 'radio ')) for k in neufs), (n, neufs)       # la page Radios, que Cold War OTAN n'a pas
-            baisses = [x for x in page if x[1] in avant and x[2] < avant[x[1]]]
-            assert all(x[0] in DC_EXCEPTIONS and x[2] == DC_EXCEPTIONS[x[0]] for x in baisses), (n, baisses)
-        if pleine and len(ici) > len(base):       # les textes propres à la page Radios : leur taille est celle que Cold War OTAN leur donne
-            radios = [x for p in ici for x in p if x[1] not in avant]
-            dg_theme(pg, fr, 'cw-nato')
-            seuls = fr.evaluate("""(tailles) => { const h = document.createElement('div'); h.style.cssText = 'position:absolute;left:-12000px;top:0'; h.innerHTML = pageHtml(curCard(), 'day', 3, 3, 'radios', false, false); document.body.appendChild(h);
-              const r = [...h.querySelectorAll('.dc-page *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => { const z = e.closest('[data-block], .dc-head, .dc-top, .dc-foot');
-                return [(z.dataset.block || z.classList[z.classList.length - 1]) + ' ' + e.tagName + '.' + e.className, parseFloat(getComputedStyle(e).fontSize)]; }); h.remove(); return r; }""", None)
-            ref = dict(seuls)
-            assert radios and all(x[1] in ref and (x[2] >= ref[x[1]] or x[2] == DC_EXCEPTIONS.get(x[0])) for x in radios), (radios, seuls)
+        assert [[x[:2] for x in p] for p in base] == [[x[:2] for x in p] for p in ici]
+        for n, (p, q) in enumerate(zip(base, ici)):
+            baisses = [y for x, y in zip(p, q) if y[2] < x[2]]
+            assert all(y[0] in DC_EXCEPTIONS and y[2] == DC_EXCEPTIONS[y[0]] for y in baisses), (n, baisses)
     assert pg.errs == [], pg.errs
 
 
@@ -1352,4 +1344,91 @@ def test_le_panneau_du_bg_garde_sa_tete_sa_case_et_son_titre(browser):
     d = fr.evaluate("""() => { const f = s => { const c = getComputedStyle(document.querySelector(s)); return [c.fontSize, c.fontWeight, c.fontFamily.split(',')[0].replace(/"/g, ''), c.height]; };
       return { tete: document.querySelector('#editor .ar-form').textContent.trim(), saisie: f('#editor .ed-field-row > .ed-field > input'), titre: f('#editor .ed-section > summary > span[data-i18n]')[2] }; }""")
     assert d == {'tete': 'Formulaire BG-1Rédaction du briefing', 'saisie': ['16px', '700', "'Courier Prime'".strip("'"), '60px'], 'titre': 'Barlow Condensed'}, d
+    assert pg.errs == [], pg.errs
+
+
+# ---------------------------------------------------------------- Les champs à état gardent leur couleur
+
+SIGNAL = {'archives-jour': {'rouge': '#9a1e16', 'orange': '#8a4503'}, 'archives-nuit': {'rouge': '#ec7a6c', 'orange': '#e0a43c'}}
+LIT_CHAMPS = """(sel) => [...document.querySelectorAll(sel)].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 0).map(e => { const c = getComputedStyle(e);
+  return { texte: c.color, filet: c.borderBottomColor, style: c.borderBottomStyle, large: parseFloat(c.borderBottomWidth), ratio: window.__contraste(e, c.color).ratio }; })"""
+
+
+def signal(cible, sel, th, teinte, filet_seul=False):
+    """Les champs visibles de `sel` : texte et filet à la couleur du signal, 4,5 : 1 sur la feuille."""
+    cible.evaluate(CONTRASTE_JS)
+    r = cible.evaluate(LIT_CHAMPS, sel)
+    assert r, (sel, 'aucun champ visible')
+    c = rgb(SIGNAL[th][teinte])
+    for x in r:
+        assert x['texte'] == c and x['filet'] == c and x['style'] != 'none' and x['large'] >= 1, (sel, th, x)
+        assert x['ratio'] >= 4.5, (sel, th, x)
+        MESURES['champ %s %s %s' % (th, teinte, sel)] = x
+
+
+def toutes(fr):
+    """Toutes les sections du panneau dépliées."""
+    fr.evaluate("() => document.querySelectorAll('.ed-section').forEach(d => { if (d.tagName === 'DETAILS') d.open = true; else if (d.dataset.open !== 'true') d.querySelector('.ed-head').click(); })")
+
+
+@needs_pw
+@pytest.mark.parametrize('th', ARCHIVES)
+def test_les_heures_orange_et_rouges_des_panneaux(browser, th):
+    pg = shell_route(browser, 1280, 800)
+    pose_theme(pg, th)
+    fr = open_rp(pg)
+    lock_two(fr, pg)
+    nav_open(fr)
+    set_margin(fr, 20)
+    route_open(fr)
+    signal(fr, '#panel input.pt-t.amb', th, 'orange')
+    dg = open_dg(pg)
+    attendre(dg, "dgRTcalc(curCard()).tm.has === true", 'la route a des heures')
+    toutes(dg)
+    signal(dg, '#editor input.pt-t.amb', th, 'orange')
+    pg.evaluate("() => MP_OPEN_MODULE('rp')")
+    nav_open(fr)
+    set_margin(fr, 5)
+    route_open(fr)
+    signal(fr, '#panel input.pt-t.red', th, 'rouge')
+    # la vitesse déduite, puis en erreur : la classe posée sur un vrai champ de la table
+    for cls, teinte in (('gs-auto', 'orange'), ('gs-err', 'rouge')):
+        fr.evaluate("(c) => { const e = document.querySelector('#panel .pt-row.pts input.in[class*=\"gs-\"]'); e.classList.remove('gs-dflt', 'gs-own', 'gs-auto', 'gs-err'); e.classList.add(c); }", cls)
+        signal(fr, '#panel input.in.' + cls, th, teinte)
+    open_dg(pg)
+    attendre(dg, "!!document.querySelector('#editor input.pt-t.red')", 'l’heure rouge au DG', delai=15000)
+    signal(dg, '#editor input.pt-t.red', th, 'rouge')
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('th', ARCHIVES)
+def test_les_champs_refuses_des_panneaux(browser, th):
+    """DG : la date, une fréquence, la Mise en route tardive et son ⚠ ; FC : une fréquence hors bande ; BG : la date."""
+    pg = shell(browser, 1366, 820)
+    frs = ouvre(pg, ['dg', 'fc', 'bg'])
+    theme(pg, frs, th)
+    dg = montre(pg, 'dg')
+    dg.evaluate("""() => { const c = curCard(); c.meta.date = 'abc'; const su = c.times.find(x => x.role === 'su'), to = c.times.find(x => x.role === 'to'); su.value = '11:00'; to.value = '09:45'; renderEditor(true); }""")
+    toutes(dg)
+    dg.evaluate("() => { const e = document.querySelector('#editor .rc-row.on .rc-freq input'); dgFreqMsg(e, 'x'); }")
+    d = dg.locator('#editor [data-path="meta.date"]')
+    d.fill('abc')
+    signal(dg, '#editor [data-path="meta.date"].bad', th, 'rouge')
+    signal(dg, '#editor .rc-freq input.bad', th, 'rouge')
+    signal(dg, '#editor input.tm-redin', th, 'rouge')
+    assert dg.evaluate("() => getComputedStyle(document.querySelector('#editor .tm-redw .tm-warn')).color") == rgb(SIGNAL[th]['rouge'])
+    fc = montre(pg, 'fc')
+    toutes(fc)
+    fc.evaluate("() => document.querySelectorAll('#editor-panel details').forEach(d => { d.open = true; })")
+    champ = fc.locator('#editor-panel .fc-ch input[data-k="chan"]:not([disabled])').first
+    champ.scroll_into_view_if_needed()
+    champ.fill('999.999')
+    champ.press('Tab')
+    attendre(fc, "!!document.querySelector('#editor-panel .fc-ch input.bad')", 'la fréquence refusée', delai=15000)
+    signal(fc, '#editor-panel .fc-ch input[data-k="chan"].bad', th, 'rouge')       # la case « imprimer » du canal porte aussi la classe : rien à y colorer
+    bg = montre(pg, 'bg')
+    toutes(bg)
+    bg.locator('#editor input[data-bind="meta.date"]').fill('abc')
+    signal(bg, '#editor input[data-bind="meta.date"].bad', th, 'rouge')
     assert pg.errs == [], pg.errs

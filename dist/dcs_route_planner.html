@@ -1990,13 +1990,13 @@ body[data-theme="cartes-jour"] {
 /* ---- Archives (archives-jour, archives-nuit) : les palettes, puis les jetons du dist ; ni kraft, ni grain, ni balayage, ni rotation ; coins droits ---- */
 body[data-theme^="archives-"] {
   --ar-sous:#2b3226; --ar-bond:#efe9d8; --ar-champ:#f6f1e4; --ar-kraft:#dcc898; --ar-kraft2:#b9a676; --ar-encre:#1b1a17; --ar-encre2:#4f4a3e;
-  --ar-rouge:#9a1e16; --ar-bleu:#22407e; --ar-od:#4b5320; --ar-regle:#857c66; --ar-regle2:#c9c0a8; --ar-bas:#b9b39f; --ar-ombre:rgba(0,0,0,.42);
+  --ar-rouge:#9a1e16; --ar-orange:#8a4503; --ar-bleu:#22407e; --ar-od:#4b5320; --ar-regle:#857c66; --ar-regle2:#c9c0a8; --ar-bas:#b9b39f; --ar-ombre:rgba(0,0,0,.42);
   --ar-type:'Courier Prime','Courier New',monospace; --ar-form:'Barlow Condensed','Arial Narrow',sans-serif; --ar-sten:'Big Shoulders Stencil Display','Impact',sans-serif;
   --a-hq: #275a42; --a-bg: #6e460b; --a-rs: #6b3263; --a-rp: #2a5561; --a-dg: #34475f; --a-fc: #7d3818;
 }
 body[data-theme="archives-nuit"] {
   --ar-sous:#0b0e14; --ar-bond:#121722; --ar-champ:#171d2b; --ar-kraft:#1a2030; --ar-kraft2:#2b3550; --ar-encre:#dcd6c4; --ar-encre2:#a7a394;
-  --ar-rouge:#ec7a6c; --ar-bleu:#9db3ea; --ar-od:#9aa86a; --ar-regle:#6d7387; --ar-regle2:#2f3750; --ar-bas:#a7a394; --ar-ombre:rgba(0,0,0,.7);
+  --ar-rouge:#ec7a6c; --ar-orange:#e0a43c; --ar-bleu:#9db3ea; --ar-od:#9aa86a; --ar-regle:#6d7387; --ar-regle2:#2f3750; --ar-bas:#a7a394; --ar-ombre:rgba(0,0,0,.7);
   --a-hq:#6fae8f; --a-bg:#d3a25a; --a-rs:#c08ab8; --a-rp:#7fb2c2; --a-dg:#93abc9; --a-fc:#dc8f6c;
 }
 body[data-theme="archives-jour"] {
@@ -3081,6 +3081,10 @@ body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field > l
 body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field > label[data-arn]::before { content: attr(data-arn) '. '; content: attr(data-arn) '. ' / ''; display: inline; position: static; width: auto; height: auto; margin: 0; background: none; }
 body[data-theme^="archives-"] #panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; color: var(--ar-bleu) !important; font: 400 14px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="archives-"] #panel :is(input, textarea)::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
+/* un champ à état garde sa couleur, texte et filet (une case jointe, sans filet, en prend un) : rouge ou refusé, puis orange ; `:not(#_)` passe devant la règle des saisies et celle des cases */
+body[data-theme^="archives-"] #panel :is(input, textarea, .tbm-trigger):is(.bad, .tm-redin, .red, .gs-err, [aria-invalid="true"]):not(#_) { color: var(--ar-rouge) !important; border-bottom: 1px solid var(--ar-rouge) !important; }
+body[data-theme^="archives-"] #panel :is(input, textarea, .tbm-trigger):is(.amb, .tm-ambin, .gs-auto):not(#_) { color: var(--ar-orange) !important; border-bottom: 1px solid var(--ar-orange) !important; }
+body[data-theme^="archives-"] #panel .tm-redw .tm-warn { color: var(--ar-rouge) !important; }       /* le ⚠, blanc sur l'aplat de Cold War OTAN : ici sur la feuille */
 body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field > input { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
 body[data-theme^="archives-"] #panel :is(input, textarea, select, button, .tbm-trigger, summary):focus-visible { outline: 2px solid var(--ar-encre) !important; outline-offset: -2px; }
 body[data-theme^="archives-"] #panel button.ed-img-card-rm:focus-visible { outline-color: var(--ar-bond) !important; }       /* posé sur un aplat rouge */
