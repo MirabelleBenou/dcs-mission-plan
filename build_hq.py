@@ -309,14 +309,10 @@ body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) { font-family:
 # Archives : le panneau en formulaire (ui_block.archives_form_css) ; ici ce qui est propre à HQ (@E : l'éditeur). Sans mission, l'invite est seule sur la feuille ; avec une mission, deux feuilles sur le fond sombre.
 ARCHIVES_HQ_FORM_CSS = r"""/* ============ ARCHIVES : HQ ============ */
 @E { margin: 16px !important; }
-@E:has(> #hq-page:not([hidden])) { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
-@E .hq-page { gap: 20px; }
-@E :is(#hq-left, #hq-right) { background: var(--ar-bond) !important; border: 0 !important; padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
+@E :is(#hq-left, #hq-right) { background: var(--ar-bond) !important; border: 0 !important; }
 @media (min-width: 1024px) { @E .hq-right { top: 16px; max-height: calc(100vh - 60px - 16px); max-height: calc(100dvh - var(--mp-top, 60px) - 16px); } }
 @media (max-width: 760px) {
   @E { margin: 8px !important; }
-  @E:has(> #hq-page:not([hidden])) { margin: 0 !important; padding: 8px !important; }
-  @E :is(#hq-left, #hq-right) { padding: 14px 14px 22px; }
 }
 @E .snap-header { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; border-bottom: 0 !important; }
 /* les trois filtres en cases jointes */
@@ -340,7 +336,7 @@ ARCHIVES_HQ_FORM_CSS = r"""/* ============ ARCHIVES : HQ ============ */
 @E .hq-acts .miz-btn:hover:not(:disabled) { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
 @E .hq-acts .miz-btn:disabled { border-style: dashed !important; color: var(--ar-encre2) !important; opacity: 1 !important; }
 @E #hq-right .snap-header { font-size: 14px !important; letter-spacing: .02em !important; }
-@E :is(.ed-btn-add-sm, .snap-meta, .snap-flight-tag, .snap-unit-list, .snap-unit-livery, .snap-unit-radio, .snap-fingerprint, .pk-found, .pk-absent, .pk-chint, .pk-why, .pk-rep, .pk-flt-f > span, .pk-flt .miz-btn, .pk-count, .pk-info, .dyn-links) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+@E :where(.snap-unit-list, .pk-found, .pk-absent, .pk-chint, .pk-why, .pk-rep, .pk-flt .miz-btn, .pk-info, .dyn-links) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 """
 
 HTML = f"""<!DOCTYPE html>
@@ -1217,7 +1213,7 @@ body[data-theme] {{
 {CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}
 /* ============ SALLE DES CARTES : le HQ, la liste des groupes en lignes à filet ============ */
 {CARTES_HQ_CSS}{archives_de(CARTES_HQ_CSS)}
-{archives_form_css('#editor-panel', propre=ARCHIVES_HQ_FORM_CSS)}
+{archives_form_css('#editor-panel', propre=ARCHIVES_HQ_FORM_CSS, deux=('@E:has(> #hq-page:not([hidden]))', '#hq-left, #hq-right', '.hq-page'))}
 </style>
 </head>
 <body data-theme="cw-nato">

@@ -15815,12 +15815,11 @@ ARCHIVES_RP_FORM_CSS = r"""/* ============ ARCHIVES : le Route Planner =========
 @E :is(.rs-sq, .rs-btns .tb-btn):not(:hover, :focus-visible) { background: none !important; }
 @E :is(.rs-sq, .rs-btns .tb-btn) { border: 1px solid var(--ar-encre) !important; }
 @E :is(.rs-groups b, .rs-groups em) { font: 400 13px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+@E .pt-row.pts input.in[data-k="name"] { padding-left: 3px !important; padding-right: 3px !important; }       /* un nom de onze caractères tient dans sa case */
 /* le numéro engendré s'efface devant la lettre ; le résumé d'une section ne passe pas sous l'icône « Tout replier » */
 @E .ed-title::before { content: none !important; }
 @E .ed-head.ui-fold-head.ui-fa-on { padding-right: 60px !important; }
-@media (max-width: 1023px) { @E { margin-right: 16px; } }
-@media (max-width: 760px) { @E { margin-right: 8px; } }
-@E :is(.co-h, .co-k, .co-cp, .wp-time, .rs-head small, .rs-btns .tb-btn, .rs-groups b, .rt-row .rt-two small, .pt-head span, .pt-pos .pt-tm-w, .pt-tm .pt-tm-w) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+@E :where(.wp-time, .rs-head small, .rs-btns .tb-btn, .rt-row .rt-two small) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 @E .sheet :is(button, input, textarea, select, .tbm-trigger, summary):focus-visible { outline-color: #1b1a17 !important; }       /* le nav log est un document, sur papier clair dans les deux thèmes */
 """
 
@@ -15860,7 +15859,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
         html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'rp')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip'], herite='color: var(--paper); font-family: var(--f-ui);') + archives_form_css('#panel', propre=ARCHIVES_RP_FORM_CSS))
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip'], herite='color: var(--paper); font-family: var(--f-ui);') + archives_form_css('#panel', propre=ARCHIVES_RP_FORM_CSS, empilee=True))
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
     html = html.replace('__LIB_LEAFLET_CSS__', A['lib_leaflet_css'])
     html = html.replace('__LIB_LEAFLET__', lib)

@@ -3119,8 +3119,8 @@ body[data-theme^="archives-"] #panel .ed-section { margin: 0 !important; border:
 body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head, body[data-theme^="archives-"] #panel .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
 body[data-theme^="archives-"] #panel .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #panel .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] #panel :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
-body[data-theme^="archives-"] #panel :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #panel .pt-del:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
+body[data-theme^="archives-"] #panel :where(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #panel :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #panel .pt-del:focus-visible, body[data-theme^="archives-"] #panel .pt-row.sel .pt-num:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 body[data-theme^="archives-"] #panel .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
@@ -3148,7 +3148,7 @@ body[data-theme^="archives-"] #panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-fie
 body[data-theme^="archives-"] #panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 4px; margin: 0 !important; line-height: 1 !important; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-theme^="archives-"] #panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
 /* un champ d'une grille qui n'a pas de libellé (une heure et son nom) garde sa hauteur */
-body[data-theme^="archives-"] #panel .li-grid > .ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }
+body[data-theme^="archives-"] #panel .li-grid > .ed-field.ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }       /* la classe doublée : devant la case à 60 px */
 /* la marque d'un champ repris du paquet : « (FC) » à côté du libellé */
 body[data-theme^="archives-"] #panel .ed-field > label .sh, body[data-theme^="archives-"] #panel .sh { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ar-encre2) !important; font: 400 12px/1 var(--ar-type) !important; letter-spacing: 0 !important; }
 body[data-theme^="archives-"] #panel .sh::before { content: '('; } body[data-theme^="archives-"] #panel .sh::after { content: ')'; }
@@ -3167,19 +3167,22 @@ body[data-theme^="archives-"] #panel :is(.pt-tm-w, .pt-tm-n, .gs-def-u) { font: 
 /* les étiquettes au trait ; celles qui avertissent gardent leur couleur */
 body[data-theme^="archives-"] #panel :is(.cr-tag, .snap-tag, .snap-flight-tag):not(.cr-flag, .gone) { background: none !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #panel :is(.cr-tag, .snap-tag, .snap-flight-tag) { font: 500 12px/1.4 var(--ar-form) !important; letter-spacing: .04em !important; text-transform: none !important; }
+/* une valeur plus longue que sa case finit par « … » */
+body[data-theme^="archives-"] #panel input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]) { text-overflow: ellipsis; }
 /* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
 @media (max-width: 760px), (pointer: coarse) { body[data-theme^="archives-"] #panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+@media (max-width: 1023px) { body[data-theme^="archives-"] #panel { margin-right: 16px; } }
+@media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin-right: 8px; } }
 /* ============ ARCHIVES : le Route Planner ============ */
 body[data-theme^="archives-"] #panel .rs-pick-sel { border: 1px solid var(--ar-encre) !important; font: 700 16px/1.2 var(--ar-type) !important; }
 body[data-theme^="archives-"] #panel :is(.rs-sq, .rs-btns .tb-btn):not(:hover, :focus-visible) { background: none !important; }
 body[data-theme^="archives-"] #panel :is(.rs-sq, .rs-btns .tb-btn) { border: 1px solid var(--ar-encre) !important; }
 body[data-theme^="archives-"] #panel :is(.rs-groups b, .rs-groups em) { font: 400 13px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] #panel .pt-row.pts input.in[data-k="name"] { padding-left: 3px !important; padding-right: 3px !important; }       /* un nom de onze caractères tient dans sa case */
 /* le numéro engendré s'efface devant la lettre ; le résumé d'une section ne passe pas sous l'icône « Tout replier » */
 body[data-theme^="archives-"] #panel .ed-title::before { content: none !important; }
 body[data-theme^="archives-"] #panel .ed-head.ui-fold-head.ui-fa-on { padding-right: 60px !important; }
-@media (max-width: 1023px) { body[data-theme^="archives-"] #panel { margin-right: 16px; } }
-@media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin-right: 8px; } }
-body[data-theme^="archives-"] #panel :is(.co-h, .co-k, .co-cp, .wp-time, .rs-head small, .rs-btns .tb-btn, .rs-groups b, .rt-row .rt-two small, .pt-head span, .pt-pos .pt-tm-w, .pt-tm .pt-tm-w) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #panel :where(.wp-time, .rs-head small, .rs-btns .tb-btn, .rt-row .rt-two small) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 body[data-theme^="archives-"] #panel .sheet :is(button, input, textarea, select, .tbm-trigger, summary):focus-visible { outline-color: #1b1a17 !important; }       /* le nav log est un document, sur papier clair dans les deux thèmes */
 
 </style>

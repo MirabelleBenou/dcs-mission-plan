@@ -3739,6 +3739,8 @@ function boxToggled(d) {
   if (d.dataset.fold !== String(d.open)) { uiFoldSave(FC_FOLDS, d.dataset.box, d.open); d.dataset.fold = String(d.open); }       // un geste (le rendu pose l'état qu'il lit : rien à écrire)
   boxSync();
 }
+// La largeur du contenu d'une colonne : sans les marges intérieures de sa feuille (Archives ; elles sont à zéro sous les autres thèmes)
+function colW(col) { const c = getComputedStyle(col); return col.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0); }
 // Le croquis se dessine à la largeur de la feuille ; la feuille masquée (module caché du shell) a 0 px : le ResizeObserver redessine à son retour.
 function rtDraw() {
   const paper = document.getElementById('rt-paper'), su = selUnit();
@@ -3747,7 +3749,7 @@ function rtDraw() {
   RT.w = w;
   if (!geo || w < 120) { paper.innerHTML = ''; return; }
   const rp = rpRead(), L = routeLegs(geo, declSource(rp.state.nav, routeDateOf(su.f)));
-  paper.innerHTML = rtSketch(geo, { W: w, phone: col.clientWidth <= 520, title: flightLabel(su.f, su.fi), label: tf('route.sketch', routeTitle(su.f)), texts: L.legs.map(l => l.hdg + '° · ' + fmtDist(l.nm)) });
+  paper.innerHTML = rtSketch(geo, { W: w, phone: colW(col) <= 520, title: flightLabel(su.f, su.fi), label: tf('route.sketch', routeTitle(su.f)), texts: L.legs.map(l => l.hdg + '° · ' + fmtDist(l.nm)) });
 }
 function renderRouteBlock() {
   const host = document.getElementById('col-route'), su = selUnit();
@@ -4971,12 +4973,12 @@ function cmpUpdateRules(row, sel, st, n) {
 function renderRight() {
   const col = document.getElementById('col-right'), su = selUnit();
   UI.loPrev = null;       // une saisie interrompue par le redessin n'a plus de valeur d'avant à rendre
-  CMP.small = col.clientWidth < 900;
+  CMP.small = colW(col) < 900;
   col.innerHTML = `<div class="ar-form"><span data-i18n="ar.form2">${esc(t('ar.form2'))}</span><small data-i18n="ar.formSub2">${esc(t('ar.formSub2'))}</small></div><div id="col-route"></div>${boxHtml('cmp', t('sec.cmp'), '', su && su.u.type === '' ? `<p class="ui-note fc-notype">${esc(t('u.notype'))}</p>` : su ? cmpHtml(su) : `<p class="ui-note">${esc(t(S.flights[S.sel.f] && !S.flights[S.sel.f].units.length ? 'cmp.nounit' : 'cmp.pick'))}</p>`)}<div id="col-presets"></div>`;
   if (CMP.ro) { CMP.ro.disconnect(); CMP.ro = null; }
   const wrap = document.getElementById('cmp-wrap');
   if (su && su.u.type !== '' && wrap && typeof ResizeObserver === 'function') {      // si la colonne passe de part et d'autre de 900 px (rotation d'une tablette), l'emport se redessine dans l'autre mode
-    CMP.ro = new ResizeObserver(() => { if ((col.clientWidth < 900) !== CMP.small) renderRight(); else cmpDraw(); });
+    CMP.ro = new ResizeObserver(() => { if ((colW(col) < 900) !== CMP.small) renderRight(); else cmpDraw(); });
     CMP.ro.observe(wrap);
   }
   cmpUpdate();
@@ -6873,10 +6875,7 @@ body[data-theme^="cartes-"] .editor :is(.fc-ch input, .fc-set input, .fc-sel.tbm
 
 # Archives : le panneau en formulaire (ui_block.archives_form_css), deux feuilles côte à côte ; ici ce qui est propre au Flight Configurator (@E : l'éditeur). La fiche de la route (.rt-paper) garde sa palette de document.
 ARCHIVES_FC_FORM_CSS = r"""/* ============ ARCHIVES : le Flight Configurator ============ */
-@E { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
-@E .fc-cols { gap: 20px !important; }
-@E :is(#col-left, #col-right) { background: var(--ar-bond); padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); align-self: start; }
-@media (max-width: 760px) { @E { padding: 8px !important; } @E :is(#col-left, #col-right) { padding: 14px 14px 22px; } }
+@E :is(#col-left, #col-right) { align-self: start; }
 @E #fc-status { background: var(--ar-kraft) !important; border: 0 !important; color: var(--ar-encre) !important; font: 400 14px/1.3 var(--ar-type) !important; }
 @E #fc-status.err { border-left: 4px solid var(--ar-rouge) !important; }
 /* les boîtes : un filet entre elles ; un groupe au trait */
@@ -6897,6 +6896,11 @@ ARCHIVES_FC_FORM_CSS = r"""/* ============ ARCHIVES : le Flight Configurator ===
 @E .fc-utitle { font: 600 16px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
 @E .fc-usum { font: 400 13px/1.4 var(--ar-type) !important; }
 @E .fc-sub > .ui-fold-head { font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; border-top: 1px dotted var(--ar-regle) !important; }
+/* la « Place » d'une unité : la même case que les autres, la liste puis le bouton du plan derrière un trait */
+@E .fp-unit > .fp-pl { gap: 0; }
+@E .fp-pl-sel > :is(select, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
+@E .fp-pl > .fp-btn { height: auto; border: 0 !important; border-left: 1px solid var(--ar-encre) !important; }
+@E .fp-places > .fp-btn { height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; }       /* « Places » du groupe : le libellé est dans la case, le bouton la remplit sans passer dessous */
 /* la route : la ligne du groupe, la fiche (sans rotation) et son tableau */
 @E .fc-route { background: none !important; border: 0 !important; border-bottom: 1px dotted var(--ar-regle) !important; font: 400 14px/1.3 var(--ar-type) !important; }
 @E .fc-route-t { font: 400 14px/1.3 var(--ar-type) !important; color: var(--ar-encre) !important; }
@@ -6905,7 +6909,7 @@ ARCHIVES_FC_FORM_CSS = r"""/* ============ ARCHIVES : le Flight Configurator ===
 @E .rt-tab th { font: 600 13px/1 var(--ar-form) !important; letter-spacing: .08em !important; border-top: 1px solid var(--ar-encre) !important; border-bottom: 1px solid var(--ar-encre) !important; }
 @E .rt-tab td { font: 400 14px/1.3 var(--ar-type) !important; border-bottom: 1px solid var(--ar-regle2) !important; }
 @E .rt-paper { transform: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
-@E :is(.snap-flight-tag, .fc-small, .fc-msg, .fc-ch label, .rt-chip, .fc-lo-line, .cmp-sub, .cmp-row > .cmp-oneof, .cmp-row > .cmp-rule, .fc-chip, .fc-set .ed-field label, .kb-acpp, .fc-h) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+@E :where(.fc-small, .fc-msg, .rt-chip, .fc-lo-line, .cmp-sub, .cmp-row > .cmp-oneof, .cmp-row > .cmp-rule, .fc-chip, .kb-acpp, .fc-h) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 """
 
 
@@ -6947,7 +6951,7 @@ def build_html():
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
-            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_FC_CSS + archives_de(CARTES_FC_CSS) + cartes_doc_css(['.rt-paper', '.rt-mini', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st']) + archives_form_css('#editor-panel', propre=ARCHIVES_FC_FORM_CSS) + '\n</style>\n'
+            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_FC_CSS + archives_de(CARTES_FC_CSS) + cartes_doc_css(['.rt-paper', '.rt-mini', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st']) + archives_form_css('#editor-panel', propre=ARCHIVES_FC_FORM_CSS, deux=('@E', '#col-left, #col-right', '.fc-cols')) + '\n</style>\n'
             '<!-- JSZip v3.10.1 — embarqué pour lire un paquet .zip -->\n<script>' + A['lib_jszip'] + '</script>\n</head>\n'
             + BODY.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1) + '\n<script>\n' + js + '\n</script>\n' + pdfjs_html() + '</body>\n</html>\n')
 

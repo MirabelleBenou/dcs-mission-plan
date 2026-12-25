@@ -2501,7 +2501,6 @@ body[data-theme^="cartes-"] .dc-page .dc-chip { border-width: 1.5px; border-radi
 @media screen { body[data-theme^="cartes-"] :is(.preview-wrap, #preview) { background-color: var(--c-fond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
 body[data-theme^="cartes-"] .dc-sheet { box-shadow: 0 16px 40px rgba(0,0,0,.35); outline: 1px solid var(--c-filet); }
 
-body[data-theme^="archives-"] .editor .sh { background: transparent !important; color: var(--ar-encre2) !important; border: 1px solid var(--ar-regle) !important; border-radius: 0 !important; }
 body[data-theme^="archives-"] .editor :is(.rc-top, .rc-extra) .ed-field > input { border-bottom-color: var(--ar-encre2) !important; }
 @media screen { body[data-theme^="archives-"] :is(.preview-wrap, #preview) { background-color: var(--ar-sous) !important; } }
 body[data-theme^="archives-"] :is(.dc-page, .dc-psheet) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; --mp-field-bg: #17140d; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki); }
@@ -2565,8 +2564,8 @@ body[data-theme^="archives-"] #editor .ed-section { margin: 0 !important; border
 body[data-theme^="archives-"] #editor .ed-section > .ui-fold-head, body[data-theme^="archives-"] #editor .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
 body[data-theme^="archives-"] #editor .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 body[data-theme^="archives-"] #editor .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #editor .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] #editor :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
-body[data-theme^="archives-"] #editor :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #editor .pt-del:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
+body[data-theme^="archives-"] #editor :where(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #editor :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #editor .pt-del:focus-visible, body[data-theme^="archives-"] #editor .pt-row.sel .pt-num:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 body[data-theme^="archives-"] #editor .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
@@ -2594,7 +2593,7 @@ body[data-theme^="archives-"] #editor :is(.fc-row3, .fc-row4, .li-grid) > .ed-fi
 body[data-theme^="archives-"] #editor :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 4px; margin: 0 !important; line-height: 1 !important; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-theme^="archives-"] #editor :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
 /* un champ d'une grille qui n'a pas de libellé (une heure et son nom) garde sa hauteur */
-body[data-theme^="archives-"] #editor .li-grid > .ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }
+body[data-theme^="archives-"] #editor .li-grid > .ed-field.ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }       /* la classe doublée : devant la case à 60 px */
 /* la marque d'un champ repris du paquet : « (FC) » à côté du libellé */
 body[data-theme^="archives-"] #editor .ed-field > label .sh, body[data-theme^="archives-"] #editor .sh { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ar-encre2) !important; font: 400 12px/1 var(--ar-type) !important; letter-spacing: 0 !important; }
 body[data-theme^="archives-"] #editor .sh::before { content: '('; } body[data-theme^="archives-"] #editor .sh::after { content: ')'; }
@@ -2613,8 +2612,12 @@ body[data-theme^="archives-"] #editor :is(.pt-tm-w, .pt-tm-n, .gs-def-u) { font:
 /* les étiquettes au trait ; celles qui avertissent gardent leur couleur */
 body[data-theme^="archives-"] #editor :is(.cr-tag, .snap-tag, .snap-flight-tag):not(.cr-flag, .gone) { background: none !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor :is(.cr-tag, .snap-tag, .snap-flight-tag) { font: 500 12px/1.4 var(--ar-form) !important; letter-spacing: .04em !important; text-transform: none !important; }
+/* une valeur plus longue que sa case finit par « … » */
+body[data-theme^="archives-"] #editor input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]) { text-overflow: ellipsis; }
 /* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
 @media (max-width: 760px), (pointer: coarse) { body[data-theme^="archives-"] #editor :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+@media (max-width: 1023px) { body[data-theme^="archives-"] #editor { margin-right: 16px; } }
+@media (max-width: 760px) { body[data-theme^="archives-"] #editor { margin-right: 8px; } }
 /* ============ ARCHIVES : le Datacard Generator ============ */
 body[data-theme^="archives-"] #editor .pack-bar { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; padding: 12px 0 8px !important; margin: 0 !important; }
 body[data-theme^="archives-"] #editor .pk-trig { border: 1px solid var(--ar-encre) !important; background: transparent !important; font: 700 16px/1.2 var(--ar-type) !important; color: var(--ar-bleu) !important; }
@@ -2626,9 +2629,7 @@ body[data-theme^="archives-"] #editor .rc-row { background: none !important; bor
 /* une unité : sa tête et sa croix sur une ligne, puis ses deux rangées, de même largeur, au même bord droit */
 body[data-theme^="archives-"] #editor .li-u > .li-ctl { grid-row: 1; }
 body[data-theme^="archives-"] #editor .li-u > .li-main > .li-grid { grid-column: 1 / -1; }
-@media (max-width: 1023px) { body[data-theme^="archives-"] #editor { margin-right: 16px; } }
-@media (max-width: 760px) { body[data-theme^="archives-"] #editor { margin-right: 8px; } }
-body[data-theme^="archives-"] #editor :is(.ed-coord, .rc-msg, .frz-on, .ed-btn-add.sm, .metar-field label, .metar-check-label, .metar-more > summary, .nav-route .nr-k, .nav-route .nr-sub, .nav-route .nr-link .tbm-trigger, .rt-u, .rt-ph, .rc-on, .rc-var, .lo-tab th, .grp-sub, .snap-tag, .cr-tag, .pt-head span, .pt-tm-w, .nav-oth-h) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #editor :where(.ed-coord, .rc-msg, .frz-on, .metar-check-label, .metar-more > summary, .nav-route .nr-k, .nav-route .nr-sub, .rt-u, .rc-var, .lo-tab th, .grp-sub) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 
 </style>
 <!-- html2canvas v1.4.1 — embarqué pour l'export PNG -->

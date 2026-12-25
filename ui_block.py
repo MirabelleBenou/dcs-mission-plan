@@ -2523,8 +2523,8 @@ _ARCHIVES_FORM_OUTILS_CSS = r"""/* ============ ARCHIVES : ce que les cinq autre
 @E .ed-section > .ui-fold-head, @E .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
 @E .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 @E .ed-section > .ui-fold-head > span:first-of-type, @E .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
-@E :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
-@E :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, @E .pt-del:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
+@E :where(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+@E :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, @E .pt-del:focus-visible, @E .pt-row.sel .pt-num:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 @E .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 @E .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
@@ -2552,7 +2552,7 @@ _ARCHIVES_FORM_OUTILS_CSS = r"""/* ============ ARCHIVES : ce que les cinq autre
 @E :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 4px; margin: 0 !important; line-height: 1 !important; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @E :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
 /* un champ d'une grille qui n'a pas de libellé (une heure et son nom) garde sa hauteur */
-@E .li-grid > .ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }
+@E .li-grid > .ed-field.ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }       /* la classe doublée : devant la case à 60 px */
 /* la marque d'un champ repris du paquet : « (FC) » à côté du libellé */
 @E .ed-field > label .sh, @E .sh { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ar-encre2) !important; font: 400 12px/1 var(--ar-type) !important; letter-spacing: 0 !important; }
 @E .sh::before { content: '('; } @E .sh::after { content: ')'; }
@@ -2571,14 +2571,35 @@ _ARCHIVES_FORM_OUTILS_CSS = r"""/* ============ ARCHIVES : ce que les cinq autre
 /* les étiquettes au trait ; celles qui avertissent gardent leur couleur */
 @E :is(.cr-tag, .snap-tag, .snap-flight-tag):not(.cr-flag, .gone) { background: none !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; }
 @E :is(.cr-tag, .snap-tag, .snap-flight-tag) { font: 500 12px/1.4 var(--ar-form) !important; letter-spacing: .04em !important; text-transform: none !important; }
+/* une valeur plus longue que sa case finit par « … » */
+@E input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]) { text-overflow: ellipsis; }
 /* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
 @media (max-width: 760px), (pointer: coarse) { @E :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
 """
 
-def archives_form_css(panneau, outils=True, propre=''):
+# La feuille posée à gauche de la page (DG, RP, Recon Station) : empilée, la marge de droite comme celle de gauche
+_ARCHIVES_FORM_EMPILEE_CSS = r"""@media (max-width: 1023px) { @E { margin-right: 16px; } }
+@media (max-width: 760px) { @E { margin-right: 8px; } }
+"""
+
+# Deux feuilles côte à côte sur le fond sombre (Flight Configurator, HQ) : @S le fond sombre, @C les deux colonnes, @R leur rangée
+_ARCHIVES_FORM_DEUX_CSS = r"""@S { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
+@E @R { gap: 20px !important; }
+@E :is(@C) { background: var(--ar-bond); padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
+@media (max-width: 760px) { @S { padding: 8px !important; } @E :is(@C) { padding: 14px 14px 22px; } }
+"""
+
+
+def archives_form_css(panneau, outils=True, propre='', empilee=False, deux=None):
     """La feuille du formulaire d'Archives pour le panneau `panneau` ('#editor', '#panel'…). outils=False : celle du Briefing Generator, telle quelle ; sinon, en plus, ce que les cinq autres outils ont en commun.
+    empilee : la marge de droite de la feuille quand la page passe dessous. deux=(fond, colonnes, rangée) : deux feuilles sur le fond sombre ; fond est le sélecteur qui le porte, à partir de @E.
     propre : les règles que l'outil ajoute, posées en dernier, où @E est aussi le panneau."""
-    css = _ARCHIVES_FORM_CSS + (_ARCHIVES_FORM_OUTILS_CSS if outils else '') + propre
+    css = _ARCHIVES_FORM_CSS + (_ARCHIVES_FORM_OUTILS_CSS if outils else '')
+    if empilee:
+        css += _ARCHIVES_FORM_EMPILEE_CSS
+    if deux:
+        css += _ARCHIVES_FORM_DEUX_CSS.replace('@S', deux[0]).replace('@C', deux[1]).replace('@R', deux[2])
+    css += propre
     return css.replace('@E', 'body[data-theme^="archives-"] ' + panneau)
 
 

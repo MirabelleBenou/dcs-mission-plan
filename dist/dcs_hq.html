@@ -1736,8 +1736,8 @@ body[data-theme^="archives-"] #editor-panel .ed-section { margin: 0 !important; 
 body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head, body[data-theme^="archives-"] #editor-panel .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
 body[data-theme^="archives-"] #editor-panel .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #editor-panel .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] #editor-panel :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
-body[data-theme^="archives-"] #editor-panel :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #editor-panel .pt-del:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
+body[data-theme^="archives-"] #editor-panel :where(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #editor-panel :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #editor-panel .pt-del:focus-visible, body[data-theme^="archives-"] #editor-panel .pt-row.sel .pt-num:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 body[data-theme^="archives-"] #editor-panel .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor-panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
@@ -1765,7 +1765,7 @@ body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > 
 body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 4px; margin: 0 !important; line-height: 1 !important; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
 /* un champ d'une grille qui n'a pas de libellé (une heure et son nom) garde sa hauteur */
-body[data-theme^="archives-"] #editor-panel .li-grid > .ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }
+body[data-theme^="archives-"] #editor-panel .li-grid > .ed-field.ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }       /* la classe doublée : devant la case à 60 px */
 /* la marque d'un champ repris du paquet : « (FC) » à côté du libellé */
 body[data-theme^="archives-"] #editor-panel .ed-field > label .sh, body[data-theme^="archives-"] #editor-panel .sh { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ar-encre2) !important; font: 400 12px/1 var(--ar-type) !important; letter-spacing: 0 !important; }
 body[data-theme^="archives-"] #editor-panel .sh::before { content: '('; } body[data-theme^="archives-"] #editor-panel .sh::after { content: ')'; }
@@ -1784,18 +1784,20 @@ body[data-theme^="archives-"] #editor-panel :is(.pt-tm-w, .pt-tm-n, .gs-def-u) {
 /* les étiquettes au trait ; celles qui avertissent gardent leur couleur */
 body[data-theme^="archives-"] #editor-panel :is(.cr-tag, .snap-tag, .snap-flight-tag):not(.cr-flag, .gone) { background: none !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor-panel :is(.cr-tag, .snap-tag, .snap-flight-tag) { font: 500 12px/1.4 var(--ar-form) !important; letter-spacing: .04em !important; text-transform: none !important; }
+/* une valeur plus longue que sa case finit par « … » */
+body[data-theme^="archives-"] #editor-panel input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]) { text-overflow: ellipsis; }
 /* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
 @media (max-width: 760px), (pointer: coarse) { body[data-theme^="archives-"] #editor-panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+body[data-theme^="archives-"] #editor-panel:has(> #hq-page:not([hidden])) { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
+body[data-theme^="archives-"] #editor-panel .hq-page { gap: 20px !important; }
+body[data-theme^="archives-"] #editor-panel :is(#hq-left, #hq-right) { background: var(--ar-bond); padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
+@media (max-width: 760px) { body[data-theme^="archives-"] #editor-panel:has(> #hq-page:not([hidden])) { padding: 8px !important; } body[data-theme^="archives-"] #editor-panel :is(#hq-left, #hq-right) { padding: 14px 14px 22px; } }
 /* ============ ARCHIVES : HQ ============ */
 body[data-theme^="archives-"] #editor-panel { margin: 16px !important; }
-body[data-theme^="archives-"] #editor-panel:has(> #hq-page:not([hidden])) { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
-body[data-theme^="archives-"] #editor-panel .hq-page { gap: 20px; }
-body[data-theme^="archives-"] #editor-panel :is(#hq-left, #hq-right) { background: var(--ar-bond) !important; border: 0 !important; padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
+body[data-theme^="archives-"] #editor-panel :is(#hq-left, #hq-right) { background: var(--ar-bond) !important; border: 0 !important; }
 @media (min-width: 1024px) { body[data-theme^="archives-"] #editor-panel .hq-right { top: 16px; max-height: calc(100vh - 60px - 16px); max-height: calc(100dvh - var(--mp-top, 60px) - 16px); } }
 @media (max-width: 760px) {
   body[data-theme^="archives-"] #editor-panel { margin: 8px !important; }
-  body[data-theme^="archives-"] #editor-panel:has(> #hq-page:not([hidden])) { margin: 0 !important; padding: 8px !important; }
-  body[data-theme^="archives-"] #editor-panel :is(#hq-left, #hq-right) { padding: 14px 14px 22px; }
 }
 body[data-theme^="archives-"] #editor-panel .snap-header { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; border-bottom: 0 !important; }
 /* les trois filtres en cases jointes */
@@ -1819,7 +1821,7 @@ body[data-theme^="archives-"] #editor-panel .hq-acts .miz-btn { background: none
 body[data-theme^="archives-"] #editor-panel .hq-acts .miz-btn:hover:not(:disabled) { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
 body[data-theme^="archives-"] #editor-panel .hq-acts .miz-btn:disabled { border-style: dashed !important; color: var(--ar-encre2) !important; opacity: 1 !important; }
 body[data-theme^="archives-"] #editor-panel #hq-right .snap-header { font-size: 14px !important; letter-spacing: .02em !important; }
-body[data-theme^="archives-"] #editor-panel :is(.ed-btn-add-sm, .snap-meta, .snap-flight-tag, .snap-unit-list, .snap-unit-livery, .snap-unit-radio, .snap-fingerprint, .pk-found, .pk-absent, .pk-chint, .pk-why, .pk-rep, .pk-flt-f > span, .pk-flt .miz-btn, .pk-count, .pk-info, .dyn-links) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #editor-panel :where(.snap-unit-list, .pk-found, .pk-absent, .pk-chint, .pk-why, .pk-rep, .pk-flt .miz-btn, .pk-info, .dyn-links) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 
 </style>
 </head>

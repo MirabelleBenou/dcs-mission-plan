@@ -2042,8 +2042,8 @@ body[data-theme^="archives-"] #editor-panel .ed-section { margin: 0 !important; 
 body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head, body[data-theme^="archives-"] #editor-panel .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
 body[data-theme^="archives-"] #editor-panel .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #editor-panel .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] #editor-panel :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
-body[data-theme^="archives-"] #editor-panel :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #editor-panel .pt-del:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
+body[data-theme^="archives-"] #editor-panel :where(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #editor-panel :is(.ui-seg-btn, .tb-btn)[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #editor-panel .pt-del:focus-visible, body[data-theme^="archives-"] #editor-panel .pt-row.sel .pt-num:focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 body[data-theme^="archives-"] #editor-panel .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor-panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
@@ -2071,7 +2071,7 @@ body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > 
 body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 4px; margin: 0 !important; line-height: 1 !important; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
 /* un champ d'une grille qui n'a pas de libellé (une heure et son nom) garde sa hauteur */
-body[data-theme^="archives-"] #editor-panel .li-grid > .ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }
+body[data-theme^="archives-"] #editor-panel .li-grid > .ed-field.ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }       /* la classe doublée : devant la case à 60 px */
 /* la marque d'un champ repris du paquet : « (FC) » à côté du libellé */
 body[data-theme^="archives-"] #editor-panel .ed-field > label .sh, body[data-theme^="archives-"] #editor-panel .sh { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ar-encre2) !important; font: 400 12px/1 var(--ar-type) !important; letter-spacing: 0 !important; }
 body[data-theme^="archives-"] #editor-panel .sh::before { content: '('; } body[data-theme^="archives-"] #editor-panel .sh::after { content: ')'; }
@@ -2090,8 +2090,12 @@ body[data-theme^="archives-"] #editor-panel :is(.pt-tm-w, .pt-tm-n, .gs-def-u) {
 /* les étiquettes au trait ; celles qui avertissent gardent leur couleur */
 body[data-theme^="archives-"] #editor-panel :is(.cr-tag, .snap-tag, .snap-flight-tag):not(.cr-flag, .gone) { background: none !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor-panel :is(.cr-tag, .snap-tag, .snap-flight-tag) { font: 500 12px/1.4 var(--ar-form) !important; letter-spacing: .04em !important; text-transform: none !important; }
+/* une valeur plus longue que sa case finit par « … » */
+body[data-theme^="archives-"] #editor-panel input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]) { text-overflow: ellipsis; }
 /* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
 @media (max-width: 760px), (pointer: coarse) { body[data-theme^="archives-"] #editor-panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+@media (max-width: 1023px) { body[data-theme^="archives-"] #editor-panel { margin-right: 16px; } }
+@media (max-width: 760px) { body[data-theme^="archives-"] #editor-panel { margin-right: 8px; } }
 /* ============ ARCHIVES : la Recon Station ============ */
 body[data-theme^="archives-"] #preview-panel { background: var(--ar-sous) !important; }
 body[data-theme^="archives-"] #preview-panel .preview-placeholder { color: #efe9d8 !important; }       /* le texte d'attente sur le fond sombre */
@@ -2103,14 +2107,12 @@ body[data-theme^="archives-"] #editor-panel .btn-replace:not(:hover, :focus-visi
 body[data-theme^="archives-"] #editor-panel .btn-replace { border: 1px solid var(--ar-encre) !important; font: 600 14px/1 var(--ar-form) !important; min-height: 44px; }
 /* empilé, le panneau garde sa marge haute sans passer sous la barre du bas */
 @media (max-width: 1023px) {
-  body[data-theme^="archives-"] #editor-panel { margin-right: 16px; }
   body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 16px); }
 }
 @media (max-width: 760px) {
-  body[data-theme^="archives-"] #editor-panel { margin-right: 8px; }
   body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 8px); }
 }
-body[data-theme^="archives-"] #editor-panel :is(.ed-label, .ed-toggle-row, .ed-select, .img-credit, .btn-add-row, .shape-badge, .shape-color-group button, .shape-poly-btn, .amorce-marker, .inset-num, .inset-color-group button, .inset-label-input, .logo-thumb-mark, .logo-thumb-none, .btn-replace, .btn-upload-logo, .logo-mode-label, .logo-mode button) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #editor-panel :where(.ed-select, .img-credit, .btn-add-row, .shape-badge, .shape-color-group button, .shape-poly-btn, .amorce-marker, .inset-num, .inset-color-group button, .logo-thumb-mark, .logo-thumb-none, .logo-mode button) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 </style>
 </head>
 <body data-theme="cw-nato">

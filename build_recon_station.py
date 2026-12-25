@@ -1633,14 +1633,12 @@ body[data-theme^="archives-"] #preview-panel .preview-placeholder { color: #efe9
 @E .btn-replace { border: 1px solid var(--ar-encre) !important; font: 600 14px/1 var(--ar-form) !important; min-height: 44px; }
 /* empilé, le panneau garde sa marge haute sans passer sous la barre du bas */
 @media (max-width: 1023px) {
-  @E { margin-right: 16px; }
   body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 16px); }
 }
 @media (max-width: 760px) {
-  @E { margin-right: 8px; }
   body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 8px); }
 }
-@E :is(.ed-label, .ed-toggle-row, .ed-select, .img-credit, .btn-add-row, .shape-badge, .shape-color-group button, .shape-poly-btn, .amorce-marker, .inset-num, .inset-color-group button, .inset-label-input, .logo-thumb-mark, .logo-thumb-none, .btn-replace, .btn-upload-logo, .logo-mode-label, .logo-mode button) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+@E :where(.ed-select, .img-credit, .btn-add-row, .shape-badge, .shape-color-group button, .shape-poly-btn, .amorce-marker, .inset-num, .inset-color-group button, .logo-thumb-mark, .logo-thumb-none, .logo-mode button) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 """
 
 HTML = f"""<!DOCTYPE html>
@@ -2596,7 +2594,7 @@ body {{
 {RS_MENU_CSS}
 {CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}{cartes_doc_css(['#preview-panel'])}
 /* Salle des cartes : la zone de l'image au fond de l'interface, la barre des outils de dessin au cadre de l'interface ; l'image, ses annotations, leurs couleurs et l'export gardent la palette de document (posée sur #preview-panel) */
-{CARTES_RS_CSS}{archives_de(CARTES_RS_CSS)}{archives_barre_css("#preview-panel .dr-bar")}{archives_form_css('#editor-panel', propre=ARCHIVES_RS_FORM_CSS)}</style>
+{CARTES_RS_CSS}{archives_de(CARTES_RS_CSS)}{archives_barre_css("#preview-panel .dr-bar")}{archives_form_css('#editor-panel', propre=ARCHIVES_RS_FORM_CSS, empilee=True)}</style>
 </head>
 <body data-theme="cw-nato">
 

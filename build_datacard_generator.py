@@ -1553,7 +1553,6 @@ body[data-theme^="cartes-"] .dc-sheet { box-shadow: 0 16px 40px rgba(0,0,0,.35);
 
 # Archives : la datacard reste Cold War OTAN, jour comme nuit ; elle est posée sur le sous-main
 ARCHIVES_DG_CSS = r"""
-body[data-theme^="archives-"] .editor .sh { background: transparent !important; color: var(--ar-encre2) !important; border: 1px solid var(--ar-regle) !important; border-radius: 0 !important; }
 body[data-theme^="archives-"] .editor :is(.rc-top, .rc-extra) .ed-field > input { border-bottom-color: var(--ar-encre2) !important; }
 @media screen { body[data-theme^="archives-"] :is(.preview-wrap, #preview) { background-color: var(--ar-sous) !important; } }
 """ + archives_doc_css(['.dc-page', '.dc-psheet'], "'Roboto Mono', 'Courier New', 'Courier', monospace", 'color: var(--ink); font-family: var(--f-typewriter);')
@@ -1570,9 +1569,7 @@ ARCHIVES_DG_FORM_CSS = r"""/* ============ ARCHIVES : le Datacard Generator ====
 /* une unité : sa tête et sa croix sur une ligne, puis ses deux rangées, de même largeur, au même bord droit */
 @E .li-u > .li-ctl { grid-row: 1; }
 @E .li-u > .li-main > .li-grid { grid-column: 1 / -1; }
-@media (max-width: 1023px) { @E { margin-right: 16px; } }
-@media (max-width: 760px) { @E { margin-right: 8px; } }
-@E :is(.ed-coord, .rc-msg, .frz-on, .ed-btn-add.sm, .metar-field label, .metar-check-label, .metar-more > summary, .nav-route .nr-k, .nav-route .nr-sub, .nav-route .nr-link .tbm-trigger, .rt-u, .rt-ph, .rc-on, .rc-var, .lo-tab th, .grp-sub, .snap-tag, .cr-tag, .pt-head span, .pt-tm-w, .nav-oth-h) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+@E :where(.ed-coord, .rc-msg, .frz-on, .metar-check-label, .metar-more > summary, .nav-route .nr-k, .nav-route .nr-sub, .rt-u, .rc-var, .lo-tab th, .grp-sub) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 """
 
 
@@ -10358,7 +10355,7 @@ def build():
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'dg')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS + archives_form_css('#editor', propre=ARCHIVES_DG_FORM_CSS))
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS + archives_form_css('#editor', propre=ARCHIVES_DG_FORM_CSS, empilee=True))
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])

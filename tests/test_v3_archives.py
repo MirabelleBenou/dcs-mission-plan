@@ -549,10 +549,19 @@ def test_les_contrastes(browser, th, w, h, touch):
     assert pg.errs == [], pg.errs
 
 
+# ce que la greffe met au-dessus de 12 px et qu'une liste « rien sous 12 px » ne doit pas y ramener
+ATTENDUES = {'dg': {'.nav-oth-h': '16px', '.rt-ph': '16px', '.pt-head span': '13px', '.pt-tm-w': '13px'},
+             'rp': {'.pt-head span': '13px', '.pt-tm-w': '13px', '.rs-groups b': '13px', '.rs-groups em': '13px'},
+             'rs': {'.ed-label': '14px', '.btn-replace': '14px'},
+             'fc': {'.fc-ch label': '14px', '.fc-set .ed-field label': '14px'},
+             'hq': {'.snap-meta': '14px', '.pk-count': '14px', '.snap-unit-livery': '14px', '.snap-unit-radio': '14px'}}
+CORPS = "([p, s]) => [...new Set([...document.querySelectorAll(p + ' ' + s)].map(e => getComputedStyle(e).fontSize))]"
+
+
 @needs_pw
 @pytest.mark.parametrize('w,h,touch', TAILLES)
 def test_les_tailles_de_ce_qui_est_habille(browser, tmp_path, w, h, touch):
-    """L'accueil, le panneau et la page du Briefing Generator, les cinq autres panneaux : des tailles de la liste."""
+    """L'accueil, le panneau et la page du Briefing Generator, les cinq autres panneaux : des tailles de la liste ; des éléments nommés, leur taille."""
     hors = """([racine, ok]) => { const out = [];
       for (const e of document.querySelectorAll(racine)) for (const x of [e, ...e.querySelectorAll('*')]) {
         if (!x.checkVisibility({ visibilityProperty: true })) continue;
@@ -580,7 +589,11 @@ def test_les_tailles_de_ce_qui_est_habille(browser, tmp_path, w, h, touch):
         fr.evaluate(OUVRE_TOUT, PANNEAUX[tid])
         attendre_images(fr, 3)
         attendre_style_pose(fr)
+        if tid == 'hq':        # la mission d'essai n'a pas de préréglage radio : la ligne est posée à côté de la livrée
+            fr.evaluate("() => document.querySelector('#editor-panel .snap-unit-row').appendChild(Object.assign(document.createElement('span'), { className: 'snap-unit-radio', textContent: 'R-863' }))")
         assert fr.evaluate(hors.replace('if (!x.checkVisibility', "if (x.closest('svg, .sheet, " + DOCUMENTS + "')) continue;\n        if (!x.checkVisibility"), [PANNEAUX[tid], TAILLES_TEXTE]) == [], tid
+        for sel, corps in ATTENDUES[tid].items():
+            assert fr.evaluate(CORPS, [PANNEAUX[tid], sel]) == [corps], (tid, sel, fr.evaluate(CORPS, [PANNEAUX[tid], sel]))
 
 
 @needs_pw
@@ -895,9 +908,14 @@ def test_les_lettres_du_fc_suivent_la_route(browser, tmp_path):
     attendre(fr, "!!document.querySelector('#rt-paper')", 'la route reprise')
     avec = fr.evaluate(LETTRES['fc'])
     assert lettrees(avec) and len(avec) >= 3, avec
-    fr.evaluate("() => removeFlight(0)")
-    attendre(fr, "!document.querySelector('.fc-flight')", 'le groupe retiré')
-    assert lettrees(fr.evaluate(LETTRES['fc'])), fr.evaluate(LETTRES['fc'])
+    fr.evaluate("() => removeFlight(0)")        # sans groupe, des boîtes disparaissent
+    attendre(fr, "!document.querySelector('.fc-flight') && (%s)().length < %d" % (LETTRES['fc'], len(avec)), 'le groupe et ses boîtes retirés')
+    seul = fr.evaluate(LETTRES['fc'])
+    assert lettrees(seul), seul
+    fr.evaluate("() => addFlight()")            # puis reviennent
+    attendre(fr, "!!document.querySelector('.fc-flight') && (%s)().length > %d" % (LETTRES['fc'], len(seul)), 'les boîtes revenues')
+    revenu = fr.evaluate(LETTRES['fc'])
+    assert lettrees(revenu) and len(revenu) > len(seul), (seul, revenu)
     assert pg.errs == [], pg.errs
 
 
@@ -970,6 +988,61 @@ def test_hq_et_rs_les_reprises(browser, tmp_path, w, h, touch):
       const h = s.getBoundingClientRect(), t = s.querySelector('span:first-child').getBoundingClientRect(), r = u.getBoundingClientRect(); return [t.top - h.top, h.bottom - r.bottom, r.top - t.bottom]; }).filter(Boolean)""")
     assert d and all(a >= 5.5 and b >= 5.5 and c >= -0.5 for a, b, c in d), d
     assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', TAILLES)
+def test_fc_la_place_est_une_case_comme_les_autres(browser, tmp_path, w, h, touch):
+    """Un groupe qui a une base : la « Place » d'une unité et les « Places » du groupe, le libellé dans la case de 60 px, au-dessus de la liste ou du bouton."""
+    pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=touch, outils=['fc'])
+    fr = vue(pg, 'fc')
+    base = [o['v'] for o in fr.evaluate("() => fpBaseOptions(S.flights[0])") if o['v']][0]
+    fr.evaluate("(v) => fpSetBase(S.flights[0], v)", base)
+    attendre(fr, "!!document.querySelector('#editor-panel .fp-unit:not([hidden])')", 'la place de l’unité')
+    fr.evaluate(OUVRE_TOUT, '#editor-panel')
+    attendre_style_pose(fr)
+    d = fr.evaluate("""() => ['.fp-unit', '.fp-places'].map(s => { const f = document.querySelector('#editor-panel ' + s), l = f.querySelector(':scope > label').getBoundingClientRect();
+      const c = [...f.querySelectorAll('.tbm-trigger, select, .fp-planbtn')].find(e => e.getBoundingClientRect().width), r = c.getBoundingClientRect();
+      return [s, r.height, l.top - r.top, r.top + parseFloat(getComputedStyle(c).paddingTop) - l.bottom]; })""")
+    assert all(abs(hc - 60) <= 1 and dans >= 0 and dessous >= 0 for _s, hc, dans, dessous in d), d
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', TAILLES)
+def test_dg_nom_et_heure_des_horaires(browser, tmp_path, w, h, touch):
+    """Une saisie sans libellé d'une liste : 44 px, le texte au milieu."""
+    pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=touch, outils=['dg'])
+    fr = vue(pg, 'dg')
+    fr.evaluate(OUVRE_TOUT, '#editor')
+    attendre_style_pose(fr)
+    d = fr.evaluate("""() => [...document.querySelectorAll('#editor .li-grid > .ed-field:not(:has(> label)) > input')].map(e => { const c = getComputedStyle(e); return [c.height, c.paddingTop, c.paddingBottom]; })""")
+    assert d and all(hc == '44px' and haut == bas for hc, haut, bas in d), d
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', ((1366, 820, False), (1024, 800, False)))
+def test_rp_un_nom_de_onze_caracteres_tient(browser, tmp_path, w, h, touch):
+    pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=touch, outils=['rp'])
+    fr = vue(pg, 'rp')
+    attendre(fr, "!!document.querySelector('#panel .pt-row.pts input[data-k=\"name\"]')", 'les points')
+    d = fr.evaluate("""() => [...document.querySelectorAll('#panel .pt-row.pts input[data-k="name"]')].filter(e => e.checkVisibility()).map(e => { e.value = 'KARAVOSTASI'; return [e.scrollWidth, e.clientWidth]; })""")
+    assert d and all(tout <= case for tout, case in d), d
+
+
+@needs_pw
+@pytest.mark.parametrize('th', ARCHIVES)
+def test_rp_le_focus_du_numero_choisi(browser, tmp_path, th):
+    pg, frs = cinq(browser, tmp_path, th=th, outils=['rp'])
+    fr = vue(pg, 'rp')
+    attendre(fr, "!!document.querySelector('#panel .pt-row .pt-num')", 'les points')
+    fr.locator('#panel .pt-row .pt-num').first.click()
+    attendre(fr, "!!document.querySelector('#panel .pt-row.sel .pt-num')", 'le point choisi')
+    attendre_style_pose(fr)
+    pg.keyboard.press('Tab')        # le focus vient du clavier
+    fr.evaluate("() => document.querySelector('#panel .pt-row.sel .pt-num').focus()")
+    d = fr.evaluate(CONTOUR)
+    assert d and d['ratio'] is not None and d['ratio'] >= 3, d
 
 
 DEBORD_PANNEAU = r"""(sel) => { const out = [], d = document.documentElement, p = document.querySelector(sel); if (d.scrollWidth > d.clientWidth + 1) out.push('page ' + d.scrollWidth + ' > ' + d.clientWidth);
@@ -1051,7 +1124,8 @@ def test_le_focus_dans_les_formulaires(browser, tmp_path, th):
 
 
 @needs_pw
-def test_le_panneau_du_bg_ne_change_pas(browser):
+def test_le_panneau_du_bg_garde_sa_tete_sa_case_et_son_titre(browser):
+    """Sous Archives, trois choses du panneau du BG sont lues : le texte de la tête, le corps, la graisse, la police et la hauteur de la première case d'une rangée, la police d'un titre de section."""
     pg, fr = bg_en(browser, 'archives-jour')
     d = fr.evaluate("""() => { const f = s => { const c = getComputedStyle(document.querySelector(s)); return [c.fontSize, c.fontWeight, c.fontFamily.split(',')[0].replace(/"/g, ''), c.height]; };
       return { tete: document.querySelector('#editor .ar-form').textContent.trim(), saisie: f('#editor .ed-field-row > .ed-field > input'), titre: f('#editor .ed-section > summary > span[data-i18n]')[2] }; }""")
