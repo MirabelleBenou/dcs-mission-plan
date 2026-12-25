@@ -15820,6 +15820,7 @@ ARCHIVES_RP_FORM_CSS = r"""/* ============ ARCHIVES : le Route Planner =========
 @E .ed-head.ui-fold-head.ui-fa-on { padding-right: 60px !important; }
 @media (max-width: 1023px) { @E { margin-right: 16px; } }
 @media (max-width: 760px) { @E { margin-right: 8px; } }
+@E :is(.co-h, .co-k, .co-cp, .wp-time, .rs-head small, .rs-btns .tb-btn, .rs-groups b, .rt-row .rt-two small, .pt-head span, .pt-pos .pt-tm-w, .pt-tm .pt-tm-w) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
 """
 
 

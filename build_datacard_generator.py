@@ -1572,6 +1572,7 @@ ARCHIVES_DG_FORM_CSS = r"""/* ============ ARCHIVES : le Datacard Generator ====
 @E .li-u > .li-main > .li-grid { grid-column: 1 / -1; }
 @media (max-width: 1023px) { @E { margin-right: 16px; } }
 @media (max-width: 760px) { @E { margin-right: 8px; } }
+@E :is(.ed-coord, .rc-msg, .frz-on, .ed-btn-add.sm, .metar-field label, .metar-check-label, .metar-more > summary, .nav-route .nr-k, .nav-route .nr-sub, .nav-route .nr-link .tbm-trigger, .rt-u, .rt-ph, .rc-on, .rc-var, .lo-tab th, .grp-sub, .snap-tag, .cr-tag, .pt-head span, .pt-tm-w, .nav-oth-h) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
 """
 
 

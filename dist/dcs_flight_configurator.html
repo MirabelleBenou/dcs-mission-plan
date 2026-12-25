@@ -1711,6 +1711,8 @@ body[data-theme^="archives-"] #editor-panel .ed-section { margin: 0 !important; 
 body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head, body[data-theme^="archives-"] #editor-panel .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
 body[data-theme^="archives-"] #editor-panel .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #editor-panel .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #editor-panel .ui-seg-btn[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #editor-panel :is(.pt-del, .pk-x):focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 body[data-theme^="archives-"] #editor-panel .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor-panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
@@ -1771,6 +1773,7 @@ body[data-theme^="archives-"] #editor-panel .fc-block { background: none !import
 body[data-theme^="archives-"] #editor-panel .fc-bh { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] #editor-panel :is(.fc-count, .fc-sum, .fc-band) { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="archives-"] #editor-panel .fc-flight { background: none !important; border: 1px solid var(--ar-encre) !important; padding: 10px 14px 14px !important; }
+body[data-theme^="archives-"] #editor-panel .pk-chk.off { opacity: 1 !important; }       /* la case sans objet reste désactivée ; le nom du canal se lit à 4,5 : 1 */
 body[data-theme^="archives-"] #editor-panel .fc-ftitle { font: 800 24px/1 var(--ar-sten) !important; letter-spacing: .03em !important; }
 /* la tête d'un groupe : son titre, sa croix et son repli sur une ligne ; les étiquettes passent dessous si la place manque */
 body[data-theme^="archives-"] #editor-panel .fc-fhead { position: relative; min-height: 44px; padding-right: 92px !important; }
@@ -1791,6 +1794,7 @@ body[data-theme^="archives-"] #editor-panel .rt-sub { font: 400 13px/1.3 var(--a
 body[data-theme^="archives-"] #editor-panel .rt-tab th { font: 600 13px/1 var(--ar-form) !important; letter-spacing: .08em !important; border-top: 1px solid var(--ar-encre) !important; border-bottom: 1px solid var(--ar-encre) !important; }
 body[data-theme^="archives-"] #editor-panel .rt-tab td { font: 400 14px/1.3 var(--ar-type) !important; border-bottom: 1px solid var(--ar-regle2) !important; }
 body[data-theme^="archives-"] #editor-panel .rt-paper { transform: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
+body[data-theme^="archives-"] #editor-panel :is(.snap-flight-tag, .fc-small, .fc-msg, .fc-ch label, .rt-chip, .fc-lo-line, .cmp-sub, .cmp-row > .cmp-oneof, .cmp-row > .cmp-rule, .fc-chip, .fc-set .ed-field label, .kb-acpp, .fc-h) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
 
 </style>
 <!-- JSZip v3.10.1 — embarqué pour lire un paquet .zip -->

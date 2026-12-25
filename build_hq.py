@@ -340,6 +340,7 @@ ARCHIVES_HQ_FORM_CSS = r"""/* ============ ARCHIVES : HQ ============ */
 @E .hq-acts .miz-btn:hover:not(:disabled) { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
 @E .hq-acts .miz-btn:disabled { border-style: dashed !important; color: var(--ar-encre2) !important; opacity: 1 !important; }
 @E #hq-right .snap-header { font-size: 14px !important; letter-spacing: .02em !important; }
+@E :is(.ed-btn-add-sm, .snap-meta, .snap-flight-tag, .snap-unit-list, .snap-unit-livery, .snap-unit-radio, .snap-fingerprint, .pk-found, .pk-absent, .pk-chint, .pk-why, .pk-rep, .pk-flt-f > span, .pk-flt .miz-btn, .pk-count, .pk-info, .dyn-links) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
 """
 
 HTML = f"""<!DOCTYPE html>

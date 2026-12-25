@@ -2523,6 +2523,8 @@ _ARCHIVES_FORM_OUTILS_CSS = r"""/* ============ ARCHIVES : ce que les cinq autre
 @E .ed-section > .ui-fold-head, @E .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
 @E .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 @E .ed-section > .ui-fold-head > span:first-of-type, @E .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+@E :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+@E .ui-seg-btn[aria-pressed="true"]:focus-visible, @E :is(.pt-del, .pk-x):focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 @E .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 @E .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */

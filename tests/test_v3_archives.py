@@ -1,4 +1,5 @@
-"""Archives : deux thèmes (archives-jour, archives-nuit) pour toute la suite, l'accueil en chemise, le panneau du Briefing Generator en formulaire et son briefing en ordre d'opération.
+"""Archives : deux thèmes (archives-jour, archives-nuit) pour toute la suite, l'accueil en chemise, le panneau du Briefing Generator en formulaire et son briefing en ordre d'opération,
+les panneaux du Datacard Generator, du Flight Configurator, du Route Planner, de Recon Station et de HQ en formulaires eux aussi.
 Joué sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau), à deux tailles de fenêtre au plus par cas ; les contrôles passent par le DOM et le calcul (couleurs calculées, contraste WCAG 2),
 jamais par une capture comparée au pixel.
 MP_ARCHIVES_OUT=<fichier> : la paire de contraste la plus basse par outil et par thème y est écrite (JSON)."""
@@ -12,7 +13,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from banc_attente import attendre, attendre_accueil_stable, attendre_images, attendre_style_pose, attendre_theme  # noqa: E402
+import miz_fixture  # noqa: E402
+from banc_attente import attendre, attendre_accueil_stable, attendre_images, attendre_miz, attendre_style_pose, attendre_theme  # noqa: E402
 from test_lisibilite import browser, shell, ouvre, montre, theme, needs_pw  # noqa: E402,F401
 from test_v3_nuit import ouvre_bg, empreinte, BASE_JOUR, APERCU_PRET, STATE_KEY, apercu_repos  # noqa: E402,F401
 
@@ -549,8 +551,8 @@ def test_les_contrastes(browser, th, w, h, touch):
 
 @needs_pw
 @pytest.mark.parametrize('w,h,touch', TAILLES)
-def test_les_tailles_de_ce_qui_est_habille(browser, w, h, touch):
-    """L'accueil, le panneau et la page du Briefing Generator : des tailles de la liste."""
+def test_les_tailles_de_ce_qui_est_habille(browser, tmp_path, w, h, touch):
+    """L'accueil, le panneau et la page du Briefing Generator, les cinq autres panneaux : des tailles de la liste."""
     hors = """([racine, ok]) => { const out = [];
       for (const e of document.querySelectorAll(racine)) for (const x of [e, ...e.querySelectorAll('*')]) {
         if (!x.checkVisibility({ visibilityProperty: true })) continue;
@@ -571,6 +573,14 @@ def test_les_tailles_de_ce_qui_est_habille(browser, w, h, touch):
         if w > 800:
             pret(fr)
             assert fr.evaluate(hors, ['#preview .page', TAILLES_TEXTE]) == [], fmt
+    pg.context.close()
+    pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=touch)
+    for tid in CINQ:
+        fr = vue(pg, tid)
+        fr.evaluate(OUVRE_TOUT, PANNEAUX[tid])
+        attendre_images(fr, 3)
+        attendre_style_pose(fr)
+        assert fr.evaluate(hors.replace('if (!x.checkVisibility', "if (x.closest('svg, .sheet, " + DOCUMENTS + "')) continue;\n        if (!x.checkVisibility"), [PANNEAUX[tid], TAILLES_TEXTE]) == [], tid
 
 
 @needs_pw
@@ -662,7 +672,7 @@ TITRES = r"""() => [...document.querySelectorAll('.ed-section > summary, button.
 
 @needs_pw
 def test_les_titres_des_autres_outils(browser):
-    """Le texte affiché des titres de section, numéro et casse : celui de Cold War OTAN."""
+    """Le texte affiché des titres de section : sous Archives, la lettre remplace le numéro (celui du style comme celui du texte), le reste est celui de Cold War OTAN."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['rs', 'rp', 'dg', 'fc'])
 
@@ -677,10 +687,16 @@ def test_les_titres_des_autres_outils(browser):
     base = lit()
     assert all(base.values()), base
     assert base['dg'][0][0].startswith('01 ') and base['rp'][0][1], base
+    nu = lambda t: re.sub(r'^(\d\d|[A-Z]\.)\s+', '', t).upper()
     for th in ARCHIVES:
         theme(pg, frs, th)
         d = lit()
-        assert d == base, (th, {k: (base[k], d[k]) for k in d if d[k] != base[k]})
+        for tid, titres in d.items():
+            assert [t[:3] for t, _b in titres] == ['%s. ' % chr(65 + i) for i in range(len(titres))], (th, tid, titres)
+            assert [nu(t) for t, _b in titres] == [nu(t) for t, _b in base[tid]], (th, tid, base[tid], titres)
+            assert not any(b for _t, b in titres), (th, tid, titres)
+    theme(pg, frs, 'cw-nato')
+    assert lit() == base
 
 
 # ---------------------------------------------------------------- Les points d'un long paragraphe, et l'étape 4
@@ -756,3 +772,281 @@ def test_le_haut_de_page_imprime_comme_a_l_ecran(browser, th, fmt):
     ecarts = [(i + 1, s, a, b) for i, (x, y) in enumerate(zip(ecran, papier)) for s, a, b in zip(('classif', 'doc', 'h1', 'cart'), x, y)
               if len(a) != len(b) or any(abs(u - v) > 1 for m, n in zip(a, b) for u, v in zip(m, n))]
     assert ecarts == [], ecarts
+
+
+# ---------------------------------------------------------------- Les formulaires de DG, FC, RP, RS et HQ
+
+CINQ = ['dg', 'rp', 'rs', 'fc', 'hq']
+PANNEAUX = {'bg': '#editor', 'dg': '#editor', 'rp': '#panel', 'rs': '#editor-panel', 'fc': '#editor-panel', 'hq': '#editor-panel'}
+TETES = {'fr': {'dg': ['Formulaire DG-1Datacard'], 'rp': ['Formulaire RP-1Route'], 'rs': ['Formulaire RS-1Photo de reconnaissance'],
+                'fc': ['Formulaire FC-1Paquet de vol', 'Formulaire FC-2Route, emport'], 'hq': ['Formulaire HQ-1Groupes de la mission', 'Formulaire HQ-2Actions, mission']},
+         'en': {'dg': ['Form DG-1Datacard'], 'rp': ['Form RP-1Route'], 'rs': ['Form RS-1Reconnaissance photo'],
+                'fc': ['Form FC-1Flight package', 'Form FC-2Route, loadout'], 'hq': ['Form HQ-1Mission groups', 'Form HQ-2Actions, mission']}}
+TETES_VUES = "() => [...document.querySelectorAll('.ar-form')].filter(e => e.checkVisibility()).map(e => e.textContent.trim())"
+# les titres qui portent une lettre, dans l'ordre de l'outil (la colonne de gauche d'abord), visibles ou non (le DG et le RP n'en montrent qu'une partie selon l'onglet du bas)
+LETTRES = {'dg': "() => [...document.querySelectorAll('#ed-sections details.ed-section > summary > span[data-i18n], #ed-sections details.ed-section > summary > span:first-child')].map(e => e.textContent.trim())",
+           'rp': "() => [...document.querySelectorAll('#panel > .ed-section .ed-title')].map(e => e.textContent.trim())",
+           'rs': "() => [...document.querySelectorAll('#editor-panel > details.ed-section > summary > span:first-child')].map(e => e.textContent.trim())",
+           'fc': "() => [...document.querySelectorAll('#col-left details.fc-block > summary, #col-right details.fc-block > summary')].map(e => e.firstChild.nodeValue.trim())",
+           'hq': "() => [...document.querySelectorAll('#hq-checked-title, #hq-right summary [data-i18n=\"snap.sourceMission\"]')].map(e => e.textContent.trim())"}
+OUVRE_TOUT = "(s) => { document.querySelectorAll(s + ' details').forEach(d => { d.open = true; }); document.querySelectorAll(s + ' button.ed-head[aria-expanded=\"false\"]').forEach(b => b.click()); }"
+
+
+def cinq(br, tmp_path, th='archives-jour', lang='fr', w=1366, h=820, touch=False, outils=CINQ):
+    """Le shell, les outils ouverts sous le thème th ; HQ avec une mission chargée."""
+    pg = shell(br, w, h, lang=lang, touch=touch)
+    frs = ouvre(pg, list(outils))
+    theme(pg, frs, th)
+    if 'hq' in frs:
+        miz = str(tmp_path / 'essai.miz')
+        miz_fixture.make(miz)
+        montre(pg, 'hq')
+        frs['hq'].set_input_files('#miz-file-input', miz)
+        attendre_miz(frs['hq'])
+    return pg, frs
+
+
+def vue(pg, tid):
+    fr = montre(pg, tid)
+    attendre_style_pose(fr)
+    return fr
+
+
+def lettrees(titres):
+    return titres and [t[:3] for t in titres] == ['%s. ' % chr(65 + i) for i in range(len(titres))]
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', TAILLES)
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+def test_les_tetes_des_formulaires(browser, tmp_path, lang, w, h, touch):
+    pg, frs = cinq(browser, tmp_path, lang=lang, w=w, h=h, touch=touch)
+    for tid in CINQ:
+        fr = vue(pg, tid)
+        assert fr.evaluate(TETES_VUES) == TETES[lang][tid], tid
+    # la colonne se redessine : la tête reste, une seule
+    fr = vue(pg, 'fc')
+    fr.evaluate("() => { renderAll(); renderAll(); }")
+    assert fr.evaluate(TETES_VUES) == TETES[lang]['fc']
+    fr = vue(pg, 'hq')
+    fr.evaluate(OUVRE_TOUT, '#editor-panel')
+    fr.evaluate("() => { const c = [...document.querySelectorAll('#hq-left input[type=checkbox]')][0]; c.click(); }")
+    fr.evaluate("() => renderSnapshot(HQ_SNAPSHOT)")
+    assert fr.evaluate(TETES_VUES) == TETES[lang]['hq']
+    theme(pg, frs, 'cw-nato')
+    for tid in CINQ:
+        assert vue(pg, tid).evaluate(TETES_VUES) == [], tid
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', TAILLES)
+def test_les_lettres_des_cinq_outils(browser, tmp_path, w, h, touch):
+    """Cold War OTAN → Archives → Salle des cartes → Archives : les lettres sous Archives, les titres de chaque thème ailleurs."""
+    pg, frs = cinq(browser, tmp_path, th='cw-nato', w=w, h=h, touch=touch)
+    lit = lambda: {t: vue(pg, t).evaluate(LETTRES[t]) for t in CINQ}
+    base = lit()
+    assert all(base.values()) and not any(lettrees(v) for v in base.values()), base
+    theme(pg, frs, 'archives-jour')
+    ar = lit()
+    assert all(lettrees(v) for v in ar.values()), ar
+    theme(pg, frs, 'cartes-jour')
+    cartes = lit()
+    assert not any(t[1:3] == '. ' for v in cartes.values() for t in v), cartes
+    theme(pg, frs, 'archives-nuit')
+    assert lit() == ar
+    theme(pg, frs, 'cw-nato')
+    assert lit() == base
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+def test_la_lettre_du_dg_ne_depend_pas_de_l_onglet(browser, tmp_path):
+    pg, frs = cinq(browser, tmp_path, w=390, h=844, touch=True, outils=['dg'])
+    fr = vue(pg, 'dg')
+    tous = fr.evaluate(LETTRES['dg'])
+    assert lettrees(tous) and len(tous) >= 5, tous
+    for onglet in ('group', 'nav', 'radio', 'weather', 'meta', 'mission'):
+        fr.evaluate("(o) => document.querySelector('#tab-bar [data-tab=\"' + o + '\"]').click()", onglet)
+        attendre_style_pose(fr)
+        assert fr.evaluate(LETTRES['dg']) == tous, onglet
+    fr.evaluate("() => setLang('en')")
+    attendre(fr, "(%s)()[0] === 'A. Header'" % LETTRES['dg'], 'les titres en anglais')
+    assert lettrees(fr.evaluate(LETTRES['dg'])), fr.evaluate(LETTRES['dg'])
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+def test_les_lettres_du_fc_suivent_la_route(browser, tmp_path):
+    pg, frs = cinq(browser, tmp_path, outils=['fc'])
+    fr = vue(pg, 'fc')
+    fr.evaluate("() => document.querySelector('[data-act=\"route-remove\"]').click()")
+    attendre(fr, "!document.querySelector('#rt-paper')", 'la route retirée')
+    sans = fr.evaluate(LETTRES['fc'])
+    assert lettrees(sans), sans
+    fr.evaluate("() => document.querySelector('#blk-route [data-act=\"route-pick\"]').click()")
+    attendre(fr, "!!document.querySelector('#rt-paper')", 'la route reprise')
+    avec = fr.evaluate(LETTRES['fc'])
+    assert lettrees(avec) and len(avec) >= 3, avec
+    fr.evaluate("() => removeFlight(0)")
+    attendre(fr, "!document.querySelector('.fc-flight')", 'le groupe retiré')
+    assert lettrees(fr.evaluate(LETTRES['fc'])), fr.evaluate(LETTRES['fc'])
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', TAILLES)
+def test_les_numeros_du_dg(browser, tmp_path, w, h, touch):
+    pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=touch, outils=['dg'])
+    fr = vue(pg, 'dg')
+    lit = "() => [...document.querySelectorAll('#ed-sections .ed-section > .ed-content > .ed-field-row > .ed-field > label')].map(l => l.dataset.arn || null)"
+    d = fr.evaluate(lit)
+    assert len(d) >= 10 and d == [str(i + 1) for i in range(len(d))], d
+    fr.evaluate(OUVRE_TOUT, '#editor')
+    arbre = fr.locator('#tp-header').aria_snapshot()        # le numéro dessiné n'entre pas dans le nom d'un champ
+    assert 'textbox' in arbre and not re.search(r'"\d+\. ', arbre), arbre
+    fr.evaluate("() => renderEditor()")
+    attendre(fr, "!!document.querySelector('#ed-sections label[data-arn=\"1\"]')", 'les numéros du redessin')
+    assert fr.evaluate(lit) == d
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+def test_rp_le_resume_ne_passe_pas_sous_l_icone(browser, tmp_path):
+    for w, h, touch in ((1366, 820, False), (1024, 800, False)):       # au téléphone, l'onglet n'a qu'une section, sans en-tête
+        pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=touch, outils=['rp'])
+        fr = vue(pg, 'rp')
+        d = fr.evaluate("""() => [...document.querySelectorAll('#panel > .ed-section .ed-head.ui-fa-on')].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 0).map(h => {
+          const ic = h.parentElement.querySelector('.ui-foldic').getBoundingClientRect(); const r = [...h.children].filter(x => !x.classList.contains('ui-foldic') && x.getBoundingClientRect().width).map(x => x.getBoundingClientRect().right);
+          return [h.textContent.replace(/\\s+/g, ' ').trim(), Math.round(Math.max(0, ...r)), Math.round(ic.left)]; })""")
+        assert d and all(droite <= icone for _t, droite, icone in d) and any('points' in t for t, _d, _i in d), (w, d)
+        pg.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', TAILLES)
+def test_dg_les_deux_rangees_d_une_unite(browser, tmp_path, w, h, touch):
+    pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=touch, outils=['dg'])
+    fr = vue(pg, 'dg')
+    if touch:
+        fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"group\"]').click()")
+    fr.evaluate(OUVRE_TOUT, '#editor')
+    attendre_style_pose(fr)
+    d = fr.evaluate("""() => [...document.querySelectorAll('#editor .li-u')].map(u => [...u.querySelectorAll('.li-grid')].map(g => { const r = g.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.right)]; }))""")
+    assert d and all(len(u) == 2 and u[0] == u[1] and u[0][0] > 0 for u in d), d
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(390, 844), (360, 800)])
+def test_fc_au_telephone_la_tete_d_un_groupe(browser, tmp_path, w, h):
+    pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=True, outils=['fc'])
+    fr = vue(pg, 'fc')
+    d = fr.evaluate("""() => { const h = document.querySelector('.fc-fhead'); const b = s => { const r = h.querySelector(s).getBoundingClientRect(); return [r.top, r.bottom, r.left, r.right, r.height]; };
+      return { titre: b('.fc-ftitle'), croix: b('.pk-x'), repli: b('.ui-foldic'), tags: [...h.querySelectorAll('.snap-flight-tag')].map(t => { const r = t.getBoundingClientRect(); return [r.top, r.bottom, r.left, r.right]; }) }; }""")
+    t, c, r = d['titre'], d['croix'], d['repli']
+    milieu = lambda x: (x[0] + x[1]) / 2
+    assert abs(milieu(t) - milieu(c)) <= 4 and abs(milieu(c) - milieu(r)) <= 1 and t[3] <= c[2] and c[3] <= r[2] + 1 and c[4] >= 44 and r[4] >= 44, d
+    assert all(x[3] <= c[2] or x[0] >= t[1] for x in d['tags']), d
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', TAILLES)
+def test_hq_et_rs_les_reprises(browser, tmp_path, w, h, touch):
+    """HQ : le nom d'un groupe à 16 px à la machine ; RS : une section repliée qui porte un résumé garde 6 px au-dessus et au-dessous, sans chevauchement."""
+    pg, frs = cinq(browser, tmp_path, w=w, h=h, touch=touch, outils=['rs', 'hq'])
+    fr = vue(pg, 'hq')
+    d = fr.evaluate("() => [...document.querySelectorAll('.snap-flight-header .pk-chk')].map(e => { const c = getComputedStyle(e); return [c.fontSize, c.fontFamily.indexOf('Courier Prime') >= 0]; })")
+    assert d and all(x == ['16px', True] for x in d), d
+    fr = vue(pg, 'rs')
+    d = fr.evaluate("""() => [...document.querySelectorAll('#editor-panel > details.ed-section:not([open]) > summary')].map(s => { const u = s.querySelector('.ui-sum'); if (!u || !u.getClientRects().length) return null;
+      const h = s.getBoundingClientRect(), t = s.querySelector('span:first-child').getBoundingClientRect(), r = u.getBoundingClientRect(); return [t.top - h.top, h.bottom - r.bottom, r.top - t.bottom]; }).filter(Boolean)""")
+    assert d and all(a >= 5.5 and b >= 5.5 and c >= -0.5 for a, b, c in d), d
+    assert pg.errs == [], pg.errs
+
+
+DEBORD_PANNEAU = r"""(sel) => { const out = [], d = document.documentElement, p = document.querySelector(sel); if (d.scrollWidth > d.clientWidth + 1) out.push('page ' + d.scrollWidth + ' > ' + d.clientWidth);
+  if (!p.checkVisibility() || !p.getBoundingClientRect().width) return out;
+  if (p.scrollWidth > p.clientWidth + 1) out.push('panneau ' + p.scrollWidth + ' > ' + p.clientWidth);
+  const R = p.getBoundingClientRect();
+  for (const e of p.querySelectorAll('*')) { if (e.ownerSVGElement || !e.checkVisibility({ visibilityProperty: true })) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    let coupe = false; for (let s = e.parentElement; s && s !== p; s = s.parentElement) if (getComputedStyle(s).overflowX !== 'visible') { coupe = true; break; }
+    if (!coupe && (r.right > R.right + 1 || r.left < R.left - 1)) out.push(e.tagName + '#' + e.id + '.' + e.getAttribute('class')); }
+  return out.slice(0, 6); }"""
+LARGEURS = (1920, 1366, 1280, 1100, 1024, 1023, 820, 761, 760, 390, 360)
+
+
+@needs_pw
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+@pytest.mark.parametrize('tid', CINQ)
+def test_les_formulaires_ne_debordent_pas(browser, tmp_path, tid, lang):
+    for touch, largeurs in ((False, LARGEURS[:7]), (True, LARGEURS[7:])):
+        pg, frs = cinq(browser, tmp_path, lang=lang, w=largeurs[0], h=900, touch=touch, outils=[tid])
+        fr = vue(pg, tid)
+        for w in largeurs:
+            pg.set_viewport_size({'width': w, 'height': 900})
+            fr.evaluate(OUVRE_TOUT, PANNEAUX[tid])
+            for th in ARCHIVES:
+                theme(pg, frs, th)
+                attendre_images(fr, 3)
+                attendre_style_pose(fr)
+                assert fr.evaluate(DEBORD_PANNEAU, PANNEAUX[tid]) == [], (w, th, fr.evaluate(DEBORD_PANNEAU, PANNEAUX[tid]))
+        assert pg.errs == [], pg.errs
+        pg.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', TAILLES)
+@pytest.mark.parametrize('th', ARCHIVES)
+def test_les_contrastes_des_formulaires(browser, tmp_path, th, w, h, touch):
+    """Les cinq panneaux, sections ouvertes, HQ avec sa mission : 4,5 : 1 pour le texte, 3 : 1 pour le filet d'un champ."""
+    pg, frs = cinq(browser, tmp_path, th=th, w=w, h=h, touch=touch)
+    echecs = {}
+    for tid in CINQ:
+        fr = vue(pg, tid)
+        fr.evaluate(OUVRE_TOUT, PANNEAUX[tid])
+        attendre_images(fr, 3)
+        attendre_style_pose(fr)
+        for m in fr.evaluate(LISIBLE, DOCUMENTS):
+            if m['quoi'] != 'filet':
+                k = '%s %s' % (tid, th)
+                if k not in MESURES or m['ratio'] < MESURES[k]['ratio']:
+                    MESURES[k] = m
+            if m['ratio'] < m['seuil']:
+                echecs[(tid, m['el'], m['quoi'])] = (m['ratio'], m['fg'], m['fond'])
+    assert echecs == {}, echecs
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('th', ARCHIVES)
+def test_le_focus_dans_les_formulaires(browser, tmp_path, th):
+    """Chaque élément d'un panneau qui prend le focus : un contour de 2 px à 3 : 1, que rien ne coupe sur les côtés."""
+    pg, frs = cinq(browser, tmp_path, th=th)
+    coupe = r"""() => { const e = document.activeElement, c = getComputedStyle(e), r = e.getBoundingClientRect(), x = Math.max(0, parseFloat(c.outlineOffset) + parseFloat(c.outlineWidth));
+      for (let s = e.parentElement; s && s !== document.body; s = s.parentElement) { if (getComputedStyle(s).overflowX === 'visible') continue; const R = s.getBoundingClientRect();
+        if (r.left - x < R.left - .5 || r.right + x > R.right + .5) return e.tagName + '#' + e.id + '.' + e.className + ' dans ' + s.id + '.' + s.className; }
+      return null; }"""
+    for tid in CINQ:
+        fr = vue(pg, tid)
+        fr.evaluate(OUVRE_TOUT, PANNEAUX[tid])
+        attendre_style_pose(fr)
+        pg.keyboard.press('Tab')
+        n = fr.evaluate("(s) => { window.__f = [...document.querySelectorAll(s + ' :is(input, textarea, select, button, summary, a[href], [tabindex])')].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 4 && !e.disabled && e.tabIndex >= 0); return window.__f.length; }", PANNEAUX[tid])
+        assert n > 3, (tid, n)
+        fautes = []
+        for i in range(n):
+            fr.evaluate("(i) => window.__f[i].focus()", i)
+            d, cp = fr.evaluate(CONTOUR), fr.evaluate(coupe)
+            if not d or d['ratio'] is None or d['ratio'] < 3 or cp:
+                fautes.append((tid, d, cp))
+        assert fautes == [], fautes[:8]
+
+
+@needs_pw
+def test_le_panneau_du_bg_ne_change_pas(browser):
+    pg, fr = bg_en(browser, 'archives-jour')
+    d = fr.evaluate("""() => { const f = s => { const c = getComputedStyle(document.querySelector(s)); return [c.fontSize, c.fontWeight, c.fontFamily.split(',')[0].replace(/"/g, ''), c.height]; };
+      return { tete: document.querySelector('#editor .ar-form').textContent.trim(), saisie: f('#editor .ed-field-row > .ed-field > input'), titre: f('#editor .ed-section > summary > span[data-i18n]')[2] }; }""")
+    assert d == {'tete': 'Formulaire BG-1Rédaction du briefing', 'saisie': ['16px', '700', "'Courier Prime'".strip("'"), '60px'], 'titre': 'Barlow Condensed'}, d
+    assert pg.errs == [], pg.errs

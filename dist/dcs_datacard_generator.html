@@ -2565,6 +2565,8 @@ body[data-theme^="archives-"] #editor .ed-section { margin: 0 !important; border
 body[data-theme^="archives-"] #editor .ed-section > .ui-fold-head, body[data-theme^="archives-"] #editor .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
 body[data-theme^="archives-"] #editor .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
 body[data-theme^="archives-"] #editor .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #editor .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor :is(.ui-imp-h, .tbm-chip, .ui-avert:not(.ui-note)) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
+body[data-theme^="archives-"] #editor .ui-seg-btn[aria-pressed="true"]:focus-visible, body[data-theme^="archives-"] #editor :is(.pt-del, .pk-x):focus-visible { outline-color: var(--ar-bond) !important; }       /* posés sur un aplat d'encre ou de rouge */
 body[data-theme^="archives-"] #editor .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 body[data-theme^="archives-"] #editor .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
 /* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
@@ -2626,6 +2628,7 @@ body[data-theme^="archives-"] #editor .li-u > .li-ctl { grid-row: 1; }
 body[data-theme^="archives-"] #editor .li-u > .li-main > .li-grid { grid-column: 1 / -1; }
 @media (max-width: 1023px) { body[data-theme^="archives-"] #editor { margin-right: 16px; } }
 @media (max-width: 760px) { body[data-theme^="archives-"] #editor { margin-right: 8px; } }
+body[data-theme^="archives-"] #editor :is(.ed-coord, .rc-msg, .frz-on, .ed-btn-add.sm, .metar-field label, .metar-check-label, .metar-more > summary, .nav-route .nr-k, .nav-route .nr-sub, .nav-route .nr-link .tbm-trigger, .rt-u, .rt-ph, .rc-on, .rc-var, .lo-tab th, .grp-sub, .snap-tag, .cr-tag, .pt-head span, .pt-tm-w, .nav-oth-h) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
 
 </style>
 <!-- html2canvas v1.4.1 — embarqué pour l'export PNG -->

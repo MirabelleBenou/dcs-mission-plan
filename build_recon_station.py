@@ -1640,6 +1640,7 @@ body[data-theme^="archives-"] #preview-panel .preview-placeholder { color: #efe9
   @E { margin-right: 8px; }
   body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 8px); }
 }
+@E :is(.ed-label, .ed-toggle-row, .ed-select, .img-credit, .btn-add-row, .shape-badge, .shape-color-group button, .shape-poly-btn, .amorce-marker, .inset-num, .inset-color-group button, .inset-label-input, .logo-thumb-mark, .logo-thumb-none, .btn-replace, .btn-upload-logo, .logo-mode-label, .logo-mode button) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
 """
 
 HTML = f"""<!DOCTYPE html>

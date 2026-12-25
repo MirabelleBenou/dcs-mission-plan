@@ -6884,6 +6884,7 @@ ARCHIVES_FC_FORM_CSS = r"""/* ============ ARCHIVES : le Flight Configurator ===
 @E .fc-bh { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
 @E :is(.fc-count, .fc-sum, .fc-band) { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
 @E .fc-flight { background: none !important; border: 1px solid var(--ar-encre) !important; padding: 10px 14px 14px !important; }
+@E .pk-chk.off { opacity: 1 !important; }       /* la case sans objet reste désactivée ; le nom du canal se lit à 4,5 : 1 */
 @E .fc-ftitle { font: 800 24px/1 var(--ar-sten) !important; letter-spacing: .03em !important; }
 /* la tête d'un groupe : son titre, sa croix et son repli sur une ligne ; les étiquettes passent dessous si la place manque */
 @E .fc-fhead { position: relative; min-height: 44px; padding-right: 92px !important; }
@@ -6904,6 +6905,7 @@ ARCHIVES_FC_FORM_CSS = r"""/* ============ ARCHIVES : le Flight Configurator ===
 @E .rt-tab th { font: 600 13px/1 var(--ar-form) !important; letter-spacing: .08em !important; border-top: 1px solid var(--ar-encre) !important; border-bottom: 1px solid var(--ar-encre) !important; }
 @E .rt-tab td { font: 400 14px/1.3 var(--ar-type) !important; border-bottom: 1px solid var(--ar-regle2) !important; }
 @E .rt-paper { transform: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
+@E :is(.snap-flight-tag, .fc-small, .fc-msg, .fc-ch label, .rt-chip, .fc-lo-line, .cmp-sub, .cmp-row > .cmp-oneof, .cmp-row > .cmp-rule, .fc-chip, .fc-set .ed-field label, .kb-acpp, .fc-h) { font-size: 12px !important; }       /* rien sous 12 px (I3) */
 """
 
 
