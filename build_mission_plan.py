@@ -421,10 +421,23 @@ if type(DEV_BUILD) is not int or DEV_BUILD < 0:
 FOOT_VERSION = (f'<span id="foot-version" data-dev-build>MP-V{SUITE_VERSION}+{DEV_BUILD}</span>' if DEV_BUILD > 0
                 else f'<span id="foot-version">v{SUITE_VERSION}</span>')
 
+# Les polices communes aux outils, dans l'ordre : le rang est celui de la marque « @@MPF<rang>@@ » posée dans un outil embarqué, et de la feuille <style id="mp-fonts"> du shell.
+# Une police commune à venir s'ajoute à la liste, elle ne se recopie pas.
+TOOL_FONTS = (
+    ('OSWALD_500', 'Oswald', 500), ('OSWALD_700', 'Oswald', 700),
+    ('STARDOS_400', 'Stardos Stencil', 400), ('STARDOS_700', 'Stardos Stencil', 700),
+    ('ROBOTO_MONO_400', 'Roboto Mono', 400),
+    ('B612_400', 'B612', 400), ('B612_700', 'B612', 700), ('B612_MONO_400', 'B612 Mono', 400),
+    ('BARLOW_COND_500', 'Barlow Condensed', 500), ('BARLOW_COND_600', 'Barlow Condensed', 600),
+    ('SPECIAL_ELITE', 'Special Elite', 400),
+)
+FONT_MARK = '@@MPF'
+_FONT_DATA_RE = re.compile(r'data:font/[^,"\')]*,([A-Za-z0-9+/=]{1000,})')
+
 # Les polices : celles de la suite, embarquées (octets d'assets.json) ; la page n'appelle aucune police distante
 with open(os.path.join(SCRIPT_DIR, 'assets.json')) as _f:
     A = json.load(_f)
-for _k in ('OSWALD_500', 'OSWALD_700', 'STARDOS_400', 'STARDOS_700', 'ROBOTO_MONO_400', 'B612_400', 'B612_700', 'B612_MONO_400', 'BARLOW_COND_500', 'BARLOW_COND_600', 'COURIER_PRIME_400', 'COURIER_PRIME_700', 'BIG_SHOULDERS_STENCIL_800'):
+for _k in tuple(k for k, _, _ in TOOL_FONTS) + ('COURIER_PRIME_400', 'COURIER_PRIME_700', 'BIG_SHOULDERS_STENCIL_800'):
     if not A.get(_k):
         raise SystemExit(f"[ERREUR] Entrée manquante : {_k} dans assets.json")
 
@@ -596,18 +609,31 @@ def gzip_bytes(raw):
     return b'\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\xff' + body + struct.pack('<II', zlib.crc32(raw), len(raw) & 0xffffffff)
 
 
+def restore_fonts(text):
+    """Les marques « @@MPF<rang>@@ » remises : chacune par le base64 de la police de ce rang (la même règle que decodeModule)."""
+    return re.sub(FONT_MARK + r'(\d+)@@', lambda m: A[TOOL_FONTS[int(m.group(1))][0]], text)
+
+
 def encode_module_b64(path):
-    """Le HTML d'un outil (les octets de son fichier, de l'UTF-8), compressé (gzip niveau 9, mtime 0 : les mêmes octets à chaque passage), puis en base64. Rend (base64, taille brute, taille compressée)."""
+    """Le HTML d'un outil (les octets de son fichier, de l'UTF-8), les polices de TOOL_FONTS remplacées par leur marque, compressé (gzip niveau 9, mtime 0 : les mêmes octets à chaque passage), puis en base64.
+    Rend (base64, taille brute du fichier, taille compressée, texte marqué)."""
     abs_path = os.path.join(SCRIPT_DIR, path)
     if not os.path.isfile(abs_path):
         raise SystemExit(f"[ERREUR] Entrée manquante : {abs_path} (lancer d'abord les builds de modules)")
     with open(abs_path, 'rb') as fh:                    # les octets du fichier de l'outil, tels quels (un chemin texte retirerait les CR de ce qu'un outil embarque, ses feuilles de Leaflet)
         raw = fh.read()
-    raw.decode('utf-8')                                 # un fichier qui n'est pas de l'UTF-8 valide arrête le build
-    packed = gzip_bytes(raw)
-    if gzip.decompress(packed) != raw:
+    text = raw.decode('utf-8')                          # un fichier qui n'est pas de l'UTF-8 valide arrête le build
+    if FONT_MARK in text:
+        raise SystemExit(f"[ERREUR] {path} : l'outil porte déjà une marque de police ({FONT_MARK}) — build arrêté")
+    for rank, (key, _, _) in enumerate(TOOL_FONTS):
+        text = text.replace(A[key], f'{FONT_MARK}{rank}@@')
+    if restore_fonts(text).encode('utf-8') != raw:
+        raise SystemExit(f"[ERREUR] {path} : les polices remises ne redonnent pas le fichier — build arrêté")
+    marked = text.encode('utf-8')
+    packed = gzip_bytes(marked)
+    if gzip.decompress(packed) != marked:
         raise SystemExit(f"[ERREUR] {path} : le compressé ne redonne pas le fichier — build arrêté")
-    return base64.b64encode(packed).decode('ascii'), len(raw), len(packed)
+    return base64.b64encode(packed).decode('ascii'), len(raw), len(packed), text
 
 
 def build_module_html_js(modules):
@@ -615,11 +641,16 @@ def build_module_html_js(modules):
     print(f'  [zlib] {zlib.ZLIB_RUNTIME_VERSION} (compilée avec {zlib.ZLIB_VERSION}) : le compressé change avec elle')
     lines = ['const MODULE_HTML = {']
     active = [m for m in modules if m['status'] == 'active']
+    seen = {}                                           # base64 d'une police restée dans un outil → cet outil
     for i, mod in enumerate(active):
-        b64, n_raw, n_gz = encode_module_b64(mod['src'])
+        b64, n_raw, n_gz, marked = encode_module_b64(mod['src'])
+        for font in set(_FONT_DATA_RE.findall(marked)):
+            if font in seen:
+                raise SystemExit(f"[ERREUR] {seen[font]} et {mod['src']} portent la même police ({len(font)} caractères en base64) : l'ajouter à TOOL_FONTS — build arrêté")
+            seen[font] = mod['src']
         comma = ',' if i < len(active) - 1 else ''
         lines.append(f'  {mod["id"]}: "{b64}"{comma}')
-        print(f'  [OK] Module {mod["id"]} — {n_raw} octets bruts, {n_gz} compressés (gzip), {len(b64)} en base64')
+        print(f'  [OK] Module {mod["id"]} — {n_raw} octets bruts, {n_gz} compressés (gzip, sans les polices communes), {len(b64)} en base64')
     lines.append('};')
     return '\n'.join(lines)
 
@@ -973,6 +1004,9 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
     NAV_JS = NAV_JS_SRC
     KB_JS = KB_JS_SRC
     SUITE_HTML = build_suite_file_html()
+    # Les polices communes, écrites une fois : decodeModule les remet dans l'outil qu'il ouvre (la marque de rang n prend la n-ième)
+    FONTS_CSS = '\n'.join(f"@font-face{{ font-family:'{family}'; font-weight:{weight}; font-display:swap; src:url('data:font/woff2;base64,{A[key]}') format('woff2'); }}"
+                          for key, family, weight in TOOL_FONTS)
     tile_hq = tile_uris.get('hq', '')
     tile_bg = tile_uris.get('bg', '')
     tile_rs = tile_uris.get('rs', '')
@@ -986,21 +1020,14 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>DCS Mission Plan</title>
+<style id="mp-fonts">
+{FONTS_CSS}
+</style>
 <style>
 /* ============================================================
    DCS MISSION PLAN — DA v4 (shell)
    Landing « Mur de situation » — 4 thèmes
    ============================================================ */
-@font-face{{ font-family:'Oswald'; font-weight:500; font-display:swap; src:url('data:font/woff2;base64,{A["OSWALD_500"]}') format('woff2'); }}
-@font-face{{ font-family:'Oswald'; font-weight:700; font-display:swap; src:url('data:font/woff2;base64,{A["OSWALD_700"]}') format('woff2'); }}
-@font-face{{ font-family:'Stardos Stencil'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["STARDOS_400"]}') format('woff2'); }}
-@font-face{{ font-family:'Stardos Stencil'; font-weight:700; font-display:swap; src:url('data:font/woff2;base64,{A["STARDOS_700"]}') format('woff2'); }}
-@font-face{{ font-family:'Roboto Mono'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["ROBOTO_MONO_400"]}') format('woff2'); }}
-@font-face{{ font-family:'B612'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["B612_400"]}') format('woff2'); }}
-@font-face{{ font-family:'B612'; font-weight:700; font-display:swap; src:url('data:font/woff2;base64,{A["B612_700"]}') format('woff2'); }}
-@font-face{{ font-family:'B612 Mono'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["B612_MONO_400"]}') format('woff2'); }}
-@font-face{{ font-family:'Barlow Condensed'; font-weight:500; font-display:swap; src:url('data:font/woff2;base64,{A["BARLOW_COND_500"]}') format('woff2'); }}
-@font-face{{ font-family:'Barlow Condensed'; font-weight:600; font-display:swap; src:url('data:font/woff2;base64,{A["BARLOW_COND_600"]}') format('woff2'); }}
 :root{{
   --paper:#d8c9a5; --paper-edge:#8a7a52; --ink:#1f1c16; --ink-2:#463f30;
   --accent:#a98a4e; --olive:#4a5230; --stamp:#a83524; --amber:#c0892a;
@@ -1995,14 +2022,25 @@ select[data-tbm-src] {{ display: none !important; }}
   }}
 
   /* ── Module : décodage (base64, puis gzip, puis UTF-8) ───────── */
-  /* Rend une promesse du HTML de l'outil. Sans DecompressionStream (Safari et Firefox d'avant mars 2023), ou si le décodage échoue : promesse rejetée, pas de repli. */
+  /* Les polices communes, lues une fois dans la feuille #mp-fonts (leur rang est celui de TOOL_FONTS), puis gardées. */
+  var mpFontList = null;
+  function mpPutFonts(html) {{
+    if (!mpFontList) mpFontList = Array.from(document.getElementById('mp-fonts').textContent.matchAll(/base64,([A-Za-z0-9+/=]+)/g), function(m) {{ return m[1]; }});
+    return html.replace(/@@MPF(\\d+)@@/g, function(mark, rank) {{
+      var font = mpFontList[+rank];
+      if (!font) throw new Error('police inconnue : ' + mark);
+      return font;
+    }});
+  }}
+
+  /* Rend une promesse du HTML de l'outil, ses polices communes remises. Sans DecompressionStream (Safari et Firefox d'avant mars 2023), ou si le décodage échoue : promesse rejetée, pas de repli. */
   function decodeModule(b64) {{
     if (typeof DecompressionStream !== 'function') return Promise.reject(new Error('DecompressionStream absent'));
     try {{
       var bin = atob(b64);
       var bytes = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(mpPutFonts);
     }} catch (e) {{ return Promise.reject(e); }}
   }}
 

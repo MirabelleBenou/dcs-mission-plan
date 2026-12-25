@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+13` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+14` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -26,6 +26,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 **A new theme: Archives**
 - The theme list has two more entries, *Archives* and *Archives · night*. The home screen becomes an open folder with the list of tools in working order; the Briefing Generator's panel becomes a numbered form, and its Standard briefing an operation order in five paragraphs, with annexes.
 - The other tools take the colors and fonts of the theme. The six other themes do not change.
+
+**A lighter file**
+- The fonts shared by the tools are stored once: the file is 1.7 MB lighter. Nothing changes on screen.
 
 ### Route Planner
 

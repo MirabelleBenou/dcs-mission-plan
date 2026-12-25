@@ -1,10 +1,12 @@
 """Le shell compressé : les sept outils y sont embarqués en gzip puis base64 et décodés à l'ouverture (dist/dcs_mission_plan.html, chromium, aucun réseau).
-Sans navigateur : chaque outil embarqué, décodé en Python, égale son fichier à l'octet ; le shell tient dans son budget de 9 500 000 octets ; le build s'arrête au-delà.
+Les polices communes aux outils sont une fois dans le shell (style#mp-fonts) ; un outil embarqué porte à leur place la marque @@MPF<rang>@@.
+Sans navigateur : chaque outil embarqué, décodé en Python et ses polices remises, égale son fichier à l'octet ; le shell tient dans son budget de 9 500 000 octets ; le build s'arrête au-delà.
 Au navigateur : le décodé de la page égale le fichier ; deux ouvertures rapprochées du même outil ne font qu'un cadre et qu'un décodage ; sans DecompressionStream (ou si le décodage échoue),
 aucun outil ne s'ouvre, le message dit le navigateur requis, dans la langue du shell, avec le retour à l'accueil ; l'ouverture par l'adresse et au rechargement ; la carte du Route Planner
 envoyée au Briefing Generator fermé arrive dans sa fenêtre « Placer la carte ». Les contrôles passent par le DOM, dans le shell."""
 import base64
 import gzip
+import json
 import re
 import subprocess
 import sys
@@ -18,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre, attendre_navigation_stable, attendre_outil, attendre_shell  # noqa: E402
 
 from _navigateur import CHROMIUM
+sys.path.insert(0, str(ROOT))
+import build_mission_plan  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -42,14 +46,34 @@ def embedded():
     return dict(re.findall(r'\n\s+(\w+): "([A-Za-z0-9+/=]*)"', '\n' + block))
 
 
+def shell_fonts():
+    """Les base64 des polices de la feuille style#mp-fonts du shell construit, dans son ordre : la marque de rang n prend la n-ième."""
+    shell = SHELL_FILE.read_text(encoding='utf-8')
+    css = re.search(r'<style id="mp-fonts">(.*?)</style>', shell, re.S).group(1)
+    return re.findall(r'base64,([A-Za-z0-9+/=]+)', css)
+
+
 # ---------- sans navigateur ----------
 def test_every_embedded_tool_decodes_to_its_file_byte_for_byte():
-    tools = embedded()
+    tools, fonts = embedded(), shell_fonts()
     assert sorted(tools) == sorted(FILES), sorted(tools)
     for tid, b64 in tools.items():
         packed = base64.b64decode(b64, validate=True)
         assert packed[:2] == b'\x1f\x8b', tid                                     # du gzip, pas du HTML en base64
-        assert gzip.decompress(packed) == (ROOT / 'dist' / FILES[tid]).read_bytes(), tid
+        marked = gzip.decompress(packed).decode('utf-8')
+        assert re.sub(r'@@MPF(\d+)@@', lambda m: fonts[int(m.group(1))], marked).encode('utf-8') == (ROOT / 'dist' / FILES[tid]).read_bytes(), tid
+
+
+def test_the_shared_fonts_are_stored_once():
+    assets = json.loads((ROOT / 'assets.json').read_text(encoding='utf-8'))
+    keys = [k for k, _, _ in build_mission_plan.TOOL_FONTS]
+    assert shell_fonts() == [assets[k] for k in keys]                              # la feuille suit la liste, dans son ordre
+    shell = SHELL_FILE.read_text(encoding='utf-8')
+    tools = {tid: gzip.decompress(base64.b64decode(b64)).decode('utf-8') for tid, b64 in embedded().items()}
+    for key in keys:
+        assert shell.count(assets[key]) == 1, key
+        for tid, marked in tools.items():
+            assert assets[key] not in marked, (tid, key)
 
 
 def test_the_shell_is_within_its_budget():
@@ -74,6 +98,27 @@ def test_the_build_stops_over_budget():
         r = subprocess.run([sys.executable, '-B', '-c', stub, str(ROOT), str(out)], capture_output=True, text=True, timeout=300)
         assert r.returncode == 1, (r.returncode, r.stdout[-300:], r.stderr[-300:])
         assert re.search(r'\[ERREUR\] Le shell pèse \d{1,3}(?: \d{3})+ octets, au-delà du budget de 1 000 000 octets : relever le budget est une décision — build arrêté', r.stderr), r.stderr[-400:]
+        assert not out.exists()
+
+
+def test_the_build_stops_on_a_tool_that_already_carries_a_font_mark():
+    """Le Field Manual recopié dans un dossier à part avec une marque en queue, et le script (lu en mémoire) qui le prend pour source : code 1, le message, rien d'écrit."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out, tool = Path(tmp) / 'shell.html', Path(tmp) / 'tool.html'
+        tool.write_bytes((ROOT / 'dist' / FILES['fm']).read_bytes() + b'<!-- @@MPF0@@ -->')
+        stub = (
+            "import sys\n"
+            "root, out, tool = sys.argv[1], sys.argv[2], sys.argv[3]\n"
+            "sys.path.insert(0, root)\n"
+            "path = root + '/build_mission_plan.py'\n"
+            "src = open(path, encoding='utf-8').read()\n"
+            "a, b = \"'dist/dcs_field_manual.html'\", \"OUT_FILE = 'dist/dcs_mission_plan.html'\"\n"
+            "assert src.count(a) == 1 and src.count(b) == 1\n"
+            "src = src.replace(a, repr(tool)).replace(b, 'OUT_FILE = ' + repr(out))\n"
+            "exec(compile(src, path, 'exec'), {'__name__': '__main__', '__file__': path})\n")
+        r = subprocess.run([sys.executable, '-B', '-c', stub, str(ROOT), str(out), str(tool)], capture_output=True, text=True, timeout=300)
+        assert r.returncode == 1, (r.returncode, r.stdout[-300:], r.stderr[-300:])
+        assert "l'outil porte déjà une marque de police (@@MPF) — build arrêté" in r.stderr, r.stderr[-400:]
         assert not out.exists()
 
 
@@ -121,6 +166,24 @@ def test_the_page_decodes_the_biggest_tool_to_its_file(browser):
     got = pg.evaluate("() => decodeModule(MODULE_HTML.fc)")                      # une promesse de la chaîne
     assert got.encode('utf-8') == (ROOT / 'dist' / FILES['fc']).read_bytes()
     assert pg.evaluate("() => decodeModule(MODULE_HTML.fm) instanceof Promise")
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('tid', ['bg', 'fm'])
+def test_the_page_puts_the_shared_fonts_back(browser, tid):
+    pg = new_page(browser)
+    got = pg.evaluate("id => decodeModule(MODULE_HTML[id])", tid)
+    assert got.encode('utf-8') == (ROOT / 'dist' / FILES[tid]).read_bytes()
+    assert pg.errs == []
+
+
+@needs_pw
+def test_an_unknown_font_mark_rejects_the_decoding(browser):
+    pg = new_page(browser)
+    packed = base64.b64encode(gzip.compress(b'<html>@@MPF0@@ @@MPF99@@</html>')).decode('ascii')
+    got = pg.evaluate("b => decodeModule(b).then(() => 'tenue', e => 'rejetée : ' + e.message)", packed)
+    assert got == 'rejetée : police inconnue : @@MPF99@@', got
     assert pg.errs == []
 
 
