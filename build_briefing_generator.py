@@ -11329,7 +11329,7 @@ body[data-theme^="archives-"] :is(#preview[data-mode="night"] .page, .page[data-
 @P :is(.sq-cs, .threat-chip) { font-size: 12px; }
 @P .stamp-receipt { display: block; position: absolute; right: 60px; bottom: 84px; width: max-content; margin: 0; padding: 8px 16px; background: none; border: 3px solid var(--pr); border-radius: 0; transform: rotate(-6deg); opacity: .82; text-align: center; font: 16px/1.25 var(--ar-sten); letter-spacing: .08em; color: var(--pr); }
 @media screen { @P { box-shadow: 0 2px 0 rgba(0,0,0,.15), 0 14px 30px var(--ar-ombre); } }
-@media print { @P { box-shadow: none; } }
+@media print { @P { box-shadow: none; } @P .p-header { position: static; } }       /* la classification reste en haut de la page, comme à l'écran */
 """.replace('@E', 'body[data-theme^="archives-"] #editor').replace('@P', 'body[data-theme^="archives-"] :is(#preview .page, .page)')
 
 CARTES_BG_CSS = CARTES_BG_CSS.replace('@@PAGE_DAY@@', cartes_page_vars('day')).replace('@@PAGE_NIGHT@@', cartes_page_vars('night'))

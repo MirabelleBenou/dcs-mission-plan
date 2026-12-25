@@ -733,3 +733,26 @@ def test_la_ligne_de_la_quatrieme_etape(browser, lang, ligne):
     assert d[2].strip().endswith('·') and '4' in d[2] and d[1] == (d[2] + d[0]).strip(), d
     if ligne:
         assert d[0] == ligne, d
+
+
+# ---------------------------------------------------------------- L'impression
+
+PLACES = """() => [...document.querySelectorAll('#preview .page')].map(p => { const r = p.getBoundingClientRect(), k = r.width / p.offsetWidth;
+  return ['.p-classif', '.op-doc', 'h1', '.op-cart'].map(s => [...p.querySelectorAll(s)].map(e => { const b = e.getBoundingClientRect(); return [(b.x - r.x) / k, (b.y - r.y) / k, b.width / k]; })); })"""
+
+
+@needs_pw
+@pytest.mark.parametrize('fmt', ['simple', 'full'])
+@pytest.mark.parametrize('th', ARCHIVES)
+def test_le_haut_de_page_imprime_comme_a_l_ecran(browser, th, fmt):
+    """Classification, référence, titre et cartouche : à l'impression, la place et la largeur de l'écran, à 1 px près, sur la première page et les suivantes."""
+    pg, fr = bg_en(browser, th, fmt=fmt)
+    ecran = fr.evaluate(PLACES)
+    assert len(ecran) >= 2 and all(ecran[0]) and ecran[1][0] and ecran[1][2], ecran[:2]
+    pg.emulate_media(media='print')
+    attendre(fr, "matchMedia('print').matches", 'la feuille d’impression', delai=10000)
+    papier = fr.evaluate(PLACES)
+    assert len(papier) == len(ecran), (len(ecran), len(papier))
+    ecarts = [(i + 1, s, a, b) for i, (x, y) in enumerate(zip(ecran, papier)) for s, a, b in zip(('classif', 'doc', 'h1', 'cart'), x, y)
+              if len(a) != len(b) or any(abs(u - v) > 1 for m, n in zip(a, b) for u, v in zip(m, n))]
+    assert ecarts == [], ecarts
