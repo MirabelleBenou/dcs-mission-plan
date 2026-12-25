@@ -17,6 +17,8 @@ import miz_fixture  # noqa: E402
 from banc_attente import attendre, attendre_accueil_stable, attendre_images, attendre_miz, attendre_style_pose, attendre_theme  # noqa: E402
 from test_lisibilite import browser, shell, ouvre, montre, theme, needs_pw  # noqa: E402,F401
 from test_v3_nuit import ouvre_bg, empreinte, BASE_JOUR, APERCU_PRET, STATE_KEY, apercu_repos  # noqa: E402,F401
+from test_route_heures import shell as shell_route, open_rp, open_dg, nav_open, set_margin, dg_pick  # noqa: E402
+from test_route_vitesses import lock_two  # noqa: E402
 
 ARCHIVES = ('archives-jour', 'archives-nuit')
 ORDRE = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit']
@@ -461,15 +463,222 @@ def test_les_autres_outils(browser, th):
     assert pg.errs == [], pg.errs
 
 
+# ---------------------------------------------------------------- La datacard au trait
+
+DC_PAGE = {'day': {'pg': '#efe9d8', 'ink': '#1b1a17'}, 'night': {'pg': '#121722', 'ink': '#dcd6c4'}}
+DC_EXCEPTIONS = {'dc-ttl': 30, 'dc-obj': 18, 'dc-steps': 18}       # les seules tailles qui descendent : le titre, l'objectif, les étapes
+DC_PRET = "dgMeasurable() && !DG_UI.needLayout && document.fonts.status === 'loaded' && !!document.querySelector('#preview .dc-page')"
+
+# la carte pleine : une carte libre, huit horaires, douze points de navigation, dix canaux, posés par l'état du document
+DC_PLEINE = """() => { const c = JSON.parse(JSON.stringify(curCard())); delete c.gsId; delete c.frz; delete c.loadoutFc;
+  c.times = Array.from({ length: 8 }, (_, i) => ({ label: 'HORAIRE ' + (i + 1), value: '10:0' + i }));
+  c.nav = Array.from({ length: 12 }, (_, i) => ({ name: 'POINT ' + (i + 1), course: '270', distance: '12', altitude: '300', tos: '10:' + (10 + i), note: 'NOTE', coord: '' }));
+  c.radios = [{ name: 'R-863', channels: Array.from({ length: 10 }, (_, i) => ({ channel: String(i), label: 'CANAL ' + (i + 1), frequency: '127.50', modulation: 'AM' })) }];
+  setDoc({ format: doc.format, cards: [c] }); }"""
+DC_COMPTE = """() => { const q = s => [...document.querySelectorAll('#preview .dc-page ' + s)];
+  return [q('.dc-times .dc-trow:not(.dc-bl)').length, q('table.dc-nav tbody tr').filter(r => /POINT \\d/.test(r.textContent)).length, q('.dc-radio tbody tr').filter(r => /CANAL \\d/i.test(r.textContent)).length]; }"""
+DC_DEBORDS = """() => [...document.querySelectorAll('#preview .dc-page .dc-body')].map(b => { const s = dgeScale(), rows = b.querySelectorAll(':scope > .dc-row'), r = rows[rows.length - 1];
+  return [b.scrollHeight - b.clientHeight, Math.round((b.getBoundingClientRect().bottom - r.getBoundingClientRect().bottom) / s)]; })"""
+DC_TAILLES = """() => [...document.querySelectorAll('#preview .dc-page')].map(p => [...p.querySelectorAll('*')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+  .map(e => { const z = e.closest('[data-block], .dc-head, .dc-top, .dc-foot');       // la boîte du texte : elle le retrouve d'un découpage à l'autre
+    return [['dc-ttl', 'dc-obj', 'dc-steps'].find(c => e.closest('.' + c)) || '', (z.dataset.block || z.classList[z.classList.length - 1]) + ' ' + e.tagName + '.' + e.className, parseFloat(getComputedStyle(e).fontSize)]; }))"""
+DC_HTML = """() => document.getElementById('preview').innerHTML.replace(/ style="counter-reset: bloc \\d+"/g, '')"""
+DC_PALETTE = """() => { const p = document.querySelector('#preview .dc-page'), f = s => { const e = p.querySelector(s); return e ? getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g, '') : null; }, c = getComputedStyle(p);
+  return [p.getAttribute('data-mode'), c.backgroundColor, c.color, f('.dc-obj'), f('.dc-tv'), f('.dc-cs'), f('.dc-bh')]; }"""
+DC_COULEURS = """() => { fillPrintRoot(); const P = ['color', 'background-color', 'border-top-color', 'border-bottom-color', 'border-left-color', 'border-right-color', 'outline-color', 'box-shadow', 'background-image'];
+  const out = [...document.querySelectorAll('#preview .dc-page, #preview .dc-page *, #print-root .dc-psheet, #print-root .dc-psheet *')].map(e => e.tagName + '.' + e.className + ' ' + P.map(p => getComputedStyle(e).getPropertyValue(p)).join('|')); clearPrintRoot(); return out; }"""
+# le contraste de chaque texte de la page, son opacité et celle de ses parents comptées
+DC_CONTRASTES = """() => [...document.querySelectorAll('#preview .dc-page *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && /[\\p{L}\\p{N}]/u.test(n.textContent))).map(e => {
+  let o = 1; for (let x = e; x && !x.classList.contains('dc-page'); x = x.parentElement) o *= +getComputedStyle(x).opacity;
+  const m = getComputedStyle(e).color.match(/[\\d.]+/g).map(Number), r = window.__contraste(e, 'rgba(' + m[0] + ', ' + m[1] + ', ' + m[2] + ', ' + ((m.length > 3 ? m[3] : 1) * o) + ')');
+  return { el: e.tagName + '.' + e.className, ratio: r.ratio }; })"""
+
+
+def dg_en(br, th, mode=None):
+    pg = shell(br, 1366, 820)
+    fr = ouvre(pg, ['dg'])['dg']
+    if th:
+        dg_theme(pg, fr, th)
+    if mode:
+        dg_mode(fr, mode)
+    return pg, fr
+
+
+def dg_theme(pg, fr, th):
+    theme(pg, {'dg': fr}, th)
+    if th.startswith('archives-'):
+        attendre(fr, "['800 18px \\'Big Shoulders Stencil Display\\'', '700 14px \\'Courier Prime\\''].every(f => document.fonts.check(f))", 'les polices d’Archives', delai=30000)
+    attendre(fr, DC_PRET, 'la datacard', delai=30000)
+
+
+def dg_mode(fr, mode):
+    fr.evaluate("(m) => { doc.mode = m; renderPreview(); }", mode)
+    attendre(fr, "document.querySelector('#preview .dc-page').getAttribute('data-mode') === arg", 'le mode', arg=mode, delai=15000)
+
+
+def numeros_affiches(pg, apres='CONFIDENTIEL'):
+    """Les numéros de bloc réellement mis en page (le texte des ::before), lus dans la mise en page de Chromium."""
+    cdp = pg.context.new_cdp_session(pg)
+    s = cdp.send('DOMSnapshot.captureSnapshot', {'computedStyles': []})
+    cdp.detach()
+    for d in s['documents']:
+        t = [s['strings'][i] if i >= 0 else '' for i in d['layout']['text']]
+        debut = next((i for i, x in enumerate(t) if apres in x.upper()), None)
+        n = [int(t[i - 1]) for i in range(debut + 1, len(t)) if t[i] == '. ' and t[i - 1].isdigit()] if debut is not None else []       # le compteur et son point : deux morceaux de texte
+        if n:
+            return n
+    return []
+
+
 @needs_pw
-def test_la_datacard_reste_celle_de_cold_war_otan(browser):
-    pg = shell(browser, 1366, 820)
-    frs = ouvre(pg, ['dg'])
-    theme(pg, frs, 'archives-jour')
-    dg = frs['dg']
-    attendre(dg, "document.querySelectorAll('#preview .dc-page').length >= 1 && dgMeasurable() && !DG_UI.needLayout", 'la datacard', delai=30000)
-    apercu_repos(dg)
-    assert empreinte(dg.evaluate("() => document.getElementById('preview').innerHTML")) == BASE_JOUR['dg']
+@pytest.mark.parametrize('th', ARCHIVES)
+def test_la_datacard_au_trait(browser, th):
+    """(a) la palette et les polices sous les deux thèmes et les deux modes, puis Cold War OTAN revenue ; (d) les textes ; D3 : le mode décide, jamais le thème de l'interface."""
+    pg, fr = dg_en(browser, None)
+    for mode in ('day', 'night'):
+        dg_mode(fr, mode)
+        dg_theme(pg, fr, 'cw-nato')
+        base, html = fr.evaluate(DC_PALETTE), fr.evaluate(DC_HTML)
+        dg_theme(pg, fr, th)
+        d = DC_PAGE[mode]
+        assert fr.evaluate(DC_PALETTE) == [mode, rgb(d['pg']), rgb(d['ink']), 'Courier Prime', 'Courier Prime', 'Big Shoulders Stencil Display', 'Barlow Condensed']
+        assert fr.evaluate(DC_HTML) == html
+        ici = fr.evaluate(DC_COULEURS)
+        dg_theme(pg, fr, ARCHIVES[1 - ARCHIVES.index(th)])
+        assert fr.evaluate(DC_COULEURS) == ici
+        dg_theme(pg, fr, 'cw-nato')
+        assert fr.evaluate(DC_PALETTE) == base and base[3] == 'Oswald' and base[1] == rgb({'day': '#f1ecdf', 'night': '#121310'}[mode])
+        assert 'counter-reset' not in fr.evaluate("() => document.getElementById('preview').innerHTML")
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+def test_les_numeros_se_suivent(browser):
+    """(b) à l'écran, au PNG (la page 2 exportée seule comprise), au kneeboard et à l'impression : ce qui est rendu."""
+    pg, fr = dg_en(browser, 'archives-jour')
+    n = fr.evaluate("() => [...document.querySelectorAll('#preview .dc-page')].map(p => p.querySelectorAll('.dc-block').length)")
+    assert len(n) == 2 and min(n) >= 1
+    tous = list(range(1, sum(n) + 1))
+    assert numeros_affiches(pg) == tous
+    fr.evaluate("""() => { const o = window.html2canvas; window.__n = []; window.html2canvas = (el, x) => o(el, Object.assign({}, x, { onclone: (d, c) => window.__n.push([...c.querySelectorAll('.dc-bh')].map(h => parseInt(h.textContent, 10))) })); }""")
+    fr.evaluate("async () => { await MP_KB_PAGES({ op: 'render', items: [{ card: (await MP_KB_PAGES({ op: 'list' })).cards[0].ref, cs: curCard().flight.callsign.trim(), page: 2 }] }); }")
+    assert fr.evaluate("() => window.__n") == [tous[n[0]:]]
+    fr.evaluate("async () => { window.__n = []; for (const p of allExportPages()) await renderPageToPng(p.html); }")
+    assert fr.evaluate("() => window.__n") == [tous[:n[0]], tous[n[0]:]]
+    # la feuille d'impression, montrée seule à l'écran : ses compteurs sont mis en page par le même moteur
+    fr.add_style_tag(content='#print-root { display: block !important; } .toolbar, .app { display: none !important; }')
+    fr.evaluate("() => { DGX.print = [1]; fillPrintRoot(); }")
+    assert numeros_affiches(pg) == tous[n[0]:]
+    fr.evaluate("() => { DGX.print = null; fillPrintRoot(); }")
+    assert numeros_affiches(pg) == tous
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+def test_l_export_de_la_datacard_lance_aussitot(browser):
+    """(c) le thème choisi, un export demandé sans attendre : le rendu part après les polices, et après un découpage mesuré avec elles."""
+    pg, fr = dg_en(browser, None)
+    fr.evaluate("""(f) => { const load = document.fonts.load.bind(document.fonts);
+      document.fonts.load = (...a) => load(...a).then(r => new Promise(ok => setTimeout(() => ok(r), 400)));
+      const chargees = () => [...document.fonts].filter(ff => ff.status === 'loaded' && /Courier Prime|Big Shoulders/.test(ff.family)).length;
+      const m = window.overflowsHtml; window.__mesures = []; window.overflowsHtml = h => { window.__mesures.push(chargees()); return m(h); };
+      const o = window.html2canvas; window.__rendus = []; window.html2canvas = (el, x) => { window.__rendus.push([chargees(), window.__mesures.slice(-1)[0], f.every(p => document.fonts.check(p)), el.querySelector('.dc-body').getAttribute('style')]); return o(el, x); }; }""", POLICES)
+    pg.evaluate("(t) => setTheme(t)", 'archives-jour')
+    attendre(fr, "document.body.getAttribute('data-theme') === 'archives-jour'", 'le thème', delai=15000, polling=20)
+    tailles = fr.evaluate("""async () => { const c = (await MP_KB_PAGES({ op: 'list' })).cards[0]; const r = await MP_KB_PAGES({ op: 'render', items: [1, 2].map(page => ({ card: c.ref, cs: c.cs, page })) }); return r.pngs.map(b => b.size); }""")
+    assert min(tailles) > 10000
+    rendus = fr.evaluate("() => window.__rendus")
+    assert [r[:3] for r in rendus] == [[3, 3, True]] * 2 and rendus[0][3] is None and rendus[1][3].startswith('counter-reset: bloc ')
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+def test_la_carte_pleine_et_les_tailles(browser):
+    """(e) la carte pleine ne déborde d'aucune page ; D1 : page par page, seuls le titre, l'objectif et les étapes descendent."""
+    pg, fr = dg_en(browser, 'cw-nato', 'day')
+    for pleine in (False, True):
+        if pleine:
+            fr.evaluate(DC_PLEINE)
+        dg_theme(pg, fr, 'cw-nato')
+        base = fr.evaluate(DC_TAILLES)
+        dg_theme(pg, fr, 'archives-jour')
+        ici = fr.evaluate(DC_TAILLES)
+        if pleine:
+            assert fr.evaluate(DC_COMPTE) == [8, 12, 10]
+        else:
+            assert len(ici) == 2
+        debords = fr.evaluate(DC_DEBORDS)
+        assert all(h <= 1 and bas >= 8 for h, bas in debords), debords
+        assert fr.evaluate("() => document.getElementById('dc-warn').hidden")
+        MESURES['pages %s' % ('carte pleine' if pleine else 'exemple')] = {'ratio': 0, 'cw-nato': len(base), 'archives': len(ici)}
+        # page par page : la taille de chaque texte face à la même boîte de Cold War OTAN (le découpage de la carte pleine peut différer : la boîte est cherchée dans toute la carte)
+        if not pleine:
+            assert [[x[:2] for x in p] for p in base] == [[x[:2] for x in p] for p in ici]
+        avant = {}
+        for x in (x for p in base for x in p):
+            avant[x[1]] = max(x[2], avant.get(x[1], 0))
+        for n, page in enumerate(ici):
+            neufs = [x[1] for x in page if x[1] not in avant]
+            assert all(k.startswith(('dc-head2 ', 'radio ')) for k in neufs), (n, neufs)       # la page Radios, que Cold War OTAN n'a pas
+            baisses = [x for x in page if x[1] in avant and x[2] < avant[x[1]]]
+            assert all(x[0] in DC_EXCEPTIONS and x[2] == DC_EXCEPTIONS[x[0]] for x in baisses), (n, baisses)
+        if pleine and len(ici) > len(base):       # les textes propres à la page Radios : leur taille est celle que Cold War OTAN leur donne
+            radios = [x for p in ici for x in p if x[1] not in avant]
+            dg_theme(pg, fr, 'cw-nato')
+            seuls = fr.evaluate("""(tailles) => { const h = document.createElement('div'); h.style.cssText = 'position:absolute;left:-12000px;top:0'; h.innerHTML = pageHtml(curCard(), 'day', 3, 3, 'radios', false, false); document.body.appendChild(h);
+              const r = [...h.querySelectorAll('.dc-page *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => { const z = e.closest('[data-block], .dc-head, .dc-top, .dc-foot');
+                return [(z.dataset.block || z.classList[z.classList.length - 1]) + ' ' + e.tagName + '.' + e.className, parseFloat(getComputedStyle(e).fontSize)]; }); h.remove(); return r; }""", None)
+            ref = dict(seuls)
+            assert radios and all(x[1] in ref and (x[2] >= ref[x[1]] or x[2] == DC_EXCEPTIONS.get(x[0])) for x in radios), (radios, seuls)
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('mode', ['day', 'night'])
+def test_le_tampon_de_menace_et_les_contrastes(browser, mode):
+    """(f) R3 par les rectangles ; (g) 4,5 : 1 pour tout texte de la page."""
+    pg, fr = dg_en(browser, 'archives-jour', mode)
+    for menace in ('high', 'moderate', 'low'):
+        fr.evaluate("(m) => { curCard().flight.threat = m; renderPreview(); }", menace)
+        r = fr.evaluate("""() => { const p = document.querySelector('#preview .dc-page'), q = s => p.querySelector(s).getBoundingClientRect(), s = dgeScale();
+          const h = p.querySelector('.dc-head'); return [(q('.dc-pill').top - q('.dc-dt').bottom) / s, (q('.dc-head').bottom - q('.dc-pill').bottom) / s - parseFloat(getComputedStyle(h).borderBottomWidth),
+            getComputedStyle(p.querySelector('.dc-pill')).color, p.querySelector('.dc-pill').textContent]; }""")
+        assert r[0] > 0 and r[1] > 0 and r[3].strip(), (menace, r)
+        assert r[2] == rgb({'day': {'high': '#9a1e16', 'moderate': '#8a4503', 'low': '#2a6b45'}, 'night': {'high': '#ec7a6c', 'moderate': '#e0a43c', 'low': '#7fcf9a'}}[mode][menace])
+        m = fr.evaluate(DC_CONTRASTES)
+        bas = min(m, key=lambda x: x['ratio'])
+        MESURES['datacard %s %s' % (mode, menace)] = bas
+        assert bas['ratio'] >= 4.5, (menace, bas)
+    assert pg.errs == [], pg.errs
+
+
+@needs_pw
+@pytest.mark.parametrize('th,mode', [(t, m) for t in ARCHIVES for m in ('day', 'night')])
+def test_la_pastille_orange(browser, th, mode):
+    """D2 : une heure à reprendre dans la datacard : l'encre sombre sur l'orange, à 4,5 : 1 au moins."""
+    pg = shell_route(browser, 1280, 800)
+    fr = open_rp(pg)
+    lock_two(fr, pg)
+    nav_open(fr)
+    set_margin(fr, 20)
+    dg = open_dg(pg)
+    attendre(dg, "dgRTcalc(curCard()).tm.has === true", 'la route a des heures')
+    dg_pick(dg, 3, 5)
+    pose_theme(pg, th)
+    attendre(dg, "document.body.getAttribute('data-theme') === arg", 'le thème', arg=th, delai=15000)
+    dg.evaluate("(m) => { doc.mode = m; renderPreview(); }", mode)
+    attendre(dg, "!!document.querySelector('#preview .dc-page[data-mode=\"' + arg + '\"] .tm-amb')", 'la pastille orange', arg=mode, delai=15000)
+    for encre, fond in dg.evaluate("() => [...document.querySelectorAll('#preview .tm-amb')].map(e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])"):
+        assert encre == rgb('#1b1a17') and fond == rgb('#e07a12'), (encre, fond)
+        a, b = sorted((luminance(encre), luminance(fond)))
+        assert (b + .05) / (a + .05) >= 4.5
+    assert pg.errs == [], pg.errs
+
+
+def luminance(c):
+    v = [int(x) / 255 for x in re.findall(r'\d+', c)[:3]]
+    v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+    return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
 
 
 # ---------------------------------------------------------------- La lisibilité

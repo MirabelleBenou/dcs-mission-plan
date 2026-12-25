@@ -36,7 +36,7 @@ from work_part_block import build_block as build_work_part_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from metar_block import build_block as build_metar_block, build_css as build_metar_css, verify as metar_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_doc_css, archives_form_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_form_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from point_entry_block import build_block as build_pe_block, build_css as build_pe_css, verify as pe_verify
 from shell_only_block import build_block as build_shell_only_block
@@ -1551,11 +1551,41 @@ body[data-theme^="cartes-"] .dc-page .dc-chip { border-width: 1.5px; border-radi
 body[data-theme^="cartes-"] .dc-sheet { box-shadow: 0 16px 40px rgba(0,0,0,.35); outline: 1px solid var(--c-filet); }
 """
 
-# Archives : la datacard reste Cold War OTAN, jour comme nuit ; elle est posée sur le sous-main
+# Archives : la datacard au trait (mêmes blocs, mêmes tailles, même disposition ; blocs numérotés), posée sur le sous-main. Le mode de la page (jour, nuit) décide de ses couleurs, jamais le thème de l'interface.
+# Tailles : seuls l'objectif, les étapes (18 px, en Courier) et le titre (30 px) descendent.
 ARCHIVES_DG_CSS = r"""
 body[data-theme^="archives-"] .editor :is(.rc-top, .rc-extra) .ed-field > input { border-bottom-color: var(--ar-encre2) !important; }
 @media screen { body[data-theme^="archives-"] :is(.preview-wrap, #preview) { background-color: var(--ar-sous) !important; } }
-""" + archives_doc_css(['.dc-page', '.dc-psheet'], "'Roboto Mono', 'Courier New', 'Courier', monospace", 'color: var(--ink); font-family: var(--f-typewriter);')
+/* ============ ARCHIVES : la datacard ============ */
+body[data-theme^="archives-"] :is(.dc-page, .dc-psheet):not([data-mode="night"]) {
+  --dc-pg: #efe9d8; --dc-ink: #1b1a17; --dc-blk: transparent; --dc-bd: #1b1a17; --dc-bh-bg: transparent; --dc-bh-fg: #1b1a17;
+  --dc-band-bg: transparent; --dc-band-fg: #4f4a3e; --dc-alt: transparent; --dc-acc: #1b1a17; --dc-hi: #9a1e16; --dc-mod: #8a4503; --dc-lo: #2a6b45;
+  --dc-dot: #c9c0a8; --dc-metar: transparent; --dc-muted: #4f4a3e; --dc-pill-fg: #efe9d8; --dc-rule: #1b1a17; --dc-sep: #c9c0a8; }
+body[data-theme^="archives-"] :is(.dc-page, .dc-psheet)[data-mode="night"] {
+  --dc-pg: #121722; --dc-ink: #dcd6c4; --dc-blk: transparent; --dc-bd: #6d7387; --dc-bh-bg: transparent; --dc-bh-fg: #dcd6c4;
+  --dc-band-bg: transparent; --dc-band-fg: #a7a394; --dc-alt: transparent; --dc-acc: #dcd6c4; --dc-hi: #ec7a6c; --dc-mod: #e0a43c; --dc-lo: #7fcf9a;
+  --dc-dot: #353e57; --dc-metar: transparent; --dc-muted: #a7a394; --dc-pill-fg: #121722; --dc-rule: #6d7387; --dc-sep: #353e57; }
+body[data-theme^="archives-"] .dc-page { --dc-fo: 'Barlow Condensed', 'Arial Narrow', sans-serif; --dc-fm: 'Courier Prime', 'Courier New', monospace; --dc-fs: 'Big Shoulders Stencil Display', 'Impact', sans-serif; }
+body[data-theme^="archives-"] .dc-psheet { color: var(--dc-ink); }
+body[data-theme^="archives-"] .dc-page .dc-top > span:first-child { color: var(--dc-hi); letter-spacing: .3em; }
+body[data-theme^="archives-"] .dc-page .dc-head { border-bottom: 2px solid var(--dc-ink); }
+body[data-theme^="archives-"] .dc-page .dc-cs { font-family: var(--dc-fs); font-weight: 800; letter-spacing: .02em; }
+body[data-theme^="archives-"] .dc-page .dc-ttl { font: 600 30px/1 var(--dc-fo); letter-spacing: .16em; color: var(--dc-ink); }
+body[data-theme^="archives-"] .dc-page .dc-pill { background: none; border: 3px solid currentColor; font-family: var(--dc-fs); letter-spacing: .08em; transform: rotate(-4deg); }
+body[data-theme^="archives-"] .dc-page .dc-pill.thr-high { color: var(--dc-hi); }
+body[data-theme^="archives-"] .dc-page .dc-pill.thr-moderate { color: var(--dc-mod); }
+body[data-theme^="archives-"] .dc-page .dc-pill.thr-low { color: var(--dc-lo); }
+body[data-theme^="archives-"] .dc-page .dc-body { counter-reset: bloc; }       /* le compte de départ d'une page suivante est écrit par le rendu (dgArNumber) */
+body[data-theme^="archives-"] .dc-page .dc-block { border: 1px solid var(--dc-bd); counter-increment: bloc; }
+body[data-theme^="archives-"] .dc-page .dc-bh { font: 600 17px/1.2 var(--dc-fo); letter-spacing: .06em; border-bottom: 1px solid var(--dc-bd); padding-top: 5px; padding-bottom: 5px; }
+body[data-theme^="archives-"] .dc-page .dc-bh::before { content: counter(bloc) '. '; }
+body[data-theme^="archives-"] .dc-page .dc-tab th { border-bottom: 1px solid var(--dc-bd); }
+body[data-theme^="archives-"] .dc-page .dc-tab td, body[data-theme^="archives-"] .dc-page .dc-trow { border-bottom: 1px solid var(--dc-sep); }
+body[data-theme^="archives-"] .dc-page :is(.dc-tv, .dc-tab td.fq, .dc-crew td.nm, .dc-nav td.nm) { font-weight: 700; }
+body[data-theme^="archives-"] .dc-page :is(.dc-obj, .dc-steps li) { font-family: var(--dc-fm); font-weight: 400; letter-spacing: 0; font-size: 18px; }
+body[data-theme^="archives-"] .dc-page .dc-rname { color: var(--dc-ink) !important; font-weight: 600; }
+body[data-theme^="archives-"] .dc-page .tm-amb { color: #1b1a17; }       /* la pastille orange d'une heure : l'encre sombre de jour comme de nuit */
+"""
 
 # Archives : le panneau en formulaire (ui_block.archives_form_css) ; ici ce qui est propre au Datacard Generator (@E : l'éditeur)
 ARCHIVES_DG_FORM_CSS = r"""/* ============ ARCHIVES : le Datacard Generator ============ */
@@ -6901,7 +6931,7 @@ function dgMeasurable() { return document.getElementById('measure-root').getBoun
 function planCard(c) {
   if (!dgMeasurable()) return { split: false, overflow: false, overflow2: false, p2: 'navrefs', radioPage: false, overflowR: false, unmeasured: true };       /* plan provisoire : ni alerte ni cache ; l'aperçu se refait quand le cadre redevient visible */
   const bcn = dgBeaconLines(c).length > 0;       /* les balises dépendent du théâtre, qui n'est pas dans la carte : il entre dans la clé d'une carte qui en a (sans balises, la clé d'avant) */
-  const key = CURRENT_LANG + '|' + JSON.stringify(c) + (bcn ? '|' + dgTheatre() : '') + (uiCartes() ? '|cartes' : '');
+  const key = CURRENT_LANG + '|' + JSON.stringify(c) + (bcn ? '|' + dgTheatre() : '') + (uiCartes() ? '|cartes' : uiArchives() ? '|archives' : '');
   if (layoutCache.has(key)) return layoutCache.get(key);
   let plan = planBase(c, false);
   plan.radioPage = false; plan.overflowR = false;
@@ -6953,7 +6983,27 @@ function cardPagesOf(c, mode) {
     : [pageHtml(c, mode, 1, N, 'main', true, !plan.noRefs, nr, b1)];
   if (bo) pages.push(pageHtml(c, mode, pages.length + 1, N, 'bcn', false, false));
   if (rp) pages.push(pageHtml(c, mode, N, N, 'radios', false, false));
-  return { plan, pages };
+  return { plan, pages: uiArchives() ? dgArNumber(pages) : pages };
+}
+
+/* Archives : les blocs se numérotent d'une page à l'autre. Le compte de départ d'une page suivante est écrit dans son HTML : exportée seule ou imprimée, elle le garde */
+function dgArNumber(pages) {
+  let n = 0;
+  return pages.map(h => {
+    const out = n ? h.replace('<div class="dc-body">', '<div class="dc-body" style="counter-reset: bloc ' + n + '">') : h;
+    n += h.split('<section class="dc-block"').length - 1;
+    return out;
+  });
+}
+
+/* Archives : ses polices arrivent avec le thème (le shell les pose dans le cadre de l'outil) et leur chasse change le découpage. Elles sont demandées au changement de thème et avant tout export ; le découpage se refait alors */
+const DG_AR_FONTS = ["400 14px 'Courier Prime'", "700 14px 'Courier Prime'", "800 18px 'Big Shoulders Stencil Display'", "500 14px 'Barlow Condensed'", "600 14px 'Barlow Condensed'"];
+async function dgArReady() {
+  if (!uiArchives() || !document.fonts || !document.fonts.load) return false;
+  await Promise.all(DG_AR_FONTS.map(f => document.fonts.load(f).catch(() => null)));
+  await document.fonts.ready;
+  layoutCache.clear();
+  return true;
 }
 
 /* ============= APERÇU ============= */
@@ -9712,6 +9762,7 @@ function closeExportModal() { uiExportClose(); }
 function dgTrameDone() { try { if (window.parent !== window && typeof window.parent.MP_TRAME_MARK === 'function') window.parent.MP_TRAME_MARK('fl', 3); } catch (e) { /* hors de la suite : rien à dire */ } }
 async function dgExportGo(o) {
   if (!(await dgExportRedOk(o))) return;       /* une heure verrouillée qui n'est pas tenue : on demande avant d'exporter ; « Annuler » n'exporte pas */
+  if (await dgArReady()) renderPreview();       /* Archives : les polices, puis le découpage, avant tout export */
   if (o.fmt === 'kb') { executeKbSend(o.page); return; }
   if (o.fmt === 'pdf') {
     /* le PDF : le nom devient le titre du document le temps de l'impression ; seules les pages choisies sont posées dans la feuille d'impression */
@@ -9848,6 +9899,7 @@ window.MP_KB_PAGES = async function (req) {
   if (op === 'ready') return document.readyState === 'complete' && dgMeasurable();
   if (!dgMeasurable()) return { err: 'nothing' };
   dgeCommit();
+  await dgArReady();
   const all = allExportPages(), items = req && Array.isArray(req.items) ? req.items : [];
   const csOf = c => str(c.flight.callsign).trim();
   const idxOf = it => (typeof it.card === 'string' ? doc.cards.findIndex(c => c.gsId === it.card) : (Number.isInteger(it.card) && doc.cards[it.card] ? it.card : -1));
@@ -10313,6 +10365,11 @@ function init() {
     dgArBoxes();
     renderPreview();
     dgDispSync();
+    dgArReady().then(ok => { if (ok) renderPreview(); });
+  });
+  /* Une police d'Archives arrivée après coup (le shell la pose après le démarrage de l'outil) : le découpage se refait */
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', e => {
+    if (uiArchives() && Array.from(e.fontfaces || []).some(f => /Courier Prime|Big Shoulders/.test(f.family))) { layoutCache.clear(); renderPreview(); }
   });
   dcuMark(null); DCU.ready = true;
   mlSetup({ lang: () => CURRENT_LANG, read: dgMissionLine, theatreName: id => DG_THEATRES.indexOf(id) >= 0 ? t('th.' + id) : String(id), importDetail: true });       /* la ligne de la mission d'HQ (bloc commun) : ce que le module en prend */
