@@ -876,6 +876,13 @@ function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o
 const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
 function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
 function uiArchives() { return /^archives-/.test(document.body.getAttribute('data-theme') || ''); }
+/* Archives, le panneau en formulaire : le titre d'une section au rang `rank` (0 = A), sans son numéro d'origine ; les cases des rangées d'une section, numérotées à la suite de `n` (une case sans libellé n'a pas de numéro) : rend le dernier numéro.
+   Calculés à l'affichage, les dictionnaires ne changent pas. */
+function uiArTitle(rank, title) { return String.fromCharCode(65 + rank) + '. ' + String(title).replace(/^\s*\d\d\s+/, ''); }
+function uiArBoxes(section, n) {
+  section.querySelectorAll(':scope > .ed-content > .ed-field-row > .ed-field > label').forEach(l => { if (l.textContent.trim()) l.dataset.arn = ++n; else delete l.dataset.arn; });
+  return n;
+}
 
 /* Le critère « ordinateur » de la suite : un pointeur précis qui survole (souris, pavé tactile), relu à chaque appel. Écrit ici une seule fois : la recherche des listes, la saisie sur place du Datacard et du Briefing le prennent. */
 const UI_FINE = '(hover: hover) and (pointer: fine)';
@@ -2451,6 +2458,125 @@ def cartes_panel_css(plus=True):
     b = ':not(:where(%s))' % CARTES_PANEL_ETATS if plus else ''
     css = (_CARTES_PANEL_CSS + (_CARTES_PANEL_PLUS_CSS if plus else '')).replace('@Z@', z).replace('@B@', b)
     return css + archives_de(css, tri=plus)
+
+
+# Archives : le panneau en formulaire, écrit une fois. Ces règles-ci sont celles du Briefing Generator ; les cinq autres outils (DG, FC, RS, RP, HQ) y ajoutent _ARCHIVES_FORM_OUTILS_CSS. @E : le panneau.
+_ARCHIVES_FORM_CSS = r"""/* ============ ARCHIVES : le panneau ============ */
+.ar-form { display: none; }
+@E { margin: 16px 0 16px 16px; padding: 18px 22px 60px !important; background: var(--ar-bond) !important; border: 0 !important; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre) !important; }
+@media screen { body[data-theme^="archives-"] :is(.app, .ui-vsplit, .preview-wrap) { background: var(--ar-sous) !important; } }
+@E .ar-form { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 0 0 8px; border-bottom: 2px solid var(--ar-encre); font: 600 18px/1 var(--ar-form); letter-spacing: .12em; color: var(--ar-encre); text-transform: uppercase; }
+@E .ar-form small { font: 400 13px/1 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre2); }
+@E details.ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+@E .ed-section > .ui-fold-head { min-height: 46px !important; padding: 0 !important; }
+@E .ed-section > .ui-fold-head > span:not(.ui-sum) { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+@E .ed-content { padding: 2px 0 18px !important; row-gap: 14px !important; }
+@E label { font: 500 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+@E label::before { content: none; }
+/* les rangées : des cases jointes, numérotées d'une section à l'autre */
+@E .ed-content > .ed-field-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; margin: 0; border: 1px solid var(--ar-encre); }
+@E .ed-content > .ed-field-row:has(+ .ed-field-row) { margin-bottom: -14px; border-bottom: 0; }
+@E .ed-content > .ed-field-row > .ed-field { position: relative; margin: 0; min-width: 0; }
+@E .ed-content > .ed-field-row > .ed-field + .ed-field { border-left: 1px solid var(--ar-encre); }
+@E .ed-content > .ed-field-row > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 6px; margin: 0; pointer-events: none; line-height: 1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@E .ed-content > .ed-field-row > .ed-field > label[data-arn]::before { content: attr(data-arn) '. '; content: attr(data-arn) '. ' / ''; display: inline; position: static; width: auto; height: auto; margin: 0; background: none; }
+@E :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; color: var(--ar-bleu) !important; font: 400 14px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+@E :is(input, textarea)::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
+@E .ed-content > .ed-field-row > .ed-field > input { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
+@E :is(input, textarea, select, button, .tbm-trigger, summary):focus-visible { outline: 2px solid var(--ar-encre) !important; outline-offset: -2px; }
+@E button.ed-img-card-rm:focus-visible { outline-color: var(--ar-bond) !important; }       /* posé sur un aplat rouge */
+body[data-theme^="archives-"] :is(.ui-vsplit, .bg-full-btn):focus-visible { outline-color: #efe9d8 !important; }       /* sur le voile sombre de l'aperçu */
+/* les listes : a., b., c. sur pointillés */
+@E .ed-list { display: block; counter-reset: pt; border-top: 1px solid var(--ar-regle2); }
+@E .ed-list-item { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) 44px; align-items: center; gap: 0 !important; margin: 0 !important; border-bottom: 1px dotted var(--ar-regle); counter-increment: pt; }
+@E .ed-list-item::before { content: counter(pt, lower-alpha) '.'; align-self: start; padding-top: 12px; font: 400 14px/1.35 var(--ar-type); color: var(--ar-encre2); }
+@E .ed-list-item textarea { box-sizing: border-box; min-height: 44px !important; padding: 12px 4px 8px !important; border: 0 !important; font: 400 14px/1.35 var(--ar-type) !important; resize: none; }
+@E .ed-btn-icon { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
+@E .ed-list-item .ed-btn-icon { width: 44px; height: 44px; font-size: 18px !important; font-weight: 400 !important; }
+/* le reste : ajouts sans cadre, cartes de groupe au trait */
+@E button:is(.ed-btn-add, .ed-btn-subtask-add) { justify-content: flex-start; min-height: 44px; padding: 0 2px !important; background: none !important; border: 0 !important; font: 600 14px/1 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre) !important; text-align: left; }
+@E button.ui-impbtn { background: none !important; border: 1px solid var(--ar-encre) !important; font-family: var(--ar-form) !important; }
+@E button.ui-impbtn, @E button.ui-impbtn * { color: var(--ar-encre) !important; text-transform: none !important; }
+@E .ui-impbox { border-top: 1px solid var(--ar-regle2) !important; }
+@E :is(.ed-phase-card, .ed-img-card, .ed-radio-block) { background: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
+@E .ed-img-card { padding: 10px 12px 12px !important; }
+@E .ed-img-card-num { position: static !important; display: block; height: 0; line-height: 44px !important; transform: none !important; padding: 0 !important; background: none !important; border: 0 !important; color: var(--ar-encre) !important; font: 600 16px/1 var(--ar-form) !important; letter-spacing: .06em !important; }
+@E .ed-img-zone { background: none !important; border: 1px dashed var(--ar-encre) !important; }
+@E .ed-img-zone, @E .ed-img-zone .img-text { color: var(--ar-encre) !important; }
+@E :is(.ed-radio-item-row, .ed-airfield-row) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+@E :is(.metar-panel, .phase-empty) { background: none !important; border: 1px dashed var(--ar-regle) !important; color: var(--ar-encre2) !important; font: 400 13px/1.4 var(--ar-type) !important; }
+@E .metar-panel > summary { background: none !important; color: var(--ar-encre) !important; font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; }
+@E :is(.ui-note, .ui-note *, .ed-img-card-rm, .phase-rm, .phase-num, .ed-ch-toggle, .wing-ro-full, .wing-ro-meta) { font-size: 12px !important; }
+body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
+body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
+@media (max-width: 760px) { @E { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
+"""
+
+# Ce que les cinq autres outils ajoutent au formulaire du Briefing Generator, et qu'ils ont en commun. Tailles de texte : 12, 13, 14, 16, 18, 24, 40 px (I3).
+_ARCHIVES_FORM_OUTILS_CSS = r"""/* ============ ARCHIVES : ce que les cinq autres outils ajoutent au formulaire ============ */
+/* la feuille descend jusqu'au bas du panneau : pas de bande sombre sous une feuille coupée */
+@E { margin-bottom: 0; }
+@media (max-width: 760px) { @E { margin: 8px 8px 0; } }
+/* les sections : un filet entre elles, le titre au pochoir de formulaire ; la place de l'icône « Tout replier » reste libre */
+@E .ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; background: none !important; box-shadow: none !important; }
+@E .ed-section > .ui-fold-head, @E .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
+@E .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
+@E .ed-section > .ui-fold-head > span:first-of-type, @E .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+@E .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+@E .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+/* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
+@E details.ed-section:not([open]) > .ui-fold-head:has(> .ui-sum), @E .ed-section[data-open="false"] .ed-head.ui-fold-head:has(> .ui-sum) { padding-top: 6px !important; padding-bottom: 6px !important; }
+@E .ed-body { padding: 2px 0 18px !important; background: none !important; }
+@E .ui-note:not(.ui-avert), @E .ui-note:not(.ui-avert) * { font: 400 13px/1.4 var(--ar-type) !important; color: var(--ar-encre2) !important; }
+@E .ui-note.ui-avert { font-size: 13px !important; }
+@E .lbl { font: 500 14px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+@E .lbl::before { content: none; }
+@E .ui-seg-btn { font: 600 14px/1 var(--ar-form) !important; }
+/* « Importer » : un repli de second rang */
+@E .ui-impbox { border: 0 !important; margin: 0 !important; }
+@E .ui-impbox > .ui-fold-head, @E .ui-impbox > .ui-fold-head > span { font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; }
+/* les cases jointes d'une rangée de champs : la liste, le texte long et les boutons segmentés prennent la case ; le libellé finit par « … » avant le chevron */
+@E .ed-content > .ed-field-row > .ed-field > .tbm-trigger { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
+@E :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field:has(> .tbm-trigger) > label { right: 30px !important; }
+@E :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > textarea { padding-top: 24px !important; }
+@E :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > :is(.ui-seg, button.ed-btn-add) { margin-top: 24px; }
+@E :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > .ui-note { padding: 0 10px 6px; }
+/* les cases jointes sur plusieurs rangées : une unité (et les grilles de champs d'une carte) */
+@E :is(.fc-row3, .fc-row4, .li-grid) { gap: 0 !important; padding: 0 1px 1px 0; margin: 6px 0 0 !important; }
+@E :is(.fc-row3, .fc-row4, .li-grid) + .li-grid { margin-top: -1px !important; }
+@E :is(.fc-row3, .fc-row4, .li-grid) > .ed-field { position: relative; margin: 0 -1px -1px 0 !important; border: 1px solid var(--ar-encre); min-width: 0; }
+@E :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 4px; margin: 0 !important; line-height: 1 !important; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@E :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
+/* un champ d'une grille qui n'a pas de libellé (une heure et son nom) garde sa hauteur */
+@E .li-grid > .ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }
+/* la marque d'un champ repris du paquet : « (FC) » à côté du libellé */
+@E .ed-field > label .sh, @E .sh { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ar-encre2) !important; font: 400 12px/1 var(--ar-type) !important; letter-spacing: 0 !important; }
+@E .sh::before { content: '('; } @E .sh::after { content: ')'; }
+/* les lignes de points : un tableau au trait */
+@E .pt-head span { font: 600 13px/1 var(--ar-form) !important; letter-spacing: .06em !important; color: var(--ar-encre2) !important; }
+@E .pt-blk { background: none !important; border: 0 !important; border-top: 1px solid var(--ar-encre) !important; padding: 8px 0 !important; margin: 0 !important; }
+@E .pt-blk > :last-child { border-bottom: 0 !important; }
+@E .pt-num:not(:hover, :focus-visible) { background: none !important; border: 0 !important; color: var(--ar-encre) !important; }
+@E .pt-num { font: 800 24px/1 var(--ar-sten) !important; }
+@E .pt-row.sel .pt-num { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
+@E :is(.pt-row, .pt-pos, .pt-tm) .in { background: transparent !important; border: 0 !important; border-bottom: 1px dotted var(--ar-regle) !important; font: 400 14px/1.3 var(--ar-type) !important; }
+@E .pt-row .in:first-of-type { font-weight: 700 !important; }
+@E :is(.pt-del, .pk-x):not(:hover, :focus-visible) { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
+@E :is(.pt-del, .pk-x) { font-size: 18px !important; }
+@E :is(.pt-tm-w, .pt-tm-n, .gs-def-u) { font: 500 13px/1.1 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+/* les étiquettes au trait ; celles qui avertissent gardent leur couleur */
+@E :is(.cr-tag, .snap-tag, .snap-flight-tag):not(.cr-flag, .gone) { background: none !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; }
+@E :is(.cr-tag, .snap-tag, .snap-flight-tag) { font: 500 12px/1.4 var(--ar-form) !important; letter-spacing: .04em !important; text-transform: none !important; }
+/* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
+@media (max-width: 760px), (pointer: coarse) { @E :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+"""
+
+def archives_form_css(panneau, outils=True, propre=''):
+    """La feuille du formulaire d'Archives pour le panneau `panneau` ('#editor', '#panel'…). outils=False : celle du Briefing Generator, telle quelle ; sinon, en plus, ce que les cinq autres outils ont en commun.
+    propre : les règles que l'outil ajoute, posées en dernier, où @E est aussi le panneau."""
+    css = _ARCHIVES_FORM_CSS + (_ARCHIVES_FORM_OUTILS_CSS if outils else '') + propre
+    return css.replace('@E', 'body[data-theme^="archives-"] ' + panneau)
 
 
 _TOKENS_CSS = r"""/* L'ambre à l'action (charte v3) : cinq jetons, les mêmes dans les quatre thèmes, à côté de ceux des champs. --mp-action : l'action principale (Sauvegarder plein), l'onglet actif, l'état choisi, le focus,

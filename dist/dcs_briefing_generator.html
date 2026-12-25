@@ -3740,7 +3740,6 @@ body[data-theme^="cartes-"] .page .stamp-receipt { background: var(--c-pg-head) 
 body[data-theme^="cartes-"] .page .stamp-classif { background: transparent !important; color: var(--c-rouge) !important; border-color: var(--c-rouge) !important; }
 body[data-theme^="cartes-"] .page .stamp-classif::before, body[data-theme^="cartes-"] .page .stamp-classif::after { color: var(--c-pg-ink2) !important; }
 @media print { body[data-theme^="cartes-"] .page { box-shadow: none !important; } }       /* l'ombre de l'aperçu ne s'imprime pas */
-
 /* ============ ARCHIVES : le panneau ============ */
 .ar-form { display: none; }
 body[data-theme^="archives-"] #editor { margin: 16px 0 16px 16px; padding: 18px 22px 60px !important; background: var(--ar-bond) !important; border: 0 !important; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre) !important; }
@@ -5548,9 +5547,9 @@ function bgArPanel() {
   let rank = 0, box = 0;
   document.querySelectorAll('#editor > details.ed-section').forEach(sec => {
     if (sec.dataset.fmt && sec.dataset.fmt !== fmt) return;
-    const letter = String.fromCharCode(65 + rank++);
-    sec.querySelectorAll(':scope > summary [data-i18n]').forEach(el => { el.textContent = letter + '. ' + t(el.dataset.i18n).replace(/^\s*\d\d\s+/, ''); });
-    sec.querySelectorAll(':scope > .ed-content > .ed-field-row > .ed-field > label').forEach(l => { l.dataset.arn = ++box; });
+    const r = rank++;
+    sec.querySelectorAll(':scope > summary [data-i18n]').forEach(el => { el.textContent = uiArTitle(r, t(el.dataset.i18n)); });
+    box = uiArBoxes(sec, box);
   });
 }
 function applyI18nStatic() {
@@ -10801,6 +10800,13 @@ function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o
 const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
 function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
 function uiArchives() { return /^archives-/.test(document.body.getAttribute('data-theme') || ''); }
+/* Archives, le panneau en formulaire : le titre d'une section au rang `rank` (0 = A), sans son numéro d'origine ; les cases des rangées d'une section, numérotées à la suite de `n` (une case sans libellé n'a pas de numéro) : rend le dernier numéro.
+   Calculés à l'affichage, les dictionnaires ne changent pas. */
+function uiArTitle(rank, title) { return String.fromCharCode(65 + rank) + '. ' + String(title).replace(/^\s*\d\d\s+/, ''); }
+function uiArBoxes(section, n) {
+  section.querySelectorAll(':scope > .ed-content > .ed-field-row > .ed-field > label').forEach(l => { if (l.textContent.trim()) l.dataset.arn = ++n; else delete l.dataset.arn; });
+  return n;
+}
 
 /* Le critère « ordinateur » de la suite : un pointeur précis qui survole (souris, pavé tactile), relu à chaque appel. Écrit ici une seule fois : la recherche des listes, la saisie sur place du Datacard et du Briefing le prennent. */
 const UI_FINE = '(hover: hover) and (pointer: fine)';

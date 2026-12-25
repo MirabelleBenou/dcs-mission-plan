@@ -8,7 +8,7 @@ import re
 
 from version_block import SUITE_VERSION
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_de, archives_barre_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_de, archives_barre_css, cartes_doc_css, archives_form_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
@@ -1621,6 +1621,27 @@ body[data-theme^="cartes-"] .point-marker { color: var(--c-tx2); border-color: v
 body[data-theme^="cartes-"] .cartouche-point-toggle input:checked + .point-marker { color: var(--c-rouge); border-color: var(--c-rouge); background: transparent; }
 """
 
+# Archives : le panneau en formulaire (ui_block.archives_form_css) ; ici ce qui est propre à la Recon Station (@E : le panneau). L'image, la barre des outils de dessin et son message ne changent pas.
+ARCHIVES_RS_FORM_CSS = r"""/* ============ ARCHIVES : la Recon Station ============ */
+body[data-theme^="archives-"] #preview-panel { background: var(--ar-sous) !important; }
+body[data-theme^="archives-"] #preview-panel .preview-placeholder { color: #efe9d8 !important; }       /* le texte d'attente sur le fond sombre */
+@E .ed-row { border-bottom: 1px dotted var(--ar-regle); padding: 6px 0 !important; margin: 0 !important; }
+@E .ed-label { font: 500 14px/1.2 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+@E .drop-zone:not(.dragover) { background: none !important; border: 1px dashed var(--ar-encre) !important; }
+@E .drop-zone, @E .drop-zone > div { font: 400 14px/1.4 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+@E .btn-replace:not(:hover, :focus-visible) { background: none !important; }
+@E .btn-replace { border: 1px solid var(--ar-encre) !important; font: 600 14px/1 var(--ar-form) !important; min-height: 44px; }
+/* empilé, le panneau garde sa marge haute sans passer sous la barre du bas */
+@media (max-width: 1023px) {
+  @E { margin-right: 16px; }
+  body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 16px); }
+}
+@media (max-width: 760px) {
+  @E { margin-right: 8px; }
+  body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 8px); }
+}
+"""
+
 HTML = f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -2574,7 +2595,7 @@ body {{
 {RS_MENU_CSS}
 {CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}{cartes_doc_css(['#preview-panel'])}
 /* Salle des cartes : la zone de l'image au fond de l'interface, la barre des outils de dessin au cadre de l'interface ; l'image, ses annotations, leurs couleurs et l'export gardent la palette de document (posée sur #preview-panel) */
-{CARTES_RS_CSS}{archives_de(CARTES_RS_CSS)}{archives_barre_css("#preview-panel .dr-bar")}</style>
+{CARTES_RS_CSS}{archives_de(CARTES_RS_CSS)}{archives_barre_css("#preview-panel .dr-bar")}{archives_form_css('#editor-panel', propre=ARCHIVES_RS_FORM_CSS)}</style>
 </head>
 <body data-theme="cw-nato">
 
@@ -2623,6 +2644,7 @@ body {{
 
   <!-- EDITOR -->
   <div class="editor" id="editor-panel" role="complementary">
+    <div class="ar-form"><span data-i18n="ar.form">Formulaire RS-1</span><small data-i18n="ar.formSub">Photo de reconnaissance</small></div>
     <!-- Section Image -->
     <details class="ed-section" data-section="image">
       <summary class="ui-fold-head"><span data-i18n="editor.image.title">IMAGE SOURCE</span></summary>
@@ -2931,6 +2953,8 @@ const I18N = {{
     'theme.cartes-jour': "Salle des cartes · jour",
     'theme.archives-jour': "Archives",
     'theme.archives-nuit': "Archives · nuit",
+    'ar.form': 'Formulaire RS-1',
+    'ar.formSub': 'Photo de reconnaissance',
     'editor.image.title': 'IMAGE SOURCE',
     'editor.image.drop': '↓ DÉPOSER UNE IMAGE ICI',
     'editor.image.drop.hint': 'PNG · JPEG — cliquer pour parcourir',
@@ -3095,6 +3119,8 @@ const I18N = {{
     'theme.cartes-jour': 'Chart room · day',
     'theme.archives-jour': 'Archives',
     'theme.archives-nuit': 'Archives · night',
+    'ar.form': 'Form RS-1',
+    'ar.formSub': 'Reconnaissance photo',
     'editor.image.title': 'SOURCE IMAGE',
     'editor.image.drop': '↓ DROP IMAGE HERE',
     'editor.image.drop.hint': 'PNG · JPEG — click to browse',
@@ -3359,6 +3385,10 @@ function applyI18nStatic() {{
     el.textContent = t(el.dataset.i18n);
   }});
   if (uiCartes()) document.querySelectorAll('summary.ui-fold-head > [data-i18n]:first-child').forEach(el => {{ el.textContent = uiPanelTitle(el.textContent); }});       // Salle des cartes : le titre d'une section sans ses capitales, calculé à l'affichage (les dictionnaires ne changent pas)
+  if (uiArchives()) document.querySelectorAll('#editor-panel > details.ed-section').forEach((d, i) => {{       // Archives : les sections lettrées au rang du panneau (« A. IMAGE SOURCE »)
+    const el = d.querySelector(':scope > summary > [data-i18n]:first-child');
+    if (el) el.textContent = uiArTitle(i, el.textContent);
+  }});
   document.querySelectorAll('[data-i18n-title]').forEach(el => {{
     el.title = t(el.dataset.i18nTitle);
   }});

@@ -43,7 +43,7 @@ from import_block import build_block as build_import_block, build_css as build_i
 from work_part_block import build_block as build_work_part_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, archives_form_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from point_entry_block import build_block as build_pe_block, build_css as build_pe_css, verify as pe_verify
 from shell_only_block import build_block as build_shell_only_block
@@ -1651,6 +1651,7 @@ __CSS__
   </section>
   <div class="rp-split" id="rp-split" role="separator" aria-orientation="horizontal" tabindex="0" data-i18n-title="sp.title" data-i18n-aria-label="sp.title" title="Glissez pour agrandir ou réduire la carte ; touchez deux fois pour revenir à la taille d'origine" aria-label="Glissez pour agrandir ou réduire la carte ; touchez deux fois pour revenir à la taille d'origine"><div class="grip"></div></div>
   <aside class="panel" id="panel">
+    <div class="ar-form"><span data-i18n="ar.form">Formulaire RP-1</span><small data-i18n="ar.formSub">Route</small></div>
     <div class="ed-section" data-section="route" data-open="true">
       <div class="ui-fa-box"><button type="button" class="ed-head ui-fold-head" aria-expanded="true"><span class="ed-title" data-i18n="sec.route">Route</span><small id="pt-count"></small></button></div>
       <div class="ed-body">
@@ -2754,6 +2755,8 @@ const I18N = {
     'fallback.error': '{m} injoignable',
     'fallback.back': 'Le fond revient de lui-même dès qu’il répond. Affichage › Fond pour en choisir un autre.',
     'fallback.tip': 'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.',
+    'ar.form': 'Formulaire RP-1',
+    'ar.formSub': 'Route',
     'sec.route': 'Route',
     'sec.points': '{n} points',
     'sum.refs.1': '{n} point',
@@ -3500,6 +3503,8 @@ const I18N = {
     'fallback.error': '{m} unreachable',
     'fallback.back': 'The base map comes back by itself as soon as it answers. Display › Base map to pick another.',
     'fallback.tip': 'In Chrome, on a local network: allow local network access for this page.',
+    'ar.form': 'Form RP-1',
+    'ar.formSub': 'Route',
     'sec.route': 'Route',
     'sec.points': '{n} waypoints',
     'sum.refs.1': '{n} point',
@@ -4031,6 +4036,15 @@ function applyI18nStatic() {
   document.title = 'Route Planner — Mission Plan';       // le nom de l'outil, sans traduction
   fallbackRender();
   barPhoneSync();
+  rpTitlesSync();
+}
+
+/* Archives : les sections lettrées au rang de l'outil (« A. Route »), calculées à l'affichage ; sous les autres thèmes, le titre du dictionnaire (son numéro est engendré par la feuille) */
+function rpTitlesSync() {
+  document.querySelectorAll('#panel > .ed-section .ed-title').forEach((el, i) => {
+    const s = uiArchives() ? uiArTitle(i, t(el.dataset.i18n)) : t(el.dataset.i18n);
+    if (el.textContent !== s) el.textContent = s;
+  });
 }
 
 /* Drapeaux dessinés (ils ne s'affichent pas en lettres sous Windows) ; le bouton montre la langue vers laquelle il bascule */
@@ -15687,6 +15701,7 @@ function bindEvents() {
     const sl = $('theme');
     const cur = document.body.dataset.theme;
     if (sl && cur && sl.value !== cur && THEME_IDS.indexOf(cur) !== -1) sl.value = cur;
+    rpTitlesSync();
     drawRoute();
     drawRefs();
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
@@ -15794,6 +15809,20 @@ def _profile_inputs(profile, out_path, add_css, add_js, title):
     return texts['css'], texts['js']
 
 
+# Archives : le panneau en formulaire (ui_block.archives_form_css) ; ici ce qui est propre au Route Planner (@E : le panneau). La carte, ses commandes et la largeur du panneau ne bougent pas.
+ARCHIVES_RP_FORM_CSS = r"""/* ============ ARCHIVES : le Route Planner ============ */
+@E .rs-pick-sel { border: 1px solid var(--ar-encre) !important; font: 700 16px/1.2 var(--ar-type) !important; }
+@E :is(.rs-sq, .rs-btns .tb-btn):not(:hover, :focus-visible) { background: none !important; }
+@E :is(.rs-sq, .rs-btns .tb-btn) { border: 1px solid var(--ar-encre) !important; }
+@E :is(.rs-groups b, .rs-groups em) { font: 400 13px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+/* le numéro engendré s'efface devant la lettre ; le résumé d'une section ne passe pas sous l'icône « Tout replier » */
+@E .ed-title::before { content: none !important; }
+@E .ed-head.ui-fold-head.ui-fa-on { padding-right: 60px !important; }
+@media (max-width: 1023px) { @E { margin-right: 16px; } }
+@media (max-width: 760px) { @E { margin-right: 8px; } }
+"""
+
+
 def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     """Sans argument : la page normale, dist/dcs_route_planner.html (garde du module seul en tête du <body>), exactement comme avant.
     profile='mission-map' : la page du profil dans out_path (jamais sous dist/), sans la garde, avec window.RPMM ; add_css / add_js (listes de fichiers) et title ne s'emploient qu'avec un profil."""
@@ -15829,7 +15858,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
         html = HTML.replace('<body data-theme="cw-nato">\n', f'<body data-theme="cw-nato" data-profile="{profile}">\n', 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'rp')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip'], herite='color: var(--paper); font-family: var(--f-ui);'))
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + threats_block.CSS + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + cartes_doc_css(['.leaflet-pane', '.sheet', '.rt-panel', '.cf-popup .leaflet-popup-content-wrapper', '.cf-popup .leaflet-popup-tip'], herite='color: var(--paper); font-family: var(--f-ui);') + archives_form_css('#panel', propre=ARCHIVES_RP_FORM_CSS))
     html = html.replace('__IMPORT_HTML__\n', build_import_html())
     html = html.replace('__LIB_LEAFLET_CSS__', A['lib_leaflet_css'])
     html = html.replace('__LIB_LEAFLET__', lib)

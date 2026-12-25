@@ -36,7 +36,7 @@ from work_part_block import build_block as build_work_part_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from metar_block import build_block as build_metar_block, build_css as build_metar_css, verify as metar_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_doc_css, archives_form_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from point_entry_block import build_block as build_pe_block, build_css as build_pe_css, verify as pe_verify
 from shell_only_block import build_block as build_shell_only_block
@@ -1558,6 +1558,22 @@ body[data-theme^="archives-"] .editor :is(.rc-top, .rc-extra) .ed-field > input 
 @media screen { body[data-theme^="archives-"] :is(.preview-wrap, #preview) { background-color: var(--ar-sous) !important; } }
 """ + archives_doc_css(['.dc-page', '.dc-psheet'], "'Roboto Mono', 'Courier New', 'Courier', monospace", 'color: var(--ink); font-family: var(--f-typewriter);')
 
+# Archives : le panneau en formulaire (ui_block.archives_form_css) ; ici ce qui est propre au Datacard Generator (@E : l'éditeur)
+ARCHIVES_DG_FORM_CSS = r"""/* ============ ARCHIVES : le Datacard Generator ============ */
+@E .pack-bar { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; padding: 12px 0 8px !important; margin: 0 !important; }
+@E .pk-trig { border: 1px solid var(--ar-encre) !important; background: transparent !important; font: 700 16px/1.2 var(--ar-type) !important; color: var(--ar-bleu) !important; }
+@E .pk-name { font: 700 16px/1.2 var(--ar-type) !important; color: var(--ar-bleu) !important; }
+@E .ed-list:not(.nav-pts) { counter-reset: none; border-top: 0; }
+@E :is(.li-u, .rt-box, .nav-route) { background: none !important; border: 1px solid var(--ar-encre) !important; padding: 10px 12px !important; margin: 0 0 -1px !important; }
+@E :is(.li-ut, .rt-t, .rt-ph, .nr-name, .nav-oth-h, .rc-ch) { font: 600 16px/1.2 var(--ar-form) !important; letter-spacing: .04em !important; color: var(--ar-encre) !important; }
+@E .rc-row { background: none !important; border: 0 !important; border-bottom: 1px dotted var(--ar-regle) !important; }
+/* une unité : sa tête et sa croix sur une ligne, puis ses deux rangées, de même largeur, au même bord droit */
+@E .li-u > .li-ctl { grid-row: 1; }
+@E .li-u > .li-main > .li-grid { grid-column: 1 / -1; }
+@media (max-width: 1023px) { @E { margin-right: 16px; } }
+@media (max-width: 760px) { @E { margin-right: 8px; } }
+"""
+
 
 # Les sept onglets de la barre du bas sous 1 024 px, et les sections que chacun montre (l'ordre de l'éditeur : en-tête, groupe et équipage, mission, navigation et horaires, références, radio, terrains, météo, carburant et emport, menaces et notes, méta).
 # Une seule source : les règles d'affichage ci-dessous et le script (DG_TAB_SECTIONS) en sont tirés.
@@ -1708,6 +1724,7 @@ __CSS__
 <!-- ===== APP ===== -->
 <div class="app" id="app">
   <aside class="editor" id="editor">
+    <div class="ar-form"><span data-i18n="ar.form">Formulaire DG-1</span><small data-i18n="ar.formSub">Datacard</small></div>
     <div class="pack-bar" id="pack-bar"></div>
     <div id="ed-sections"></div>
     <datalist id="tl-sugg"><option value="IP"></option><option value="TGT"></option></datalist>
@@ -2052,6 +2069,8 @@ const I18N = {
     'dg.edit.tipgc': 'Champ du groupe, partagé avec le Flight Configurator · Entrée : valider · Tab : case suivante · Échap : annuler',
     'dg.full': 'Datacard sur toute la fenêtre',
     'dg.fullOff': 'Revenir à l’éditeur (Échap)',
+    'ar.form': 'Formulaire DG-1',
+    'ar.formSub': 'Datacard',
     'sec.header': 'En-tête',
     'sec.meta': 'Méta',
     'sec.group': 'Groupe et équipage',
@@ -2663,6 +2682,8 @@ const I18N = {
     'dg.edit.tipgc': 'Group field, shared with the Flight Configurator · Enter: confirm · Tab: next cell · Esc: cancel',
     'dg.full': 'Datacard on the whole window',
     'dg.fullOff': 'Back to the editor (Esc)',
+    'ar.form': 'Form DG-1',
+    'ar.formSub': 'Datacard',
     'sec.header': 'Header',
     'sec.meta': 'Meta',
     'sec.group': 'Group and crew',
@@ -8405,8 +8426,15 @@ function dgSectionSum(id, c) {
   if (id === 'threats') return cnt(c.threats.map(v).filter(Boolean), 'sum.threat.1', 'sum.threat.n');
   return '';
 }
-/* Le titre d'une section de l'éditeur : « 03 Mission » ; sous Salle des cartes, sans le numéro, en casse de phrase (calculé à l'affichage : les dictionnaires ne changent pas) */
-function dgSecTitle(id, idx) { return uiCartes() ? uiPanelTitle(t('sec.' + id)) : pad2(idx + 1) + ' ' + t('sec.' + id); }
+/* Le titre d'une section de l'éditeur : « 03 Mission » ; sous Salle des cartes, sans le numéro, en casse de phrase ; sous Archives, lettré au rang de l'éditeur, quel que soit l'onglet (« C. Mission ») ; calculé à l'affichage : les dictionnaires ne changent pas */
+function dgSecTitle(id, idx) { return uiCartes() ? uiPanelTitle(t('sec.' + id)) : uiArchives() ? uiArTitle(idx, t('sec.' + id)) : pad2(idx + 1) + ' ' + t('sec.' + id); }
+/* Archives : les cases des rangées, numérotées d'une section à l'autre dans l'ordre de l'éditeur ; refaites après chaque redessin, même partiel (dgArWatch) */
+function dgArBoxes() {
+  if (!uiArchives()) return;
+  let n = 0;
+  document.querySelectorAll('#ed-sections > details.ed-section').forEach(s => { n = uiArBoxes(s, n); });
+}
+function dgArWatch() { new MutationObserver(dgArBoxes).observe(document.getElementById('ed-sections'), { childList: true, subtree: true }); }
 /* Au changement de thème : les titres déjà posés prennent leur forme du nouveau thème, sans redessiner l'éditeur */
 function dgTitlesSync() {
   document.querySelectorAll('#ed-sections > details.ed-section').forEach(d => {
@@ -8496,6 +8524,7 @@ function renderEditor(keep) {
   DG_UI.rendering = true;
   try {
     document.getElementById('ed-sections').innerHTML = SECTION_IDS.map((id, i) => sectionHtml(id, i, c)).join('');
+    dgArBoxes();
     uiTabsSolo(Array.prototype.slice.call(document.querySelectorAll('#ed-sections details.ed-section')), Array.prototype.slice.call(document.querySelectorAll('#ed-sections details.ed-section')).filter(d => DG_SOLO.indexOf(d.dataset.section) >= 0));       /* les sections seules dans leur onglet : le bloc commun les marque, comme au BG */
     dgTabsWire();
     dgFoldIcons();
@@ -10275,6 +10304,7 @@ function init() {
   if (doc.theatre !== th0 || synced) persistState(); else persistStateIfChanged();       /* le document tel qu'il se lit maintenant (migration d'une carte d'avant le lot comprise) est gardé, une fois */       /* un théâtre pris (clé partagée, fiche ou route) est gardé */
   bindEvents();
   initToastPlace();
+  dgArWatch();
   colsInit({ app: document.getElementById('app'), left: document.getElementById('editor'), right: document.getElementById('preview-wrap'), key: 'dg_cols_v1', def: 460, onWidth: dgColsWidth });       /* la poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py) : l'échelle de l'aperçu suit la place */
   setActiveTab(TAB_IDS[0]);
   renderAll();
@@ -10282,6 +10312,7 @@ function init() {
   uiThemeWatch((now, was) => {
     if (!/^(cartes|archives)-/.test(now) && !/^(cartes|archives)-/.test(was)) return;
     dgTitlesSync();
+    dgArBoxes();
     renderPreview();
     dgDispSync();
   });
@@ -10326,7 +10357,7 @@ def build():
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'dg')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS)
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS + archives_form_css('#editor', propre=ARCHIVES_DG_FORM_CSS))
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])

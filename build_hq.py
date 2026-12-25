@@ -11,7 +11,7 @@ from airfield_tables import airfield_facts, airfield_icao
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_de, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_de, archives_form_css, verify as ui_verify, verify_bar as ui_verify_bar
 
 CONTRAST_CSS = r"""
 /* MP-20 begin */
@@ -304,6 +304,42 @@ body[data-theme^="cartes-"] .hq-acts .miz-btn.primary:disabled { background: tra
 body[data-theme^="cartes-"] .snap-metar { font-family: 'B612 Mono', monospace !important; background: var(--c-surf2) !important; border: 0 !important; border-bottom: 2px solid var(--c-filet) !important; }
 body[data-theme^="cartes-"] .snap-fingerprint { color: var(--c-tx2) !important; opacity: 1 !important; }
 body[data-theme^="cartes-"] :is(.pk-flt-f, .pk-count, .snap-meta) { font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--c-tx2) !important; }
+"""
+
+# Archives : le panneau en formulaire (ui_block.archives_form_css) ; ici ce qui est propre à HQ (@E : l'éditeur). Sans mission, l'invite est seule sur la feuille ; avec une mission, deux feuilles sur le fond sombre.
+ARCHIVES_HQ_FORM_CSS = r"""/* ============ ARCHIVES : HQ ============ */
+@E { margin: 16px !important; }
+@E:has(> #hq-page:not([hidden])) { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
+@E .hq-page { gap: 20px; }
+@E :is(#hq-left, #hq-right) { background: var(--ar-bond) !important; border: 0 !important; padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
+@media (min-width: 1024px) { @E .hq-right { top: 16px; max-height: calc(100vh - 60px - 16px); max-height: calc(100dvh - var(--mp-top, 60px) - 16px); } }
+@media (max-width: 760px) {
+  @E { margin: 8px !important; }
+  @E:has(> #hq-page:not([hidden])) { margin: 0 !important; padding: 8px !important; }
+  @E :is(#hq-left, #hq-right) { padding: 14px 14px 22px; }
+}
+@E .snap-header { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; border-bottom: 0 !important; }
+/* les trois filtres en cases jointes */
+@E .pk-flt { background: var(--ar-bond) !important; border-bottom: 0 !important; }
+@E .pk-flt-row:first-child { display: grid !important; grid-template-columns: 1fr 1fr 2fr; gap: 0 !important; border: 1px solid var(--ar-encre); }
+@E .pk-flt-f { position: relative; margin: 0 !important; border-left: 1px solid var(--ar-encre); display: block !important; min-width: 0; }
+@E .pk-flt-f:first-child { border-left: 0; }
+@E .pk-flt-f > span:first-child { position: absolute; left: 10px; top: 7px; right: 4px; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 14px/1 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+@E .pk-flt-f:has(> .tbm-trigger) > span:first-child { right: 30px; }
+@E .pk-flt-f > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
+/* la liste : des lignes à filet, chaque groupe à la machine */
+@E .snap-flight-list { border-top: 1px solid var(--ar-encre); margin-top: 14px !important; }
+@E .snap-flight { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; margin: 0 !important; padding: 10px 4px !important; }
+@E .snap-flight-header { font: 700 16px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; color: var(--ar-encre) !important; }
+@E .snap-flight-header .pk-chk, @E .snap-flight-header > :not(.snap-flight-tag, .snap-tag) { font: 700 16px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; color: var(--ar-encre) !important; }
+@E :is(.snap-unit-row, .snap-unit-row *) { font: 400 14px/1.4 var(--ar-type) !important; }
+@E :is(.snap-meta, .snap-fingerprint, .snap-metar, .pk-count) { font: 400 14px/1.5 var(--ar-type) !important; background: none !important; border: 0 !important; padding-left: 0 !important; overflow-wrap: anywhere; }
+@E .snap-fingerprint { font-size: 12px !important; }
+/* les actions : au trait ; désactivé, en tirets */
+@E .hq-acts .miz-btn { background: none !important; border: 1px solid var(--ar-encre) !important; color: var(--ar-encre) !important; font: 600 14px/1 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; min-height: 44px; }
+@E .hq-acts .miz-btn:hover:not(:disabled) { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
+@E .hq-acts .miz-btn:disabled { border-style: dashed !important; color: var(--ar-encre2) !important; opacity: 1 !important; }
+@E #hq-right .snap-header { font-size: 14px !important; letter-spacing: .02em !important; }
 """
 
 HTML = f"""<!DOCTYPE html>
@@ -1180,6 +1216,7 @@ body[data-theme] {{
 {CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}
 /* ============ SALLE DES CARTES : le HQ, la liste des groupes en lignes à filet ============ */
 {CARTES_HQ_CSS}{archives_de(CARTES_HQ_CSS)}
+{archives_form_css('#editor-panel', propre=ARCHIVES_HQ_FORM_CSS)}
 </style>
 </head>
 <body data-theme="cw-nato">
@@ -1252,6 +1289,7 @@ body[data-theme] {{
     <div class="hq-page" id="hq-page" hidden>
       <div class="hq-left" id="hq-left"></div>
       <aside class="hq-right" id="hq-right">
+        <div class="ar-form"><span data-i18n="ar.form2">Formulaire HQ-2</span><small data-i18n="ar.formSub2">Actions, mission</small></div>
         <details class="ed-section hq-box" data-section="checked" data-def="open" open>
           <summary class="ui-fold-head"><span id="hq-checked-title">Sur 0 groupe coché</span></summary>
           <div class="ed-content hq-acts">
@@ -1624,6 +1662,10 @@ const I18N = {{
     'toast.mizLoading':         'Chargement .miz\u2026',
     'toast.mizLoaded':          '.miz charg\u00e9 \u2713',
     'toast.mizNotMiz':          '\u26a0 S\u00e9lectionnez un fichier .miz',
+    'ar.form1': 'Formulaire HQ-1',
+    'ar.formSub1': 'Groupes de la mission',
+    'ar.form2': 'Formulaire HQ-2',
+    'ar.formSub2': 'Actions, mission',
     'snap.sourceMission':       'Mission source',
     'snap.theatre':             'Th\u00e9\u00e2tre',
     'snap.date':                'Date',
@@ -2136,6 +2178,10 @@ const I18N = {{
     'toast.mizLoading':         'Loading .miz\u2026',
     'toast.mizLoaded':          '.miz loaded \u2713',
     'toast.mizNotMiz':          '\u26a0 Please select a .miz file',
+    'ar.form1': 'Form HQ-1',
+    'ar.formSub1': 'Mission groups',
+    'ar.form2': 'Form HQ-2',
+    'ar.formSub2': 'Actions, mission',
     'snap.sourceMission':       'Source mission',
     'snap.theatre':             'Theatre',
     'snap.date':                'Date',
@@ -2595,6 +2641,17 @@ function applyI18nStatic() {{
   }});
   const ex = document.getElementById('btn-example');
   if (ex) ex.setAttribute('aria-label', t('toolbar.example.tooltip'));
+  hqArSync();
+}}
+
+/* Archives : les deux boîtes de droite sont lettrées (A, B) à l'affichage ; les dictionnaires ne changent pas. Les titres de la colonne de gauche ne le sont pas */
+function hqArSync() {{
+  ['#hq-checked-title', '#hq-right summary [data-i18n="snap.sourceMission"]'].forEach((sel, i) => {{
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const bare = el.textContent.replace(/^[A-Z]\. /, ''), s = uiArchives() ? uiArTitle(i, bare) : bare;
+    if (el.textContent !== s) el.textContent = s;
+  }});
 }}
 
 function rerenderDynamic() {{
@@ -4374,7 +4431,8 @@ function renderSnapshot(snap) {{
   if (dynEl) dynEl.innerHTML = dynPanelHtml();
   const dynT = dynMarks() ? dynTemplateIds() : null;
   // À gauche : les groupes (en-tête, filtres, liste)
-  html = '<div class="hq-groups"><div class="pk-fwrap">';
+  html = '<div class="ar-form"><span data-i18n="ar.form1">' + h(t('ar.form1')) + '</span><small data-i18n="ar.formSub1">' + h(t('ar.formSub1')) + '</small></div>';
+  html += '<div class="hq-groups"><div class="pk-fwrap">';
   html += '<div class="snap-header">' + h(t('snap.flights')) + ' (' + snap.flights.length + ')</div>';
   const hasNeutral = snap.flights.some(f => f.coalition === 'neutrals');
   const types = Array.from(new Set(snap.flights.reduce((acc, f) => acc.concat(flightTypeKeys(f)), []))).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
@@ -5061,6 +5119,7 @@ function pkRefreshExportBtn() {{
   const n = ctx ? HQ_SNAPSHOT.flights.filter(f => _PK_EXPORT_SEL.has(f.groupId)).length : 0;
   const ttl = document.getElementById('hq-checked-title');
   if (ttl) ttl.textContent = tn('hq.checked', n);
+  hqArSync();
   const btn = document.getElementById('pk-export-btn');
   if (btn) {{
     // le paquet porte l'empreinte de la mission : elle doit être celle d'un fichier sauvegardé
@@ -8144,6 +8203,7 @@ function hqFoldInit() {{
 }}
 
 function init() {{
+  uiThemeWatch(hqArSync);       // Archives : le shell pose le thème lui-même ; les lettres suivent
   loadTheme();
   loadLang();
   initToolbarMenus([['theme-select', () => t('toolbar.theme.tooltip')]]);   // les listes de la barre au thème de l'interface

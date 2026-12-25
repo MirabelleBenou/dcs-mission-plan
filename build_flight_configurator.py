@@ -40,7 +40,7 @@ from credits_block import build_block as build_credits_block, verify as credits_
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, archives_de, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_doc_css, archives_de, archives_form_css, verify as ui_verify, verify_bar as ui_verify_bar, fingerprint as ui_fingerprint
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
 from suite_file_block import build_presets_merge
@@ -530,6 +530,10 @@ I18N_FR = {
     'tc.back': "Repasser sur {0}",
     'tc.keep': "Garder {0}, retirer les routes des groupes",
 
+    'ar.form1': 'Formulaire FC-1',
+    'ar.formSub1': 'Paquet de vol',
+    'ar.form2': 'Formulaire FC-2',
+    'ar.formSub2': 'Route, emport',
     'sec.flights': 'GROUPES',
     'sec.cmp': 'EMPORT',
     'sec.presets': 'MES PRESETS',
@@ -1010,6 +1014,10 @@ I18N_EN = {
     'tc.back': "Back to {0}",
     'tc.keep': "Keep {0}, remove the groups' routes",
 
+    'ar.form1': 'Form FC-1',
+    'ar.formSub1': 'Flight package',
+    'ar.form2': 'Form FC-2',
+    'ar.formSub2': 'Route, loadout',
     'sec.flights': 'GROUPS',
     'sec.cmp': 'LOADOUT',
     'sec.presets': 'MY PRESETS',
@@ -2124,7 +2132,7 @@ BODY = r"""
     <div class="fc-tc" id="fc-tc" role="alert" hidden></div>
     <div class="ui-bandeau" id="fc-status" role="status" aria-live="polite"></div>
     <div class="fc-cols">
-      <div id="col-left"><div id="col-flights"></div></div>
+      <div id="col-left"><div class="ar-form"><span data-i18n="ar.form1">Formulaire FC-1</span><small data-i18n="ar.formSub1">Paquet de vol</small></div><div id="col-flights"></div></div>
       <div id="col-right"></div>
     </div>
   </div>
@@ -3692,13 +3700,18 @@ function boxSum(id) {
 /* Le titre d'une boîte : celui du dictionnaire ; sous Salle des cartes, en casse de phrase (« Groupes », « Emport »), calculé à l'affichage : le dictionnaire ne change pas */
 const BOX_TITLE_KEY = { groups: 'sec.flights', route: 'sec.route', cmp: 'sec.cmp', kb: 'sec.kb', pr: 'sec.presets' };
 function boxTitle(id, title) { return uiCartes() ? uiPanelTitle(title) : title; }
-/* Au changement de thème : les titres déjà posés prennent leur forme du nouveau thème, sans redessiner les colonnes */
+/* Au changement de thème : les titres déjà posés prennent leur forme du nouveau thème, sans redessiner les colonnes. Sous Archives, chaque boîte présente est lettrée à son rang (colonne de gauche, puis celle de droite) */
 function boxTitlesSync() {
-  document.querySelectorAll('details.fc-block[data-box] > summary.fc-bh').forEach(h => {
-    const key = BOX_TITLE_KEY[h.parentNode.dataset.box], n = h.firstChild;
-    if (key && n && n.nodeType === 3) n.textContent = boxTitle(h.parentNode.dataset.box, t(key));
+  boxEls().forEach((d, i) => {
+    const h = d.querySelector(':scope > summary.fc-bh'), key = BOX_TITLE_KEY[d.dataset.box], n = h && h.firstChild;
+    if (!key || !n || n.nodeType !== 3) return;
+    const title = boxTitle(d.dataset.box, t(key));
+    const s = (uiArchives() ? uiArTitle(i, title) : title) + (/\s$/.test(n.nodeValue) ? ' ' : '');       // l'espace qui précède le compteur reste
+    if (n.nodeValue !== s) n.nodeValue = s;
   });
 }
+/* Une boîte apparaît, s'en va ou se redessine : sous Archives, les lettres suivent */
+function boxArSync() { if (uiArchives()) boxTitlesSync(); }
 function boxHtml(id, title, extra, inner) {
   const open = boxOpen(id), sum = open ? '' : boxSum(id);
   return `<details class="fc-block" id="${BOX_ID[id]}" data-box="${id}" data-fold="${open}"${open ? ' open' : ''}><summary class="fc-bh ui-fold-head" aria-expanded="${open}">${esc(boxTitle(id, title))}${extra}${sum ? `<span class="ui-sum">${esc(sum)}</span>` : ''}</summary>
@@ -3741,6 +3754,7 @@ function renderRouteBlock() {
   if (!host) return;
   if (RT.ro) { RT.ro.disconnect(); RT.ro = null; }
   host.innerHTML = su ? routeBlockHtml(su) : '';
+  boxArSync();
   boxSync();
   const paper = document.getElementById('rt-paper');
   if (!paper) return;
@@ -4958,7 +4972,7 @@ function renderRight() {
   const col = document.getElementById('col-right'), su = selUnit();
   UI.loPrev = null;       // une saisie interrompue par le redessin n'a plus de valeur d'avant à rendre
   CMP.small = col.clientWidth < 900;
-  col.innerHTML = `<div id="col-route"></div>${boxHtml('cmp', t('sec.cmp'), '', su && su.u.type === '' ? `<p class="ui-note fc-notype">${esc(t('u.notype'))}</p>` : su ? cmpHtml(su) : `<p class="ui-note">${esc(t(S.flights[S.sel.f] && !S.flights[S.sel.f].units.length ? 'cmp.nounit' : 'cmp.pick'))}</p>`)}<div id="col-presets"></div>`;
+  col.innerHTML = `<div class="ar-form"><span data-i18n="ar.form2">${esc(t('ar.form2'))}</span><small data-i18n="ar.formSub2">${esc(t('ar.formSub2'))}</small></div><div id="col-route"></div>${boxHtml('cmp', t('sec.cmp'), '', su && su.u.type === '' ? `<p class="ui-note fc-notype">${esc(t('u.notype'))}</p>` : su ? cmpHtml(su) : `<p class="ui-note">${esc(t(S.flights[S.sel.f] && !S.flights[S.sel.f].units.length ? 'cmp.nounit' : 'cmp.pick'))}</p>`)}<div id="col-presets"></div>`;
   if (CMP.ro) { CMP.ro.disconnect(); CMP.ro = null; }
   const wrap = document.getElementById('cmp-wrap');
   if (su && su.u.type !== '' && wrap && typeof ResizeObserver === 'function') {      // si la colonne passe de part et d'autre de 900 px (rotation d'une tablette), l'emport se redessine dans l'autre mode
@@ -5119,6 +5133,7 @@ function renderKb() {
   const s = kbSel();
   kbCheck();
   host.innerHTML = s ? boxHtml('kb', t('sec.kb'), ` <span class="fc-count">· ${esc(flightLabel(s.f, s.fi))}</span>`, kbInner(s.f, s.fi)) : '';
+  boxArSync();
   boxSync();
   kbvFollow();
 }
@@ -6856,6 +6871,41 @@ body[data-theme^="cartes-"] .editor :is(.fc-ch input, .fc-set input, .fc-sel.tbm
 
 
 
+# Archives : le panneau en formulaire (ui_block.archives_form_css), deux feuilles côte à côte ; ici ce qui est propre au Flight Configurator (@E : l'éditeur). La fiche de la route (.rt-paper) garde sa palette de document.
+ARCHIVES_FC_FORM_CSS = r"""/* ============ ARCHIVES : le Flight Configurator ============ */
+@E { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
+@E .fc-cols { gap: 20px !important; }
+@E :is(#col-left, #col-right) { background: var(--ar-bond); padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); align-self: start; }
+@media (max-width: 760px) { @E { padding: 8px !important; } @E :is(#col-left, #col-right) { padding: 14px 14px 22px; } }
+@E #fc-status { background: var(--ar-kraft) !important; border: 0 !important; color: var(--ar-encre) !important; font: 400 14px/1.3 var(--ar-type) !important; }
+@E #fc-status.err { border-left: 4px solid var(--ar-rouge) !important; }
+/* les boîtes : un filet entre elles ; un groupe au trait */
+@E .fc-block { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; margin: 0 !important; box-shadow: none !important; }
+@E .fc-bh { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+@E :is(.fc-count, .fc-sum, .fc-band) { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+@E .fc-flight { background: none !important; border: 1px solid var(--ar-encre) !important; padding: 10px 14px 14px !important; }
+@E .fc-ftitle { font: 800 24px/1 var(--ar-sten) !important; letter-spacing: .03em !important; }
+/* la tête d'un groupe : son titre, sa croix et son repli sur une ligne ; les étiquettes passent dessous si la place manque */
+@E .fc-fhead { position: relative; min-height: 44px; padding-right: 92px !important; }
+@E .fc-fhead > .pk-x { position: absolute; right: 46px; top: 0; margin: 0 !important; }
+@E .fc-fold { max-width: 100%; }
+/* une unité : un filet d'encre en tête ; l'unité choisie sur kraft, avec un filet plus épais à gauche */
+@E .fc-unit { background: none !important; border: 0 !important; border-top: 2px solid var(--ar-encre) !important; border-left: 1px solid var(--ar-regle) !important; margin: 12px 0 0 !important; padding: 10px 12px 12px 15px !important; box-shadow: none !important; }
+@E .fc-unit.sel { border-left: 4px solid var(--ar-encre) !important; padding-left: 12px !important; background: color-mix(in srgb, var(--ar-kraft) 46%, var(--ar-bond)) !important; }
+@E .fc-utitle { font: 600 16px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+@E .fc-usum { font: 400 13px/1.4 var(--ar-type) !important; }
+@E .fc-sub > .ui-fold-head { font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; border-top: 1px dotted var(--ar-regle) !important; }
+/* la route : la ligne du groupe, la fiche (sans rotation) et son tableau */
+@E .fc-route { background: none !important; border: 0 !important; border-bottom: 1px dotted var(--ar-regle) !important; font: 400 14px/1.3 var(--ar-type) !important; }
+@E .fc-route-t { font: 400 14px/1.3 var(--ar-type) !important; color: var(--ar-encre) !important; }
+@E .rt-name { font: 800 24px/1 var(--ar-sten) !important; letter-spacing: .03em !important; }
+@E .rt-sub { font: 400 13px/1.3 var(--ar-type) !important; }
+@E .rt-tab th { font: 600 13px/1 var(--ar-form) !important; letter-spacing: .08em !important; border-top: 1px solid var(--ar-encre) !important; border-bottom: 1px solid var(--ar-encre) !important; }
+@E .rt-tab td { font: 400 14px/1.3 var(--ar-type) !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+@E .rt-paper { transform: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
+"""
+
+
 def app_js():
     """Le script du module : les textes (JSON) sont posés dans JS_APP."""
     return JS_APP.replace('@@I18N@@', json.dumps({'fr': I18N_FR, 'en': I18N_EN}, ensure_ascii=False, indent=1))
@@ -6894,7 +6944,7 @@ def build_html():
     return brand_tab_icons('<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">\n'
             '<meta name="theme-color" content="#1a1e10">\n<title>Flight Configurator — Mission Plan</title>\n<style>\n'
-            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_FC_CSS + archives_de(CARTES_FC_CSS) + cartes_doc_css(['.rt-paper', '.rt-mini', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st']) + '\n</style>\n'
+            + fonts + CSS_COMMON.replace('@@TBM_CSS@@\n', build_tbm_css()) + CSS_FC.replace('@@CP_CSS@@\n', build_charts_pick_css()) + build_messages_css() + build_ui_css() + build_import_css() + build_mission_line_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_FC_CSS + archives_de(CARTES_FC_CSS) + cartes_doc_css(['.rt-paper', '.rt-mini', '.rt-thumb', '.kb-mini', '.cmp-view', '.cmp-credit', '.cmp-strip', '.cmp-st']) + archives_form_css('#editor-panel', propre=ARCHIVES_FC_FORM_CSS) + '\n</style>\n'
             '<!-- JSZip v3.10.1 — embarqué pour lire un paquet .zip -->\n<script>' + A['lib_jszip'] + '</script>\n</head>\n'
             + BODY.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1) + '\n<script>\n' + js + '\n</script>\n' + pdfjs_html() + '</body>\n</html>\n')
 
@@ -7025,6 +7075,7 @@ def check(html):
        'second accès au réseau : les pages de DCS Airfield Charts du kneeboard, par le bloc commun (cpIndex à l\'ouverture de « + Charts… », cpBlob pour chaque page ajoutée), sous PUBLIC_TILES + « fiches/ »')
     ok(JS_APP.count('fpPlanFor(') == 2 and 'fpPlanFor(rTh(), b.id)' in fn_body('fpPlanOpen') and JS_APP.count('fpPlanIndex(') == 2 and 'fpPlanIndex(th).then' in fn_body('fpPlanFor'), "les plans ne sont demandés que par l'ouverture d'un plan (fpPlanOpen → fpPlanFor → fpPlanIndex)")
     own_w = re.sub(r"font:\s*600\b[^;}]*'Barlow Condensed'", '', re.sub(r'@font-face\s*\{[^}]*\}', '', own))       # les déclarations des faces ne sont pas des emplois ; Barlow Condensed a sa face 600 (Salle des cartes)
+    own_w = re.sub(r'font:\s*(600\b[^;}]*var\(--ar-form\)|800\b[^;}]*var\(--ar-sten\))', '', own_w)       # de même sous Archives : Barlow Condensed a sa face 600, Big Shoulders Stencil Display sa seule face, la 800 (posées par le shell)
     ok(not re.search(r'font-weight:\s*(600|800|900|bold)|font:\s*(600|800|900|bold)\b', own_w), 'aucune graisse sans sa face (R295)')
     ok('/* ===== POSTES RADIO (COMME AU COCKPIT) ===== */' in html and '/* ===== EMPORT (PRESETS ET PAYLOAD) ===== */' in html, 'blocs partagés présents')
     for label, blk in (('bandes et postes non pré-réglés', build_radio_bands_block()), ('déclinaison', build_magvar_block()), ('projections', build_projection_block()), ('points de paquet', build_route_pack_block()), ('théâtre d\'une route', build_route_theatre_block()), ('groupes partagés', build_group_store_block()), ('écriture d\'une route', build_route_write_block()), ('heures d\'une route', build_route_timing_block()), ('fusion des presets (celle du shell)', build_presets_merge()),

@@ -13,7 +13,7 @@ from aircraft_types_block import build_block as build_aircraft_types_block
 from radio_bands_block import build_block as build_radio_bands_block
 from radio_block import build_block as build_radio_block
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, cartes_page_vars, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_form_css, cartes_page_vars, verify as ui_verify, verify_bar as ui_verify_bar
 from shell_only_block import build_block as build_shell_only_block
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
@@ -4488,9 +4488,9 @@ function bgArPanel() {
   let rank = 0, box = 0;
   document.querySelectorAll('#editor > details.ed-section').forEach(sec => {
     if (sec.dataset.fmt && sec.dataset.fmt !== fmt) return;
-    const letter = String.fromCharCode(65 + rank++);
-    sec.querySelectorAll(':scope > summary [data-i18n]').forEach(el => { el.textContent = letter + '. ' + t(el.dataset.i18n).replace(/^\s*\d\d\s+/, ''); });
-    sec.querySelectorAll(':scope > .ed-content > .ed-field-row > .ed-field > label').forEach(l => { l.dataset.arn = ++box; });
+    const r = rank++;
+    sec.querySelectorAll(':scope > summary [data-i18n]').forEach(el => { el.textContent = uiArTitle(r, t(el.dataset.i18n)); });
+    box = uiArBoxes(sec, box);
   });
 }
 function applyI18nStatic() {
@@ -11204,58 +11204,7 @@ body[data-theme^="cartes-"] .page .stamp-classif::before, body[data-theme^="cart
 
 # Archives : le panneau en formulaire, la page en ordre d'opération. @E : le panneau ; @P : la page (aperçu, clone de l'export, mesure), avec la spécificité de #preview pour passer devant les règles de nuit ;
 # la page prend les couleurs de son mode (--pg, --pi…), pas celles de l'interface.
-ARCHIVES_BG_CSS = r"""
-/* ============ ARCHIVES : le panneau ============ */
-.ar-form { display: none; }
-@E { margin: 16px 0 16px 16px; padding: 18px 22px 60px !important; background: var(--ar-bond) !important; border: 0 !important; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre) !important; }
-@media screen { body[data-theme^="archives-"] :is(.app, .ui-vsplit, .preview-wrap) { background: var(--ar-sous) !important; } }
-@E .ar-form { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 0 0 8px; border-bottom: 2px solid var(--ar-encre); font: 600 18px/1 var(--ar-form); letter-spacing: .12em; color: var(--ar-encre); text-transform: uppercase; }
-@E .ar-form small { font: 400 13px/1 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre2); }
-@E details.ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
-@E .ed-section > .ui-fold-head { min-height: 46px !important; padding: 0 !important; }
-@E .ed-section > .ui-fold-head > span:not(.ui-sum) { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
-@E .ed-content { padding: 2px 0 18px !important; row-gap: 14px !important; }
-@E label { font: 500 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre2) !important; }
-@E label::before { content: none; }
-/* les rangées : des cases jointes, numérotées d'une section à l'autre */
-@E .ed-content > .ed-field-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; margin: 0; border: 1px solid var(--ar-encre); }
-@E .ed-content > .ed-field-row:has(+ .ed-field-row) { margin-bottom: -14px; border-bottom: 0; }
-@E .ed-content > .ed-field-row > .ed-field { position: relative; margin: 0; min-width: 0; }
-@E .ed-content > .ed-field-row > .ed-field + .ed-field { border-left: 1px solid var(--ar-encre); }
-@E .ed-content > .ed-field-row > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 6px; margin: 0; pointer-events: none; line-height: 1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@E .ed-content > .ed-field-row > .ed-field > label[data-arn]::before { content: attr(data-arn) '. '; content: attr(data-arn) '. ' / ''; display: inline; position: static; width: auto; height: auto; margin: 0; background: none; }
-@E :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; color: var(--ar-bleu) !important; font: 400 14px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
-@E :is(input, textarea)::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
-@E .ed-content > .ed-field-row > .ed-field > input { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
-@E :is(input, textarea, select, button, .tbm-trigger, summary):focus-visible { outline: 2px solid var(--ar-encre) !important; outline-offset: -2px; }
-@E button.ed-img-card-rm:focus-visible { outline-color: var(--ar-bond) !important; }       /* posé sur un aplat rouge */
-body[data-theme^="archives-"] :is(.ui-vsplit, .bg-full-btn):focus-visible { outline-color: #efe9d8 !important; }       /* sur le voile sombre de l'aperçu */
-/* les listes : a., b., c. sur pointillés */
-@E .ed-list { display: block; counter-reset: pt; border-top: 1px solid var(--ar-regle2); }
-@E .ed-list-item { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) 44px; align-items: center; gap: 0 !important; margin: 0 !important; border-bottom: 1px dotted var(--ar-regle); counter-increment: pt; }
-@E .ed-list-item::before { content: counter(pt, lower-alpha) '.'; align-self: start; padding-top: 12px; font: 400 14px/1.35 var(--ar-type); color: var(--ar-encre2); }
-@E .ed-list-item textarea { box-sizing: border-box; min-height: 44px !important; padding: 12px 4px 8px !important; border: 0 !important; font: 400 14px/1.35 var(--ar-type) !important; resize: none; }
-@E .ed-btn-icon { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
-@E .ed-list-item .ed-btn-icon { width: 44px; height: 44px; font-size: 18px !important; font-weight: 400 !important; }
-/* le reste : ajouts sans cadre, cartes de groupe au trait */
-@E button:is(.ed-btn-add, .ed-btn-subtask-add) { justify-content: flex-start; min-height: 44px; padding: 0 2px !important; background: none !important; border: 0 !important; font: 600 14px/1 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre) !important; text-align: left; }
-@E button.ui-impbtn { background: none !important; border: 1px solid var(--ar-encre) !important; font-family: var(--ar-form) !important; }
-@E button.ui-impbtn, @E button.ui-impbtn * { color: var(--ar-encre) !important; text-transform: none !important; }
-@E .ui-impbox { border-top: 1px solid var(--ar-regle2) !important; }
-@E :is(.ed-phase-card, .ed-img-card, .ed-radio-block) { background: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
-@E .ed-img-card { padding: 10px 12px 12px !important; }
-@E .ed-img-card-num { position: static !important; display: block; height: 0; line-height: 44px !important; transform: none !important; padding: 0 !important; background: none !important; border: 0 !important; color: var(--ar-encre) !important; font: 600 16px/1 var(--ar-form) !important; letter-spacing: .06em !important; }
-@E .ed-img-zone { background: none !important; border: 1px dashed var(--ar-encre) !important; }
-@E .ed-img-zone, @E .ed-img-zone .img-text { color: var(--ar-encre) !important; }
-@E :is(.ed-radio-item-row, .ed-airfield-row) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
-@E :is(.metar-panel, .phase-empty) { background: none !important; border: 1px dashed var(--ar-regle) !important; color: var(--ar-encre2) !important; font: 400 13px/1.4 var(--ar-type) !important; }
-@E .metar-panel > summary { background: none !important; color: var(--ar-encre) !important; font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; }
-@E :is(.ui-note, .ui-note *, .ed-img-card-rm, .phase-rm, .phase-num, .ed-ch-toggle, .wing-ro-full, .wing-ro-meta) { font-size: 12px !important; }
-body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
-body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
-@media (max-width: 760px) { @E { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
-
+ARCHIVES_BG_CSS = archives_form_css('#editor', outils=False) + r"""
 /* ============ ARCHIVES : la page ============ */
 @P { --pg: #efe9d8; --pi: #1b1a17; --pi2: #4f4a3e; --pr: #9a1e16; --pl: #c9c0a8; }
 body[data-theme^="archives-"] :is(#preview[data-mode="night"] .page, .page[data-mode="night"]) { --pg: #121722; --pi: #dcd6c4; --pi2: #a7a394; --pr: #ec7a6c; --pl: #353e57; }

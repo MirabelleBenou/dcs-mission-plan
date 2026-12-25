@@ -1652,6 +1652,143 @@ body[data-theme^="archives-"] .editor :is(.fc-ch input, .fc-set input, .fc-sel.t
 body[data-theme^="cartes-"] :is(.rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; }
 body[data-theme^="archives-"] :is(.rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; --mp-field-bg: #17140d; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki); }
 :where(body[data-theme^="archives-"] :is(.rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st)) { color: var(--paper); font-family: var(--f-typewriter); }
+/* ============ ARCHIVES : le panneau ============ */
+.ar-form { display: none; }
+body[data-theme^="archives-"] #editor-panel { margin: 16px 0 16px 16px; padding: 18px 22px 60px !important; background: var(--ar-bond) !important; border: 0 !important; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre) !important; }
+@media screen { body[data-theme^="archives-"] :is(.app, .ui-vsplit, .preview-wrap) { background: var(--ar-sous) !important; } }
+body[data-theme^="archives-"] #editor-panel .ar-form { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 0 0 8px; border-bottom: 2px solid var(--ar-encre); font: 600 18px/1 var(--ar-form); letter-spacing: .12em; color: var(--ar-encre); text-transform: uppercase; }
+body[data-theme^="archives-"] #editor-panel .ar-form small { font: 400 13px/1 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre2); }
+body[data-theme^="archives-"] #editor-panel details.ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head { min-height: 46px !important; padding: 0 !important; }
+body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head > span:not(.ui-sum) { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+body[data-theme^="archives-"] #editor-panel .ed-content { padding: 2px 0 18px !important; row-gap: 14px !important; }
+body[data-theme^="archives-"] #editor-panel label { font: 500 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor-panel label::before { content: none; }
+/* les rangées : des cases jointes, numérotées d'une section à l'autre */
+body[data-theme^="archives-"] #editor-panel .ed-content > .ed-field-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; margin: 0; border: 1px solid var(--ar-encre); }
+body[data-theme^="archives-"] #editor-panel .ed-content > .ed-field-row:has(+ .ed-field-row) { margin-bottom: -14px; border-bottom: 0; }
+body[data-theme^="archives-"] #editor-panel .ed-content > .ed-field-row > .ed-field { position: relative; margin: 0; min-width: 0; }
+body[data-theme^="archives-"] #editor-panel .ed-content > .ed-field-row > .ed-field + .ed-field { border-left: 1px solid var(--ar-encre); }
+body[data-theme^="archives-"] #editor-panel .ed-content > .ed-field-row > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 6px; margin: 0; pointer-events: none; line-height: 1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme^="archives-"] #editor-panel .ed-content > .ed-field-row > .ed-field > label[data-arn]::before { content: attr(data-arn) '. '; content: attr(data-arn) '. ' / ''; display: inline; position: static; width: auto; height: auto; margin: 0; background: none; }
+body[data-theme^="archives-"] #editor-panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; color: var(--ar-bleu) !important; font: 400 14px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] #editor-panel :is(input, textarea)::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
+body[data-theme^="archives-"] #editor-panel .ed-content > .ed-field-row > .ed-field > input { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor-panel :is(input, textarea, select, button, .tbm-trigger, summary):focus-visible { outline: 2px solid var(--ar-encre) !important; outline-offset: -2px; }
+body[data-theme^="archives-"] #editor-panel button.ed-img-card-rm:focus-visible { outline-color: var(--ar-bond) !important; }       /* posé sur un aplat rouge */
+body[data-theme^="archives-"] :is(.ui-vsplit, .bg-full-btn):focus-visible { outline-color: #efe9d8 !important; }       /* sur le voile sombre de l'aperçu */
+/* les listes : a., b., c. sur pointillés */
+body[data-theme^="archives-"] #editor-panel .ed-list { display: block; counter-reset: pt; border-top: 1px solid var(--ar-regle2); }
+body[data-theme^="archives-"] #editor-panel .ed-list-item { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) 44px; align-items: center; gap: 0 !important; margin: 0 !important; border-bottom: 1px dotted var(--ar-regle); counter-increment: pt; }
+body[data-theme^="archives-"] #editor-panel .ed-list-item::before { content: counter(pt, lower-alpha) '.'; align-self: start; padding-top: 12px; font: 400 14px/1.35 var(--ar-type); color: var(--ar-encre2); }
+body[data-theme^="archives-"] #editor-panel .ed-list-item textarea { box-sizing: border-box; min-height: 44px !important; padding: 12px 4px 8px !important; border: 0 !important; font: 400 14px/1.35 var(--ar-type) !important; resize: none; }
+body[data-theme^="archives-"] #editor-panel .ed-btn-icon { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor-panel .ed-list-item .ed-btn-icon { width: 44px; height: 44px; font-size: 18px !important; font-weight: 400 !important; }
+/* le reste : ajouts sans cadre, cartes de groupe au trait */
+body[data-theme^="archives-"] #editor-panel button:is(.ed-btn-add, .ed-btn-subtask-add) { justify-content: flex-start; min-height: 44px; padding: 0 2px !important; background: none !important; border: 0 !important; font: 600 14px/1 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre) !important; text-align: left; }
+body[data-theme^="archives-"] #editor-panel button.ui-impbtn { background: none !important; border: 1px solid var(--ar-encre) !important; font-family: var(--ar-form) !important; }
+body[data-theme^="archives-"] #editor-panel button.ui-impbtn, body[data-theme^="archives-"] #editor-panel button.ui-impbtn * { color: var(--ar-encre) !important; text-transform: none !important; }
+body[data-theme^="archives-"] #editor-panel .ui-impbox { border-top: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.ed-phase-card, .ed-img-card, .ed-radio-block) { background: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
+body[data-theme^="archives-"] #editor-panel .ed-img-card { padding: 10px 12px 12px !important; }
+body[data-theme^="archives-"] #editor-panel .ed-img-card-num { position: static !important; display: block; height: 0; line-height: 44px !important; transform: none !important; padding: 0 !important; background: none !important; border: 0 !important; color: var(--ar-encre) !important; font: 600 16px/1 var(--ar-form) !important; letter-spacing: .06em !important; }
+body[data-theme^="archives-"] #editor-panel .ed-img-zone { background: none !important; border: 1px dashed var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel .ed-img-zone, body[data-theme^="archives-"] #editor-panel .ed-img-zone .img-text { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.ed-radio-item-row, .ed-airfield-row) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.metar-panel, .phase-empty) { background: none !important; border: 1px dashed var(--ar-regle) !important; color: var(--ar-encre2) !important; font: 400 13px/1.4 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor-panel .metar-panel > summary { background: none !important; color: var(--ar-encre) !important; font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] #editor-panel :is(.ui-note, .ui-note *, .ed-img-card-rm, .phase-rm, .phase-num, .ed-ch-toggle, .wing-ro-full, .wing-ro-meta) { font-size: 12px !important; }
+body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
+body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
+@media (max-width: 760px) { body[data-theme^="archives-"] #editor-panel { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
+/* ============ ARCHIVES : ce que les cinq autres outils ajoutent au formulaire ============ */
+/* la feuille descend jusqu'au bas du panneau : pas de bande sombre sous une feuille coupée */
+body[data-theme^="archives-"] #editor-panel { margin-bottom: 0; }
+@media (max-width: 760px) { body[data-theme^="archives-"] #editor-panel { margin: 8px 8px 0; } }
+/* les sections : un filet entre elles, le titre au pochoir de formulaire ; la place de l'icône « Tout replier » reste libre */
+body[data-theme^="archives-"] #editor-panel .ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; background: none !important; box-shadow: none !important; }
+body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head, body[data-theme^="archives-"] #editor-panel .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
+body[data-theme^="archives-"] #editor-panel .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
+body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #editor-panel .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor-panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+/* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
+body[data-theme^="archives-"] #editor-panel details.ed-section:not([open]) > .ui-fold-head:has(> .ui-sum), body[data-theme^="archives-"] #editor-panel .ed-section[data-open="false"] .ed-head.ui-fold-head:has(> .ui-sum) { padding-top: 6px !important; padding-bottom: 6px !important; }
+body[data-theme^="archives-"] #editor-panel .ed-body { padding: 2px 0 18px !important; background: none !important; }
+body[data-theme^="archives-"] #editor-panel .ui-note:not(.ui-avert), body[data-theme^="archives-"] #editor-panel .ui-note:not(.ui-avert) * { font: 400 13px/1.4 var(--ar-type) !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor-panel .ui-note.ui-avert { font-size: 13px !important; }
+body[data-theme^="archives-"] #editor-panel .lbl { font: 500 14px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] #editor-panel .lbl::before { content: none; }
+body[data-theme^="archives-"] #editor-panel .ui-seg-btn { font: 600 14px/1 var(--ar-form) !important; }
+/* « Importer » : un repli de second rang */
+body[data-theme^="archives-"] #editor-panel .ui-impbox { border: 0 !important; margin: 0 !important; }
+body[data-theme^="archives-"] #editor-panel .ui-impbox > .ui-fold-head, body[data-theme^="archives-"] #editor-panel .ui-impbox > .ui-fold-head > span { font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; }
+/* les cases jointes d'une rangée de champs : la liste, le texte long et les boutons segmentés prennent la case ; le libellé finit par « … » avant le chevron */
+body[data-theme^="archives-"] #editor-panel .ed-content > .ed-field-row > .ed-field > .tbm-trigger { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field:has(> .tbm-trigger) > label { right: 30px !important; }
+body[data-theme^="archives-"] #editor-panel :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > textarea { padding-top: 24px !important; }
+body[data-theme^="archives-"] #editor-panel :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > :is(.ui-seg, button.ed-btn-add) { margin-top: 24px; }
+body[data-theme^="archives-"] #editor-panel :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > .ui-note { padding: 0 10px 6px; }
+/* les cases jointes sur plusieurs rangées : une unité (et les grilles de champs d'une carte) */
+body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) { gap: 0 !important; padding: 0 1px 1px 0; margin: 6px 0 0 !important; }
+body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) + .li-grid { margin-top: -1px !important; }
+body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field { position: relative; margin: 0 -1px -1px 0 !important; border: 1px solid var(--ar-encre); min-width: 0; }
+body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 4px; margin: 0 !important; line-height: 1 !important; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme^="archives-"] #editor-panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
+/* un champ d'une grille qui n'a pas de libellé (une heure et son nom) garde sa hauteur */
+body[data-theme^="archives-"] #editor-panel .li-grid > .ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }
+/* la marque d'un champ repris du paquet : « (FC) » à côté du libellé */
+body[data-theme^="archives-"] #editor-panel .ed-field > label .sh, body[data-theme^="archives-"] #editor-panel .sh { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ar-encre2) !important; font: 400 12px/1 var(--ar-type) !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] #editor-panel .sh::before { content: '('; } body[data-theme^="archives-"] #editor-panel .sh::after { content: ')'; }
+/* les lignes de points : un tableau au trait */
+body[data-theme^="archives-"] #editor-panel .pt-head span { font: 600 13px/1 var(--ar-form) !important; letter-spacing: .06em !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor-panel .pt-blk { background: none !important; border: 0 !important; border-top: 1px solid var(--ar-encre) !important; padding: 8px 0 !important; margin: 0 !important; }
+body[data-theme^="archives-"] #editor-panel .pt-blk > :last-child { border-bottom: 0 !important; }
+body[data-theme^="archives-"] #editor-panel .pt-num:not(:hover, :focus-visible) { background: none !important; border: 0 !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel .pt-num { font: 800 24px/1 var(--ar-sten) !important; }
+body[data-theme^="archives-"] #editor-panel .pt-row.sel .pt-num { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.pt-row, .pt-pos, .pt-tm) .in { background: transparent !important; border: 0 !important; border-bottom: 1px dotted var(--ar-regle) !important; font: 400 14px/1.3 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor-panel .pt-row .in:first-of-type { font-weight: 700 !important; }
+body[data-theme^="archives-"] #editor-panel :is(.pt-del, .pk-x):not(:hover, :focus-visible) { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.pt-del, .pk-x) { font-size: 18px !important; }
+body[data-theme^="archives-"] #editor-panel :is(.pt-tm-w, .pt-tm-n, .gs-def-u) { font: 500 13px/1.1 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+/* les étiquettes au trait ; celles qui avertissent gardent leur couleur */
+body[data-theme^="archives-"] #editor-panel :is(.cr-tag, .snap-tag, .snap-flight-tag):not(.cr-flag, .gone) { background: none !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.cr-tag, .snap-tag, .snap-flight-tag) { font: 500 12px/1.4 var(--ar-form) !important; letter-spacing: .04em !important; text-transform: none !important; }
+/* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
+@media (max-width: 760px), (pointer: coarse) { body[data-theme^="archives-"] #editor-panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+/* ============ ARCHIVES : le Flight Configurator ============ */
+body[data-theme^="archives-"] #editor-panel { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
+body[data-theme^="archives-"] #editor-panel .fc-cols { gap: 20px !important; }
+body[data-theme^="archives-"] #editor-panel :is(#col-left, #col-right) { background: var(--ar-bond); padding: 18px 24px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); align-self: start; }
+@media (max-width: 760px) { body[data-theme^="archives-"] #editor-panel { padding: 8px !important; } body[data-theme^="archives-"] #editor-panel :is(#col-left, #col-right) { padding: 14px 14px 22px; } }
+body[data-theme^="archives-"] #editor-panel #fc-status { background: var(--ar-kraft) !important; border: 0 !important; color: var(--ar-encre) !important; font: 400 14px/1.3 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor-panel #fc-status.err { border-left: 4px solid var(--ar-rouge) !important; }
+/* les boîtes : un filet entre elles ; un groupe au trait */
+body[data-theme^="archives-"] #editor-panel .fc-block { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; margin: 0 !important; box-shadow: none !important; }
+body[data-theme^="archives-"] #editor-panel .fc-bh { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel :is(.fc-count, .fc-sum, .fc-band) { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] #editor-panel .fc-flight { background: none !important; border: 1px solid var(--ar-encre) !important; padding: 10px 14px 14px !important; }
+body[data-theme^="archives-"] #editor-panel .fc-ftitle { font: 800 24px/1 var(--ar-sten) !important; letter-spacing: .03em !important; }
+/* la tête d'un groupe : son titre, sa croix et son repli sur une ligne ; les étiquettes passent dessous si la place manque */
+body[data-theme^="archives-"] #editor-panel .fc-fhead { position: relative; min-height: 44px; padding-right: 92px !important; }
+body[data-theme^="archives-"] #editor-panel .fc-fhead > .pk-x { position: absolute; right: 46px; top: 0; margin: 0 !important; }
+body[data-theme^="archives-"] #editor-panel .fc-fold { max-width: 100%; }
+/* une unité : un filet d'encre en tête ; l'unité choisie sur kraft, avec un filet plus épais à gauche */
+body[data-theme^="archives-"] #editor-panel .fc-unit { background: none !important; border: 0 !important; border-top: 2px solid var(--ar-encre) !important; border-left: 1px solid var(--ar-regle) !important; margin: 12px 0 0 !important; padding: 10px 12px 12px 15px !important; box-shadow: none !important; }
+body[data-theme^="archives-"] #editor-panel .fc-unit.sel { border-left: 4px solid var(--ar-encre) !important; padding-left: 12px !important; background: color-mix(in srgb, var(--ar-kraft) 46%, var(--ar-bond)) !important; }
+body[data-theme^="archives-"] #editor-panel .fc-utitle { font: 600 16px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel .fc-usum { font: 400 13px/1.4 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor-panel .fc-sub > .ui-fold-head { font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; border-top: 1px dotted var(--ar-regle) !important; }
+/* la route : la ligne du groupe, la fiche (sans rotation) et son tableau */
+body[data-theme^="archives-"] #editor-panel .fc-route { background: none !important; border: 0 !important; border-bottom: 1px dotted var(--ar-regle) !important; font: 400 14px/1.3 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor-panel .fc-route-t { font: 400 14px/1.3 var(--ar-type) !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel .rt-name { font: 800 24px/1 var(--ar-sten) !important; letter-spacing: .03em !important; }
+body[data-theme^="archives-"] #editor-panel .rt-sub { font: 400 13px/1.3 var(--ar-type) !important; }
+body[data-theme^="archives-"] #editor-panel .rt-tab th { font: 600 13px/1 var(--ar-form) !important; letter-spacing: .08em !important; border-top: 1px solid var(--ar-encre) !important; border-bottom: 1px solid var(--ar-encre) !important; }
+body[data-theme^="archives-"] #editor-panel .rt-tab td { font: 400 14px/1.3 var(--ar-type) !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #editor-panel .rt-paper { transform: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
 
 </style>
 <!-- JSZip v3.10.1 — embarqué pour lire un paquet .zip -->
@@ -1758,7 +1895,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div class="fc-tc" id="fc-tc" role="alert" hidden></div>
     <div class="ui-bandeau" id="fc-status" role="status" aria-live="polite"></div>
     <div class="fc-cols">
-      <div id="col-left"><div id="col-flights"></div></div>
+      <div id="col-left"><div class="ar-form"><span data-i18n="ar.form1">Formulaire FC-1</span><small data-i18n="ar.formSub1">Paquet de vol</small></div><div id="col-flights"></div></div>
       <div id="col-right"></div>
     </div>
   </div>
@@ -18334,6 +18471,13 @@ function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o
 const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
 function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
 function uiArchives() { return /^archives-/.test(document.body.getAttribute('data-theme') || ''); }
+/* Archives, le panneau en formulaire : le titre d'une section au rang `rank` (0 = A), sans son numéro d'origine ; les cases des rangées d'une section, numérotées à la suite de `n` (une case sans libellé n'a pas de numéro) : rend le dernier numéro.
+   Calculés à l'affichage, les dictionnaires ne changent pas. */
+function uiArTitle(rank, title) { return String.fromCharCode(65 + rank) + '. ' + String(title).replace(/^\s*\d\d\s+/, ''); }
+function uiArBoxes(section, n) {
+  section.querySelectorAll(':scope > .ed-content > .ed-field-row > .ed-field > label').forEach(l => { if (l.textContent.trim()) l.dataset.arn = ++n; else delete l.dataset.arn; });
+  return n;
+}
 
 /* Le critère « ordinateur » de la suite : un pointeur précis qui survole (souris, pavé tactile), relu à chaque appel. Écrit ici une seule fois : la recherche des listes, la saisie sur place du Datacard et du Briefing le prennent. */
 const UI_FINE = '(hover: hover) and (pointer: fine)';
@@ -20604,6 +20748,10 @@ const I18N = {
   "tc.banner": "Les groupes sont sur {0} ; le théâtre de Mission Plan est {1}.",
   "tc.back": "Repasser sur {0}",
   "tc.keep": "Garder {0}, retirer les routes des groupes",
+  "ar.form1": "Formulaire FC-1",
+  "ar.formSub1": "Paquet de vol",
+  "ar.form2": "Formulaire FC-2",
+  "ar.formSub2": "Route, emport",
   "sec.flights": "GROUPES",
   "sec.cmp": "EMPORT",
   "sec.presets": "MES PRESETS",
@@ -21060,6 +21208,10 @@ const I18N = {
   "tc.banner": "The groups are on {0}; Mission Plan's theatre is {1}.",
   "tc.back": "Back to {0}",
   "tc.keep": "Keep {0}, remove the groups' routes",
+  "ar.form1": "Form FC-1",
+  "ar.formSub1": "Flight package",
+  "ar.form2": "Form FC-2",
+  "ar.formSub2": "Route, loadout",
   "sec.flights": "GROUPS",
   "sec.cmp": "LOADOUT",
   "sec.presets": "MY PRESETS",
@@ -22722,13 +22874,18 @@ function boxSum(id) {
 /* Le titre d'une boîte : celui du dictionnaire ; sous Salle des cartes, en casse de phrase (« Groupes », « Emport »), calculé à l'affichage : le dictionnaire ne change pas */
 const BOX_TITLE_KEY = { groups: 'sec.flights', route: 'sec.route', cmp: 'sec.cmp', kb: 'sec.kb', pr: 'sec.presets' };
 function boxTitle(id, title) { return uiCartes() ? uiPanelTitle(title) : title; }
-/* Au changement de thème : les titres déjà posés prennent leur forme du nouveau thème, sans redessiner les colonnes */
+/* Au changement de thème : les titres déjà posés prennent leur forme du nouveau thème, sans redessiner les colonnes. Sous Archives, chaque boîte présente est lettrée à son rang (colonne de gauche, puis celle de droite) */
 function boxTitlesSync() {
-  document.querySelectorAll('details.fc-block[data-box] > summary.fc-bh').forEach(h => {
-    const key = BOX_TITLE_KEY[h.parentNode.dataset.box], n = h.firstChild;
-    if (key && n && n.nodeType === 3) n.textContent = boxTitle(h.parentNode.dataset.box, t(key));
+  boxEls().forEach((d, i) => {
+    const h = d.querySelector(':scope > summary.fc-bh'), key = BOX_TITLE_KEY[d.dataset.box], n = h && h.firstChild;
+    if (!key || !n || n.nodeType !== 3) return;
+    const title = boxTitle(d.dataset.box, t(key));
+    const s = (uiArchives() ? uiArTitle(i, title) : title) + (/\s$/.test(n.nodeValue) ? ' ' : '');       // l'espace qui précède le compteur reste
+    if (n.nodeValue !== s) n.nodeValue = s;
   });
 }
+/* Une boîte apparaît, s'en va ou se redessine : sous Archives, les lettres suivent */
+function boxArSync() { if (uiArchives()) boxTitlesSync(); }
 function boxHtml(id, title, extra, inner) {
   const open = boxOpen(id), sum = open ? '' : boxSum(id);
   return `<details class="fc-block" id="${BOX_ID[id]}" data-box="${id}" data-fold="${open}"${open ? ' open' : ''}><summary class="fc-bh ui-fold-head" aria-expanded="${open}">${esc(boxTitle(id, title))}${extra}${sum ? `<span class="ui-sum">${esc(sum)}</span>` : ''}</summary>
@@ -22771,6 +22928,7 @@ function renderRouteBlock() {
   if (!host) return;
   if (RT.ro) { RT.ro.disconnect(); RT.ro = null; }
   host.innerHTML = su ? routeBlockHtml(su) : '';
+  boxArSync();
   boxSync();
   const paper = document.getElementById('rt-paper');
   if (!paper) return;
@@ -23988,7 +24146,7 @@ function renderRight() {
   const col = document.getElementById('col-right'), su = selUnit();
   UI.loPrev = null;       // une saisie interrompue par le redessin n'a plus de valeur d'avant à rendre
   CMP.small = col.clientWidth < 900;
-  col.innerHTML = `<div id="col-route"></div>${boxHtml('cmp', t('sec.cmp'), '', su && su.u.type === '' ? `<p class="ui-note fc-notype">${esc(t('u.notype'))}</p>` : su ? cmpHtml(su) : `<p class="ui-note">${esc(t(S.flights[S.sel.f] && !S.flights[S.sel.f].units.length ? 'cmp.nounit' : 'cmp.pick'))}</p>`)}<div id="col-presets"></div>`;
+  col.innerHTML = `<div class="ar-form"><span data-i18n="ar.form2">${esc(t('ar.form2'))}</span><small data-i18n="ar.formSub2">${esc(t('ar.formSub2'))}</small></div><div id="col-route"></div>${boxHtml('cmp', t('sec.cmp'), '', su && su.u.type === '' ? `<p class="ui-note fc-notype">${esc(t('u.notype'))}</p>` : su ? cmpHtml(su) : `<p class="ui-note">${esc(t(S.flights[S.sel.f] && !S.flights[S.sel.f].units.length ? 'cmp.nounit' : 'cmp.pick'))}</p>`)}<div id="col-presets"></div>`;
   if (CMP.ro) { CMP.ro.disconnect(); CMP.ro = null; }
   const wrap = document.getElementById('cmp-wrap');
   if (su && su.u.type !== '' && wrap && typeof ResizeObserver === 'function') {      // si la colonne passe de part et d'autre de 900 px (rotation d'une tablette), l'emport se redessine dans l'autre mode
@@ -24149,6 +24307,7 @@ function renderKb() {
   const s = kbSel();
   kbCheck();
   host.innerHTML = s ? boxHtml('kb', t('sec.kb'), ` <span class="fc-count">· ${esc(flightLabel(s.f, s.fi))}</span>`, kbInner(s.f, s.fi)) : '';
+  boxArSync();
   boxSync();
   kbvFollow();
 }

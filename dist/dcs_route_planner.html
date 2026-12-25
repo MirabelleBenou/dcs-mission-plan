@@ -3060,6 +3060,122 @@ body[data-theme^="archives-"] :is(.editor, .panel) :is(button, .ed-btn):where([a
 body[data-theme^="cartes-"] :is(.leaflet-pane, .sheet, .rt-panel, .cf-popup .leaflet-popup-content-wrapper, .cf-popup .leaflet-popup-tip) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; }
 body[data-theme^="archives-"] :is(.leaflet-pane, .sheet, .rt-panel, .cf-popup .leaflet-popup-content-wrapper, .cf-popup .leaflet-popup-tip) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; --mp-field-bg: #17140d; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki); }
 :where(body[data-theme^="archives-"] :is(.leaflet-pane, .sheet, .rt-panel, .cf-popup .leaflet-popup-content-wrapper, .cf-popup .leaflet-popup-tip)) { color: var(--paper); font-family: var(--f-ui); }
+/* ============ ARCHIVES : le panneau ============ */
+.ar-form { display: none; }
+body[data-theme^="archives-"] #panel { margin: 16px 0 16px 16px; padding: 18px 22px 60px !important; background: var(--ar-bond) !important; border: 0 !important; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre) !important; }
+@media screen { body[data-theme^="archives-"] :is(.app, .ui-vsplit, .preview-wrap) { background: var(--ar-sous) !important; } }
+body[data-theme^="archives-"] #panel .ar-form { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 0 0 8px; border-bottom: 2px solid var(--ar-encre); font: 600 18px/1 var(--ar-form); letter-spacing: .12em; color: var(--ar-encre); text-transform: uppercase; }
+body[data-theme^="archives-"] #panel .ar-form small { font: 400 13px/1 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre2); }
+body[data-theme^="archives-"] #panel details.ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head { min-height: 46px !important; padding: 0 !important; }
+body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head > span:not(.ui-sum) { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+body[data-theme^="archives-"] #panel .ed-content { padding: 2px 0 18px !important; row-gap: 14px !important; }
+body[data-theme^="archives-"] #panel label { font: 500 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #panel label::before { content: none; }
+/* les rangées : des cases jointes, numérotées d'une section à l'autre */
+body[data-theme^="archives-"] #panel .ed-content > .ed-field-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; margin: 0; border: 1px solid var(--ar-encre); }
+body[data-theme^="archives-"] #panel .ed-content > .ed-field-row:has(+ .ed-field-row) { margin-bottom: -14px; border-bottom: 0; }
+body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field { position: relative; margin: 0; min-width: 0; }
+body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field + .ed-field { border-left: 1px solid var(--ar-encre); }
+body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 6px; margin: 0; pointer-events: none; line-height: 1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field > label[data-arn]::before { content: attr(data-arn) '. '; content: attr(data-arn) '. ' / ''; display: inline; position: static; width: auto; height: auto; margin: 0; background: none; }
+body[data-theme^="archives-"] #panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; color: var(--ar-bleu) !important; font: 400 14px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] #panel :is(input, textarea)::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
+body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field > input { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
+body[data-theme^="archives-"] #panel :is(input, textarea, select, button, .tbm-trigger, summary):focus-visible { outline: 2px solid var(--ar-encre) !important; outline-offset: -2px; }
+body[data-theme^="archives-"] #panel button.ed-img-card-rm:focus-visible { outline-color: var(--ar-bond) !important; }       /* posé sur un aplat rouge */
+body[data-theme^="archives-"] :is(.ui-vsplit, .bg-full-btn):focus-visible { outline-color: #efe9d8 !important; }       /* sur le voile sombre de l'aperçu */
+/* les listes : a., b., c. sur pointillés */
+body[data-theme^="archives-"] #panel .ed-list { display: block; counter-reset: pt; border-top: 1px solid var(--ar-regle2); }
+body[data-theme^="archives-"] #panel .ed-list-item { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) 44px; align-items: center; gap: 0 !important; margin: 0 !important; border-bottom: 1px dotted var(--ar-regle); counter-increment: pt; }
+body[data-theme^="archives-"] #panel .ed-list-item::before { content: counter(pt, lower-alpha) '.'; align-self: start; padding-top: 12px; font: 400 14px/1.35 var(--ar-type); color: var(--ar-encre2); }
+body[data-theme^="archives-"] #panel .ed-list-item textarea { box-sizing: border-box; min-height: 44px !important; padding: 12px 4px 8px !important; border: 0 !important; font: 400 14px/1.35 var(--ar-type) !important; resize: none; }
+body[data-theme^="archives-"] #panel .ed-btn-icon { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #panel .ed-list-item .ed-btn-icon { width: 44px; height: 44px; font-size: 18px !important; font-weight: 400 !important; }
+/* le reste : ajouts sans cadre, cartes de groupe au trait */
+body[data-theme^="archives-"] #panel button:is(.ed-btn-add, .ed-btn-subtask-add) { justify-content: flex-start; min-height: 44px; padding: 0 2px !important; background: none !important; border: 0 !important; font: 600 14px/1 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; color: var(--ar-encre) !important; text-align: left; }
+body[data-theme^="archives-"] #panel button.ui-impbtn { background: none !important; border: 1px solid var(--ar-encre) !important; font-family: var(--ar-form) !important; }
+body[data-theme^="archives-"] #panel button.ui-impbtn, body[data-theme^="archives-"] #panel button.ui-impbtn * { color: var(--ar-encre) !important; text-transform: none !important; }
+body[data-theme^="archives-"] #panel .ui-impbox { border-top: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #panel :is(.ed-phase-card, .ed-img-card, .ed-radio-block) { background: none !important; border: 1px solid var(--ar-encre) !important; box-shadow: none !important; }
+body[data-theme^="archives-"] #panel .ed-img-card { padding: 10px 12px 12px !important; }
+body[data-theme^="archives-"] #panel .ed-img-card-num { position: static !important; display: block; height: 0; line-height: 44px !important; transform: none !important; padding: 0 !important; background: none !important; border: 0 !important; color: var(--ar-encre) !important; font: 600 16px/1 var(--ar-form) !important; letter-spacing: .06em !important; }
+body[data-theme^="archives-"] #panel .ed-img-zone { background: none !important; border: 1px dashed var(--ar-encre) !important; }
+body[data-theme^="archives-"] #panel .ed-img-zone, body[data-theme^="archives-"] #panel .ed-img-zone .img-text { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #panel :is(.ed-radio-item-row, .ed-airfield-row) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
+body[data-theme^="archives-"] #panel :is(.metar-panel, .phase-empty) { background: none !important; border: 1px dashed var(--ar-regle) !important; color: var(--ar-encre2) !important; font: 400 13px/1.4 var(--ar-type) !important; }
+body[data-theme^="archives-"] #panel .metar-panel > summary { background: none !important; color: var(--ar-encre) !important; font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] #panel :is(.ui-note, .ui-note *, .ed-img-card-rm, .phase-rm, .phase-num, .ed-ch-toggle, .wing-ro-full, .wing-ro-meta) { font-size: 12px !important; }
+body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
+body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
+@media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
+/* ============ ARCHIVES : ce que les cinq autres outils ajoutent au formulaire ============ */
+/* la feuille descend jusqu'au bas du panneau : pas de bande sombre sous une feuille coupée */
+body[data-theme^="archives-"] #panel { margin-bottom: 0; }
+@media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin: 8px 8px 0; } }
+/* les sections : un filet entre elles, le titre au pochoir de formulaire ; la place de l'icône « Tout replier » reste libre */
+body[data-theme^="archives-"] #panel .ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; background: none !important; box-shadow: none !important; }
+body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head, body[data-theme^="archives-"] #panel .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
+body[data-theme^="archives-"] #panel .ui-fold-head.ui-fa-on { padding-right: 56px !important; }
+body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head > span:first-of-type, body[data-theme^="archives-"] #panel .ed-head { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #panel .ed-head small { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #panel .ui-sum { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+/* une section repliée qui porte un résumé : 6 px au-dessus et au-dessous */
+body[data-theme^="archives-"] #panel details.ed-section:not([open]) > .ui-fold-head:has(> .ui-sum), body[data-theme^="archives-"] #panel .ed-section[data-open="false"] .ed-head.ui-fold-head:has(> .ui-sum) { padding-top: 6px !important; padding-bottom: 6px !important; }
+body[data-theme^="archives-"] #panel .ed-body { padding: 2px 0 18px !important; background: none !important; }
+body[data-theme^="archives-"] #panel .ui-note:not(.ui-avert), body[data-theme^="archives-"] #panel .ui-note:not(.ui-avert) * { font: 400 13px/1.4 var(--ar-type) !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #panel .ui-note.ui-avert { font-size: 13px !important; }
+body[data-theme^="archives-"] #panel .lbl { font: 500 14px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] #panel .lbl::before { content: none; }
+body[data-theme^="archives-"] #panel .ui-seg-btn { font: 600 14px/1 var(--ar-form) !important; }
+/* « Importer » : un repli de second rang */
+body[data-theme^="archives-"] #panel .ui-impbox { border: 0 !important; margin: 0 !important; }
+body[data-theme^="archives-"] #panel .ui-impbox > .ui-fold-head, body[data-theme^="archives-"] #panel .ui-impbox > .ui-fold-head > span { font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: .02em !important; text-transform: none !important; }
+/* les cases jointes d'une rangée de champs : la liste, le texte long et les boutons segmentés prennent la case ; le libellé finit par « … » avant le chevron */
+body[data-theme^="archives-"] #panel .ed-content > .ed-field-row > .ed-field > .tbm-trigger { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
+body[data-theme^="archives-"] #panel :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field:has(> .tbm-trigger) > label { right: 30px !important; }
+body[data-theme^="archives-"] #panel :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > textarea { padding-top: 24px !important; }
+body[data-theme^="archives-"] #panel :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > :is(.ui-seg, button.ed-btn-add) { margin-top: 24px; }
+body[data-theme^="archives-"] #panel :is(.ed-content > .ed-field-row, .fc-row3, .fc-row4, .li-grid) > .ed-field > .ui-note { padding: 0 10px 6px; }
+/* les cases jointes sur plusieurs rangées : une unité (et les grilles de champs d'une carte) */
+body[data-theme^="archives-"] #panel :is(.fc-row3, .fc-row4, .li-grid) { gap: 0 !important; padding: 0 1px 1px 0; margin: 6px 0 0 !important; }
+body[data-theme^="archives-"] #panel :is(.fc-row3, .fc-row4, .li-grid) + .li-grid { margin-top: -1px !important; }
+body[data-theme^="archives-"] #panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field { position: relative; margin: 0 -1px -1px 0 !important; border: 1px solid var(--ar-encre); min-width: 0; }
+body[data-theme^="archives-"] #panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > label { position: absolute; left: 10px; top: 7px; right: 4px; margin: 0 !important; line-height: 1 !important; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-theme^="archives-"] #panel :is(.fc-row3, .fc-row4, .li-grid) > .ed-field > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
+/* un champ d'une grille qui n'a pas de libellé (une heure et son nom) garde sa hauteur */
+body[data-theme^="archives-"] #panel .li-grid > .ed-field:not(:has(> label)) > input { height: 44px !important; padding: 6px 10px !important; }
+/* la marque d'un champ repris du paquet : « (FC) » à côté du libellé */
+body[data-theme^="archives-"] #panel .ed-field > label .sh, body[data-theme^="archives-"] #panel .sh { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ar-encre2) !important; font: 400 12px/1 var(--ar-type) !important; letter-spacing: 0 !important; }
+body[data-theme^="archives-"] #panel .sh::before { content: '('; } body[data-theme^="archives-"] #panel .sh::after { content: ')'; }
+/* les lignes de points : un tableau au trait */
+body[data-theme^="archives-"] #panel .pt-head span { font: 600 13px/1 var(--ar-form) !important; letter-spacing: .06em !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #panel .pt-blk { background: none !important; border: 0 !important; border-top: 1px solid var(--ar-encre) !important; padding: 8px 0 !important; margin: 0 !important; }
+body[data-theme^="archives-"] #panel .pt-blk > :last-child { border-bottom: 0 !important; }
+body[data-theme^="archives-"] #panel .pt-num:not(:hover, :focus-visible) { background: none !important; border: 0 !important; color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] #panel .pt-num { font: 800 24px/1 var(--ar-sten) !important; }
+body[data-theme^="archives-"] #panel .pt-row.sel .pt-num { background: var(--ar-encre) !important; color: var(--ar-bond) !important; }
+body[data-theme^="archives-"] #panel :is(.pt-row, .pt-pos, .pt-tm) .in { background: transparent !important; border: 0 !important; border-bottom: 1px dotted var(--ar-regle) !important; font: 400 14px/1.3 var(--ar-type) !important; }
+body[data-theme^="archives-"] #panel .pt-row .in:first-of-type { font-weight: 700 !important; }
+body[data-theme^="archives-"] #panel :is(.pt-del, .pk-x):not(:hover, :focus-visible) { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #panel :is(.pt-del, .pk-x) { font-size: 18px !important; }
+body[data-theme^="archives-"] #panel :is(.pt-tm-w, .pt-tm-n, .gs-def-u) { font: 500 13px/1.1 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
+/* les étiquettes au trait ; celles qui avertissent gardent leur couleur */
+body[data-theme^="archives-"] #panel :is(.cr-tag, .snap-tag, .snap-flight-tag):not(.cr-flag, .gone) { background: none !important; border: 1px solid var(--ar-regle) !important; color: var(--ar-encre2) !important; }
+body[data-theme^="archives-"] #panel :is(.cr-tag, .snap-tag, .snap-flight-tag) { font: 500 12px/1.4 var(--ar-form) !important; letter-spacing: .04em !important; text-transform: none !important; }
+/* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
+@media (max-width: 760px), (pointer: coarse) { body[data-theme^="archives-"] #panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+/* ============ ARCHIVES : le Route Planner ============ */
+body[data-theme^="archives-"] #panel .rs-pick-sel { border: 1px solid var(--ar-encre) !important; font: 700 16px/1.2 var(--ar-type) !important; }
+body[data-theme^="archives-"] #panel :is(.rs-sq, .rs-btns .tb-btn):not(:hover, :focus-visible) { background: none !important; }
+body[data-theme^="archives-"] #panel :is(.rs-sq, .rs-btns .tb-btn) { border: 1px solid var(--ar-encre) !important; }
+body[data-theme^="archives-"] #panel :is(.rs-groups b, .rs-groups em) { font: 400 13px/1.3 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
+/* le numéro engendré s'efface devant la lettre ; le résumé d'une section ne passe pas sous l'icône « Tout replier » */
+body[data-theme^="archives-"] #panel .ed-title::before { content: none !important; }
+body[data-theme^="archives-"] #panel .ed-head.ui-fold-head.ui-fa-on { padding-right: 60px !important; }
+@media (max-width: 1023px) { body[data-theme^="archives-"] #panel { margin-right: 16px; } }
+@media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin-right: 8px; } }
 
 </style>
 <script>/* @preserve
@@ -3249,6 +3365,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   </section>
   <div class="rp-split" id="rp-split" role="separator" aria-orientation="horizontal" tabindex="0" data-i18n-title="sp.title" data-i18n-aria-label="sp.title" title="Glissez pour agrandir ou réduire la carte ; touchez deux fois pour revenir à la taille d'origine" aria-label="Glissez pour agrandir ou réduire la carte ; touchez deux fois pour revenir à la taille d'origine"><div class="grip"></div></div>
   <aside class="panel" id="panel">
+    <div class="ar-form"><span data-i18n="ar.form">Formulaire RP-1</span><small data-i18n="ar.formSub">Route</small></div>
     <div class="ed-section" data-section="route" data-open="true">
       <div class="ui-fa-box"><button type="button" class="ed-head ui-fold-head" aria-expanded="true"><span class="ed-title" data-i18n="sec.route">Route</span><small id="pt-count"></small></button></div>
       <div class="ed-body">
@@ -4234,6 +4351,8 @@ const I18N = {
     'fallback.error': '{m} injoignable',
     'fallback.back': 'Le fond revient de lui-même dès qu’il répond. Affichage › Fond pour en choisir un autre.',
     'fallback.tip': 'Sous Chrome, depuis un réseau local : autorisez l’accès au réseau local pour cette page.',
+    'ar.form': 'Formulaire RP-1',
+    'ar.formSub': 'Route',
     'sec.route': 'Route',
     'sec.points': '{n} points',
     'sum.refs.1': '{n} point',
@@ -4980,6 +5099,8 @@ const I18N = {
     'fallback.error': '{m} unreachable',
     'fallback.back': 'The base map comes back by itself as soon as it answers. Display › Base map to pick another.',
     'fallback.tip': 'In Chrome, on a local network: allow local network access for this page.',
+    'ar.form': 'Form RP-1',
+    'ar.formSub': 'Route',
     'sec.route': 'Route',
     'sec.points': '{n} waypoints',
     'sum.refs.1': '{n} point',
@@ -5511,6 +5632,15 @@ function applyI18nStatic() {
   document.title = 'Route Planner — Mission Plan';       // le nom de l'outil, sans traduction
   fallbackRender();
   barPhoneSync();
+  rpTitlesSync();
+}
+
+/* Archives : les sections lettrées au rang de l'outil (« A. Route »), calculées à l'affichage ; sous les autres thèmes, le titre du dictionnaire (son numéro est engendré par la feuille) */
+function rpTitlesSync() {
+  document.querySelectorAll('#panel > .ed-section .ed-title').forEach((el, i) => {
+    const s = uiArchives() ? uiArTitle(i, t(el.dataset.i18n)) : t(el.dataset.i18n);
+    if (el.textContent !== s) el.textContent = s;
+  });
 }
 
 /* Drapeaux dessinés (ils ne s'affichent pas en lettres sous Windows) ; le bouton montre la langue vers laquelle il bascule */
@@ -5600,6 +5730,13 @@ function uiCopy(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o
 const UI_KEEP_CAPS = ['SITAC', 'ATC', 'HQ', 'MGRS', 'UHF', 'VHF', 'FM', 'DCS', 'METAR'];
 function uiCartes() { return /^cartes-/.test(document.body.getAttribute('data-theme') || ''); }
 function uiArchives() { return /^archives-/.test(document.body.getAttribute('data-theme') || ''); }
+/* Archives, le panneau en formulaire : le titre d'une section au rang `rank` (0 = A), sans son numéro d'origine ; les cases des rangées d'une section, numérotées à la suite de `n` (une case sans libellé n'a pas de numéro) : rend le dernier numéro.
+   Calculés à l'affichage, les dictionnaires ne changent pas. */
+function uiArTitle(rank, title) { return String.fromCharCode(65 + rank) + '. ' + String(title).replace(/^\s*\d\d\s+/, ''); }
+function uiArBoxes(section, n) {
+  section.querySelectorAll(':scope > .ed-content > .ed-field-row > .ed-field > label').forEach(l => { if (l.textContent.trim()) l.dataset.arn = ++n; else delete l.dataset.arn; });
+  return n;
+}
 
 /* Le critère « ordinateur » de la suite : un pointeur précis qui survole (souris, pavé tactile), relu à chaque appel. Écrit ici une seule fois : la recherche des listes, la saisie sur place du Datacard et du Briefing le prennent. */
 const UI_FINE = '(hover: hover) and (pointer: fine)';
@@ -22517,6 +22654,7 @@ function bindEvents() {
     const sl = $('theme');
     const cur = document.body.dataset.theme;
     if (sl && cur && sl.value !== cur && THEME_IDS.indexOf(cur) !== -1) sl.value = cur;
+    rpTitlesSync();
     drawRoute();
     drawRefs();
   }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
