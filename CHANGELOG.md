@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+12` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+13` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -28,6 +28,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The other tools take the colors and fonts of the theme. The six other themes do not change.
 
 ### Route Planner
+
+**Satellite backgrounds**
+- Two satellite backgrounds, on every theatre: DCS sat (our captures, Syria for now) and Real sat (Esri).
 
 **Airfield charts**
 - On a large screen, the airfield chart window takes the height of the screen and the shape of the page.

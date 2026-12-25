@@ -1,4 +1,4 @@
-"""Route Planner : nos captures de la carte F10 sur Syria (« Carte DCS » et « Satellite »), jouées sur le shell construit (chromium, 1 280 x 800).
+"""Route Planner : nos captures de la carte F10 sur Syria (« Carte DCS » et « Sat DCS »), et « Sat réel » (Esri), jouées sur le shell construit (chromium, 1 280 x 800).
 Aucun réseau : les requêtes hors file:/data:/blob: sont notées puis servies (nos tuiles, leur fichier tuiles.json, les tuiles des autres théâtres) ou refusées. Les contrôles
 passent par le DOM et les requêtes. Deux cas pour les deux fonds : sans fichier tuiles.json (404) la couche de base (THEATRE_TILES), sans « ?e= » ; avec le fichier que le banc sert (un passage z8-z15,
 l'emprise de la couche de base) les mêmes zooms et la même emprise, avec l'édition du fichier dans l'adresse des tuiles."""
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT / 'tests' / 'fixtures' / 'rp_papier'))
-from banc_attente import attendre, attendre_images, viser  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_theatre, viser  # noqa: E402
 import fabriquer as FAB  # noqa: E402
 import test_rp_papier as TP  # noqa: E402
 from test_rp_papier import PT, needs_pw, close, set_theatre, choose, attribution  # noqa: E402,F401
@@ -171,9 +171,9 @@ def test_the_menu_keeps_its_rows_and_the_other_theatres_are_as_before(browser):
     assert [i for i, _ in syria][:3] == ['dcs', 'topo', 'sat'] or {'dcs', 'topo', 'sat'} <= {i for i, _ in syria}, syria
     set_theatre(fr, 'Caucasus')
     cau = [(r['id'], r['txt']) for r in TP.rows(fr)]
-    assert {'dcs', 'topo', 'sat'} <= {i for i, _ in cau}
-    assert dict(syria)['dcs'] == dict(cau)['dcs'] and dict(syria)['sat'] == dict(cau)['sat']
-    # Caucase : « Carte DCS » (copie publique, puis Olympus) et « Satellite » (Esri), attributions d'origine
+    assert {'dcs', 'topo', 'sat', 'sat-reel'} <= {i for i, _ in cau}
+    assert all(dict(syria)[k] == dict(cau)[k] for k in ('dcs', 'sat', 'sat-reel'))
+    # Caucase : « Carte DCS » (copie publique, puis Olympus) et « Sat réel » (Esri), attributions d'origine
     n0 = len(pg.bench.log)
     choose(fr, 'dcs')
     pose(fr, 43.0, 41.6, 8)
@@ -182,7 +182,7 @@ def test_the_menu_keeps_its_rows_and_the_other_theatres_are_as_before(browser):
     assert not [u for u in got if u.startswith((ALT, SAT))]
     assert 'DCS Olympus' in attribution(fr) and 'Eagle Dynamics' not in attribution(fr)
     n1 = len(pg.bench.log)
-    choose(fr, 'sat')
+    choose(fr, 'sat-reel')
     pose(fr, 43.0, 41.6, 8)
     got = pg.bench.log[n1:]
     assert got and all(u.startswith(ESRI) for u in got), got
@@ -199,7 +199,7 @@ def test_the_menu_keeps_its_rows_and_the_other_theatres_are_as_before(browser):
 
 
 @needs_pw
-def test_cold_war_germany_shows_only_our_tiles_with_their_credit_and_satellite_stays_esri(browser):
+def test_cold_war_germany_shows_only_our_tiles_with_their_credit_and_real_satellite_is_esri(browser):
     pg, fr = open_rp(browser)
     serve_tiles(pg, True)
     set_theatre(fr, 'GermanyCW')
@@ -218,10 +218,109 @@ def test_cold_war_germany_shows_only_our_tiles_with_their_credit_and_satellite_s
     assert 'Olympus' not in attribution(fr)
     assert fr.evaluate("theatreTiles('sat')") is None
     n1 = len(pg.bench.log)
-    choose(fr, 'sat')
+    choose(fr, 'sat-reel')
     pose(fr, 52.4, 11.8, 10)
     got = tile_urls(pg.bench.log, n1)
     assert got and all(u.startswith(ESRI) for u in got), got
     assert 'Esri' in attribution(fr) and 'Eagle Dynamics' not in attribution(fr)
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+def test_on_syria_real_satellite_asks_esri_only_and_dcs_satellite_ours_only(browser):
+    pg, fr = open_rp(browser)
+    serve_tiles(pg)
+    for fond, chez, credit, autre in (('sat-reel', ESRI, 'Esri', 'Eagle Dynamics'), ('sat', SAT, 'Eagle Dynamics', 'Esri')):
+        choose(fr, 'topo')
+        n0 = len(pg.bench.log)
+        choose(fr, fond)
+        pose(fr, 34.8, 35.8, 9)
+        got = tile_urls(pg.bench.log, n0)
+        assert got and all(u.startswith(chez) for u in got), (fond, got)
+        assert credit in attribution(fr) and autre not in attribution(fr), (fond, attribution(fr))
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+@pytest.mark.parametrize('theatre,kept', [('Caucasus', 'sat-reel'), ('Syria', 'sat')])
+def test_a_saved_satellite_opens_with_the_same_picture(browser, theatre, kept):
+    pg, fr = open_rp(browser)
+    saved = fr.evaluate("Object.fromEntries(Object.entries(localStorage))")
+    close(pg)
+    st = json.loads(saved['route_state_v1'])
+    st['theatre'] = theatre
+    st['ui']['layer'] = 'sat'
+    seed = dict(saved, route_state_v1=json.dumps(st), mp_theatre_v1=json.dumps({'theatre': theatre}))
+    pg, fr = TP.open_rp(browser, seed=seed)
+    attendre_theatre(fr, theatre)
+    attendre(fr, 'S.ui.layer === arg', 'le fond %s' % kept, lu='S.ui.layer', arg=kept)
+    assert json.loads(fr.evaluate("localStorage.getItem('route_state_v1')"))['ui']['layer'] == kept
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+def test_leaving_syria_on_dcs_satellite_lays_real_satellite(browser):
+    pg, fr = open_rp(browser)
+    serve_tiles(pg)
+    choose(fr, 'sat')
+    set_theatre(fr, 'Caucasus')
+    attendre(fr, "S.ui.layer === 'sat-reel'", 'le fond Sat réel', lu='S.ui.layer')
+    n0 = len(pg.bench.log)
+    pose(fr, 43.0, 41.6, 9)
+    got = tile_urls(pg.bench.log, n0)
+    assert got and all(u.startswith(ESRI) for u in got), got
+    assert fr.evaluate("__RP.baseLayers.map(l => l._url)") == [fr.evaluate("SAT_URL")]
+    assert 'Esri' in attribution(fr) and 'Eagle Dynamics' not in attribution(fr)
+    assert json.loads(fr.evaluate("localStorage.getItem('route_state_v1')"))['ui']['layer'] == 'sat-reel'
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+def test_dcs_satellite_is_greyed_out_where_there_is_no_capture(browser):
+    pg, fr = open_rp(browser)
+    serve_tiles(pg)
+    sat = lambda: next(r for r in TP.rows(fr) if r['id'] == 'sat')
+    assert not sat()['off']
+    for th in ('Caucasus', 'GermanyCW', 'Iraq'):
+        set_theatre(fr, th)
+        r = sat()
+        assert r['off'] and r['title'] == fr.evaluate("t('bm.sat.off')"), (th, r)
+        assert not next(x for x in TP.rows(fr) if x['id'] == 'sat-reel')['off']
+        avant = fr.evaluate("S.ui.layer")
+        TP.menu(fr, True)
+        fr.evaluate("document.querySelector('#dsp-panel [data-base=sat]').click()")
+        TP.menu(fr, False)
+        assert fr.evaluate("S.ui.layer") == avant != 'sat', th
+    set_theatre(fr, 'Syria')
+    assert not sat()['off']
+    assert pg.errs == []
+    close(pg)
+
+
+LARGEUR = """() => { const p = document.getElementById('dsp-panel'), b = [...p.querySelectorAll('[data-base]')], r = p.getBoundingClientRect();
+  return { n: b.length, panel: [r.left >= -0.5, r.right <= innerWidth + 0.5, p.scrollWidth <= p.clientWidth],
+    hors: b.filter(x => { const q = x.getBoundingClientRect(); return q.left < r.left - 0.5 || q.right > r.right + 0.5; }).map(x => x.textContent),
+    coupes: b.filter(x => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight).map(x => x.textContent) }; }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('lang', ['fr', 'en'])
+@pytest.mark.parametrize('w,h,touch', [(1366, 768, False), (390, 844, True)])
+def test_the_base_map_buttons_fit_the_menu(browser, w, h, touch, lang):
+    pg, fr = open_rp(browser, w, h, touch, lang)
+    serve_tiles(pg)
+    set_theatre(fr, 'Caucasus')
+    for th in ('cw-nato', 'cartes-jour', 'archives-jour'):
+        pg.evaluate('(t) => setTheme(t)', th)
+        attendre(fr, "document.body.getAttribute('data-theme') === arg", 'le thème ' + th, arg=th)
+        fr.evaluate("document.fonts.ready.then(() => true)")
+        TP.menu(fr, True)
+        g = fr.evaluate(LARGEUR)
+        TP.menu(fr, False)
+        assert g['n'] == 8 and g['panel'] == [True, True, True] and g['hors'] == [] and g['coupes'] == [], (th, g)
     assert pg.errs == []
     close(pg)

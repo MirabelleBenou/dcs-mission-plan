@@ -269,7 +269,7 @@ def test_k9_topo_names_the_towns_so_the_town_layer_keeps_only_dots_and_the_dcs_m
     fr = open_rp(pg)
     town = fr.evaluate("() => { const l = twList(S.theatre).find(c => c.n === 'TEMRYUK') || twList(S.theatre)[0]; return [l.lat, l.lon]; }")
     fr.evaluate("(t) => { S.ui.towns = true; __RP.map.setView(t, 11, { animate: false }); }", town)
-    for fond, sans_nom in (('topo', True), ('dcs', False), ('sat', False), ('grid', False), ('papier', True)):
+    for fond, sans_nom in (('topo', True), ('dcs', False), ('sat', False), ('sat-reel', False), ('grid', False), ('papier', True)):
         fr.evaluate("(f) => { S.ui.layer = f; twSig = ''; syncTowns(); }", fond)
         attendre(fr, "document.querySelectorAll('.tw-dot').length > 0", 'des villes sur %s' % fond, delai=15000, polling=100)
         n = fr.evaluate("() => [document.querySelectorAll('.tw-dot').length, document.querySelectorAll('.tw-nm').length, townsNameless()]")

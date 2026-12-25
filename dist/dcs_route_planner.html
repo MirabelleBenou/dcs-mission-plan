@@ -3543,7 +3543,7 @@ const FORMAT_ID = 'dcs-route-v1';
 const SET_FORMAT = 'dcs-route-set-v1';
 const PACKAGE_FORMATS = ['dcs-flight-package-v1', 'dcs-flight-package-v2'];     /* la v1 ne reste qu'en lecture */
 const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'];
-const LAYER_IDS = ['dcs', 'flappie', 'topo', 'sat', 'grid', 'papier', 'papier-sombre'];
+const LAYER_IDS = ['dcs', 'flappie', 'topo', 'sat', 'sat-reel', 'grid', 'papier', 'papier-sombre'];
 const MAX_POINTS = 30;
 const MAX_REFS = 12;
 const MAX_ROUTES = 12;
@@ -3949,7 +3949,7 @@ const OUR_LAYERS = {
   flappie: { theatre: 'Caucasus', path: 'flappie-caucasus/{z}/{x}/{y}.webp', maxNativeZoom: 12, maxZoom: 18,
              bounds: [[40.6442, 36.2470], [45.6131, 45.4817]] }
 };
-/* Nos captures de la carte F10 de DCS, par théâtre : « Carte DCS » (alt) et « Satellite » (sat) se posent à la place des fonds habituels (miroir, Olympus, Esri) :
+/* Nos captures de la carte F10 de DCS, par théâtre : « Carte DCS » (alt) et « Sat DCS » (sat) se posent à la place des fonds habituels (miroir, Olympus) ; « Sat réel » (sat-reel) reste l'imagerie d'Esri, partout. Pour chaque capture,
    la couche d'aujourd'hui : chemin sous l'adresse publique, zooms natifs, emprise [[sud, ouest], [nord, est]] (aucune tuile demandée hors de l'emprise). C'est celle que le RP pose avant la lecture du fichier
    tuiles.json de la couche, ou quand ce fichier manque ou n'est pas valide ; le fichier (ownTilesRead) donne ensuite l'édition et les passages. Un autre théâtre s'y ajoute par une ligne. */
 const THEATRE_TILES = {
@@ -3997,7 +3997,9 @@ const I18N = {
     'layer.dcs': 'Carte DCS',
     'bm.dcs': 'Carte DCS',
     'bm.topo': 'Topo',
-    'bm.sat': 'Satellite',
+    'bm.sat': 'Sat DCS',
+    'bm.sat-reel': 'Sat réel',
+    'bm.sat.off': 'Sat DCS — absent de ce théâtre',
     'bm.grid': 'Grille',
     'bm.papier': 'Papier',
     'bm.papierSombre': 'Papier sombre',
@@ -4165,7 +4167,7 @@ const I18N = {
     'attr.dcs.ed': 'Carte DCS © <a href="https://www.digitalcombatsimulator.com/">Eagle Dynamics</a>',
     'attr.flappie': 'Carte © <a href="https://digitalcombatsimulator.com/en/files/3305623/">Flappie</a>',
     'attr.topo': 'Données © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>, SRTM · style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
-    'attr.sat': 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    'attr.sat-reel': 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
     'attr.places': 'Lieux © Esri, HERE, Garmin, OpenStreetMap contributors',
     'attr.relief': 'Relief : DCS World, Eagle Dynamics SA (usage non commercial)',
     'attr.papier': 'Papier {m}',
@@ -4741,7 +4743,9 @@ const I18N = {
     'layer.dcs': 'DCS map',
     'bm.dcs': 'DCS map',
     'bm.topo': 'Topo',
-    'bm.sat': 'Satellite',
+    'bm.sat': 'DCS sat',
+    'bm.sat-reel': 'Real sat',
+    'bm.sat.off': 'DCS sat — not available for this theatre',
     'bm.grid': 'Grid',
     'bm.papier': 'Paper',
     'bm.papierSombre': 'Dark paper',
@@ -4909,7 +4913,7 @@ const I18N = {
     'attr.dcs.ed': 'DCS map © <a href="https://www.digitalcombatsimulator.com/">Eagle Dynamics</a>',
     'attr.flappie': 'Map © <a href="https://digitalcombatsimulator.com/en/files/3305623/">Flappie</a>',
     'attr.topo': 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, SRTM · style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
-    'attr.sat': 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    'attr.sat-reel': 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
     'attr.places': 'Places © Esri, HERE, Garmin, OpenStreetMap contributors',
     'attr.relief': 'Relief: DCS World, Eagle Dynamics SA (non-commercial use)',
     'attr.papier': 'Paper {m}',
@@ -8612,12 +8616,13 @@ function ourLayer(id) { return Object.prototype.hasOwnProperty.call(OUR_LAYERS, 
 function ourLayerIds(theatre) { return Object.keys(OUR_LAYERS).filter(id => OUR_LAYERS[id].theatre === theatre); }
 
 /* « Carte DCS » choisie sur un théâtre qui n'en a pas : la couche passe en Topographique. Un de nos fonds sur un théâtre qui ne
-   l'a pas : « Carte DCS » si le théâtre en a une, sinon Topographique. */
+   l'a pas : « Carte DCS » si le théâtre en a une, sinon Topographique. « Sat DCS » sur un théâtre sans capture : « Sat réel ». */
 function resolveLayer() {
   const o = ourLayer(S.ui.layer);
   if (o && o.theatre !== S.theatre) S.ui.layer = dcsKey() ? 'dcs' : 'topo';
   else if (isPaper(S.ui.layer) && (!paperOn(S.theatre) || !paperGl2())) S.ui.layer = dcsKey() ? 'dcs' : 'topo';       /* le fond papier : sur ses trois théâtres, avec WebGL 2 */
   else if (S.ui.layer === 'dcs' && !dcsKey()) S.ui.layer = 'topo';
+  else if (S.ui.layer === 'sat' && !theatreTiles('sat')) S.ui.layer = 'sat-reel';
 }
 
 /* Le théâtre partagé avec le Datacard Generator : mp_theatre_v1 = { theatre }, sans horodatage (réécrire la même valeur ne déclenche aucun évènement « storage » : c'est ce qui coupe la boucle).
@@ -8771,7 +8776,7 @@ function rpReload() {
 
 /* Le théâtre change (les routes des autres théâtres sont masquées et gardées) : la liste de la barre, ou un fichier CombatFlite qui nomme le sien */
 function setTheatre(id) {
-  const wasDcs = S.ui.layer === 'dcs' || !!ourLayer(S.ui.layer) || isPaper(S.ui.layer);
+  const wasDcs = S.ui.layer === 'dcs' || S.ui.layer === 'sat' || !!ourLayer(S.ui.layer) || isPaper(S.ui.layer);
   const changed = S.theatre !== theatreOf(id).id;
   if (changed) { coClose(); RL.pts.length = 0; rsetSwitch(theatreOf(id).id); }      /* la règle mesure sur la carte d'un théâtre : elle ne passe pas à l'autre ; les routes de l'ancien se masquent, celles du nouveau reviennent */
   S.theatre = theatreOf(id).id;
@@ -9436,7 +9441,7 @@ function tileLayersFor(id) {
     }
     return [L.tileLayer(PUBLIC_TILES + own.path, { minNativeZoom: own.minNativeZoom, maxNativeZoom: own.maxNativeZoom, maxZoom: own.maxZoom, bounds: own.bounds, attribution: attribution })];
   }
-  if (id === 'sat') return [L.tileLayer(SAT_URL, { maxNativeZoom: 19, maxZoom: 18, attribution: attribution })];
+  if (id === 'sat-reel') return [L.tileLayer(SAT_URL, { maxNativeZoom: 19, maxZoom: 18, attribution: attribution })];
   const ours = ourLayer(id);
   if (ours) {
     return [L.tileLayer(PUBLIC_TILES + ours.path,
@@ -12300,7 +12305,7 @@ function drawGrid() {
   const w = Math.max(-180, b.getWest()), e = Math.min(179.999999, b.getEast());
   if (!(s < n) || !(w < e)) return;
   const P = (lat, lon) => map.latLngToContainerPoint([lat, lon]);
-  const dark = displayLayer() === 'sat' || displayLayer() === 'dcs';
+  const dark = displayLayer() === 'sat' || displayLayer() === 'sat-reel' || displayLayer() === 'dcs';
   const ink = dark ? 'rgba(240,232,214,.85)' : 'rgba(31,28,22,.62)';
   const halo = dark ? 'rgba(20,20,16,.45)' : 'rgba(240,232,214,.55)';
   /* Niveaux : < 6 limites de zones seules ; 6–8 : 100 km ; 9–11 : 100 km et 10 km ; ≥ 12 : 100 km, 10 km et 1 km */
@@ -15823,14 +15828,15 @@ function renderTheatreOptions() {
   $('theatre').innerHTML = THEATRES.map(x => '<option value="' + x.id + '">' + esc(t('th.' + x.id)) + '</option>').join('');
 }
 
-/* Les fonds du sélecteur « Fond » du menu Affichage : « Carte DCS », nos couches du théâtre (juste après), Papier et Papier sombre, puis Topo, Satellite, Grille ;
-   « Carte DCS » est grisée quand le théâtre n'en a pas, les deux fonds papier hors de leurs théâtres ou sans WebGL 2 */
+/* Les fonds du sélecteur « Fond » du menu Affichage : « Carte DCS », nos couches du théâtre (juste après), Papier et Papier sombre, puis Topo, Sat DCS, Sat réel, Grille ;
+   « Carte DCS » et « Sat DCS » sont grisées quand le théâtre n'en a pas, les deux fonds papier hors de leurs théâtres ou sans WebGL 2 */
 function baseRows() {
   const rows = [{ id: 'dcs', l: 'bm.dcs', off: !dcsKey() }];
   ourLayerIds(S.theatre).forEach(id => rows.push({ id: id, l: 'layer.' + id }));
   const pOff = !paperOn(S.theatre) ? 'bm.papier.off' : (!paperGl2() ? 'bm.papier.nogl' : '');       /* le fond papier : grisé hors de ses théâtres, ou sans WebGL 2 */
   rows.push({ id: 'papier', l: 'bm.papier', off: !!pOff, tip: pOff }, { id: 'papier-sombre', l: 'bm.papierSombre', off: !!pOff, tip: pOff });
-  rows.push({ id: 'topo', l: 'bm.topo' }, { id: 'sat', l: 'bm.sat' }, { id: 'grid', l: 'bm.grid' });
+  const sOff = !theatreTiles('sat');
+  rows.push({ id: 'topo', l: 'bm.topo' }, { id: 'sat', l: 'bm.sat', off: sOff, tip: sOff ? 'bm.sat.off' : '' }, { id: 'sat-reel', l: 'bm.sat-reel' }, { id: 'grid', l: 'bm.grid' });
   return rows;
 }
 

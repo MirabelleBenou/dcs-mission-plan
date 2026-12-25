@@ -258,14 +258,14 @@ def test_rows_in_place_greyed_off_their_theatres_and_nothing_loaded_before_a_cho
     pg, fr = open_rp(browser, w, h, touch)
     assert fr.evaluate("S.theatre") == 'Syria'
     r = rows(fr)
-    assert [x['id'] for x in r] == ['dcs', 'papier', 'papier-sombre', 'topo', 'sat', 'grid']
+    assert [x['id'] for x in r] == ['dcs', 'papier', 'papier-sombre', 'topo', 'sat', 'sat-reel', 'grid']
     assert [(x['txt'], x['off']) for x in r[1:3]] == [(fr.evaluate("t('bm.papier')"), False), (fr.evaluate("t('bm.papierSombre')"), False)]
     # avant tout choix : rien de MapLibre (aucune URL blob:, pas de maplibregl, aucune requête du fond papier)
     assert fr.evaluate("[window.__blobUrls, typeof globalThis.maplibregl, PP.libs, document.querySelectorAll('.leaflet-gl-layer').length]") == [0, 'undefined', None, 0]
     assert pg.bench.fonds() == []
     set_theatre(fr, 'Iraq')
     r = rows(fr)
-    assert [x['id'] for x in r] == ['dcs', 'papier', 'papier-sombre', 'topo', 'sat', 'grid']
+    assert [x['id'] for x in r] == ['dcs', 'papier', 'papier-sombre', 'topo', 'sat', 'sat-reel', 'grid']
     off = fr.evaluate("t('bm.papier.off')")
     assert off and off != fr.evaluate("t('layer.dcsOff')") and [(x['off'], x['title']) for x in r[1:3]] == [(True, off), (True, off)]
     # une ligne grisée ne choisit rien
