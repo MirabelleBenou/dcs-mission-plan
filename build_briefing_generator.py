@@ -3748,7 +3748,7 @@ const I18N = {
     'op.field': 'Terrain',
     'op.rwy': 'Piste',
     'op.atc': 'ATC',
-    'op.chart': "Plans d'aérodrome : annexe {x}.",
+    'op.chart': "Plan d'aérodrome : annexe {x}.",
     'op.charts': "Plans d'aérodrome : annexes {x}.",
     'op.and': 'et',
     'op.annex': 'ANNEXE',
@@ -4272,7 +4272,7 @@ const I18N = {
     'op.field': 'Airfield',
     'op.rwy': 'Runway',
     'op.atc': 'ATC',
-    'op.chart': 'Airfield charts: annex {x}.',
+    'op.chart': 'Airfield chart: annex {x}.',
     'op.charts': 'Airfield charts: annexes {x}.',
     'op.and': 'and',
     'op.annex': 'ANNEX',
@@ -7401,18 +7401,37 @@ function bgArSimplePages() {
 
   let num = 0;
   const para = (key, sec) => `<div class="op-para"${bgMk('', 'ed', sec)}>${++num}. ${escapeHtml(t('op.' + key))}.</div>`;
-  const list = (items, path, cls) => `<ul class="p-bullets${cls}">${items.map(x => `<li class="p-ml"${bgMk(path + '.' + x.i, 'm')}>${escapeHtml(x.v)}</li>`).join('')}</ul>`;
+  const li = (x, path) => `<li class="p-ml"${bgMk(path + '.' + x.i, 'm')}>${escapeHtml(x.v)}</li>`;
+  const list = (items, path, cls) => `<ul class="p-bullets${cls}">${items.map(x => li(x, path)).join('')}</ul>`;
+  /* les morceaux d'un paragraphe trop long pour une page : ce qui précède (titre, sous-titre), puis un point ; le titre part avec le premier point */
+  const atoms = (pre, items, path, cls) => items.map((x, n) => ({ pre: n ? '' : pre, cls, path, n, li: li(x, path) }));
+  const join = chunks => chunks.map((c, i) => {
+    if (!c.li) return c.html || c.pre;
+    const prev = chunks[i - 1], next = chunks[i + 1];
+    const open = c.pre || !prev || !prev.li || prev.path !== c.path;
+    return (open ? c.pre + `<ul class="p-bullets${c.cls}"${c.n ? ` style="counter-reset: pb ${c.n}"` : ''}>` : '') + c.li + (!next || !next.li || next.pre || next.path !== c.path ? '</ul>' : '');
+  }).join('');
   const blocks = [];
   if (points.length || hasThreats || metar) {
-    let b = para('situation', 's-situation'), k = 0;
+    const head = para('situation', 's-situation'), parts = [];
+    let b = head, k = 0, pre = head;
     const titled = hasThreats || !!metar;
     const sous = (key, sec, after) => `<div class="op-sub"${bgMk('', 'ed', sec)}>${'abc'[k++]}. ${escapeHtml(t(key))}.${after ? ' <i>' + after + '</i>' : ''}</div>`;
-    if (points.length) b += (titled ? sous('op.general', 's-situation') : '') + list(points, 'sitac.points', titled ? ' op-n' : '');
-    if (hasThreats) b += sous('op.enemy', 's-situation', escapeHtml(t('op.see').replace('{x}', serie)));
-    if (metar) b += sous('op.weather', 's-coord', `<span${bgMk('sitac.metar', 't')}>${escapeHtml(metar)}</span>`);
-    blocks.push(b);
+    const add = html => { b += html; parts.push({ pre: pre + html }); pre = ''; };
+    if (points.length) {
+      const sub = titled ? sous('op.general', 's-situation') : '', cls = titled ? ' op-n' : '';
+      b += sub + list(points, 'sitac.points', cls);
+      parts.push(...atoms(pre + sub, points, 'sitac.points', cls));
+      pre = '';
+    }
+    if (hasThreats) add(sous('op.enemy', 's-situation', escapeHtml(t('op.see').replace('{x}', serie))));
+    if (metar) add(sous('op.weather', 's-coord', `<span${bgMk('sitac.metar', 't')}>${escapeHtml(metar)}</span>`));
+    blocks.push({ html: b, parts });
   }
-  if (objectives.length) blocks.push(para('mission', 's-mission') + list(objectives, 'mission.objectives', ''));
+  if (objectives.length) {
+    const head = para('mission', 's-mission');
+    blocks.push({ html: head + list(objectives, 'mission.objectives', ''), parts: atoms(head, objectives, 'mission.objectives', '') });
+  }
   if (rows.length) {
     const dash = v => escapeHtml(v || '—');
     blocks.push(para('execution', 's-mission') + `<table class="p-flights">${bgArHead(['simple.th.flight', 'simple.th.aircraft', 'simple.task', 'simple.departure'])}<tbody>${rows.map((r, k) => `<tr>
@@ -7430,7 +7449,14 @@ function bgArSimplePages() {
   }
   if (cols.length) blocks.push(cols.length > 1 ? `<div class="p-2col"><div>${cols[0]}</div><div>${cols[1]}</div></div>` : cols[0]);
 
-  paginateBlocks(cont => cont ? '' : bgArCart(), blocks).forEach(body => pages.push({ body }));
+  /* un paragraphe reste d'un bloc s'il tient seul sur une page ; sinon il se découpe entre deux points et entre deux sous-parties */
+  const cart = cont => cont ? '' : bgArCart();
+  const flow = [];
+  blocks.forEach(x => {
+    if (x.parts && !pageFits(cart(flow.length > 0) + x.html)) flow.push(...x.parts);
+    else flow.push({ html: x.html || x });
+  });
+  paginateBlocks(cart, flow, '', join).forEach(body => pages.push({ body }));
 
   if (serie) {
     const tb = [];
@@ -8160,10 +8186,11 @@ function pageFits(body) {
 /* headFn(cont, tags) → bandeau de la page (cont = vrai pour une page « suite » ; tags = les étiquettes des blocs
    qu'elle porte) ; blocks → blocs en HTML, ou { html, tag } ; tail → fin de page.
    Retourne les corps de page. Rien ne déborde : un seul corps, la concaténation telle quelle. */
-function paginateBlocks(headFn, blocks, tail) {
+function paginateBlocks(headFn, blocks, tail, join) {
   tail = tail || '';
+  join = join || (list => list.map(i => i.html).join(''));
   const items = blocks.map(b => typeof b === 'string' ? { html: b } : b);
-  const make = (cont, list) => headFn(cont, list.map(i => i.tag)) + list.map(i => i.html).join('') + tail;
+  const make = (cont, list) => headFn(cont, list.map(i => i.tag)) + join(list) + tail;
   const whole = make(false, items);
   if (pageFits(whole)) return [whole];
   const out = [];
@@ -11201,6 +11228,8 @@ ARCHIVES_BG_CSS = r"""
 @E :is(input, textarea)::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
 @E .ed-content > .ed-field-row > .ed-field > input { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
 @E :is(input, textarea, select, button, .tbm-trigger, summary):focus-visible { outline: 2px solid var(--ar-encre) !important; outline-offset: -2px; }
+@E button.ed-img-card-rm:focus-visible { outline-color: var(--ar-bond) !important; }       /* posé sur un aplat rouge */
+body[data-theme^="archives-"] :is(.ui-vsplit, .bg-full-btn):focus-visible { outline-color: #efe9d8 !important; }       /* sur le voile sombre de l'aperçu */
 /* les listes : a., b., c. sur pointillés */
 @E .ed-list { display: block; counter-reset: pt; border-top: 1px solid var(--ar-regle2); }
 @E .ed-list-item { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) 44px; align-items: center; gap: 0 !important; margin: 0 !important; border-bottom: 1px dotted var(--ar-regle); counter-increment: pt; }
@@ -11221,6 +11250,7 @@ ARCHIVES_BG_CSS = r"""
 @E :is(.ed-radio-item-row, .ed-airfield-row) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
 @E :is(.metar-panel, .phase-empty) { background: none !important; border: 1px dashed var(--ar-regle) !important; color: var(--ar-encre2) !important; font: 400 13px/1.4 var(--ar-type) !important; }
 @E .metar-panel > summary { background: none !important; color: var(--ar-encre) !important; font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; }
+@E :is(.ui-note, .ui-note *, .ed-img-card-rm, .phase-rm, .phase-num, .ed-ch-toggle, .wing-ro-full, .wing-ro-meta) { font-size: 12px !important; }
 body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
 body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
@@ -11250,7 +11280,7 @@ body[data-theme^="archives-"] :is(#preview[data-mode="night"] .page, .page[data-
 @P .op-note { margin-top: 5px; font: 400 14px/1.45 var(--ar-type); color: var(--pi); }
 @P :is(.p-bullets, .p-bullets-num) { margin: 0 0 0 27px; padding: 0; counter-reset: pb; }
 @P .p-bullets.op-n { margin-left: 54px; }
-@P :is(.p-bullets, .p-bullets-num) > li { position: relative; counter-increment: pb; padding: 1px 0 1px 34px; border: 0; background: none; font: 400 14px/1.45 var(--ar-type); color: var(--pi); }
+@P :is(.p-bullets, .p-bullets-num) > li { position: relative; counter-increment: pb; padding: 1px 0 1px 44px; border: 0; background: none; font: 400 14px/1.45 var(--ar-type); color: var(--pi); }
 @P :is(.p-bullets, .p-bullets-num) > li::before { content: '(' counter(pb) ')'; position: absolute; left: 0; top: 1px; width: auto; height: auto; margin: 0; padding: 0; transform: none; background: none; border: 0; border-radius: 0; font: inherit; color: var(--pi); }
 @P .p-bullets:not(.op-n) > li::before { content: counter(pb, lower-alpha) '.'; }
 @P .p-subsection + .p-bullets > li::before { content: '(' counter(pb) ')'; }
@@ -11296,6 +11326,7 @@ body[data-theme^="archives-"] :is(#preview[data-mode="night"] .page, .page[data-
 @P .radio-block-name { background: none; border: 0; border-bottom: 1px solid var(--pi); color: var(--pi); font: 600 14px/1.2 var(--ar-form); letter-spacing: .06em; }
 @P .rmt-group-name { color: var(--pi); }
 @P .stamp-classif { display: none; }
+@P :is(.sq-cs, .threat-chip) { font-size: 12px; }
 @P .stamp-receipt { display: block; position: absolute; right: 60px; bottom: 84px; width: max-content; margin: 0; padding: 8px 16px; background: none; border: 3px solid var(--pr); border-radius: 0; transform: rotate(-6deg); opacity: .82; text-align: center; font: 16px/1.25 var(--ar-sten); letter-spacing: .08em; color: var(--pr); }
 @media screen { @P { box-shadow: 0 2px 0 rgba(0,0,0,.15), 0 14px 30px var(--ar-ombre); } }
 @media print { @P { box-shadow: none; } }

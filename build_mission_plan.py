@@ -337,13 +337,14 @@ ARCHIVES_CSS = r"""
 @A .active-row { display: block; }
 @A :is(.print, .tr-band) { display: grid !important; grid-template-columns: 34px 62px auto minmax(0, 1fr) 190px; grid-template-rows: auto auto; column-gap: 14px; row-gap: 3px; align-items: center; width: auto; margin: 0; padding: 10px 0; background: none; color: var(--ar-encre); border: 0; border-bottom: 1px solid var(--ar-regle2); border-radius: 0; box-shadow: none; transform: none !important; }
 @A :is(.print, .tr-band):not(:focus-visible) { outline: 0 !important; }
+@A button.tr-etat:focus-visible { outline-color: var(--ar-encre); }
 @A .print:focus-visible { outline: 2px solid var(--ar-encre); outline-offset: -2px; }
 @A .print :is(.caption, .cap-row) { display: contents; }
 @A :is(.print, .tr-band) .tr-num { position: static; grid-column: 1; grid-row: 1 / span 2; justify-self: center; display: grid; place-items: center; width: 32px; height: 32px; border: 0; box-shadow: none; background: none; color: var(--ar-encre); font: 24px/1 var(--ar-sten); }
 @A .print .logo { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 62px; height: 46px; padding: 0; color: var(--ar-encre); background: none; border: 1.5px solid var(--ar-encre); border-left: 8px solid var(--card-accent); font: 600 16px/1 var(--ar-form); letter-spacing: .08em; }
 @A .print .ptitle { grid-column: 3; grid-row: 1; align-self: baseline; font: 600 18px/1.1 var(--ar-form); color: var(--ar-encre); white-space: nowrap; }
 @A .print .tr-quoi { grid-column: 4; grid-row: 1; min-width: 0; margin: 0; align-self: baseline; font: 400 14px/1.2 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@A .print .tr-quoi-n { display: none; }
+@A :is(.print, .tr-band) .tr-quoi-n { display: none; }
 @A .print .pdesc { grid-column: 3 / span 2; grid-row: 2; margin: 0; font: 400 13px/1.35 var(--ar-type); color: var(--ar-encre2); opacity: 1; }
 @A :is(.print, .tr-band) .pstatus { grid-column: 5; grid-row: 1; justify-self: end; display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; font: 500 14px/1 var(--ar-form); letter-spacing: .03em; text-transform: none; color: var(--ar-encre); }
 @media (pointer: coarse) { @A :is(.print, .tr-band) .pstatus { min-height: 44px; } }
@@ -2287,6 +2288,7 @@ select[data-tbm-src] {{ display: none !important; }}
             + 'body[data-theme^="cartes-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;bottom:calc(11.2px - 1lh);}}'
             + 'body[data-theme^="cartes-"] .toolbar button.mp-trame-role.tb-brand-sub{{color:var(--c-or) !important;}}'
             + 'body[data-theme^="archives-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;bottom:calc(11.2px - 1lh);}}'
+            + 'body[data-theme^="archives-"] .toolbar button.mp-trame-role.tb-brand-sub{{color:var(--ar-encre) !important;}}'
             + '.toolbar.tb-st7 .mp-trame-anc{{display:none;}}'
             + '.toolbar.tb-st7 .tb-brand.mp-brand-step{{padding-bottom:0;}}'
             + '@media (max-width:479px){{.toolbar .tb-brand.mp-brand-step{{padding-bottom:0;}}}}'

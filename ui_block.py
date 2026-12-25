@@ -21,6 +21,7 @@ askConfirm({ title, text, verb, danger, cancel } : cancel, facultatif, est le li
 Usage (par les builds) : from ui_block import build_block, build_css, fingerprint
 """
 import hashlib
+import re
 
 BLOCK_BEGIN = '/* ===== INTERFACE COMMUNE (fenêtre, confirmation, repli, notes) ===== */'
 BLOCK_END = '/* ===== FIN DE L\'INTERFACE COMMUNE ===== */'
@@ -2324,6 +2325,11 @@ def archives_tokens_css():
             + ''.join('body[data-theme="%s"] {\n%s}\n' % (th, _ARCHIVES_TOKENS) for th in ARCHIVES_THEMES))
 
 
+def archives_barre_css(selecteur):
+    """Une barre d'outils posée dans une zone de document reprend, sous Archives, les jetons de l'interface."""
+    return 'body[data-theme^="archives-"] %s {\n%s}\n' % (selecteur, _ARCHIVES_TOKENS)
+
+
 # ce qui, d'une règle Salle des cartes, change pour sa jumelle Archives (dans cet ordre)
 _ARCHIVES_DE = (('data-theme^="cartes-"', 'data-theme^="archives-"'), ('data-theme="cartes-jour"', 'data-theme="archives-jour"'),
                 ('var(--c-tx2)', 'var(--ar-encre2)'), ('var(--c-tx)', 'var(--ar-encre)'), ('var(--c-surf2)', 'var(--ar-champ)'), ('var(--c-surf)', 'var(--ar-bond)'), ('var(--c-filet)', 'var(--ar-regle)'),
@@ -2333,18 +2339,43 @@ _ARCHIVES_DE = (('data-theme^="cartes-"', 'data-theme^="archives-"'), ('data-the
                 ('15px', '16px'), ('rgba(20, 33, 61, .05)', 'rgba(27, 26, 23, .05)'))
 
 
-def archives_de(css):
-    """La jumelle Archives de règles écrites pour Salle des cartes : mêmes sélecteurs, jetons Archives, coins droits. Aucune règle d'un autre thème n'en sort."""
+# ce qu'une jumelle Archives garde d'une règle : couleurs, polices, filets, coins. Le texte et la disposition (casse, contenu engendré, tailles, marges) restent ceux de Cold War OTAN.
+_ARCHIVES_GARDE = re.compile(r'(?:--[\w-]+|color|background(?:-[a-z]+)?|border(?:-[a-z-]+)?|box-shadow|font|font-family|opacity|scrollbar-color|outline(?:-color)?)$')
+
+
+def _archives_decls(m):
+    gardes = []
+    for d in m.group(1).split(';'):
+        prop, deux, val = d.partition(':')
+        prop = prop.strip()
+        if not deux or not _ARCHIVES_GARDE.match(prop):
+            continue
+        if prop == 'font':       # le raccourci : la famille seule, qui suit la taille et l'interligne
+            prop, val = 'font-family', re.sub(r'^.*?\d(?:px|em|rem|%)(?:\s*/\s*[\d.]+(?:px|em|%)?)?\s+', '', val.strip())
+        gardes.append('%s: %s' % (prop, val.strip()))
+    return '{ %s }' % '; '.join(gardes) if gardes else '{}'
+
+
+def archives_de(css, tri=True):
+    """La jumelle Archives de règles écrites pour Salle des cartes : mêmes sélecteurs, jetons Archives, coins droits. Aucune règle d'un autre thème n'en sort.
+    tri : ne garder que couleurs, polices, filets et coins ; tri=False, pour le panneau du Briefing Generator, garde la règle entière."""
     for a, b in _ARCHIVES_DE:
         css = css.replace(a, b)
+    if tri:
+        css = re.sub(r'\{([^{}]*)\}', _archives_decls, re.sub(r'/\*.*?\*/', '', css, flags=re.S))
+        css = re.sub(r'(?m)^[^{}\n]+\{\}[ \t]*\n?', '', css)
     return css
 
 
 # Ce qu'Archives ajoute aux jumelles, dans les six outils : la barre au filet d'encre, les textes posés sur un aplat
 _ARCHIVES_UI_PLUS = r"""
 /* ---- Archives : ce que les jumelles ne disent pas ---- */
+/* le contour de focus, 3 : 1 au moins contre le fond qu'il touche : sur les voiles sombres, sur la carte, sur un aplat */
+body[data-theme^="archives-"] :is(.rp-info, .rp-search-btn, .leaflet-marker-icon):focus-visible { outline-color: #1b1a17 !important; }
+body[data-theme^="archives-"] .cover-img-box:focus-visible { outline-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .wing-action-btn:not(:hover) { background: transparent; }       /* le voile sombre : le rouge y tombe sous 4,5 : 1 */
 body[data-theme^="archives-"] .toolbar { border-bottom: 2px solid var(--ar-encre) !important; }
-body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; line-height: .95 !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
 body[data-theme^="archives-"] .toolbar :is(.tb-brand-sub, .tb-classif) { font-family: var(--ar-type) !important; }
 body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { border-color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] :is(.toolbar, .editor, .panel, .ui-panel, .ui-tabbar, .tab-bar, .toast, .tbm-panel, .editor *, .ui-panel *) { border-radius: 0 !important; }
@@ -2419,7 +2450,7 @@ def cartes_panel_css(plus=True):
     z = ':not(:where(%s), :where(%s) *)' % (CARTES_PANEL_ZONES, CARTES_PANEL_ZONES) if plus else ''
     b = ':not(:where(%s))' % CARTES_PANEL_ETATS if plus else ''
     css = (_CARTES_PANEL_CSS + (_CARTES_PANEL_PLUS_CSS if plus else '')).replace('@Z@', z).replace('@B@', b)
-    return css + archives_de(css)
+    return css + archives_de(css, tri=plus)
 
 
 _TOKENS_CSS = r"""/* L'ambre à l'action (charte v3) : cinq jetons, les mêmes dans les quatre thèmes, à côté de ceux des champs. --mp-action : l'action principale (Sauvegarder plein), l'onglet actif, l'état choisi, le focus,

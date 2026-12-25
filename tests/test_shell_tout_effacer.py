@@ -19,7 +19,7 @@ needs_pw = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent'
 
 SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('lang_v1', '@@'); } } catch (e) {} })();"
-THEMES = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour']
+THEMES = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit']
 CONTENU = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'briefing_state_v2', 'recon_state_v1', 'trame_mc_v1', 'trame_fl_v1']
 GARDE = {'mp_theatre_v1': '{"theatre":"Syria"}', 'mp_units_v1': '{"u":"metric"}', 'mp_nav_v1': '{"hdg":"mag"}', 'bg_templates_v1': '{"v":1,"items":[{"name":"mon gabarit"}]}',
          'fc_presets_v1': '{"v":1,"presets":[{"name":"mon preset"}]}'}

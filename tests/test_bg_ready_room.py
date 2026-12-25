@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BUREAU = {'w': 1280, 'h': 800, 'touch': False}
 TELEPHONE = {'w': 360, 'h': 740, 'touch': True}
 FENETRES = [pytest.param(BUREAU, id='bureau'), pytest.param(TELEPHONE, id='telephone')]
-THEMES = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour']
+THEMES = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit']
 
 A = occ('e-m3', '2026-12-09T19:30:00Z', 'Steppe Wind — M3', 'Syria')
 B = occ('e-m4', '2026-12-11T19:30:00Z', 'Steppe Wind — M4 <b>', '')

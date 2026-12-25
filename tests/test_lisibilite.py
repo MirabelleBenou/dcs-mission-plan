@@ -25,7 +25,7 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 REF_KEY = 'mp_work_saved_v1'
 THEMES = ('cw-nato', 'cw-soviet', 'modern-nato', 'modern-east')
-NOMS = {'fr': ['Cold War OTAN', 'Cold War soviétique', 'OTAN moderne', "Bloc de l’Est moderne", 'Salle des cartes · nuit', 'Salle des cartes · jour'], 'en': ['Cold War NATO', 'Cold War Soviet', 'Modern NATO', 'Modern Eastern Bloc', 'Chart room · night', 'Chart room · day']}
+NOMS = {'fr': ['Cold War OTAN', 'Cold War soviétique', 'OTAN moderne', "Bloc de l’Est moderne", 'Salle des cartes · nuit', 'Salle des cartes · jour', 'Archives', 'Archives · nuit'], 'en': ['Cold War NATO', 'Cold War Soviet', 'Modern NATO', 'Modern Eastern Bloc', 'Chart room · night', 'Chart room · day', 'Archives', 'Archives · night']}
 OUTILS = ('bg', 'rs', 'rp', 'dg', 'fc')                  # ceux qui sauvegardent le travail
 SEUIL = 4.5
 CSS_FIGE = '*, *::before, *::after { transition: none !important; animation: none !important; } .toast, #toast, [class*="toast"] { display: none !important; }'

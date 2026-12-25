@@ -3579,42 +3579,46 @@ body[data-theme="cartes-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { col
 body[data-theme^="cartes-"] .ui-seg-btn[aria-pressed="true"] { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
 body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
 
-/* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
-@media screen { body[data-theme^="archives-"] { background: var(--ar-bond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
-/* l'ascenseur (voir la charte, plus haut) : la poignée prend le texte secondaire de la Salle des cartes (jour et nuit), à 75 % ; au survol, plein */
-body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)); }
-body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--ar-encre2); }
-@supports not selector(::-webkit-scrollbar) { body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)) var(--olive-deep); } }
-body[data-theme^="archives-"] .toolbar { background: var(--ar-bond) !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; }
-body[data-theme^="archives-"] .toolbar .tb-brand-main, body[data-theme^="archives-"] .toolbar .tb-brand-short { color: var(--ar-encre) !important; font-family: var(--ar-form) !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
-body[data-theme^="archives-"] .toolbar .tb-brand-sub { color: var(--ar-encre2) !important; font-family: var(--ar-form) !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
-body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background-color: transparent !important; border-radius: 0 !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] .toolbar .tb-btn svg { color: var(--ar-encre2) !important; }
-body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--ar-encre) !important; color: var(--ar-bond) !important; border-color: var(--ar-encre) !important; font-weight: 700 !important; }
-body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--ar-bond) !important; }
-body[data-theme^="archives-"] .toolbar .tb-classif { color: var(--ar-rouge) !important; border-color: var(--ar-rouge) !important; border-radius: 0 !important; font-family: var(--ar-type) !important; }
-body[data-theme^="archives-"] .toolbar .tb-sep { background: var(--ar-regle) !important; opacity: 1 !important; }
-body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) { background: var(--ar-bond) !important; border-top: 1px solid var(--ar-regle) !important; }
-body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--ar-encre2) !important; background: transparent !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--ar-encre) !important; box-shadow: inset 0 3px 0 var(--ar-encre) !important; background: transparent !important; }
-:where(body[data-theme^="archives-"]) :is(.ed-section, .fc-block, .pack-bar, .shape-row) { background-color: var(--ar-bond); }      /* les cadres des panneaux : le fond de surface, au lieu du voile sombre des quatre thèmes (illisible sous le jour) */
-:where(body[data-theme="archives-jour"]) :is(.miz-btn, .ui-seg-btn) { background-color: transparent; }
-:where(body[data-theme="archives-jour"]) :is(.li, .nav-route, .rt-box, .lo-grp, .fc-flight, .fc-post, .fc-unit, .ed-img-zone, .ed-img-card) { background-color: rgba(27, 26, 23, .05); }
-body[data-theme^="archives-"] :is(.ui-fold-head, button.ed-head, summary.ed-head) { background-image: none; background-color: var(--ar-champ); }      /* l'entête de section : le fond de surface 2, au lieu du dégradé d'olive */
-/* l'avertissement (C13, C13 bis) sous le jour : le texte prend une teinte plus sombre de la même couleur (#8a4503, 5,73 : 1 au plus bas sur --c-fond) ; une pastille, un trait ou un fond gardent --mp-warn */
-body[data-theme="archives-jour"] :is(.ui-avert, .rc-msg, .fc-msg, .fc-flag, .cmp-over, .cmp-oneof, .cmp-rule, .kb-s.warn, .pk-absent, .pk-stt.pk-why, .pk-why, .pk-chint.pk-why, .pk-rep .w, .cr-flag, .ed-field input.bad, .fc-ch input.bad, .tbm-opt.mn-danger:not(:hover, :focus-visible, .active), .mp-ml.warn > :is(.mp-ml-lbl, .mp-ml-right), .ed-coord.bad, .cr-tag.gone, .dr-tool.danger) { color: #8a4503 !important; }
-/* les textes posés sur un fond écrit en dur (une voile sombre, une teinte) gardent, sous le jour, une couleur qui lit 4,5 : 1 sur lui : clair sur les voiles sombres, plus sombre sur les teintes claires */
-body[data-theme="archives-jour"] :is(.fallback, .eb-hint, .ed-img-zone .img-info) { color: var(--ar-bond); }
-body[data-theme="archives-jour"].rp-mapfull-exp .eb-hint { color: var(--ar-encre); }
-body[data-theme="archives-jour"] .logo-thumb-del { color: #ff7a6b; }
-body[data-theme="archives-jour"] .snap-unit-radio { color: var(--ar-encre); }
-body[data-theme="archives-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { color: #66490a; }
-body[data-theme^="archives-"] .ui-seg-btn[aria-pressed="true"] { background: var(--ar-encre); color: var(--ar-bond); border-color: var(--ar-encre); box-shadow: inset 0 -3px 0 var(--ar-encre); }
-body[data-theme^="archives-"] .mp-sv-line { background: var(--ar-bond) !important; color: var(--ar-encre2) !important; border-bottom: 1px solid var(--ar-regle) !important; }
+
+@media screen { body[data-theme^="archives-"] { background: var(--ar-bond) !important } }       
+
+body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)) }
+body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--ar-encre2) }
+@supports not selector(::-webkit-scrollbar) { body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)) var(--olive-deep) } }
+body[data-theme^="archives-"] .toolbar { background: var(--ar-bond) !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important }
+body[data-theme^="archives-"] .toolbar .tb-brand-main, body[data-theme^="archives-"] .toolbar .tb-brand-short { color: var(--ar-encre) !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] .toolbar .tb-brand-sub { color: var(--ar-encre2) !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background-color: transparent !important; border-radius: 0 !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] .toolbar .tb-btn svg { color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--ar-encre) !important; color: var(--ar-bond) !important; border-color: var(--ar-encre) !important }
+body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--ar-bond) !important }
+body[data-theme^="archives-"] .toolbar .tb-classif { color: var(--ar-rouge) !important; border-color: var(--ar-rouge) !important; border-radius: 0 !important; font-family: var(--ar-type) !important }
+body[data-theme^="archives-"] .toolbar .tb-sep { background: var(--ar-regle) !important; opacity: 1 !important }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) { background: var(--ar-bond) !important; border-top: 1px solid var(--ar-regle) !important }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--ar-encre2) !important; background: transparent !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--ar-encre) !important; box-shadow: inset 0 3px 0 var(--ar-encre) !important; background: transparent !important }
+:where(body[data-theme^="archives-"]) :is(.ed-section, .fc-block, .pack-bar, .shape-row) { background-color: var(--ar-bond) }      
+:where(body[data-theme="archives-jour"]) :is(.miz-btn, .ui-seg-btn) { background-color: transparent }
+:where(body[data-theme="archives-jour"]) :is(.li, .nav-route, .rt-box, .lo-grp, .fc-flight, .fc-post, .fc-unit, .ed-img-zone, .ed-img-card) { background-color: rgba(27, 26, 23, .05) }
+body[data-theme^="archives-"] :is(.ui-fold-head, button.ed-head, summary.ed-head) { background-image: none; background-color: var(--ar-champ) }      
+
+body[data-theme="archives-jour"] :is(.ui-avert, .rc-msg, .fc-msg, .fc-flag, .cmp-over, .cmp-oneof, .cmp-rule, .kb-s.warn, .pk-absent, .pk-stt.pk-why, .pk-why, .pk-chint.pk-why, .pk-rep .w, .cr-flag, .ed-field input.bad, .fc-ch input.bad, .tbm-opt.mn-danger:not(:hover, :focus-visible, .active), .mp-ml.warn > :is(.mp-ml-lbl, .mp-ml-right), .ed-coord.bad, .cr-tag.gone, .dr-tool.danger) { color: #8a4503 !important }
+
+body[data-theme="archives-jour"] :is(.fallback, .eb-hint, .ed-img-zone .img-info) { color: var(--ar-bond) }
+body[data-theme="archives-jour"].rp-mapfull-exp .eb-hint { color: var(--ar-encre) }
+body[data-theme="archives-jour"] .logo-thumb-del { color: #ff7a6b }
+body[data-theme="archives-jour"] .snap-unit-radio { color: var(--ar-encre) }
+body[data-theme="archives-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { color: #66490a }
+body[data-theme^="archives-"] .ui-seg-btn[aria-pressed="true"] { background: var(--ar-encre); color: var(--ar-bond); border-color: var(--ar-encre); box-shadow: inset 0 -3px 0 var(--ar-encre) }
+body[data-theme^="archives-"] .mp-sv-line { background: var(--ar-bond) !important; color: var(--ar-encre2) !important; border-bottom: 1px solid var(--ar-regle) !important }
 
 /* ---- Archives : ce que les jumelles ne disent pas ---- */
+/* le contour de focus, 3 : 1 au moins contre le fond qu'il touche : sur les voiles sombres, sur la carte, sur un aplat */
+body[data-theme^="archives-"] :is(.rp-info, .rp-search-btn, .leaflet-marker-icon):focus-visible { outline-color: #1b1a17 !important; }
+body[data-theme^="archives-"] .cover-img-box:focus-visible { outline-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .wing-action-btn:not(:hover) { background: transparent; }       /* le voile sombre : le rouge y tombe sous 4,5 : 1 */
 body[data-theme^="archives-"] .toolbar { border-bottom: 2px solid var(--ar-encre) !important; }
-body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; line-height: .95 !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
 body[data-theme^="archives-"] .toolbar :is(.tb-brand-sub, .tb-classif) { font-family: var(--ar-type) !important; }
 body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { border-color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] :is(.toolbar, .editor, .panel, .ui-panel, .ui-tabbar, .tab-bar, .toast, .tbm-panel, .editor *, .ui-panel *) { border-radius: 0 !important; }
@@ -3760,6 +3764,8 @@ body[data-theme^="archives-"] #editor :is(input:not([type="checkbox"], [type="ra
 body[data-theme^="archives-"] #editor :is(input, textarea)::placeholder { color: var(--ar-encre2) !important; opacity: 1 !important; }
 body[data-theme^="archives-"] #editor .ed-content > .ed-field-row > .ed-field > input { width: 100%; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; font: 700 16px/1.2 var(--ar-type) !important; }
 body[data-theme^="archives-"] #editor :is(input, textarea, select, button, .tbm-trigger, summary):focus-visible { outline: 2px solid var(--ar-encre) !important; outline-offset: -2px; }
+body[data-theme^="archives-"] #editor button.ed-img-card-rm:focus-visible { outline-color: var(--ar-bond) !important; }       /* posé sur un aplat rouge */
+body[data-theme^="archives-"] :is(.ui-vsplit, .bg-full-btn):focus-visible { outline-color: #efe9d8 !important; }       /* sur le voile sombre de l'aperçu */
 /* les listes : a., b., c. sur pointillés */
 body[data-theme^="archives-"] #editor .ed-list { display: block; counter-reset: pt; border-top: 1px solid var(--ar-regle2); }
 body[data-theme^="archives-"] #editor .ed-list-item { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) 44px; align-items: center; gap: 0 !important; margin: 0 !important; border-bottom: 1px dotted var(--ar-regle); counter-increment: pt; }
@@ -3780,6 +3786,7 @@ body[data-theme^="archives-"] #editor .ed-img-zone, body[data-theme^="archives-"
 body[data-theme^="archives-"] #editor :is(.ed-radio-item-row, .ed-airfield-row) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; }
 body[data-theme^="archives-"] #editor :is(.metar-panel, .phase-empty) { background: none !important; border: 1px dashed var(--ar-regle) !important; color: var(--ar-encre2) !important; font: 400 13px/1.4 var(--ar-type) !important; }
 body[data-theme^="archives-"] #editor .metar-panel > summary { background: none !important; color: var(--ar-encre) !important; font: 600 14px/1.2 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body[data-theme^="archives-"] #editor :is(.ui-note, .ui-note *, .ed-img-card-rm, .phase-rm, .phase-num, .ed-ch-toggle, .wing-ro-full, .wing-ro-meta) { font-size: 12px !important; }
 body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
 body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
@@ -3809,7 +3816,7 @@ body[data-theme^="archives-"] :is(#preview .page, .page) .op-sub i { font-style:
 body[data-theme^="archives-"] :is(#preview .page, .page) .op-note { margin-top: 5px; font: 400 14px/1.45 var(--ar-type); color: var(--pi); }
 body[data-theme^="archives-"] :is(#preview .page, .page) :is(.p-bullets, .p-bullets-num) { margin: 0 0 0 27px; padding: 0; counter-reset: pb; }
 body[data-theme^="archives-"] :is(#preview .page, .page) .p-bullets.op-n { margin-left: 54px; }
-body[data-theme^="archives-"] :is(#preview .page, .page) :is(.p-bullets, .p-bullets-num) > li { position: relative; counter-increment: pb; padding: 1px 0 1px 34px; border: 0; background: none; font: 400 14px/1.45 var(--ar-type); color: var(--pi); }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.p-bullets, .p-bullets-num) > li { position: relative; counter-increment: pb; padding: 1px 0 1px 44px; border: 0; background: none; font: 400 14px/1.45 var(--ar-type); color: var(--pi); }
 body[data-theme^="archives-"] :is(#preview .page, .page) :is(.p-bullets, .p-bullets-num) > li::before { content: '(' counter(pb) ')'; position: absolute; left: 0; top: 1px; width: auto; height: auto; margin: 0; padding: 0; transform: none; background: none; border: 0; border-radius: 0; font: inherit; color: var(--pi); }
 body[data-theme^="archives-"] :is(#preview .page, .page) .p-bullets:not(.op-n) > li::before { content: counter(pb, lower-alpha) '.'; }
 body[data-theme^="archives-"] :is(#preview .page, .page) .p-subsection + .p-bullets > li::before { content: '(' counter(pb) ')'; }
@@ -3855,6 +3862,7 @@ body[data-theme^="archives-"] :is(#preview .page, .page) .phase-block .phase-blo
 body[data-theme^="archives-"] :is(#preview .page, .page) .radio-block-name { background: none; border: 0; border-bottom: 1px solid var(--pi); color: var(--pi); font: 600 14px/1.2 var(--ar-form); letter-spacing: .06em; }
 body[data-theme^="archives-"] :is(#preview .page, .page) .rmt-group-name { color: var(--pi); }
 body[data-theme^="archives-"] :is(#preview .page, .page) .stamp-classif { display: none; }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.sq-cs, .threat-chip) { font-size: 12px; }
 body[data-theme^="archives-"] :is(#preview .page, .page) .stamp-receipt { display: block; position: absolute; right: 60px; bottom: 84px; width: max-content; margin: 0; padding: 8px 16px; background: none; border: 3px solid var(--pr); border-radius: 0; transform: rotate(-6deg); opacity: .82; text-align: center; font: 16px/1.25 var(--ar-sten); letter-spacing: .08em; color: var(--pr); }
 @media screen { body[data-theme^="archives-"] :is(#preview .page, .page) { box-shadow: 0 2px 0 rgba(0,0,0,.15), 0 14px 30px var(--ar-ombre); } }
 @media print { body[data-theme^="archives-"] :is(#preview .page, .page) { box-shadow: none; } }
@@ -4800,7 +4808,7 @@ const I18N = {
     'op.field': 'Terrain',
     'op.rwy': 'Piste',
     'op.atc': 'ATC',
-    'op.chart': "Plans d'aérodrome : annexe {x}.",
+    'op.chart': "Plan d'aérodrome : annexe {x}.",
     'op.charts': "Plans d'aérodrome : annexes {x}.",
     'op.and': 'et',
     'op.annex': 'ANNEXE',
@@ -5324,7 +5332,7 @@ const I18N = {
     'op.field': 'Airfield',
     'op.rwy': 'Runway',
     'op.atc': 'ATC',
-    'op.chart': 'Airfield charts: annex {x}.',
+    'op.chart': 'Airfield chart: annex {x}.',
     'op.charts': 'Airfield charts: annexes {x}.',
     'op.and': 'and',
     'op.annex': 'ANNEX',
@@ -9045,18 +9053,37 @@ function bgArSimplePages() {
 
   let num = 0;
   const para = (key, sec) => `<div class="op-para"${bgMk('', 'ed', sec)}>${++num}. ${escapeHtml(t('op.' + key))}.</div>`;
-  const list = (items, path, cls) => `<ul class="p-bullets${cls}">${items.map(x => `<li class="p-ml"${bgMk(path + '.' + x.i, 'm')}>${escapeHtml(x.v)}</li>`).join('')}</ul>`;
+  const li = (x, path) => `<li class="p-ml"${bgMk(path + '.' + x.i, 'm')}>${escapeHtml(x.v)}</li>`;
+  const list = (items, path, cls) => `<ul class="p-bullets${cls}">${items.map(x => li(x, path)).join('')}</ul>`;
+  /* les morceaux d'un paragraphe trop long pour une page : ce qui précède (titre, sous-titre), puis un point ; le titre part avec le premier point */
+  const atoms = (pre, items, path, cls) => items.map((x, n) => ({ pre: n ? '' : pre, cls, path, n, li: li(x, path) }));
+  const join = chunks => chunks.map((c, i) => {
+    if (!c.li) return c.html || c.pre;
+    const prev = chunks[i - 1], next = chunks[i + 1];
+    const open = c.pre || !prev || !prev.li || prev.path !== c.path;
+    return (open ? c.pre + `<ul class="p-bullets${c.cls}"${c.n ? ` style="counter-reset: pb ${c.n}"` : ''}>` : '') + c.li + (!next || !next.li || next.pre || next.path !== c.path ? '</ul>' : '');
+  }).join('');
   const blocks = [];
   if (points.length || hasThreats || metar) {
-    let b = para('situation', 's-situation'), k = 0;
+    const head = para('situation', 's-situation'), parts = [];
+    let b = head, k = 0, pre = head;
     const titled = hasThreats || !!metar;
     const sous = (key, sec, after) => `<div class="op-sub"${bgMk('', 'ed', sec)}>${'abc'[k++]}. ${escapeHtml(t(key))}.${after ? ' <i>' + after + '</i>' : ''}</div>`;
-    if (points.length) b += (titled ? sous('op.general', 's-situation') : '') + list(points, 'sitac.points', titled ? ' op-n' : '');
-    if (hasThreats) b += sous('op.enemy', 's-situation', escapeHtml(t('op.see').replace('{x}', serie)));
-    if (metar) b += sous('op.weather', 's-coord', `<span${bgMk('sitac.metar', 't')}>${escapeHtml(metar)}</span>`);
-    blocks.push(b);
+    const add = html => { b += html; parts.push({ pre: pre + html }); pre = ''; };
+    if (points.length) {
+      const sub = titled ? sous('op.general', 's-situation') : '', cls = titled ? ' op-n' : '';
+      b += sub + list(points, 'sitac.points', cls);
+      parts.push(...atoms(pre + sub, points, 'sitac.points', cls));
+      pre = '';
+    }
+    if (hasThreats) add(sous('op.enemy', 's-situation', escapeHtml(t('op.see').replace('{x}', serie))));
+    if (metar) add(sous('op.weather', 's-coord', `<span${bgMk('sitac.metar', 't')}>${escapeHtml(metar)}</span>`));
+    blocks.push({ html: b, parts });
   }
-  if (objectives.length) blocks.push(para('mission', 's-mission') + list(objectives, 'mission.objectives', ''));
+  if (objectives.length) {
+    const head = para('mission', 's-mission');
+    blocks.push({ html: head + list(objectives, 'mission.objectives', ''), parts: atoms(head, objectives, 'mission.objectives', '') });
+  }
   if (rows.length) {
     const dash = v => escapeHtml(v || '—');
     blocks.push(para('execution', 's-mission') + `<table class="p-flights">${bgArHead(['simple.th.flight', 'simple.th.aircraft', 'simple.task', 'simple.departure'])}<tbody>${rows.map((r, k) => `<tr>
@@ -9074,7 +9101,14 @@ function bgArSimplePages() {
   }
   if (cols.length) blocks.push(cols.length > 1 ? `<div class="p-2col"><div>${cols[0]}</div><div>${cols[1]}</div></div>` : cols[0]);
 
-  paginateBlocks(cont => cont ? '' : bgArCart(), blocks).forEach(body => pages.push({ body }));
+  /* un paragraphe reste d'un bloc s'il tient seul sur une page ; sinon il se découpe entre deux points et entre deux sous-parties */
+  const cart = cont => cont ? '' : bgArCart();
+  const flow = [];
+  blocks.forEach(x => {
+    if (x.parts && !pageFits(cart(flow.length > 0) + x.html)) flow.push(...x.parts);
+    else flow.push({ html: x.html || x });
+  });
+  paginateBlocks(cart, flow, '', join).forEach(body => pages.push({ body }));
 
   if (serie) {
     const tb = [];
@@ -9804,10 +9838,11 @@ function pageFits(body) {
 /* headFn(cont, tags) → bandeau de la page (cont = vrai pour une page « suite » ; tags = les étiquettes des blocs
    qu'elle porte) ; blocks → blocs en HTML, ou { html, tag } ; tail → fin de page.
    Retourne les corps de page. Rien ne déborde : un seul corps, la concaténation telle quelle. */
-function paginateBlocks(headFn, blocks, tail) {
+function paginateBlocks(headFn, blocks, tail, join) {
   tail = tail || '';
+  join = join || (list => list.map(i => i.html).join(''));
   const items = blocks.map(b => typeof b === 'string' ? { html: b } : b);
-  const make = (cont, list) => headFn(cont, list.map(i => i.tag)) + list.map(i => i.html).join('') + tail;
+  const make = (cont, list) => headFn(cont, list.map(i => i.tag)) + join(list) + tail;
   const whole = make(false, items);
   if (pageFits(whole)) return [whole];
   const out = [];

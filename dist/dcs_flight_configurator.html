@@ -1508,42 +1508,46 @@ body[data-theme="cartes-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { col
 body[data-theme^="cartes-"] .ui-seg-btn[aria-pressed="true"] { background: var(--c-prim-bg); color: var(--c-prim-fg); border-color: var(--c-or); box-shadow: inset 0 -3px 0 var(--c-or); }
 body[data-theme^="cartes-"] .mp-sv-line { background: var(--c-surf) !important; color: var(--c-tx2) !important; border-bottom: 1px solid var(--c-filet) !important; }
 
-/* ---- Salle des cartes : la barre, les panneaux, la barre d'onglets du bas, en couleurs, polices et matière (aucune structure ne bouge) ---- */
-@media screen { body[data-theme^="archives-"] { background: var(--ar-bond) !important; } }       /* à l'écran seulement : l'impression garde son blanc */
-/* l'ascenseur (voir la charte, plus haut) : la poignée prend le texte secondaire de la Salle des cartes (jour et nuit), à 75 % ; au survol, plein */
-body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)); }
-body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--ar-encre2); }
-@supports not selector(::-webkit-scrollbar) { body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)) var(--olive-deep); } }
-body[data-theme^="archives-"] .toolbar { background: var(--ar-bond) !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important; }
-body[data-theme^="archives-"] .toolbar .tb-brand-main, body[data-theme^="archives-"] .toolbar .tb-brand-short { color: var(--ar-encre) !important; font-family: var(--ar-form) !important; font-weight: 700 !important; font-size: 16px !important; line-height: 1.1 !important; letter-spacing: 0 !important; text-transform: none !important; }
-body[data-theme^="archives-"] .toolbar .tb-brand-sub { color: var(--ar-encre2) !important; font-family: var(--ar-form) !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
-body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background-color: transparent !important; border-radius: 0 !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] .toolbar .tb-btn svg { color: var(--ar-encre2) !important; }
-body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--ar-encre) !important; color: var(--ar-bond) !important; border-color: var(--ar-encre) !important; font-weight: 700 !important; }
-body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--ar-bond) !important; }
-body[data-theme^="archives-"] .toolbar .tb-classif { color: var(--ar-rouge) !important; border-color: var(--ar-rouge) !important; border-radius: 0 !important; font-family: var(--ar-type) !important; }
-body[data-theme^="archives-"] .toolbar .tb-sep { background: var(--ar-regle) !important; opacity: 1 !important; }
-body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) { background: var(--ar-bond) !important; border-top: 1px solid var(--ar-regle) !important; }
-body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--ar-encre2) !important; background: transparent !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--ar-encre) !important; box-shadow: inset 0 3px 0 var(--ar-encre) !important; background: transparent !important; }
-:where(body[data-theme^="archives-"]) :is(.ed-section, .fc-block, .pack-bar, .shape-row) { background-color: var(--ar-bond); }      /* les cadres des panneaux : le fond de surface, au lieu du voile sombre des quatre thèmes (illisible sous le jour) */
-:where(body[data-theme="archives-jour"]) :is(.miz-btn, .ui-seg-btn) { background-color: transparent; }
-:where(body[data-theme="archives-jour"]) :is(.li, .nav-route, .rt-box, .lo-grp, .fc-flight, .fc-post, .fc-unit, .ed-img-zone, .ed-img-card) { background-color: rgba(27, 26, 23, .05); }
-body[data-theme^="archives-"] :is(.ui-fold-head, button.ed-head, summary.ed-head) { background-image: none; background-color: var(--ar-champ); }      /* l'entête de section : le fond de surface 2, au lieu du dégradé d'olive */
-/* l'avertissement (C13, C13 bis) sous le jour : le texte prend une teinte plus sombre de la même couleur (#8a4503, 5,73 : 1 au plus bas sur --c-fond) ; une pastille, un trait ou un fond gardent --mp-warn */
-body[data-theme="archives-jour"] :is(.ui-avert, .rc-msg, .fc-msg, .fc-flag, .cmp-over, .cmp-oneof, .cmp-rule, .kb-s.warn, .pk-absent, .pk-stt.pk-why, .pk-why, .pk-chint.pk-why, .pk-rep .w, .cr-flag, .ed-field input.bad, .fc-ch input.bad, .tbm-opt.mn-danger:not(:hover, :focus-visible, .active), .mp-ml.warn > :is(.mp-ml-lbl, .mp-ml-right), .ed-coord.bad, .cr-tag.gone, .dr-tool.danger) { color: #8a4503 !important; }
-/* les textes posés sur un fond écrit en dur (une voile sombre, une teinte) gardent, sous le jour, une couleur qui lit 4,5 : 1 sur lui : clair sur les voiles sombres, plus sombre sur les teintes claires */
-body[data-theme="archives-jour"] :is(.fallback, .eb-hint, .ed-img-zone .img-info) { color: var(--ar-bond); }
-body[data-theme="archives-jour"].rp-mapfull-exp .eb-hint { color: var(--ar-encre); }
-body[data-theme="archives-jour"] .logo-thumb-del { color: #ff7a6b; }
-body[data-theme="archives-jour"] .snap-unit-radio { color: var(--ar-encre); }
-body[data-theme="archives-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { color: #66490a; }
-body[data-theme^="archives-"] .ui-seg-btn[aria-pressed="true"] { background: var(--ar-encre); color: var(--ar-bond); border-color: var(--ar-encre); box-shadow: inset 0 -3px 0 var(--ar-encre); }
-body[data-theme^="archives-"] .mp-sv-line { background: var(--ar-bond) !important; color: var(--ar-encre2) !important; border-bottom: 1px solid var(--ar-regle) !important; }
+
+@media screen { body[data-theme^="archives-"] { background: var(--ar-bond) !important } }       
+
+body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)) }
+body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet)::-webkit-scrollbar-thumb:hover { background: var(--ar-encre2) }
+@supports not selector(::-webkit-scrollbar) { body[data-theme^="archives-"] :is(.editor, .panel, .app, .preview-wrap, #fm-root, .hq-right, .hq-win-body, .ui-panel, .export-png-list, .kb-pick, .bnd-list, .fn-del, .rpmap-choices, .dr-sheet) { scrollbar-color: color-mix(in srgb, var(--ar-encre2) 75%, var(--ar-bond)) var(--olive-deep) } }
+body[data-theme^="archives-"] .toolbar { background: var(--ar-bond) !important; border-bottom: 1px solid var(--ar-regle) !important; box-shadow: none !important }
+body[data-theme^="archives-"] .toolbar .tb-brand-main, body[data-theme^="archives-"] .toolbar .tb-brand-short { color: var(--ar-encre) !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] .toolbar .tb-brand-sub { color: var(--ar-encre2) !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background-color: transparent !important; border-radius: 0 !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] .toolbar .tb-btn svg { color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--ar-encre) !important; color: var(--ar-bond) !important; border-color: var(--ar-encre) !important }
+body[data-theme^="archives-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--ar-bond) !important }
+body[data-theme^="archives-"] .toolbar .tb-classif { color: var(--ar-rouge) !important; border-color: var(--ar-rouge) !important; border-radius: 0 !important; font-family: var(--ar-type) !important }
+body[data-theme^="archives-"] .toolbar .tb-sep { background: var(--ar-regle) !important; opacity: 1 !important }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) { background: var(--ar-bond) !important; border-top: 1px solid var(--ar-regle) !important }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > * { color: var(--ar-encre2) !important; background: transparent !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] :is(.ui-tabbar, .tab-bar) > :is(.current, .active, [aria-selected="true"]) { color: var(--ar-encre) !important; box-shadow: inset 0 3px 0 var(--ar-encre) !important; background: transparent !important }
+:where(body[data-theme^="archives-"]) :is(.ed-section, .fc-block, .pack-bar, .shape-row) { background-color: var(--ar-bond) }      
+:where(body[data-theme="archives-jour"]) :is(.miz-btn, .ui-seg-btn) { background-color: transparent }
+:where(body[data-theme="archives-jour"]) :is(.li, .nav-route, .rt-box, .lo-grp, .fc-flight, .fc-post, .fc-unit, .ed-img-zone, .ed-img-card) { background-color: rgba(27, 26, 23, .05) }
+body[data-theme^="archives-"] :is(.ui-fold-head, button.ed-head, summary.ed-head) { background-image: none; background-color: var(--ar-champ) }      
+
+body[data-theme="archives-jour"] :is(.ui-avert, .rc-msg, .fc-msg, .fc-flag, .cmp-over, .cmp-oneof, .cmp-rule, .kb-s.warn, .pk-absent, .pk-stt.pk-why, .pk-why, .pk-chint.pk-why, .pk-rep .w, .cr-flag, .ed-field input.bad, .fc-ch input.bad, .tbm-opt.mn-danger:not(:hover, :focus-visible, .active), .mp-ml.warn > :is(.mp-ml-lbl, .mp-ml-right), .ed-coord.bad, .cr-tag.gone, .dr-tool.danger) { color: #8a4503 !important }
+
+body[data-theme="archives-jour"] :is(.fallback, .eb-hint, .ed-img-zone .img-info) { color: var(--ar-bond) }
+body[data-theme="archives-jour"].rp-mapfull-exp .eb-hint { color: var(--ar-encre) }
+body[data-theme="archives-jour"] .logo-thumb-del { color: #ff7a6b }
+body[data-theme="archives-jour"] .snap-unit-radio { color: var(--ar-encre) }
+body[data-theme="archives-jour"] :is(.wing-restore-btn, .drop-zone.dragover) { color: #66490a }
+body[data-theme^="archives-"] .ui-seg-btn[aria-pressed="true"] { background: var(--ar-encre); color: var(--ar-bond); border-color: var(--ar-encre); box-shadow: inset 0 -3px 0 var(--ar-encre) }
+body[data-theme^="archives-"] .mp-sv-line { background: var(--ar-bond) !important; color: var(--ar-encre2) !important; border-bottom: 1px solid var(--ar-regle) !important }
 
 /* ---- Archives : ce que les jumelles ne disent pas ---- */
+/* le contour de focus, 3 : 1 au moins contre le fond qu'il touche : sur les voiles sombres, sur la carte, sur un aplat */
+body[data-theme^="archives-"] :is(.rp-info, .rp-search-btn, .leaflet-marker-icon):focus-visible { outline-color: #1b1a17 !important; }
+body[data-theme^="archives-"] .cover-img-box:focus-visible { outline-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .wing-action-btn:not(:hover) { background: transparent; }       /* le voile sombre : le rouge y tombe sous 4,5 : 1 */
 body[data-theme^="archives-"] .toolbar { border-bottom: 2px solid var(--ar-encre) !important; }
-body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
+body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; line-height: .95 !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
 body[data-theme^="archives-"] .toolbar :is(.tb-brand-sub, .tb-classif) { font-family: var(--ar-type) !important; }
 body[data-theme^="archives-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { border-color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] :is(.toolbar, .editor, .panel, .ui-panel, .ui-tabbar, .tab-bar, .toast, .tbm-panel, .editor *, .ui-panel *) { border-radius: 0 !important; }
@@ -1594,41 +1598,36 @@ body[data-theme^="cartes-"] :is(.editor, .panel) select:focus:not(:where(.sheet,
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(legend, th):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1 'B612', sans-serif !important; color: var(--c-tx2) !important; text-transform: none !important; letter-spacing: 0 !important; }
 /* un bouton choisi ou principal garde les couleurs que la charte lui donne (la règle commune ne le met pas au trait) ; il prend la forme des autres : coins, B612, sans capitales */
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(button, .ed-btn):where([aria-pressed="true"], .on, .active, .primary):not(.ed-btn-icon):not(.ui-foldic):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
-/* ============ SALLE DES CARTES (cartes-nuit, cartes-jour) : le panneau sans cadres, le même dans les six outils ============ */
-/* le panneau : un filet entre les sections, des champs à filet bas, une croix sans cadre */
-body[data-theme^="archives-"] :is(.editor, .panel) { background: var(--ar-bond) !important; color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(details.ed-section, .ed-section) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head { background: transparent !important; border: 0 !important; min-height: 52px !important; padding: 0 18px !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head::before { border-left-color: var(--ar-encre2) !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head > span:first-child { font: 700 16px/1 var(--ar-form) !important; color: var(--ar-encre) !important; letter-spacing: 0 !important; text-transform: none !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-foldic { border-left: 0 !important; color: var(--ar-encre2) !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(.ed-body, .ed-section-body, details > div) { padding-left: 18px !important; padding-right: 18px !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre) !important; border: 0 !important; border-bottom: 2px solid var(--ar-regle) !important;
-  border-radius: 0 !important; font-family: var(--ar-form) !important; font-variant-numeric: tabular-nums; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-bottom-color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ed-btn-icon:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border: 0 !important; background: none !important; color: var(--ar-encre2) !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(label, .ed-label, .ui-lbl, .ed-label-hint):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *):not(:where([aria-pressed="true"], .on, .active, .primary)) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background: transparent !important; border-radius: 0 !important;
-  font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre2) !important; border-color: var(--ar-regle) !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(p, small, .ui-note, .ed-hint):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { color: var(--ar-encre2) !important; }
-/* ---- le panneau des cinq autres outils : ce que la règle commune ne dit pas ---- */
-body[data-theme^="archives-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) { background-image: none !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head.ui-fa-on { padding-right: 56px !important; }       /* la place de l'icône « Tout replier » : le résumé à droite ne passe pas dessous */
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-fa-box { background: transparent !important; border: 0 !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font: 700 16px/1 var(--ar-form) !important; color: var(--ar-encre) !important; letter-spacing: 0 !important; text-transform: none !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ed-title::before { content: none !important; }       /* le numéro de section du Route Planner (compteur CSS) */
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head { font: 700 16px/1.2 var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }       /* un titre écrit en texte nu dans la tête (Flight Configurator) */
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head { min-height: 44px !important; padding: 0 !important; font: 700 13px/1.2 var(--ar-form) !important; }       /* la tête de la boîte « Importer » : une sous-tête, pas un titre de section */
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head > span:first-child { font: 700 13px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head > :is(.ui-sum, small, .fc-count, .fc-sum):first-child { font: 400 12px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; }       /* le résumé placé le premier : il n'est pas le titre */
-body[data-theme^="archives-"] :is(.editor, .panel) .ui-foldic { background: transparent !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) select:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre) !important; border: 0 !important; border-bottom: 2px solid var(--ar-regle) !important; border-radius: 0 !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) select:focus:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-bottom-color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] :is(.editor, .panel) :is(legend, th):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font: 400 12px/1 var(--ar-form) !important; color: var(--ar-encre2) !important; text-transform: none !important; letter-spacing: 0 !important; }
-/* un bouton choisi ou principal garde les couleurs que la charte lui donne (la règle commune ne le met pas au trait) ; il prend la forme des autres : coins, B612, sans capitales */
-body[data-theme^="archives-"] :is(.editor, .panel) :is(button, .ed-btn):where([aria-pressed="true"], .on, .active, .primary):not(.ed-btn-icon):not(.ui-foldic):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-radius: 0 !important; font-family: var(--ar-form) !important; text-transform: none !important; letter-spacing: 0 !important; }
+
+
+body[data-theme^="archives-"] :is(.editor, .panel) { background: var(--ar-bond) !important; color: var(--ar-encre) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(details.ed-section, .ed-section) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; border-radius: 0 !important; box-shadow: none !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head { background: transparent !important; border: 0 !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head::before { border-left-color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head > span:first-child { font-family: var(--ar-form) !important; color: var(--ar-encre) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-foldic { border-left: 0 !important; color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre) !important; border: 0 !important; border-bottom: 2px solid var(--ar-regle) !important; border-radius: 0 !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), textarea, .tbm-trigger):focus:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-bottom-color: var(--ar-encre) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ed-btn-icon:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border: 0 !important; background: none !important; color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(label, .ed-label, .ui-lbl, .ed-label-hint):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font-family: var(--ar-form) !important; color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(button, .ed-btn):not(.ed-btn-icon):not(.ui-foldic):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *):not(:where([aria-pressed="true"], .on, .active, .primary)) { color: var(--ar-encre) !important; border-color: var(--ar-regle) !important; background: transparent !important; border-radius: 0 !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(.ed-drop, .ed-img-drop, .drop-zone, .ed-upload):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre2) !important; border-color: var(--ar-regle) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(p, small, .ui-note, .ed-hint):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { color: var(--ar-encre2) !important }
+
+body[data-theme^="archives-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) { background-image: none !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fa-box { background: transparent !important; border: 0 !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fa-box > .ui-fold-head > .ed-title { font-family: var(--ar-form) !important; color: var(--ar-encre) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head { font-family: var(--ar-form) !important }       
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head { font-family: var(--ar-form) !important }       
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-impbox > .ui-fold-head > span:first-child { font-family: var(--ar-form) !important; color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(.ui-fold-head, .ui-fa-box) :is(.ui-sum, small, .fc-count, .fc-sum):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font-family: var(--ar-form) !important; color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-fold-head > :is(.ui-sum, small, .fc-count, .fc-sum):first-child { font-family: var(--ar-form) !important; color: var(--ar-encre2) !important }       
+body[data-theme^="archives-"] :is(.editor, .panel) .ui-foldic { background: transparent !important }
+body[data-theme^="archives-"] :is(.editor, .panel) select:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { background: var(--ar-champ) !important; color: var(--ar-encre) !important; border: 0 !important; border-bottom: 2px solid var(--ar-regle) !important; border-radius: 0 !important; font-family: var(--ar-form) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) select:focus:not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-bottom-color: var(--ar-encre) !important }
+body[data-theme^="archives-"] :is(.editor, .panel) :is(legend, th):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { font-family: var(--ar-form) !important; color: var(--ar-encre2) !important }
+
+body[data-theme^="archives-"] :is(.editor, .panel) :is(button, .ed-btn):where([aria-pressed="true"], .on, .active, .primary):not(.ed-btn-icon):not(.ui-foldic):not(:where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st), :where(.sheet, .rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) *) { border-radius: 0 !important; font-family: var(--ar-form) !important }
 
 /* ============ SALLE DES CARTES : le Flight Configurator ============ */
 body[data-theme^="cartes-"] .fc-cols { gap: 28px; }
@@ -1641,16 +1640,14 @@ body[data-theme^="cartes-"] .editor .fc-unit { background: transparent !importan
 body[data-theme^="cartes-"] .editor .fc-unit.sel { border-left-color: var(--c-or) !important; background: color-mix(in srgb, var(--c-or) 6%, transparent) !important; }
 body[data-theme^="cartes-"] .editor :is(.fc-ch input, .fc-set input, .fc-sel.tbm-trigger):focus { box-shadow: none !important; }
 
-/* ============ SALLE DES CARTES : le Flight Configurator ============ */
-body[data-theme^="archives-"] .fc-cols { gap: 28px; }
-body[data-theme^="archives-"] .editor :is(.fc-block, .fc-flight, .fc-post) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
-body[data-theme^="archives-"] .editor .fc-block > summary.fc-bh { background: transparent !important; background-image: none !important; border: 0 !important; }
-body[data-theme^="archives-"] .editor :is(.fc-bh, .fc-utitle, .fc-ptop) { font-family: var(--ar-form) !important; font-weight: 700 !important; font-size: 16px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre) !important; }
-body[data-theme^="archives-"] .editor .fc-bh * { text-transform: none !important; letter-spacing: 0 !important; }
-body[data-theme^="archives-"] .editor :is(.fc-count, .fc-sum, .fc-band) { font: 400 12px/1.2 var(--ar-form) !important; color: var(--ar-encre2) !important; letter-spacing: 0 !important; text-transform: none !important; }
-body[data-theme^="archives-"] .editor .fc-unit { background: transparent !important; border: 0 !important; border-left: 3px solid var(--ar-regle) !important; border-radius: 0 !important; box-shadow: none !important; }
-body[data-theme^="archives-"] .editor .fc-unit.sel { border-left-color: var(--ar-encre) !important; background: color-mix(in srgb, var(--ar-encre) 6%, transparent) !important; }
-body[data-theme^="archives-"] .editor :is(.fc-ch input, .fc-set input, .fc-sel.tbm-trigger):focus { box-shadow: none !important; }
+
+body[data-theme^="archives-"] .editor :is(.fc-block, .fc-flight, .fc-post) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle) !important; border-radius: 0 !important; box-shadow: none !important }
+body[data-theme^="archives-"] .editor .fc-block > summary.fc-bh { background: transparent !important; background-image: none !important; border: 0 !important }
+body[data-theme^="archives-"] .editor :is(.fc-bh, .fc-utitle, .fc-ptop) { font-family: var(--ar-form) !important; color: var(--ar-encre) !important }
+body[data-theme^="archives-"] .editor :is(.fc-count, .fc-sum, .fc-band) { font-family: var(--ar-form) !important; color: var(--ar-encre2) !important }
+body[data-theme^="archives-"] .editor .fc-unit { background: transparent !important; border: 0 !important; border-left: 3px solid var(--ar-regle) !important; border-radius: 0 !important; box-shadow: none !important }
+body[data-theme^="archives-"] .editor .fc-unit.sel { border-left-color: var(--ar-encre) !important; background: color-mix(in srgb, var(--ar-encre) 6%, transparent) !important }
+body[data-theme^="archives-"] .editor :is(.fc-ch input, .fc-set input, .fc-sel.tbm-trigger):focus { box-shadow: none !important }
 /* ---- Salle des cartes : les documents gardent la palette de document de Cold War OTAN ---- */
 body[data-theme^="cartes-"] :is(.rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; }
 body[data-theme^="archives-"] :is(.rt-paper, .rt-mini, .rt-thumb, .kb-mini, .cmp-view, .cmp-credit, .cmp-strip, .cmp-st) { --paper: #d8c9a5; --paper-light: #e3d6b5; --paper-dark: #b8a77c; --paper-edge: #8a7a52; --page-bg: #d6c7a3; --ink: #1f1c16; --ink-faded: #463f30; --olive: #4a5230; --olive-dark: #2c321e; --olive-deep: #1a1e10; --khaki: #807454; --khaki-light: #a89a72; --rust: #7a3a20; --red-stamp: #a83524; --red-faded: #c4574a; --amber: #c0892a; --amber-dark: #8a5e15; --green-radar: #4f6b3a; --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif; --f-condensed: 'Oswald', 'Arial Narrow', sans-serif; --f-ui: 'Oswald', 'Arial Narrow', sans-serif; --f-typewriter: 'Roboto Mono', 'Courier New', 'Courier', monospace; --f-mono: 'Roboto Mono', 'Courier New', monospace; --mp-field-bg: #17140d; --mp-field-fg: #e6dcc4; --mp-field-hint: #b3a789; --mp-action: #d0a046; --mp-on-action: #17140d; --mp-text: #e6dcc4; --mp-text-2: #b3a789; --mp-line: var(--khaki); }
@@ -18211,6 +18208,8 @@ function showToastAction(msg, label, fn, ms) { showToast(msg, { action: { label:
 .mpc-art .mpc-t { color: #C9A64A; }
 .mpc-art .mpc-k { color: #b3a789; }
 body[data-theme^="cartes-"] .mpc-pop, body[data-theme^="cartes-"] .mpc-t { font-family: 'B612', sans-serif; }
+body[data-theme^="archives-"] .mpc-pop:not(.mpc-art) { background: var(--ar-bond); color: var(--ar-encre); border-color: var(--ar-encre); border-radius: 0; }
+body[data-theme^="archives-"] .mpc-pop:not(.mpc-art) .mpc-t { color: var(--ar-encre); }
 @media (pointer: coarse) {
   .mpc-i { width: 44px; height: 44px; }
   .mpc-pop a { display: inline-block; min-width: 44px; min-height: 44px; line-height: 44px; text-align: center; }

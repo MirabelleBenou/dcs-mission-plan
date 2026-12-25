@@ -62,17 +62,17 @@ def pose_theme(pg, th):
 @needs_pw
 @pytest.mark.parametrize('lang', ['fr', 'en'])
 def test_deux_options_a_la_fin(browser, lang):
-    """Les deux options, dans l'ordre, à la fin des listes du shell et des six outils, en français et en anglais ; le défaut reste Cold War OTAN."""
+    """Les deux options, dans l'ordre, à leur place dans les listes du shell et des six outils, en français et en anglais ; le défaut reste Cold War OTAN."""
     pg = shell(browser, 1366, 820, lang=lang)
     frs = ouvre(pg, list(OUTILS))
     vals = pg.evaluate("() => [...document.querySelectorAll('#theme-sel option')].map(o => o.value)")
     noms = pg.evaluate("() => [...document.querySelectorAll('#theme-sel option')].map(o => o.textContent)")
-    assert vals == ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'], vals
-    assert noms[-2:] == NOMS[lang], noms
+    assert vals == ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'], vals
+    assert noms[4:6] == NOMS[lang], noms
     for tid, fr in frs.items():
         v = fr.evaluate("() => [...document.querySelectorAll('select option[data-i18n^=\"theme.\"]')].map(o => o.value)")
         n = fr.evaluate("() => [...document.querySelectorAll('select option[data-i18n^=\"theme.\"]')].map(o => o.textContent)")
-        assert v == vals and n[-2:] == NOMS[lang], (tid, v, n)
+        assert v == vals and n[4:6] == NOMS[lang], (tid, v, n)
     assert pg.evaluate("() => document.body.getAttribute('data-theme')") == 'cw-nato'
     assert pg.errs == [], pg.errs
 

@@ -73,6 +73,8 @@ _JS = r"""
 .mpc-art .mpc-t { color: #C9A64A; }
 .mpc-art .mpc-k { color: #b3a789; }
 body[data-theme^="cartes-"] .mpc-pop, body[data-theme^="cartes-"] .mpc-t { font-family: 'B612', sans-serif; }
+body[data-theme^="archives-"] .mpc-pop:not(.mpc-art) { background: var(--ar-bond); color: var(--ar-encre); border-color: var(--ar-encre); border-radius: 0; }
+body[data-theme^="archives-"] .mpc-pop:not(.mpc-art) .mpc-t { color: var(--ar-encre); }
 @media (pointer: coarse) {
   .mpc-i { width: 44px; height: 44px; }
   .mpc-pop a { display: inline-block; min-width: 44px; min-height: 44px; line-height: 44px; text-align: center; }

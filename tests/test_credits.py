@@ -16,11 +16,11 @@ needs_pw = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent'
 
 ROOT = Path(__file__).resolve().parent.parent
 SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
-THEMES = ('cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour')
+THEMES = ('cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit')
 REPO = 'https://github.com/MirabelleBenou/dcs-mission-plan'
 LINKS = [REPO, REPO + '/blob/main/LICENSE', 'https://github.com/pydcs/dcs', REPO + '/blob/main/fonts/LICENSES.md']
 FIRST = ('Based on Mission Plan by MirabelleBenou and the 4th VEAW virtual wing — github.com/MirabelleBenou/dcs-mission-plan · AGPL-3.0-or-later')
-FONTS = 'Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed (SIL OFL 1.1), Special Elite (Apache 2.0)'
+FONTS = 'Oswald, Stardos Stencil, Caveat, Roboto Mono, B612, B612 Mono, Barlow Condensed, Courier Prime, Big Shoulders Stencil Display (SIL OFL 1.1), Special Elite (Apache 2.0)'
 ALL = {
     'fr': ['Crédits', FIRST,
            'Appareils et terrains : pydcs (LGPL-3.0-or-later)',

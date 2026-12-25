@@ -279,7 +279,7 @@ def casse(texte, tt):
 
 
 @needs_pw
-@pytest.mark.parametrize('th', ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'])
+@pytest.mark.parametrize('th', ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'])
 def test_the_step_line_sits_just_under_the_subtitle_in_the_six_themes(browser, th):
     """E1 a, b, c : dans les six thèmes (BG, RP, FC et HQ à 1 280) : le bord gauche de la ligne à 1 px de celui du sous-titre, son haut au bas du sous-titre ou dessous (aucun chevauchement), les mêmes styles que le sous-titre
     sauf la couleur (HQ : la même couleur) et, sous les thèmes Cartes, la casse qui se lit comme celle du sous-titre (capitales) ; la couleur de la ligne n'est pas celle du sous-titre (hors HQ)."""
@@ -315,7 +315,7 @@ PIED = """() => [...document.querySelectorAll('.active-row .print')].map(c => {
 
 
 @needs_pw
-@pytest.mark.parametrize('th', ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour'])
+@pytest.mark.parametrize('th', ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'])
 def test_the_button_of_every_card_stays_inside_the_card_and_its_state_stays_on_one_line(browser, th):
     """G2 : dans les six thèmes, à 1 391, 1 280, 1 100, 900, 760 et 390 px, pour chaque fiche de l'accueil (état vide, puis l'exemple du Mission Commander, où d'autres fiches sont les suivantes) : le bouton est dans la boîte de contenu
     de la fiche (bord droit <= bord droit moins la marge, à 1 px près), l'état tient sur une ligne et n'est pas coupé, aucune fiche ne sort de la fenêtre."""

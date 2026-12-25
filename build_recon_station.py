@@ -8,7 +8,7 @@ import re
 
 from version_block import SUITE_VERSION
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
-from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_de, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
+from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_block, build_css as build_ui_css, build_charte_css, cartes_panel_css, archives_de, archives_barre_css, cartes_doc_css, verify as ui_verify, verify_bar as ui_verify_bar
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from shell_only_block import build_block as build_shell_only_block
 from brand_block import add_tab_icons as brand_tab_icons
@@ -2574,7 +2574,7 @@ body {{
 {RS_MENU_CSS}
 {CONTRAST_CSS}{build_charte_css()}{cartes_panel_css()}{cartes_doc_css(['#preview-panel'])}
 /* Salle des cartes : la zone de l'image au fond de l'interface, la barre des outils de dessin au cadre de l'interface ; l'image, ses annotations, leurs couleurs et l'export gardent la palette de document (posée sur #preview-panel) */
-{CARTES_RS_CSS}{archives_de(CARTES_RS_CSS)}</style>
+{CARTES_RS_CSS}{archives_de(CARTES_RS_CSS)}{archives_barre_css("#preview-panel .dr-bar")}</style>
 </head>
 <body data-theme="cw-nato">
 
