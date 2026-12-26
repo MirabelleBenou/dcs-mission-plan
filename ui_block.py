@@ -824,22 +824,10 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 :where(body[data-theme="cw-soviet"]) .wing-action-reset:not(:hover) { color: #b27171; }
 :where(body[data-theme="modern-nato"]) .wing-action-reset:not(:hover) { color: #818181; }
 :where(body[data-theme="modern-east"]) .wing-action-reset:not(:hover) { color: #aa7373; }
-/* Soviet et Modern Eastern Bloc : le sous-titre de la barre, l'état d'une coordonnée (Datacard Generator) et le numéro d'étape d'un tableau (Flight Configurator) à 4,5 : 1 au moins ; le tampon de la barre (« NAV LOG // RESTRICTED » et ses pareils), texte et bordure.
+/* Soviet et Modern Eastern Bloc : le tampon de la barre (« NAV LOG // RESTRICTED » et ses pareils), texte et bordure, à 4,5 : 1 au moins.
    Le sélecteur du thème est nu (non :where) : les règles de couleur des outils, de même poids sinon, ne les défont pas. */
-body[data-theme="cw-soviet"] :is(.ed-coord.ok, .rt-tab .rt-n) { color: #9aac85; }
-body[data-theme="modern-east"] :is(.ed-coord.ok, .rt-tab .rt-n) { color: #97a081; }
 body[data-theme="cw-soviet"] .tb-classif { color: #d59595; border-color: #d59595; }
 body[data-theme="modern-east"] .tb-classif { color: #d08a8a; border-color: #d08a8a; }
-/* Soviet et Modern Eastern Bloc : les derniers textes pâles (Datacard Generator : étiquette .snap-tag, nombre d'unités .rt-u, en-tête du tableau d'emport ; Flight Configurator : .rt-sub ; barre d'onglets du bas ; Recon Station : onglet inactif de sa barre)
-   à 4,5 : 1 au moins contre chaque arrêt du fond réel : la teinte et la saturation du texte ne bougent pas (HSL, luminosité seule). */
-body[data-theme="cw-soviet"] :is(.snap-tag, .rt-u, .rt-sub) { color: #809766; }
-body[data-theme="cw-soviet"] .lo-tab th { color: #809766; }
-body[data-theme="cw-soviet"] .ui-tabbar > [role="tab"]:not(.current) { color: #809766; }
-body[data-theme="cw-soviet"] .tab-btn:not(.active) { color: #809766; }
-body[data-theme="modern-east"] :is(.snap-tag, .rt-u, .rt-sub) { color: #86906c; }
-body[data-theme="modern-east"] .lo-tab th { color: #86906c; }
-body[data-theme="modern-east"] .ui-tabbar > [role="tab"]:not(.current) { color: #86906c; }
-body[data-theme="modern-east"] .tab-btn:not(.active) { color: #86906c; }
 /* Cold War NATO et Modern NATO : le même tampon, texte et bordure, éclairci en luminosité seule (la teinte ne bouge pas) jusqu'à 4,5 : 1 au moins contre chaque arrêt du fond de la barre ; ce sont les valeurs que le Recon Station, le Field Manual et HQ donnaient déjà au texte */
 body[data-theme="cw-nato"] .tb-classif { color: #d4847b; border-color: #d4847b; }
 body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #898989; }

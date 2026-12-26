@@ -60,10 +60,7 @@ CONTRAST_CSS = r"""
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
 :where(body[data-theme="cw-nato"]) .tb-btn.on { color: #efe8d5; }
 :where(body[data-theme="cw-soviet"]) .tb-btn.on { color: #f2e8c0; }
-:where(body[data-theme="cw-soviet"]) #bnd-modal .rt-n { color: #8a957c; }
 :where(body[data-theme="modern-east"]) .tb-btn.on { color: #ece8e0; }
-:where(body[data-theme="modern-east"]) #bnd-modal .rt-n { color: #888e78; }
-/* lignes des menus de la barre (lot mp-ui-disposition) : le texte neutre des lignes « .dsp-opt » (Affichage, Ouvrir, Enregistrer, « … », listes) atteint 4,5 : 1 dans les quatre thèmes ; les thèmes cw-nato et modern-nato le tenaient déjà */
 /* MP-20 end */
 """
 

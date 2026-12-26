@@ -20,10 +20,8 @@ CONTRAST_CSS = r"""
 .mp-parse-guard { }
 :where(body[data-theme="cw-nato"]) .tb-classif { color: #d4847b; }
 :where(body[data-theme="cw-soviet"]) .tb-classif { color: #be7d7d; }
-:where(body[data-theme="cw-soviet"]) .wing-sq-toggle { color: #788569; }
 :where(body[data-theme="modern-nato"]) .tb-classif { color: #898989; }
 :where(body[data-theme="modern-east"]) .tb-classif { color: #bd7979; }
-:where(body[data-theme="modern-east"]) .wing-sq-toggle { color: #7a8269; }
 /* MP-20 end */
 """
 from aircraft_types_block import build_block as build_aircraft_types_block

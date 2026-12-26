@@ -52,7 +52,6 @@ CONTRAST_CSS = r"""
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
 :where(body[data-theme="cw-soviet"]) .cmp-credit { color: #808c72; }
 :where(body[data-theme="modern-east"]) .cmp-credit { color: #858b74; }
-/* lignes des menus de la barre (lot mp-ui-disposition-b) : le texte neutre des lignes « .dsp-opt » (Ouvrir) atteint 4,5 : 1 dans les quatre thèmes ; les thèmes cw-nato et modern-nato le tenaient déjà */
 /* MP-20 end */
 """
 from magvar_block import build_block as build_magvar_block
@@ -1992,8 +1991,6 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-acp-l.kb-dgp { margin: 2px 0 8px 34px; }
 .kb-dgp .kb-acpg { cursor: default; }
 @@CP_CSS@@
-/* contrastes (4,5 : 1 au moins, texte sous 18 px) : le texte neutre de la boîte, dans les deux thèmes où --khaki-light ne les tient pas ; les teintes de .fc-post .fc-sum (MP-20) */
-
 /* ---------- Mes presets ---------- */
 .fc-lib { display: flex; flex-direction: column; gap: 6px; }
 .fc-file { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid rgba(128,116,84,.45); padding: 4px 4px 4px 10px; background: rgba(0,0,0,.12); min-height: 44px; }

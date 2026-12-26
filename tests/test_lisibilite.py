@@ -250,7 +250,6 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
     for th in THEMES:
         theme(pg, frs, th)
         soviet, est = th == 'cw-soviet', th == 'modern-east'
-        sub = '#9aac85' if soviet else ('#97a081' if est else None)
         classif = {'cw-nato': '#d4847b', 'cw-soviet': '#d59595', 'modern-nato': '#898989', 'modern-east': '#d08a8a'}[th]       # les deux thèmes OTAN y entrent aussi (éclaircis en luminosité seule)
         for tid, fr in frs.items():
             mesure(echecs, fr, tid, th, 'sous-titre de la barre', '.tb-brand-sub', attendu='#b3a789')       # le texte secondaire commun, le même dans les quatre thèmes
@@ -258,8 +257,8 @@ def test_bureau_contrastes_police_croix_indices_textes(browser):
             mesure(echecs, fr, tid, th, 'tampon de la barre', '.tb-classif', 'border', attendu=classif)
         for tid in ('rs', 'fm', 'fc', 'bg'):
             mesure(echecs, frs[tid], tid, th, 'titre de la barre', '.tb-brand-main', attendu='#e6dcc4')       # le texte commun, plus l'encre de l'outil
-        mesure(echecs, frs['dg'], 'dg', th, 'coordonnée valide', '.ed-coord.ok', attendu=sub)
-        mesure(echecs, frs['fc'], 'fc', th, 'numéro de tronçon', '.rt-tab .rt-n', attendu=sub)
+        mesure(echecs, frs['dg'], 'dg', th, 'coordonnée valide', '.ed-coord.ok', attendu='#b3a789')       # le sable dans les quatre thèmes
+        mesure(echecs, frs['fc'], 'fc', th, 'numéro de tronçon', '.rt-tab .rt-n', attendu='#b3a789')
         mesure(echecs, frs['bg'], 'bg', th, 'bandeau de l\'aperçu', '.p-subsection', attendu='#f0e8d6' if th == 'cw-nato' else None)
         if th == 'cw-nato':
             fond = frs['bg'].evaluate("() => getComputedStyle(document.querySelector('.p-subsection')).backgroundColor")
