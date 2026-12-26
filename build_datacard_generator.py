@@ -591,6 +591,7 @@ body {
 .pk-sq:hover, .pk-sq:focus-visible, .pk-sq.dsp-open { background: var(--olive); border-color: var(--amber); color: var(--amber); }
 .pk-sum { margin: 0; font-size: 12px; }
 @media (max-width: 760px) { .pack-bar .ui-impbox > .ui-impbtn { padding-top: 6px; padding-bottom: 6px; }}       /* la mention d’un bouton d’import passe à la ligne : sa marge se resserre d’autant */
+@media (max-width: 360px) { .tab-bar .tab-btn { letter-spacing: 0; } }       /* « Weather » et « Preview » tiennent dans leur onglet */
 
 /* Sections */
 .ed-section {

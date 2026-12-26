@@ -32,7 +32,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The fonts shared by the tools are stored once: the file is 1.7 MB lighter. Nothing changes on screen.
 
 **Text sizes**
-- No text of the interface is under 12 px any more, and every tool uses the same seven sizes. Documents, maps and exports do not change.
+- No text of the interface is under 12 px any more, and every tool uses the same seven sizes. Documents, map labels and exports do not change.
 - In the bar, the next step takes the place of the tool's subtitle. In the Route Planner and the Datacard Generator, “Time label” is shortened to “Label”.
 
 ### Route Planner

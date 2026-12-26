@@ -255,8 +255,8 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
   .rsd-ui .dr-tool svg { width: 21px; height: 21px; }
   .rsd-sheet { bottom: 86px; }
 }
-@media (max-width: 400px) {       /* sept ou huit outils de 41 px : « CROCHET » tient à 12 px dans la police étroite */
-  .dr-tool i, .rsd-ui .dr-tool i { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; letter-spacing: 0; }
+@media (max-width: 400px) {       /* sept ou huit outils de 41 px : « Crochet » tient à 12 px sans capitales */
+  .dr-tool i, .rsd-ui .dr-tool i { text-transform: none; letter-spacing: 0; }
 }
 /* sous 1 101 px, la barre d'onglets (48 px, fixe) occupe le bas : la barre de dessin et la fiche se posent au-dessus */
 @media (max-width: 1023px) {

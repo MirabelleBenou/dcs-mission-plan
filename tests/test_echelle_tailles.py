@@ -27,12 +27,13 @@ EXCEPTIONS = [
     ('bg', r'\.(radio-channel-table|radio-summary|rmt-|roster-|squadron-)', "les tableaux et les pastilles de la feuille du briefing"),
     ('bg', r'\.stamp-', 'un tampon imprimé sur le briefing'),
     ('dg', r'\.dc-', 'la datacard est un document'),
+    ('dg', r'^\.tm-warn$', 'la mention posée sur la datacard, à la taille de sa case'),
     ('rp', r'^#rp-prof svg text', 'le texte du profil est un dessin SVG'),
-    ('rp', r'^#rp-thr\b', 'la fenêtre des menaces est posée sur la carte'),
-    ('rp', r'^\.(af-|amb-lab|cf-|co-|leg-label|rp-leg-t|rp-tickn|sr-|tl-chip|tw-nm|wp-time)', 'les étiquettes, les bulles et les commandes sur la carte'),
-    ('rp', r'^\.tapmode ', 'les commandes posées sur la carte'),
-    ('rp', r'^\.leaflet-', 'les commandes de la carte'),
-    ('rp', r'^(table\.nav|\.sheet-top)', 'la feuille de navigation est un document'),
+    ('rp', r'^\.(wp-time|af-name|af-h|rp-tickn|leg-label|amb-lab|tw-nm|cf-pt-nm|cf-name)\b', 'une étiquette de la carte'),
+    ('rp', r'^\.leaflet-touch \.leaflet-control-zoom', "les boutons de zoom de la bibliothèque, jamais posés (zoomControl: false)"),
+    ('rp', r'^\.leaflet-container$', 'la bibliothèque : 0,75 rem, soit 12 px'),
+    ('rp', r'^\.leaflet-(control-layers label|popup-content)$', "la bibliothèque : 13 px sur une base de 12 ; le sélecteur de couches n'est jamais posé, les fiches fixent leur taille"),
+    ('rp', r'^(table\.nav|\.sheet-top|\.tl-chip)', 'la feuille de navigation est un document'),
     ('fc', r'^\.rt-(hd|num text)', 'le texte du schéma est un dessin SVG'),
     ('fm', r'^\.pl-n$', "le numéro d'une planche, posé sur son dessin"),
     ('fm', r'\.fm-schema-legend$', 'la légende suit la taille du schéma'),
@@ -49,9 +50,9 @@ REGLES_JS = r"""(echelle) => {
     if (r.style && r.selectorText) {
       let v = r.style.getPropertyValue('font-size');
       const f = r.style.getPropertyValue('font');
-      if (!v && f) { const m = f.split('/')[0].match(/(?<![\w.#-])(\d*\.?\d+)px/); v = m ? m[0] : ''; }
+      if (!v && f) { const m = f.split('/')[0].match(/(?<![\w.#-])(\d*\.?\d+)(px|r?em\b|%)|\b(smaller|larger)\b/); v = m ? m[0] : ''; }
       const m = v.match(/^(\d*\.?\d+)px$/);
-      if (/px/.test(v) && !(m && echelle.includes(+m[1]))) hors.push([r.selectorText.replace(/\s+/g, ' ').trim(), v]);
+      if (/px|\dr?em\b|%|smaller|larger|small\b|large\b/.test(v) && !(m && echelle.includes(+m[1]))) hors.push([r.selectorText.replace(/\s+/g, ' ').trim(), v]);
     }
     if (r.cssRules) lire(r.cssRules);
   } };
@@ -98,7 +99,8 @@ def test_les_tailles_ecrites_sont_a_l_echelle(browser, nom):
 
 
 # ---- ② les tailles calculées -------------------------------------------------------------------------------------------------------------------------------------------------------------
-HORS_INTERFACE = '#preview, .dc-page, .page, .sheet, .kb-page, .leaflet-container, svg, .fm-plate, .fm-schema, .fm-schema-legend, .pl-legend, .tr-tampon, [class*="stamp"]'
+ETIQUETTES = '.wp-time, .af-name, .af-h, .rp-tickn, .leg-label, .amb-lab, .tw-nm, .cf-pt-nm, .cf-name'       # les seules tailles de la carte qui restent : ses étiquettes
+HORS_INTERFACE = '#preview, .dc-page, .page, .sheet, .kb-page, ' + ETIQUETTES + ', svg, .fm-plate, .fm-schema, .fm-schema-legend, .pl-legend, .tr-tampon, [class*="stamp"]'
 TEXTES_JS = r"""([echelle, hors]) => {
   const faux = [];
   const vu = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 0;
@@ -129,7 +131,23 @@ BARRE_JS = r"""() => {
 }"""
 ONGLETS_JS = "() => [...document.querySelectorAll('.ui-tabbar [role=tab], .tab-bar .tab-btn')].filter(e => e.checkVisibility()).length"
 ONGLET_JS = "(i) => { [...document.querySelectorAll('.ui-tabbar [role=tab], .tab-bar .tab-btn')].filter(e => e.checkVisibility())[i].click(); }"
-OUVRIR_TOUT_JS = "() => document.querySelectorAll('details').forEach(d => { d.open = true; })"
+OUVRIR_TOUT_JS = """() => {
+  document.querySelectorAll('details').forEach(d => { d.open = true; });
+  for (const t of document.querySelectorAll('.ui-fold-head')) {          // les sections repliables fermées (hors <details>)
+    if (t.closest('summary') || t.tagName === 'SUMMARY') continue;
+    const s = t.closest('[data-open]');
+    if (t.getAttribute('aria-expanded') === 'false' || (s && s.getAttribute('data-open') === 'false')) t.click();
+  }
+}"""
+FERMEES_JS = "() => [...document.querySelectorAll('.ui-fold-head')].filter(t => t.checkVisibility() && (t.getAttribute('aria-expanded') === 'false' || (t.closest('[data-open]') && t.closest('[data-open]').getAttribute('data-open') === 'false'))).map(t => t.textContent.trim().slice(0, 30))"
+# le nom accessible de la marque : son aria-label s'il est posé, sinon son contenu lu (ni caché, ni aria-hidden)
+NOM_MARQUE_JS = """() => {
+  const b = document.querySelector('.toolbar .tb-brand'), l = document.querySelector('.toolbar .mp-trame-role');
+  if (!b || !l || !l.checkVisibility({ visibilityProperty: true })) return null;
+  const sub = [...b.querySelectorAll('.tb-brand-sub:not(.mp-trame-gauge)')].map(e => e.textContent.trim()).filter(Boolean);
+  const lu = b.getAttribute('aria-label') || [...b.children].filter(c => c.getAttribute('aria-hidden') !== 'true' && c.checkVisibility({ visibilityProperty: true })).map(c => c.textContent.trim()).join(' ');
+  return { nom: lu, sub: sub };
+}"""
 THEMES_VUS = ('cw-nato', 'cartes-jour', 'archives-jour')
 
 
@@ -163,6 +181,9 @@ def test_les_tailles_calculees_la_barre_et_le_sous_titre(browser, w, h, touch):
                     echecs.append('%s %s : barre de %s px' % (tid, th, etat['hauteur']))
                 if etat['etape']:
                     lignes_vues += 1
+                    marque = fr.evaluate(NOM_MARQUE_JS)
+                    if not marque or not marque['nom'] or any(x.lower() in marque['nom'].lower() for x in marque['sub']):
+                        echecs.append('%s %s : nom accessible de la marque %r' % (tid, th, marque))
                     if etat['sousTitre']:
                         echecs.append('%s %s : le sous-titre reste sous la ligne de l\'étape' % (tid, th))
             n = fr.evaluate(ONGLETS_JS)
@@ -170,6 +191,9 @@ def test_les_tailles_calculees_la_barre_et_le_sous_titre(browser, w, h, touch):
                 if n:
                     fr.evaluate(ONGLET_JS, i)
                 textes(fr, '%s %s onglet %d' % (tid, th, i))
+                restent = fr.evaluate(FERMEES_JS)
+                if restent:
+                    echecs.append('%s %s onglet %d : sections restées fermées %s' % (tid, th, i, restent))
     assert not echecs, sorted(set(echecs))[:60]
     if not touch:
         assert lignes_vues, "la ligne de l'étape n'a été vue dans aucune barre"

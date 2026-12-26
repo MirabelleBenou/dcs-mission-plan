@@ -1551,7 +1551,7 @@ _SHARE_CSS = r"""
 .mp-share-row input { margin: 2px 0 0; accent-color: var(--mp-sig-orange); }
 .mp-share-when { font-size: 12px; opacity: .8; }
 .mp-share-what { grid-column: 2; font-weight: 600; overflow-wrap: anywhere; }
-.mp-share-what small { font-weight: 400; opacity: .75; }
+.mp-share-what small { font-size: 12px; font-weight: 400; opacity: .75; }
 .mp-share-mine { grid-column: 2; font-size: 12px; color: var(--mp-sig-orange); }
 .mp-share-note { font-size: 12px; opacity: .75; margin: 0 0 10px; }
 .mp-share-none { font-size: 13px; opacity: .8; margin: 4px 0 0; }

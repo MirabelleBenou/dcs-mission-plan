@@ -100,7 +100,7 @@ CSS = r"""
   font: 500 12px/1.3 var(--f-ui); letter-spacing: .03em; background: rgba(26,28,20,.92); color: #e8dcb8; border: 1px solid var(--amber); border-radius: 2px; }
 #rp-thr .thr-h, #rp-thr .thr-r { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 #rp-thr .thr-t { color: #c8923a; font-weight: 700; letter-spacing: .16em; font-size: 12px; }
-#rp-thr .thr-src { font-size: 11px; text-align: right; }
+#rp-thr .thr-src { font-size: 12px; text-align: right; }
 #rp-thr .thr-r { margin-top: 6px; }
 #rp-thr .thr-r label { font-size: 12px; }
 #rp-thr .thr-r b { font-weight: 700; font-size: 13px; }
@@ -110,8 +110,8 @@ CSS = r"""
 #rp-thr input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; background: var(--amber); }
 #rp-thr input[type="range"]::-moz-range-thumb { -moz-appearance: none; appearance: none; box-sizing: border-box; width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--amber); }
 #rp-thr .thr-ticks { position: relative; height: 14px; margin: 0 0 6px; }
-#rp-thr .thr-tk { position: absolute; top: 0; transform: translateX(-50%); font-size: 10px; line-height: 14px; white-space: nowrap; }
-#rp-thr .thr-leg { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 11px; line-height: 15px; }
+#rp-thr .thr-tk { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; line-height: 14px; white-space: nowrap; }
+#rp-thr .thr-leg { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 12px; line-height: 15px; }
 #rp-thr .thr-leg span { display: inline-flex; align-items: center; gap: 6px; }
 #rp-thr .thr-sw { display: inline-block; flex: none; width: 18px; height: 10px; box-sizing: border-box; }
 #rp-thr .thr-sw.zone { background: rgba(200,16,46,.43); border: 1px solid #c8102e; }
@@ -124,7 +124,7 @@ CSS = r"""
 #rp-thr.thr-pill > .thr-b + .thr-b, #rp-thr.thr-pill > .thr-b + .thr-fold { margin-left: 0; }
 #rp-thr.thr-pill.thr-shut > .thr-fold { margin-left: 8px; }
 #rp-thr.thr-pill .thr-v { font-weight: 700; font-size: 13px; white-space: nowrap; }
-#rp-thr.thr-pill .thr-src { font-size: 11px; }
+#rp-thr.thr-pill .thr-src { font-size: 12px; }
 #rp-thr.thr-up { z-index: 1001; }       /* remontée sur la mention de la carte (règle 2) : au-dessus du coin bas de Leaflet (z-index 1000), le bas des boutons ne touche pas les crédits */
 #rp-thr.thr-low { visibility: hidden; }       /* la carte est plus basse que la pastille : elle se cache (la hauteur reste mesurable) et ne capte aucun doigt */
 #rp-thr[hidden] { display: none; }       /* après .thr-pill (même spécificité) : décoché, la pastille disparaît aussi */
@@ -132,7 +132,7 @@ CSS = r"""
   color: #e8dcb8; font: 700 24px/1 var(--f-ui); cursor: pointer; touch-action: manipulation; }
 #rp-thr .thr-b:disabled { opacity: .4; cursor: default; }
 #rp-thr .thr-fold { flex: none; box-sizing: border-box; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-left: 1px solid rgba(232,220,184,.35); border-radius: 0; background: transparent;
-  color: #c8923a; font: 700 17px/1 var(--f-ui); cursor: pointer; touch-action: manipulation; }       /* l'ambre un peu éclairci : 4,5 : 1 au moins sur le fond de la pastille, même sur une carte blanche */
+  color: #c8923a; font: 700 18px/1 var(--f-ui); cursor: pointer; touch-action: manipulation; }       /* l'ambre un peu éclairci : 4,5 : 1 au moins sur le fond de la pastille, même sur une carte blanche */
 #rp-thr.thr-shut .thr-b { display: none; }
 .leaflet-threats-pane, .leaflet-thrroute-pane { pointer-events: none; }
 table.nav tr.thr td { background: rgba(158,27,20,.07); color: #9e1b14; font-family: var(--f-ui); font-weight: 600; font-size: 12px; letter-spacing: .3px; white-space: normal; overflow-wrap: anywhere; }
