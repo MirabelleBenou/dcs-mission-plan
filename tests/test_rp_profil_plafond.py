@@ -275,7 +275,7 @@ def test_the_column_is_48_px_beside_the_graph_and_covers_nothing(browser, w, h, 
     v, i, a = c['val'], c['inp'], c['auto']
     assert abs(v[1] - sl[1]) < 0.01 and v[2] == 48 and v[3] == 16 and c['vw'] <= 48                                 # la valeur au-dessus
     assert a[2] == 48 and abs(a[1] + a[3] - (sl[1] + sl[3])) < 0.01 and a[3] == (44 if touch else 24)             # AUTO dessous, 48 × 44 au doigt
-    assert i[2] == 48 and i[3] > i[2] and abs(i[1] - (v[1] + v[3])) < 1 and abs(i[1] + i[3] - a[1]) < 1           # le curseur vertical entre les deux, sur 48 px de large
+    assert i[2] == 44 and i[3] > i[2] and abs(i[1] - (v[1] + v[3])) < 1 and abs(i[1] + i[3] - a[1]) < 1           # le curseur vertical entre les deux ; il garde sa zone de 44 px dans la colonne de 48
     assert i[3] >= 40
     assert c['label'] == 'Haut du graphique' and c['atext'] == 'AUTO' and c['text'] == c['vtext']
     # la marge droite : rien du tracé sous la colonne
@@ -336,7 +336,7 @@ def test_a_graph_of_100_px_holds_the_column_with_a_48_px_auto(browser):
         c = col(fr)
         if gh >= 100:
             i, a = c['inp'], c['auto']
-            assert c['shown'] is True and a[2] == 48 and a[3] == 44 and i[3] >= 40 and i[2] == 48, (gh, c)
+            assert c['shown'] is True and a[2] == 48 and a[3] == 44 and i[3] >= 40 and i[2] == 44, (gh, c)
             assert i[1] >= c['val'][1] + 16 - 1 and i[1] + i[3] <= a[1] + 1
         else:
             assert c['shown'] is False, (gh, c)
