@@ -337,9 +337,10 @@ def test_margin_field_and_speed_padlocks_are_aligned_and_follow_the_rules(browse
     d = fr.evaluate("""() => { const r = document.querySelectorAll('#pts .pt-row.pts')[2], i = r.querySelector('[data-k=gs]').getBoundingClientRect(), b = r.querySelector('.gs-lock').getBoundingClientRect(), e = r.querySelector('[data-k=gs]');
       const z = document.querySelectorAll('#pts .pt-row.pts')[0].querySelector('[data-k=gs]').getBoundingClientRect();
       return { iw: i.width, ih: i.height, bl: b.left - i.left, br: i.right - b.right, bt: b.top - i.top, bb: i.bottom - b.bottom, bw: b.width, bh: b.height, zw: z.width, sw: e.scrollWidth, cw: e.clientWidth }; }""")
-    assert abs(d['iw'] - 62) <= 1 and abs(d['iw'] - d['zw']) < 0.6                                                  # la colonne VIT. de la base
+    col = 96 if touch else 62
+    assert abs(d['iw'] - col) <= 1 and abs(d['iw'] - d['zw']) < 0.6                                                 # la colonne VIT. : 96 px au doigt sous 1 024 px, 62 à la souris
     assert d['bl'] >= 0 and d['br'] >= -0.5 and d['br'] <= 2 and d['bt'] >= -0.5 and d['bb'] >= -0.5                    # dans le champ, à droite
-    assert abs(d['bw'] - (24 if touch else 20)) < 0.6 and abs(d['bh'] - d['ih']) < 1.2 and (d['ih'] >= 43.9 if touch else True)
+    assert abs(d['bw'] - (44 if touch else 20)) < 0.6 and abs(d['bh'] - d['ih']) < 1.2 and (d['ih'] >= 43.9 if touch else True)
     # le cadenas ouvert se voit : contraste d'au moins 3 : 1 sur le fond du champ
     ratio = fr.evaluate("""() => { const r = document.querySelectorAll('#pts .pt-row.pts')[2], b = r.querySelector('.gs-lock'), i = r.querySelector('[data-k=gs]');
       const rgb = c => c.match(/[\\d.]+/g).map(Number), fg = rgb(getComputedStyle(b).color), bg = rgb(getComputedStyle(i).backgroundColor), o = parseFloat(getComputedStyle(b).opacity);
@@ -357,7 +358,7 @@ def test_margin_field_and_speed_padlocks_are_aligned_and_follow_the_rules(browse
     row = fr.locator('#pts .pt-row.pts').nth(2)
     row.locator('[data-k=gs]').fill('1100')                                                                          # quatre chiffres à côté du cadenas, sans élargir la colonne
     fit = fr.evaluate("() => { const e = document.querySelectorAll('#pts .pt-row.pts')[2].querySelector('[data-k=gs]'); return [e.value, e.scrollWidth <= e.clientWidth, e.getBoundingClientRect().width]; }")
-    assert fit[0] == '1100' and fit[1] is True and abs(fit[2] - 62) <= 1, fit
+    assert fit[0] == '1100' and fit[1] is True and abs(fit[2] - col) <= 1, fit
     row.locator('[data-k=gs]').fill('250')                                                                           # une vitesse verrouillée se saisit encore : le verrou reste
     assert fr.evaluate("() => [S.points[2].gs, S.points[2].gsLock]") == [250, True]
     hit(row.locator('.gs-lock'), touch)
@@ -373,7 +374,7 @@ def test_margin_field_and_speed_padlocks_are_aligned_and_follow_the_rules(browse
     assert fr.evaluate("() => [document.activeElement.classList.contains('gs-lock'), document.activeElement.closest('.pt-row').dataset.i]") == [True, '2']
     row.locator('[data-k=gs]').fill('')                                                                              # vider : plus de vitesse, plus de verrou
     assert fr.evaluate("() => [S.points[2].gs === undefined, S.points[2].gsLock === undefined]") == [True, True] and lbl()[0] == 'Verrouiller la vitesse'
-    # au doigt : le n° et la croix font au moins 44 × 44, la colonne VIT. reste celle de la base
+    # au doigt : le n° et la croix font au moins 44 × 44
     t = fr.evaluate("""() => { const r = document.querySelectorAll('#pts .pt-row.pts')[1], n = r.querySelector('.pt-num').getBoundingClientRect(), x = r.querySelector('.pt-del').getBoundingClientRect(); return { nw: n.width, nh: n.height, xw: x.width, xh: x.height }; }""")
     if touch:
         assert t['nw'] >= 43.9 and t['nh'] >= 43.9 and t['xw'] >= 43.9 and t['xh'] >= 43.9, t

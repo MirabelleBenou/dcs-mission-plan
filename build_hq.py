@@ -1251,9 +1251,9 @@ body[data-theme] {{
     <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War sovi\u00e9tique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
-    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
-    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives · jour</option>
     <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
@@ -1568,7 +1568,7 @@ const I18N = {{
     'theme.modern-east':        "Bloc de l’Est moderne",
     'theme.cartes-nuit':        "Salle des cartes · nuit",
     'theme.cartes-jour':        "Salle des cartes · jour",
-    'theme.archives-jour':        "Archives",
+    'theme.archives-jour':        "Archives · jour",
     'theme.archives-nuit':        "Archives · nuit",
     'editor.wing.identity':     'Identit\u00e9 du wing',
     'editor.wing.shortName':    'Nom court (toolbar, branding)',
@@ -2084,7 +2084,7 @@ const I18N = {{
     'theme.modern-east':        'Modern Eastern Bloc',
     'theme.cartes-nuit':        'Chart room · night',
     'theme.cartes-jour':        'Chart room · day',
-    'theme.archives-jour':        'Archives',
+    'theme.archives-jour':        'Archives · day',
     'theme.archives-nuit':        'Archives · night',
     'editor.wing.identity':     'Wing identity',
     'editor.wing.shortName':    'Short name (toolbar, branding)',

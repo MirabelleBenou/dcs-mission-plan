@@ -44,6 +44,7 @@ _CSS = r"""
   .ui-vsplit:hover .grip, .ui-vsplit:hover .grip::after, .ui-vsplit.on .grip, .ui-vsplit.on .grip::after { border-color: var(--amber); }
   .ui-vsplit:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 }
+@media (pointer: coarse) and (min-width: 1024px) { .ui-vsplit::before { content: ''; position: absolute; left: 50%; margin-left: -22px; width: 44px; top: 50%; height: 132px; margin-top: -66px; } }       /* au doigt : 44 px de large autour de la poignée seulement */
 """
 
 _JS = r"""

@@ -1072,7 +1072,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dsp-urow .dsp-seg { flex: 1 1 auto; width: auto; }
 .dsp-urow input[type=range] { flex: 1 1 auto; min-width: 0; min-height: 28px; margin: 0; accent-color: var(--amber); }
 .dsp-urow output { flex: 0 0 48px; text-align: right; font: 500 12px var(--f-ui); color: var(--mp-text-2); }
-@media (pointer: coarse) { .dsp-urow input[type=range] { min-height: 40px; } }
+@media (pointer: coarse) { .dsp-urow input[type=range] { min-height: 44px; } .dsp-seg .tb-btn { min-width: 44px; } }
 .mn-hint { margin-left: auto; padding-left: 14px; flex: 0 1 auto; min-width: 0; text-align: right; }
 /* rien de coupé : le menu s'élargit à son contenu, dans la largeur de la vue ; au-delà, l'indice passe à la ligne */
 .tbm-panel.mn-panel { max-width: min(560px, calc(100vw - 16px)); }
@@ -1297,6 +1297,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
   .dr-f-in { flex: 0 0 120px !important; }
   .dr-sheet .sh-x { width: 36px; height: 36px; }
 }
+@media (pointer: coarse) and (max-width: 719.98px) { .dr-chip { min-height: 44px; } }
 .rp-drawing .leaflet-layers-pane, .rp-drawing .leaflet-layers-pane * { pointer-events: none !important; }
 
 /* la carte sur toute la fenêtre (le bouton sous la loupe, spFull('user')), à partir de 1 024 px : la grille que cols_block.py pose à la saisie et à l'aperçu se réduit à la carte, sans filet à gauche ;
@@ -1598,9 +1599,9 @@ __CSS__
     <option value="cw-soviet" data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
-    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
-    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives · jour</option>
     <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
@@ -2222,7 +2223,7 @@ const KEY_LANG = 'lang_v1';
 const FORMAT_ID = 'dcs-route-v1';
 const SET_FORMAT = 'dcs-route-set-v1';
 const PACKAGE_FORMATS = ['dcs-flight-package-v1', 'dcs-flight-package-v2'];     /* la v1 ne reste qu'en lecture */
-const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'];
+const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-jour', 'cartes-nuit', 'archives-jour', 'archives-nuit'];
 const LAYER_IDS = ['dcs', 'flappie', 'topo', 'sat', 'sat-reel', 'grid', 'papier', 'papier-sombre'];
 const MAX_POINTS = 30;
 const MAX_REFS = 12;
@@ -2657,7 +2658,7 @@ const I18N = {
     'theme.modern-east': "Bloc de l’Est moderne",
     'theme.cartes-nuit': "Salle des cartes · nuit",
     'theme.cartes-jour': "Salle des cartes · jour",
-    'theme.archives-jour': "Archives",
+    'theme.archives-jour': "Archives · jour",
     'theme.archives-nuit': "Archives · nuit",
     'th.Caucasus': 'Caucase',
     'th.GermanyCW': 'Allemagne (guerre froide)',
@@ -3407,7 +3408,7 @@ const I18N = {
     'theme.modern-east': 'Modern Eastern Bloc',
     'theme.cartes-nuit': 'Chart room · night',
     'theme.cartes-jour': 'Chart room · day',
-    'theme.archives-jour': 'Archives',
+    'theme.archives-jour': 'Archives · day',
     'theme.archives-nuit': 'Archives · night',
     'th.Caucasus': 'Caucasus',
     'th.GermanyCW': 'Cold War Germany',

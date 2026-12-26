@@ -21,7 +21,7 @@ JOUR = dict(fond='#e9e6dc', surf='#f6f4ee', surf2='#ece8de', filet='#c9c4b5', tx
             pg='#fbfaf6', pg_ink='#14213d', pg_ink2='#4a5670', pg_rule='#cfcabb', pg_head='#eef0f3')
 PAL = {'cartes-nuit': NUIT, 'cartes-jour': JOUR}
 NEUFS = ('cartes-nuit', 'cartes-jour')
-NOMS = {'fr': ['Salle des cartes · nuit', 'Salle des cartes · jour'], 'en': ['Chart room · night', 'Chart room · day']}
+NOMS = {'fr': ['Salle des cartes · jour', 'Salle des cartes · nuit'], 'en': ['Chart room · day', 'Chart room · night']}
 OUTILS = ('bg', 'dg', 'rp', 'fc', 'hq', 'rs')
 TAILLES = ((1366, 820, False), (390, 844, True))
 MESURES = []
@@ -67,7 +67,7 @@ def test_deux_options_a_la_fin(browser, lang):
     frs = ouvre(pg, list(OUTILS))
     vals = pg.evaluate("() => [...document.querySelectorAll('#theme-sel option')].map(o => o.value)")
     noms = pg.evaluate("() => [...document.querySelectorAll('#theme-sel option')].map(o => o.textContent)")
-    assert vals == ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'], vals
+    assert vals == ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-jour', 'cartes-nuit', 'archives-jour', 'archives-nuit'], vals
     assert noms[4:6] == NOMS[lang], noms
     for tid, fr in frs.items():
         v = fr.evaluate("() => [...document.querySelectorAll('select option[data-i18n^=\"theme.\"]')].map(o => o.value)")

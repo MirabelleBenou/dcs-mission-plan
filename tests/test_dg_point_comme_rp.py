@@ -111,8 +111,9 @@ def test_the_same_route_has_the_same_fields_in_the_same_order_in_both_tools(brow
     got = dg.evaluate(WIDTHS, '#editor .pt-row')
     if w > 520:       # les mêmes colonnes fixes ; le nom prend le reste (le panneau de l'éditeur n'a pas la largeur de celui du Route Planner)
         assert got == rp_widths
-    else:             # sur deux lignes : n° et croix de 44 px, l'altitude, la vitesse et la référence en trois colonnes égales, des deux côtés
-        assert all(r[0] == r[-1] == 44 and max(r[1:-1]) - min(r[1:-1]) <= 1 for r in got + rp_widths), (got, rp_widths)
+    else:             # sur deux lignes : n° et croix de 44 px, l'altitude, la vitesse et la référence en 1, 1,5 et 1, des deux côtés ; 2 px d'écart au plus d'un outil à l'autre
+        assert all(r[0] == r[-1] == 44 and abs(r[1] - r[3]) <= 1 and abs(r[2] - 1.5 * r[1]) <= 1.5 for r in got + rp_widths), (got, rp_widths)
+        assert all(abs(x - y) <= 2 for a, b in zip(got, rp_widths) for x, y in zip(a, b)), (got, rp_widths)
     assert dg.evaluate("() => document.querySelector('#editor [data-gsdef]').value") == rp_def
     # ni flèches, ni note, ni cadre autour d'un point
     assert dg.evaluate("() => [document.querySelectorAll('#editor [data-list=\"nav\"][data-act=\"up\"], #editor [data-list=\"nav\"][data-act=\"down\"]').length, document.querySelectorAll('#editor [data-path$=\".note\"][data-path^=\"nav.\"]').length, getComputedStyle(document.querySelector('#editor .li.pt-blk')).borderTopStyle]") == [0, 0, 'none']

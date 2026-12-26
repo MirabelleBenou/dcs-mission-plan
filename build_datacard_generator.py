@@ -1671,9 +1671,9 @@ __CSS__
     <option value="cw-soviet"   data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
-    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
-    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives · jour</option>
     <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
@@ -1805,7 +1805,7 @@ const FORMAT_ID = 'dcs-datacard-v1';
 const KEY_ROUTE = 'route_state_v1';
 const ROUTE_FORMAT = 'dcs-route-v1';
 const FT_M = 0.3048;
-const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'];
+const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-jour', 'cartes-nuit', 'archives-jour', 'archives-nuit'];
 const PAGE_W = 1000;
 const PAGE_H = 1414;
 
@@ -1908,7 +1908,7 @@ const I18N = {
     'theme.modern-east': "Bloc de l’Est moderne",
     'theme.cartes-nuit': "Salle des cartes · nuit",
     'theme.cartes-jour': "Salle des cartes · jour",
-    'theme.archives-jour': "Archives",
+    'theme.archives-jour': "Archives · jour",
     'theme.archives-nuit': "Archives · nuit",
     'modal.close': 'Fermer',
     'ex.title': 'Exporter la datacard',
@@ -2522,7 +2522,7 @@ const I18N = {
     'theme.modern-east': 'Modern Eastern Bloc',
     'theme.cartes-nuit': 'Chart room · night',
     'theme.cartes-jour': 'Chart room · day',
-    'theme.archives-jour': 'Archives',
+    'theme.archives-jour': 'Archives · day',
     'theme.archives-nuit': 'Archives · night',
     'modal.close': 'Close',
     'ex.title': 'Export the datacard',

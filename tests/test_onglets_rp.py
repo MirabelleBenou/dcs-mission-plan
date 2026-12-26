@@ -526,7 +526,7 @@ def test_the_waypoint_row_takes_two_lines_below_480_px_with_a_finger(browser, w,
     n, nm, al, gs, rf, de = m['num'], m['name'], m['alt'], m['gs'], m['ref'], m['del']
     assert abs(n['w'] - 44) <= .5 and abs(de['w'] - 44) <= .5 and n['h'] >= 88 - 1 and abs(n['h'] - m['row']['h']) <= 1 and abs(de['h'] - m['row']['h']) <= 1       # n° et ✕ : 44 de large, les deux lignes
     assert nm['t'] < al['t'] - 20 and abs(al['t'] - gs['t']) <= 1 and abs(al['t'] - rf['t']) <= 1                                                              # le nom en haut, trois champs dessous
-    assert abs(al['w'] - gs['w']) <= 1 and abs(gs['w'] - rf['w']) <= 1                                                                                          # trois largeurs égales
+    assert abs(al['w'] - rf['w']) <= 1 and abs(gs['w'] - 1.5 * al['w']) <= 1.5                                                                                  # au doigt : 1, 1,5 et 1, la vitesse au milieu
     assert abs(nm['l'] - al['l']) <= 1 and abs(nm['l'] + nm['w'] - (rf['l'] + rf['w'])) <= 1 and abs(nm['l'] - (n['l'] + n['w'] + 4)) <= 1.5 and abs(de['l'] - (nm['l'] + nm['w'] + 4)) <= 1.5
     assert all(v == '16px' for v in m['fs'].values())
     hd = {x['s']: x for x in m['head']}
@@ -563,9 +563,9 @@ def test_the_waypoint_row_keeps_one_line_from_480_px(browser, w, h):
     assert abs(m['name']['t'] - m['alt']['t']) <= 1 and abs(m['alt']['t'] - m['ref']['t']) <= 1 and m['row']['h'] <= 46
     assert m['fs']['name'] == '13px' and m['fs']['ref'] == '12px'
     assert m['num']['w'] >= 44 and m['del']['w'] >= 44 and m['num']['h'] >= 44 and m['del']['h'] >= 44       # n° et ✕ : 44 × 44 au doigt, dès 480 px
-    assert abs(m['alt']['w'] - 58) <= 1 and abs(m['gs']['w'] - 62) <= 1 and abs(m['ref']['w'] - 66) <= 1      # ALT., VIT. et RÉF. de la version d'avant, le nom prend le reste
+    assert abs(m['alt']['w'] - 58) <= 1 and abs(m['gs']['w'] - 96) <= 1 and abs(m['ref']['w'] - 66) <= 1      # ALT. et RÉF. de la version d'avant, VIT. à 96 px (cadenas de 44), le nom prend le reste
     if w == 716:                                                              # sous 720 px la marge du panneau est celle du téléphone
-        assert abs(m['name']['w'] - 372) <= 1
+        assert abs(m['name']['w'] - 338) <= 1
     assert all(d != 'dashed' for d in m['dash'])
     assert pg.errs == []
 

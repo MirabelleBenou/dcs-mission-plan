@@ -83,7 +83,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .pt-row.pts select.in { padding: 8px 14px 8px 5px; background-position: right 4px center; }
   .pt-row select.in { padding: 8px 18px 8px 6px; font-size: 12px; background-position: right 5px center; }
 }
-/* sous 480 px la ligne de point (.pt-row.pts et son en-tête seulement) passe sur deux lignes : le nom en haut, entre le n° et ✕ ; dessous l'altitude, la vitesse et la référence en trois colonnes égales ;
+/* sous 480 px la ligne de point (.pt-row.pts et son en-tête seulement) passe sur deux lignes : le nom en haut, entre le n° et ✕ ; dessous l'altitude, la vitesse et la référence en trois colonnes égales (au doigt : 1, 1,5 et 1, plus bas) ;
    le n° et ✕ font 44 px de large et prennent les deux lignes ; un filet pointillé sépare deux points. La ligne des points de référence ne change pas. */
 @media (max-width: 479.98px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; gap: 4px; }
@@ -108,19 +108,28 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .pt-row.pts select.in, .pt-row.pts .in.tbm-trigger { font-size: 16px !important; }
 }
 @media (pointer: coarse) {
-  .pt-num, .pt-del { min-width: 0; }                                /* les lignes de références gardent leurs largeurs ; la ligne de point d'une seule rangée a sa règle plus bas (44 × 44) */
-  .gs-lock { width: 24px; }                                         /* le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; quatre chiffres à côté */
+  .pt-num, .pt-del { min-width: 0; }
+  :is(.pt-row, .pt-head):not(.pts) { grid-template-columns: 44px minmax(0, 1fr) 58px 66px 44px; gap: 4px; }       /* la ligne d'une référence : n° et ✕ de 44 × 44 */
+  .pt-row:not(.pts) > :is(.pt-num, .pt-del) { min-width: 44px; height: 44px; }
+  .gs-lock { width: 24px; }                                         /* à partir de 1 024 px, le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; la colonne de saisie est trop étroite pour plus */
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
 }
-/* sous 480 px au doigt, le texte est à 16 px dans une colonne de 63 px : trois chiffres tiennent à côté du cadenas en serrant la marge de gauche */
+/* sous 480 px au doigt : la colonne de la vitesse est la plus large ; le cadenas fait 44 px sans jamais couvrir le centre du champ (la moitié au plus) */
 @media (pointer: coarse) and (max-width: 479.98px) {
-  .gs-lock { width: 28px; }
-  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 28px; }
+  .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) 44px; }
+  .gs-lock { width: min(44px, 50%); }
+  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: min(44px, 50%); }
 }
-/* la ligne de point d'une seule rangée (à partir de 480 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT., VIT. et RÉF. inchangées, le nom prend le reste */
+/* la ligne de point d'une seule rangée (à partir de 480 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT. et RÉF. inchangées, le nom prend le reste */
 @media (pointer: coarse) and (min-width: 480px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 62px 66px 44px; }
   .pt-row.pts > .pt-num, .pt-row.pts > .pt-del { min-width: 44px; height: 44px; }
+}
+/* de 480 à 1 023,98 px : la colonne VIT. passe à 96 px pour un cadenas de 44 */
+@media (pointer: coarse) and (min-width: 480px) and (max-width: 1023.98px) {
+  .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 96px 66px 44px; }
+  .gs-lock { width: 44px; }
+  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-right: 44px; }
 }
 /* de 480 à 719 px les champs de la ligne de point gardent la taille de texte de la base : les 16 px de la suite n'y tiendraient pas à côté des colonnes fixes (un nom serait coupé) ; sous 480 px la ligne est sur deux lignes (plus haut) */
 @media (pointer: coarse) and (max-width: 719.98px) {

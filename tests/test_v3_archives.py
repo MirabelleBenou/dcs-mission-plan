@@ -21,8 +21,8 @@ from test_route_heures import shell as shell_route, open_rp, open_dg, nav_open, 
 from test_route_vitesses import lock_two  # noqa: E402
 
 ARCHIVES = ('archives-jour', 'archives-nuit')
-ORDRE = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit']
-NOMS = {'fr': ['Archives', 'Archives · nuit'], 'en': ['Archives', 'Archives · night']}
+ORDRE = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-jour', 'cartes-nuit', 'archives-jour', 'archives-nuit']
+NOMS = {'fr': ['Archives · jour', 'Archives · nuit'], 'en': ['Archives · day', 'Archives · night']}
 OUTILS = ['bg', 'rs', 'rp', 'dg', 'fc', 'fm', 'hq']
 JOUR = {'bond': '#efe9d8', 'champ': '#f6f1e4', 'kraft': '#dcc898', 'encre': '#1b1a17', 'encre2': '#4f4a3e', 'bleu': '#22407e', 'rouge': '#9a1e16', 'od': '#4b5320'}
 NUIT = {'bond': '#121722', 'champ': '#171d2b', 'kraft': '#1a2030', 'encre': '#dcd6c4', 'encre2': '#a7a394', 'bleu': '#9db3ea', 'rouge': '#ec7a6c', 'od': '#9aa86a'}

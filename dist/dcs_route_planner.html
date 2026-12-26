@@ -1620,7 +1620,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dsp-urow .dsp-seg { flex: 1 1 auto; width: auto; }
 .dsp-urow input[type=range] { flex: 1 1 auto; min-width: 0; min-height: 28px; margin: 0; accent-color: var(--amber); }
 .dsp-urow output { flex: 0 0 48px; text-align: right; font: 500 12px var(--f-ui); color: var(--mp-text-2); }
-@media (pointer: coarse) { .dsp-urow input[type=range] { min-height: 40px; } }
+@media (pointer: coarse) { .dsp-urow input[type=range] { min-height: 44px; } .dsp-seg .tb-btn { min-width: 44px; } }
 .mn-hint { margin-left: auto; padding-left: 14px; flex: 0 1 auto; min-width: 0; text-align: right; }
 /* rien de coupé : le menu s'élargit à son contenu, dans la largeur de la vue ; au-delà, l'indice passe à la ligne */
 .tbm-panel.mn-panel { max-width: min(560px, calc(100vw - 16px)); }
@@ -2281,6 +2281,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   .dr-f-in { flex: 0 0 120px !important; }
   .dr-sheet .sh-x { width: 36px; height: 36px; }
 }
+@media (pointer: coarse) and (max-width: 719.98px) { .dr-chip { min-height: 44px; } }
 .rp-drawing .leaflet-layers-pane, .rp-drawing .leaflet-layers-pane * { pointer-events: none !important; }
 
 /* la carte sur toute la fenêtre (le bouton sous la loupe, spFull('user')), à partir de 1 024 px : la grille que cols_block.py pose à la saisie et à l'aperçu se réduit à la carte, sans filet à gauche ;
@@ -2621,6 +2622,7 @@ body.mp-ml-on { --mp-top: 86px; }
   .ui-vsplit:hover .grip, .ui-vsplit:hover .grip::after, .ui-vsplit.on .grip, .ui-vsplit.on .grip::after { border-color: var(--amber); }
   .ui-vsplit:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 }
+@media (pointer: coarse) and (min-width: 1024px) { .ui-vsplit::before { content: ''; position: absolute; left: 50%; margin-left: -22px; width: 44px; top: 50%; height: 132px; margin-top: -66px; } }       /* au doigt : 44 px de large autour de la poignée seulement */
 /* ===== FIN DE LA FEUILLE DES COLONNES REDIMENSIONNABLES ===== */
 /* ===== SAISIE D'UN POINT : feuille ===== */
 /* la rangée d'un point : N°, Nom, Alt., Vit., Réf., ×, sous son en-tête (point_entry_block.py ; la rangée .pt-row sans .pts est aussi celle d'un point de référence du Route Planner) */
@@ -2666,7 +2668,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .pt-row.pts select.in { padding: 8px 14px 8px 5px; background-position: right 4px center; }
   .pt-row select.in { padding: 8px 18px 8px 6px; font-size: 12px; background-position: right 5px center; }
 }
-/* sous 480 px la ligne de point (.pt-row.pts et son en-tête seulement) passe sur deux lignes : le nom en haut, entre le n° et ✕ ; dessous l'altitude, la vitesse et la référence en trois colonnes égales ;
+/* sous 480 px la ligne de point (.pt-row.pts et son en-tête seulement) passe sur deux lignes : le nom en haut, entre le n° et ✕ ; dessous l'altitude, la vitesse et la référence en trois colonnes égales (au doigt : 1, 1,5 et 1, plus bas) ;
    le n° et ✕ font 44 px de large et prennent les deux lignes ; un filet pointillé sépare deux points. La ligne des points de référence ne change pas. */
 @media (max-width: 479.98px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; gap: 4px; }
@@ -2691,19 +2693,28 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .pt-row.pts select.in, .pt-row.pts .in.tbm-trigger { font-size: 16px !important; }
 }
 @media (pointer: coarse) {
-  .pt-num, .pt-del { min-width: 0; }                                /* les lignes de références gardent leurs largeurs ; la ligne de point d'une seule rangée a sa règle plus bas (44 × 44) */
-  .gs-lock { width: 24px; }                                         /* le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; quatre chiffres à côté */
+  .pt-num, .pt-del { min-width: 0; }
+  :is(.pt-row, .pt-head):not(.pts) { grid-template-columns: 44px minmax(0, 1fr) 58px 66px 44px; gap: 4px; }       /* la ligne d'une référence : n° et ✕ de 44 × 44 */
+  .pt-row:not(.pts) > :is(.pt-num, .pt-del) { min-width: 44px; height: 44px; }
+  .gs-lock { width: 24px; }                                         /* à partir de 1 024 px, le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; la colonne de saisie est trop étroite pour plus */
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
 }
-/* sous 480 px au doigt, le texte est à 16 px dans une colonne de 63 px : trois chiffres tiennent à côté du cadenas en serrant la marge de gauche */
+/* sous 480 px au doigt : la colonne de la vitesse est la plus large ; le cadenas fait 44 px sans jamais couvrir le centre du champ (la moitié au plus) */
 @media (pointer: coarse) and (max-width: 479.98px) {
-  .gs-lock { width: 28px; }
-  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 28px; }
+  .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) 44px; }
+  .gs-lock { width: min(44px, 50%); }
+  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: min(44px, 50%); }
 }
-/* la ligne de point d'une seule rangée (à partir de 480 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT., VIT. et RÉF. inchangées, le nom prend le reste */
+/* la ligne de point d'une seule rangée (à partir de 480 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT. et RÉF. inchangées, le nom prend le reste */
 @media (pointer: coarse) and (min-width: 480px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 62px 66px 44px; }
   .pt-row.pts > .pt-num, .pt-row.pts > .pt-del { min-width: 44px; height: 44px; }
+}
+/* de 480 à 1 023,98 px : la colonne VIT. passe à 96 px pour un cadenas de 44 */
+@media (pointer: coarse) and (min-width: 480px) and (max-width: 1023.98px) {
+  .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 96px 66px 44px; }
+  .gs-lock { width: 44px; }
+  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-right: 44px; }
 }
 /* de 480 à 719 px les champs de la ligne de point gardent la taille de texte de la base : les 16 px de la suite n'y tiendraient pas à côté des colonnes fixes (un nom serait coupé) ; sous 480 px la ligne est sur deux lignes (plus haut) */
 @media (pointer: coarse) and (max-width: 719.98px) {
@@ -3326,9 +3337,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <option value="cw-soviet" data-i18n="theme.cw-soviet">Cold War soviétique</option>
     <option value="modern-nato" data-i18n="theme.modern-nato">OTAN moderne</option>
     <option value="modern-east" data-i18n="theme.modern-east">Bloc de l’Est moderne</option>
-    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
     <option value="cartes-jour" data-i18n="theme.cartes-jour">Salle des cartes · jour</option>
-    <option value="archives-jour" data-i18n="theme.archives-jour">Archives</option>
+    <option value="cartes-nuit" data-i18n="theme.cartes-nuit">Salle des cartes · nuit</option>
+    <option value="archives-jour" data-i18n="theme.archives-jour">Archives · jour</option>
     <option value="archives-nuit" data-i18n="theme.archives-nuit">Archives · nuit</option>
   </select>
   <div class="tb-spacer"></div>
@@ -3662,7 +3673,7 @@ const KEY_LANG = 'lang_v1';
 const FORMAT_ID = 'dcs-route-v1';
 const SET_FORMAT = 'dcs-route-set-v1';
 const PACKAGE_FORMATS = ['dcs-flight-package-v1', 'dcs-flight-package-v2'];     /* la v1 ne reste qu'en lecture */
-const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'];
+const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-jour', 'cartes-nuit', 'archives-jour', 'archives-nuit'];
 const LAYER_IDS = ['dcs', 'flappie', 'topo', 'sat', 'sat-reel', 'grid', 'papier', 'papier-sombre'];
 const MAX_POINTS = 30;
 const MAX_REFS = 12;
@@ -4267,7 +4278,7 @@ const I18N = {
     'theme.modern-east': "Bloc de l’Est moderne",
     'theme.cartes-nuit': "Salle des cartes · nuit",
     'theme.cartes-jour': "Salle des cartes · jour",
-    'theme.archives-jour': "Archives",
+    'theme.archives-jour': "Archives · jour",
     'theme.archives-nuit': "Archives · nuit",
     'th.Caucasus': 'Caucase',
     'th.GermanyCW': 'Allemagne (guerre froide)',
@@ -5017,7 +5028,7 @@ const I18N = {
     'theme.modern-east': 'Modern Eastern Bloc',
     'theme.cartes-nuit': 'Chart room · night',
     'theme.cartes-jour': 'Chart room · day',
-    'theme.archives-jour': 'Archives',
+    'theme.archives-jour': 'Archives · day',
     'theme.archives-nuit': 'Archives · night',
     'th.Caucasus': 'Caucasus',
     'th.GermanyCW': 'Cold War Germany',

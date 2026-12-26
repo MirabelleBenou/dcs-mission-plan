@@ -1359,9 +1359,9 @@ select[data-tbm-src] {{ display: none !important; }}
         <option value="cw-soviet" data-i18n="theme.cwsoviet">Cold War soviétique</option>
         <option value="modern-nato" data-i18n="theme.modernnato">OTAN moderne</option>
         <option value="modern-east" data-i18n="theme.moderneast">Bloc de l’Est moderne</option>
-        <option value="cartes-nuit" data-i18n="theme.cartesnuit">Salle des cartes · nuit</option>
         <option value="cartes-jour" data-i18n="theme.cartesjour">Salle des cartes · jour</option>
-        <option value="archives-jour" data-i18n="theme.archivesjour">Archives</option>
+        <option value="cartes-nuit" data-i18n="theme.cartesnuit">Salle des cartes · nuit</option>
+        <option value="archives-jour" data-i18n="theme.archivesjour">Archives · jour</option>
         <option value="archives-nuit" data-i18n="theme.archivesnuit">Archives · nuit</option>
       </select>
       <button type="button" class="mp-railbtn tb-btn" id="btn-work-clear" data-i18n-title="wc.tip" data-i18n-aria="wc.tip" title="Effacer tout le travail…" aria-label="Effacer tout le travail…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span class="tb-btn-label" data-i18n="wc.row">Tout effacer…</span></button>
@@ -1565,9 +1565,9 @@ select[data-tbm-src] {{ display: none !important; }}
     'cw-soviet':  {{label:'Cold War soviétique', stamp:'Секретно'}},
     'modern-nato':{{label:'OTAN moderne',        stamp:'Restricted'}},
     'modern-east':{{label:"Bloc de l’Est moderne",    stamp:'MZ-7 // Restr'}},
-    'cartes-nuit':{{label:'Salle des cartes · nuit', stamp:'Declassified'}},
     'cartes-jour':{{label:'Salle des cartes · jour', stamp:'Declassified'}},
-    'archives-jour':{{label:'Archives', stamp:'Declassified'}},
+    'cartes-nuit':{{label:'Salle des cartes · nuit', stamp:'Declassified'}},
+    'archives-jour':{{label:'Archives · jour', stamp:'Declassified'}},
     'archives-nuit':{{label:'Archives · nuit', stamp:'Declassified'}}
   }};
 
@@ -1714,7 +1714,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'theme.moderneast': "Bloc de l’Est moderne",
       'theme.cartesnuit': "Salle des cartes · nuit",
       'theme.cartesjour': "Salle des cartes · jour",
-      'theme.archivesjour': "Archives",
+      'theme.archivesjour': "Archives · jour",
       'theme.archivesnuit': "Archives · nuit",
       'ar.bande': 'DIFFUSION RESTREINTE — ENTRAÎNEMENT',
       'ar.onglet': 'Mission Plan — dossier de préparation',
@@ -1868,7 +1868,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'theme.moderneast': 'Modern Eastern Bloc',
       'theme.cartesnuit': 'Chart room · night',
       'theme.cartesjour': 'Chart room · day',
-      'theme.archivesjour': 'Archives',
+      'theme.archivesjour': 'Archives · day',
       'theme.archivesnuit': 'Archives · night',
       'ar.bande': 'RESTRICTED — TRAINING',
       'ar.onglet': 'Mission Plan — planning folder',
