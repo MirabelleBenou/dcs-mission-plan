@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+21` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+22` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -47,7 +47,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Small labels, units and notes in the panels use one sand colour in the four Cold War and Modern themes; under *Cold War Soviet* and *Modern Eastern Bloc* they were too dark.
 
 **Easier to touch, continued**
-- On a touch screen, the speed lock (phone and upright tablet), the number and the × of a reference point, and the handle between the two columns are 44 px wide.
+- On a touch screen, the speed lock (phone and upright tablet; a little narrower on the smallest phones), the number and the × of a reference point, and the handle between the two columns are 44 px wide.
 
 ### Route Planner
 
@@ -88,6 +88,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Weather**
 - The METAR assistant writes the QNH and the visibility on four digits and separates the phenomena; it reads the whole METAR of an HQ mission, and an unknown dew point stays empty.
+
+**Typing on the page**
+- With a mouse, a click anywhere in a block opens the nearest value, as in the Datacard Generator; the date and the time are typed on the page too.
+- An empty value is offered on the page while the mouse is over the preview (*+ Operation*, *+ Situation*…). These labels are never printed or exported.
 
 ### Datacard Generator
 

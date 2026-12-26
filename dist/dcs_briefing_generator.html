@@ -1059,6 +1059,10 @@ select[data-tbm-src] { display: none !important; }
 .bge-box { position: absolute; z-index: 5; border: 2px dashed #c0892a; pointer-events: none; box-sizing: border-box; border-radius: 2px; }
 .bge-box.on { border-style: solid; border-radius: 0; }
 .bge-box.follow { border-style: solid; background: rgba(192,137,42,.14); }
+.bgv { position: absolute; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; opacity: 0; pointer-events: none; }
+#preview-wrap:hover .bgv, .bgv:focus-within { opacity: 1; }
+.bgv button { min-height: 26px; padding: 0 7px; background: #fbf1d2; color: #5f430c; border: 1px dashed #c0892a; border-radius: 2px; font: 500 12px/1 var(--f-ui); letter-spacing: .3px; cursor: pointer; pointer-events: auto; }
+.bgv button:hover, .bgv button:focus-visible { background: #c0892a; color: #14130f; border-style: solid; outline: none; }
 .bge-pen { position: absolute; top: 3px; right: 6px; color: #c0892a; font: 700 16px/1 var(--f-ui); }
 .bge-ed { position: absolute; z-index: 6; display: flex; gap: 6px; box-sizing: border-box; }
 .bge-ed input, .bge-ed textarea { flex: 1 1 0; min-width: 0; height: 100%; box-sizing: border-box; margin: 0; padding: 0 4px; border: 0; border-radius: 0; outline: none; background: #fbf1d2; color: #14130f; text-transform: none; box-shadow: inset 0 -2px 0 #c0892a, 0 0 0 1px rgba(192,137,42,.55); }
@@ -1067,7 +1071,7 @@ select[data-tbm-src] { display: none !important; }
 .bge-go { position: absolute; z-index: 6; min-height: 48px; padding: 0 18px; background: #c0892a; color: #14130f; border: 0; border-radius: 0; font: 700 13px/1 var(--f-ui); letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.5); cursor: pointer; }
 .bge-go:focus-visible { outline: 2px solid #f1ecdf; outline-offset: 2px; }
 #editor .bge-flash { outline: 2px solid #c0892a !important; outline-offset: 1px; }
-@media print { .bge-box, .bge-ed, .bge-tip, .bge-go { display: none !important; } }
+@media print { .bgv, .bge-box, .bge-ed, .bge-tip, .bge-go { display: none !important; } }
 /* Le briefing sur toute la fenêtre (lot mp-bg-plein-ecran) : le bouton est un frère de .preview-wrap, hors de #preview (aucun export, aucune impression, aucun kneeboard ne le porte) ; il se pose sur la zone de l'aperçu dans la grille (hors flux : il ne prend aucune cellule),
    en haut à gauche à 12 px de ses bords, et ne défile pas avec les pages. Même dessin que celui du Datacard Generator (barre Leaflet : 34 px dehors tout, 44 au doigt) ; la bordure de focus est celle de la charte. */
 .bg-full-btn { position: absolute; grid-column: 1; grid-row: 1; left: 12px; top: 12px; z-index: 30; box-sizing: border-box; width: 34px; height: 34px; padding: 0; margin: 0;
@@ -3278,6 +3282,8 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 .bge-box.night { border-color: #c9a45a; }
 .bge-box.night .bge-pen { color: #c9a45a; }
 .bge-ed.night input, .bge-ed.night textarea { background: #2a2b22; color: #e2d9bf; box-shadow: inset 0 -2px 0 #c9a45a, 0 0 0 1px rgba(201,164,90,.6); }
+.bgv.night button { background: #2a2b22; color: #e2d9bf; border-color: #c9a45a; }
+.bgv.night button:hover, .bgv.night button:focus-visible { background: #c9a45a; color: #14130f; }
 .bge-tip.night { background: #26271f; color: #e2d9bf; border-color: #c9a45a; }
 
 /* ============ PRINT ============ */
@@ -4416,6 +4422,8 @@ const I18N = {
     'bg.edit.tipm': 'Ctrl+Entrée : valider · Échap : annuler',
     'bg.edit.tipc': 'Entrée : valider · Tab : case suivante · Échap : annuler',
     'bg.edit.go': '✎ Modifier {bloc}',
+    'bg.vide.objective': 'Objectif',
+    'bg.vide.ref': 'Référence',
     'bg.edit.ed': 'Se change dans l’éditeur — un clic l’y ouvre',
     'ui.foldall': 'Tout replier',
     'ui.unfoldall': 'Tout déplier',
@@ -4940,6 +4948,8 @@ const I18N = {
     'bg.edit.tipm': 'Ctrl+Enter: confirm · Esc: cancel',
     'bg.edit.tipc': 'Enter: confirm · Tab: next box · Esc: cancel',
     'bg.edit.go': '✎ Edit {block}',
+    'bg.vide.objective': 'Objective',
+    'bg.vide.ref': 'Reference',
     'bg.edit.ed': 'Changed in the editor — a click opens it there',
     'ui.foldall': 'Fold all',
     'ui.unfoldall': 'Unfold all',
@@ -8716,8 +8726,8 @@ function pageHeader(opts) {
       <dl class="p-dmeta">
         <dt>${word('simple.hdr.operation')}</dt><dd>${mval('meta.operation', op)}</dd>
         <dt>${escapeHtml(t('simple.mission'))}</dt><dd>${mval('meta.mission', mi)}</dd>
-        <dt>${escapeHtml(t('editor.meta.date'))}</dt><dd>${dt ? bgSpan('meta.date', 'ed', escapeHtml(dt)) : ''}</dd>
-        <dt>${escapeHtml(t('pg.time'))}</dt><dd>${tz ? bgSpan('meta.time', 'ed', escapeHtml(tz)) : ''}</dd>
+        <dt>${escapeHtml(t('editor.meta.date'))}</dt><dd>${dt ? bgSpan('meta.date', 't', escapeHtml(dt)) : ''}</dd>
+        <dt>${escapeHtml(t('pg.time'))}</dt><dd>${tz ? bgSpan('meta.time', 't', escapeHtml(tz)) : ''}</dd>
       </dl>
     </header>
   `;
@@ -8739,7 +8749,7 @@ function pageFooter(pageNum, totalPages) {
   if (bgCartes()) {
     /* Salle des cartes : le pied en une ligne, « DOC ‹réf› · ‹jj/mm/aaaa› · ‹hhmm›Z · page ‹i› sur ‹n› » */
     const d = formatMissionDate(state.meta.date), tz = fmtTimeZ(state.meta.time);
-    const parts = ['DOC' + (state.meta.docRef ? ' ' + bgSpan('meta.docRef', 't', escapeHtml(state.meta.docRef)) : ''), d ? bgSpan('meta.date', 'ed', escapeHtml(d)) : '', tz ? bgSpan('meta.time', 'ed', escapeHtml(tz)) : '',
+    const parts = ['DOC' + (state.meta.docRef ? ' ' + bgSpan('meta.docRef', 't', escapeHtml(state.meta.docRef)) : ''), d ? bgSpan('meta.date', 't', escapeHtml(d)) : '', tz ? bgSpan('meta.time', 't', escapeHtml(tz)) : '',
       escapeHtml(t('pg.page').replace('{i}', pageNum).replace('{n}', totalPages))].filter(Boolean);
     return `
     <footer class="p-footer">
@@ -8769,7 +8779,7 @@ function pageMeta() {
   const d = formatMissionDate(state.meta.date);
   // v2.3.0 : un élément vide est omis avec son séparateur (briefing vierge)
   const tz = fmtTimeZ(state.meta.time);
-  const dt = [d ? bgSpan('meta.date', 'ed', escapeHtml(d)) : '', tz ? bgSpan('meta.time', 'ed', escapeHtml(tz)) : ''].filter(Boolean).join(' · ');
+  const dt = [d ? bgSpan('meta.date', 't', escapeHtml(d)) : '', tz ? bgSpan('meta.time', 't', escapeHtml(tz)) : ''].filter(Boolean).join(' · ');
   const parts = [state.meta.docRef ? bgSpan('meta.docRef', 't', escapeHtml(state.meta.docRef)) : '', dt].filter(Boolean);       // la date et l'heure en un seul élément : « 22/03/1989 · 08:00Z »
   return `<div class="doc-meta">DOC${parts.length ? ' ▸ ' + parts.join(' ▸ ') : ''}</div>`;
 }
@@ -8914,9 +8924,9 @@ function simpleBannerText() {
   let s = lead ? '' : escapeHtml(t('simple.hdr.mission'));
   if (state.meta.mission) s += (lead ? '' : ' ') + bgSpan('meta.mission', 't', escapeHtml(state.meta.mission));
   const d = formatMissionDate(state.meta.date);
-  if (d) s += ' · ' + bgSpan('meta.date', 'ed', escapeHtml(d));
+  if (d) s += ' · ' + bgSpan('meta.date', 't', escapeHtml(d));
   const tz = fmtTimeZ(state.meta.time);
-  if (tz) s += ' · ' + bgSpan('meta.time', 'ed', escapeHtml(tz));
+  if (tz) s += ' · ' + bgSpan('meta.time', 't', escapeHtml(tz));
   return s;
 }
 
@@ -8996,7 +9006,7 @@ function bgArCart() {
   const raw = String(state.meta.time || '').trim(), tz = /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw) ? raw.replace(':', '').padStart(4, '0') + 'Z' : raw;
   const box = (key, v) => `<div><span>${escapeHtml(t(key))}</span><em>${v}</em></div>`;
   const val = (path, kind, v) => bgSpan(path, kind, escapeHtml(v || ''));
-  return `<div class="op-cart">${box('editor.meta.operation', val('meta.operation', 't', state.meta.operation))}${box('editor.meta.missionCode', val('meta.mission', 't', state.meta.mission))}${box('editor.meta.date', val('meta.date', 'ed', state.meta.date ? bgDateShort() : ''))}${box('pg.time', val('meta.time', 'ed', tz))}</div>`;
+  return `<div class="op-cart">${box('editor.meta.operation', val('meta.operation', 't', state.meta.operation))}${box('editor.meta.missionCode', val('meta.mission', 't', state.meta.mission))}${box('editor.meta.date', val('meta.date', 't', state.meta.date ? bgDateShort() : ''))}${box('pg.time', val('meta.time', 't', tz))}</div>`;
 }
 function bgArAnnex(letter, title) { return `${escapeHtml(t('op.annex'))} ${letter} — ${escapeHtml(title)}.`; }
 
@@ -9268,7 +9278,7 @@ function buildPages() {
         ${(state.cover.narrative || '').split('\n').map(p => p.trim() ? `<p>${escapeHtml(p)}</p>` : '').join('')}
       </div>
       <div class="stamp-classif"${bgMk('meta.classification', 'ed')}>${escapeHtml(t('classif.' + state.meta.classification, state.meta.classification))}</div>
-      <div class="stamp-receipt">${t('preview.receivedOn')}<br>${coverDate ? bgSpan('meta.date', 'ed', escapeHtml(coverDate)) : ''}<br>${bgSpan('wing', 'ed', escapeHtml(wingIsSet() ? (wingConfig.wing.hqStamp || 'HQ · ' + wingConfig.wing.shortName) : 'HQ'))}</div>
+      <div class="stamp-receipt">${t('preview.receivedOn')}<br>${coverDate ? bgSpan('meta.date', 't', escapeHtml(coverDate)) : ''}<br>${bgSpan('wing', 'ed', escapeHtml(wingIsSet() ? (wingConfig.wing.hqStamp || 'HQ · ' + wingConfig.wing.shortName) : 'HQ'))}</div>
     `
   });
 
@@ -9936,6 +9946,7 @@ function bgFullSet(on) {
   document.body.classList.toggle('bg-full', on);
   bgFullSync();
   applyPreviewScale();
+  bgvPut();
   if (BG_SCALE !== s0 && s0 > 0) w.scrollTop = top * BG_SCALE / s0;       // l'aperçu garde la même partie de la page en vue
 }
 function bgFullBind() {
@@ -9975,12 +9986,107 @@ function bgePut(el, x, y, w, h) {
   if (h != null) el.style.height = h + 'px';
 }
 /* L'échelle d'une page à l'écran (le transform du BG, lu sur la page) */
-function bgeScaleOf(el) { const p = el.closest('.page'); return p && p.offsetWidth > 0 ? p.getBoundingClientRect().width / p.offsetWidth : 1; }
+function bgeScaleOf(el) { if (el.closest('.bgv')) return 1; const p = el.closest('.page'); return p && p.offsetWidth > 0 ? p.getBoundingClientRect().width / p.offsetWidth : 1; }
 /* La case marquée sous un élément de l'aperçu ; null ailleurs (les calques sont hors de #preview) */
 function bgeMarked(el) {
   if (!el || !el.closest) return null;
   const a = el.closest('[data-bgk]');
   return a && document.getElementById('preview').contains(a) ? a : null;
+}
+/* La case d'un point de l'aperçu, côte à côte : celle qu'il touche si elle s'écrit sur place ; sinon la valeur sur place la plus proche (dx + 3 dy, la règle du Datacard Generator) dans la ligne, puis dans le bloc.
+   Une image, et une case ed qui ne contient aucune valeur sur place (titre de section, choix, valeur calculée), restent à l'éditeur ; hors d'un bloc, rien */
+const BGE_ZONE = 'li, tr, table, .p-title, ' + BGE_BLOCK;       /* la ligne, puis les blocs (ceux du cadre ambre) */
+const BGE_HERE = '[data-bgk="t"], [data-bgk="m"]';
+function bgeNear(el, pt) {
+  const prev = document.getElementById('preview'), own = bgeMarked(el);
+  if (!el || !el.closest || !prev.contains(el)) return null;
+  if (el.matches('img, .p-imgframe') || (own && (own.dataset.bgk !== 'ed' || !own.querySelector(BGE_HERE)))) return own;       /* une image, même dans un bloc à légende, reste à l'éditeur */
+  for (let z = el.closest(BGE_ZONE); z && prev.contains(z); z = z.parentElement && z.parentElement.closest(BGE_ZONE)) {
+    let best = null, bd = 0;
+    z.querySelectorAll(BGE_HERE).forEach(a => {
+      const r = a.getBoundingClientRect(), d = Math.max(r.left - pt.x, pt.x - r.right, 0) + 3 * Math.max(r.top - pt.y, pt.y - r.bottom, 0);
+      if (!best || d < bd) { best = a; bd = d; }
+    });
+    if (best) return best;
+  }
+  return own;
+}
+
+/* ----- les valeurs vides : une page n'imprime pas une valeur vide, sa case n'existe pas ; une étiquette « + Opération » la propose, posée dans #preview-wrap, hors des pages : ni l'aperçu ni un export ne change -----
+   [chemin, libellé, texte long ?] ; un chemin vide : la section de l'éditeur (↗). En tête : sous l'en-tête de la première page ; le reste, au format Standard : après le dernier bloc */
+function bgvEmpty() {
+  const m = state.meta, no = v => !String(v == null ? '' : v).trim(), none = a => !(a || []).some(v => !no(v)), head = [], body = [];
+  [['operation', 'editor.meta.operation'], ['mission', 'editor.meta.missionCode'], ['date', 'editor.meta.date'], ['time', 'editor.meta.time'], ['docRef', 'bg.vide.ref']].forEach(x => { if (no(m[x[0]])) head.push(['meta.' + x[0], t(x[1]), false]); });
+  if (m.format === 'simple') {
+    if (none(state.sitac.points)) body.push(['sitac.points.0', t('simple.situation'), true]);
+    if (none(state.mission.objectives)) body.push(['mission.objectives.0', t('bg.vide.objective'), true]);
+    if (no(state.sitac.metar)) body.push(['sitac.metar', t('preview.metar'), true]);
+    if (!(state.radioPlan.items || []).some(i => !no(i.frequency))) body.push(['', t('simple.freq'), false]);
+    if (!(state.mission.farp || []).some(a => !no(a.name))) body.push(['', t('simple.airfields'), false]);
+  }
+  return [head, body];
+}
+function bgvPut() {
+  if (BGE.ed && BGE.ed.a.closest('.bgv')) return;       /* une étiquette ouverte est l'ancre de sa saisie */
+  document.querySelectorAll('.bgv').forEach(e => e.remove());
+  const pages = document.querySelectorAll('#preview .page');
+  if (!pages.length || BGE_TABS.matches || !uiFinePointer() || !(bgeWrap().clientWidth > 0)) return;
+  const row = (list, box, top, side, high) => {       /* box : la largeur où la rangée se centre ; side : son bord ; high : la hauteur d'une étiquette, quand la place manque */
+    if (!list.length) return;
+    const d = document.createElement('div');
+    d.className = 'bgv' + (bgIsNight() ? ' night' : '');
+    list.forEach(x => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = x[0] ? '+ ' + x[1] : x[1] + ' ↗';
+      b.dataset.bgv = x[0] || x[1];
+      b.dataset.bgz = x[0] ? bgSec(x[0]) : 's-coord';
+      if (x[0]) { b.dataset.bgp = x[0]; b.dataset.bgk = x[2] ? 'm' : 't'; b.setAttribute('aria-label', x[1]); }
+      if (high) b.style.minHeight = high + 'px';
+      d.appendChild(b);
+    });
+    bgeWrap().appendChild(d);
+    if (side) d.style.justifyContent = side;
+    bgePut(d, box.x, 0, box.w);
+    d.style.top = top(d.offsetHeight, d) + 'px';
+  };
+  const inner = page => bgeContent(page);       /* la largeur du texte de la page */
+  const v = bgvEmpty(), h = pages[0].querySelector('.p-header'), cart = pages[0].querySelector('.op-cart'), hr = h && bgeRect(h);
+  if (h && cart) {       /* Archives : chaque étiquette dans sa case du cartouche, sous le nom de la case (la page réduite : l'étiquette l'est en hauteur) ; la référence à droite du titre */
+    ['operation', 'mission', 'date', 'time'].forEach((k, i) => {
+      const c = cart.children[i], r = c && bgeRect(c), n = c && bgeText(c.firstElementChild);
+      if (r) row(v[0].filter(x => x[0] === 'meta.' + k), { x: r.x + 4, w: r.w - 8 }, hh => r.y + r.h - hh - 1, 'flex-start', Math.min(26, Math.floor(r.y + r.h - n.y - n.h - 1)));
+    });
+    row(v[0].filter(x => x[0] === 'meta.docRef'), inner(pages[0]), hh => hr.y + hr.h - hh - 8, 'flex-end');
+  } else if (h) {       /* à cheval sur le bas de l'en-tête (Salle des cartes : dedans) ; la page réduite, l'étiquette ne l'est pas : elle descend sous un texte de l'en-tête, remonte au-dessus du premier texte du corps et, la place manquant, perd de la hauteur */
+    const texts = el => {
+      const out = [], it = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = it.nextNode(); n; n = it.nextNode()) if (n.textContent.trim()) out.push(bgeText(n.parentElement));
+      return out;
+    };
+    const head = texts(h), body = texts(h.nextElementSibling), end = body.length ? body[0].y : Infinity;
+    const low = head.reduce((y, r) => Math.max(y, r.y + r.h), hr.y), pr = bgeRect(pages[0]);
+    row(v[0], { x: pr.x + 8, w: pr.w - 16 }, (hh, d) => {
+      const bs = Array.prototype.map.call(d.children, bgeRect);
+      let y = hr.y + hr.h - (bgCartes() ? hh + 6 : 4);
+      head.forEach(r => { if (r.y + r.h > y && bs.some(x => x.x < r.x + r.w && x.x + x.w > r.x)) y = r.y + r.h + 1; });
+      return Math.min(y, end - hh - 1);
+    }, '', Math.max(14, Math.min(26, Math.floor(end - low - 2))));
+  }
+  /* les pages du texte précèdent la première page qui porte un bandeau autre que celui de l'en-tête (Salle des cartes n'a pas ce dernier, Archives aucun) */
+  const all = Array.prototype.slice.call(pages), after = all.findIndex(p => p.querySelector('.p-section:not([data-bgz="header"])'));
+  const page = all[(after > 0 ? after : all.length) - 1], foot = page.querySelector('.p-footer');
+  row(v[1], inner(page), hh => {
+    let low = 0;
+    page.querySelectorAll('.p-section, .p-subsection, .op-cart, .op-para, .op-sub, .op-note, li, tr, .metar-line, .p-imgframe').forEach(e => { const r = bgeRect(e); low = Math.max(low, r.y + r.h); });
+    const pr = bgeRect(page), end = foot ? bgeRect(foot).y : pr.y + pr.h - 40;
+    return low + 14 + hh <= end ? low + 14 : pr.y + pr.h + 2;       /* une page pleine : juste sous elle, jamais sur un texte */
+  });
+}
+function bgvOpen(key) {
+  const b = Array.prototype.filter.call(document.querySelectorAll('.bgv button'), x => x.dataset.bgv === key)[0];
+  if (!b) return;
+  if (b.dataset.bgp) bgeEdit(b); else bgeGo(b);
 }
 function bgeBlock(a) { const z = a.closest(BGE_BLOCK); return z && document.getElementById('preview').contains(z) ? z : a; }
 /* Le premier ancêtre qui n'est pas en ligne : sa largeur est celle d'un texte long */
@@ -10073,7 +10179,7 @@ function bgeCurrent(ed) {
 const BGE_ROW = /^((?:mission\.targets|mission\.farp|radioPlan\.items|radioPlan\.aircraftPlans\.\d+\.radios\.\d+\.channels|roster\.groups\.\d+\.pilots)\.\d+|phases\.\d+)\.([A-Za-z]+)$/;
 function bgeCell(a) {
   const p = a.parentElement;
-  if (!p || a.dataset.bgk !== 't' || a.tagName === 'LI') return [];       /* un point, une étape, une sous-tâche : chacun sa ligne */
+  if (!p || a.dataset.bgk !== 't' || a.tagName === 'LI' || a.closest('.bgv')) return [];       /* un point, une étape, une sous-tâche : chacun sa ligne */
   const rm = BGE_ROW.exec(a.dataset.bgp || ''), flight = !!a.closest('.p-flights');
   if (rm && (flight || rm[1].indexOf('phases.') !== 0)) {       /* phases.k : seulement la ligne du tableau des vols (ailleurs, ce sont les cases d'une mission, chacune sa ligne) */
     const pre = rm[1] + '.', row = Array.prototype.filter.call(document.querySelectorAll('#preview [data-bgk="t"][data-bgp^="' + pre + '"]'), x => /^[A-Za-z]+$/.test(x.dataset.bgp.slice(pre.length)) && (!flight === !x.closest('.p-flights')));
@@ -10160,7 +10266,7 @@ function bgeHoverAt() {
   BGE.raf = 0;
   const p = BGE.mp;
   if (!p || BGE.ed || BGE_TABS.matches || !uiFinePointer()) return;
-  const a = bgeMarked(document.elementFromPoint(p.x, p.y));
+  const a = bgeNear(document.elementFromPoint(p.x, p.y), p);
   if (BGE.hovEl === a) return;
   bgeRemove(BGE.hov);
   BGE.hov = null; BGE.hovEl = a;
@@ -10195,7 +10301,7 @@ function bgeEdit(a, selectAll) {
   input.setAttribute('autocomplete', 'off');
   input.setAttribute('spellcheck', 'false');
   const sec = a.dataset.bgz, fld = bgeField(path, sec), lab = fld && fld.closest && fld.closest('.ed-field') && fld.closest('.ed-field').querySelector('label');
-  input.setAttribute('aria-label', lab ? lab.textContent.trim() : (fld && (fld.getAttribute('aria-label') || fld.getAttribute('placeholder'))) || path);
+  input.setAttribute('aria-label', lab ? lab.textContent.trim() : (fld && (fld.getAttribute('aria-label') || fld.getAttribute('placeholder'))) || a.getAttribute('aria-label') || path);
   box.appendChild(input);
   const frame = bgeBoxAt(bgeRect(zone), true, 3), tipKey = multi ? 'bg.edit.tipm' : cell.length ? 'bg.edit.tipc' : 'bg.edit.tip', tip = bgeTipAt(t(tipKey), bgeRect(zone));
   bgeWrap().appendChild(box);
@@ -10214,7 +10320,7 @@ function bgeEdit(a, selectAll) {
 function bgePlace(ed) {
   const a = ed.a;
   if (!a.isConnected || !ed.zone.isConnected) return;
-  const s = bgeScaleOf(a), f = ed.font, pg = bgeRect(a.closest('.page'));
+  const s = bgeScaleOf(a), f = ed.font, vide = !!a.closest('.bgv'), page = a.closest('.page') || document.querySelector('#preview .page'), pg = bgeRect(page);
   const fs = f.size * s, lh = (f.lh || f.size * 1.25) * s, ls = f.ls === 'normal' ? 'normal' : (parseFloat(f.ls) * s) + 'px';
   const input = ed.input;
   input.style.font = f.style + ' ' + f.weight + ' ' + fs + 'px/' + lh + 'px ' + f.family;
@@ -10222,7 +10328,8 @@ function bgePlace(ed) {
   let x, y, wd, ht;
   if (ed.multi) {
     const c = bgeContent(bgeBoxEl(a)), tx = bgeText(a);
-    x = c.x; wd = Math.max(c.w, 120 * s); y = tx.y;
+    const col = vide ? bgeContent(page) : c;       /* une étiquette : la largeur du texte de la page */
+    x = col.x; wd = Math.max(col.w, 120 * s); y = tx.y;
     input.style.height = '0px';
     ht = Math.max(tx.h, lh * 2, input.scrollHeight + 4);       /* le champ grandit avec son texte */
     input.style.height = '100%';
@@ -10233,6 +10340,12 @@ function bgePlace(ed) {
     ht = Math.max(tx.h, lh); y = tx.y + (tx.h - ht) / 2;
   }
   x = Math.max(pg.x + 4, Math.min(x, pg.x + pg.w - wd - 4));       /* jamais hors de la page */
+  if (vide) {       /* le champ d'une étiquette passe sous elle et sous toute étiquette qu'il couvrirait : chacune reste visible, et peut être cliquée pendant la saisie */
+    const own = bgeRect(a.closest('.bgv'));
+    y = own.y + own.h + 2;
+    Array.from(document.querySelectorAll('.bgv button'), bgeRect).sort((p, q) => p.y - q.y)
+      .forEach(r => { if (r.x < x + wd && r.x + r.w > x && r.y < y + ht && r.y + r.h > y) y = r.y + r.h + 2; });
+  }
   bgePut(ed.box, x, y, wd, ht);
   const zr = bgeRect(ed.zone), bottom = Math.max(zr.y + zr.h, y + ht + 2);
   bgePut(ed.frame, zr.x - 3, zr.y - 3, zr.w + 6, bottom - zr.y + 6);
@@ -10262,6 +10375,7 @@ function bgeClose(commit, quiet, target) {
   if (ed.ph && !quiet) currentPhaseIdx = cur.idx;
   const path = cur.path;       /* la ligne visée est suivie par son objet : son chemin est celui d'aujourd'hui */
   if (currentPhaseIdx !== before) bgeKeepFocus(renderPhaseEditor, target);       /* la mission a changé de rang pendant la saisie : l'éditeur montre la bonne */
+  if (ed.arr && !bgeFieldsAll(path).length) bgeKeepFocus(renderEditorBindings, target);       /* le premier point d'une liste vide : sa ligne n'existe pas encore dans l'éditeur */
   bgeSync(path, v, target);
   if (!quiet) bgeFollow(ed.sec, bgeField(path, ed.sec), false);
   BGE.after = { path: path, ord: ed.ref.ord, page: ed.ref.page };
@@ -10401,6 +10515,7 @@ function bgeRendered() {
   bgeUnmark();
   bgeRemove([BGE.flashBox]);
   BGE.flashBox = null;
+  bgvPut();
   const af = BGE.after;
   BGE.after = null;
   if (af) bgeFollowView(af);
@@ -10410,6 +10525,8 @@ function bgeRendered() {
 function onBgeClick(e) {
   if (BGE.skip && performance.now() - BGE.skip < 1000) { BGE.skip = 0; return; }       /* ce clic a déjà agi (au relâcher, après la validation d'une saisie) */
   BGE.skip = 0;
+  const v = e.target.closest && e.target.closest('.bgv button');
+  if (v) { BGE.tap = null; bgvOpen(v.dataset.bgv); return; }
   let el = e.target, pt = { x: e.clientX, y: e.clientY };
   const tp = BGE.tap;
   BGE.tap = null;
@@ -10423,7 +10540,7 @@ function bgeAct(el, pt, viaTap) {
   }
   const prev = document.getElementById('preview');
   if (!el || !prev.contains(el)) { if (BGE.mark && !(el && BGE.mark.btn.contains(el))) bgeUnmark(); return; }
-  const a = bgeMarked(el);
+  const a = !BGE_TABS.matches && uiFinePointer() ? bgeNear(el, pt) : bgeMarked(el);
   if (BGE_TABS.matches) { if (a) bgeMark(a); else bgeUnmark(); return; }
   if (!a) return;
   if (a.dataset.bgk === 'ed' || !uiFinePointer()) bgeGo(a); else bgeEdit(a);       /* au doigt, sans pointeur précis qui survole : le champ de l'éditeur, comme une case ed */
@@ -10432,7 +10549,8 @@ function bgeAct(el, pt, viaTap) {
    au relâcher, la case sous le point est retrouvée dans l'aperçu refait, par la même règle que le clic, et le clic qui suit est ignoré */
 function onBgeDown(e) {
   BGE.skip = 0; BGE.tap = null;       /* un geste neuf : rien d'un geste précédent ne reste */
-  BGE.pend = BGE.ed && !BGE.ed.box.contains(e.target) && document.getElementById('preview').contains(e.target) ? { id: e.pointerId } : null;
+  const v = e.target.closest && e.target.closest('.bgv button');
+  BGE.pend = BGE.ed && !BGE.ed.box.contains(e.target) && (v || document.getElementById('preview').contains(e.target)) ? { id: e.pointerId, v: v ? v.dataset.bgv : null } : null;
 }
 function onBgeUp(e) {
   const p = BGE.pend;
@@ -10440,18 +10558,21 @@ function onBgeUp(e) {
   if (p && p.id === e.pointerId && BGE.ed) BGE.tap = { x: e.clientX, y: e.clientY, t: performance.now() };
   if (!p || p.id !== e.pointerId || BGE.ed) return;
   BGE.skip = performance.now();
+  if (p.v) { bgeFlush(true); bgvOpen(p.v); return; }       /* l'étiquette visée à l'appui : la validation l'a peut-être déplacée */
   bgeAct(document.elementFromPoint(e.clientX, e.clientY), { x: e.clientX, y: e.clientY }, true);
 }
 /* La poignée entre l'éditeur et l'aperçu change la place de l'aperçu : comme un changement de largeur de la fenêtre, une saisie ouverte est validée et le survol effacé, puis l'échelle se refait */
 function bgColsWidth(w, changed) {
-  if (changed === false) { applyPreviewScale(); return; }       /* l'outil revient d'une absence, la largeur est la même : seule l'échelle se refait, une saisie ouverte reste ouverte */
+  if (changed === false) { applyPreviewScale(); bgvPut(); return; }       /* l'outil revient d'une absence, la largeur est la même : seule l'échelle se refait, une saisie ouverte reste ouverte */
   if (BGE.ed) bgeClose(true);
   bgeRendered();
   applyPreviewScale();
+  bgvPut();
 }
 function bgeBind() {
   const w = bgeWrap();
   w.addEventListener('pointermove', onBgeMove);
+  w.addEventListener('pointerenter', bgvPut);       /* une police ou une image arrivée après le rendu a pu déplacer les blocs */
   w.addEventListener('pointerleave', bgeUnhover);
   w.addEventListener('click', onBgeClick);
   w.addEventListener('pointerdown', onBgeDown, true);
@@ -14582,6 +14703,7 @@ function init() {
 
   window.addEventListener('resize', () => {
     applyPreviewScale();
+    bgvPut();       // les étiquettes des valeurs vides suivent l'échelle
   });
 
   // Keyboard shortcuts (desktop)

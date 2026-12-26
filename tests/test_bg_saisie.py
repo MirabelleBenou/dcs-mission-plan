@@ -143,7 +143,7 @@ def value_is(fr, path, value):
 
 
 # (le chemin, sa nature) : les valeurs t et m de chaque format, sur l'exemple « mc »
-COMMON = [('meta.docRef', 't'), ('meta.operation', 't'), ('meta.mission', 't'), ('sitac.metar', 't'), ('sitac.points.1', 'm'), ('mission.objectives.2', 'm'),
+COMMON = [('meta.docRef', 't'), ('meta.date', 't'), ('meta.time', 't'), ('meta.operation', 't'), ('meta.mission', 't'), ('sitac.metar', 't'), ('sitac.points.1', 'm'), ('mission.objectives.2', 'm'),
           ('mission.threats.tanks', 't'), ('mission.threats.apc', 't'), ('mission.threats.aaa', 't'), ('mission.threats.sam', 't'), ('mission.threats.note', 'm')]
 CASES = {
     'full': COMMON + [('cover.title', 't'), ('cover.narrative', 'm'), ('sitac.date', 't'), ('phases.2.title', 't'), ('phases.2.subgroup', 't'), ('phases.2.objective', 'm'), ('phases.2.notes', 'm'),
@@ -168,7 +168,7 @@ def test_every_short_and_long_text_is_typed_in_place_and_reaches_the_state_and_t
         assert info['tag'] == ('TEXTAREA' if kind == 'm' else 'INPUT') and info['kind'] == kind, (path, info)
         assert info['inWrap'] and info['inPreview'] == 0, (path, info)                          # le champ est posé hors des .page
         assert abs(info['fs'] - info['want']) < 0.6 and info['fam'], (path, info)               # police et taille de la case × l'échelle de la page
-        composed = path in ('meta.operation', 'meta.mission')                                   # la seule case composée du lot : le sous-titre ; un point, une étape, une sous-tâche : chacun sa ligne
+        composed = path.startswith('meta.')                                                     # la ligne du document (référence, date, heure) et le sous-titre (opération, mission) : des cases composées ; un point, une étape, une sous-tâche : chacun sa ligne
         want_tip = 'Entrée : valider · Tab : case suivante · Échap : annuler' if composed else {'t': 'Entrée : valider · Échap : annuler', 'm': 'Ctrl+Entrée : valider · Échap : annuler'}[kind]
         assert info['tip'] == want_tip, (path, info)
         assert info['value'] == fr.evaluate(GET, path), (path, info)                           # le champ montre la valeur de l'état, jamais le texte de la page
@@ -356,8 +356,8 @@ def test_a_mission_removed_during_the_typing_writes_nothing_to_another_one(brows
 def test_an_editor_only_case_leaves_the_whole_window_and_opens_its_section_and_field(browser, fmt, view, w, h, full):
     pg, fr = open_bg(browser, w, h, fmt, full)
     before = fr.evaluate(STATE)
-    cases = [('meta.date', 'header', '[data-bind="meta.date"]'), ('meta.classification', 'meta', None)]
-    for path, sec, field in cases:
+    cases = [('meta.classification', 'meta')]
+    for path, sec in cases:
         if full:
             fr.evaluate("() => bgFullSet(true)")
         fr.evaluate("() => document.querySelectorAll('#editor > details.ed-section').forEach(d => { d.open = false; })")
@@ -366,10 +366,7 @@ def test_an_editor_only_case_leaves_the_whole_window_and_opens_its_section_and_f
         loc.click()
         attendre(fr, "BG_FULL === false && document.querySelector('#editor > details.ed-section[data-section=\"%s\"]').open" % sec, 'le plein écran quitté, la section %s ouverte' % sec)
         assert fr.evaluate("() => document.querySelectorAll('.bge-ed').length") == 0
-        if field:
-            attendre(fr, "document.activeElement === document.querySelector('#editor [data-bind=\"meta.date\"]')", 'le champ de même chemin focalisé', lu='document.activeElement.outerHTML.slice(0, 80)')
-        else:
-            attendre(fr, "!!document.querySelector('#editor .bge-flash')", 'la case ou la section entourée')
+        attendre(fr, "!!document.querySelector('#editor .bge-flash')", 'la case ou la section entourée')
     # le titre d'un bloc ouvre sa section
     if full:
         fr.evaluate("() => bgFullSet(true)")
@@ -729,13 +726,15 @@ def test_the_five_keys_and_the_field_manual_paragraph_are_the_words_of_the_brief
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8')
     head = {'fr': 'Saisir sur les pages', 'en': 'Typing on the pages'}[lang]
     para = {
-        'fr': 'Un clic sur un texte de l’aperçu — la ligne du document, un titre, le récit, un point de la SITAC, un objectif, une étape de mission, une menace, une ligne d’un tableau (cible, terrain, fréquence, pilote, canal, vol), le titre ou la légende d’une image — l’ouvre sur place, aussi en plein écran. '
-              'Entrée valide un texte court, Ctrl+Entrée un texte long, Échap annule, Tab passe à la valeur suivante d’une même ligne, et l’éditeur suit. Les images, les choix (modulation, ATC, poste radio), un canal relié au plan radio, la date et l’heure du document et les valeurs calculées '
+        'fr': 'Un clic sur un texte de l’aperçu — la ligne du document, la date, l’heure, un titre, le récit, un point de la SITAC, un objectif, une étape de mission, une menace, une ligne d’un tableau (cible, terrain, fréquence, pilote, canal, vol), le titre ou la légende d’une image — l’ouvre sur place, aussi en plein écran. '
+              'À côté d’un texte, dans la même ligne ou le même bloc, le clic ouvre la valeur la plus proche. Une valeur encore vide est proposée sur la page au passage de la souris (<strong>+ Opération</strong>, <strong>+ Situation</strong>…) ; ces étiquettes ne s’impriment pas. '
+              'Entrée valide un texte court, Ctrl+Entrée un texte long, Échap annule, Tab passe à la valeur suivante d’une même ligne, et l’éditeur suit. Les images, les choix (modulation, ATC, poste radio), un canal relié au plan radio et les valeurs calculées '
               's’ouvrent dans l’éditeur, sur leur section ; on ajoute, retire ou déplace une ligne par le titre de son bloc. Le titre de l’opération, rempli, remplace le code dans le bandeau de la couverture. '
               'La saisie sur place demande une souris ou un pavé tactile : sur un écran tactile, toucher un texte de l’aperçu l’ouvre dans l’éditeur. '
               'Au téléphone, on touche un bloc, puis <strong>Modifier</strong>.',
-        'en': 'A click on a text of the preview — the document line, a title, the narrative, a SITAC point, an objective, a mission step, a threat, a table line (target, airfield, frequency, pilot, channel, flight), the title or caption of an image — opens it right there, also on the whole window. '
-              'Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves to the next value of the same line, and the editor follows. Images, choices (modulation, ATC, radio set), a channel linked to the radio plan, the document’s date and time and computed values open in the editor, '
+        'en': 'A click on a text of the preview — the document line, the date, the time, a title, the narrative, a SITAC point, an objective, a mission step, a threat, a table line (target, airfield, frequency, pilot, channel, flight), the title or caption of an image — opens it right there, also on the whole window. '
+              'Beside a text, in the same line or the same block, the click opens the nearest value. A value still empty is offered on the page while the mouse is over it (<strong>+ Operation</strong>, <strong>+ Situation</strong>…); these labels are never printed. '
+              'Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves to the next value of the same line, and the editor follows. Images, choices (modulation, ATC, radio set), a channel linked to the radio plan and computed values open in the editor, '
               'at their section; a line is added, removed or moved through the title of its block. The operation title, when filled in, replaces the code in the cover banner. '
               'Typing in place needs a mouse or a trackpad: on a touch screen, touching a text of the preview opens it in the editor. '
               'On a phone, touch a block, then <strong>Edit</strong>.'}[lang]
