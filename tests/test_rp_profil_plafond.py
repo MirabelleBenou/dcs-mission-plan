@@ -282,7 +282,7 @@ def test_the_column_is_48_px_beside_the_graph_and_covers_nothing(browser, w, h, 
     r = fr.evaluate("""() => { const v = __RP.prof.view, W = v.W, lim = W - 48, bad = [];
       document.querySelectorAll('#rp-prof svg *').forEach(e => { if (!e.getBBox || e.closest('defs') || e.tagName === 'svg' || e.tagName === 'g') return; const b = e.getBBox(); if (b.width && b.x + b.width > lim + 0.01) bad.push([e.tagName, e.getAttribute('class'), b.x + b.width]); });
       return { mr: v.mr, plotRight: W - v.mr, lim: lim, bad: bad, over: [document.getElementById('rp-prof').scrollWidth, document.getElementById('rp-prof').clientWidth], page: [document.documentElement.scrollWidth, window.innerWidth] }; }""")
-    assert r['mr'] == 52 and r['plotRight'] <= r['lim'] and r['bad'] == [], r
+    assert r['mr'] == 56 and r['plotRight'] <= r['lim'] and r['bad'] == [], r
     assert r['over'][0] == r['over'][1] and r['page'][0] <= r['page'][1], r
     assert pg.errs == []
     pg.context.close()
