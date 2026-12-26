@@ -562,9 +562,9 @@ def test_the_waypoint_row_keeps_one_line_from_520_px(browser, w, h):
     m = fr.evaluate(ROW)
     assert abs(m['name']['t'] - m['alt']['t']) <= 1 and abs(m['alt']['t'] - m['ref']['t']) <= 1 and m['row']['h'] <= 46
     assert m['fs']['name'] == '13px' and m['fs']['ref'] == '12px'
-    if w == 716:                                                              # n° et ✕ : 44 × 44 au doigt ; ALT., VIT. et RÉF. de la version d'avant, le nom prend le reste (374 − 24)
+    if w == 716:                                                              # n° et ✕ : 44 × 44 au doigt ; ALT., VIT. et RÉF. de la version d'avant, le nom prend le reste (374 − 24, puis + 10 : l'écart des colonnes passe de 6 à 4 px)
         assert m['num']['w'] >= 44 and m['del']['w'] >= 44 and m['num']['h'] >= 44 and m['del']['h'] >= 44
-        assert abs(m['name']['w'] - 350) <= 1 and abs(m['alt']['w'] - 58) <= 1 and abs(m['gs']['w'] - 62) <= 1 and abs(m['ref']['w'] - 66) <= 1
+        assert abs(m['name']['w'] - 360) <= 1 and abs(m['alt']['w'] - 58) <= 1 and abs(m['gs']['w'] - 62) <= 1 and abs(m['ref']['w'] - 66) <= 1
     else:                                                                     # 520 px : la ligne d'avant
         assert m['num']['w'] <= 31 and m['del']['w'] <= 35
     assert all(d != 'dashed' for d in m['dash'])
@@ -602,7 +602,7 @@ def test_the_toast_stays_20_px_from_the_bottom_with_a_mouse(browser):
 
 
 # au-dessus de 1 100 px : les valeurs de la version d'avant (1280 x 800, souris) : la ligne de point (étiquette, largeur, hauteur, décalage haut, taille du texte) et les sections (id, masquée, repli, hauteur)
-BASE_PTROW = [['button.pt-num', 30, 40, 0, None], ['input:name', 98, 40, 0, '13px'], ['input:alt', 58, 40, 0, '13px'], ['input:gs', 62, 40, 0, '13px'], ['button.in', 66, 40, 0, '13px'], ['select:altRef', 0, 0, None, '13px'], ['button.pt-del', 34, 40, 0, None]]
+BASE_PTROW = [['button.pt-num', 30, 40, 0, None], ['input:name', 108, 40, 0, '13px'], ['input:alt', 58, 40, 0, '13px'], ['input:gs', 62, 40, 0, '13px'], ['button.in', 66, 40, 0, '13px'], ['select:altRef', 0, 0, None, '13px'], ['button.pt-del', 34, 40, 0, None]]
 # les sections à la base : la section Route de l'exemple chargé fait 863 (fr) ou 848 (en) sans la boîte « Importer » ; la section Calques n'était alors pas affichée (0)
 # lot mp-saisie-points-commune : la section Route perd l'en-tête global des colonnes et la boîte « Ajouter » de la base, et gagne le pied « + Point » (mesuré dans le test). Ce que les deux premiers
 # ajoutaient à la hauteur de la section, mesuré sur la base b07c2f8 (1 280 × 800, souris) en les masquant (display: none) et en lisant la hauteur de la section avant et après ; FR et EN : les mêmes.
@@ -611,10 +611,12 @@ BASE_ADD_H = 191         # la boîte Ajouter : 179 de haut + 14 de marge haute, 
 BASE_NOTE_H = {'fr': 46.17, 'en': 30.78}   # la phrase d'aide help.route à la base (3 lignes en français, 2 en anglais, à 15,39 px) ; le lot la rallonge d'une ligne dans les deux langues
 # ce que le lot ajoute, mesuré à 411f96a (1 280 × 800, souris) : la phrase help.route d'aujourd'hui (4 lignes en français, 3 en anglais), et le pied « + Point » (la section avec lui moins la section sans lui :
 # 40 de bouton + 10 de marge basse ; sa marge haute de 6 se fond dans celle du dernier bloc, 10) ; FR et EN : le même pied
-NOTE_H = {'fr': 61.56, 'en': 46.17}
+NOTE_H = {'fr': 67.19, 'en': 50.39}       # à 12 px (échelle des tailles) : 61,56 et 46,17 à 11 px
+TEXTE_H = 3.2       # échelle des tailles : le compte des routes (+ 1,4) et la ligne « Groupes » (+ 2) de la section Route
 PIED_H = 50
-BASE_SECS = {'fr': [['route', False, 'true', 863], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]],
-             'en': [['route', False, 'true', 848], ['refs', False, 'false', 68], ['layers', True, 'false', 0], ['nav', False, 'false', 68]]}
+# échelle des tailles : la tête d'une section repliée gagne 2 px (titre de 15 à 16 px)
+BASE_SECS = {'fr': [['route', False, 'true', 863], ['refs', False, 'false', 70], ['layers', True, 'false', 0], ['nav', False, 'false', 70]],
+             'en': [['route', False, 'true', 848], ['refs', False, 'false', 70], ['layers', True, 'false', 0], ['nav', False, 'false', 70]]}
 PTROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = row.getBoundingClientRect();
   return { cells: [...row.children].map(c => { const r = c.getBoundingClientRect(), i = c.matches('.in') ? c : c.querySelector('.in');
       return [c.tagName.toLowerCase() + (c.dataset.k ? ':' + c.dataset.k : (c.className ? '.' + String(c.className).split(' ')[0] : '')), Math.round(r.width * 10) / 10, Math.round(r.height), c.dataset.k === 'altRef' ? null : Math.round(r.top - rr.top), i ? getComputedStyle(i).fontSize : null]; }),
@@ -640,7 +642,7 @@ def test_above_1100_px_the_waypoint_row_and_the_folds_are_those_of_the_base(brow
     assert extra > 0
     for got, exp in zip(m['secs'], BASE_SECS[lang]):
         if got[0] == 'route':
-            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box + extra - BASE_HEAD_H - BASE_ADD_H + PIED_H + (NOTE_H[lang] - BASE_NOTE_H[lang]))) <= 1, (got, exp, box, extra)
+            assert got[:3] == exp[:3] and abs(got[3] - (exp[3] + box + extra - BASE_HEAD_H - BASE_ADD_H + PIED_H + (NOTE_H[lang] - BASE_NOTE_H[lang]) + TEXTE_H)) <= 1, (got, exp, box, extra)
         elif got[0] == 'layers':
             assert got[1] is False and got[3] > 0, got
         else:
