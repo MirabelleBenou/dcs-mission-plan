@@ -13,6 +13,7 @@ from _navigateur import CHROMIUM
 import banc_outil  # noqa: E402
 from banc_attente import attendre, attendre_images, attendre_lecture_stable, attendre_menu, attendre_outil, attendre_shell, exemple
 from _changelog import section_contenant  # noqa: E402
+from test_route_heures import dg_show, open_dg, open_rp, route_open, shell as shell_route  # noqa: E402
 try:
     import playwright.sync_api  # noqa: F401
     HAS_PW = CHROMIUM.exists()
@@ -319,4 +320,68 @@ def test_the_44_px_rule_does_not_reach_inside_a_map_except_the_controls_the_rout
     assert r['inButton'] != '44px' and r['inRole'] != '44px' and r['inSelect'] != '44px'      # un bouton, une croix de fiche (a role=button) ou une liste dans la carte : la règle ne les atteint pas
     assert r['outside'] == '44px'                                                              # hors de la carte, elle joue
     assert r['search'] == [44, 44] and r['modes'] == [44] * 5       # les commandes que le RP demande
+    assert pg.errs == []
+
+
+# ---------- le verrou de vitesse, la ligne d'une référence, la poignée entre les deux colonnes ----------
+_LOCK = """(sel) => { const r = document.querySelectorAll(sel)[2]; r.scrollIntoView({ block: 'center' }); const e = r.querySelector('.gs-wrap input'), b = r.querySelector('.gs-lock');
+  return { w: b.getBoundingClientRect().width, on: b.classList.contains('on'), focus: document.activeElement === e }; }"""
+_FIT = """([sel, key, v]) => { const r = document.querySelectorAll(sel)[2], e = r.querySelector(key), old = e.value; e.value = v; const ok = e.scrollWidth <= e.clientWidth; e.value = old; return ok; }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(360, 740), (390, 844), (480, 900), (768, 1024)])
+def test_the_speed_lock_is_wide_and_leaves_the_middle_of_the_field_to_the_finger(browser, w, h):
+    pg = shell_route(browser, w, h, touch=True)
+    for tool, rows in (('rp', '#pts .pt-row.pts'), ('dg', '#editor .pt-row.pts')):
+        if tool == 'rp':
+            f = open_rp(pg)
+            route_open(f)
+        else:
+            f = open_dg(pg)
+            dg_show(f, 'nav')
+        attendre_lecture_stable(f, "() => [...document.querySelectorAll('%s')].map(r => r.getBoundingClientRect().width)" % rows, 'les rangées de points posées')
+        before = f.evaluate(_LOCK, rows)
+        assert before['w'] >= (38 if w == 360 else 43.5) and before['w'] <= 44.5, (tool, before)
+        attendre_images(f, 3)
+        field = f.locator(rows).nth(2).locator('.gs-wrap input')
+        box = field.bounding_box()
+        pg.touchscreen.tap(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+        attendre(f, "document.activeElement === document.querySelectorAll(arg)[2].querySelector('.gs-wrap input')", 'le champ de vitesse a le focus (%s)' % tool, arg=rows, lu='document.activeElement.className')
+        assert f.evaluate(_LOCK, rows)['on'] == before['on'], tool                       # le verrou n'a pas bougé
+        if w == 360:                                                                     # sous Cold War OTAN, le thème par défaut
+            for key, v in (('[data-k="alt"]', '8888'), ('[data-k="alt"]', '28888'), ('.gs-wrap input', '888')):
+                assert f.evaluate(_FIT, [rows, key, v]), (tool, key, v)
+        f.evaluate("() => document.activeElement.blur()")
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(390, 844), (768, 1024)])
+def test_a_reference_row_has_a_44_px_number_and_cross(browser, w, h):
+    pg = shell_route(browser, w, h, touch=True)
+    f = open_rp(pg)
+    f.evaluate("() => { const b = document.querySelector('#tab-bar [data-tab=\"refs\"]'); if (b) b.click(); }")
+    attendre(f, "!!document.querySelector('#refs .pt-row') && document.querySelector('#refs .pt-row').getBoundingClientRect().width > 0", "une ligne de référence affichée")
+    m = f.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.left, r.right]; }; const row = document.querySelector('#refs .pt-row');
+      return { num: R(row.querySelector('.pt-num')), del: R(row.querySelector('.pt-del')), row: R(row), gap: getComputedStyle(row).columnGap, cols: getComputedStyle(row).gridTemplateColumns.split(' ').map(parseFloat) }; }""")
+    assert all(abs(v - 44) <= .5 for v in m['num'][:2] + m['del'][:2]), m
+    assert m['gap'] == '4px' and m['cols'][0] == 44 and m['cols'][2:] == [58, 66, 44] and m['del'][3] <= m['row'][3] + .5, m
+    assert pg.errs == []
+
+
+@needs_pw
+def test_the_handle_between_the_two_columns_is_44_px_wide_and_covers_no_control(browser):
+    pg = shell_route(browser, 1024, 768, touch=True)
+    f = open_rp(pg)
+    attendre_lecture_stable(f, "() => document.querySelector('.ui-vsplit').getBoundingClientRect().left", 'la poignée posée')
+    m = f.evaluate("""() => { const s = document.querySelector('.ui-vsplit'), g = s.querySelector('.grip').getBoundingClientRect(), cx = g.left + g.width / 2, cy = g.top + g.height / 2;
+      const hit = []; for (let dx = -26; dx <= 26; dx++) if (s.contains(document.elementFromPoint(cx + dx, cy))) hit.push(dx);
+      const zone = [cx - 22, cx + 22, cy - 66, cy + 66];
+      const vis = [...document.querySelectorAll('.rp-search-btn, .rp-full-btn, .ui-foldic, .ui-fold-head, .ed-head')].filter(e => e.getBoundingClientRect().width > 0);
+      const covered = vis.filter(e => { const r = e.getBoundingClientRect(); return r.right > zone[0] && r.left < zone[1] && r.bottom > zone[2] && r.top < zone[3]; }).map(e => e.className);
+      const folds = vis.filter(e => e.matches('.ui-foldic, .ui-fold-head, .ed-head')).map(e => e.getBoundingClientRect().right);
+      return { w: hit.length, h: getComputedStyle(s, '::before').height, grip: getComputedStyle(s).width, covered: covered, search: vis.some(e => e.matches('.rp-search-btn')), foldRight: Math.max(...folds), left: zone[0] }; }""")
+    assert 43 <= m['w'] <= 45 and m['h'] == '132px' and m['grip'] == '12px', m
+    assert m['search'] and m['covered'] == [] and m['foldRight'] <= m['left'], m        # ni la loupe, ni un bouton de repli (à aucun défilement du panneau : ils finissent à gauche de la zone)
     assert pg.errs == []

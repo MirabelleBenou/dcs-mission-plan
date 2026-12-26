@@ -2699,11 +2699,12 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .gs-lock { width: 24px; }                                         /* à partir de 1 024 px, le cadenas de vitesse : 24 de large sur toute la hauteur du champ (44) ; la colonne de saisie est trop étroite pour plus */
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
 }
-/* sous 480 px au doigt : la colonne de la vitesse est la plus large ; le cadenas fait 44 px sans jamais couvrir le centre du champ (la moitié au plus) */
+/* sous 480 px au doigt : la colonne de la vitesse est la plus large ; le cadenas fait 44 px au plus et laisse le centre du champ libre de 3 px */
 @media (pointer: coarse) and (max-width: 479.98px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) 44px; }
-  .gs-lock { width: min(44px, 50%); }
-  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: min(44px, 50%); }
+  .gs-lock { width: min(44px, calc(50% - 3px)); }
+  .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: min(44px, calc(50% - 3px)); }
+  .pt-row.pts input.in[data-k="alt"] { padding-left: 3px; padding-right: 3px; }       /* cinq chiffres (une altitude en pieds) à 360 px */
 }
 /* la ligne de point d'une seule rangée (à partir de 480 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT. et RÉF. inchangées, le nom prend le reste */
 @media (pointer: coarse) and (min-width: 480px) {
