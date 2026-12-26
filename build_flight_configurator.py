@@ -1577,7 +1577,7 @@ body {
 .tb-btn:active { transform: translateY(1px); }
 .tb-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 .tb-spacer { flex: 1; }
-@media (max-width: 479px) {
+@media (max-width: 479.98px) {
   .toolbar { gap: 6px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
   .tb-brand { min-width: 0; }
   .tb-brand-sub, .tb-sep { display: none; }
@@ -1680,15 +1680,15 @@ body[data-theme] {
    la barre tient sans défiler dès 553 px, sauf de 760 à 792 px où le tampon du shell s'ajoute ; chaque seuil est la plus petite largeur où elle tient avec ce qui précède) : libellés entiers dès 1179 px (le français est le plus large),
    les mêmes libellés aux marges resserrées de 1133 à 1178 px (plus de libellé court), icône seule en dessous ; le titre et la version dès 1468 px, le tampon de décor dès 1677 px ; le sigle reste visible à toutes les largeurs.
    La liste du théâtre (lot mp-theatre-unique) a déplacé de 179 px les seuils du titre et du tampon de décor, de 290 px ceux des libellés entiers et resserrés (théâtre « Caucase », mesuré dans le shell, en français et en anglais, sans dépassement de 900 à 1900 px). */
-@media (max-width: 1178px) { .tb-btn { padding: 0 9px; letter-spacing: 1px; } }
-@media (max-width: 539px) { .tb-select { max-width: 96px; } }
-@media (max-width: 479px) { .toolbar { gap: 3px; } .tb-btn { width: 34px; min-width: 34px; } .tb-select { max-width: 64px; padding: 0 18px 0 6px; } .tb-lang-btn { min-width: 34px; padding: 0 2px; } }
+@media (max-width: 1599.98px) { .tb-btn { padding: 0 9px; letter-spacing: 1px; } }
+@media (max-width: 479.98px) { .tb-select { max-width: 96px; } }
+@media (max-width: 479.98px) { .toolbar { gap: 3px; } .tb-btn { width: 34px; min-width: 34px; } .tb-select { max-width: 64px; padding: 0 18px 0 6px; } .tb-lang-btn { min-width: 34px; padding: 0 2px; } }
 .toolbar.tb-st5 #btn-display { width: auto; min-width: 44px; padding-left: 12px; padding-right: 12px; }
-@media (max-width: 520px) { .toolbar.tb-st5 #btn-display { padding-left: 8px; } }
+@media (max-width: 479.98px) { .toolbar.tb-st5 #btn-display { padding-left: 8px; } }
 /* « Affichage » à l'icône seule (étape 4 de la réduction de la barre, règle commune) perd aussi son chevron, comme sous 760 px dans la suite ; les écarts se resserrent à l'étape 6 (règle commune) */
 /* La liste du théâtre : le libellé « Théâtre » cède la place sous 760 px (règle commune, bloc d'interface commun ; la liste garde son nom accessible) ; sous 480 px la liste se resserre (texte entier jusqu'à 96 px, puis coupé)
    et la liste du thème de l'interface quitte la barre (le thème se règle au tableau du shell, qui le propage) : sans cela la barre défile de 21 à 28 px à 412 px */
-@media (max-width: 479px) { .tb-sel { padding: 0 20px 0 6px; font-size: 12px; letter-spacing: .5px; background-position: right 6px center; flex: none; max-width: 79px; } .tb-select.tbm-trigger { display: none; } }
+@media (max-width: 479.98px) { .tb-sel { padding: 0 20px 0 6px; font-size: 12px; letter-spacing: .5px; background-position: right 6px center; flex: none; max-width: 79px; } .tb-select.tbm-trigger { display: none; } }
 
 /* Tampon de décor : le style de celui du Briefing Generator, en anglais dans les deux langues ; il ne s'affiche que quand la barre a la place. */
 .tb-brand-sub { font-weight: 500; }
@@ -1891,12 +1891,12 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .rt-tab .rt-n { width: 2.2em; color: var(--khaki-light); }
 .rt-tab .rt-r { text-align: right; white-space: nowrap; }
 .rt-tab .rt-tot td { border-bottom: 0; }
-@media (max-width: 539px) { .rt-name { font-size: 24px; } .rt-tab { font-size: 12px; } }
+@media (max-width: 719.98px) { .rt-name { font-size: 24px; } .rt-tab { font-size: 12px; } }
 
 /* ---------- L'emport : la vue de face de Mission Tools (Loadout Editor), reprise ---------- */
 .fc-back { display: none; align-self: flex-start; min-height: 40px; padding: 0 4px; background: none; border: 0; font-family: var(--f-typewriter); font-size: 13px; color: var(--fc); text-decoration: underline; cursor: pointer; }
 .fc-back:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-@media (max-width: 1023px) { .fc-back { display: inline-flex; align-items: center; } }
+@media (max-width: 1023.98px) { .fc-back { display: inline-flex; align-items: center; } }
 .cmp-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; align-items: end; }
 .cmp-top > * { min-width: 0; }
 .cmp-acts { align-items: flex-end; }
@@ -1971,7 +1971,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fc-eq-list { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 22px; margin-top: 2px; }
 .fc-eq-list > .ed-field { flex: 0 1 280px; min-width: 0; }
 .cmp-detail { opacity: .85; margin: 2px 0 8px; }
-@media (max-width: 599px) { .fc-eq-list { flex-direction: column; align-items: stretch; } .fc-eq-list > * { flex: 0 0 auto; width: 100%; } }
+@media (max-width: 719.98px) { .fc-eq-list { flex-direction: column; align-items: stretch; } .fc-eq-list > * { flex: 0 0 auto; width: 100%; } }
 .fc-set .ed-field label { font-size: 12px; letter-spacing: 1.2px; }
 .fc-actions .miz-btn { min-height: 44px; width: 100%; justify-content: center; }
 .fc-editor { border: 1px solid var(--fc); border-top: 3px solid var(--fc); background: var(--olive-dark); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -2015,7 +2015,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .kb-add .miz-btn { min-height: 44px; }
 .kb-note { margin: 0; font-family: var(--f-typewriter); font-size: 12px; line-height: 1.45; color: var(--khaki-light); }
-@media (max-width: 520px) { .kb-row { grid-template-columns: 26px 40px minmax(0, 1fr); } .kb-ctl { grid-column: 1 / -1; justify-content: flex-end; } }
+@media (max-width: 719.98px) { .kb-row { grid-template-columns: 26px 40px minmax(0, 1fr); } .kb-ctl { grid-column: 1 / -1; justify-content: flex-end; } }
 .kb-mini { flex: none; box-sizing: border-box; width: 34px; height: 48px; border: 1px solid var(--khaki); background: var(--paper-light); }
 /* la fenêtre du kneeboard : les pages du BG, la carte du DG, les pages de Charts */
 .kb-pick { margin: 6px 0 0; max-height: 280px; overflow-y: auto; padding: 2px 10px; border: 1px solid var(--khaki); background: rgba(0,0,0,.18); }
@@ -2038,7 +2038,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fc-h { font-family: var(--f-stencil); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--amber); padding: 8px 0 2px; border-bottom: 1px solid var(--khaki); margin-bottom: 4px; }
 
 /* ---------- Téléphone ---------- */
-@media (max-width: 539px) {
+@media (max-width: 719.98px) {
   .editor { padding: 10px 8px 80px 8px; }
   .fc-bc { padding: 10px; }
   .fc-flight { padding: 8px 8px 10px; }
@@ -2073,7 +2073,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fp-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 12px; color: var(--paper); }
 .fp-legend svg { vertical-align: middle; margin-right: 6px; }
 .fp-help, .fp-credit { margin-top: 8px; }
-@media (max-width: 599px) { .fp-row > .ed-field { grid-column: 1 / -1; } }
+@media (max-width: 479.98px) { .fp-row > .ed-field { grid-column: 1 / -1; } }
 
 /* R295 : une seule graisse par police embarquée (Oswald 500, Roboto Mono 400, Stardos Stencil 700) */
 b, strong { font-weight: 400; }

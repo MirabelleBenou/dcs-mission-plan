@@ -683,12 +683,12 @@ PLANCHES_CSS = r'''
 .fm-plate > .fm-schema { margin: 0; border: 0; background: none; padding: 0; }
 .fm-schema.fm-plate-fig svg { max-height: none; }
 .fm-plate-fig .pl-tall { display: none; }
-@media (max-width: 700px) { .fm-plate-fig .pl-wide { display: none; } .fm-plate-fig .pl-tall { display: block; } .fm-plate { padding: 10px; } }
+@media (max-width: 719.98px) { .fm-plate-fig .pl-wide { display: none; } .fm-plate-fig .pl-tall { display: block; } .fm-plate { padding: 10px; } }
 .fm-plate-fig svg circle.sv-box { fill: var(--paper-light); }
 /* la vue de face du Mi-24P (data/aircraft_views.json) : encre de la planche, fond de papier */
 .fm-plate-fig svg .pl-view-bg { fill: var(--paper-light); }
 .pl-legend { list-style: none; margin: 14px 0 10px; padding: 0 0 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; color: var(--ink); }
-@media (max-width: 700px) { .pl-legend { grid-template-columns: 1fr; } }
+@media (max-width: 719.98px) { .pl-legend { grid-template-columns: 1fr; } }
 .pl-legend li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; line-height: 1.45; opacity: .9; margin-bottom: 4px; }
 .pl-n { flex: none; width: 19px; height: 19px; border: 1.4px solid currentColor; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700; transform: translateY(3px); }
 '''

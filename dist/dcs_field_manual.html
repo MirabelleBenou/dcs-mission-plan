@@ -611,7 +611,7 @@ select[data-tbm-src] { display: none !important; }
   margin-bottom: 32px;
 }
 .fm-section-title + .fm-plaque-grid, .fm-intro + .fm-plaque-grid { margin-top: 0; }
-@media (min-width: 900px) {
+@media (min-width: 720px) {
   .fm-plaque-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -699,7 +699,7 @@ select[data-tbm-src] { display: none !important; }
   overflow-wrap: break-word;
 }
 .fm-plaque-wide .fm-plaque-desc { white-space: normal; }       /* la plaque 0 : sa description passe à la ligne au lieu d'être coupée */
-@media (max-width: 400px) {       /* écran étroit : la plaque se resserre, ses deux lignes ne passent pas à la ligne pour leur taille */
+@media (max-width: 479.98px) {       /* écran étroit : la plaque se resserre, ses deux lignes ne passent pas à la ligne pour leur taille */
   .fm-plaque { gap: 12px; padding: 16px 12px; }
   .fm-plaque-name { letter-spacing: 1px; }
   .fm-plaque-desc { letter-spacing: .4px; }
@@ -737,7 +737,7 @@ select[data-tbm-src] { display: none !important; }
 .fmnav-nx { text-align: right; align-items: flex-end; }
 .fmnav-k { font-family: var(--f-ui); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-faded); }
 .fmnav-n { font-family: var(--f-stencil); font-size: 13px; letter-spacing: 1.5px; color: var(--accent-ink); overflow-wrap: anywhere; }
-@media (max-width: 759px) {
+@media (max-width: 719.98px) {
   .fmnav-pn { grid-template-columns: 1fr; gap: 10px; }
   .fmnav-pn > span:empty { display: none; }
 }
@@ -856,7 +856,7 @@ body[lang="en"] .fm-min-tag.lang-block[data-lang="fr"], body[lang="fr"] .fm-min-
 .fm-min .fm-min-what { margin: 4px 0 2px; font-size: 14px; line-height: 1.5; color: var(--ink); }
 .fm-min .fm-min-out { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-faded); }
 .fm-min .fm-min-out b { font-family: var(--f-ui); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 6px; color: var(--ink-faded); }
-@media (max-width: 759px) { .fm-min-step { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 10px 10px 8px; } .fm-min-n { width: 28px; height: 28px; font-size: 16px; } }
+@media (max-width: 719.98px) { .fm-min-step { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 10px 10px 8px; } .fm-min-n { width: 28px; height: 28px; font-size: 16px; } }
 
 /* Lang blocks */
 .lang-block { display: block; }
@@ -1022,7 +1022,7 @@ kbd {
 .sv-bd { fill: var(--paper-light); stroke: currentColor; stroke-width: 1.2; }
 .fm-schema.fm-s0 svg { max-height: none; }
 .fm-s0 .s0-tall { display: none; }
-@media (max-width: 700px) {
+@media (max-width: 719.98px) {
   .fm-s0 .s0-wide { display: none; }
   .fm-s0 .s0-tall { display: block; }
   .fm-s0 { padding: 10px; }
@@ -1054,19 +1054,19 @@ body[lang="en"] .fm-rd.lang-block[data-lang="fr"], body[lang="fr"] .fm-rd.lang-b
 .fm-rd li { font-size: 12px; line-height: 1.5; color: var(--ink); padding: 5px 0; border-top: 1px dotted var(--khaki); }
 .fm-rd li strong { font-weight: 700; }
 .rd-g { opacity: .85; }
-@media (max-width: 620px) { .fm-rd { grid-template-columns: 1fr; } }
+@media (max-width: 719.98px) { .fm-rd { grid-template-columns: 1fr; } }
 
 /* ── Planches d'écran : le cadre, la figure zoomable, ses deux variantes, la légende numérotée ── */
 .fm-plate { margin: 28px 0; border: 1px solid var(--khaki); background: rgba(0,0,0,.10); padding: 20px; position: relative; }
 .fm-plate > .fm-schema { margin: 0; border: 0; background: none; padding: 0; }
 .fm-schema.fm-plate-fig svg { max-height: none; }
 .fm-plate-fig .pl-tall { display: none; }
-@media (max-width: 700px) { .fm-plate-fig .pl-wide { display: none; } .fm-plate-fig .pl-tall { display: block; } .fm-plate { padding: 10px; } }
+@media (max-width: 719.98px) { .fm-plate-fig .pl-wide { display: none; } .fm-plate-fig .pl-tall { display: block; } .fm-plate { padding: 10px; } }
 .fm-plate-fig svg circle.sv-box { fill: var(--paper-light); }
 /* la vue de face du Mi-24P (data/aircraft_views.json) : encre de la planche, fond de papier */
 .fm-plate-fig svg .pl-view-bg { fill: var(--paper-light); }
 .pl-legend { list-style: none; margin: 14px 0 10px; padding: 0 0 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; color: var(--ink); }
-@media (max-width: 700px) { .pl-legend { grid-template-columns: 1fr; } }
+@media (max-width: 719.98px) { .pl-legend { grid-template-columns: 1fr; } }
 .pl-legend li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; line-height: 1.45; opacity: .9; margin-bottom: 4px; }
 .pl-n { flex: none; width: 19px; height: 19px; border: 1.4px solid currentColor; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700; transform: translateY(3px); }
 
@@ -6348,7 +6348,7 @@ function uiBarFit() {
   bar.classList.add('tb-fit');                          /* sans transition le temps de la mesure : la largeur lue est celle de l'état final, jamais celle d'une animation en cours */
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
   bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
   for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */

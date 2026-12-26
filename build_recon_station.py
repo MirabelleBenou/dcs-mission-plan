@@ -208,7 +208,7 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
 .dr-h.mv i svg { width: 16px; height: 16px; margin: 3px; display: block; }
 .dr-h.first i { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: var(--amber); }
 
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .dr-ui { left: 6px; right: 6px; }
   .dr-bar { flex-wrap: wrap; gap: 6px; }
   .dr-tool { min-height: 50px; }
@@ -222,7 +222,7 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
 }
 
 /* 1.7.0 : barrettes de bord, rotation, réglages de l'objet à venir */
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .dr-tool { min-width: 0; padding: 4px 0; }
   .dr-tool i { font-size: 12px; letter-spacing: .4px; }
   .dr-tool svg { width: 21px; height: 21px; }
@@ -249,22 +249,22 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
 .dr-sw.rsd-sw button { width: auto; min-width: 86px; height: 40px; padding: 0 10px; display: flex; align-items: center; justify-content: center; }
 .dr-sw.rsd-sw button span { font-family: var(--f-ui); font-weight: 700; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: #fff; }
 .dr-sw.rsd-sw button[data-v=white] span { color: #111; }
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .rsd-ui .dr-tool { min-width: 0; padding: 4px 0; }
   .rsd-ui .dr-tool i { font-size: 12px; letter-spacing: .4px; }
   .rsd-ui .dr-tool svg { width: 21px; height: 21px; }
   .rsd-sheet { bottom: 86px; }
 }
-@media (max-width: 400px) {       /* sept ou huit outils de 41 px : « Crochet » tient à 12 px sans capitales */
+@media (max-width: 479.98px) {       /* sept ou huit outils de 41 px : « Crochet » tient à 12 px sans capitales */
   .dr-tool i, .rsd-ui .dr-tool i { text-transform: none; letter-spacing: 0; }
 }
 /* sous 1 101 px, la barre d'onglets (48 px, fixe) occupe le bas : la barre de dessin et la fiche se posent au-dessus */
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .rsd-ui { position: fixed; left: 10px; right: 10px; bottom: 60px; }
   .rsd-sheet { position: fixed; bottom: 140px; }
   .rsd-sheet.mq-draft { bottom: 196px; }
 }
-@media (max-width: 600px) { .rsd-ui { left: 6px; right: 6px; } .rsd-sheet { bottom: 134px; } .rsd-sheet.mq-draft { bottom: 190px; } }
+@media (max-width: 719.98px) { .rsd-ui { left: 6px; right: 6px; } .rsd-sheet { bottom: 134px; } .rsd-sheet.mq-draft { bottom: 190px; } }
 /* la bande réservée en bas de l'aperçu : l'image ne passe pas sous la barre ni sous le message (--rsd-band, mesurée en JS) */
 .preview-inner { padding-bottom: var(--rsd-band, 16px); }
 /* les boutons de la barre, du message et de la fiche : ceux du Route Planner (RS a son propre .tb-btn clair) */
@@ -1635,10 +1635,10 @@ body[data-theme^="archives-"] #preview-panel .preview-placeholder { color: #efe9
 @E .btn-replace:not(:hover, :focus-visible) { background: none !important; }
 @E .btn-replace { border: 1px solid var(--ar-encre) !important; font: 600 14px/1 var(--ar-form) !important; min-height: 44px; }
 /* empilé, le panneau garde sa marge haute sans passer sous la barre du bas */
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 16px); }
 }
-@media (max-width: 760px) {
+@media (max-width: 719.98px) {
   body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 8px); }
 }
 @E :where(.ed-select, .img-credit, .btn-add-row, .shape-badge, .shape-color-group button, .shape-poly-btn, .amorce-marker, .inset-num, .inset-color-group button, .logo-thumb-mark, .logo-thumb-none, .logo-mode button) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
@@ -1914,7 +1914,7 @@ body {{
 .toolbar .tb-btn:active {{ transform: translateY(1px); }}
 .toolbar .tb-btn svg {{ width: 16px; height: 16px; flex-shrink: 0; }}
 .tb-spacer {{ flex: 1; }}
-@media (max-width: 479px) {{
+@media (max-width: 479.98px) {{
   .toolbar {{ gap: 6px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }}
   .tb-brand {{ min-width: 0; }}
   .tb-brand-sub, .tb-sep {{ display: none; }}
@@ -1936,7 +1936,7 @@ body {{
 .tb-lang-btn svg {{ display: block; }}
 .tb-brand-sub {{ font-weight: 500; }}
 .toolbar .tb-btn {{ width: auto; height: 38px; min-width: 38px; padding: 0 12px; gap: 6px; font-family: var(--f-ui); font-weight: 500; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; white-space: nowrap; }}
-@media (max-width: 479px) {{ .toolbar .tb-btn {{ width: 34px; min-width: 34px; }} }}
+@media (max-width: 479.98px) {{ .toolbar .tb-btn {{ width: 34px; min-width: 34px; }} }}
 
 /* ======== MAIN LAYOUT ======== */
 .app {{
@@ -2534,7 +2534,7 @@ body {{
 @@MESSAGES_CSS@@
 
 /* ======== RESPONSIVE — tablette <1024px ======== */
-@media (max-width: 1023px) {{
+@media (max-width: 1023.98px) {{
   .app {{
     grid-template-columns: 1fr;
     grid-template-rows: 1fr auto;

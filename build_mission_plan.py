@@ -104,7 +104,7 @@ LANDING_CSS = r"""
   font-family:var(--f-ui); font-weight:500; font-size:24px; line-height:1; letter-spacing:0; color:var(--mp-text); background:transparent; border:1px solid var(--mp-line); border-radius:4px; cursor:pointer;}
 .rail .tb-more-btn:hover{border-color:var(--mp-text-2);}
 .rail .tb-more-btn[aria-expanded="true"]{border-color:var(--mp-action);}
-@media(max-width:760px){
+@media(max-width: 719.98px){
   .rail{padding:11px 12px; gap:10px;}
   .rail .spacer{display:none;}
   .rail .ctrl{flex:1 1 100%; min-width:0;}
@@ -112,7 +112,7 @@ LANDING_CSS = r"""
   .mp-railbtn span{display:none;}
   .mp-railbtn{padding:7px 9px;}
 }
-@media(max-width:900px){
+@media(max-width: 719.98px){
   .mp-tab{flex-direction:column; gap:0; padding:4px 12px;}
   .mp-tab b{font-size:16px; white-space:nowrap;}
   .mp-tab small{font-size:12px;}
@@ -158,7 +158,7 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
 .tr-band button.tr-etat{margin:0;}
 .tr-band .cta{margin:0; cursor:pointer;}
 .tr-band .tr-etat.pstatus{margin-top:0;}
-@media (max-width:760px){
+@media (max-width: 719.98px){
   .tr-band{flex-direction:column; align-items:stretch; gap:10px; padding:16px 14px 14px 30px; margin:26px 0 0;}
   .tr-band .tr-r-act{flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;}
   .tr-band .tr-etat{white-space:nowrap;}
@@ -235,7 +235,7 @@ CARTES_CSS = r"""
 [data-theme^="cartes-"] .mp-tab .tr-prog { color: var(--c-tx); border-left-color: var(--c-filet); letter-spacing: 0; text-transform: none; }
 [data-theme^="cartes-"] :is(.foot, #credits) { color: var(--c-tx2); }
 [data-theme^="cartes-"] #credits .mp-signature { color: var(--c-or); }
-@media (max-width: 760px) {
+@media (max-width: 719.98px) {
   [data-theme^="cartes-"] .ct-route, [data-theme^="cartes-"] .ct-ticks { display: none; }
   [data-theme^="cartes-"] .wall-head { min-height: 0; padding-top: 24px; }
   [data-theme^="cartes-"] .wall-head .tab { grid-template-columns: 78px auto; column-gap: 16px; }
@@ -250,16 +250,16 @@ CARTES_CSS = r"""
 }
 /* Les colonnes de la rangée rétrécissent sous le contenu des cartes : jamais une carte hors de la fenêtre. */
 [data-theme^="cartes-"] .active-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 900px) { [data-theme^="cartes-"] .active-row { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 719.98px) { [data-theme^="cartes-"] .active-row { grid-template-columns: minmax(0, 1fr); } }
 /* Chaque carte est son propre conteneur : quand sa largeur ne suffit pas à « pictogramme · pastille · bouton » sur une ligne, le bouton passe sous la pastille.
    Seuils, sur la largeur utile de la carte, dans la langue la plus longue : 72 + 18 + 92 + 18 + 141 = 341 px ; sous 760 px, 52 + 14 + 89 + 14 + 125 = 294 px.
    Quand la colonne du texte est elle-même plus étroite que le bouton (141 px en français, 146 en anglais ; 125 et 130 sous 760 px), le bouton prend toute la largeur utile. */
 [data-theme^="cartes-"] .active-row .print { container-type: inline-size; grid-template-rows: auto auto auto 1fr; }
-@media not all and (max-width: 760px) {
+@media not all and (max-width: 719.98px) {
   @container (max-width: 340px) { [data-theme^="cartes-"] .print .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 237px) { [data-theme^="cartes-"] .print .cta { grid-column: 1 / -1; } }
 }
-@media (max-width: 760px) {
+@media (max-width: 719.98px) {
   @container (max-width: 293px) { [data-theme^="cartes-"] .print .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 191px) { [data-theme^="cartes-"] .print .cta { grid-column: 1 / -1; } }
 }
@@ -267,11 +267,11 @@ CARTES_CSS = r"""
    Mêmes règles, seuils de la fiche à faire maintenant : « ● À faire maintenant » (126 px en français, sur une ligne ; 79 en anglais) + le bouton : 72 + 18 + 126 + 18 + 196 = 430 px ; sous 760 px, 52 + 14 + 126 + 14 + 176 = 382 px ; le bouton prend toute la largeur utile sous 72 + 18 + 196 = 286 px (242 sous 760 px).
    L'état passe au-dessus (rangée 3), le bouton dessous (rangée 4) ; l'état ne se coupe jamais. */
 [data-theme^="cartes-"] .print .pstatus { white-space: nowrap; }
-@media not all and (max-width: 760px) {
+@media not all and (max-width: 719.98px) {
   @container (max-width: 430px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 286px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; } }
 }
-@media (max-width: 760px) {
+@media (max-width: 719.98px) {
   @container (max-width: 382px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 242px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; } }
 }
@@ -371,14 +371,14 @@ ARCHIVES_CSS = r"""
   @A .wall-stage { padding: 22px; } @A .ar-cartouche div { grid-template-columns: 96px 1fr; }
   @A .print .ptitle { grid-column: 3 / span 2; } @A .print .tr-quoi { display: none; }
 }
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   @A .ar-chemise { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   @A .wall-head { padding: 20px 20px 18px 44px; } @A .ar-cartouche { display: none; }
   @A .wall-head .tab { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 16px; align-items: center; }
   @A #mp-crest { grid-column: 1; grid-row: 1 / span 2; width: 88px; height: 88px; margin: 0; }
   @A .wall-head .tab h1 { grid-column: 2; grid-row: 1; font-size: 52px; } @A .wall-head .tab .ribbon { grid-column: 2; grid-row: 2; margin: 6px 0 0; font-size: 13px; }
 }
-@media (max-width: 719px) {
+@media (max-width: 719.98px) {
   @A .board { padding: 40px 8px 24px; } @A .ar-chemise { padding: 10px; gap: 10px; }
   @A .ar-bande { letter-spacing: .14em; font-size: 12px; } @A .ar-onglet { font-size: 12px; padding: 0 14px; letter-spacing: .08em; }
   @A .wall-head { padding: 16px 12px 16px 34px; } @A .wall-head .tab { grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; }
@@ -1155,15 +1155,15 @@ select[data-tbm-src] {{ display: none !important; }}
 .tab .ribbon{{font-family:var(--f-mono); font-size:12px; letter-spacing:.26em; color:var(--ink-2); text-transform:uppercase;}}
 .tab h1{{font-family:var(--f-sten); font-size:clamp(40px,4.8vw,48px); line-height:.9; letter-spacing:.02em; color:var(--ink); margin-top:4px;}}
 .tab h1 .x{{color:var(--stamp);}}
-@media(max-width:666px){{.tab h1{{font-size:24px;}}}}
+@media(max-width: 719.98px){{.tab h1{{font-size:24px;}}}}
 /* L'insigne de Mission Plan, ou l'emblème de l'escadre quand la Ready Room ouvre Mission Plan (mpCrestRefresh) : posé sur la plaque du titre, en absolu, à toutes les largeurs ; il garde ses couleurs sur tous les thèmes */
 #mp-crest{{position:absolute; left:calc(100% + 18px); top:-14px; width:120px; height:120px; object-fit:contain; transform:rotate(7deg); filter:drop-shadow(2px 4px 6px rgba(0,0,0,.6)); z-index:3;}}
-@media(max-width:759px){{
+@media(max-width: 719.98px){{
   /* au téléphone : en sceau sur le coin haut-droit de la plaque ; seul le sur-titre s'écarte de lui (taille de l'écusson moins 6 px) */
   #mp-crest{{left:auto; right:-12px; top:-16px; width:64px; height:64px;}}
   .tab .ribbon{{padding-right:58px;}}
 }}
-@media(min-width:400px) and (max-width:759px){{
+@media(min-width:400px) and (max-width: 719.98px){{
   #mp-crest{{width:72px; height:72px;}}
   .tab .ribbon{{padding-right:66px;}}
 }}
@@ -1262,7 +1262,7 @@ select[data-tbm-src] {{ display: none !important; }}
 .mp-sv-hub{{display:flex; align-items:center; box-sizing:border-box; height:26px; padding:0 22px; overflow:hidden; white-space:nowrap; font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.02em;
   color:var(--mp-text-2); background:rgba(0,0,0,.25); border-bottom:1px solid rgba(185,173,140,.3);}}
 .mp-sv-hub[hidden]{{display:none;}}
-@media(max-width:760px){{ .mp-sv-hub{{padding:0 12px;}} }}
+@media(max-width: 719.98px){{ .mp-sv-hub{{padding:0 12px;}} }}
 .soviet-star{{position:absolute; top:18px; left:30px; width:58px; height:58px; z-index:5; opacity:0; transition:opacity .4s;}}
 [data-theme="cw-soviet"] .soviet-star{{opacity:.55;}}
 
@@ -1296,8 +1296,8 @@ select[data-tbm-src] {{ display: none !important; }}
 #module-loading[data-err] p{{margin:0; max-width:34em;}}
 #module-loading[data-err] button{{font:inherit; font-size:13px; letter-spacing:.06em; cursor:pointer; color:var(--mp-action); background:transparent; border:1px solid var(--mp-action); border-radius:3px; padding:0 18px; min-height:44px; min-width:44px;}}
 
-@media(max-width:900px){{ .active-row,.soon-row{{grid-template-columns:1fr;}} }}
-@media(max-width:768px){{
+@media(max-width: 719.98px){{ .active-row,.soon-row{{grid-template-columns:1fr;}} }}
+@media(max-width: 1023.98px){{
   .bigstamp,.soviet-star{{display:none;}}
 }}
 {MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}{CARTES_CSS}{ARCHIVES_CSS}</style>
@@ -2237,7 +2237,7 @@ select[data-tbm-src] {{ display: none !important; }}
         var cut = full.indexOf(' ');
         var arrow = cut > 0 ? full.slice(0, cut) : full;
         var name = (cut > 0 ? full.slice(cut) : full).trim();
-        var compact = win.matchMedia('(max-width: 759px)').matches;
+        var compact = win.matchMedia('(max-width: 719.98px)').matches;
         var txt = compact ? arrow : full;
         if (back.textContent !== txt) back.textContent = txt;
         if (back.getAttribute('aria-label') !== name) back.setAttribute('aria-label', name);
@@ -2348,7 +2348,7 @@ select[data-tbm-src] {{ display: none !important; }}
             + '.toolbar.tb-st7 .mp-trame-anc{{display:none;}}'
             + '.toolbar.tb-st7 .tb-brand.mp-brand-step{{padding-bottom:0;}}'
             + '@media (pointer:coarse){{.toolbar .mp-trame-anc{{display:none;}}.toolbar .tb-brand.mp-brand-step{{padding-bottom:0;}}.toolbar .mp-step-btn{{display:inline-flex;}}}}'
-            + '@media (max-width:759px){{'
+            + '@media (max-width: 719.98px){{'
             + '.mp-wing-stamp{{display:none !important;}}'
             + '.toolbar .mp-back-injected{{box-sizing:border-box !important;width:44px !important;min-width:44px !important;'
             + 'height:44px !important;min-height:44px !important;padding:0 !important;font-size:13px !important;'
@@ -2972,7 +2972,7 @@ function tbmScrolled(e) {{
     RAILFIT.busy = true;
     try {{
       var set = function(k) {{ cl.classList.toggle('mp-ico', k >= 1); fm.classList.toggle('mp-ico', k >= 2); ex.classList.toggle('mp-ico', k >= 3); wo.classList.toggle('mp-ico', k >= 4); }};
-      var narrow = !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
+      var narrow = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);
       if (narrow || /\btb-st\d\b/.test(ctrl.className) || !rail.clientWidth) {{ set(0); return; }}
       var rs = getComputedStyle(rail), avail = rail.clientWidth - (parseFloat(rs.paddingLeft) || 0) - (parseFloat(rs.paddingRight) || 0) - plate.offsetWidth - 2 * (parseFloat(rs.columnGap) || 14);
       var cg = parseFloat(getComputedStyle(ctrl).columnGap) || 8;

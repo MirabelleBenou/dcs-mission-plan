@@ -89,7 +89,7 @@ _CSS = r"""
 .imp-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-family: var(--f-typewriter); font-size: 12px; }
 .imp-chk.off { opacity: .4; cursor: default; }
 .imp-empty { font-size: 12px; color: var(--khaki-light); margin: 6px 0; }
-@media (max-width: 539px) {
+@media (max-width: 719.98px) {
   .ui-panel.imp-panel { padding: 12px 12px 10px; }
   .imp-block { margin-bottom: 8px; }
   .imp-pickfile { margin-bottom: 2px; }

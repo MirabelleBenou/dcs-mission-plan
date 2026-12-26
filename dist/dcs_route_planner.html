@@ -1060,7 +1060,7 @@ path.rp-turn-bad { stroke: var(--mp-sig-orange-line); }
 .co-cp:hover, .co-cp:focus-visible { background: var(--ink); color: var(--paper-light); }
 .co-cp.ok { background: var(--amber); border-color: var(--amber-dark); color: var(--ink); }
 @media (pointer: coarse) { .co-cp { min-height: 40px; } }
-@media (max-width: 500px) { .co-row { padding: 2px 0; gap: 2px 6px; } .co-h { margin-bottom: 4px; } .co-popup .leaflet-popup-content { margin: 8px 10px 8px; } }
+@media (max-width: 719.98px) { .co-row { padding: 2px 0; gap: 2px 6px; } .co-h { margin-bottom: 4px; } .co-popup .leaflet-popup-content { margin: 8px 10px 8px; } }
 /* La bulle compacte : la carte est plus étroite que la bulle large ; valeur sur deux lignes */
 .co-compact .co-p { display: block; }
 #rp-alt-x { position: absolute; left: 0; top: 0; z-index: 500; pointer-events: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--amber); border-radius: 50%; }
@@ -1166,7 +1166,7 @@ body[data-theme="cartes-jour"] .pt-pos input.in[aria-invalid="true"]:not(#_):not
 .pt-pos:has(> .pt-err) > .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; }
 .pt-pos:has(> .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 3; }
 .pt-pos:has(> .pt-err ~ .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 4; }
-@media (max-width: 519.98px) {
+@media (max-width: 479.98px) {
   .pt-pos:has(> .pt-err) > .pt-tm-n { grid-row: 1 / span 3; }
   .pt-pos:has(> .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 4; }
   .pt-pos:has(> .pt-err ~ .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 5; }
@@ -1369,7 +1369,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .rt-btn.go { background: var(--amber); color: #f6efdc; border-color: var(--amber); }
 .rt-btn.go:hover, .rt-btn.go:focus-visible { background: var(--ink); border-color: var(--ink); color: #f6efdc; }
 .rt-btn:disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
-@media (max-width: 520px) {
+@media (max-width: 719.98px) {
   .rt-panel { padding: 18px 16px; }
   .rt-panel h2 { font-size: 16px; letter-spacing: 1.5px; }
   .rt-btn { padding: 8px 12px; letter-spacing: 1.5px; }
@@ -1381,10 +1381,10 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 #fiche .rt-panel { display: flex; flex-direction: column; height: 94vh; height: 94dvh; max-height: none; overflow: hidden; padding: 14px 14px 8px; }
 #fiche .rt-panel h2 { flex: none; margin: 0 40px 2px 0; }
 /* à partir de 600 px, la largeur suit la page affichée (--fi-w, posée par ficheSize) : 520 px au moins, 96vw au plus */
-@media (min-width: 600px) { #fiche .rt-panel { max-width: min(var(--fi-w, 520px), 96vw); } }
+@media (min-width: 720px) { #fiche .rt-panel { max-width: min(var(--fi-w, 520px), 96vw); } }
 /* la fiche et la carte sont des documents : leurs textes gardent les tailles d'origine (hors de l'échelle de l'interface) */
 #fiche .rt-panel h2 { font-size: 18px; }
-@media (max-width: 520px) { #fiche .rt-panel h2 { font-size: 18px; } }
+@media (max-width: 719.98px) { #fiche .rt-panel h2 { font-size: 18px; } }
 .fi-type { flex: none; margin: 0 0 12px; font-family: var(--f-stencil); font-weight: 700; font-size: 12px; letter-spacing: 2px; line-height: 1.3; text-transform: uppercase; opacity: .7; }
 .fi-tabs { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .fi-tabs:empty { display: none; }
@@ -1401,7 +1401,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .fi-msg span { max-width: 360px; font-size: 13px; line-height: 1.5; color: #e9dfc4; }
 .fi-foot { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 8px; font-size: 12px; opacity: .8; }
 .fi-foot p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
-@media (max-width: 599px) {
+@media (max-width: 719.98px) {
   #fiche.rt-modal { padding: 0; }
   #fiche .rt-panel { width: 100%; max-width: none; height: 100vh; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; padding: 12px 12px 8px; }
 }
@@ -1450,7 +1450,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .cf-f-img-n { position: absolute; right: 4px; bottom: 4px; padding: 3px 6px; background: rgba(20,17,10,.82); color: #f0e8d6; font: 500 12px/1 var(--f-mono); letter-spacing: .5px; }
 .cf-img-off { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; padding: 8px; text-align: center; font-family: var(--f-typewriter); font-size: 12px; line-height: 1.3; color: var(--ink-faded); }
 .cf-img-off svg { width: 28px; height: 28px; flex: none; }
-@media (max-width: 700px) { .cf-f-img { height: 84px; } }       /* au téléphone la carte est basse : la fiche doit y tenir */
+@media (max-width: 719.98px) { .cf-f-img { height: 84px; } }       /* au téléphone la carte est basse : la fiche doit y tenir */
 .cf-view { z-index: 10100; padding: 0; }
 .cf-view .ui-backdrop { background: rgba(8,8,6,.93); }
 .cf-view, .cf-view-stage { touch-action: none; overscroll-behavior: contain; }       /* le doigt est à nous (pincer, déplacer, glisser) : le navigateur ne zoome ni ne fait défiler la page */
@@ -1756,7 +1756,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 .ui-btn:disabled:hover { background: rgba(0,0,0,.2); border-color: var(--khaki); color: var(--paper-light); }
 .ui-btn.primary:disabled:hover { border-color: var(--amber); color: var(--amber); }
 .ui-btn.danger:disabled:hover { background: var(--mp-warn); border-color: var(--mp-warn); color: #14110a; }
-@media (max-width: 480px) { .ui-modal { padding: 8px; } .ui-panel { padding: 14px 14px 12px; } }
+@media (max-width: 719.98px) { .ui-modal { padding: 8px; } .ui-panel { padding: 14px 14px 12px; } }
 @media print { .ui-modal { display: none !important; } }
 
 /* ---- les notes ---- */
@@ -1817,7 +1817,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-seg-btn:focus-visible { position: relative; }
 .ui-seg-btn:disabled { opacity: .4; cursor: default; }
 /* la fenêtre d'export : ses quatre formats tiennent sur une ligne à 360 px ; B612, la police de Salle des cartes, est plus large : sans interlettrage, à 10 px de marge */
-@media (max-width: 400px) {
+@media (max-width: 479.98px) {
   .ui-xbody .ui-seg-btn { padding: 0 11px; }
   body[data-theme^="cartes-"] .ui-xbody .ui-seg-btn { padding: 0 10px; letter-spacing: 0; }
 }
@@ -1943,7 +1943,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 /* la barre au téléphone : sous 760 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
    (même rendu, elles ne changent rien de plus). Le libellé d'une liste de la barre (« Théâtre ») est masqué (la liste garde son nom accessible) ;
    dans la suite, un bouton de réglage à texte et à icône (Affichage) n'a plus que l'icône (son infobulle et son nom accessible gardent son nom : uiBarDisplaySync) */
-@media (max-width: 759px) {
+@media (max-width: 719.98px) {
   .toolbar .tb-label { display: none; }
   html.mp-in-shell #btn-display > span, html.mp-in-shell #btn-display > .dsp-chev { display: none; }
 }
@@ -1962,7 +1962,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 }
 /* au téléphone (sous 760 px, le seuil de la suite), le texte des champs est à 16 px : un iPhone zoomerait sur la page à la saisie sinon ; les listes des barres (.toolbar, le rail de l'accueil) ne sont pas des champs.
    :is() prend la spécificité de son argument le plus fort (celui des :not de input) pour toute la liste : la taille de la suite l'emporte sur les 11 à 13 px des modules, textarea comprise */
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="image"]), select, textarea,
     .tbm-trigger:not(.toolbar .tbm-trigger):not(.rail .tbm-trigger)) { font-size: 16px; }
 }
@@ -2108,7 +2108,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
    le toast se pose au-dessus (toastPlace). Les sections d'un onglet se montrent par les règles du module ; une section seule dans son onglet porte data-solo (uiTabsSolo) : ni en-tête, ni bordure, toujours ouverte ---- */
 .ui-tabbar { display: none; }
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .ui-tabbar {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
     box-sizing: border-box; height: calc(68px + env(safe-area-inset-bottom, 0px));
@@ -2287,7 +2287,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .dr-rlab { background: var(--olive-deep); color: var(--amber); font-family: var(--f-mono); font-size: 12px; padding: 2px 6px; border: 1px solid var(--amber-dark);
   white-space: nowrap; transform: translate(calc(-100% - 16px), -11px); display: inline-block; }
 
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .dr-ui { left: 6px; right: 6px; }
   .dr-bar { flex-wrap: wrap; gap: 6px; }
   .dr-chip { flex: 1 1 100%; min-height: 40px; flex-direction: row; align-items: center; gap: 8px; }
@@ -2314,7 +2314,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 }
 /* la séparation carte / panneau : sous 1 024 px de large, dans toutes les orientations (la carte reste fixe, seul le panneau défile) */
 .rp-split { display: none; }
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .app { grid-template-rows: auto 26px minmax(0, 1fr) !important; }
   .mapwrap { border-bottom: none !important; }
   .rp-split { display: flex; align-items: center; justify-content: center; height: 26px; cursor: row-resize; touch-action: none; user-select: none;
@@ -2337,7 +2337,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .mq-turn { flex: 0 0 150px !important; }
 .mq-cw { flex: 0 0 110px !important; }
 .mq-flip { width: 100%; height: 40px; }
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .dr-tool { min-width: 0; padding: 4px 0; }
   .dr-tool i { font-size: 12px; letter-spacing: .4px; }
   .dr-tool svg { width: 21px; height: 21px; }
@@ -2362,14 +2362,14 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   .dr-hint .tb-btn { min-height: 44px; }
 }
 /* au doigt sous 440 px : la barre des outils sur deux rangées de cinq (20 % chacun, les bords communs à 1 px), l'ordre de DR_TOOLS ; au-dessus de 440 px, ou à la souris, celle de la base */
-@media (pointer: coarse) and (max-width: 439.98px) {
+@media (pointer: coarse) and (max-width: 479.98px) {
   .dr-bar:not(.selmode) .dr-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1 1 100%; }
   .dr-bar:not(.selmode) .dr-tool { min-width: 0; max-width: none; min-height: 50px; }
   .dr-bar:not(.selmode) .dr-tool:nth-child(5n + 1) { border-left: 1px solid var(--khaki); }
   .dr-bar:not(.selmode) .dr-tool:nth-child(n + 6) { margin-top: -1px; }
 }
 /* au doigt sous 400 px : la bascule n'a que son icône ; la barre des modes se resserre pour ne plus recouvrir le zoom */
-@media (pointer: coarse) and (max-width: 399.98px) {
+@media (pointer: coarse) and (max-width: 479.98px) {
   .dr-hint .tb-btn.dr-free span { display: none; }
   .tapmode .tb-btn { padding: 0 5px; letter-spacing: .4px; }
   .tapmode .tb-btn[data-tap="draw"], .tapmode .tb-btn[data-tap="ruler"] { gap: 3px; }
@@ -2377,7 +2377,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 
 /* ce que la maquette ne dit pas (lot rp-v1.7.0) : « À gauche » et « Afficher / Masquer » tiennent sur une ligne dans les 150 / 132 px (104 sous 600 px) de la maquette */
 .mq-turn .dr-seg .tb-btn, .mq-gshow .dr-seg .tb-btn { font-size: 12px; letter-spacing: .6px; padding: 0 3px; white-space: nowrap; }
-@media (max-width: 600px) { .mq-turn .dr-seg .tb-btn, .mq-gshow .dr-seg .tb-btn { letter-spacing: 0; padding: 0 1px; } }
+@media (max-width: 719.98px) { .mq-turn .dr-seg .tb-btn, .mq-gshow .dr-seg .tb-btn { letter-spacing: 0; padding: 0 1px; } }
 /* ce que la maquette ne dit pas : le svg du pane d'édition sous ses poignées, leurs gestes, le cadenas, les rangées du menu, le message sans boutons */
 .leaflet-map-pane .leaflet-drawedit-pane > svg { z-index: 0; max-width: none !important; max-height: none !important; }
 .dr-h { touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
@@ -2432,7 +2432,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 /* ---------- tablette, téléphone : sous 1 024 px de large (le seuil de la barre d'onglets commune), dans toutes les orientations, la page ne défile jamais :
    de haut en bas la carte (toujours visible), la poignée, le panneau, la barre d'onglets du bas (68 px, .ui-tabbar du bloc commun). La hauteur de la carte est posée par spSync (52 % de la place
    entre le haut du contenu et la barre, moins la poignée, bornée) ; seul le panneau défile, et il montre la section de l'onglet ouvert, seule (data-active-tab sur le body) ---------- */
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .app { position: fixed; top: var(--mp-top, 60px); bottom: calc(68px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; padding-top: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .mapwrap { height: 40vh; min-height: 0; min-width: 0; border-left: none; border-bottom: 2px solid var(--amber-dark); }
   .app > .panel { order: 0; }
@@ -2459,14 +2459,14 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   body.rp-mapfull-exp .eb-row { flex-wrap: nowrap; border: 0; box-shadow: none; background: none; padding: 4px; }
   body.rp-mapfull-exp .eb-hint { order: -1; background: none; padding: 5px 8px 0; }
 }
-@media (max-width: 1023px) and (min-width: 600px) {
+@media (max-width: 1023.98px) and (min-width: 720px) {
   body.rp-mapfull-exp .export-bar { flex-direction: row; align-items: center; justify-content: center; }
   body.rp-mapfull-exp .eb-hint { order: 0; padding: 0 8px; flex: 0 1 auto; }
   body.rp-mapfull-exp .eb-row { flex: 0 0 auto; }
 }
 /* « Calques » sans calque : la note qui dit comment en avoir, et pas de « Retirer tous les calques » */
 #layers-empty[hidden], #btn-layers-clear[hidden] { display: none; }
-@media (max-width: 520px) {
+@media (max-width: 719.98px) {
   .panel { padding: 10px; }
   table.nav { font-size: 11px; }
   .tb-btn { padding: 0 8px; min-width: 40px; }
@@ -2521,11 +2521,11 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   .rp-search-btn, .rp-full-btn, .tapmode .tb-btn { min-width: 44px; min-height: 44px; }
 }
 /* la poignée entre la carte et le panneau : 44 px de haut, son trait au centre (flex), inchangé */
-@media (pointer: coarse) and (max-width: 1023px) {
+@media (pointer: coarse) and (max-width: 1023.98px) {
   .app { grid-template-rows: auto 44px minmax(0, 1fr) !important; }
   .rp-split { height: 44px; }
 }
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   /* la liste des routes : à 16 px le nom de la route est coupé de 4 px à 390 ; un peu moins de marge, sans changer la disposition */
   .rs-pick .tbm-trigger { padding: 0 32px 0 10px; }
 }
@@ -2589,7 +2589,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .imp-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-family: var(--f-typewriter); font-size: 12px; }
 .imp-chk.off { opacity: .4; cursor: default; }
 .imp-empty { font-size: 12px; color: var(--khaki-light); margin: 6px 0; }
-@media (max-width: 539px) {
+@media (max-width: 719.98px) {
   .ui-panel.imp-panel { padding: 12px 12px 10px; }
   .imp-block { margin-bottom: 8px; }
   .imp-pickfile { margin-bottom: 2px; }
@@ -2680,7 +2680,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 .pt-blk.sel .pt-tm-n { background: var(--amber-dark); }
 .gs-lock .tm-ico { width: 13px; height: 13px; }
 .gs-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; opacity: 1; }
-@media (max-width: 520px) {
+@media (max-width: 479.98px) {
   .pt-row .in.tbm-trigger { padding: 8px 18px 8px 6px; font-size: 12px; background-position: right 5px center; }
   .pt-row.pts .in.tbm-trigger { padding: 8px 14px 8px 5px; background-position: right 4px center; }
   .pt-row, .pt-head { grid-template-columns: 28px 1fr 62px 80px 30px; gap: 4px; }
@@ -2690,7 +2690,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 }
 /* sous 520 px la ligne de point (.pt-row.pts et son en-tête seulement) passe sur deux lignes : le nom en haut, entre le n° et ✕ ; dessous l'altitude, la vitesse et la référence en trois colonnes égales ;
    le n° et ✕ font 44 px de large et prennent les deux lignes ; un filet pointillé sépare deux points. La ligne des points de référence ne change pas. */
-@media (max-width: 519.98px) {
+@media (max-width: 479.98px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; gap: 4px; }
   .pt-row.pts > .pt-num { grid-column: 1; grid-row: 1 / span 2; height: auto; align-self: stretch; }
   .pt-row.pts > .pt-del { grid-column: 5; grid-row: 1 / span 2; height: auto; align-self: stretch; }
@@ -2708,7 +2708,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .pt-head.pts > :nth-child(6) { grid-column: 5; grid-row: 1; }
 }
 /* sous 520 px la ligne de point passe sur deux lignes : au doigt, le texte de ses champs et de sa liste est à 16 px (la page ne zoome plus pendant la saisie) ; la ligne des points de référence garde le sien */
-@media (pointer: coarse) and (max-width: 519.98px) {
+@media (pointer: coarse) and (max-width: 479.98px) {
   .pt-row.pts .in { font-size: 16px !important; }
   .pt-row.pts select.in, .pt-row.pts .in.tbm-trigger { font-size: 16px !important; }
 }
@@ -2718,17 +2718,17 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
 }
 /* sous 520 px au doigt, le texte est à 16 px dans une colonne de 63 px : trois chiffres tiennent à côté du cadenas en serrant la marge de gauche */
-@media (pointer: coarse) and (max-width: 519.98px) {
+@media (pointer: coarse) and (max-width: 479.98px) {
   .gs-lock { width: 28px; }
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 28px; }
 }
 /* la ligne de point d'une seule rangée (à partir de 520,02 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT., VIT. et RÉF. inchangées, le nom prend le reste */
-@media (pointer: coarse) and (min-width: 520.02px) {
+@media (pointer: coarse) and (min-width: 480px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 62px 66px 44px; }
   .pt-row.pts > .pt-num, .pt-row.pts > .pt-del { min-width: 44px; height: 44px; }
 }
 /* de 520 à 759 px les champs de la ligne de point gardent la taille de texte de la base : les 16 px de la suite n'y tiendraient pas à côté des colonnes fixes (un nom serait coupé) ; sous 520 px la ligne est sur deux lignes (plus haut) */
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   .pt-row .in { font-size: 13px !important; }
   .pt-row select.in, .pt-row .in.tbm-trigger { font-size: 12px !important; }
 }
@@ -2739,14 +2739,14 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 .pt-pos .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; white-space: nowrap; }
 .pt-pos input.in { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; font-family: var(--f-mono); font-size: 12px; }
 .pt-pos input.in:disabled { opacity: .45; }
-@media (max-width: 519.98px) {
+@media (max-width: 479.98px) {
   .pt-pos { grid-template-columns: 44px auto minmax(0, 1fr) auto minmax(0, 1fr); }
   .pt-pos .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; }
   .pt-pos > input.in:first-of-type { grid-column: 2 / -1; grid-row: 1; }       /* les coordonnées : le premier champ de la ligne */
 }
-@media (pointer: coarse) and (min-width: 520.02px) { .pt-pos { grid-template-columns: 44px minmax(0, 1fr) auto 46px auto 54px; } }
+@media (pointer: coarse) and (min-width: 480px) { .pt-pos { grid-template-columns: 44px minmax(0, 1fr) auto 46px auto 54px; } }
 @media (pointer: coarse) { .pt-pos input.in { min-height: 44px; } }
-@media (pointer: coarse) and (max-width: 759px) { .pt-pos input.in { font-size: 16px; } }
+@media (pointer: coarse) and (max-width: 719.98px) { .pt-pos input.in { font-size: 16px; } }
 /* la ligne d'heure sous un point : la cellule du n° (vide), l'heure, son cadenas, le mot du libellé horaire, puis le rôle ou le libellé ; mêmes paliers que la ligne Position (44 px sous 520 px et au doigt) */
 .pt-tm { display: grid; grid-template-columns: 30px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
 .pt-tm .pt-tm-n { align-self: stretch; }
@@ -2765,10 +2765,10 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 .tm-lock[aria-pressed="true"] { color: #f0e8d6; background: #1f1c16; }
 .tm-lock:disabled { opacity: .4; cursor: default; }
 @media (pointer: coarse) { .tm-lock { width: 44px; height: 44px; } }
-@media (pointer: coarse) and (max-width: 759px) { .pt-tm input.in { font-size: 16px; } }
+@media (pointer: coarse) and (max-width: 719.98px) { .pt-tm input.in { font-size: 16px; } }
 /* sous 519,98 px la ligne d'heure tient sur deux rangées (comme la ligne Position) : Heure, champ, cadenas ; dessous, le mot du libellé horaire sur une ligne et son champ (ou le rôle) sur toute la largeur restante */
-@media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 1fr) auto; gap: 4px; } .pt-tm .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; } .pt-tm > .pt-tm-w:not(.pt-tm-2l) { grid-column: 2; grid-row: 1; } .pt-tm > input.pt-t { grid-column: 3; grid-row: 1; } .pt-tm > .tm-lock { grid-column: 4; grid-row: 1; } .pt-tm > .pt-tm-2l { grid-column: 2; grid-row: 2; white-space: nowrap; } .pt-tm > .pt-tl, .pt-tm > .pt-role { grid-column: 3 / span 2; grid-row: 2; } }
-@media (pointer: coarse) and (min-width: 520.02px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
+@media (max-width: 479.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 1fr) auto; gap: 4px; } .pt-tm .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; } .pt-tm > .pt-tm-w:not(.pt-tm-2l) { grid-column: 2; grid-row: 1; } .pt-tm > input.pt-t { grid-column: 3; grid-row: 1; } .pt-tm > .tm-lock { grid-column: 4; grid-row: 1; } .pt-tm > .pt-tm-2l { grid-column: 2; grid-row: 2; white-space: nowrap; } .pt-tm > .pt-tl, .pt-tm > .pt-role { grid-column: 3 / span 2; grid-row: 2; } }
+@media (pointer: coarse) and (min-width: 480px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
 @media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in, .pt-tm .pt-role { min-height: 44px; } }
 /* le pied d'une liste : « + Point » sous les points, « + Réf. » sous les références */
 .pts-add { display: flex; margin: 6px 0 10px; }
@@ -3148,11 +3148,11 @@ body[data-theme^="archives-"] #panel :is(.ui-note, .ui-note *, .ed-img-card-rm, 
 body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
 body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
-@media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
+@media (max-width: 719.98px) { body[data-theme^="archives-"] #panel { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
 /* ============ ARCHIVES : ce que les cinq autres outils ajoutent au formulaire ============ */
 /* la feuille descend jusqu'au bas du panneau : pas de bande sombre sous une feuille coupée */
 body[data-theme^="archives-"] #panel { margin-bottom: 0; }
-@media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin: 8px 8px 0; } }
+@media (max-width: 719.98px) { body[data-theme^="archives-"] #panel { margin: 8px 8px 0; } }
 /* les sections : un filet entre elles, le titre au pochoir de formulaire ; la place de l'icône « Tout replier » reste libre */
 body[data-theme^="archives-"] #panel .ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; background: none !important; box-shadow: none !important; }
 body[data-theme^="archives-"] #panel .ed-section > .ui-fold-head, body[data-theme^="archives-"] #panel .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
@@ -3209,9 +3209,9 @@ body[data-theme^="archives-"] #panel :is(.cr-tag, .snap-tag, .snap-flight-tag) {
 /* une valeur plus longue que sa case finit par « … » */
 body[data-theme^="archives-"] #panel input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]) { text-overflow: ellipsis; }
 /* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
-@media (max-width: 760px), (pointer: coarse) { body[data-theme^="archives-"] #panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
-@media (max-width: 1023px) { body[data-theme^="archives-"] #panel { margin-right: 16px; } }
-@media (max-width: 760px) { body[data-theme^="archives-"] #panel { margin-right: 8px; } }
+@media (max-width: 719.98px), (pointer: coarse) { body[data-theme^="archives-"] #panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+@media (max-width: 1023.98px) { body[data-theme^="archives-"] #panel { margin-right: 16px; } }
+@media (max-width: 719.98px) { body[data-theme^="archives-"] #panel { margin-right: 8px; } }
 /* ============ ARCHIVES : le Route Planner ============ */
 body[data-theme^="archives-"] #panel .rs-pick-sel { border: 1px solid var(--ar-encre) !important; font: 700 16px/1.2 var(--ar-type) !important; }
 body[data-theme^="archives-"] #panel :is(.rs-sq, .rs-btns .tb-btn):not(:hover, :focus-visible) { background: none !important; }
@@ -6229,7 +6229,7 @@ function uiBarFit() {
   bar.classList.add('tb-fit');                          /* sans transition le temps de la mesure : la largeur lue est celle de l'état final, jamais celle d'une animation en cours */
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
   bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
   for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */
@@ -6434,7 +6434,7 @@ function uiBarDisplaySync() {
 }
 function uiBarInit() {
   if (UIBAR.mq || !window.matchMedia) return;
-  UIBAR.mq = window.matchMedia('(max-width: 759px)');
+  UIBAR.mq = window.matchMedia('(max-width: 719.98px)');
   const dsp = document.getElementById('btn-display');
   if (dsp && window.MutationObserver) new MutationObserver(uiBarDisplaySync).observe(dsp, { attributes: true, attributeFilter: ['title', 'aria-label'], childList: true, characterData: true, subtree: true });
   const go = () => { uiBarDisplaySync(); try { if (typeof uiBarChanged === 'function') uiBarChanged(); } catch (e) { /* le module réagit au passage de 760 px */ } };
@@ -12431,7 +12431,7 @@ function createMap() {
 /* Sous 1 024 px (la page ne défile jamais), un champ du panneau qui prend le focus est amené en vue dans le panneau, y compris
    après le redimensionnement du viewport visuel (clavier virtuel) ; la hauteur de la carte pendant le clavier : voir spSync */
 function revealPanelField(el) {
-  if (!window.matchMedia || !window.matchMedia('(max-width: 1023px)').matches) return;
+  if (!window.matchMedia || !window.matchMedia('(max-width: 1023.98px)').matches) return;
   const go = () => { try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { /* ignore */ } };
   go();
   const vv = window.visualViewport;
@@ -15414,7 +15414,7 @@ const KEY_SPLIT = 'rp_split_v1';
 const KEY_SPLIT_LAND = 'rp_split_land_v1';
 const SP_MIN = 220, SP_MIN_LAND = 140, SP_MIN_F = 0.25, SP_MAX_F = 0.85, SP_DEF_F = 0.52, SP_STEP = 40, SP_DBL_MS = 350, SP_KB_PANEL = 100, SP_KB_MIN = 60;
 function spTopbar() { const a = document.getElementById('app'); return (a && a.getBoundingClientRect().top) || 60; }   /* le haut du contenu, lu sur le contenu : la barre (60 px) et, quand elle est là, la ligne de la mission d'HQ (--mp-top) */
-const SP_PORTRAIT_MQ = '(max-width: 1023px) and ((min-height: 600px) or (orientation: portrait))';
+const SP_PORTRAIT_MQ = '(max-width: 1023.98px) and ((min-height: 600px) or (orientation: portrait))';
 const SP = { view: null, hold: null, away: false, el: null, wrap: null, mq: null, port: null, h: null, hl: null, drag: null, raf: 0, want: 0, last: 0, full: {}, in: false, iw: 0 };
 
 function spLand() { return !SP.port.matches; }
@@ -15544,7 +15544,7 @@ function spInit() {
   SP.el = $('rp-split');
   SP.wrap = document.querySelector('.mapwrap');
   if (!SP.el || !SP.wrap) return;
-  SP.mq = window.matchMedia('(max-width: 1023px)');
+  SP.mq = window.matchMedia('(max-width: 1023.98px)');
   SP.in = SP.mq.matches;
   SP.port = window.matchMedia(SP_PORTRAIT_MQ);
   SP.iw = window.innerWidth;
@@ -16659,6 +16659,7 @@ function srPlace() {
   const btn = document.querySelector('.rp-search-btn');
   p.style.top = '0px';
   p.style.top = (btn.getBoundingClientRect().top - p.getBoundingClientRect().top) + 'px';
+  { const tb = document.querySelector('.tapmode'), a = p.getBoundingClientRect(), b = tb && tb.getClientRects().length ? tb.getBoundingClientRect() : null; if (b && a.right > b.left && a.left < b.right && a.top < b.bottom && a.top + 44 > b.top) p.style.top = (parseFloat(p.style.top) + b.bottom + 6 - a.top) + 'px'; }
   /* la liste défile plutôt que de déborder de la carte */
   const top = p.getBoundingClientRect().top - map.getContainer().getBoundingClientRect().top;
   const list = $('sr-list');
@@ -19464,7 +19465,7 @@ function mlSetup(hooks) {
   el.hidden = true;
   tb.insertAdjacentElement('afterend', el);
   ML.el = el;
-  ML.mq = window.matchMedia('(min-width: 760px)');
+  ML.mq = window.matchMedia('(min-width: 720px)');
   if (ML.mq.addEventListener) ML.mq.addEventListener('change', mlRefresh); else if (ML.mq.addListener) ML.mq.addListener(mlRefresh);
   window.addEventListener('storage', e => { if (e.key === ML_KEY || e.key === null) mlRefresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mlRefresh(); });

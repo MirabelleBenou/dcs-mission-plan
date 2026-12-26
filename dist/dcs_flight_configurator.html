@@ -292,7 +292,7 @@ select[data-tbm-src] { display: none !important; }
 .tb-btn:active { transform: translateY(1px); }
 .tb-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 .tb-spacer { flex: 1; }
-@media (max-width: 479px) {
+@media (max-width: 479.98px) {
   .toolbar { gap: 6px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
   .tb-brand { min-width: 0; }
   .tb-brand-sub, .tb-sep { display: none; }
@@ -392,15 +392,15 @@ body[data-theme] {
    la barre tient sans défiler dès 553 px, sauf de 760 à 792 px où le tampon du shell s'ajoute ; chaque seuil est la plus petite largeur où elle tient avec ce qui précède) : libellés entiers dès 1179 px (le français est le plus large),
    les mêmes libellés aux marges resserrées de 1133 à 1178 px (plus de libellé court), icône seule en dessous ; le titre et la version dès 1468 px, le tampon de décor dès 1677 px ; le sigle reste visible à toutes les largeurs.
    La liste du théâtre (lot mp-theatre-unique) a déplacé de 179 px les seuils du titre et du tampon de décor, de 290 px ceux des libellés entiers et resserrés (théâtre « Caucase », mesuré dans le shell, en français et en anglais, sans dépassement de 900 à 1900 px). */
-@media (max-width: 1178px) { .tb-btn { padding: 0 9px; letter-spacing: 1px; } }
-@media (max-width: 539px) { .tb-select { max-width: 96px; } }
-@media (max-width: 479px) { .toolbar { gap: 3px; } .tb-btn { width: 34px; min-width: 34px; } .tb-select { max-width: 64px; padding: 0 18px 0 6px; } .tb-lang-btn { min-width: 34px; padding: 0 2px; } }
+@media (max-width: 1599.98px) { .tb-btn { padding: 0 9px; letter-spacing: 1px; } }
+@media (max-width: 479.98px) { .tb-select { max-width: 96px; } }
+@media (max-width: 479.98px) { .toolbar { gap: 3px; } .tb-btn { width: 34px; min-width: 34px; } .tb-select { max-width: 64px; padding: 0 18px 0 6px; } .tb-lang-btn { min-width: 34px; padding: 0 2px; } }
 .toolbar.tb-st5 #btn-display { width: auto; min-width: 44px; padding-left: 12px; padding-right: 12px; }
-@media (max-width: 520px) { .toolbar.tb-st5 #btn-display { padding-left: 8px; } }
+@media (max-width: 479.98px) { .toolbar.tb-st5 #btn-display { padding-left: 8px; } }
 /* « Affichage » à l'icône seule (étape 4 de la réduction de la barre, règle commune) perd aussi son chevron, comme sous 760 px dans la suite ; les écarts se resserrent à l'étape 6 (règle commune) */
 /* La liste du théâtre : le libellé « Théâtre » cède la place sous 760 px (règle commune, bloc d'interface commun ; la liste garde son nom accessible) ; sous 480 px la liste se resserre (texte entier jusqu'à 96 px, puis coupé)
    et la liste du thème de l'interface quitte la barre (le thème se règle au tableau du shell, qui le propage) : sans cela la barre défile de 21 à 28 px à 412 px */
-@media (max-width: 479px) { .tb-sel { padding: 0 20px 0 6px; font-size: 12px; letter-spacing: .5px; background-position: right 6px center; flex: none; max-width: 79px; } .tb-select.tbm-trigger { display: none; } }
+@media (max-width: 479.98px) { .tb-sel { padding: 0 20px 0 6px; font-size: 12px; letter-spacing: .5px; background-position: right 6px center; flex: none; max-width: 79px; } .tb-select.tbm-trigger { display: none; } }
 
 /* Tampon de décor : le style de celui du Briefing Generator, en anglais dans les deux langues ; il ne s'affiche que quand la barre a la place. */
 .tb-brand-sub { font-weight: 500; }
@@ -603,12 +603,12 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .rt-tab .rt-n { width: 2.2em; color: var(--khaki-light); }
 .rt-tab .rt-r { text-align: right; white-space: nowrap; }
 .rt-tab .rt-tot td { border-bottom: 0; }
-@media (max-width: 539px) { .rt-name { font-size: 24px; } .rt-tab { font-size: 12px; } }
+@media (max-width: 719.98px) { .rt-name { font-size: 24px; } .rt-tab { font-size: 12px; } }
 
 /* ---------- L'emport : la vue de face de Mission Tools (Loadout Editor), reprise ---------- */
 .fc-back { display: none; align-self: flex-start; min-height: 40px; padding: 0 4px; background: none; border: 0; font-family: var(--f-typewriter); font-size: 13px; color: var(--fc); text-decoration: underline; cursor: pointer; }
 .fc-back:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-@media (max-width: 1023px) { .fc-back { display: inline-flex; align-items: center; } }
+@media (max-width: 1023.98px) { .fc-back { display: inline-flex; align-items: center; } }
 .cmp-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; align-items: end; }
 .cmp-top > * { min-width: 0; }
 .cmp-acts { align-items: flex-end; }
@@ -683,7 +683,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fc-eq-list { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 22px; margin-top: 2px; }
 .fc-eq-list > .ed-field { flex: 0 1 280px; min-width: 0; }
 .cmp-detail { opacity: .85; margin: 2px 0 8px; }
-@media (max-width: 599px) { .fc-eq-list { flex-direction: column; align-items: stretch; } .fc-eq-list > * { flex: 0 0 auto; width: 100%; } }
+@media (max-width: 719.98px) { .fc-eq-list { flex-direction: column; align-items: stretch; } .fc-eq-list > * { flex: 0 0 auto; width: 100%; } }
 .fc-set .ed-field label { font-size: 12px; letter-spacing: 1.2px; }
 .fc-actions .miz-btn { min-height: 44px; width: 100%; justify-content: center; }
 .fc-editor { border: 1px solid var(--fc); border-top: 3px solid var(--fc); background: var(--olive-dark); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -727,7 +727,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .kb-add .miz-btn { min-height: 44px; }
 .kb-note { margin: 0; font-family: var(--f-typewriter); font-size: 12px; line-height: 1.45; color: var(--khaki-light); }
-@media (max-width: 520px) { .kb-row { grid-template-columns: 26px 40px minmax(0, 1fr); } .kb-ctl { grid-column: 1 / -1; justify-content: flex-end; } }
+@media (max-width: 719.98px) { .kb-row { grid-template-columns: 26px 40px minmax(0, 1fr); } .kb-ctl { grid-column: 1 / -1; justify-content: flex-end; } }
 .kb-mini { flex: none; box-sizing: border-box; width: 34px; height: 48px; border: 1px solid var(--khaki); background: var(--paper-light); }
 /* la fenêtre du kneeboard : les pages du BG, la carte du DG, les pages de Charts */
 .kb-pick { margin: 6px 0 0; max-height: 280px; overflow-y: auto; padding: 2px 10px; border: 1px solid var(--khaki); background: rgba(0,0,0,.18); }
@@ -768,7 +768,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fc-h { font-family: var(--f-stencil); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--amber); padding: 8px 0 2px; border-bottom: 1px solid var(--khaki); margin-bottom: 4px; }
 
 /* ---------- Téléphone ---------- */
-@media (max-width: 539px) {
+@media (max-width: 719.98px) {
   .editor { padding: 10px 8px 80px 8px; }
   .fc-bc { padding: 10px; }
   .fc-flight { padding: 8px 8px 10px; }
@@ -803,7 +803,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .fp-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 12px; color: var(--paper); }
 .fp-legend svg { vertical-align: middle; margin-right: 6px; }
 .fp-help, .fp-credit { margin-top: 8px; }
-@media (max-width: 599px) { .fp-row > .ed-field { grid-column: 1 / -1; } }
+@media (max-width: 479.98px) { .fp-row > .ed-field { grid-column: 1 / -1; } }
 
 /* R295 : une seule graisse par police embarquée (Oswald 500, Roboto Mono 400, Stardos Stencil 700) */
 b, strong { font-weight: 400; }
@@ -887,7 +887,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 .ui-btn:disabled:hover { background: rgba(0,0,0,.2); border-color: var(--khaki); color: var(--paper-light); }
 .ui-btn.primary:disabled:hover { border-color: var(--amber); color: var(--amber); }
 .ui-btn.danger:disabled:hover { background: var(--mp-warn); border-color: var(--mp-warn); color: #14110a; }
-@media (max-width: 480px) { .ui-modal { padding: 8px; } .ui-panel { padding: 14px 14px 12px; } }
+@media (max-width: 719.98px) { .ui-modal { padding: 8px; } .ui-panel { padding: 14px 14px 12px; } }
 @media print { .ui-modal { display: none !important; } }
 
 /* ---- les notes ---- */
@@ -948,7 +948,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-seg-btn:focus-visible { position: relative; }
 .ui-seg-btn:disabled { opacity: .4; cursor: default; }
 /* la fenêtre d'export : ses quatre formats tiennent sur une ligne à 360 px ; B612, la police de Salle des cartes, est plus large : sans interlettrage, à 10 px de marge */
-@media (max-width: 400px) {
+@media (max-width: 479.98px) {
   .ui-xbody .ui-seg-btn { padding: 0 11px; }
   body[data-theme^="cartes-"] .ui-xbody .ui-seg-btn { padding: 0 10px; letter-spacing: 0; }
 }
@@ -1074,7 +1074,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 /* la barre au téléphone : sous 760 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
    (même rendu, elles ne changent rien de plus). Le libellé d'une liste de la barre (« Théâtre ») est masqué (la liste garde son nom accessible) ;
    dans la suite, un bouton de réglage à texte et à icône (Affichage) n'a plus que l'icône (son infobulle et son nom accessible gardent son nom : uiBarDisplaySync) */
-@media (max-width: 759px) {
+@media (max-width: 719.98px) {
   .toolbar .tb-label { display: none; }
   html.mp-in-shell #btn-display > span, html.mp-in-shell #btn-display > .dsp-chev { display: none; }
 }
@@ -1093,7 +1093,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 }
 /* au téléphone (sous 760 px, le seuil de la suite), le texte des champs est à 16 px : un iPhone zoomerait sur la page à la saisie sinon ; les listes des barres (.toolbar, le rail de l'accueil) ne sont pas des champs.
    :is() prend la spécificité de son argument le plus fort (celui des :not de input) pour toute la liste : la taille de la suite l'emporte sur les 11 à 13 px des modules, textarea comprise */
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="image"]), select, textarea,
     .tbm-trigger:not(.toolbar .tbm-trigger):not(.rail .tbm-trigger)) { font-size: 16px; }
 }
@@ -1239,7 +1239,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
    le toast se pose au-dessus (toastPlace). Les sections d'un onglet se montrent par les règles du module ; une section seule dans son onglet porte data-solo (uiTabsSolo) : ni en-tête, ni bordure, toujours ouverte ---- */
 .ui-tabbar { display: none; }
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .ui-tabbar {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
     box-sizing: border-box; height: calc(68px + env(safe-area-inset-bottom, 0px));
@@ -1326,7 +1326,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .imp-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-family: var(--f-typewriter); font-size: 12px; }
 .imp-chk.off { opacity: .4; cursor: default; }
 .imp-empty { font-size: 12px; color: var(--khaki-light); margin: 6px 0; }
-@media (max-width: 539px) {
+@media (max-width: 719.98px) {
   .ui-panel.imp-panel { padding: 12px 12px 10px; }
   .imp-block { margin-bottom: 8px; }
   .imp-pickfile { margin-bottom: 2px; }
@@ -1721,11 +1721,11 @@ body[data-theme^="archives-"] #editor-panel :is(.ui-note, .ui-note *, .ed-img-ca
 body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
 body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
-@media (max-width: 760px) { body[data-theme^="archives-"] #editor-panel { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
+@media (max-width: 719.98px) { body[data-theme^="archives-"] #editor-panel { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
 /* ============ ARCHIVES : ce que les cinq autres outils ajoutent au formulaire ============ */
 /* la feuille descend jusqu'au bas du panneau : pas de bande sombre sous une feuille coupée */
 body[data-theme^="archives-"] #editor-panel { margin-bottom: 0; }
-@media (max-width: 760px) { body[data-theme^="archives-"] #editor-panel { margin: 8px 8px 0; } }
+@media (max-width: 719.98px) { body[data-theme^="archives-"] #editor-panel { margin: 8px 8px 0; } }
 /* les sections : un filet entre elles, le titre au pochoir de formulaire ; la place de l'icône « Tout replier » reste libre */
 body[data-theme^="archives-"] #editor-panel .ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; background: none !important; box-shadow: none !important; }
 body[data-theme^="archives-"] #editor-panel .ed-section > .ui-fold-head, body[data-theme^="archives-"] #editor-panel .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
@@ -1782,11 +1782,11 @@ body[data-theme^="archives-"] #editor-panel :is(.cr-tag, .snap-tag, .snap-flight
 /* une valeur plus longue que sa case finit par « … » */
 body[data-theme^="archives-"] #editor-panel input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]) { text-overflow: ellipsis; }
 /* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
-@media (max-width: 760px), (pointer: coarse) { body[data-theme^="archives-"] #editor-panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+@media (max-width: 719.98px), (pointer: coarse) { body[data-theme^="archives-"] #editor-panel :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
 body[data-theme^="archives-"] #editor-panel { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
 body[data-theme^="archives-"] #editor-panel .fc-cols { gap: 20px !important; }
 body[data-theme^="archives-"] #editor-panel :is(#col-left, #col-right) { background: var(--ar-bond); padding: 18px 22px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
-@media (max-width: 760px) { body[data-theme^="archives-"] #editor-panel { padding: 8px !important; } body[data-theme^="archives-"] #editor-panel :is(#col-left, #col-right) { padding: 14px 14px 22px; } }
+@media (max-width: 719.98px) { body[data-theme^="archives-"] #editor-panel { padding: 8px !important; } body[data-theme^="archives-"] #editor-panel :is(#col-left, #col-right) { padding: 14px 14px 22px; } }
 /* ============ ARCHIVES : le Flight Configurator ============ */
 body[data-theme^="archives-"] #editor-panel :is(#col-left, #col-right) { align-self: start; }
 body[data-theme^="archives-"] #editor-panel #fc-status { background: var(--ar-kraft) !important; border: 0 !important; color: var(--ar-encre) !important; font: 400 14px/1.3 var(--ar-type) !important; }
@@ -18273,7 +18273,7 @@ function mlSetup(hooks) {
   el.hidden = true;
   tb.insertAdjacentElement('afterend', el);
   ML.el = el;
-  ML.mq = window.matchMedia('(min-width: 760px)');
+  ML.mq = window.matchMedia('(min-width: 720px)');
   if (ML.mq.addEventListener) ML.mq.addEventListener('change', mlRefresh); else if (ML.mq.addListener) ML.mq.addListener(mlRefresh);
   window.addEventListener('storage', e => { if (e.key === ML_KEY || e.key === null) mlRefresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mlRefresh(); });
@@ -18954,7 +18954,7 @@ function uiBarFit() {
   bar.classList.add('tb-fit');                          /* sans transition le temps de la mesure : la largeur lue est celle de l'état final, jamais celle d'une animation en cours */
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
   bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
   for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */
@@ -19159,7 +19159,7 @@ function uiBarDisplaySync() {
 }
 function uiBarInit() {
   if (UIBAR.mq || !window.matchMedia) return;
-  UIBAR.mq = window.matchMedia('(max-width: 759px)');
+  UIBAR.mq = window.matchMedia('(max-width: 719.98px)');
   const dsp = document.getElementById('btn-display');
   if (dsp && window.MutationObserver) new MutationObserver(uiBarDisplaySync).observe(dsp, { attributes: true, attributeFilter: ['title', 'aria-label'], childList: true, characterData: true, subtree: true });
   const go = () => { uiBarDisplaySync(); try { if (typeof uiBarChanged === 'function') uiBarChanged(); } catch (e) { /* le module réagit au passage de 760 px */ } };

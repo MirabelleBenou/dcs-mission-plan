@@ -75,7 +75,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 .pt-blk.sel .pt-tm-n { background: var(--amber-dark); }
 .gs-lock .tm-ico { width: 13px; height: 13px; }
 .gs-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; opacity: 1; }
-@media (max-width: 520px) {
+@media (max-width: 479.98px) {
   .pt-row .in.tbm-trigger { padding: 8px 18px 8px 6px; font-size: 12px; background-position: right 5px center; }
   .pt-row.pts .in.tbm-trigger { padding: 8px 14px 8px 5px; background-position: right 4px center; }
   .pt-row, .pt-head { grid-template-columns: 28px 1fr 62px 80px 30px; gap: 4px; }
@@ -85,7 +85,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 }
 /* sous 520 px la ligne de point (.pt-row.pts et son en-tête seulement) passe sur deux lignes : le nom en haut, entre le n° et ✕ ; dessous l'altitude, la vitesse et la référence en trois colonnes égales ;
    le n° et ✕ font 44 px de large et prennent les deux lignes ; un filet pointillé sépare deux points. La ligne des points de référence ne change pas. */
-@media (max-width: 519.98px) {
+@media (max-width: 479.98px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; gap: 4px; }
   .pt-row.pts > .pt-num { grid-column: 1; grid-row: 1 / span 2; height: auto; align-self: stretch; }
   .pt-row.pts > .pt-del { grid-column: 5; grid-row: 1 / span 2; height: auto; align-self: stretch; }
@@ -103,7 +103,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .pt-head.pts > :nth-child(6) { grid-column: 5; grid-row: 1; }
 }
 /* sous 520 px la ligne de point passe sur deux lignes : au doigt, le texte de ses champs et de sa liste est à 16 px (la page ne zoome plus pendant la saisie) ; la ligne des points de référence garde le sien */
-@media (pointer: coarse) and (max-width: 519.98px) {
+@media (pointer: coarse) and (max-width: 479.98px) {
   .pt-row.pts .in { font-size: 16px !important; }
   .pt-row.pts select.in, .pt-row.pts .in.tbm-trigger { font-size: 16px !important; }
 }
@@ -113,17 +113,17 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 23px; }
 }
 /* sous 520 px au doigt, le texte est à 16 px dans une colonne de 63 px : trois chiffres tiennent à côté du cadenas en serrant la marge de gauche */
-@media (pointer: coarse) and (max-width: 519.98px) {
+@media (pointer: coarse) and (max-width: 479.98px) {
   .gs-lock { width: 28px; }
   .pt-row.pts .gs-wrap > input.in[data-k="gs"] { padding-left: 3px; padding-right: 28px; }
 }
 /* la ligne de point d'une seule rangée (à partir de 520,02 px) : n° et ✕ d'au moins 44 × 44 px, les colonnes ALT., VIT. et RÉF. inchangées, le nom prend le reste */
-@media (pointer: coarse) and (min-width: 520.02px) {
+@media (pointer: coarse) and (min-width: 480px) {
   .pt-row.pts, .pt-head.pts { grid-template-columns: 44px minmax(0, 1fr) 58px 62px 66px 44px; }
   .pt-row.pts > .pt-num, .pt-row.pts > .pt-del { min-width: 44px; height: 44px; }
 }
 /* de 520 à 759 px les champs de la ligne de point gardent la taille de texte de la base : les 16 px de la suite n'y tiendraient pas à côté des colonnes fixes (un nom serait coupé) ; sous 520 px la ligne est sur deux lignes (plus haut) */
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   .pt-row .in { font-size: 13px !important; }
   .pt-row select.in, .pt-row .in.tbm-trigger { font-size: 12px !important; }
 }
@@ -134,14 +134,14 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 .pt-pos .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; white-space: nowrap; }
 .pt-pos input.in { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; font-family: var(--f-mono); font-size: 12px; }
 .pt-pos input.in:disabled { opacity: .45; }
-@media (max-width: 519.98px) {
+@media (max-width: 479.98px) {
   .pt-pos { grid-template-columns: 44px auto minmax(0, 1fr) auto minmax(0, 1fr); }
   .pt-pos .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; }
   .pt-pos > input.in:first-of-type { grid-column: 2 / -1; grid-row: 1; }       /* les coordonnées : le premier champ de la ligne */
 }
-@media (pointer: coarse) and (min-width: 520.02px) { .pt-pos { grid-template-columns: 44px minmax(0, 1fr) auto 46px auto 54px; } }
+@media (pointer: coarse) and (min-width: 480px) { .pt-pos { grid-template-columns: 44px minmax(0, 1fr) auto 46px auto 54px; } }
 @media (pointer: coarse) { .pt-pos input.in { min-height: 44px; } }
-@media (pointer: coarse) and (max-width: 759px) { .pt-pos input.in { font-size: 16px; } }
+@media (pointer: coarse) and (max-width: 719.98px) { .pt-pos input.in { font-size: 16px; } }
 /* la ligne d'heure sous un point : la cellule du n° (vide), l'heure, son cadenas, le mot du libellé horaire, puis le rôle ou le libellé ; mêmes paliers que la ligne Position (44 px sous 520 px et au doigt) */
 .pt-tm { display: grid; grid-template-columns: 30px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
 .pt-tm .pt-tm-n { align-self: stretch; }
@@ -160,10 +160,10 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 .tm-lock[aria-pressed="true"] { color: #f0e8d6; background: #1f1c16; }
 .tm-lock:disabled { opacity: .4; cursor: default; }
 @media (pointer: coarse) { .tm-lock { width: 44px; height: 44px; } }
-@media (pointer: coarse) and (max-width: 759px) { .pt-tm input.in { font-size: 16px; } }
+@media (pointer: coarse) and (max-width: 719.98px) { .pt-tm input.in { font-size: 16px; } }
 /* sous 519,98 px la ligne d'heure tient sur deux rangées (comme la ligne Position) : Heure, champ, cadenas ; dessous, le mot du libellé horaire sur une ligne et son champ (ou le rôle) sur toute la largeur restante */
-@media (max-width: 519.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 1fr) auto; gap: 4px; } .pt-tm .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; } .pt-tm > .pt-tm-w:not(.pt-tm-2l) { grid-column: 2; grid-row: 1; } .pt-tm > input.pt-t { grid-column: 3; grid-row: 1; } .pt-tm > .tm-lock { grid-column: 4; grid-row: 1; } .pt-tm > .pt-tm-2l { grid-column: 2; grid-row: 2; white-space: nowrap; } .pt-tm > .pt-tl, .pt-tm > .pt-role { grid-column: 3 / span 2; grid-row: 2; } }
-@media (pointer: coarse) and (min-width: 520.02px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
+@media (max-width: 479.98px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 1fr) auto; gap: 4px; } .pt-tm .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; } .pt-tm > .pt-tm-w:not(.pt-tm-2l) { grid-column: 2; grid-row: 1; } .pt-tm > input.pt-t { grid-column: 3; grid-row: 1; } .pt-tm > .tm-lock { grid-column: 4; grid-row: 1; } .pt-tm > .pt-tm-2l { grid-column: 2; grid-row: 2; white-space: nowrap; } .pt-tm > .pt-tl, .pt-tm > .pt-role { grid-column: 3 / span 2; grid-row: 2; } }
+@media (pointer: coarse) and (min-width: 480px) { .pt-tm { grid-template-columns: 44px auto minmax(0, 96px) 44px auto minmax(0, 1fr); } }
 @media (pointer: coarse) { .pt-tm .tm-lock { width: 44px; height: 44px; } .pt-tm input.in, .pt-tm .pt-role { min-height: 44px; } }
 /* le pied d'une liste : « + Point » sous les points, « + Réf. » sous les références */
 .pts-add { display: flex; margin: 6px 0 10px; }

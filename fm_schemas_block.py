@@ -800,7 +800,7 @@ SCHEMAS_CSS = r'''
 .sv-bd { fill: var(--paper-light); stroke: currentColor; stroke-width: 1.2; }
 .fm-schema.fm-s0 svg { max-height: none; }
 .fm-s0 .s0-tall { display: none; }
-@media (max-width: 700px) {
+@media (max-width: 719.98px) {
   .fm-s0 .s0-wide { display: none; }
   .fm-s0 .s0-tall { display: block; }
   .fm-s0 { padding: 10px; }
@@ -832,7 +832,7 @@ body[lang="en"] .fm-rd.lang-block[data-lang="fr"], body[lang="fr"] .fm-rd.lang-b
 .fm-rd li { font-size: 12px; line-height: 1.5; color: var(--ink); padding: 5px 0; border-top: 1px dotted var(--khaki); }
 .fm-rd li strong { font-weight: 700; }
 .rd-g { opacity: .85; }
-@media (max-width: 620px) { .fm-rd { grid-template-columns: 1fr; } }
+@media (max-width: 719.98px) { .fm-rd { grid-template-columns: 1fr; } }
 '''
 
 

@@ -1143,7 +1143,7 @@ function suiteSavePhrase(st) { return st === 'vide' ? '' : suiteSaveLines(st).fi
 /* L'accueil : l'état en mots sous le nom de « Sauvegarder » (.mp-sv-word, la feuille de ui_block.py) et, quand le bouton n'a plus son nom (étape 5 de la barre du rail, ou téléphone), sur une ligne sous la barre ; l'infobulle et le nom accessible gardent la phrase en tête */
 function suiteSaveNarrow() {
   const bar = document.querySelector('.rail .ctrl');
-  return !!bar && (bar.classList.contains('tb-st5') || (!!window.matchMedia && window.matchMedia('(max-width: 760px)').matches));
+  return !!bar && (bar.classList.contains('tb-st5') || (!!window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches));
 }
 function suiteSaveLine() {
   const ln = document.getElementById('mp-sv-hub'), st = SUITE.sv.st, phrase = suiteSavePhrase(st);

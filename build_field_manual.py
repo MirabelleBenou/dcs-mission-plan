@@ -1809,7 +1809,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   margin-bottom: 32px;
 }}
 .fm-section-title + .fm-plaque-grid, .fm-intro + .fm-plaque-grid {{ margin-top: 0; }}
-@media (min-width: 900px) {{
+@media (min-width: 720px) {{
   .fm-plaque-grid {{
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1897,7 +1897,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   overflow-wrap: break-word;
 }}
 .fm-plaque-wide .fm-plaque-desc {{ white-space: normal; }}       /* la plaque 0 : sa description passe à la ligne au lieu d'être coupée */
-@media (max-width: 400px) {{       /* écran étroit : la plaque se resserre, ses deux lignes ne passent pas à la ligne pour leur taille */
+@media (max-width: 479.98px) {{       /* écran étroit : la plaque se resserre, ses deux lignes ne passent pas à la ligne pour leur taille */
   .fm-plaque {{ gap: 12px; padding: 16px 12px; }}
   .fm-plaque-name {{ letter-spacing: 1px; }}
   .fm-plaque-desc {{ letter-spacing: .4px; }}
@@ -1935,7 +1935,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 .fmnav-nx {{ text-align: right; align-items: flex-end; }}
 .fmnav-k {{ font-family: var(--f-ui); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-faded); }}
 .fmnav-n {{ font-family: var(--f-stencil); font-size: 13px; letter-spacing: 1.5px; color: var(--accent-ink); overflow-wrap: anywhere; }}
-@media (max-width: 759px) {{
+@media (max-width: 719.98px) {{
   .fmnav-pn {{ grid-template-columns: 1fr; gap: 10px; }}
   .fmnav-pn > span:empty {{ display: none; }}
 }}
@@ -2054,7 +2054,7 @@ body[lang="en"] .fm-min-tag.lang-block[data-lang="fr"], body[lang="fr"] .fm-min-
 .fm-min .fm-min-what {{ margin: 4px 0 2px; font-size: 14px; line-height: 1.5; color: var(--ink); }}
 .fm-min .fm-min-out {{ margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-faded); }}
 .fm-min .fm-min-out b {{ font-family: var(--f-ui); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 6px; color: var(--ink-faded); }}
-@media (max-width: 759px) {{ .fm-min-step {{ grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 10px 10px 8px; }} .fm-min-n {{ width: 28px; height: 28px; font-size: 16px; }} }}
+@media (max-width: 719.98px) {{ .fm-min-step {{ grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 10px 10px 8px; }} .fm-min-n {{ width: 28px; height: 28px; font-size: 16px; }} }}
 
 /* Lang blocks */
 .lang-block {{ display: block; }}

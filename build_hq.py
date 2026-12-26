@@ -311,7 +311,7 @@ ARCHIVES_HQ_FORM_CSS = r"""/* ============ ARCHIVES : HQ ============ */
 @E { margin: 16px !important; }
 @E :is(#hq-left, #hq-right) { background: var(--ar-bond) !important; border: 0 !important; }
 @media (min-width: 1024px) { @E .hq-right { top: 16px; max-height: calc(100vh - 60px - 16px); max-height: calc(100dvh - var(--mp-top, 60px) - 16px); } }
-@media (max-width: 760px) {
+@media (max-width: 719.98px) {
   @E { margin: 8px !important; }
 }
 @E .snap-header { font: 600 18px/1 var(--ar-form) !important; letter-spacing: .06em !important; text-transform: uppercase !important; color: var(--ar-encre) !important; border-bottom: 0 !important; }
@@ -600,7 +600,7 @@ body {{
 .tb-btn:active {{ transform: translateY(1px); }}
 .tb-btn svg {{ width: 16px; height: 16px; flex-shrink: 0; }}
 .tb-spacer {{ flex: 1; }}
-@media (max-width: 479px) {{
+@media (max-width: 479.98px) {{
   .toolbar {{ gap: 6px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }}
   .tb-brand {{ min-width: 0; }}
   .tb-brand-sub, .tb-sep {{ display: none; }}
@@ -620,7 +620,7 @@ body {{
 .tb-lang-btn svg {{ display: block; }}
 .tb-brand-sub {{ font-weight: 500; }}
 .tb-btn {{ width: auto; height: 38px; min-width: 38px; padding: 0 12px; gap: 6px; font-family: var(--f-ui); font-weight: 500; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; white-space: nowrap; }}
-@media (max-width: 479px) {{ .tb-btn {{ width: 34px; min-width: 34px; }} }}
+@media (max-width: 479.98px) {{ .tb-btn {{ width: 34px; min-width: 34px; }} }}
 
 /* ======== MAIN LAYOUT ======== */
 .app {{
@@ -880,7 +880,7 @@ body {{
 .wing-ac-sel.tbm-trigger.tbm-field:focus {{ border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); }}
 .wing-ac-sel.wing-ac-add-sel.tbm-trigger.tbm-field {{ flex: 1 1 100%; }}
 .wing-ac-sel.wing-ac-rep.tbm-trigger.tbm-field {{ flex: 0 1 220px; }}
-@media (max-width: 520px) {{
+@media (max-width: 719.98px) {{
   .wing-ac-sel.wing-ac-rep.tbm-trigger.tbm-field {{ flex: 1 1 100%; }}
 }}
 
@@ -986,7 +986,7 @@ body {{
 .dsx-act {{ margin-top: 8px; }}
 .dsx-why > summary, .dsx-act > summary {{ cursor: pointer; font-size: 12px; color: var(--khaki-light); min-height: 44px; display: flex; align-items: center; }}
 .dsx-why p {{ margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--khaki-light); word-break: break-word; }}
-@media (max-width: 439px) {{
+@media (max-width: 479.98px) {{
   .dsx-wh {{ align-items: flex-start; }}
   .dsx-lib {{ order: 2; flex: 0 0 100%; padding-left: 32px; box-sizing: border-box; }}
 }}
@@ -1029,7 +1029,7 @@ body {{
 .hq-right .dyn-panel > summary {{ margin: 0; padding: 0; border-bottom: 0; }}
 .hq-right > .ui-avert {{ margin: 0 0 14px; }}
 .hq-src .snap-header:first-child {{ padding-top: 0; }}
-@media (max-width: 1023px) {{
+@media (max-width: 1023.98px) {{
   .hq-page {{ flex-direction: column; align-items: stretch; gap: 14px; }}
   .hq-right {{ order: -1; flex: none; position: static; max-height: none; overflow: visible; width: 100%; }}
   .hq-left {{ flex: none; width: 100%; }}
@@ -1045,7 +1045,7 @@ body {{
 .hq-win .hq-win-foot {{ flex: none; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(168,154,114,.25); }}
 .hq-win .hq-win-foot .ui-actions {{ margin-top: 10px; }}
 .hq-win .wing-fieldset, .hq-win .wing-actions {{ margin-bottom: 0; }}
-@media (max-width: 480px) {{ .hq-win .hq-win-body {{ margin: 0 -14px; padding: 0 14px; }} }}
+@media (max-width: 719.98px) {{ .hq-win .hq-win-body {{ margin: 0 -14px; padding: 0 14px; }} }}
 /* les listes de la fenêtre Wing (types d'appareils) s'ouvrent au-dessus des fenêtres */
 .tbm-panel {{ z-index: 10600; }}
 

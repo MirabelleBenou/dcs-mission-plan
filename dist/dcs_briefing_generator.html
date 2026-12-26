@@ -1084,7 +1084,7 @@ select[data-tbm-src] { display: none !important; }
   body.bg-full .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
   body.bg-full #editor, body.bg-full .ui-vsplit { display: none; }
 }
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   body:not([data-active-tab="preview"]) .bg-full-btn { display: none; }
   body.bg-full #tab-bar { display: none; }
   body.bg-full .app { bottom: 0; }
@@ -1810,7 +1810,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 /* ===== FIN DE LA FEUILLE DE L'ASSISTANT METAR ===== */
 
 
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .ed-channel-row.custom-mode {
     grid-template-columns: 44px 52px 1fr 50px 44px;
   }
@@ -1825,7 +1825,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 }
 /* Tablette portrait et + (>600px) : on NE surcharge PAS .ed-airfield-row
    → la grille desktop "56px auto 1fr 52px auto 36px" s'applique = tout sur UNE ligne. */
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .ed-airfield-row {
     grid-template-columns: 56px auto 1fr auto;
     grid-template-areas:
@@ -1912,13 +1912,13 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 }
 
 /* Mobile: tighter rows */
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .ed-radio-item-row {
     grid-template-columns: 1fr 80px 60px 44px;
   }
 }
 /* Au doigt, au-delà de 600 px : la colonne de la case « aperçu » prend la zone de toucher de 44 px (la case garde ses 16 px) */
-@media (pointer: coarse) and (min-width: 601px) {
+@media (pointer: coarse) and (min-width: 720px) {
   .ed-radio-item-row:not(.s-row) { grid-template-columns: 44px 1.5fr 1fr 70px 44px; }
 }
 .menace-grid {
@@ -2511,7 +2511,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 .ui-btn:disabled:hover { background: rgba(0,0,0,.2); border-color: var(--khaki); color: var(--paper-light); }
 .ui-btn.primary:disabled:hover { border-color: var(--amber); color: var(--amber); }
 .ui-btn.danger:disabled:hover { background: var(--mp-warn); border-color: var(--mp-warn); color: #14110a; }
-@media (max-width: 480px) { .ui-modal { padding: 8px; } .ui-panel { padding: 14px 14px 12px; } }
+@media (max-width: 719.98px) { .ui-modal { padding: 8px; } .ui-panel { padding: 14px 14px 12px; } }
 @media print { .ui-modal { display: none !important; } }
 
 /* ---- les notes ---- */
@@ -2572,7 +2572,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-seg-btn:focus-visible { position: relative; }
 .ui-seg-btn:disabled { opacity: .4; cursor: default; }
 /* la fenêtre d'export : ses quatre formats tiennent sur une ligne à 360 px ; B612, la police de Salle des cartes, est plus large : sans interlettrage, à 10 px de marge */
-@media (max-width: 400px) {
+@media (max-width: 479.98px) {
   .ui-xbody .ui-seg-btn { padding: 0 11px; }
   body[data-theme^="cartes-"] .ui-xbody .ui-seg-btn { padding: 0 10px; letter-spacing: 0; }
 }
@@ -2698,7 +2698,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 /* la barre au téléphone : sous 760 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
    (même rendu, elles ne changent rien de plus). Le libellé d'une liste de la barre (« Théâtre ») est masqué (la liste garde son nom accessible) ;
    dans la suite, un bouton de réglage à texte et à icône (Affichage) n'a plus que l'icône (son infobulle et son nom accessible gardent son nom : uiBarDisplaySync) */
-@media (max-width: 759px) {
+@media (max-width: 719.98px) {
   .toolbar .tb-label { display: none; }
   html.mp-in-shell #btn-display > span, html.mp-in-shell #btn-display > .dsp-chev { display: none; }
 }
@@ -2717,7 +2717,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 }
 /* au téléphone (sous 760 px, le seuil de la suite), le texte des champs est à 16 px : un iPhone zoomerait sur la page à la saisie sinon ; les listes des barres (.toolbar, le rail de l'accueil) ne sont pas des champs.
    :is() prend la spécificité de son argument le plus fort (celui des :not de input) pour toute la liste : la taille de la suite l'emporte sur les 11 à 13 px des modules, textarea comprise */
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="image"]), select, textarea,
     .tbm-trigger:not(.toolbar .tbm-trigger):not(.rail .tbm-trigger)) { font-size: 16px; }
 }
@@ -2863,7 +2863,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
    le toast se pose au-dessus (toastPlace). Les sections d'un onglet se montrent par les règles du module ; une section seule dans son onglet porte data-solo (uiTabsSolo) : ni en-tête, ni bordure, toujours ouverte ---- */
 .ui-tabbar { display: none; }
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .ui-tabbar {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
     box-sizing: border-box; height: calc(68px + env(safe-area-inset-bottom, 0px));
@@ -2903,7 +2903,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 .ed-btn-icon.neutral:hover { background: var(--olive-dark); }
 .ed-btn-icon:disabled { opacity: .35; cursor: not-allowed; }
 .ed-radio-item-row.s-row { grid-template-columns: 1.5fr 1fr 70px 44px; row-gap: 6px; margin-bottom: 12px; }
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .ed-radio-item-row.s-row { grid-template-columns: 1fr 80px 60px 44px; }
 }
 /* Sous-rang radio / canal : sur toute la largeur de la ligne, sous le ×. */
@@ -2922,7 +2922,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 }
 .ed-radio-item-row.s-row .s-sub input { min-width: 0; width: 100%; }
 /* au doigt, au téléphone : les champs étroits (nom de la tactique, modulation, code OACI) gardent leur valeur entière à 16 px, en prenant moins de marge de chaque côté */
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   .ed-radio-item-row.s-row input { padding-left: 8px; padding-right: 6px; }
   .ed-radio-item-row.s-row .tbm-trigger.tbm-field.tbm-narrow { padding-left: 8px; padding-right: 20px; }
   .ed-airfield-row input.af-icao { padding-left: 6px; padding-right: 4px; }
@@ -3033,7 +3033,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
     grid-template-areas: "num nature rm" "pos remark rm";
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .ed-target-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
     grid-template-areas: "num nature rm" "pos remark rm";
@@ -3061,13 +3061,13 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 /* Seuils de la barre, mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais, en paysage et en portrait (lot mp-ui-disposition-b : le format est passé dans « Affichage ») : la barre tient sans défiler dès 590 px, sauf de 760 à 823 px où le tampon
    du shell s'ajoute ; chaque seuil est la plus petite largeur où la barre tient sans défiler avec ce qui précède (le français, plus large, donne le seuil) : le titre, le sous-titre et la version dès 1081 px,
    le tampon de décor dès 1692 px ; en dessous, le sigle seul. Le texte des boutons s'affiche s'il tient, sinon l'icône seule : règle commune du bloc d'interface (classes tb-st5, tb-st6) ; ici seulement les marges resserrées */
-@media (max-width: 1427px) { .tb-btn { padding: 0 10px; } }
+@media (max-width: 1599.98px) { .tb-btn { padding: 0 10px; } }
 
 /* Titres courts de section : visibles seulement en mode onglets (< 1 024 px) */
 .ttl-short { display: none; }
 
 /* ============ RESPONSIVE — TABLET / MOBILE ============ */
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .tb-btn { padding: 0 10px; }
 
   .app {
@@ -3120,7 +3120,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
    Comprime la toolbar pour qu'elle tienne sur les viewports 1024-1366px
    sans changer la bascule UX desktop ↔ tablette.
    Les boutons y sont en icône seule (seuil du texte plus haut). */
-@media (min-width: 1024px) and (max-width: 1366px) {
+@media (min-width: 1024px) and (max-width: 1599.98px) {
   .tb-btn { padding: 0 10px; }
 
   /* Le sélecteur de thème garde son libellé entier */
@@ -3130,11 +3130,11 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 }
 
 /* PHONE */
-@media (max-width: 600px) {
+@media (max-width: 479.98px) { .ed-field-row { grid-template-columns: 1fr; } }
+@media (max-width: 719.98px) {
   .tb-btn { padding: 0 8px; min-width: 40px; height: 38px; }
   .tb-btn svg { width: 14px; height: 14px; }
   .editor { padding: 12px 12px 24px 12px; }
-  .ed-field-row { grid-template-columns: 1fr; }
   .phase-bar { grid-template-columns: 40px 1fr 40px 40px 40px 40px; }
 }
 
@@ -3207,7 +3207,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 .tpl-ic { min-width: 34px; padding-left: 8px; padding-right: 8px; }
 .tpl-txt .ui-in { width: 100%; }
 .tpl-txt .ui-in[aria-invalid="true"] { border-color: var(--mp-warn); border-left-color: var(--mp-warn); }
-@media (max-width: 480px) { .tpl-row { flex-wrap: wrap; } .tpl-txt { flex-basis: 100%; } .tpl-row .ui-btn.primary { flex: 1 1 auto; } }
+@media (max-width: 719.98px) { .tpl-row { flex-wrap: wrap; } .tpl-txt { flex-basis: 100%; } .tpl-row .ui-btn.primary { flex: 1 1 auto; } }
 
 /* ===========================================================
    WARNING débordement — aperçu UNIQUEMENT
@@ -3791,7 +3791,7 @@ body[data-theme^="archives-"] #editor :is(.ui-note, .ui-note *, .ed-img-card-rm,
 body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
 body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
-@media (max-width: 760px) { body[data-theme^="archives-"] #editor { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
+@media (max-width: 719.98px) { body[data-theme^="archives-"] #editor { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
 
 /* ============ ARCHIVES : la page ============ */
 body[data-theme^="archives-"] :is(#preview .page, .page) { --pg: #efe9d8; --pi: #1b1a17; --pi2: #4f4a3e; --pr: #9a1e16; --pl: #c9c0a8; }
@@ -9978,7 +9978,7 @@ function bgFullBind() {
     bgFullSet(false);
   });
   /* en onglets le plein écran n'a que l'aperçu : la barre d'onglets est cachée */
-  window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)').addEventListener('change', e => { if (BG_FULL && e.matches && document.body.dataset.activeTab !== 'preview') setActiveTab('preview'); });
+  window.matchMedia('(max-width: 1023.98px)').addEventListener('change', e => { if (BG_FULL && e.matches && document.body.dataset.activeTab !== 'preview') setActiveTab('preview'); });
   bgFullSync();
 }
 
@@ -9991,7 +9991,7 @@ function bgFullBind() {
    Côte à côte au doigt (sans pointeur précis qui survole) : toucher un texte ouvre l'éditeur sur le champ de même chemin (bgeGo), comme une case ed ; rien ne s'écrit dans l'aperçu.
    En onglets (< 1 024 px) : toucher une case marque son bloc et fait paraître « ✎ Modifier <bloc> » ; rien ne s'écrit sur place. */
 const BGE = { hov: null, hovEl: null, mp: null, raf: 0, ed: null, mark: null, flash: null, flashBox: null, pend: null, skip: 0, tap: null, after: null };
-const BGE_TABS = window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)');
+const BGE_TABS = window.matchMedia('(max-width: 1023.98px)');
 /* Le bloc qu'entoure la saisie (le cadre ambre) ou que marque le téléphone : le plus proche de ces contenants */
 const BGE_BLOCK = '.op-cart, .op-doc, .op-para, .op-sub, .op-note, .phase-block, .p-body, ul.p-bullets, .menace-cell, .phase-title, .p-section, .metar-line, .squadron-cell, .squadron-chip, .p-imgframe, .roster-mega, .p-targets, .radio-summary, .p-flights, .p-photo, .p-img-block, .radio-block, .doc-meta, .p-sub, .p-footer, .p-classif, .txt-small, .p-annexe-caption, .stamp-classif, .stamp-receipt, .p-dmeta, table.p-airfields, .p-foot1, .p-subsection[data-bgp]';       /* .p-subsection[data-bgp] : le nom d'une chart (les autres titres de bloc n'ont pas de chemin) */
 function bgeWrap() { return document.getElementById('preview-wrap'); }
@@ -11250,7 +11250,7 @@ function uiBarFit() {
   bar.classList.add('tb-fit');                          /* sans transition le temps de la mesure : la largeur lue est celle de l'état final, jamais celle d'une animation en cours */
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
   bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
   for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */
@@ -11455,7 +11455,7 @@ function uiBarDisplaySync() {
 }
 function uiBarInit() {
   if (UIBAR.mq || !window.matchMedia) return;
-  UIBAR.mq = window.matchMedia('(max-width: 759px)');
+  UIBAR.mq = window.matchMedia('(max-width: 719.98px)');
   const dsp = document.getElementById('btn-display');
   if (dsp && window.MutationObserver) new MutationObserver(uiBarDisplaySync).observe(dsp, { attributes: true, attributeFilter: ['title', 'aria-label'], childList: true, characterData: true, subtree: true });
   const go = () => { uiBarDisplaySync(); try { if (typeof uiBarChanged === 'function') uiBarChanged(); } catch (e) { /* le module réagit au passage de 760 px */ } };
@@ -12009,7 +12009,7 @@ function mlSetup(hooks) {
   el.hidden = true;
   tb.insertAdjacentElement('afterend', el);
   ML.el = el;
-  ML.mq = window.matchMedia('(min-width: 760px)');
+  ML.mq = window.matchMedia('(min-width: 720px)');
   if (ML.mq.addEventListener) ML.mq.addEventListener('change', mlRefresh); else if (ML.mq.addListener) ML.mq.addListener(mlRefresh);
   window.addEventListener('storage', e => { if (e.key === ML_KEY || e.key === null) mlRefresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mlRefresh(); });
@@ -12817,7 +12817,7 @@ const LOGO_MAX_SIZE = 256;
    Sous 1 024 px (onglets), le repli a son propre état (bg_folds_tabs_v1, plus bas). */
 const BG_FOLDS = 'bg_folds_v1';
 const BG_FOLD_DEF = { header: true, 's-situation': true, 's-mission': true, 's-coord': true, 's-photos': true, cover: false, sitac: false, mission: false, radio: true, phases: true, roster: false, charts: false, annexes: false, wing: false, meta: false };
-function bgTabMode() { return window.innerWidth <= MOBILE_BREAKPOINT; }
+function bgTabMode() { return window.matchMedia('(max-width: 1023.98px)').matches; }
 function bgFmt() { return document.body.dataset.format === 'simple' ? 'simple' : 'full'; }
 function bgTabIds(fmt) { return BG_TABS[fmt].map(x => x[0]).concat(['preview']); }
 function bgTabOf(tab) { const e = BG_TABS[bgFmt()].filter(x => x[0] === tab)[0]; return e ? e[1] : []; }       /* les sections d'un onglet, au format affiché */
@@ -12898,7 +12898,7 @@ function bgFoldApply() {
 }
 function bgFoldInit() {
   bgFoldApply();
-  window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)').addEventListener('change', bgFoldApply);
+  window.matchMedia('(max-width: 1023.98px)').addEventListener('change', bgFoldApply);
   document.getElementById('editor').addEventListener('toggle', e => {
     const d = e.target;
     if (!d || !d.matches || !d.matches('details.ed-section')) return;

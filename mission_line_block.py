@@ -188,7 +188,7 @@ function mlSetup(hooks) {
   el.hidden = true;
   tb.insertAdjacentElement('afterend', el);
   ML.el = el;
-  ML.mq = window.matchMedia('(min-width: 760px)');
+  ML.mq = window.matchMedia('(min-width: 720px)');
   if (ML.mq.addEventListener) ML.mq.addEventListener('change', mlRefresh); else if (ML.mq.addListener) ML.mq.addListener(mlRefresh);
   window.addEventListener('storage', e => { if (e.key === ML_KEY || e.key === null) mlRefresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mlRefresh(); });

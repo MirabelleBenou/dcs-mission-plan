@@ -416,7 +416,7 @@ function uiBarFit() {
   bar.classList.add('tb-fit');                          /* sans transition le temps de la mesure : la largeur lue est celle de l'état final, jamais celle d'une animation en cours */
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
   bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
   for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */
@@ -662,7 +662,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 .ui-btn:disabled:hover { background: rgba(0,0,0,.2); border-color: var(--khaki); color: var(--paper-light); }
 .ui-btn.primary:disabled:hover { border-color: var(--amber); color: var(--amber); }
 .ui-btn.danger:disabled:hover { background: var(--mp-warn); border-color: var(--mp-warn); color: #14110a; }
-@media (max-width: 480px) { .ui-modal { padding: 8px; } .ui-panel { padding: 14px 14px 12px; } }
+@media (max-width: 719.98px) { .ui-modal { padding: 8px; } .ui-panel { padding: 14px 14px 12px; } }
 @media print { .ui-modal { display: none !important; } }
 
 /* ---- les notes ---- */
@@ -723,7 +723,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
 .ui-seg-btn:focus-visible { position: relative; }
 .ui-seg-btn:disabled { opacity: .4; cursor: default; }
 /* la fenêtre d'export : ses quatre formats tiennent sur une ligne à 360 px ; B612, la police de Salle des cartes, est plus large : sans interlettrage, à 10 px de marge */
-@media (max-width: 400px) {
+@media (max-width: 479.98px) {
   .ui-xbody .ui-seg-btn { padding: 0 11px; }
   body[data-theme^="cartes-"] .ui-xbody .ui-seg-btn { padding: 0 10px; letter-spacing: 0; }
 }
@@ -779,7 +779,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 /* la barre au téléphone : sous 760 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
    (même rendu, elles ne changent rien de plus). Le libellé d'une liste de la barre (« Théâtre ») est masqué (la liste garde son nom accessible) ;
    dans la suite, un bouton de réglage à texte et à icône (Affichage) n'a plus que l'icône (son infobulle et son nom accessible gardent son nom : uiBarDisplaySync) */
-@media (max-width: 759px) {
+@media (max-width: 719.98px) {
   .toolbar .tb-label { display: none; }
   html.mp-in-shell #btn-display > span, html.mp-in-shell #btn-display > .dsp-chev { display: none; }
 }
@@ -798,7 +798,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 }
 /* au téléphone (sous 760 px, le seuil de la suite), le texte des champs est à 16 px : un iPhone zoomerait sur la page à la saisie sinon ; les listes des barres (.toolbar, le rail de l'accueil) ne sont pas des champs.
    :is() prend la spécificité de son argument le plus fort (celui des :not de input) pour toute la liste : la taille de la suite l'emporte sur les 11 à 13 px des modules, textarea comprise */
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="image"]), select, textarea,
     .tbm-trigger:not(.toolbar .tbm-trigger):not(.rail .tbm-trigger)) { font-size: 16px; }
 }
@@ -854,7 +854,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
    pictogramme au-dessus, libellé dessous sur une ligne, entier. Le module pose <nav class="ui-tabbar" role="tablist"> et ses boutons <button role="tab" data-tab> (.tab-ico, puis le libellé) ; uiTabsMark() marque l'onglet courant ;
    le toast se pose au-dessus (toastPlace). Les sections d'un onglet se montrent par les règles du module ; une section seule dans son onglet porte data-solo (uiTabsSolo) : ni en-tête, ni bordure, toujours ouverte ---- */
 .ui-tabbar { display: none; }
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .ui-tabbar {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
     box-sizing: border-box; height: calc(68px + env(safe-area-inset-bottom, 0px));
@@ -1050,7 +1050,7 @@ function uiBarDisplaySync() {
 }
 function uiBarInit() {
   if (UIBAR.mq || !window.matchMedia) return;
-  UIBAR.mq = window.matchMedia('(max-width: 759px)');
+  UIBAR.mq = window.matchMedia('(max-width: 719.98px)');
   const dsp = document.getElementById('btn-display');
   if (dsp && window.MutationObserver) new MutationObserver(uiBarDisplaySync).observe(dsp, { attributes: true, attributeFilter: ['title', 'aria-label'], childList: true, characterData: true, subtree: true });
   const go = () => { uiBarDisplaySync(); try { if (typeof uiBarChanged === 'function') uiBarChanged(); } catch (e) { /* le module réagit au passage de 760 px */ } };
@@ -2534,14 +2534,14 @@ body[data-theme^="archives-"] :is(.ui-vsplit, .bg-full-btn):focus-visible { outl
 body[data-theme^="archives-"] .tab-bar button { font-size: 12px !important; }
 body[data-theme^="archives-"] .tab-bar button, body[data-theme^="archives-"] .tab-bar button * { color: var(--ar-encre) !important; }
 body[data-theme^="archives-"] .tab-bar button:is(.active, [aria-selected="true"]) { background: var(--ar-kraft) !important; }
-@media (max-width: 760px) { @E { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
+@media (max-width: 719.98px) { @E { margin: 8px 8px 84px; padding: 14px 14px 30px !important; } }
 """
 
 # Ce que les cinq autres outils ajoutent au formulaire du Briefing Generator, et qu'ils ont en commun. Tailles de texte : 12, 13, 14, 16, 18, 24, 40 px (I3).
 _ARCHIVES_FORM_OUTILS_CSS = r"""/* ============ ARCHIVES : ce que les cinq autres outils ajoutent au formulaire ============ */
 /* la feuille descend jusqu'au bas du panneau : pas de bande sombre sous une feuille coupée */
 @E { margin-bottom: 0; }
-@media (max-width: 760px) { @E { margin: 8px 8px 0; } }
+@media (max-width: 719.98px) { @E { margin: 8px 8px 0; } }
 /* les sections : un filet entre elles, le titre au pochoir de formulaire ; la place de l'icône « Tout replier » reste libre */
 @E .ed-section { margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ar-regle2) !important; background: none !important; box-shadow: none !important; }
 @E .ed-section > .ui-fold-head, @E .ed-head.ui-fold-head { min-height: 46px !important; padding: 0 !important; background: none !important; border: 0 !important; }
@@ -2598,19 +2598,19 @@ _ARCHIVES_FORM_OUTILS_CSS = r"""/* ============ ARCHIVES : ce que les cinq autre
 /* une valeur plus longue que sa case finit par « … » */
 @E input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]) { text-overflow: ellipsis; }
 /* au téléphone et au doigt, la saisie reste à 16 px (le téléphone ne zoome pas) */
-@media (max-width: 760px), (pointer: coarse) { @E :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
+@media (max-width: 719.98px), (pointer: coarse) { @E :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), textarea, .tbm-trigger) { font-size: 16px !important; } }
 """
 
 # La feuille posée à gauche de la page (DG, RP, Recon Station) : empilée, la marge de droite comme celle de gauche
-_ARCHIVES_FORM_EMPILEE_CSS = r"""@media (max-width: 1023px) { @E { margin-right: 16px; } }
-@media (max-width: 760px) { @E { margin-right: 8px; } }
+_ARCHIVES_FORM_EMPILEE_CSS = r"""@media (max-width: 1023.98px) { @E { margin-right: 16px; } }
+@media (max-width: 719.98px) { @E { margin-right: 8px; } }
 """
 
 # Deux feuilles côte à côte sur le fond sombre (Flight Configurator, HQ) : @S le fond sombre, @C les deux colonnes, @R leur rangée
 _ARCHIVES_FORM_DEUX_CSS = r"""@S { background: var(--ar-sous) !important; box-shadow: none !important; margin: 0 !important; padding: 16px !important; }
 @E @R { gap: 20px !important; }
 @E :is(@C) { background: var(--ar-bond); padding: 18px 22px 28px; box-shadow: 0 2px 0 var(--ar-regle2), 0 12px 26px var(--ar-ombre); }
-@media (max-width: 760px) { @S { padding: 8px !important; } @E :is(@C) { padding: 14px 14px 22px; } }
+@media (max-width: 719.98px) { @S { padding: 8px !important; } @E :is(@C) { padding: 14px 14px 22px; } }
 """
 
 

@@ -590,8 +590,8 @@ body {
 }
 .pk-sq:hover, .pk-sq:focus-visible, .pk-sq.dsp-open { background: var(--olive); border-color: var(--amber); color: var(--amber); }
 .pk-sum { margin: 0; font-size: 12px; }
-@media (max-width: 760px) { .pack-bar .ui-impbox > .ui-impbtn { padding-top: 6px; padding-bottom: 6px; }}       /* la mention d’un bouton d’import passe à la ligne : sa marge se resserre d’autant */
-@media (max-width: 360px) { #tab-bar > [role="tab"] { letter-spacing: 0; padding-left: 0; padding-right: 0; } }       /* « Weather » et « Preview » tiennent dans leur onglet */
+@media (max-width: 719.98px) { .pack-bar .ui-impbox > .ui-impbtn { padding-top: 6px; padding-bottom: 6px; }}       /* la mention d’un bouton d’import passe à la ligne : sa marge se resserre d’autant */
+@media (max-width: 479.98px) { #tab-bar > [role="tab"] { letter-spacing: 0; padding-left: 0; padding-right: 0; } }       /* « Weather » et « Preview » tiennent dans leur onglet */
 
 /* Sections */
 .ed-section {
@@ -830,7 +830,7 @@ body {
   body.dg-full .app.ui-cols { grid-template-columns: 0 0 minmax(0, 1fr); }
   body.dg-full #editor, body.dg-full .ui-vsplit { display: none; }
 }
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   body:not([data-active-tab="preview"]) .dg-full-btn { display: none; }
   body.dg-full #tab-bar { display: none; }
   body.dg-full .app { bottom: 0; }
@@ -1310,8 +1310,8 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 .tb-lang-btn svg { display: block; }
 .tb-brand-sub { font-weight: 500; }
 /* Le texte des boutons s'affiche s'il tient, sinon l'icône seule : règle commune du bloc d'interface (classes tb-st5, tb-st6) ; ici seulement les marges resserrées */
-@media (max-width: 1617px) { .tb-btn { padding: 0 10px; } }
-@media (max-width: 1250px) {
+@media (max-width: 1599.98px) { .tb-btn { padding: 0 10px; } }
+@media (max-width: 1599.98px) {
   /* le sélecteur de thème se resserre */
   .tb-select { max-width: 124px; padding: 0 26px 0 8px; text-overflow: ellipsis; overflow: hidden; }
 }
@@ -1386,7 +1386,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 .dc-lo-n { font: 400 15px/1.3 var(--dc-fm); color: var(--dc-hi); margin-top: 6px; }
 
 /* ============ TABLETTE < 1 024 px ============ */
-@media (max-width: 1023px) {
+@media (max-width: 1023.98px) {
   .tb-btn { padding: 0 8px; }
   .tb-select { max-width: 120px; padding: 0 26px 0 8px; text-overflow: ellipsis; overflow: hidden; }
 
@@ -1441,13 +1441,13 @@ __TAB_SECTION_RULES__
   .toolbar.fade-r::after { opacity: 1; }
 }
 /* un horaire « autre », sous 520 px : deux rangées (libellé et ↑ ↓ × ; l'heure sur toute la largeur) */
-@media (max-width: 519px) {
+@media (max-width: 479.98px) {
   .tm-top { display: contents; }
   .tm-top > :first-child { grid-column: 1; grid-row: 1; }
   .tm-top > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
   .tm-top > :nth-child(2) input { min-width: 0; }
 }
-@media (max-width: 600px) {
+@media (max-width: 719.98px) {
   .tb-btn { padding: 0 6px; min-width: 38px; height: 38px; }
   .ed-field-row, .ed-field-row.three, .li-grid.g2, .li-grid.g3, .li-grid.g4, .li-grid.g5 { grid-template-columns: 1fr 1fr; }
   .editor { padding: 12px 12px 24px 12px; }
@@ -1455,7 +1455,7 @@ __TAB_SECTION_RULES__
 }
 
 /* au doigt, au téléphone : les champs étroits des grilles de lignes (horaires…) gardent leur valeur entière à 16 px, en prenant moins de marge de chaque côté */
-@media (pointer: coarse) and (max-width: 759px) {
+@media (pointer: coarse) and (max-width: 719.98px) {
   .li-grid .ed-field input[type=text], .li-grid .ed-field input[type=number] { padding-left: 8px; padding-right: 6px; }
 }
 
@@ -8445,7 +8445,7 @@ Object.keys(LINKED_BUILDERS).forEach(id => {
 const DG_FOLDS = 'dg_folds_v1';
 const DG_FOLDS_TABS = 'dg_folds_tabs_v1';
 const DG_FOLD_DEF = { header: true, meta: false, mission: true, group: true, nav: true, refs: true, radio: true, fields: false, weather: true, fuel: false, threats: false };
-const DG_TABS = window.matchMedia('(max-width: 1023px)');
+const DG_TABS = window.matchMedia('(max-width: 1023.98px)');
 const DG_SOLO = [].concat.apply([], Object.keys(DG_TAB_SECTIONS).map(k => DG_TAB_SECTIONS[k].length === 1 ? DG_TAB_SECTIONS[k] : []));       /* les sections seules dans leur onglet */
 function dgFoldKey() { return DG_TABS.matches ? DG_FOLDS_TABS : DG_FOLDS; }
 function dgFoldOpen(id) {
@@ -8989,7 +8989,7 @@ function revealInScroller(bar, el) {
 
 function initScrollBar(bar) {
   if (!bar) return;
-  const mq = window.matchMedia('(max-width: 1023px)');
+  const mq = window.matchMedia('(max-width: 1023.98px)');
   const update = () => {
     const max = bar.scrollWidth - bar.clientWidth;
     bar.classList.toggle('fade-l', mq.matches && bar.scrollLeft > 1);
