@@ -65,12 +65,9 @@ def test_les_sources_ne_portent_plus_le_signe_et_les_icones_sont_un_seul_jeu():
     assert fm.count('tab_icon_group(g, cx, TT + 4, 14)') == 3
     rp = (ROOT / 'build_route_planner.py').read_text(encoding='utf-8')
     assert "legBoxes: 'min', turnBank: 0" in rp and "LEGBOX_IDS.indexOf(src.legBoxes) !== -1 ? src.legBoxes : 'full'" in rp
-    # Les nouvelles couleurs sont dans le bloc des contrastes, pour Soviet et Modern Eastern Bloc seulement (les deux thèmes OTAN ne changent pas)
+    # Ces textes prennent le sable commun : plus aucune règle de thème ne les recolore
     ui = (ROOT / 'ui_block.py').read_text(encoding='utf-8')
-    bloc = ui[ui.index('les derniers textes pâles'):ui.index('/* Cold War NATO et Modern NATO : le même tampon')]
-    lignes = [x for x in bloc.split('\n') if x.startswith('body[')]
-    assert len(lignes) == 8 and all(x.startswith(('body[data-theme="cw-soviet"]', 'body[data-theme="modern-east"]')) for x in lignes), lignes
-    assert '/* MP-20 begin */' in ui and ui.index('/* MP-20 begin */') < ui.index('les derniers textes pâles') < ui.index('/* MP-20 end */')
+    assert not re.search(r'^body\[data-theme="[a-z-]+"\][^\n]*(\.snap-tag|\.rt-u\b|\.rt-sub|\.lo-tab|\.ui-tabbar|\.tab-btn)', ui, re.M)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -274,23 +271,18 @@ def test_souris_un_outil_hors_du_shell_garde_sa_region(browser):
 
 
 @needs_pw
-@pytest.mark.parametrize('th,couleur', [('cw-soviet', '#809766'), ('modern-east', '#86906c')])
-def test_souris_les_derniers_textes_pales_tiennent_4_5(browser, th, couleur):
-    """Soviet et Modern Eastern Bloc, DG (.snap-tag, .rt-u, l'en-tête du tableau d'emport), FC (.rt-sub), 4,5 : 1 au moins contre chaque arrêt du fond réel ; la teinte et la saturation ne bougent pas (luminosité seule)."""
+@pytest.mark.parametrize('th', ['cw-soviet', 'modern-east'])
+def test_souris_les_derniers_textes_pales_tiennent_4_5(browser, th):
+    """Soviet et Modern Eastern Bloc, DG (.snap-tag, .rt-u, l'en-tête du tableau d'emport), FC (.rt-sub), 4,5 : 1 au moins contre chaque arrêt du fond réel, en sable (--mp-text-2)."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ('dg', 'fc'))
     theme(pg, frs, th)
     echecs = []
-    ancien = {'cw-soviet': '#5a6a48', 'modern-east': '#6a7256'}[th]
     for tid, sel, nom in (('dg', '.snap-tag', 'étiquette'), ('dg', '.rt-u', "nombre d'unités"), ('dg', '.lo-tab th', "en-tête d'emport"), ('fc', '.rt-sub', 'sous-titre de poste')):
         fr = montre(pg, tid)
         if tid == 'dg' and sel == '.rt-u':
             fr.evaluate("() => { const b = document.querySelector('.ui-tabbar [data-tab=\"radio\"]'); if (b && b.offsetWidth) b.click(); }")
-        r = mesure(echecs, fr, tid, th, nom, sel, attendu=couleur)
-        if r:
-            hs = lambda x: __import__('colorsys').rgb_to_hls(*[int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)])      # noqa: E731
-            a, b = hs(ancien), hs(couleur)
-            note(echecs, abs(a[0] - b[0]) < .02 and abs(a[2] - b[2]) < .05 and b[1] > a[1], '%s %s : teinte ou saturation changées (%s -> %s)' % (tid, th, ancien, couleur))
+        mesure(echecs, fr, tid, th, nom, sel, attendu='#b3a789')
     assert not echecs, '\n'.join(echecs)
     assert pg.errs == []
 
@@ -400,8 +392,8 @@ def test_toucher_la_barre_du_bas_porte_un_trace_par_onglet_et_sa_hauteur_ne_boug
 
 
 @needs_pw
-@pytest.mark.parametrize('th,couleur', [('cw-soviet', '#809766'), ('modern-east', '#86906c')])
-def test_toucher_les_onglets_du_bas_et_ceux_de_recon_station_tiennent_4_5(browser, th, couleur):
+@pytest.mark.parametrize('th', ['cw-soviet', 'modern-east'])
+def test_toucher_les_onglets_du_bas_et_ceux_de_recon_station_tiennent_4_5(browser, th):
     """à 390 px, l'onglet inactif de la barre du bas (BG, DG, RP) et celui de la barre de Recon Station : 4,5 : 1 au moins contre chaque arrêt du fond ; l'onglet actif (encre sur ambre) ne change pas."""
     pg = shell(browser, 390, 844, touch=True)
     frs = ouvre(pg, ('bg', 'dg', 'rp', 'rs'))
@@ -410,10 +402,10 @@ def test_toucher_les_onglets_du_bas_et_ceux_de_recon_station_tiennent_4_5(browse
     for tid in ('bg', 'dg', 'rp'):
         fr = montre(pg, tid)
         fr.add_style_tag(content=CSS_FIGE)
-        mesure(echecs, fr, tid, th, 'onglet inactif', '.ui-tabbar > [role=tab]:not(.current)', attendu=couleur)
-        mesure(echecs, fr, tid, th, 'libellé inactif', '.ui-tabbar > [role=tab]:not(.current) > span:last-child', attendu=couleur)
+        mesure(echecs, fr, tid, th, 'onglet inactif', '.ui-tabbar > [role=tab]:not(.current)', attendu='#b3a789')
+        mesure(echecs, fr, tid, th, 'libellé inactif', '.ui-tabbar > [role=tab]:not(.current) > span:last-child', attendu='#b3a789')
     fr = montre(pg, 'rs')
-    mesure(echecs, fr, 'rs', th, 'onglet inactif', '.tab-btn:not(.active)', attendu=couleur)
+    mesure(echecs, fr, 'rs', th, 'onglet inactif', '.tab-btn:not(.active)', attendu='#b3a789')
     mesure(echecs, fr, 'rs', th, 'onglet actif', '.tab-btn.active', attendu=None)
     assert not echecs, '\n'.join(echecs)
     assert pg.errs == []

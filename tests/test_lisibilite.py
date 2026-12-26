@@ -198,7 +198,7 @@ def lit(nom):
 def test_les_textes_et_les_sources():
     """Le CHANGELOG, le paragraphe du Field Manual, les planches, les noms de thèmes, les textes d'indice, le point et le tampon disparus, les 14 px de l'interface."""
     log = lit('CHANGELOG.md')
-    u = section_contenant(log, '**Easier to read**')
+    u = section_contenant(log, CHANGELOG_BLOC)
     t = u.split('### All tools\n', 1)[1].split('\n### ', 1)[0]
     assert CHANGELOG_BLOC in t, t
     fm = lit('build_field_manual.py')
