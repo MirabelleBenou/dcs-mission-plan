@@ -50,19 +50,7 @@ CONTRAST_CSS = r"""
 /* MP-20 begin */
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
 :where(body[data-theme="cw-nato"]) .cr-tag.linked { color: #c49037; }
-:where(body[data-theme="cw-nato"]) .cr-tag.free { color: #cbc2aa; }
-:where(body[data-theme="cw-soviet"]) .cr-tag.free { color: #9fa995; }
-:where(body[data-theme="cw-soviet"]) .tb-label { color: #879279; }
-:where(body[data-theme="cw-soviet"]) .nav-route .nr-k { color: #7b886d; }
-:where(body[data-theme="cw-soviet"]) .nav-route .nr-sub { color: #7b886d; }
-:where(body[data-theme="modern-nato"]) .cr-tag.free { color: #8d9aa6; }
-:where(body[data-theme="modern-east"]) .cr-tag.free { color: #9a9f8c; }
-:where(body[data-theme="modern-east"]) .tb-label { color: #888e78; }
-:where(body[data-theme="modern-east"]) .nav-route .nr-k { color: #7f866e; }
-:where(body[data-theme="modern-east"]) .nav-route .nr-sub { color: #7f866e; }
 /* lignes des menus de la barre (lot mp-ui-disposition) : le texte neutre des lignes « .dsp-opt » (Affichage, Ouvrir, Enregistrer, « … », listes) atteint 4,5 : 1 dans les quatre thèmes ; les thèmes cw-nato et modern-nato le tenaient déjà */
-:where(body[data-theme="cw-soviet"]) .dsp-opt:not([aria-checked="true"]):not(:hover):not(:focus-visible):not(.active):not([aria-selected="true"]):not([aria-disabled="true"]):not(.mn-danger) { color: #879279; }
-:where(body[data-theme="modern-east"]) .dsp-opt:not([aria-checked="true"]):not(:hover):not(:focus-visible):not(.active):not([aria-selected="true"]):not([aria-disabled="true"]):not(.mn-danger) { color: #888e78; }
 /* MP-20 end */
 """
 
@@ -358,7 +346,7 @@ body {
   font-family: var(--f-ui);
   font-size: 12px;
   letter-spacing: 2px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -430,7 +418,7 @@ body {
 }
 
 /* Le théâtre dans la barre : le libellé et la liste, mêmes règles qu'au Route Planner (.tb-label, .tb-sel) */
-.tb-label { font-family: var(--f-ui); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--khaki-light); text-transform: uppercase; flex: none; margin-left: 4px; white-space: nowrap; }
+.tb-label { font-family: var(--f-ui); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--mp-text-2); text-transform: uppercase; flex: none; margin-left: 4px; white-space: nowrap; }
 .tb-sel {
   font-family: var(--f-ui); font-weight: 700; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase;
   color: var(--amber); border: 1px solid var(--amber-dark); height: 40px; min-width: 44px;
@@ -474,7 +462,7 @@ body {
 .mn-list .tbm-opt .cr-tag { flex: none; }
 .dsp-sub { font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--mp-text-2); padding: 10px 18px 4px; }
 .dsp-sub:not(:first-of-type) { border-top: 1px solid rgba(168,154,114,.25); margin-top: 4px; }
-.dsp-opt { outline: none; color: var(--khaki-light); }
+.dsp-opt { outline: none; color: var(--mp-text-2); }
 .dsp-opt[aria-checked="true"] { color: var(--paper); }
 .dsp-opt:focus-visible { background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
 .dsp-box { position: relative; width: 15px; height: 15px; flex: none; box-sizing: border-box; border: 1.5px solid var(--khaki); }
@@ -484,7 +472,7 @@ body {
 .dsp-opt:hover .dsp-box { border-color: var(--amber); }
 .dsp-opt[role="menuitemradio"] .dsp-box { border-radius: 50%; }
 
-.dsp-opt { outline: none; color: var(--khaki-light); }
+.dsp-opt { outline: none; color: var(--mp-text-2); }
 .dsp-opt[aria-checked="true"] { color: var(--paper); }
 .dsp-opt:focus-visible { background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
 .dsp-box { position: relative; width: 15px; height: 15px; flex: none; box-sizing: border-box; border: 1.5px solid var(--khaki); }
@@ -670,7 +658,7 @@ body {
 #ed-sections .ui-bandeau { margin: 6px 0 8px; }
 .ed-coord { font-family: var(--f-typewriter); font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 .ed-coord:empty { display: none; }
-.ed-coord.ok { color: var(--khaki-light); }
+.ed-coord.ok { color: var(--mp-text-2); }
 .ed-coord.bad { color: #e8806a; }
 .ed-field input[readonly] { background: var(--mp-field-bg); color: var(--mp-field-hint); cursor: not-allowed; }
 .ed-field .af-free { margin-top: 6px; }
@@ -783,16 +771,16 @@ body {
 }
 .dg-ma .metar-check-label { min-width: 44px; min-height: 44px; font-weight: 700; }
 .dg-ma .metar-preview-line { background: var(--mp-field-bg); font-family: var(--f-mono); color: var(--paper); overflow-wrap: anywhere; }
-.dg-ma .metar-more > summary { min-height: 44px; margin: 0; line-height: 44px; color: var(--khaki-light); }
+.dg-ma .metar-more > summary { min-height: 44px; margin: 0; line-height: 44px; color: var(--mp-text-2); }
 /* Cap : le segmenté commun (.ui-seg, 44 px) */
 /* La route d'une datacard (lot mp-dg-nav-route) : le bandeau de la section Navigation, la pastille « Pour toute la mission » des réglages (Cap et Déclinaison) */
 .nav-route { border-left: 3px solid var(--amber); background: rgba(0,0,0,.18); padding: 8px 10px; margin: 0 0 10px; display: grid; gap: 6px; }
 .nav-route.none { border-left-style: dashed; border-left-color: var(--khaki); }
 .nav-route.full { border-left-color: var(--red-stamp); }
 .nav-route .nr-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.nav-route .nr-k { font: 500 12px/1 var(--f-ui); letter-spacing: 2px; color: var(--khaki-light); text-transform: uppercase; }
+.nav-route .nr-k { font: 500 12px/1 var(--f-ui); letter-spacing: 2px; color: var(--mp-text-2); text-transform: uppercase; }
 .nav-route .nr-name { font: 700 16px/1.1 var(--f-stencil); letter-spacing: 1px; color: var(--paper-light); }
-.nav-route .nr-sub { font: 500 12px/1.35 var(--f-ui); letter-spacing: 1px; color: var(--khaki-light); }
+.nav-route .nr-sub { font: 500 12px/1.35 var(--f-ui); letter-spacing: 1px; color: var(--mp-text-2); }
 .nav-route .nr-link { margin: 0; }
 .nav-route .nr-link > label { display: none; }
 .nav-route .nr-link .tbm-trigger { background: transparent; border: 1px dashed var(--amber); color: var(--amber); font-family: var(--f-ui); font-weight: 700; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; min-height: 44px; justify-self: start; width: auto; max-width: 100%; }
@@ -902,7 +890,7 @@ body {
 .export-png-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--khaki); padding: 2px 10px; margin-bottom: 14px; background: rgba(0, 0, 0, 0.18); }
 .export-png-page-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 12px; cursor: pointer; }
 .export-png-page-num { font-family: var(--f-stencil); font-weight: 700; letter-spacing: 1px; min-width: 60px; color: var(--paper); }
-.export-png-page-hint { color: var(--khaki-light); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.export-png-page-hint { color: var(--mp-text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bi-note { margin: 0 0 6px 34px; }
 .bi-block { margin-bottom: 14px; }
 .bi-src {
@@ -1140,7 +1128,7 @@ body {
 :where(.pt-blk) .in::placeholder { color: var(--mp-field-hint); }
 :where(.pt-blk) .in:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--amber); outline: none; }
 :where(.pt-blk) .in[readonly] { color: var(--mp-field-hint); cursor: not-allowed; }
-:where(.pt-blk) .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--khaki-light); -webkit-text-fill-color: var(--khaki-light); text-align: center; cursor: not-allowed; opacity: 1; padding-left: 5px; }
+:where(.pt-blk) .in:disabled { background: transparent; border: 1px dashed var(--amber-dark); color: var(--mp-text-2); -webkit-text-fill-color: var(--mp-text-2); text-align: center; cursor: not-allowed; opacity: 1; padding-left: 5px; }
 :where(.pt-blk) .in.tbm-trigger {
   display: block; text-align: left; cursor: pointer; contain: inline-size; letter-spacing: normal; text-transform: none; padding-right: 22px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b3a789' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center;
@@ -1158,8 +1146,6 @@ body {
 .ed-field.gs-def-row .gs-def-u { margin-right: 10px; }
 .gs-mg { display: flex; align-items: center; gap: 6px; }       /* la marge, à droite de la vitesse par défaut ; dessous, au bord gauche, quand la place manque */
 .ed-field.gs-def-row .gs-mg input[type=text] { width: 52px; }
-:where(body[data-theme="cw-soviet"]) .pt-blk .pt-head span, :where(body[data-theme="cw-soviet"]) .pt-blk .pt-del { color: #79866b; }
-:where(body[data-theme="modern-east"]) .pt-blk .pt-head span, :where(body[data-theme="modern-east"]) .pt-blk .pt-del { color: #7d846c; }
 .ui-bandeau.amb .amb-t { display: block; }
 .ui-bandeau.amb .amb-t b { font-weight: 700; }
 .ui-bandeau.amb .amb-apply { display: block; margin-top: 10px; }
@@ -1317,7 +1303,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 /* ============ GROUPES PARTAGÉS (maquette) : liste des cartes, groupe, équipage, radios par type, emport ============ */
 .cr-tag { font-family: var(--f-ui); font-size: 12px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; padding: 2px 7px; border: 1px solid; white-space: nowrap; }
 .cr-tag.linked { color: var(--amber); border-color: var(--amber-dark); }
-.cr-tag.free { color: var(--khaki-light); border-color: var(--khaki); border-style: dashed; }
+.cr-tag.free { color: var(--mp-text-2); border-color: var(--khaki); border-style: dashed; }
 .cr-tag.gone { color: #e8806a; border-color: var(--red-faded); }
 
 /* La boîte « Groupe et équipage » : champs partagés avec le Flight Configurator (pastille FC) sur une carte liée */
@@ -1335,13 +1321,13 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 .li-u .ed-field { gap: 3px; }
 .li-uh { display: flex; align-items: center; gap: 8px; }
 .li-ut { font-family: var(--f-stencil); font-weight: 700; font-size: 12px; letter-spacing: 2px; color: var(--amber); }
-.snap-tag { font-family: var(--f-ui); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--khaki); color: var(--khaki-light); }
+.snap-tag { font-family: var(--f-ui); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--khaki); color: var(--mp-text-2); }
 
 /* Radios : un encadré par type */
 .rt-box { border: 1px solid var(--khaki); background: rgba(0, 0, 0, .14); padding: 10px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .rt-h { display: flex; flex-direction: column; gap: 2px; font-weight: 400; }
 .rt-t { font-family: var(--f-stencil); font-weight: 700; font-size: 13px; letter-spacing: 2px; color: var(--amber); }
-.rt-u { font-family: var(--f-ui); font-size: 12px; letter-spacing: .8px; color: var(--khaki-light); }
+.rt-u { font-family: var(--f-ui); font-size: 12px; letter-spacing: .8px; color: var(--mp-text-2); }
 .rt-post { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--khaki); }
 .rt-ph { font-family: var(--f-ui); font-weight: 700; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--paper); }
 .rc-row { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid transparent; border-left: 3px solid var(--khaki); background: rgba(0, 0, 0, .12); min-width: 0; }
@@ -1361,7 +1347,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
 .lo-grp { border: 1px solid var(--khaki); background: rgba(0, 0, 0, .14); padding: 8px 10px; min-width: 0; }
 .lo-t { font-family: var(--f-stencil); font-weight: 700; font-size: 13px; letter-spacing: 2px; color: var(--amber); margin-bottom: 6px; overflow-wrap: anywhere; }
 .lo-tab { width: 100%; border-collapse: collapse; table-layout: fixed; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); }
-.lo-tab th { font-family: var(--f-ui); font-size: 12px; letter-spacing: 1.5px; text-align: left; color: var(--khaki-light); padding: 3px 6px; border-bottom: 1px solid var(--khaki); }
+.lo-tab th { font-family: var(--f-ui); font-size: 12px; letter-spacing: 1.5px; text-align: left; color: var(--mp-text-2); padding: 3px 6px; border-bottom: 1px solid var(--khaki); }
 .lo-tab td { padding: 4px 6px; vertical-align: top; overflow-wrap: anywhere; border-bottom: 1px dotted rgba(168, 154, 114, .35); }
 .lo-tab td.n, .lo-tab th:first-child { text-align: center; }
 

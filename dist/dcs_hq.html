@@ -180,7 +180,7 @@ body {
   font-family: var(--f-ui);
   font-size: 12px;
   letter-spacing: 2px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -272,7 +272,7 @@ select[data-tbm-src] { display: none !important; }
 .tbm-cat:focus-visible { outline: 1px solid var(--amber); }
 @media (pointer: coarse) { .tbm-cat { min-height: 44px; min-width: 44px; } }
 .tbm-none { margin: 0; padding: 0; list-style: none; cursor: default; }
-.tbm-msg { font-family: var(--f-typewriter); font-size: 13px; color: var(--khaki-light); }
+.tbm-msg { font-family: var(--f-typewriter); font-size: 13px; color: var(--mp-text-2); }
 .tbm-msg:not(:empty) { padding: 12px 18px; }
 @media (prefers-reduced-motion: reduce) { .tbm-panel { animation: none; } }
 @media print { .tbm-panel { display: none; } }
@@ -486,7 +486,7 @@ select[data-tbm-src] { display: none !important; }
   font-family: var(--f-ui);
   font-weight: 600;
   font-size: 12px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   text-transform: uppercase;
   letter-spacing: 1.5px;
   transition: all .15s;
@@ -536,12 +536,12 @@ select[data-tbm-src] { display: none !important; }
 }
 .wing-legend {
   font-family: var(--f-stencil); font-size: 12px;
-  letter-spacing: .08em; color: var(--khaki-light);
+  letter-spacing: .08em; color: var(--mp-text-2);
   padding: 0 6px; text-transform: uppercase;
 }
 .wing-hint {
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--khaki); font-weight: normal; font-style: italic;
+  color: var(--mp-text-2); font-weight: normal; font-style: italic;
 }
 .wing-logo-zone { min-height: 80px; }
 
@@ -574,7 +574,7 @@ select[data-tbm-src] { display: none !important; }
 .wing-sq-header {
   display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 44px; cursor: pointer;
   font-family: var(--f-stencil); font-size: 12px;
-  color: var(--khaki-light); letter-spacing: .06em;
+  color: var(--mp-text-2); letter-spacing: .06em;
 }
 .wing-sq-toggle { flex: 1; min-width: 0; align-self: stretch; padding: 0; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; flex-wrap: nowrap; overflow-wrap: anywhere; }
 .wing-sq-body { display: none; }
@@ -675,7 +675,7 @@ select[data-tbm-src] { display: none !important; }
 /* Size counter */
 .wing-size-counter {
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--khaki); text-align: right;
+  color: var(--mp-text-2); text-align: right;
   padding: 4px 2px 0; opacity: .75;
 }
 .wing-size-counter.warn { color: #e8b840; opacity: 1; }
@@ -769,7 +769,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 @media print { .ui-modal { display: none !important; } }
 
 /* ---- les notes ---- */
-.ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--khaki-light); overflow-wrap: anywhere; }
+.ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--mp-text-2); overflow-wrap: anywhere; }
 /* les imports d'un fichier ou d'un autre outil, dans la section qui s'en sert : « Importer », une boîte qui se replie, ses boutons à deux lignes (le nom, puis ce qu'ils prennent) */
 .ui-impbox, .ui-tplrow { margin: 12px 0 0; }
 .ui-impbox > .ui-fold-head { font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
@@ -777,7 +777,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 .ui-impbox > .ui-impbtn, .ui-tplrow > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
 .ui-impbox > .ui-impbtn:last-child, .ui-tplrow > .ui-impbtn:last-child { margin-bottom: 0; }
 .ui-imp-t { display: block; }
-.ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--khaki-light); }
+.ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--mp-text-2); }
 .ui-avert { margin: 6px 0 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--mp-warn); overflow-wrap: anywhere; }
 .ui-bandeau {
   box-sizing: border-box; margin: 0 0 12px; padding: 7px 12px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4;
@@ -798,7 +798,7 @@ details[open] > .ui-fold-head::before, .ui-fold-head[aria-expanded="true"]::befo
 .ui-sum {
   display: none; flex: 0 0 100%; box-sizing: border-box; min-width: 0; max-width: 100%; margin: -6px 0 8px; padding-left: 21px;
   font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; letter-spacing: 0; text-transform: none; text-align: left;
-  color: var(--khaki-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--mp-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-expanded="false"] > .ui-sum:not(:empty) { display: block; }
 /* « Tout replier » : une icône à droite de l'en-tête de chaque section du panneau (44 px de large, toute la hauteur de l'en-tête, un filet à sa gauche) ; l'en-tête lui réserve sa place */
@@ -836,7 +836,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
   font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: var(--mp-field-fg); border-radius: 0;
 }
 .ui-in:focus { box-shadow: 0 0 0 1px var(--amber); }
-.ui-ext { flex: none; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: var(--khaki-light); }
+.ui-ext { flex: none; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: var(--mp-text-2); }
 .ui-pick { margin: 6px 0 0; }
 .ui-pick[hidden] { display: none; }
 @media print { .ui-print-hide { display: none !important; } }
@@ -1083,16 +1083,6 @@ body[data-theme="archives-nuit"] {
 :where(body[data-theme="cw-soviet"]) .wing-action-reset:not(:hover) { color: #b27171; }
 :where(body[data-theme="modern-nato"]) .wing-action-reset:not(:hover) { color: #818181; }
 :where(body[data-theme="modern-east"]) .wing-action-reset:not(:hover) { color: #aa7373; }
-:where(body[data-theme="cw-nato"]) .ui-note { color: #ab9e78; }
-:where(body[data-theme="cw-nato"]) .ui-sum { color: #cbc2aa; }
-:where(body[data-theme="cw-soviet"]) .ui-note { color: #95a08a; }
-:where(body[data-theme="cw-soviet"]) .ui-ext { color: #879279; }
-:where(body[data-theme="cw-soviet"]) .ui-sum { color: #9fa995; }
-:where(body[data-theme="modern-nato"]) .ui-note { color: #8e9ca7; }
-:where(body[data-theme="modern-nato"]) .ui-sum { color: #929fab; }
-:where(body[data-theme="modern-east"]) .ui-note { color: #989e8a; }
-:where(body[data-theme="modern-east"]) .ui-ext { color: #888e78; }
-:where(body[data-theme="modern-east"]) .ui-sum { color: #9da28f; }
 /* Soviet et Modern Eastern Bloc : le sous-titre de la barre, l'état d'une coordonnée (Datacard Generator) et le numéro d'étape d'un tableau (Flight Configurator) à 4,5 : 1 au moins ; le tampon de la barre (« NAV LOG // RESTRICTED » et ses pareils), texte et bordure.
    Le sélecteur du thème est nu (non :where) : les règles de couleur des outils, de même poids sinon, ne les défont pas. */
 body[data-theme="cw-soviet"] :is(.ed-coord.ok, .rt-tab .rt-n) { color: #9aac85; }
@@ -1128,7 +1118,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   .ui-tabbar > [role="tab"] {
     flex: 1 1 0; min-width: auto; min-height: 44px; box-sizing: border-box; overflow: hidden; white-space: nowrap;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
-    background: transparent; border: 1px solid transparent; color: var(--khaki-light); cursor: pointer; transition: all .15s;
+    background: transparent; border: 1px solid transparent; color: var(--mp-text-2); cursor: pointer; transition: all .15s;
     font-family: var(--f-ui); font-weight: 700; font-size: 12px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
   }
   .ui-tabbar > [role="tab"] .tab-ico { display: flex; justify-content: center; align-items: center; height: 20px; line-height: 1; }
@@ -1175,8 +1165,8 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .dsx-later { opacity: .4; }
 .dsx-step-t { font-family: var(--f-stencil); font-size: 12px; letter-spacing: 1px; color: var(--amber); text-transform: uppercase; word-break: break-word; }
 .dsx-n { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border: 1px solid var(--amber); border-radius: 50%; margin-right: 6px; font-size: 12px; }
-.dsx-sub { margin: 8px 0 2px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--khaki-light); }
-.dsx-help { font-family: var(--f-typewriter); margin: 6px 0 8px; font-size: 12px; line-height: 1.5; color: var(--khaki-light); }
+.dsx-sub { margin: 8px 0 2px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--mp-text-2); }
+.dsx-help { font-family: var(--f-typewriter); margin: 6px 0 8px; font-size: 12px; line-height: 1.5; color: var(--mp-text-2); }
 .dsx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .dsx-row .dsx-help { flex: 1 1 280px; margin: 4px 0; }
 .dsx-wh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; }
@@ -1186,8 +1176,8 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .dsx-btn { min-height: 44px; padding: 4px 14px; font-size: 12px; }
 .dsx-why { margin-top: 8px; }
 .dsx-act { margin-top: 8px; }
-.dsx-why > summary, .dsx-act > summary { cursor: pointer; font-size: 12px; color: var(--khaki-light); min-height: 44px; display: flex; align-items: center; }
-.dsx-why p { margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--khaki-light); word-break: break-word; }
+.dsx-why > summary, .dsx-act > summary { cursor: pointer; font-size: 12px; color: var(--mp-text-2); min-height: 44px; display: flex; align-items: center; }
+.dsx-why p { margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--mp-text-2); word-break: break-word; }
 @media (max-width: 479.98px) {
   .dsx-wh { align-items: flex-start; }
   .dsx-lib { order: 2; flex: 0 0 100%; padding-left: 32px; box-sizing: border-box; }
@@ -1261,7 +1251,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 }
 .snap-meta {
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--khaki-light); line-height: 1.6;
+  color: var(--mp-text-2); line-height: 1.6;
 }
 .snap-metar {
   font-family: var(--f-typewriter); font-size: 12px;
@@ -1290,14 +1280,14 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 .snap-flight-tag[data-depart] { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .snap-unit-list {
   margin-top: 6px; font-family: var(--f-typewriter);
-  font-size: 12px; color: var(--khaki-light);
+  font-size: 12px; color: var(--mp-text-2);
   display: flex; flex-direction: column; gap: 3px;
 }
 .snap-unit-row {
   display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline;
 }
 .snap-unit-cs { color: var(--paper); font-size: 12px; min-width: 80px; }
-.snap-unit-livery { color: var(--khaki-light); font-size: 12px; font-style: italic; }
+.snap-unit-livery { color: var(--mp-text-2); font-size: 12px; font-style: italic; }
 .snap-unit-radio {
   font-size: 12px; color: var(--paper-dark);
   background: rgba(0,0,0,.2); padding: 1px 5px;
@@ -1305,7 +1295,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 }
 .snap-fingerprint {
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--khaki); opacity: .6; margin-top: 8px;
+  color: var(--mp-text-2); opacity: .6; margin-top: 8px;
   word-break: break-all;
 }
 
@@ -1335,7 +1325,7 @@ body[data-theme] {
 }
 .pk-x {
   flex: none; min-width: 36px; min-height: 36px; margin: -6px -6px 0 0;
-  background: none; border: 0; color: var(--khaki-light); font-size: 16px; cursor: pointer;
+  background: none; border: 0; color: var(--mp-text-2); font-size: 16px; cursor: pointer;
 }
 .pk-x:hover { color: var(--amber); }
 .pk-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
@@ -1358,7 +1348,7 @@ body[data-theme] {
 .pk-stt { flex: 1 1 200px; min-width: 0; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); overflow-wrap: anywhere; }
 .pk-stt.pk-why { color: var(--mp-warn); }
 .pk-stl .pk-flt-f.pk-stsel { flex: 1 1 190px; max-width: 260px; }
-.pk-chint { margin: 0 0 4px 32px; font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); }
+.pk-chint { margin: 0 0 4px 32px; font-family: var(--f-typewriter); font-size: 12px; color: var(--mp-text-2); }
 .pk-parts.pk-in { margin-left: 32px; }
 .pk-why, .pk-chint.pk-why { font-family: var(--f-typewriter); font-size: 12px; letter-spacing: 0; color: var(--mp-warn); }
 .pk-rep {
@@ -1366,7 +1356,7 @@ body[data-theme] {
   display: flex; flex-direction: column; gap: 5px; word-break: break-word;
 }
 .pk-rep .w { color: var(--mp-warn); }
-.pk-rep .a { color: var(--khaki-light); }
+.pk-rep .a { color: var(--mp-text-2); }
 .pk-total {
   font-family: var(--f-stencil); font-size: 12px; letter-spacing: 1px; color: var(--amber);
   margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--khaki);
@@ -1394,16 +1384,16 @@ body[data-theme] {
 .pk-flt-name { flex: 2 1 170px; }
 .pk-flt .miz-btn { margin: 0; min-height: 34px; padding: 4px 9px; font-size: 12px; flex: 0 1 auto; text-align: left; text-transform: none; letter-spacing: 0; }
 @media (max-height: 480px) { .pk-flt { position: static; } }   /* téléphone à l'horizontale : la barre mangerait l'écran */
-.pk-count { font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); margin-left: auto; align-self: center; }
+.pk-count { font-family: var(--f-typewriter); font-size: 12px; color: var(--mp-text-2); margin-left: auto; align-self: center; }
 .snap-flight.pk-hide { display: none; }
-.pk-info { font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); margin-top: 6px; word-break: break-word; cursor: help; }
+.pk-info { font-family: var(--f-typewriter); font-size: 12px; color: var(--mp-text-2); margin-top: 6px; word-break: break-word; cursor: help; }
 
 /* Dynamic Spawn (lecture) : le panneau reprend les styles de la liste des vols ; seule la flèche de repli reprend celle des sections */
 .dyn-panel { margin-top: 4px; }
 .dyn-panel > summary { list-style: none; min-height: 44px; }
 .dyn-row { border: 1px solid var(--khaki); border-radius: 3px; padding: 8px 10px; background: rgba(0,0,0,.15); margin-bottom: 6px; }
 .dyn-name { font-family: var(--f-stencil); font-size: 12px; color: var(--amber); letter-spacing: 1px; word-break: break-word; }
-.dyn-links { margin-top: 6px; font-family: var(--f-typewriter); font-size: 12px; line-height: 1.6; color: var(--khaki-light); word-break: break-word; }
+.dyn-links { margin-top: 6px; font-family: var(--f-typewriter); font-size: 12px; line-height: 1.6; color: var(--mp-text-2); word-break: break-word; }
 .dyn-where { margin-top: 4px; word-break: break-word; }
 
 
@@ -1417,16 +1407,10 @@ body[data-theme] {
 /* garde-fou : une accolade fermante isolée, plus haut dans cette feuille (héritée), avale la première règle qui la suit */
 .mp-parse-guard { }
 :where(body[data-theme="cw-nato"]) .tb-classif { color: #d4847b; }
-:where(body[data-theme="cw-nato"]) .wing-size-counter { color: #aea692; }
 :where(body[data-theme="cw-soviet"]) .tb-classif { color: #be7d7d; }
-:where(body[data-theme="cw-soviet"]) .wing-size-counter { color: #a0a89b; }
-:where(body[data-theme="cw-soviet"]) .wing-legend { color: #79866b; }
 :where(body[data-theme="cw-soviet"]) .wing-sq-toggle { color: #788569; }
 :where(body[data-theme="modern-nato"]) .tb-classif { color: #898989; }
-:where(body[data-theme="modern-nato"]) .wing-size-counter { color: #9ca5ae; }
 :where(body[data-theme="modern-east"]) .tb-classif { color: #bd7979; }
-:where(body[data-theme="modern-east"]) .wing-size-counter { color: #a3a79a; }
-:where(body[data-theme="modern-east"]) .wing-legend { color: #7d846c; }
 :where(body[data-theme="modern-east"]) .wing-sq-toggle { color: #7a8269; }
 /* MP-20 end */
 /* ===== CHARTE v3 : feuille ===== */

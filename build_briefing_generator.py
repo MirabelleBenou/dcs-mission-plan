@@ -32,26 +32,16 @@ CONTRAST_CSS = r"""
 /* Contrastes (texte sous 18 px, 4,5 : 1 au moins) : couleur du texte seule, la palette commune ne bouge pas. */
 :where(body[data-theme="cw-nato"]) .ed-phase-card .phase-num { color: #eee8d8; }
 :where(body[data-theme="cw-nato"]) .phase-bar button.danger { color: #e6b7b1; }
-:where(body[data-theme="cw-nato"]) .ed-label-hint { color: #aea692; }
 :where(body[data-theme="cw-nato"]) .ed-btn-subtask-add { color: #898f78; }
 :where(body[data-theme="cw-soviet"]) .ed-phase-card .phase-num { color: #f0e8cb; }
 :where(body[data-theme="cw-soviet"]) .phase-bar button.danger { color: #cd9a9a; }
-:where(body[data-theme="cw-soviet"]) .ed-label-hint { color: #9da597; }
 :where(body[data-theme="cw-soviet"]) .ed-btn-subtask-add { color: #7d879a; }
-:where(body[data-theme="cw-soviet"]) .phase-empty { color: #7e8b70; }
-:where(body[data-theme="cw-soviet"]) .ed-btn-move { color: #879279; }
-:where(body[data-theme="cw-soviet"]) .wing-ro-meta { color: #7b886d; }
 :where(body[data-theme="modern-nato"]) .ed-phase-card .phase-num { color: #ece8df; }
 :where(body[data-theme="modern-nato"]) .phase-bar button.danger { color: #9a9a9a; }
-:where(body[data-theme="modern-nato"]) .ed-label-hint { color: #97a0aa; }
 :where(body[data-theme="modern-nato"]) .ed-btn-subtask-add { color: #81858a; }
 :where(body[data-theme="modern-east"]) .ed-phase-card .phase-num { color: #ebe8e2; }
 :where(body[data-theme="modern-east"]) .phase-bar button.danger { color: #c78e8e; }
-:where(body[data-theme="modern-east"]) .ed-label-hint { color: #9da294; }
 :where(body[data-theme="modern-east"]) .ed-btn-subtask-add { color: #8d857e; }
-:where(body[data-theme="modern-east"]) .phase-empty { color: #828971; }
-:where(body[data-theme="modern-east"]) .ed-btn-move { color: #888e78; }
-:where(body[data-theme="modern-east"]) .wing-ro-meta { color: #7d846c; }
 /* MP-20 end */
 """
 
@@ -364,7 +354,7 @@ body {
   font-family: var(--f-ui);
   font-size: 12px;
   letter-spacing: 2px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -530,7 +520,7 @@ body {
 .mn-opt + .mn-sep + .mn-opt { border-top: none; }
 .mn-opt[aria-disabled="true"] { color: var(--khaki-light); cursor: not-allowed; opacity: .7; }
 .mn-opt[aria-disabled="true"]:hover { background: none; color: var(--khaki-light); }
-.dsp-opt { outline: none; color: var(--khaki-light); }
+.dsp-opt { outline: none; color: var(--mp-text-2); }
 .dsp-opt:focus-visible { background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
 
 /* ============ MAIN APP ============ */
@@ -723,7 +713,7 @@ body {
   font-family: var(--f-ui);
   font-weight: 700;
   font-size: 12px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   text-transform: uppercase;
   letter-spacing: 1.5px;
   transition: all .15s;
@@ -838,7 +828,7 @@ body {
 .phase-empty {
   padding: 30px 14px;
   text-align: center;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   font-family: var(--f-typewriter);
   font-style: italic;
   border: 1px dashed var(--khaki);
@@ -897,14 +887,14 @@ body {
   font-family: var(--f-stencil);
   font-size: 12px;
   letter-spacing: .08em;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   padding: 0 6px;
   text-transform: uppercase;
 }
 .wing-hint {
   font-family: var(--f-typewriter);
   font-size: 12px;
-  color: var(--khaki);
+  color: var(--mp-text-2);
   font-weight: normal;
   font-style: italic;
 }
@@ -955,7 +945,7 @@ body {
 .wing-size-counter {
   font-family: var(--f-typewriter);
   font-size: 12px;
-  color: var(--khaki);
+  color: var(--mp-text-2);
   text-align: right;
   padding: 4px 2px 0;
   opacity: .75;
@@ -1020,7 +1010,7 @@ body {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 1px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   margin-top: 3px;
   text-transform: uppercase;
 }
@@ -1442,7 +1432,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 .ed-btn-move {
   background: var(--olive-dark);
   border: 1px solid var(--khaki);
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -1502,7 +1492,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
 .empty-placeholder {
   font-family: var(--f-typewriter);
   font-style: italic;
-  color: var(--khaki);
+  color: var(--mp-text-2);
   padding: 10px 0;
   border: 1px dashed var(--khaki);
   text-align: center;
@@ -2319,9 +2309,8 @@ body[data-theme="modern-east"] .stamp-classif::after {
   font-weight: 500;
   font-size: 12px;
   letter-spacing: 0.5px;
-  color: var(--khaki);
+  color: var(--mp-text-2);
   text-transform: none;
-  opacity: 0.8;
 }
 .roster-aircraft-hint {
   font-family: var(--f-mono);
@@ -2582,7 +2571,7 @@ __TAB_SECTION_RULES__
 .export-png-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--khaki); padding: 2px 10px; background: rgba(0, 0, 0, 0.18); }
 .export-png-page-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 12px; cursor: pointer; }
 .export-png-page-num { font-family: var(--f-stencil); letter-spacing: 1px; min-width: 60px; color: var(--paper); }
-.export-png-page-hint { color: var(--khaki-light); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.export-png-page-hint { color: var(--mp-text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* « Ready Room » : la liste des missions où déposer le briefing */
 .rr-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
 .rr-row { display: grid; grid-template-columns: 24px 1fr; gap: 2px 10px; align-items: start; box-sizing: border-box; min-height: 44px; padding: 9px 11px; border: 1px solid var(--khaki); cursor: pointer; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; letter-spacing: .02em; }

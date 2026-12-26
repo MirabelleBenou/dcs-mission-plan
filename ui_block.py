@@ -670,7 +670,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 @media print { .ui-modal { display: none !important; } }
 
 /* ---- les notes ---- */
-.ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--khaki-light); overflow-wrap: anywhere; }
+.ui-note { margin: 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--mp-text-2); overflow-wrap: anywhere; }
 /* les imports d'un fichier ou d'un autre outil, dans la section qui s'en sert : « Importer », une boîte qui se replie, ses boutons à deux lignes (le nom, puis ce qu'ils prennent) */
 .ui-impbox, .ui-tplrow { margin: 12px 0 0; }
 .ui-impbox > .ui-fold-head { font-size: 13px; letter-spacing: .04em; color: var(--mp-text-2); }
@@ -678,7 +678,7 @@ button.imp-link:focus-visible { outline-color: var(--amber); }
 .ui-impbox > .ui-impbtn, .ui-tplrow > .ui-impbtn { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; margin: 0 0 8px; text-align: left; white-space: normal; line-height: 1.25; }
 .ui-impbox > .ui-impbtn:last-child, .ui-tplrow > .ui-impbtn:last-child { margin-bottom: 0; }
 .ui-imp-t { display: block; }
-.ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--khaki-light); }
+.ui-imp-h { display: block; margin-top: 3px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--mp-text-2); }
 .ui-avert { margin: 6px 0 0; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--mp-warn); overflow-wrap: anywhere; }
 .ui-bandeau {
   box-sizing: border-box; margin: 0 0 12px; padding: 7px 12px; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4;
@@ -699,7 +699,7 @@ details[open] > .ui-fold-head::before, .ui-fold-head[aria-expanded="true"]::befo
 .ui-sum {
   display: none; flex: 0 0 100%; box-sizing: border-box; min-width: 0; max-width: 100%; margin: -6px 0 8px; padding-left: 21px;
   font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 12px; line-height: 1.4; letter-spacing: 0; text-transform: none; text-align: left;
-  color: var(--khaki-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--mp-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-expanded="false"] > .ui-sum:not(:empty) { display: block; }
 /* « Tout replier » : une icône à droite de l'en-tête de chaque section du panneau (44 px de large, toute la hauteur de l'en-tête, un filet à sa gauche) ; l'en-tête lui réserve sa place */
@@ -737,7 +737,7 @@ details:not([open]) > .ui-fold-head > .ui-sum:not(:empty), .ui-fold-head[aria-ex
   font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: var(--mp-field-fg); border-radius: 0;
 }
 .ui-in:focus { box-shadow: 0 0 0 1px var(--amber); }
-.ui-ext { flex: none; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: var(--khaki-light); }
+.ui-ext { flex: none; font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 400; font-size: 13px; color: var(--mp-text-2); }
 .ui-pick { margin: 6px 0 0; }
 .ui-pick[hidden] { display: none; }
 @media print { .ui-print-hide { display: none !important; } }
@@ -824,16 +824,6 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 :where(body[data-theme="cw-soviet"]) .wing-action-reset:not(:hover) { color: #b27171; }
 :where(body[data-theme="modern-nato"]) .wing-action-reset:not(:hover) { color: #818181; }
 :where(body[data-theme="modern-east"]) .wing-action-reset:not(:hover) { color: #aa7373; }
-:where(body[data-theme="cw-nato"]) .ui-note { color: #ab9e78; }
-:where(body[data-theme="cw-nato"]) .ui-sum { color: #cbc2aa; }
-:where(body[data-theme="cw-soviet"]) .ui-note { color: #95a08a; }
-:where(body[data-theme="cw-soviet"]) .ui-ext { color: #879279; }
-:where(body[data-theme="cw-soviet"]) .ui-sum { color: #9fa995; }
-:where(body[data-theme="modern-nato"]) .ui-note { color: #8e9ca7; }
-:where(body[data-theme="modern-nato"]) .ui-sum { color: #929fab; }
-:where(body[data-theme="modern-east"]) .ui-note { color: #989e8a; }
-:where(body[data-theme="modern-east"]) .ui-ext { color: #888e78; }
-:where(body[data-theme="modern-east"]) .ui-sum { color: #9da28f; }
 /* Soviet et Modern Eastern Bloc : le sous-titre de la barre, l'état d'une coordonnée (Datacard Generator) et le numéro d'étape d'un tableau (Flight Configurator) à 4,5 : 1 au moins ; le tampon de la barre (« NAV LOG // RESTRICTED » et ses pareils), texte et bordure.
    Le sélecteur du thème est nu (non :where) : les règles de couleur des outils, de même poids sinon, ne les défont pas. */
 body[data-theme="cw-soviet"] :is(.ed-coord.ok, .rt-tab .rt-n) { color: #9aac85; }
@@ -869,7 +859,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
   .ui-tabbar > [role="tab"] {
     flex: 1 1 0; min-width: auto; min-height: 44px; box-sizing: border-box; overflow: hidden; white-space: nowrap;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
-    background: transparent; border: 1px solid transparent; color: var(--khaki-light); cursor: pointer; transition: all .15s;
+    background: transparent; border: 1px solid transparent; color: var(--mp-text-2); cursor: pointer; transition: all .15s;
     font-family: var(--f-ui); font-weight: 700; font-size: 12px; letter-spacing: .3px; line-height: 1.15; text-transform: uppercase; padding: 6px 2px;
   }
   .ui-tabbar > [role="tab"] .tab-ico { display: flex; justify-content: center; align-items: center; height: 20px; line-height: 1; }
@@ -1557,7 +1547,7 @@ select[data-tbm-src] { display: none !important; }
 .tbm-cat:focus-visible { outline: 1px solid var(--amber); }
 @media (pointer: coarse) { .tbm-cat { min-height: 44px; min-width: 44px; } }
 .tbm-none { margin: 0; padding: 0; list-style: none; cursor: default; }
-.tbm-msg { font-family: var(--f-typewriter); font-size: 13px; color: var(--khaki-light); }
+.tbm-msg { font-family: var(--f-typewriter); font-size: 13px; color: var(--mp-text-2); }
 .tbm-msg:not(:empty) { padding: 12px 18px; }
 @media (prefers-reduced-motion: reduce) { .tbm-panel { animation: none; } }
 @media print { .tbm-panel { display: none; } }

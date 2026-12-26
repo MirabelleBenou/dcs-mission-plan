@@ -39,13 +39,13 @@ _CSS = r"""
 .imp-pickfile { flex: none; margin-bottom: 8px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; overflow-wrap: anywhere; }
 .imp-sline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 44px; font-size: 12px; }
 .imp-sline .imp-filename { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
-.imp-note { font-size: 12px; color: var(--khaki-light); margin: 0 0 6px 32px; line-height: 1.35; word-break: break-word; }
+.imp-note { font-size: 12px; color: var(--mp-text-2); margin: 0 0 6px 32px; line-height: 1.35; word-break: break-word; }
 .imp-note.top { margin-left: 0; }
 .imp-note.imp-picknote { margin-top: 8px; }
 .imp-warn { color: var(--paper-light); border-left: 3px solid var(--imp-acc); padding: 4px 0 4px 10px; background: rgba(0,0,0,.18); }
 .imp-filebtn { background: transparent; border: 1px solid var(--khaki); padding: 6px 12px; min-height: 44px; font-family: inherit; font-size: 12px; cursor: pointer; color: var(--paper); border-radius: 2px; }
 .imp-filebtn:hover, .imp-filebtn:focus-visible { background: var(--olive); border-color: var(--imp-acc); }
-.imp-filename { color: var(--khaki-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.imp-filename { color: var(--mp-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .imp-bgside { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; }
 .imp-lbl { display: block; font-family: var(--f-stencil); font-weight: 700; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--amber); margin: 0 0 4px; }
 .imp-bgside .imp-lbl { margin: 0; }
@@ -75,7 +75,7 @@ _CSS = r"""
 .imp-in { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; background: var(--mp-field-bg); color: var(--mp-field-fg); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); border-radius: 0; font-family: var(--f-typewriter); font-size: 13px; cursor: text; }
 .imp-in:focus { border-left-color: var(--red-stamp); box-shadow: 0 0 0 1px var(--imp-acc); }
 .imp-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
-.imp-cnt { margin-left: auto; font-size: 12px; color: var(--khaki-light); }
+.imp-cnt { margin-left: auto; font-size: 12px; color: var(--mp-text-2); }
 .imp-list { flex: 1 1 auto; min-height: 90px; overflow-y: auto; border: 1px solid rgba(128,116,84,.5); padding: 4px 10px; background: rgba(0,0,0,.18); }
 .imp-flight { padding: 4px 0; }
 .imp-flight + .imp-flight { border-top: 1px dashed rgba(128,116,84,.5); }
@@ -84,11 +84,11 @@ _CSS = r"""
 .imp-flight.off .imp-fh { cursor: not-allowed; }
 .imp-nm { font-family: var(--f-stencil); letter-spacing: 1px; min-width: 0; overflow-wrap: anywhere; }
 .imp-tag { font-family: var(--f-ui); font-size: 12px; padding: 2px 6px; border-radius: 2px; background: var(--olive); color: var(--paper-light); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
-.imp-n { font-size: 12px; color: var(--khaki-light); margin-left: auto; text-align: right; }
+.imp-n { font-size: 12px; color: var(--mp-text-2); margin-left: auto; text-align: right; }
 .imp-parts { display: flex; flex-wrap: wrap; gap: 0 14px; padding-left: 32px; }
 .imp-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-family: var(--f-typewriter); font-size: 12px; }
 .imp-chk.off { opacity: .4; cursor: default; }
-.imp-empty { font-size: 12px; color: var(--khaki-light); margin: 6px 0; }
+.imp-empty { font-size: 12px; color: var(--mp-text-2); margin: 6px 0; }
 @media (max-width: 719.98px) {
   .ui-panel.imp-panel { padding: 12px 12px 10px; }
   .imp-block { margin-bottom: 8px; }

@@ -1528,7 +1528,7 @@ body {{
   font-family: var(--f-ui);
   font-size: 12px;
   letter-spacing: 2px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   text-transform: uppercase;
   white-space: nowrap;
 }}
@@ -1796,12 +1796,11 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   font-family: var(--f-stencil);
   font-size: 13px;
   letter-spacing: 4px;
-  color: var(--fm-accent);
+  color: var(--ink-faded);
   text-transform: uppercase;
   margin-bottom: 20px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--fm-accent);
-  opacity: .8;
 }}
 
 /* ── PLAQUES INDEX ── */
@@ -1866,7 +1865,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--chapter-accent, var(--fm-accent));
+  background: var(--chapter-disc, #55647b);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1894,7 +1893,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   font-family: var(--f-ui);
   font-size: 12px;
   letter-spacing: 1px;
-  color: var(--khaki);
+  color: var(--ink-faded);
   text-transform: uppercase;
   white-space: normal;        /* la description passe à la ligne au lieu d'être coupée */
   overflow-wrap: break-word;
@@ -1992,9 +1991,8 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
   font-family: var(--f-ui);
   font-size: 12px;
   letter-spacing: 2px;
-  color: var(--chapter-accent, var(--fm-accent));
+  color: var(--paper);
   text-transform: uppercase;
-  opacity: .8;
 }}
 
 /* ── PROSE ── */
@@ -2203,16 +2201,17 @@ kbd {{
 #page-hq  {{ --chapter-accent: #4FB286; --chapter-accent-rgb: 79,178,134; }}
 #page-bg  {{ --chapter-accent: #c0892a; --chapter-accent-rgb: 192,137,42; }}
 #page-dg  {{ --chapter-accent: #4f7a8e; --chapter-accent-rgb: 79,122,142; }}
+#page-dg .fm-hero-monogram {{ color: #5a8295; }}
 #page-rp  {{ --chapter-accent: #7ac97a; --chapter-accent-rgb: 122,201,122; }}
 #page-fc  {{ --chapter-accent: #D0784A; --chapter-accent-rgb: 208,120,74; }}
 
 /* Plaques accents individuels */
-.fm-plaque[data-module="rs"]  {{ --chapter-accent: #C95A9C; --chapter-accent-rgb: 201,90,156; }}
-.fm-plaque[data-module="hq"]  {{ --chapter-accent: #4FB286; --chapter-accent-rgb: 79,178,134; }}
-.fm-plaque[data-module="bg"]  {{ --chapter-accent: #c0892a; --chapter-accent-rgb: 192,137,42; }}
-.fm-plaque[data-module="rp"]  {{ --chapter-accent: #7ac97a; --chapter-accent-rgb: 122,201,122; }}
-.fm-plaque[data-module="dg"]  {{ --chapter-accent: #4f7a8e; --chapter-accent-rgb: 79,122,142; }}
-.fm-plaque[data-module="fc"]  {{ --chapter-accent: #D0784A; --chapter-accent-rgb: 208,120,74; }}
+.fm-plaque[data-module="rs"]  {{ --chapter-disc: #b5518c; --chapter-accent: #C95A9C; --chapter-accent-rgb: 201,90,156; }}
+.fm-plaque[data-module="hq"]  {{ --chapter-disc: #3a8262; --chapter-accent: #4FB286; --chapter-accent-rgb: 79,178,134; }}
+.fm-plaque[data-module="bg"]  {{ --chapter-disc: #986c21; --chapter-accent: #c0892a; --chapter-accent-rgb: 192,137,42; }}
+.fm-plaque[data-module="rp"]  {{ --chapter-disc: #4d7f4d; --chapter-accent: #7ac97a; --chapter-accent-rgb: 122,201,122; }}
+.fm-plaque[data-module="dg"]  {{ --chapter-disc: #4f7a8e; --chapter-accent: #4f7a8e; --chapter-accent-rgb: 79,122,142; }}
+.fm-plaque[data-module="fc"]  {{ --chapter-disc: #ab623d; --chapter-accent: #D0784A; --chapter-accent-rgb: 208,120,74; }}
 
 /* Exception écrite à R295, pour le contenu des pages du manuel seulement : `strong`, `b` et le reste du contenu gardent le gras du rendu d'origine
    (700 demandé sur Special Elite, qui n'a que sa face 400 : gras synthétisé par le navigateur). La barre et l'interface du manuel restent dans la règle. */

@@ -45,11 +45,11 @@ _CSS = r"""
 .pt-row.sel .pt-num { background: var(--amber-dark); color: var(--paper-light); }
 .pt-num { font-family: var(--f-stencil); font-weight: 700; color: var(--paper); border: 1px solid var(--khaki); height: 40px; background: transparent; padding: 0;
   display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
-.pt-del { height: 40px; border: 1px solid var(--khaki); background: transparent; color: var(--khaki-light); cursor: pointer; font-size: 16px; padding: 0; }
+.pt-del { height: 40px; border: 1px solid var(--khaki); background: transparent; color: var(--mp-text-2); cursor: pointer; font-size: 16px; padding: 0; }
 .pt-del:hover, .pt-del:focus-visible { border-color: var(--red-faded); color: var(--paper-light); background: var(--rust); }
 .pt-head { display: grid; grid-template-columns: 30px 1fr 84px 76px 34px; gap: 6px; margin-bottom: 4px; }
 .pt-head[hidden] { display: none; }
-.pt-head span { font-size: 12px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; min-width: 0; }
+.pt-head span { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; min-width: 0; }
 body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 est plus large : « VIT. KM/H » tient sur une ligne de sa colonne */
 .pt-row.pts, .pt-head.pts { grid-template-columns: 30px minmax(0, 1fr) 58px 62px 66px 34px; column-gap: 4px; }
 .pt-row.pts input.in[data-k="alt"], .pt-row.pts input.in[data-k="gs"] { padding: 8px 5px 8px 7px; }
@@ -67,7 +67,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 .gs-def-row { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
 .gs-def-row .lbl { margin: 0; white-space: nowrap; }
 .gs-def-row .in { width: 84px; flex: none; }
-.gs-def-u { font-size: 12px; color: var(--khaki-light); white-space: nowrap; }
+.gs-def-u { font-size: 12px; color: var(--mp-text-2); white-space: nowrap; }
 /* un point et sa ligne d'heure forment un bloc */
 .pt-blk { margin-bottom: 10px; }
 .pt-blk > .pt-row { margin-bottom: 6px; }
@@ -131,7 +131,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
    À partir de 480 px une seule ligne ; sous 480 px (le palier de la ligne de point) les coordonnées prennent toute la ligne, Cap et Dist. dessous. La première colonne suit celle de la ligne d'heure (.pt-tm). */
 .pt-pos { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 46px auto 54px; gap: 5px; align-items: center; margin: 0 0 6px; }
 .pt-pos .pt-tm-n { align-self: stretch; }
-.pt-pos .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; white-space: nowrap; }
+.pt-pos .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; white-space: nowrap; }
 .pt-pos input.in { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; font-family: var(--f-mono); font-size: 12px; }
 .pt-pos input.in:disabled { opacity: .45; }
 @media (max-width: 479.98px) {
@@ -145,14 +145,14 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 /* la ligne d'heure sous un point : la cellule du n° (vide), l'heure, son cadenas, le mot du libellé horaire, puis le rôle ou le libellé ; mêmes paliers que la ligne Position (44 px sous 480 px et au doigt) */
 .pt-tm { display: grid; grid-template-columns: 30px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
 .pt-tm .pt-tm-n { align-self: stretch; }
-.pt-tm .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--khaki-light); text-transform: uppercase; white-space: nowrap; }
+.pt-tm .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; white-space: nowrap; }
 .pt-tm input.in.pt-t { padding: 8px 6px; min-width: 0; width: 100%; box-sizing: border-box; font-family: var(--f-mono); }
 .pt-tm input.in.pt-t.typed { font-weight: 700; }
 .pt-tm input.in.pt-t.red { color: var(--mp-sig-red); border-color: var(--mp-sig-red); }
 .pt-tm input.in.pt-t.amb { color: var(--mp-sig-orange); border-color: var(--mp-sig-orange); }
-.pt-tm .tm-lock { width: 34px; height: 34px; color: var(--khaki-light); border-color: var(--khaki); }
+.pt-tm .tm-lock { width: 34px; height: 34px; color: var(--mp-text-2); border-color: var(--khaki); }
 .pt-tm input.in.pt-tl { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; }
-.pt-tm .pt-role { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; width: 100%; min-height: 40px; padding: 0 4px; border: 1px dashed currentColor; color: var(--khaki-light); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: default; }
+.pt-tm .pt-role { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; width: 100%; min-height: 40px; padding: 0 4px; border: 1px dashed currentColor; color: var(--mp-text-2); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: default; }
 /* le cadenas d'une heure (un point, ou une ligne du tableau de la Navigation) */
 .tm-lock:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 .tm-lock { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; color: #1f1c16; background: transparent; border: 1px solid #463f30; border-radius: 0; cursor: pointer; }

@@ -19,16 +19,10 @@ CONTRAST_CSS = r"""
 /* garde-fou : une accolade fermante isolée, plus haut dans cette feuille (héritée), avale la première règle qui la suit */
 .mp-parse-guard { }
 :where(body[data-theme="cw-nato"]) .tb-classif { color: #d4847b; }
-:where(body[data-theme="cw-nato"]) .wing-size-counter { color: #aea692; }
 :where(body[data-theme="cw-soviet"]) .tb-classif { color: #be7d7d; }
-:where(body[data-theme="cw-soviet"]) .wing-size-counter { color: #a0a89b; }
-:where(body[data-theme="cw-soviet"]) .wing-legend { color: #79866b; }
 :where(body[data-theme="cw-soviet"]) .wing-sq-toggle { color: #788569; }
 :where(body[data-theme="modern-nato"]) .tb-classif { color: #898989; }
-:where(body[data-theme="modern-nato"]) .wing-size-counter { color: #9ca5ae; }
 :where(body[data-theme="modern-east"]) .tb-classif { color: #bd7979; }
-:where(body[data-theme="modern-east"]) .wing-size-counter { color: #a3a79a; }
-:where(body[data-theme="modern-east"]) .wing-legend { color: #7d846c; }
 :where(body[data-theme="modern-east"]) .wing-sq-toggle { color: #7a8269; }
 /* MP-20 end */
 """
@@ -507,7 +501,7 @@ body {{
   font-family: var(--f-ui);
   font-size: 12px;
   letter-spacing: 2px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   text-transform: uppercase;
   white-space: nowrap;
 }}
@@ -742,7 +736,7 @@ body {{
   font-family: var(--f-ui);
   font-weight: 600;
   font-size: 12px;
-  color: var(--khaki-light);
+  color: var(--mp-text-2);
   text-transform: uppercase;
   letter-spacing: 1.5px;
   transition: all .15s;
@@ -792,12 +786,12 @@ body {{
 }}
 .wing-legend {{
   font-family: var(--f-stencil); font-size: 12px;
-  letter-spacing: .08em; color: var(--khaki-light);
+  letter-spacing: .08em; color: var(--mp-text-2);
   padding: 0 6px; text-transform: uppercase;
 }}
 .wing-hint {{
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--khaki); font-weight: normal; font-style: italic;
+  color: var(--mp-text-2); font-weight: normal; font-style: italic;
 }}
 .wing-logo-zone {{ min-height: 80px; }}
 
@@ -830,7 +824,7 @@ body {{
 .wing-sq-header {{
   display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 44px; cursor: pointer;
   font-family: var(--f-stencil); font-size: 12px;
-  color: var(--khaki-light); letter-spacing: .06em;
+  color: var(--mp-text-2); letter-spacing: .06em;
 }}
 .wing-sq-toggle {{ flex: 1; min-width: 0; align-self: stretch; padding: 0; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; flex-wrap: nowrap; overflow-wrap: anywhere; }}
 .wing-sq-body {{ display: none; }}
@@ -931,7 +925,7 @@ body {{
 /* Size counter */
 .wing-size-counter {{
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--khaki); text-align: right;
+  color: var(--mp-text-2); text-align: right;
   padding: 4px 2px 0; opacity: .75;
 }}
 .wing-size-counter.warn {{ color: #e8b840; opacity: 1; }}
@@ -973,8 +967,8 @@ body {{
 .dsx-later {{ opacity: .4; }}
 .dsx-step-t {{ font-family: var(--f-stencil); font-size: 12px; letter-spacing: 1px; color: var(--amber); text-transform: uppercase; word-break: break-word; }}
 .dsx-n {{ display: inline-block; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border: 1px solid var(--amber); border-radius: 50%; margin-right: 6px; font-size: 12px; }}
-.dsx-sub {{ margin: 8px 0 2px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--khaki-light); }}
-.dsx-help {{ font-family: var(--f-typewriter); margin: 6px 0 8px; font-size: 12px; line-height: 1.5; color: var(--khaki-light); }}
+.dsx-sub {{ margin: 8px 0 2px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--mp-text-2); }}
+.dsx-help {{ font-family: var(--f-typewriter); margin: 6px 0 8px; font-size: 12px; line-height: 1.5; color: var(--mp-text-2); }}
 .dsx-row {{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }}
 .dsx-row .dsx-help {{ flex: 1 1 280px; margin: 4px 0; }}
 .dsx-wh {{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; }}
@@ -984,8 +978,8 @@ body {{
 .dsx-btn {{ min-height: 44px; padding: 4px 14px; font-size: 12px; }}
 .dsx-why {{ margin-top: 8px; }}
 .dsx-act {{ margin-top: 8px; }}
-.dsx-why > summary, .dsx-act > summary {{ cursor: pointer; font-size: 12px; color: var(--khaki-light); min-height: 44px; display: flex; align-items: center; }}
-.dsx-why p {{ margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--khaki-light); word-break: break-word; }}
+.dsx-why > summary, .dsx-act > summary {{ cursor: pointer; font-size: 12px; color: var(--mp-text-2); min-height: 44px; display: flex; align-items: center; }}
+.dsx-why p {{ margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--mp-text-2); word-break: break-word; }}
 @media (max-width: 479.98px) {{
   .dsx-wh {{ align-items: flex-start; }}
   .dsx-lib {{ order: 2; flex: 0 0 100%; padding-left: 32px; box-sizing: border-box; }}
@@ -1059,7 +1053,7 @@ body {{
 }}
 .snap-meta {{
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--khaki-light); line-height: 1.6;
+  color: var(--mp-text-2); line-height: 1.6;
 }}
 .snap-metar {{
   font-family: var(--f-typewriter); font-size: 12px;
@@ -1088,14 +1082,14 @@ body {{
 .snap-flight-tag[data-depart] {{ max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }}
 .snap-unit-list {{
   margin-top: 6px; font-family: var(--f-typewriter);
-  font-size: 12px; color: var(--khaki-light);
+  font-size: 12px; color: var(--mp-text-2);
   display: flex; flex-direction: column; gap: 3px;
 }}
 .snap-unit-row {{
   display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline;
 }}
 .snap-unit-cs {{ color: var(--paper); font-size: 12px; min-width: 80px; }}
-.snap-unit-livery {{ color: var(--khaki-light); font-size: 12px; font-style: italic; }}
+.snap-unit-livery {{ color: var(--mp-text-2); font-size: 12px; font-style: italic; }}
 .snap-unit-radio {{
   font-size: 12px; color: var(--paper-dark);
   background: rgba(0,0,0,.2); padding: 1px 5px;
@@ -1103,7 +1097,7 @@ body {{
 }}
 .snap-fingerprint {{
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--khaki); opacity: .6; margin-top: 8px;
+  color: var(--mp-text-2); opacity: .6; margin-top: 8px;
   word-break: break-all;
 }}
 
@@ -1133,7 +1127,7 @@ body[data-theme] {{
 }}
 .pk-x {{
   flex: none; min-width: 36px; min-height: 36px; margin: -6px -6px 0 0;
-  background: none; border: 0; color: var(--khaki-light); font-size: 16px; cursor: pointer;
+  background: none; border: 0; color: var(--mp-text-2); font-size: 16px; cursor: pointer;
 }}
 .pk-x:hover {{ color: var(--amber); }}
 .pk-tags {{ display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }}
@@ -1156,7 +1150,7 @@ body[data-theme] {{
 .pk-stt {{ flex: 1 1 200px; min-width: 0; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); overflow-wrap: anywhere; }}
 .pk-stt.pk-why {{ color: var(--mp-warn); }}
 .pk-stl .pk-flt-f.pk-stsel {{ flex: 1 1 190px; max-width: 260px; }}
-.pk-chint {{ margin: 0 0 4px 32px; font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); }}
+.pk-chint {{ margin: 0 0 4px 32px; font-family: var(--f-typewriter); font-size: 12px; color: var(--mp-text-2); }}
 .pk-parts.pk-in {{ margin-left: 32px; }}
 .pk-why, .pk-chint.pk-why {{ font-family: var(--f-typewriter); font-size: 12px; letter-spacing: 0; color: var(--mp-warn); }}
 .pk-rep {{
@@ -1164,7 +1158,7 @@ body[data-theme] {{
   display: flex; flex-direction: column; gap: 5px; word-break: break-word;
 }}
 .pk-rep .w {{ color: var(--mp-warn); }}
-.pk-rep .a {{ color: var(--khaki-light); }}
+.pk-rep .a {{ color: var(--mp-text-2); }}
 .pk-total {{
   font-family: var(--f-stencil); font-size: 12px; letter-spacing: 1px; color: var(--amber);
   margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--khaki);
@@ -1192,16 +1186,16 @@ body[data-theme] {{
 .pk-flt-name {{ flex: 2 1 170px; }}
 .pk-flt .miz-btn {{ margin: 0; min-height: 34px; padding: 4px 9px; font-size: 12px; flex: 0 1 auto; text-align: left; text-transform: none; letter-spacing: 0; }}
 @media (max-height: 480px) {{ .pk-flt {{ position: static; }} }}   /* téléphone à l'horizontale : la barre mangerait l'écran */
-.pk-count {{ font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); margin-left: auto; align-self: center; }}
+.pk-count {{ font-family: var(--f-typewriter); font-size: 12px; color: var(--mp-text-2); margin-left: auto; align-self: center; }}
 .snap-flight.pk-hide {{ display: none; }}
-.pk-info {{ font-family: var(--f-typewriter); font-size: 12px; color: var(--khaki-light); margin-top: 6px; word-break: break-word; cursor: help; }}
+.pk-info {{ font-family: var(--f-typewriter); font-size: 12px; color: var(--mp-text-2); margin-top: 6px; word-break: break-word; cursor: help; }}
 
 /* Dynamic Spawn (lecture) : le panneau reprend les styles de la liste des vols ; seule la flèche de repli reprend celle des sections */
 .dyn-panel {{ margin-top: 4px; }}
 .dyn-panel > summary {{ list-style: none; min-height: 44px; }}
 .dyn-row {{ border: 1px solid var(--khaki); border-radius: 3px; padding: 8px 10px; background: rgba(0,0,0,.15); margin-bottom: 6px; }}
 .dyn-name {{ font-family: var(--f-stencil); font-size: 12px; color: var(--amber); letter-spacing: 1px; word-break: break-word; }}
-.dyn-links {{ margin-top: 6px; font-family: var(--f-typewriter); font-size: 12px; line-height: 1.6; color: var(--khaki-light); word-break: break-word; }}
+.dyn-links {{ margin-top: 6px; font-family: var(--f-typewriter); font-size: 12px; line-height: 1.6; color: var(--mp-text-2); word-break: break-word; }}
 .dyn-where {{ margin-top: 4px; word-break: break-word; }}
 
 

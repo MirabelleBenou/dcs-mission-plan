@@ -136,7 +136,7 @@ CSS = r"""
 #rp-thr.thr-shut .thr-b { display: none; }
 .leaflet-threats-pane, .leaflet-thrroute-pane { pointer-events: none; }
 table.nav tr.thr td { background: rgba(158,27,20,.07); color: #9e1b14; font-family: var(--f-ui); font-weight: 600; font-size: 12px; letter-spacing: .3px; white-space: normal; overflow-wrap: anywhere; }
-.dr-thr-info { margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--khaki-light); }
+.dr-thr-info { margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--mp-text-2); }
 .dr-thr-info:empty { display: none; }
 """
 
