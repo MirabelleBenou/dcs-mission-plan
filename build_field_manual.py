@@ -1644,7 +1644,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 .tb-brand-main {{ color: #8c9baf; }}
 .tb-brand-short {{ color: #7E8FA6; }}
 .tb-brand-short {{ display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }}
-.tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 3px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
+.tb-classif {{ font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 2px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }}
 #btn-lang svg {{ display: block; }}
 .tb-brand-sub {{ font-weight: 500; }}
 {TBM_CSS}

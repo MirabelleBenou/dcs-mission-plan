@@ -430,7 +430,7 @@ body {
 }
 
 /* Le théâtre dans la barre : le libellé et la liste, mêmes règles qu'au Route Planner (.tb-label, .tb-sel) */
-.tb-label { font-family: var(--f-ui); font-size: 12px; font-weight: 500; letter-spacing: 1.5px; color: var(--khaki-light); text-transform: uppercase; flex: none; margin-left: 4px; white-space: nowrap; }
+.tb-label { font-family: var(--f-ui); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--khaki-light); text-transform: uppercase; flex: none; margin-left: 4px; white-space: nowrap; }
 .tb-sel {
   font-family: var(--f-ui); font-weight: 700; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase;
   color: var(--amber); border: 1px solid var(--amber-dark); height: 40px; min-width: 44px;
@@ -1308,7 +1308,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
    Avec « TEST WING », en français, la barre pleine faisait 1 930 px (1 926 avec les marges à 8) : elle en fait 1 912 depuis l'interlettrage de .tb-classif à 2,5 px, donc aucune étape à 1 920 px, avec 8 px de marge */
 .tb-brand-main, .tb-brand-short { color: #8fb0c0; }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }
-.tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 2.5px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 8px; white-space: nowrap; flex-shrink: 0; }   /* interlettrage 2,5 px et non 3, marges 8 et non 10 : la barre pleine en français, avec le tampon « TEST WING », tient à 1 920 px (voir le commentaire des seuils) */
+.tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 1.5px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 8px; white-space: nowrap; flex-shrink: 0; }   /* interlettrage 1,5 px et non 2, marges 8 et non 10 : la barre pleine en français, avec le tampon « TEST WING », tient à 1 920 px (voir le commentaire des seuils) */
 .tb-lang-btn svg { display: block; }
 .tb-brand-sub { font-weight: 500; }
 /* Le texte des boutons s'affiche s'il tient, sinon l'icône seule : règle commune du bloc d'interface (classes tb-st5, tb-st6) ; ici seulement les marges resserrées */

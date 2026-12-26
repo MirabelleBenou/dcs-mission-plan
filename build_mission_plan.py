@@ -2164,6 +2164,17 @@ select[data-tbm-src] {{ display: none !important; }}
      avant les boutons de fichier (jamais les deux ; « ⋯ » ne le prend jamais). */
   var TRAME_BAR = {{ rs: ['mc', 1, 'bg'], bg: ['mc', 2, 'hq'], hq: ['mc', 3, null], fc: ['fl', 1, 'rp'], rp: ['fl', 2, 'dg'], dg: ['fl', 3, 'fc'] }};
   var TRAME_BAR_N = {{ mc: 3, fl: 4 }};
+  /* La largeur de la ligne d'étape, donnée à la marque : un double du texte, dans la typographie du sous-titre, jamais lu ni vu, sans hauteur. Le sous-titre effacé ne prend plus de largeur. */
+  function mpTrameGauge(doc, brand, txt) {{
+    var g = brand.querySelector('.mp-trame-gauge');
+    if (!g) {{
+      g = doc.createElement('span');
+      g.className = 'tb-brand-sub mp-trame-gauge';
+      g.setAttribute('aria-hidden', 'true');
+      brand.appendChild(g);
+    }}
+    if (g.textContent !== txt) g.textContent = txt;
+  }}
   function mpTrameBar(id, doc, toolbar) {{
     var info = TRAME_BAR[id], brand = info ? toolbar.querySelector('.tb-brand') : null;
     if (!info || !brand) return;
@@ -2187,6 +2198,7 @@ select[data-tbm-src] {{ display: none !important; }}
       var last = t('tr.bar.last').replace('{{0}}', k).replace('{{1}}', n), lastTip = t('tr.bar.tip.last').replace('{{0}}', roleName);
       if (line.textContent !== last) line.textContent = last;
       if (line.title !== lastTip) line.title = lastTip;
+      mpTrameGauge(doc, brand, last);
       return;
     }}
     var nk = next === 'fc' ? 4 : TRAME_BAR[next][1], sigle = next.toUpperCase();
@@ -2197,6 +2209,7 @@ select[data-tbm-src] {{ display: none !important; }}
     var tip = t('tr.bar.tip').replace('{{0}}', nk).replace('{{1}}', t('tr.' + nextRole + '.' + nk).replace(/ \((.*)\)$/, ', $1')).replace('{{2}}', tool).replace('{{3}}', roleName);
     var txt = t('tr.bar.line').replace('{{0}}', nk).replace('{{1}}', sigle), lineAria = t('tr.word') + nk + ' · ' + sigle + ' : ' + tool;
     if (line.textContent !== txt) line.textContent = txt;
+    mpTrameGauge(doc, brand, txt);
     if (line.title !== tip) line.title = tip;
     if (line.getAttribute('aria-label') !== lineAria) line.setAttribute('aria-label', lineAria);
     if (!btn) {{
@@ -2324,11 +2337,13 @@ select[data-tbm-src] {{ display: none !important; }}
             + '.toolbar button.mp-trame-role.tb-brand-sub{{cursor:pointer;color:var(--amber);}}'
             + '.toolbar button.mp-trame-role:focus-visible{{outline:2px solid var(--amber);outline-offset:1px;}}'
             + '.toolbar .tb-brand.mp-brand-step{{padding-bottom:14px;}}'
-            + '@media not all and (pointer:coarse){{.toolbar:not(.tb-st7) .tb-brand.mp-brand-step .tb-brand-sub{{visibility:hidden;height:0;margin-top:-1px;overflow:hidden;}}'
+            + '.toolbar .tb-brand .mp-trame-gauge{{display:none;}}'
+            + '@media not all and (pointer:coarse){{.toolbar:not(.tb-st7) .tb-brand.mp-brand-step .tb-brand-sub{{display:block;visibility:hidden;height:0;margin-top:-1px;overflow:hidden;}}'
+            + '.toolbar:not(.tb-st7) .tb-brand.mp-brand-step .tb-brand-sub:not(.mp-trame-gauge){{width:0;min-width:0;white-space:nowrap;}}'
             + 'body[data-theme^="archives-"] .toolbar :is(.mp-brand-step .tb-brand-sub,.mp-trame-role.tb-brand-sub){{letter-spacing:.04em;}}}}'       /* la ligne d’étape, à 12 px, tient sous le nom sans toucher le « ▾ » */
-            + 'body[data-theme^="cartes-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;}}'
+            + 'body[data-theme^="cartes-"] .toolbar :is(.mp-trame-role,.mp-trame-gauge).tb-brand-sub{{text-transform:uppercase !important;}}'
             + 'body[data-theme^="cartes-"] .toolbar button.mp-trame-role.tb-brand-sub{{color:var(--c-or) !important;}}'
-            + 'body[data-theme^="archives-"] .toolbar .mp-trame-role.tb-brand-sub{{text-transform:uppercase !important;}}'
+            + 'body[data-theme^="archives-"] .toolbar :is(.mp-trame-role,.mp-trame-gauge).tb-brand-sub{{text-transform:uppercase !important;}}'
             + 'body[data-theme^="archives-"] .toolbar button.mp-trame-role.tb-brand-sub{{color:var(--ar-encre) !important;}}'
             + '.toolbar.tb-st7 .mp-trame-anc{{display:none;}}'
             + '.toolbar.tb-st7 .tb-brand.mp-brand-step{{padding-bottom:0;}}'

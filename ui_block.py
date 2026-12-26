@@ -450,7 +450,8 @@ const UISW = { brand: null, panel: null, items: [], name: '', key: '', rows: [],
 function uiSwShown(brand) {
   const parts = [];
   Array.prototype.forEach.call(brand.children, c => {
-    if (getComputedStyle(c).display === 'none') return;
+    const cs = getComputedStyle(c);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
     const x = (c.textContent || '').replace(/\s+/g, ' ').trim();
     if (x) parts.push(x);
   });
@@ -2628,6 +2629,7 @@ body[data-theme^="cartes-"] .toolbar .tb-brand-main, body[data-theme^="cartes-"]
 body[data-theme^="cartes-"] .toolbar .tb-brand-sub { color: var(--c-tx2) !important; font-family: 'B612', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; }
 body[data-theme^="cartes-"] .toolbar :is(.tb-btn, .mp-back-injected, .tbm-trigger, .tb-lang-btn) { color: var(--c-tx) !important; border-color: var(--c-filet) !important; background-color: transparent !important; border-radius: 4px !important; font-family: 'B612', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-theme^="cartes-"] .toolbar .tb-btn svg { color: var(--c-tx2) !important; }
+body[data-theme^="cartes-"] .toolbar:not(.tb-st5) .tb-btn:not(#_) { padding-left: 8px; padding-right: 8px; }       /* B612 à 12 px : la marge des boutons rend les pixels, la barre se réduit à la même étape */
 body[data-theme^="cartes-"] .toolbar :is(#btn-save, #btn-json-export) { background-color: var(--c-prim-bg) !important; color: var(--c-prim-fg) !important; border-color: var(--c-prim-bg) !important; font-weight: 700 !important; }
 body[data-theme^="cartes-"] .toolbar :is(#btn-save, #btn-json-export) :is(svg, span, .mp-sv-word) { color: var(--c-prim-fg) !important; }
 body[data-theme^="cartes-"] .toolbar .tb-classif { color: var(--c-rouge) !important; border-color: var(--c-rouge) !important; border-radius: 3px !important; font-family: 'B612 Mono', monospace !important; }
