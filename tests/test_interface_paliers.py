@@ -1,6 +1,8 @@
 """Les paliers de largeur : les mêmes dans les sept outils et à l'accueil ; trois cartes par rangée sur une tablette tenue droite ; la recherche du Route Planner sous la barre des modes ; les contrastes repris.
 ① se lit dans les sources et dans dist/ (sans navigateur) ; le reste se joue sur le shell construit (dist/dcs_mission_plan.html, chromium, aucun réseau), par le DOM et le calcul."""
 import re
+import statistics
+import struct
 import sys
 from pathlib import Path
 
@@ -11,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre, attendre_accueil_stable, attendre_fenetre, attendre_images, attendre_mise_en_page  # noqa: E402
 from test_lisibilite import browser, montre, needs_pw, ouvre, shell, theme  # noqa: E402,F401
 from test_onglets_rp import ROW  # noqa: E402
+from test_v3_charte import png_pixels, ratio  # noqa: E402
 
 THEMES = ('cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-jour', 'cartes-nuit', 'archives-jour', 'archives-nuit')
 OUTILS = ('hq', 'bg', 'rs', 'rp', 'dg', 'fc', 'fm')
@@ -33,6 +36,7 @@ def test_les_seules_conditions_de_largeur_sont_les_quatre_paliers():
         fautes += [(f.name, c) for c in re.findall(r'@media[^{;\n]*\bwidth\s*[<>]=?[^{;\n]*', texte)]                  # la syntaxe par intervalle aussi
         n = r'(?:window\.)?innerWidth'
         fautes += [(f.name, c) for c in re.findall(n + r'\s*(?:<=?|>=?|===?|!==?)\s*\d+|\b\d+\s*(?:<=?|>=?|===?|!==?)\s*' + n + r'\b', texte)]
+        fautes += [(f.name, c) for c in re.findall(n + r'\s*(?:<=?|>=?)\s*[A-Za-z_$][\w$.]*', texte)]                        # ni à un nom qui porterait le nombre
     assert not fautes, sorted(set(fautes))[:20]
     assert {'(max-width: 479.98px)', '(max-width: 719.98px)', '(max-width: 1023.98px)', '(min-width: 1024px)', '(max-width: 1599.98px)'} <= vues
 
@@ -69,8 +73,17 @@ ACCUEIL = r"""() => {
     for (const p of route.querySelectorAll('path')) { const m = p.getScreenCTM(), L = p.getTotalLength(); for (let s = 0; s <= L; s += 4) { const a = p.getPointAtLength(s).matrixTransform(m); if (dedans(a.x, a.y)) surTitre++; } }
     for (const c of route.querySelectorAll('circle, text')) { const r = c.getBoundingClientRect(); if (dedans(r.left + r.width / 2, r.top + r.height / 2)) surTitre++; }
   }
+  // Salle des cartes, carte serrée : la pastille du numéro ne recouvre pas le pictogramme, et le titre à côté de lui est à 8 px
+  const pastilles = [];
+  for (const c of [...document.querySelectorAll('.active-row .print')].filter(vu)) {
+    const n = c.querySelector('.tr-num'), s = c.querySelector('.ct-sym'), h = c.querySelector('.ptitle');
+    if (!s || !vu(s) || !n || !vu(n)) continue;
+    const a = n.getBoundingClientRect(), b = s.getBoundingClientRect(), q = h.getBoundingClientRect();
+    if (Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) < (a.width + b.width) / 2 - .5) pastilles.push([c.id, 'recouvert']);
+    if (q.top < b.bottom - 1 && Math.abs(q.left - b.right - 8) > .5) pastilles.push([c.id, 'écart', q.left - b.right]);
+  }
   const t = document.getElementById('bigstamp');
-  return { hors, boutons, rangees, textes, surTitre, titre: h1 ? getComputedStyle(h1).fontSize : null, tampon: !!t && vu(t), defile: document.documentElement.scrollWidth - innerWidth };
+  return { pastilles, hors, boutons, rangees, textes, surTitre, titre: h1 ? getComputedStyle(h1).fontSize : null, tampon: !!t && vu(t), defile: document.documentElement.scrollWidth - innerWidth };
 }"""
 
 
@@ -92,6 +105,8 @@ def test_l_accueil_d_une_tablette_droite(browser, lang):
                 fautes.append((th, w, m))
             if not th.startswith('archives') and not (m['rangees'] and all(n == 3 for r in m['rangees'] for n in r)):
                 fautes.append((th, w, 'cartes par rangée', m['rangees']))
+            if th.startswith('cartes') and m['pastilles']:
+                fautes.append((th, w, 'pastille', m['pastilles']))
             if th.startswith('cartes') and m['titre'] != '64px':
                 fautes.append((th, w, 'titre', m['titre']))
     theme(pg, {}, 'cw-nato')
@@ -159,7 +174,8 @@ def test_la_ligne_d_un_point_tient_sur_une_rangee_des_480_px(browser):
 
 # ---------------------------------------------------------------- ⑤ la recherche du Route Planner
 CROISE = """() => { const r = e => e.getBoundingClientRect(), p = r(document.getElementById('sr-panel')), t = r(document.querySelector('.tapmode')), b = r(document.querySelector('.rp-search-btn'));
-  return { barre: t.width > 0 && p.left < t.right && p.right > t.left && p.top < t.bottom && p.bottom > t.top, bord: p.left < 0 || p.top < 0 || p.right > innerWidth + .5 || p.bottom > innerHeight + .5,
+  return { liste: document.getElementById('sr-list').checkVisibility(), rangees: document.querySelectorAll('#sr-list .sr-row[data-i]').length, sousCarte: p.bottom - r(__RP.map.getContainer()).bottom,
+           barre: t.width > 0 && p.left < t.right && p.right > t.left && p.top < t.bottom && p.bottom > t.top, bord: p.left < 0 || p.top < 0 || p.right > innerWidth + .5 || p.bottom > innerHeight + .5,
            haut: p.top - b.top, sous: p.top - t.bottom, large: p.width }; }"""
 
 
@@ -172,11 +188,14 @@ def test_le_champ_de_recherche_s_ouvre_sous_la_barre_des_modes(browser, w, h):
     fr.locator('.rp-search-btn').click()
     attendre(fr, "!document.getElementById('sr-panel').hidden && document.getElementById('sr-panel').getBoundingClientRect().width > 0", 'le panneau de recherche ouvert')
     attendre_images(fr, 3)
-    for saisie in ('', 'a'):                                    # le champ seul, puis avec sa liste de résultats
+    for saisie in ('', 'an'):                                   # le champ seul, puis avec sa liste de résultats (deux lettres au moins : SR_MIN)
         fr.locator('#sr-in').fill(saisie)
         attendre_images(fr, 3)
         m = fr.evaluate(CROISE)
         assert m['large'] > 200 and not m['barre'] and not m['bord'], (saisie, m)
+        assert (m['liste'] and m['rangees'] > 0) if saisie else not m['liste'], (saisie, m)
+        if w in (412, 600):
+            assert m['sousCarte'] <= .5, (saisie, m)                   # le bas du panneau reste dans la carte
         if w == 1280:
             assert abs(m['haut']) <= 1, m
     assert pg.errs == []
@@ -240,17 +259,40 @@ def test_le_focus_d_un_etat_a_l_accueil_se_voit_sous_les_huit_themes(browser):
     pg.context.close()
 
 
+COUVERTURE = """(e) => { const v = s => [s.outlineStyle, parseFloat(s.outlineWidth), parseFloat(s.outlineOffset), s.outlineColor], x = document.createElement('i');
+  x.style.color = 'var(--amber)'; document.body.appendChild(x); const ambre = getComputedStyle(x).color; x.remove();
+  return { vu: e.matches(':focus-visible'), boite: v(getComputedStyle(e)), voile: v(getComputedStyle(e, '::after')), ambre: ambre, clair: window.__contraste(e, getComputedStyle(e, '::after').outlineColor).ratio }; }"""
+
+
+def contraste_du_bord_bas(boite):
+    """Sur la capture de la couverture : le contour (à 1 et 2 px du bord bas) contre la photo sous son dégradé (à 5 px), la médiane des colonnes."""
+    png = boite.screenshot()
+    w, h = struct.unpack('>II', png[16:24])
+    px = png_pixels(png)
+    ligne = lambda y: px[y * w:(y + 1) * w]
+    a, b, photo = ligne(h - 2), ligne(h - 3), ligne(h - 6)
+    return statistics.median(ratio(max(a[x], b[x], key=sum), photo[x]) for x in range(8, w - 8))
+
+
 @needs_pw
-def test_le_focus_de_la_couverture_du_field_manual_est_clair_sur_la_photo(browser):
-    pg = shell(browser, 1366, 820)
+@pytest.mark.parametrize('w,h', [(360, 740), (1280, 800)])
+def test_le_focus_de_la_couverture_du_field_manual_se_voit_au_dessus_du_degrade(browser, w, h):
+    pg = shell(browser, w, h, touch=w < 1280)
     frs = ouvre(pg, ['fm'])
     fr = frs['fm']
-    for th in THEMES[4:]:                                       # Salle des cartes et Archives : les deux jours, les deux nuits
+    for th in THEMES:
         theme(pg, frs, th)
         pg.keyboard.press('Tab')
         b = fr.wait_for_selector('.cover-img-box[data-zoomable]')
         b.focus()
-        c = b.evaluate(CONTOUR)
-        assert c['vu'] and c['style'] == 'solid' and c['large'] == 2 and c['retrait'] == -3 and c['couleur'] == 'rgb(246, 239, 220)' and c['r']['ratio'] >= 3, (th, c)
+        attendre_images(fr, 3)
+        c = b.evaluate(COUVERTURE)
+        assert c['vu'], (th, c)
+        if th.startswith(('cartes', 'archives')):                  # Salle des cartes et Archives : le contour clair est celui du voile (::after), la boîte n'en a plus
+            assert c['boite'][0] == 'none' and c['voile'] == ['solid', 2, -3, 'rgb(246, 239, 220)'] and c['clair'] >= 3, (th, c)
+            m = contraste_du_bord_bas(b)
+            assert m >= 3, (th, w, round(m, 2))
+        else:                                                      # les quatre autres gardent leur contour ambre, sur la boîte
+            assert c['boite'] == ['solid', 2, -3, c['ambre']] and c['voile'][0] == 'none', (th, c)
     assert pg.errs == []
     pg.context.close()

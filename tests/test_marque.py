@@ -181,8 +181,8 @@ def browser():
 
 @needs_pw
 @pytest.mark.parametrize('label,cfg,source', CREST_CASES)
-def test_the_home_crest_shows_what_the_storage_says_at_three_sizes(browser, label, cfg, source):
-    for w, size in ((345, '64px'), (412, '72px'), (1440, '120px')):
+def test_the_home_crest_shows_what_the_storage_says_at_four_widths(browser, label, cfg, source):
+    for w, size in ((345, '64px'), (412, '64px'), (600, '72px'), (1440, '120px')):
         ctx = browser.new_context(viewport={'width': w, 'height': 900})
         seed = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', 'en'); } catch (e) {} })();"
         ctx.add_init_script(seed + ("localStorage.setItem('wing_config_v1', %s);" % json.dumps(json.dumps(cfg)) if cfg else ''))

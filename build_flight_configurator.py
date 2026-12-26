@@ -1681,7 +1681,6 @@ body[data-theme] {
    les mêmes libellés aux marges resserrées dès 1133 px (plus de libellé court ; les marges le restent sous 1 600 px, le grand écran), icône seule en dessous ; le titre et la version dès 1468 px, le tampon de décor dès 1677 px ; le sigle reste visible à toutes les largeurs.
    La liste du théâtre (lot mp-theatre-unique) a déplacé de 179 px les seuils du titre et du tampon de décor, de 290 px ceux des libellés entiers et resserrés (théâtre « Caucase », mesuré dans le shell, en français et en anglais, sans dépassement de 900 à 1900 px). */
 @media (max-width: 1599.98px) { .tb-btn { padding: 0 9px; letter-spacing: 1px; } }
-@media (max-width: 479.98px) { .tb-select { max-width: 96px; } }
 @media (max-width: 479.98px) { .toolbar { gap: 3px; } .tb-btn { width: 34px; min-width: 34px; } .tb-select { max-width: 64px; padding: 0 18px 0 6px; } .tb-lang-btn { min-width: 34px; padding: 0 2px; } }
 .toolbar.tb-st5 #btn-display { width: auto; min-width: 44px; padding-left: 12px; padding-right: 12px; }
 @media (max-width: 479.98px) { .toolbar.tb-st5 #btn-display { padding-left: 8px; } }

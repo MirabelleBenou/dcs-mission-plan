@@ -263,6 +263,7 @@ CARTES_CSS = r"""
 /* à trois par rangée dès 720 px, la marge de côté de la carte se serre : « ▶ Commencer l’étape N » (176 px) tient dans la largeur utile */
 @media (min-width: 720px) and (max-width: 1023.98px) {
   [data-theme^="cartes-"] .print { padding: 14px 10px !important; }
+  [data-theme^="cartes-"] .print .ct-sym { position: relative; left: 6px; }       /* la pastille du numéro ne recouvre pas le pictogramme ; la colonne du texte ne bouge pas (l’écart passe de 14 à 8 px) */
 }
 /* Les colonnes de la rangée rétrécissent sous le contenu des cartes : jamais une carte hors de la fenêtre. */
 [data-theme^="cartes-"] .active-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }

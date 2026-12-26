@@ -823,7 +823,7 @@ CONTOUR = r"""() => { const e = document.activeElement;
     return st.reverse().reduce((r, c) => r.map((v, k) => c[k] * c[3] + v * (1 - c[3])), [255, 255, 255]); };
   const L = c => c.slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0);
   if (!e || e === document.body || e.tagName === 'IFRAME') return null;
-  const cs = getComputedStyle(e), nom = e.tagName + '#' + e.id + '.' + e.className;
+  const cs = getComputedStyle(e, e.classList.contains('cover-img-box') ? '::after' : null), nom = e.tagName + '#' + e.id + '.' + e.className;       // la couverture du manuel porte son contour sur son voile
   if (!e.matches(':focus-visible') || cs.outlineStyle === 'none' || !parseFloat(cs.outlineWidth)) return { nom, ratio: null };
   const sous = fond(parseFloat(cs.outlineOffset) < 0 ? e : e.parentElement), o = P(cs.outlineColor), col = sous.map((v, k) => o[k] * o[3] + v * (1 - o[3])), a = L(col), b = L(sous);
   return { nom, ratio: (Math.max(a, b) + .05) / (Math.min(a, b) + .05) }; }"""

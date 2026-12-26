@@ -319,7 +319,7 @@ FM_EXTRA_CSS = SCHEMAS_CSS + PLANCHES_CSS + r'''
   outline-offset: 2px;
 }
 .fm-hero-img[data-zoomable]:focus-visible,
-.cover-img-box[data-zoomable]:focus-visible { outline-offset: -3px; }
+.cover-img-box[data-zoomable]:focus-visible, .cover-img-box[data-zoomable]:focus-visible::after { outline-offset: -3px; }
 .fm-zoom-badge {
   position: absolute;
   top: 8px; right: 8px;
@@ -1404,7 +1404,8 @@ CARTES_FM_CSS = r"""body[data-theme^="cartes-"] #fm-root { background: var(--c-f
 body[data-theme^="cartes-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) { color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
 body[data-theme^="cartes-"] .fm-plaque { background: var(--c-surf); }   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
 body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var(--c-tx2); }
-body[data-theme^="cartes-"] .cover-img-box[data-zoomable]:focus-visible { outline: 2px solid #f6efdc; outline-offset: -3px; }   /* sur la photo : un contour clair */
+body[data-theme^="cartes-"] .cover-img-box[data-zoomable]:focus-visible { outline: none; }
+body[data-theme^="cartes-"] .cover-img-box[data-zoomable]:focus-visible::after { outline: 2px solid #f6efdc; }   /* sur la photo, au-dessus de son dégradé : un contour clair */
 """
 
 HTML = f"""<!DOCTYPE html>
