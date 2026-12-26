@@ -25,7 +25,7 @@ LIST = ['◄ Mission Plan', 'Mission Commander', 'Recon Station', 'Briefing Gene
 BASE_STEPS_1280 = {'hq': 1, 'bg': 0, 'rs': 0, 'rp': 1, 'dg': 1, 'fc': 1, 'fm': 0}       # mesuré à edf5de4 (la barre à 1 280 x 800 souris) et à la livraison : identiques ; l'ancienne valeur 1 de 'bg' était fausse (mesurée 0 à edf5de4)
 
 # mesure de lot (mp-lde-fichiers), pas une règle : « Ouvrir… » a perdu son chevron, la barre du Route Planner en anglais gagne de la place et n'a plus d'étape à 1 280 × 800 (mesuré : 0, contre 1) ; à refaire si la barre change
-BASE_EN_1280 = {'rp': 0, 'hq': 0}     # mp-interface-tailles : le sous-titre caché ne prend plus de largeur, HQ tient sans étape
+BASE_EN_1280 = {'rp': 0, 'hq': 0, 'fc': 0}     # mp-interface-tailles : le sous-titre caché ne prend plus de largeur, HQ tient sans étape ; mp-interface-paliers : les marges du FC se serrent sous 1 600 px, il tient sans étape
 
 CHANGELOG_ENTRY = ("**Switch tools from the toolbar**\n"
                    "- The tool’s name or abbreviation at the start of the toolbar, with ▾, opens the list of tools in the home screen’s order, the open one marked; one more touch opens another tool, which keeps its work.")

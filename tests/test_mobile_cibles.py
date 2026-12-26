@@ -62,11 +62,11 @@ def test_the_common_stylesheet_has_the_finger_rules_under_coarse_pointers_only()
     i = src.index('@media (pointer: coarse) {\n  :where(')
     block44 = src[i:src.index('}\n}', i)]
     assert 'min-width: 44px; min-height: 44px' in block44 and ':where(' in block44
-    j = src.index('@media (pointer: coarse) and (max-width: 759px) {')
+    j = src.index('@media (pointer: coarse) and (max-width: 719.98px) {')
     block16 = src[j:src.index('}\n}', j)]
     assert 'font-size: 16px' in block16 and ':is(' in block16
     # la règle des 44 px n'existe qu'une fois, dans la requête « pointeur grossier » (l'autre 44 px de la feuille est le bouton « ⋯ », déjà là avant le lot)
-    assert src.count('{ min-width: 44px; min-height: 44px; }') == 1 and src.index('{ min-width: 44px; min-height: 44px; }') < src.index('@media (pointer: coarse) and (max-width: 759px)')
+    assert src.count('{ min-width: 44px; min-height: 44px; }') == 1 and src.index('{ min-width: 44px; min-height: 44px; }') < src.index('@media (pointer: coarse) and (max-width: 719.98px)')
     assert '.tb-more-why' in src and 'color: var(--paper)' in src[src.index('.tb-more-why'):src.index('.tb-more-why') + 300]      # la raison se lit : la couleur du texte du menu
     assert ':not(.leaflet-container *)' in block44 and block44.startswith('@media (pointer: coarse) {\n  :where(')           # rien dans une carte Leaflet, à spécificité nulle
     assert 'getAttribute(\'data-mp-why\')' in src and 'u.el.title' not in src[src.index('function uiBarMoreWhy'):src.index('function uiBarMoreWhy') + 400]
@@ -79,8 +79,8 @@ def test_the_route_planner_rules_are_for_the_finger_alone():
     block = src[i:j]
     assert '.rp-split { height: 44px; }' in block and 'minmax(0, 1fr)' in block
     assert block.count('@media (pointer: coarse)') == block.count('@media')
-    # la ligne de point : la hauteur seule, aucun 16 px jusqu'à 759 px, la police d'avant (le reste est listé au rapport du lot)
-    assert '(max-width: 759px)' in block and 'font-size: 16px' not in block
+    # la ligne de point : la hauteur seule, aucun 16 px sous 720 px, la police d'avant (le reste est listé au rapport du lot)
+    assert '(max-width: 719.98px)' in block and 'font-size: 16px' not in block
 
 
 # ---------- le shell construit ----------

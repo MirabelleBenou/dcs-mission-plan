@@ -66,7 +66,7 @@ LANDING_CSS = r"""
   border:1px solid var(--paper-edge); padding:5px 14px; border-radius:4px; box-shadow:0 6px 14px rgba(0,0,0,.45); transform:rotate(-1deg);}
 .mp-tab b{font-family:var(--f-sten); font-size:18px; letter-spacing:.04em;}
 .mp-tab small{font-family:var(--f-mono); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2);}
-/* ===== La barre du haut : Ouvrir…, Sauvegarder, Exemple ▾, Field Manual (icône et texte ; l'icône seule sous 760 px) ===== */
+/* ===== La barre du haut : Ouvrir…, Sauvegarder, Exemple ▾, Field Manual (icône et texte ; l'icône seule sous 720 px) ===== */
 .mp-sep{width:1px; align-self:stretch; background:var(--line); margin:0 2px;}
 .mp-railbtn{display:inline-flex; align-items:center; justify-content:center; gap:7px; box-sizing:border-box; min-width:44px; min-height:44px; padding:7px 12px;
   font-family:var(--f-ui); font-weight:500; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mp-text); background:transparent;
@@ -158,6 +158,10 @@ button.tr-etat:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
 .tr-band button.tr-etat{margin:0;}
 .tr-band .cta{margin:0; cursor:pointer;}
 .tr-band .tr-etat.pstatus{margin-top:0;}
+/* De 720 à 1 023 px, les fiches à trois par rangée sont étroites : le bouton tient sur une ligne (« ▶ Commencer l’étape N ») */
+@media (min-width: 720px) and (max-width: 1023.98px){
+  .print .cta{margin-left:4px; margin-right:4px; padding:0 8px; letter-spacing:.02em; white-space:nowrap;}
+}
 @media (max-width: 719.98px){
   .tr-band{flex-direction:column; align-items:stretch; gap:10px; padding:16px 14px 14px 30px; margin:26px 0 0;}
   .tr-band .tr-r-act{flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;}
@@ -230,6 +234,7 @@ CARTES_CSS = r"""
 [data-theme^="cartes-"] .tr-band .cta { background: transparent !important; color: var(--c-or) !important; border: 1px solid var(--c-or); border-radius: 4px; font: 700 14px/1 'B612', sans-serif; text-transform: none; letter-spacing: 0; padding: 0 16px; min-height: 44px; }
 [data-theme^="cartes-"] .print.tr-suivante .cta { background: var(--c-or) !important; color: var(--c-fond) !important; }
 [data-theme^="cartes-"] .tr-etat, [data-theme^="cartes-"] .tr-fait .tr-etat { color: var(--c-tx2); }
+[data-theme^="cartes-"] button.tr-etat:focus-visible { outline-color: var(--c-tx2); }       /* le contour à l’encre de la base ne se voit pas sur la surface de la carte */
 [data-theme^="cartes-"] .print.tr-suivante .pstatus, [data-theme^="cartes-"] .tr-band.tr-suivante .tr-etat { color: var(--mp-action) !important; font-weight: 700 !important; }       /* « À faire maintenant » : à la couleur d'action du thème (l'or de la nuit, le marine du jour : celle du bouton Sauvegarder) ; surface unie, le texte s'y lit */
 [data-theme^="cartes-"] .tr-suivante .tr-etat .tr-ico { color: inherit; -webkit-text-stroke: 0; }
 [data-theme^="cartes-"] .mp-tab .tr-prog { color: var(--c-tx); border-left-color: var(--c-filet); letter-spacing: 0; text-transform: none; }
@@ -243,37 +248,59 @@ CARTES_CSS = r"""
   [data-theme^="cartes-"] .wall-head .tab h1 { font-size: 52px !important; }
   [data-theme^="cartes-"] .wall-head .tab .ribbon { font-size: 14px !important; margin-top: 6px; }
   [data-theme^="cartes-"] .mp-tab b { font-size: 24px !important; } [data-theme^="cartes-"] .mp-tab small { font-size: 13px !important; }
+}
+/* De 720 à 1 023 px : trois cartes par rangée ; le titre à 64 px, pour ne pas croiser le dessin de la route */
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  [data-theme^="cartes-"] .wall-head .tab h1 { font-size: 64px !important; }
+}
+/* La carte serrée, sous 1 024 px */
+@media (max-width: 1023.98px) {
   [data-theme^="cartes-"] .print { grid-template-columns: 52px 1fr auto; column-gap: 14px; padding: 14px !important; }
   [data-theme^="cartes-"] .print .ct-sym { width: 52px; height: 52px; } [data-theme^="cartes-"] .print .ct-sym svg { width: 26px; height: 26px; }
   [data-theme^="cartes-"] .print .ptitle { font-size: 16px !important; }
   [data-theme^="cartes-"] .print .cta { white-space: nowrap; padding: 0 12px !important; font-size: 13px !important; }
 }
+/* à trois par rangée dès 720 px, la marge de côté de la carte se serre : « ▶ Commencer l’étape N » (176 px) tient dans la largeur utile */
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  [data-theme^="cartes-"] .print { padding: 14px 10px !important; }
+}
 /* Les colonnes de la rangée rétrécissent sous le contenu des cartes : jamais une carte hors de la fenêtre. */
 [data-theme^="cartes-"] .active-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 719.98px) { [data-theme^="cartes-"] .active-row { grid-template-columns: minmax(0, 1fr); } }
 /* Chaque carte est son propre conteneur : quand sa largeur ne suffit pas à « pictogramme · pastille · bouton » sur une ligne, le bouton passe sous la pastille.
-   Seuils, sur la largeur utile de la carte, dans la langue la plus longue : 72 + 18 + 92 + 18 + 141 = 341 px ; sous 760 px, 52 + 14 + 89 + 14 + 125 = 294 px.
-   Quand la colonne du texte est elle-même plus étroite que le bouton (141 px en français, 146 en anglais ; 125 et 130 sous 760 px), le bouton prend toute la largeur utile. */
+   Seuils, sur la largeur utile de la carte, dans la langue la plus longue : 72 + 18 + 92 + 18 + 141 = 341 px ; sous 1 024 px, 52 + 14 + 89 + 14 + 125 = 294 px.
+   Quand la colonne du texte est elle-même plus étroite que le bouton (141 px en français, 146 en anglais ; 125 et 130 sous 1 024 px), le bouton prend toute la largeur utile. */
 [data-theme^="cartes-"] .active-row .print { container-type: inline-size; grid-template-rows: auto auto auto 1fr; }
-@media not all and (max-width: 719.98px) {
+@media (min-width: 1024px) {
   @container (max-width: 340px) { [data-theme^="cartes-"] .print .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 237px) { [data-theme^="cartes-"] .print .cta { grid-column: 1 / -1; } }
 }
-@media (max-width: 719.98px) {
+@media (max-width: 1023.98px) {
   @container (max-width: 293px) { [data-theme^="cartes-"] .print .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 191px) { [data-theme^="cartes-"] .print .cta { grid-column: 1 / -1; } }
 }
-/* Le pied de la fiche « suivante » : son bouton « ▶ Commencer l'étape N » (196 px en français, 176 sous 760 px) est plus large que « ▶ Ouvrir l'outil » (141, 125) pour lequel les seuils ci-dessus sont calculés, et débordait de la fiche.
-   Mêmes règles, seuils de la fiche à faire maintenant : « ● À faire maintenant » (126 px en français, sur une ligne ; 79 en anglais) + le bouton : 72 + 18 + 126 + 18 + 196 = 430 px ; sous 760 px, 52 + 14 + 126 + 14 + 176 = 382 px ; le bouton prend toute la largeur utile sous 72 + 18 + 196 = 286 px (242 sous 760 px).
+/* Le pied de la fiche « suivante » : son bouton « ▶ Commencer l'étape N » (196 px en français, 176 sous 1 024 px) est plus large que « ▶ Ouvrir l'outil » (141, 125) pour lequel les seuils ci-dessus sont calculés, et débordait de la fiche.
+   Mêmes règles, seuils de la fiche à faire maintenant : « ● À faire maintenant » (126 px en français, sur une ligne ; 79 en anglais) + le bouton : 72 + 18 + 126 + 18 + 196 = 430 px ; sous 1 024 px, 52 + 14 + 126 + 14 + 176 = 382 px ; le bouton prend toute la largeur utile sous 72 + 18 + 196 = 286 px (242 sous 1 024 px).
    L'état passe au-dessus (rangée 3), le bouton dessous (rangée 4) ; l'état ne se coupe jamais. */
 [data-theme^="cartes-"] .print .pstatus { white-space: nowrap; }
-@media not all and (max-width: 719.98px) {
+@media (min-width: 1024px) {
   @container (max-width: 430px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 286px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; } }
 }
-@media (max-width: 719.98px) {
+@media (max-width: 1023.98px) {
   @container (max-width: 382px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 2 / span 2; grid-row: 4; justify-self: start; margin: 12px 0 0 !important; } }
   @container (max-width: 242px) { [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; } }
+}
+/* La carte trop étroite pour son titre ou son état à côté du pictogramme (« ● À faire maintenant » demande 52 + 14 + 127 = 193 px de largeur utile, et la marge d'une police plus large) :
+   le titre, la description, l'état et le bouton passent sous le pictogramme, sur toute la largeur utile ; le bouton reste au pied de la carte. */
+@media (max-width: 1023.98px) {
+  @container (max-width: 199px) {
+    [data-theme^="cartes-"] .print .ct-sym { grid-row: 1; }
+    [data-theme^="cartes-"] .print .cap-row { grid-column: 1 / -1; grid-row: 2; margin-top: 10px !important; }
+    [data-theme^="cartes-"] .print .pdesc { grid-column: 1 / -1; grid-row: 3; }
+    [data-theme^="cartes-"] .print .pstatus { grid-column: 1 / -1; grid-row: 4; align-self: start; }
+    [data-theme^="cartes-"] .print .cta, [data-theme^="cartes-"] .print.tr-suivante .cta { grid-column: 1 / -1; grid-row: 5; justify-self: start; margin: 12px 0 0 !important; }
+  }
 }
 """
 
@@ -1163,7 +1190,7 @@ select[data-tbm-src] {{ display: none !important; }}
   #mp-crest{{left:auto; right:-12px; top:-16px; width:64px; height:64px;}}
   .tab .ribbon{{padding-right:58px;}}
 }}
-@media(min-width:400px) and (max-width: 719.98px){{
+@media(min-width: 480px) and (max-width: 719.98px){{
   #mp-crest{{width:72px; height:72px;}}
   .tab .ribbon{{padding-right:66px;}}
 }}
@@ -2075,7 +2102,7 @@ select[data-tbm-src] {{ display: none !important; }}
   }}
 
   /* ── Barre d'un outil dans le shell ────────────────────────── */
-  /* Remet à jour, dans le document de l'outil : le bouton retour (flèche seule sous 760 px, avec son nom en aria-label ;
+  /* Remet à jour, dans le document de l'outil : le bouton retour (flèche seule sous 720 px, avec son nom en aria-label ;
      texte entier au-delà ; l'infobulle, toujours, dit où il mène) et le fondu du bord droit (barre qui défile et qui n'est pas au bout). Rappelée au
      défilement de la barre, au redimensionnement, aux changements de la barre (langue de l'outil) et au changement de
      langue du shell. */
@@ -2317,7 +2344,7 @@ select[data-tbm-src] {{ display: none !important; }}
         back.addEventListener('click', goHub);
         toolbar.insertBefore(back, toolbar.firstChild);
         /* La barre des outils dans le shell : un seul style pour tous les outils (défilement de la barre, bouton retour
-           réduit à la flèche et tampon masqué sous 760 px, fondu sur le bord droit), que le tampon existe ou non */
+           réduit à la flèche et tampon masqué sous 720 px, fondu sur le bord droit), que le tampon existe ou non */
         if (!doc.getElementById('mp-toolbar-style')) {{
           var tbs = doc.createElement('style');
           tbs.id = 'mp-toolbar-style';

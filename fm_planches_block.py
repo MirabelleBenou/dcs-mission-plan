@@ -2,7 +2,7 @@
 """Bloc « PLANCHES D'ÉCRAN DU FIELD MANUAL » : les aides de dessin communes aux planches (bulle et amorce, bouton, champ, icône de repli,
 chevron, carte de groupe, titre, légende numérotée, figure), le CSS générique d'une planche, et le contrôle des libellés.
 
-Une planche est l'écran d'un outil redessiné au trait : une variante large (viewBox 720 de large) et une variante haute (360 de large, sous 700 px),
+Une planche est l'écran d'un outil redessiné au trait : une variante large (viewBox 720 de large) et une variante haute (360 de large, sous 720 px),
 des bulles numérotées, une légende numérotée.
 
 Règle des libellés : tout texte dessiné (chaque <text> du SVG) est écrit par une fonction qui dit son genre.

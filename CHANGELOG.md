@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+18` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+19` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -39,6 +39,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Check boxes and radio buttons are larger (24 px) and drawn in the colours of the theme, in every tool.
 - An error message at the bottom of the screen closes with a click or a tap.
 
+**Phones and tablets**
+- Every tool changes layout at the same widths: phone below 720 px, tablet below 1,024 px, two columns from there.
+- On a tablet held upright, the home screen shows three cards per row.
+
 ### Route Planner
 
 **Satellite backgrounds**
@@ -58,6 +62,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **A position that cannot be read**
 - Coordinates, a heading or a distance that cannot be read stay in their field, with the reason below; the point does not move. Esc, or emptying the field, brings its value back.
+
+**Phone**
+- The search field opens below the mode bar (Waypoint, Ref., Read, Draw, Ruler) instead of behind it.
+- From 480 px wide, a waypoint takes three rows instead of five.
 
 ### Flight Configurator
 

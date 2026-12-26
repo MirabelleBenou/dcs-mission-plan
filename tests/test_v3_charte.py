@@ -522,7 +522,7 @@ def test_bar_title_or_initials_are_frozen_per_tool_and_width_on_a_tablet(browser
 
 @needs_pw
 def test_bar_steps_never_go_back_when_the_window_narrows(browser):
-    """L'étape de la barre ne recule pas quand la fenêtre se resserre, de 1 023 à 390 px par pas de 30, dans les six outils (français) : au-dessus de 760 px et en dessous, séparément (le retour « ◄ Mission Plan » du shell passe de 114 à 44 px à 760 px)."""
+    """L'étape de la barre ne recule pas quand la fenêtre se resserre, de 1 023 à 390 px par pas de 30, dans les six outils (français) : au-dessus de 720 px et en dessous, séparément (le retour « ◄ Mission Plan » du shell passe de 114 à 44 px à 720 px)."""
     pg = shell(browser, 1366, 820)
     frs = ouvre(pg, ['bg', 'rs', 'rp', 'dg', 'fc', 'hq'])
     for tid in frs:
@@ -534,7 +534,7 @@ def test_bar_steps_never_go_back_when_the_window_narrows(browser):
             b = fr.evaluate(BARRE)
             assert not b['over'] and not b['page'], (tid, w, b)
             pas.append((w, b['st']))
-        for zone in ([p for p in pas if p[0] >= 760], [p for p in pas if p[0] < 760]):
+        for zone in ([p for p in pas if p[0] >= 720], [p for p in pas if p[0] < 720]):
             sts = [st for _w, st in zone]
             assert sts == sorted(sts), (tid, pas)
         pg.set_viewport_size({'width': 1366, 'height': 820})

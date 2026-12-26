@@ -520,7 +520,7 @@ ROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = ro
 
 @needs_pw
 @pytest.mark.parametrize('w,h', [(345, 590), (412, 915)])
-def test_the_waypoint_row_takes_two_lines_below_520_px_with_a_finger(browser, w, h):
+def test_the_waypoint_row_takes_two_lines_below_480_px_with_a_finger(browser, w, h):
     pg, fr = rp(browser, w, h)
     m = fr.evaluate(ROW)
     n, nm, al, gs, rf, de = m['num'], m['name'], m['alt'], m['gs'], m['ref'], m['del']
@@ -547,7 +547,7 @@ def test_the_waypoint_row_takes_two_lines_below_520_px_with_a_finger(browser, w,
 
 
 @needs_pw
-def test_the_waypoint_row_with_a_mouse_below_520_px_keeps_the_text_of_the_base(browser):
+def test_the_waypoint_row_with_a_mouse_below_480_px_keeps_the_text_of_the_base(browser):
     pg, fr = rp(browser, 400, 800, False)
     m = fr.evaluate(ROW)
     assert m['num']['t'] == 0 and m['name']['t'] < m['alt']['t'] and abs(m['alt']['t'] - m['ref']['t']) <= 1 and abs(m['num']['w'] - 44) <= .5
@@ -556,17 +556,16 @@ def test_the_waypoint_row_with_a_mouse_below_520_px_keeps_the_text_of_the_base(b
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h', [(520, 900), (716, 646)])
-def test_the_waypoint_row_keeps_one_line_from_520_px(browser, w, h):
+@pytest.mark.parametrize('w,h', [(480, 900), (716, 646)])
+def test_the_waypoint_row_keeps_one_line_from_480_px(browser, w, h):
     pg, fr = rp(browser, w, h)
     m = fr.evaluate(ROW)
     assert abs(m['name']['t'] - m['alt']['t']) <= 1 and abs(m['alt']['t'] - m['ref']['t']) <= 1 and m['row']['h'] <= 46
     assert m['fs']['name'] == '13px' and m['fs']['ref'] == '12px'
-    if w == 716:                                                              # n° et ✕ : 44 × 44 au doigt ; ALT., VIT. et RÉF. de la version d'avant, le nom prend le reste (374 − 24, puis + 10 : l'écart des colonnes passe de 6 à 4 px)
-        assert m['num']['w'] >= 44 and m['del']['w'] >= 44 and m['num']['h'] >= 44 and m['del']['h'] >= 44
-        assert abs(m['name']['w'] - 360) <= 1 and abs(m['alt']['w'] - 58) <= 1 and abs(m['gs']['w'] - 62) <= 1 and abs(m['ref']['w'] - 66) <= 1
-    else:                                                                     # 520 px : la ligne d'avant
-        assert m['num']['w'] <= 31 and m['del']['w'] <= 35
+    assert m['num']['w'] >= 44 and m['del']['w'] >= 44 and m['num']['h'] >= 44 and m['del']['h'] >= 44       # n° et ✕ : 44 × 44 au doigt, dès 480 px
+    assert abs(m['alt']['w'] - 58) <= 1 and abs(m['gs']['w'] - 62) <= 1 and abs(m['ref']['w'] - 66) <= 1      # ALT., VIT. et RÉF. de la version d'avant, le nom prend le reste
+    if w == 716:                                                              # sous 720 px la marge du panneau est celle du téléphone
+        assert abs(m['name']['w'] - 372) <= 1
     assert all(d != 'dashed' for d in m['dash'])
     assert pg.errs == []
 

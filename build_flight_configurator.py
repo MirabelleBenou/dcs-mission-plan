@@ -1677,16 +1677,16 @@ body[data-theme] {
 .tb-btn:disabled:hover { background: transparent; border-color: var(--khaki); color: var(--paper); }
 .tb-btn.danger:hover { background: var(--rust); border-color: var(--red-faded); color: var(--paper-light); }
 /* Seuils mesurés dans le shell (il ajoute à la barre un bouton de retour de 40 ou 119 px, et le tampon de l'escadre « TEST WING »), en français et en anglais, en paysage et en portrait (lot mp-ui-disposition-b : « Ouvrir ▾ » remplace « Ouvrir » et « Importer » ;
-   la barre tient sans défiler dès 553 px, sauf de 760 à 792 px où le tampon du shell s'ajoute ; chaque seuil est la plus petite largeur où elle tient avec ce qui précède) : libellés entiers dès 1179 px (le français est le plus large),
-   les mêmes libellés aux marges resserrées de 1133 à 1178 px (plus de libellé court), icône seule en dessous ; le titre et la version dès 1468 px, le tampon de décor dès 1677 px ; le sigle reste visible à toutes les largeurs.
+   la barre tient sans défiler dès 553 px, sauf de 720 à 792 px où le tampon du shell s'ajoute ; chaque seuil est la plus petite largeur où elle tient avec ce qui précède) : libellés entiers dès 1179 px (le français est le plus large),
+   les mêmes libellés aux marges resserrées dès 1133 px (plus de libellé court ; les marges le restent sous 1 600 px, le grand écran), icône seule en dessous ; le titre et la version dès 1468 px, le tampon de décor dès 1677 px ; le sigle reste visible à toutes les largeurs.
    La liste du théâtre (lot mp-theatre-unique) a déplacé de 179 px les seuils du titre et du tampon de décor, de 290 px ceux des libellés entiers et resserrés (théâtre « Caucase », mesuré dans le shell, en français et en anglais, sans dépassement de 900 à 1900 px). */
 @media (max-width: 1599.98px) { .tb-btn { padding: 0 9px; letter-spacing: 1px; } }
 @media (max-width: 479.98px) { .tb-select { max-width: 96px; } }
 @media (max-width: 479.98px) { .toolbar { gap: 3px; } .tb-btn { width: 34px; min-width: 34px; } .tb-select { max-width: 64px; padding: 0 18px 0 6px; } .tb-lang-btn { min-width: 34px; padding: 0 2px; } }
 .toolbar.tb-st5 #btn-display { width: auto; min-width: 44px; padding-left: 12px; padding-right: 12px; }
 @media (max-width: 479.98px) { .toolbar.tb-st5 #btn-display { padding-left: 8px; } }
-/* « Affichage » à l'icône seule (étape 4 de la réduction de la barre, règle commune) perd aussi son chevron, comme sous 760 px dans la suite ; les écarts se resserrent à l'étape 6 (règle commune) */
-/* La liste du théâtre : le libellé « Théâtre » cède la place sous 760 px (règle commune, bloc d'interface commun ; la liste garde son nom accessible) ; sous 480 px la liste se resserre (texte entier jusqu'à 96 px, puis coupé)
+/* « Affichage » à l'icône seule (étape 4 de la réduction de la barre, règle commune) perd aussi son chevron, comme sous 720 px dans la suite ; les écarts se resserrent à l'étape 6 (règle commune) */
+/* La liste du théâtre : le libellé « Théâtre » cède la place sous 720 px (règle commune, bloc d'interface commun ; la liste garde son nom accessible) ; sous 480 px la liste se resserre (texte entier jusqu'à 96 px, puis coupé)
    et la liste du thème de l'interface quitte la barre (le thème se règle au tableau du shell, qui le propage) : sans cela la barre défile de 21 à 28 px à 412 px */
 @media (max-width: 479.98px) { .tb-sel { padding: 0 20px 0 6px; font-size: 12px; letter-spacing: .5px; background-position: right 6px center; flex: none; max-width: 79px; } .tb-select.tbm-trigger { display: none; } }
 
@@ -6478,7 +6478,7 @@ const ACTIONS = {
   'kb-dg': c => kbAddDg(c.b),
   'kb-ac': () => kbAddAc(),
   'kb-file': () => document.getElementById('fc-in-kb').click(),
-  'see-cmp': c => { selectUnit(c.fi, c.ui); const b = document.getElementById('blk-cmp'); if (b && !b.open) b.open = true; if (b && window.innerWidth < 1024) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+  'see-cmp': c => { selectUnit(c.fi, c.ui); const b = document.getElementById('blk-cmp'); if (b && !b.open) b.open = true; if (b && window.matchMedia('(max-width: 1023.98px)').matches) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   'back-unit': () => backToUnit(),
   'cmp-save': () => startSavePreset(),
   'cmp-copy': () => cmpCopy(),
@@ -6685,7 +6685,7 @@ function loadLang() {
 /* Drapeaux dessinés (ils ne s'affichent pas en lettres sous Windows) ; le bouton montre la langue vers laquelle il bascule */
 const FLAG_FR = '<svg viewBox="0 0 20 14" width="22" height="15" xmlns="http://www.w3.org/2000/svg"><rect width="7" height="14" fill="#002395"/><rect x="7" width="6" height="14" fill="#fff"/><rect x="13" width="7" height="14" fill="#ED2939"/></svg>';
 const FLAG_EN = '<svg viewBox="0 0 20 14" width="22" height="15" xmlns="http://www.w3.org/2000/svg"><rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.8"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.6"/><rect x="8" width="4" height="14" fill="#fff"/><rect y="5" width="20" height="4" fill="#fff"/><rect x="9" width="2" height="14" fill="#C8102E"/><rect y="6" width="20" height="2" fill="#C8102E"/></svg>';
-/* Au téléphone, dans la suite (sous 760 px) : le théâtre s'abrège dans le bouton de sa liste, comme au Route Planner et au Datacard Generator (la liste ouverte garde les noms entiers) */
+/* Au téléphone, dans la suite (sous 720 px) : le théâtre s'abrège dans le bouton de sa liste, comme au Route Planner et au Datacard Generator (la liste ouverte garde les noms entiers) */
 const TH_SHORT = {
   fr: { GermanyCW: 'All. GF', PersianGulf: 'Golfe', MarianaIslandsWWII: 'Mar. 1944', Falklands: 'Atl. Sud', Afghanistan: 'Afgh.' },
   en: { GermanyCW: 'CW Germany', PersianGulf: 'Gulf', TheChannel: 'Channel', MarianaIslands: 'Marianas', MarianaIslandsWWII: 'Marianas 44', Falklands: 'S. Atlantic', Afghanistan: 'Afgh.' }

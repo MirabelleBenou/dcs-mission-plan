@@ -1732,7 +1732,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   margin-bottom: 6px;
   align-items: center;
 }
-/* Tablette portrait et + (>600px) : on NE surcharge PAS .ed-airfield-row
+/* Tablette portrait et + (720 px et plus) : on NE surcharge PAS .ed-airfield-row
    → la grille desktop "56px auto 1fr 52px auto 36px" s'applique = tout sur UNE ligne. */
 @media (max-width: 719.98px) {
   .ed-airfield-row {
@@ -1826,7 +1826,7 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
     grid-template-columns: 1fr 80px 60px 44px;
   }
 }
-/* Au doigt, au-delà de 600 px : la colonne de la case « aperçu » prend la zone de toucher de 44 px (la case garde ses 16 px) */
+/* Au doigt, à partir de 720 px : la colonne de la case « aperçu » prend la zone de toucher de 44 px (la case garde ses 16 px) */
 @media (pointer: coarse) and (min-width: 720px) {
   .ed-radio-item-row:not(.s-row) { grid-template-columns: 44px 1.5fr 1fr 70px 44px; }
 }
@@ -2509,7 +2509,7 @@ body[data-format="full"] [data-fmt="simple"] { display: none !important; }
 .tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 2px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }
 .tb-lang-btn svg { display: block; }
 .tb-brand-sub { font-weight: 500; }
-/* Seuils de la barre, mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais, en paysage et en portrait (lot mp-ui-disposition-b : le format est passé dans « Affichage ») : la barre tient sans défiler dès 590 px, sauf de 760 à 823 px où le tampon
+/* Seuils de la barre, mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais, en paysage et en portrait (lot mp-ui-disposition-b : le format est passé dans « Affichage ») : la barre tient sans défiler dès 590 px, sauf de 720 à 823 px où le tampon
    du shell s'ajoute ; chaque seuil est la plus petite largeur où la barre tient sans défiler avec ce qui précède (le français, plus large, donne le seuil) : le titre, le sous-titre et la version dès 1081 px,
    le tampon de décor dès 1692 px ; en dessous, le sigle seul. Le texte des boutons s'affiche s'il tient, sinon l'icône seule : règle commune du bloc d'interface (classes tb-st5, tb-st6) ; ici seulement les marges resserrées */
 @media (max-width: 1599.98px) { .tb-btn { padding: 0 10px; } }
@@ -2551,7 +2551,7 @@ __TAB_SECTION_RULES__
   }
 }
 /* Mode desktop sur tablette paysage / petits écrans (Xiaomi Pad 6, iPad Pro, etc.)
-   Comprime la toolbar pour qu'elle tienne sur les viewports 1024-1366px
+   Comprime la toolbar pour qu'elle tienne sur les viewports 1024-1599px
    sans changer la bascule UX desktop ↔ tablette.
    Les boutons y sont en icône seule (seuil du texte plus haut). */
 @media (min-width: 1024px) and (max-width: 1599.98px) {
@@ -3336,7 +3336,6 @@ const STORAGE_KEY = 'briefing_state_v2';
 const KEY_WING     = 'wing_config_v1';
 const KEY_THEME    = 'theme_v1';
 const KEY_LANG     = 'lang_v1';  // Phase 9 — i18n FR/EN
-const MOBILE_BREAKPOINT = 1023;
 const IMG_MAX_WIDTH = 1600;
 const IMG_JPEG_QUALITY = 0.82;
 const IMG_RECOMPRESS_THRESHOLD = 800 * 1024;  // 800 Ko base64 : seuil de déclenchement recompression auto

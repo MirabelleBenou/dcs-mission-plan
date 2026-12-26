@@ -7930,7 +7930,7 @@ function hqChrome() {{
   const empty = hqEl('hq-empty'), page = hqEl('hq-page');
   if (empty) empty.hidden = snap;
   if (page) page.hidden = !snap;
-  // sous 1 250 px les boutons n'ont plus de libellé : le nom accessible et l'infobulle le portent
+  // quand la barre manque de place les boutons n'ont plus de libellé : le nom accessible et l'infobulle le portent
   const open = hqEl('btn-open');
   if (open) {{ open.disabled = busy; open.title = t('tb.open.tip'); open.setAttribute('aria-label', t('tb.open')); }}
   const save = hqEl('btn-save');

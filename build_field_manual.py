@@ -1404,6 +1404,7 @@ CARTES_FM_CSS = r"""body[data-theme^="cartes-"] #fm-root { background: var(--c-f
 body[data-theme^="cartes-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) { color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
 body[data-theme^="cartes-"] .fm-plaque { background: var(--c-surf); }   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
 body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var(--c-tx2); }
+body[data-theme^="cartes-"] .cover-img-box[data-zoomable]:focus-visible { outline: 2px solid #f6efdc; outline-offset: -3px; }   /* sur la photo : un contour clair */
 """
 
 HTML = f"""<!DOCTYPE html>
@@ -1683,6 +1684,7 @@ a.fmnav-ch:focus-visible, a.fmnav-sec:focus-visible {{ outline-offset: -2px; }}
 .cover-img-box {{
   width: 100%;
   height: 260px;
+  background-color: #1b1a17;   /* sous la photo, sombre : le fond réel contre lequel se lit ce qui est posé sur elle */
   background-size: cover;
   background-position: center 25%;
   position: relative;

@@ -857,7 +857,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 #fiche { touch-action: none; }
 #fiche .rt-panel { display: flex; flex-direction: column; height: 94vh; height: 94dvh; max-height: none; overflow: hidden; padding: 14px 14px 8px; }
 #fiche .rt-panel h2 { flex: none; margin: 0 40px 2px 0; }
-/* à partir de 600 px, la largeur suit la page affichée (--fi-w, posée par ficheSize) : 520 px au moins, 96vw au plus */
+/* à partir de 720 px, la largeur suit la page affichée (--fi-w, posée par ficheSize) : 520 px au moins, 96vw au plus */
 @media (min-width: 720px) { #fiche .rt-panel { max-width: min(var(--fi-w, 520px), 96vw); } }
 /* la fiche et la carte sont des documents : leurs textes gardent les tailles d'origine (hors de l'échelle de l'interface) */
 #fiche .rt-panel h2 { font-size: 18px; }
@@ -1069,7 +1069,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dsp-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--olive-deep); pointer-events: none; }
 .dsp-dot[hidden] { display: none; }
 .dsp-panel { max-height: min(80vh, 600px); min-width: 240px; padding-bottom: 6px; }
-.dsp-sub { font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--khaki); padding: 10px 18px 4px; }
+.dsp-sub { font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--mp-text-2); padding: 10px 18px 4px; }
 .dsp-sub:not(:first-of-type) { border-top: 1px solid rgba(168,154,114,.25); margin-top: 4px; }
 .dsp-opt { outline: none; color: var(--khaki-light); }
 .dsp-opt[aria-checked="true"] { color: var(--paper); }
@@ -1380,21 +1380,21 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 @media (pointer: coarse) {
   .dr-hint .tb-btn { min-height: 44px; }
 }
-/* au doigt sous 440 px : la barre des outils sur deux rangées de cinq (20 % chacun, les bords communs à 1 px), l'ordre de DR_TOOLS ; au-dessus de 440 px, ou à la souris, celle de la base */
+/* au doigt sous 480 px : la barre des outils sur deux rangées de cinq (20 % chacun, les bords communs à 1 px), l'ordre de DR_TOOLS ; à partir de 480 px, ou à la souris, celle de la base */
 @media (pointer: coarse) and (max-width: 479.98px) {
   .dr-bar:not(.selmode) .dr-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1 1 100%; }
   .dr-bar:not(.selmode) .dr-tool { min-width: 0; max-width: none; min-height: 50px; }
   .dr-bar:not(.selmode) .dr-tool:nth-child(5n + 1) { border-left: 1px solid var(--khaki); }
   .dr-bar:not(.selmode) .dr-tool:nth-child(n + 6) { margin-top: -1px; }
 }
-/* au doigt sous 400 px : la bascule n'a que son icône ; la barre des modes se resserre pour ne plus recouvrir le zoom */
+/* au doigt sous 480 px : la bascule n'a que son icône ; la barre des modes se resserre pour ne plus recouvrir le zoom */
 @media (pointer: coarse) and (max-width: 479.98px) {
   .dr-hint .tb-btn.dr-free span { display: none; }
   .tapmode .tb-btn { padding: 0 5px; letter-spacing: .4px; }
   .tapmode .tb-btn[data-tap="draw"], .tapmode .tb-btn[data-tap="ruler"] { gap: 3px; }
 }
 
-/* ce que la maquette ne dit pas (lot rp-v1.7.0) : « À gauche » et « Afficher / Masquer » tiennent sur une ligne dans les 150 / 132 px (104 sous 600 px) de la maquette */
+/* ce que la maquette ne dit pas (lot rp-v1.7.0) : « À gauche » et « Afficher / Masquer » tiennent sur une ligne dans les 150 / 132 px (104 sous 720 px) de la maquette */
 .mq-turn .dr-seg .tb-btn, .mq-gshow .dr-seg .tb-btn { font-size: 12px; letter-spacing: .6px; padding: 0 3px; white-space: nowrap; }
 @media (max-width: 719.98px) { .mq-turn .dr-seg .tb-btn, .mq-gshow .dr-seg .tb-btn { letter-spacing: 0; padding: 0 1px; } }
 /* ce que la maquette ne dit pas : le svg du pane d'édition sous ses poignées, leurs gestes, le cadenas, les rangées du menu, le message sans boutons */
@@ -1471,7 +1471,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
   html:not(.ui-kb) body.rp-mapfull .app { bottom: 0; }
   body.rp-mapfull #panel, body.rp-mapfull #rp-split { display: none; }
   body.rp-mapfull #tab-bar { display: none !important; }
-  /* l'export : la barre des modes s'efface ; la barre d'export prend la largeur, en bas de la carte au-dessus de la mention Leaflet (--exp-bot, mesuré par expLayout), la consigne au-dessus des boutons (à côté d'eux dès 600 px) */
+  /* l'export : la barre des modes s'efface ; la barre d'export prend la largeur, en bas de la carte au-dessus de la mention Leaflet (--exp-bot, mesuré par expLayout), la consigne au-dessus des boutons (à côté d'eux dès 720 px) */
   body.rp-mapfull-exp #tapmode { display: none; }
   body.rp-mapfull-exp .export-bar { left: 0; right: 0; bottom: var(--exp-bot, 0px); transform: none; width: auto; max-width: none; gap: 0; align-items: stretch;
     background: var(--olive-deep); border-top: 2px solid var(--amber-dark); box-shadow: 0 -2px 8px rgba(0,0,0,.4); }
@@ -1488,8 +1488,8 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 @media (max-width: 719.98px) {
   .panel { padding: 10px; }
   table.nav { font-size: 11px; }
-  .tb-btn { padding: 0 8px; min-width: 40px; }
 }
+@media (max-width: 479.98px) { .tb-btn { padding: 0 8px; min-width: 40px; } }
 /* heures réelles : sous un point de la carte (cadenas, pastille rouge C13 bis), au tableau de Navigation (le temps, son champ, son cadenas) et le bandeau des tronçons intenables */
 .wp-time { display: inline-flex; align-items: center; gap: 4px; }
 .wp-time .tm-ico { flex: none; width: 11px; height: 11px; }
@@ -4033,7 +4033,7 @@ function initLang() {
   document.documentElement.lang = CURRENT_LANG;
 }
 
-/* Au téléphone, dans la suite (sous 760 px) : le théâtre s'abrège dans le bouton de sa liste (la liste ouverte garde les noms entiers) ; Affichage se réduit à l'icône dans le bloc d'interface commun */
+/* Au téléphone, dans la suite (sous 720 px) : le théâtre s'abrège dans le bouton de sa liste (la liste ouverte garde les noms entiers) ; Affichage se réduit à l'icône dans le bloc d'interface commun */
 const TH_SHORT = {
   fr: { GermanyCW: 'All. GF', PersianGulf: 'Golfe', MarianaIslandsWWII: 'Mar. 1944', Falklands: 'Atl. Sud', Afghanistan: 'Afgh.' },
   en: { GermanyCW: 'CW Germany', PersianGulf: 'Gulf', TheChannel: 'Channel', MarianaIslands: 'Marianas', MarianaIslandsWWII: 'Marianas 44', Falklands: 'S. Atlantic', Afghanistan: 'Afgh.' }
@@ -11527,14 +11527,18 @@ function srPlace() {
   const btn = document.querySelector('.rp-search-btn');
   p.style.top = '0px';
   p.style.top = (btn.getBoundingClientRect().top - p.getBoundingClientRect().top) + 'px';
-  { const tb = document.querySelector('.tapmode'), a = p.getBoundingClientRect(), b = tb && tb.getClientRects().length ? tb.getBoundingClientRect() : null; if (b && a.right > b.left && a.left < b.right && a.top < b.bottom && a.top + 44 > b.top) p.style.top = (parseFloat(p.style.top) + b.bottom + 6 - a.top) + 'px'; }
+  /* écran étroit : le panneau ainsi posé croise la barre des modes ; il s'ouvre alors 6 px sous elle */
+  const tm = document.querySelector('.tapmode'), bar = tm && tm.getClientRects().length ? tm.getBoundingClientRect() : null;
+  if (bar) {
+    const r = p.getBoundingClientRect();
+    if (r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top) p.style.top = (parseFloat(p.style.top) + bar.bottom + 6 - r.top) + 'px';
+  }
   /* la liste défile plutôt que de déborder de la carte */
   const top = p.getBoundingClientRect().top - map.getContainer().getBoundingClientRect().top;
   const list = $('sr-list');
   list.style.maxHeight = Math.max(44, sz.y - top - 44 - 4 - 12) + 'px';
   /* clavier de l'écran ouvert, la carte n'a que la place qui reste : si la liste n'y montre pas quatre lignes, le panneau remonte sous la barre des modes (sans plus s'aligner sur la loupe) */
-  const tm = document.querySelector('.tapmode');
-  if (UIKB.on && tm && tm.getClientRects().length && sz.y - top - 44 - 4 - 12 < 4 * 44) {
+  if (UIKB.on && bar && sz.y - top - 44 - 4 - 12 < 4 * 44) {
     const mt = map.getContainer().getBoundingClientRect().top, cb = (p.offsetParent || map.getContainer()).getBoundingClientRect().top;
     const want = tm.getBoundingClientRect().bottom + 6;                          /* le haut voulu, dans l'écran */
     if (want < p.getBoundingClientRect().top) { p.style.top = (want - cb) + 'px'; list.style.maxHeight = Math.max(44, sz.y - (want - mt) - 44 - 4 - 12) + 'px'; }

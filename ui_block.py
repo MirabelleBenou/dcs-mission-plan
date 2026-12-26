@@ -16,6 +16,10 @@ Le bloc ne dépend que des variables de thème communes (--olive-dark, --amber, 
 --f-stencil, --f-ui, --f-typewriter), de t() du module (clés ui.cancel, ui.close, ui.restore, ui.restore.refused, ui.foldall, ui.unfoldall, ui.fmt,
 ui.pages, ui.fname, ui.export, ui.all, et f.search pour la recherche d'une liste) et de showToast() du bloc de messages (messages_block.py).
 
+Les paliers de largeur de la suite, les mêmes dans les sept outils et à l'accueil (hors @container, @media print et conditions de hauteur) ; une règle de mise en page s'accroche à un palier, jamais à une largeur propre à un outil :
+  appoint du petit téléphone  (max-width: 479.98px)   / (min-width: 480px)     compact  (max-width: 719.98px)    / (min-width: 720px)
+  large, les deux colonnes    (max-width: 1023.98px)  / (min-width: 1024px)    grand écran  (max-width: 1599.98px)  / (min-width: 1600px)
+
 askConfirm({ title, text, verb, danger, cancel } : cancel, facultatif, est le libellé du bouton de renoncement (« Annuler » par défaut).
 
 Usage (par les builds) : from ui_block import build_block, build_css, fingerprint
@@ -115,7 +119,7 @@ _BAR_JS = r"""/* ---- la réduction de la barre : une seule séquence. Elle part
    le dernier de la barre d'abord, Affichage (#btn-display) le tout dernier (sa ligne ouvre le même menu Affichage, sous « ⋯ »), jusqu'à ce que tout tienne, « ⋯ » compris ; 9 si tout ce qui peut partir est parti et que la barre déborde encore, tout espace entre enfants passe à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px.
    Un élément parti n'est que masqué (data-mp-off) : son id, ses écouteurs et son état restent les siens ; sa ligne du menu fait ce qu'il fait.
    Elle s'arrête dès que tout tient. La décision se prend toujours en repartant de l'état complet (classes retirées, éléments remis, ainsi que le fondu du shell, mp-fade-r, sans transition le temps de la mesure) : elle ne dépend que de la largeur, de la langue et du contenu,
-   jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 760 px, les cinq premières étapes sont toujours prises ; la sixième et la septième se décident par la mesure, comme au-dessus.
+   jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 720 px, les cinq premières étapes sont toujours prises ; la sixième et la septième se décident par la mesure, comme au-dessus.
    Recalculée au chargement, après les polices, au redimensionnement, au changement de langue et quand le contenu de la barre change (un bouton, un tampon qui apparaît). Un menu « ⋯ » ouvert (et la liste ouverte depuis lui) reste ouvert tant que la décision est la même (les mêmes éléments dans « ⋯ », la même étape) :
    il reste aligné sur « ⋯ », ses lignes se refont si leur texte ou leur état change ; il se ferme quand la décision change, au redimensionnement de la fenêtre et aux gestes du menu. Ce texte est aussi celui du Field Manual (build_bar_js). ---- */
 const UISTEPS = ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6', 'tb-st7'];
@@ -415,8 +419,8 @@ function uiBarFit() {
   const fade = bar.classList.contains('mp-fade-r'), before = UIMORE.sig;
   bar.classList.add('tb-fit');                          /* sans transition le temps de la mesure : la largeur lue est celle de l'état final, jamais celle d'une animation en cours */
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
-  bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
+  bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 720 px comme au-dessus : la décision ne lit pas l'état d'avant */
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 720 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
   for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */
@@ -776,7 +780,7 @@ input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb)
 /* dans la suite, le module laisse le thème à l'accueil : sa liste de thème n'est pas là (le drapeau reste) */
 html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-controls="tbm-list-theme-select"], html.mp-in-shell [aria-controls="tbm-list-theme"] { display: none !important; }
 @@BAR_CSS@@
-/* la barre au téléphone : sous 760 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
+/* la barre au téléphone : sous 720 px, le seuil de la suite, les cinq premières étapes de la séquence ci-dessus sont prises (la sixième se mesure) ; ces deux règles disent, dès la première peinture et sans attendre le script, ce que les étapes 3 et 4 disent déjà
    (même rendu, elles ne changent rien de plus). Le libellé d'une liste de la barre (« Théâtre ») est masqué (la liste garde son nom accessible) ;
    dans la suite, un bouton de réglage à texte et à icône (Affichage) n'a plus que l'icône (son infobulle et son nom accessible gardent son nom : uiBarDisplaySync) */
 @media (max-width: 719.98px) {
@@ -796,7 +800,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
   /* « Ouvrir » du Briefing Generator rend 3 px de son espacement à la marque de la barre, qui a 44 px (+ 4,5 px) : la barre garde les mêmes étapes de réduction (l'id l'emporte sur la feuille de l'outil, 10 px à gauche) */
   .toolbar #btn-load { padding-left: 7px; }
 }
-/* au téléphone (sous 760 px, le seuil de la suite), le texte des champs est à 16 px : un iPhone zoomerait sur la page à la saisie sinon ; les listes des barres (.toolbar, le rail de l'accueil) ne sont pas des champs.
+/* au téléphone (sous 720 px, le seuil de la suite), le texte des champs est à 16 px : un iPhone zoomerait sur la page à la saisie sinon ; les listes des barres (.toolbar, le rail de l'accueil) ne sont pas des champs.
    :is() prend la spécificité de son argument le plus fort (celui des :not de input) pour toute la liste : la taille de la suite l'emporte sur les 11 à 13 px des modules, textarea comprise */
 @media (pointer: coarse) and (max-width: 719.98px) {
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="image"]), select, textarea,
@@ -1028,12 +1032,12 @@ window.MP_SAVE_STATE = function (st, phrase) {
 
 /* ---- la barre : le même ordre à toutes les largeurs, écrit dans le HTML de chaque module (retour, sigle, les boutons de fichier .tb-file,
    le séparateur .tb-files-end, puis le reste) ; rien ne se déplace, ni selon la largeur ni selon l'état d'un outil (le « Wing » d'HQ reste à sa place).
-   Ce qui suit ne sert qu'à raccourcir sans déplacer : la réduction de la barre est écrite une fois, dans la feuille et dans la séquence ci-dessus (sous 760 px : les cinq premières étapes sont prises) ;
-   uiBarDisplaySync() tient l'infobulle et le nom accessible d'Affichage ; le passage de 760 px, dans les deux sens, est suivi sans rechargement (uiBarChanged() du module, s'il en a une). ---- */
+   Ce qui suit ne sert qu'à raccourcir sans déplacer : la réduction de la barre est écrite une fois, dans la feuille et dans la séquence ci-dessus (sous 720 px : les cinq premières étapes sont prises) ;
+   uiBarDisplaySync() tient l'infobulle et le nom accessible d'Affichage ; le passage de 720 px, dans les deux sens, est suivi sans rechargement (uiBarChanged() du module, s'il en a une). ---- */
 const UIBAR = { mq: null };
 @@BAR_JS@@
 function uiBarCompact() { return document.documentElement.classList.contains('mp-in-shell') && !!UIBAR.mq && UIBAR.mq.matches; }
-/* Affichage réduit à l'icône (étape 4 de la séquence, ou sous 760 px dans la suite) : l'infobulle et le nom accessible disent « Affichage » ; sinon, ceux du bouton entier (data-i18n-title, et data-i18n-aria-label s'il en a un) */
+/* Affichage réduit à l'icône (étape 4 de la séquence, ou sous 720 px dans la suite) : l'infobulle et le nom accessible disent « Affichage » ; sinon, ceux du bouton entier (data-i18n-title, et data-i18n-aria-label s'il en a un) */
 function uiBarDisplaySync() {
   const d = document.getElementById('btn-display'), lbl = d && d.querySelector(':scope > span');
   if (!d || !lbl) return;
@@ -1053,7 +1057,7 @@ function uiBarInit() {
   UIBAR.mq = window.matchMedia('(max-width: 719.98px)');
   const dsp = document.getElementById('btn-display');
   if (dsp && window.MutationObserver) new MutationObserver(uiBarDisplaySync).observe(dsp, { attributes: true, attributeFilter: ['title', 'aria-label'], childList: true, characterData: true, subtree: true });
-  const go = () => { uiBarDisplaySync(); try { if (typeof uiBarChanged === 'function') uiBarChanged(); } catch (e) { /* le module réagit au passage de 760 px */ } };
+  const go = () => { uiBarDisplaySync(); try { if (typeof uiBarChanged === 'function') uiBarChanged(); } catch (e) { /* le module réagit au passage de 720 px */ } };
   if (UIBAR.mq.addEventListener) UIBAR.mq.addEventListener('change', go); else UIBAR.mq.addListener(go);
   go();
 }
@@ -2399,7 +2403,7 @@ _ARCHIVES_UI_PLUS = r"""
 /* ---- Archives : ce que les jumelles ne disent pas ---- */
 /* le contour de focus, 3 : 1 au moins contre le fond qu'il touche : sur les voiles sombres, sur la carte, sur un aplat */
 body[data-theme^="archives-"] :is(.rp-info, .rp-search-btn, .leaflet-marker-icon):focus-visible { outline-color: #1b1a17 !important; }
-body[data-theme^="archives-"] .cover-img-box:focus-visible { outline-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .cover-img-box:focus-visible { outline-color: #f6efdc !important; }       /* le contour est posé sur la photo, sombre : clair, jour et nuit */
 body[data-theme^="archives-"] .wing-action-btn:not(:hover) { background: transparent; }       /* le voile sombre : le rouge y tombe sous 4,5 : 1 */
 body[data-theme^="archives-"] .toolbar { border-bottom: 2px solid var(--ar-encre) !important; }
 body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; line-height: .95 !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
@@ -2425,6 +2429,8 @@ body[data-theme^="archives-"] :is(.dsp-sub, .wing-hint, .wing-size-counter, .emp
 _CARTES_PANEL_CSS = r"""/* ============ SALLE DES CARTES (cartes-nuit, cartes-jour) : le panneau sans cadres, le même dans les six outils ============ */
 /* le panneau : un filet entre les sections, des champs à filet bas, une croix sans cadre */
 body[data-theme^="cartes-"] :is(.editor, .panel) { background: var(--c-surf) !important; color: var(--c-tx) !important; }
+/* « Affichage », le choix en cours : à l'aplat d'action et à son texte (l'ambre foncé et le crème de la base ne se lisent pas sous Salle des cartes · jour) */
+body[data-theme^="cartes-"] .dsp-seg .tb-btn.on, body[data-theme^="cartes-"] .dsp-seg .tb-btn.on:hover { background: var(--mp-action); border-color: var(--mp-action); color: var(--mp-on-action); box-shadow: inset 0 -3px 0 var(--mp-action); }
 body[data-theme^="cartes-"] :is(.editor, .panel) :is(details.ed-section, .ed-section) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--c-filet) !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head { background: transparent !important; border: 0 !important; min-height: 52px !important; padding: 0 18px !important; }
 body[data-theme^="cartes-"] :is(.editor, .panel) .ui-fold-head::before { border-left-color: var(--c-tx2) !important; }

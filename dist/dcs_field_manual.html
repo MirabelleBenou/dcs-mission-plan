@@ -485,6 +485,7 @@ select[data-tbm-src] { display: none !important; }
 .cover-img-box {
   width: 100%;
   height: 260px;
+  background-color: #1b1a17;   /* sous la photo, sombre : le fond réel contre lequel se lit ce qui est posé sur elle */
   background-size: cover;
   background-position: center 25%;
   position: relative;
@@ -1474,7 +1475,7 @@ body[data-theme^="archives-"] .mp-sv-line { background: var(--ar-bond) !importan
 /* ---- Archives : ce que les jumelles ne disent pas ---- */
 /* le contour de focus, 3 : 1 au moins contre le fond qu'il touche : sur les voiles sombres, sur la carte, sur un aplat */
 body[data-theme^="archives-"] :is(.rp-info, .rp-search-btn, .leaflet-marker-icon):focus-visible { outline-color: #1b1a17 !important; }
-body[data-theme^="archives-"] .cover-img-box:focus-visible { outline-color: var(--ar-encre) !important; }
+body[data-theme^="archives-"] .cover-img-box:focus-visible { outline-color: #f6efdc !important; }       /* le contour est posé sur la photo, sombre : clair, jour et nuit */
 body[data-theme^="archives-"] .wing-action-btn:not(:hover) { background: transparent; }       /* le voile sombre : le rouge y tombe sous 4,5 : 1 */
 body[data-theme^="archives-"] .toolbar { border-bottom: 2px solid var(--ar-encre) !important; }
 body[data-theme^="archives-"] .toolbar :is(.tb-brand-main, .tb-brand-short) { font-family: var(--ar-sten) !important; font-size: 18px !important; line-height: .95 !important; letter-spacing: .02em !important; }       /* une seule face, la 800 : le gras demandé la prend */
@@ -1502,10 +1503,12 @@ body[data-theme^="cartes-"] #fm-root { background: var(--c-fond); --ink: var(--c
 body[data-theme^="cartes-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) { color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper); }   /* une planche est un document : sa feuille de papier et son encre, comme dans la fenêtre d'agrandissement */
 body[data-theme^="cartes-"] .fm-plaque { background: var(--c-surf); }   /* les tuiles de l'accueil : une surface de l'interface, au lieu du voile sombre qui rendait le texte secondaire illisible sous le jour */
 body[data-theme^="cartes-"] :is(.fm-plaque-desc, .fm-section-title) { color: var(--c-tx2); }
+body[data-theme^="cartes-"] .cover-img-box[data-zoomable]:focus-visible { outline: 2px solid #f6efdc; outline-offset: -3px; }   /* sur la photo : un contour clair */
 body[data-theme^="archives-"] #fm-root { background: var(--ar-bond); --ink: var(--ar-encre); --ink-faded: var(--ar-encre2) }   
 body[data-theme^="archives-"] :is(.fm-schema:not(.fm-plate-fig), .fm-plate) { color: var(--ink); background: linear-gradient(rgba(0, 0, 0, .10), rgba(0, 0, 0, .10)), var(--paper) }   
 body[data-theme^="archives-"] .fm-plaque { background: var(--ar-bond) }   
 body[data-theme^="archives-"] :is(.fm-plaque-desc, .fm-section-title) { color: var(--ar-encre2) }
+body[data-theme^="archives-"] .cover-img-box[data-zoomable]:focus-visible { outline: 2px solid #f6efdc }   
 
 </style>
 </head>
@@ -6047,7 +6050,7 @@ function initZoom() {
    le dernier de la barre d'abord, Affichage (#btn-display) le tout dernier (sa ligne ouvre le même menu Affichage, sous « ⋯ »), jusqu'à ce que tout tienne, « ⋯ » compris ; 9 si tout ce qui peut partir est parti et que la barre déborde encore, tout espace entre enfants passe à 2 px (écarts, marge du ressort, marge de ◄) et la marge intérieure de la barre à 2 px.
    Un élément parti n'est que masqué (data-mp-off) : son id, ses écouteurs et son état restent les siens ; sa ligne du menu fait ce qu'il fait.
    Elle s'arrête dès que tout tient. La décision se prend toujours en repartant de l'état complet (classes retirées, éléments remis, ainsi que le fondu du shell, mp-fade-r, sans transition le temps de la mesure) : elle ne dépend que de la largeur, de la langue et du contenu,
-   jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 760 px, les cinq premières étapes sont toujours prises ; la sixième et la septième se décident par la mesure, comme au-dessus.
+   jamais de l'état d'avant, donc pas de bascule en boucle ; une fenêtre plus étroite ne garde jamais plus dans la barre qu'une plus large, sauf une exception préexistante : la marge intérieure des modules passe de 8 à 14 px à 480 px, si bien que HQ et FC, à 471-479 px, tiennent sans « ⋯ » alors qu'à 480 px il paraît. Sous 720 px, les cinq premières étapes sont toujours prises ; la sixième et la septième se décident par la mesure, comme au-dessus.
    Recalculée au chargement, après les polices, au redimensionnement, au changement de langue et quand le contenu de la barre change (un bouton, un tampon qui apparaît). Un menu « ⋯ » ouvert (et la liste ouverte depuis lui) reste ouvert tant que la décision est la même (les mêmes éléments dans « ⋯ », la même étape) :
    il reste aligné sur « ⋯ », ses lignes se refont si leur texte ou leur état change ; il se ferme quand la décision change, au redimensionnement de la fenêtre et aux gestes du menu. Ce texte est aussi celui du Field Manual (build_bar_js). ---- */
 const UISTEPS = ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6', 'tb-st7'];
@@ -6347,8 +6350,8 @@ function uiBarFit() {
   const fade = bar.classList.contains('mp-fade-r'), before = UIMORE.sig;
   bar.classList.add('tb-fit');                          /* sans transition le temps de la mesure : la largeur lue est celle de l'état final, jamais celle d'une animation en cours */
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
-  bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 760 px comme au-dessus : la décision ne lit pas l'état d'avant */
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 760 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
+  bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 720 px comme au-dessus : la décision ne lit pas l'état d'avant */
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 720 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
   for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   uiBarStep(bar, k);
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */

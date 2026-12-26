@@ -472,7 +472,7 @@ body {
 .tbm-opt.mn-danger:hover .tbm-mark, .tbm-opt.mn-danger:focus-visible .tbm-mark, .tbm-opt.mn-danger.active .tbm-mark { border-color: #14110a; }
 .tbm-panel.mn-list { max-width: min(560px, calc(100vw - 16px)); }
 .mn-list .tbm-opt .cr-tag { flex: none; }
-.dsp-sub { font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--khaki); padding: 10px 18px 4px; }
+.dsp-sub { font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--mp-text-2); padding: 10px 18px 4px; }
 .dsp-sub:not(:first-of-type) { border-top: 1px solid rgba(168,154,114,.25); margin-top: 4px; }
 .dsp-opt { outline: none; color: var(--khaki-light); }
 .dsp-opt[aria-checked="true"] { color: var(--paper); }
@@ -484,8 +484,6 @@ body {
 .dsp-opt:hover .dsp-box { border-color: var(--amber); }
 .dsp-opt[role="menuitemradio"] .dsp-box { border-radius: 50%; }
 
-.dsp-sub { font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--khaki); padding: 10px 18px 4px; }
-.dsp-sub:not(:first-of-type) { border-top: 1px solid rgba(168,154,114,.25); margin-top: 4px; }
 .dsp-opt { outline: none; color: var(--khaki-light); }
 .dsp-opt[aria-checked="true"] { color: var(--paper); }
 .dsp-opt:focus-visible { background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
@@ -1440,7 +1438,7 @@ __TAB_SECTION_RULES__
   .toolbar.fade-l::before,
   .toolbar.fade-r::after { opacity: 1; }
 }
-/* un horaire « autre », sous 520 px : deux rangées (libellé et ↑ ↓ × ; l'heure sur toute la largeur) */
+/* un horaire « autre », sous 480 px : deux rangées (libellé et ↑ ↓ × ; l'heure sur toute la largeur) */
 @media (max-width: 479.98px) {
   .tm-top { display: contents; }
   .tm-top > :first-child { grid-column: 1; grid-row: 1; }
@@ -1823,7 +1821,6 @@ const KEY_ROUTE = 'route_state_v1';
 const ROUTE_FORMAT = 'dcs-route-v1';
 const FT_M = 0.3048;
 const THEME_IDS = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-nuit', 'cartes-jour', 'archives-jour', 'archives-nuit'];
-const MOBILE_BREAKPOINT = 1023;
 const PAGE_W = 1000;
 const PAGE_H = 1414;
 
@@ -3111,7 +3108,7 @@ function initLang() {
   document.documentElement.lang = CURRENT_LANG;
 }
 
-/* Au téléphone, dans la suite (sous 760 px) : le théâtre s'abrège dans le bouton de sa liste (la liste ouverte garde les noms entiers) ; Affichage se réduit à l'icône dans le bloc d'interface commun */
+/* Au téléphone, dans la suite (sous 720 px) : le théâtre s'abrège dans le bouton de sa liste (la liste ouverte garde les noms entiers) ; Affichage se réduit à l'icône dans le bloc d'interface commun */
 const TH_SHORT = {
   fr: { GermanyCW: 'All. GF', PersianGulf: 'Golfe', MarianaIslandsWWII: 'Mar. 1944', Falklands: 'Atl. Sud', Afghanistan: 'Afgh.' },
   en: { GermanyCW: 'CW Germany', PersianGulf: 'Gulf', TheChannel: 'Channel', MarianaIslands: 'Marianas', MarianaIslandsWWII: 'Marianas 44', Falklands: 'S. Atlantic', Afghanistan: 'Afgh.' }
