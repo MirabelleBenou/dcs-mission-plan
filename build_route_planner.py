@@ -636,8 +636,9 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .ref-blk:last-child { border-bottom: 0; }
 .ref-blk > .pt-row { margin-bottom: 6px; }
 .ref-blk.sel .pt-tm-n { background: var(--amber-dark); }
-/* La position refusée : un filet --mp-warn au champ (plus fort que les filets des thèmes), la raison sous la ligne, de la colonne 2 à la dernière ; la cellule du n° descend jusqu'à elle (une rangée de plus par raison ; sous 519,98 px les champs en prennent deux) */
-body .pt-pos input.in[aria-invalid="true"]:not(#_):not(#_) { border-color: var(--mp-warn) !important; }
+/* La position refusée : un filet --mp-warn au champ (plus fort que les filets des thèmes ; sous Salle des cartes · jour, la teinte du texte de la raison, 3 : 1 sur le fond clair ; sous Archives, la règle des champs refusés du formulaire vaut, ui_block.py), la raison sous la ligne, de la colonne 2 à la dernière ; la cellule du n° descend jusqu'à elle (une rangée de plus par raison ; sous 519,98 px les champs en prennent deux) */
+body:not([data-theme^="archives-"]) .pt-pos input.in[aria-invalid="true"]:not(#_):not(#_) { border-color: var(--mp-warn) !important; }
+body[data-theme="cartes-jour"] .pt-pos input.in[aria-invalid="true"]:not(#_):not(#_) { border-color: #8a4503 !important; }
 .pt-pos .pt-err { grid-column: 2 / -1; margin: 0; font-family: var(--f-ui); font-weight: 500; font-size: 12px; line-height: 16px; }
 .pt-pos:has(> .pt-err) > .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; }
 .pt-pos:has(> .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 3; }

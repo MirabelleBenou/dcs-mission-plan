@@ -309,10 +309,12 @@ def test_la_raison_et_le_filet_se_lisent_sous_les_huit_themes(browser):
         theme(pg, {'rp': fr}, th)
         attendre_style_pose(fr)
         t = fr.evaluate("() => window.__contraste(document.querySelector('.pt-err')).ratio")
-        f = fr.evaluate("""() => { const e = document.querySelector('[aria-invalid="true"]'), s = getComputedStyle(e), sonde = document.createElement('span'); e.after(sonde); sonde.style.color = 'var(--mp-warn)';
+        # le filet que le thème dessine : --mp-warn ; sous Salle des cartes · jour, #8a4503 ; sous Archives, le filet du bas du formulaire, en --ar-rouge
+        f = fr.evaluate("""(v) => { const e = document.querySelector('[aria-invalid="true"]'), s = getComputedStyle(e), sonde = document.createElement('span'); e.after(sonde); sonde.style.color = v;
           const w = getComputedStyle(sonde).color; sonde.remove(); const c = window.__contraste(e, s.borderBottomColor);
-          return { bon: s.borderBottomColor === w, ratio: c.ratio, dehors: window.__contraste(e.parentElement, s.borderBottomColor).ratio }; }""")
-        if t < 4.5 or not f['bon'] or f['ratio'] < 3 or f['dehors'] < 3:
+          return { bon: s.borderBottomColor === w, ratio: c.ratio, dehors: window.__contraste(e.parentElement, s.borderBottomColor).ratio, style: s.borderBottomStyle, filet: s.borderBottomColor }; }""",
+                        '#8a4503' if th == 'cartes-jour' else 'var(--ar-rouge)' if th.startswith('archives-') else 'var(--mp-warn)')
+        if t < 4.5 or not f['bon'] or f['style'] == 'none' or f['ratio'] < 3 or f['dehors'] < 3:
             faux.append((th, t, f))
     assert not faux, faux
 
