@@ -99,7 +99,6 @@ TEXTS = {
 
 _CSS = r"""
 .ui-panel.kb-acp { width: 560px; }
-.kb-acpc input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
 .kb-achead { margin: 0 0 10px; font-family: var(--f-typewriter); font-size: 13px; line-height: 1.45; color: var(--paper); }
 .kb-acl { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--olive); max-height: 264px; overflow-y: auto; }
 .kb-acf { box-sizing: border-box; display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 12px; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; text-align: left; cursor: pointer; }

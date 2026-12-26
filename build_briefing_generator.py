@@ -1763,12 +1763,6 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   cursor: pointer;
   white-space: nowrap;
 }
-.af-farp-check input[type="checkbox"],
-.af-atc-check  input[type="checkbox"] {
-  accent-color: var(--amber);
-  width: 15px; height: 15px;
-  cursor: pointer;
-}
 
 .ed-radio-item-row {
   display: grid;
@@ -1787,16 +1781,6 @@ body[data-theme="cw-nato"] .p-subsection { background: #3a3a22; color: #f0e8d6; 
   align-items: center;
   justify-content: center;
   cursor: pointer;
-}
-.ri-overview-check input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--amber);
-  cursor: pointer;
-}
-.ri-overview-check input[type="checkbox"]:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
 }
 
 .ed-radio-block {
@@ -2597,14 +2581,13 @@ __TAB_SECTION_RULES__
 .export-png-actions-top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .export-png-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--khaki); padding: 2px 10px; background: rgba(0, 0, 0, 0.18); }
 .export-png-page-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 12px; cursor: pointer; }
-.export-png-page-cb { accent-color: var(--amber); width: 20px; height: 20px; flex: none; margin: 0; }
 .export-png-page-num { font-family: var(--f-stencil); letter-spacing: 1px; min-width: 60px; color: var(--paper); }
 .export-png-page-hint { color: var(--khaki-light); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* « Ready Room » : la liste des missions où déposer le briefing */
 .rr-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
-.rr-row { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; align-items: start; box-sizing: border-box; min-height: 44px; padding: 9px 11px; border: 1px solid var(--khaki); cursor: pointer; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; letter-spacing: .02em; }
+.rr-row { display: grid; grid-template-columns: 24px 1fr; gap: 2px 10px; align-items: start; box-sizing: border-box; min-height: 44px; padding: 9px 11px; border: 1px solid var(--khaki); cursor: pointer; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; letter-spacing: .02em; }
 .rr-row[aria-checked="true"] { border-color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); background: rgba(0, 0, 0, 0.18); }
-.rr-row input { margin: 2px 0 0; accent-color: var(--amber); }
+.rr-row input { grid-row: 1 / span 2; }       /* la case de 24 px sur les deux premières lignes : la rangée ne grandit pas */
 .rr-when { color: var(--mp-text-2); }
 .rr-what { grid-column: 2; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
 .rr-what small { font-size: 12px; font-weight: 400; color: var(--mp-text-2); }
@@ -2643,7 +2626,6 @@ __TAB_SECTION_RULES__
 }
 .rpmap-choice:hover, .rpmap-choice.on { border-color: var(--amber); }
 .rpmap-choice.on { background: rgba(200, 144, 31, 0.18); }
-.rpmap-choice input { accent-color: var(--amber); flex: none; width: 20px; height: 20px; margin: 0; }
 .rpmap-replace[hidden] { display: none; }
 
 /* ===== FENÊTRE : GABARITS ===== */

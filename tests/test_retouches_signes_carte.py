@@ -317,12 +317,12 @@ def ouvre_tout(fr):
 
 @needs_pw
 def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
-    """au toucher, la zone de toucher de chaque case et de chaque radio (le libellé) mesure 44 x 44 au moins, la case garde sa taille, deux zones ne se chevauchent jamais, aucun défilement horizontal neuf ;
+    """au toucher, la zone de toucher de chaque case et de chaque radio (le libellé) mesure 44 x 44 au moins, la case fait 24 x 24, deux zones ne se chevauchent jamais, aucun défilement horizontal neuf ;
     les repères du RP (30 et 24 px) ont une zone invisible de 44 x 44 centrée, le dessin inchangé ; les repères d'aérodrome n'en ont pas."""
     pg = shell(browser, 390, 844, touch=True)
     echecs = []
     tailles = {}
-    for tid, cases in (('fc', {'18x18'}), ('rs', {'14x14'}), ('dg', {'22x22'}), ('bg', {'15x15'})):
+    for tid, cases in (('fc', {'24x24'}), ('rs', {'24x24'}), ('dg', {'24x24'}), ('bg', {'24x24'})):
         fr = montre(pg, tid)
         onglets = fr.evaluate("() => [...document.querySelectorAll('.ui-tabbar [role=tab]')].filter(b => b.offsetWidth).map(b => b.dataset.tab)") or [None]
         for onglet in onglets:
@@ -338,8 +338,8 @@ def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
             if r['n']:
                 tailles.setdefault(tid, set()).update(r['cases'])
     assert set(tailles) == {'fc', 'rs', 'dg', 'bg'}, tailles                       # chaque outil a montré au moins une case
-    assert tailles['fc'] == {'18x18'} and tailles['rs'] == {'14x14'} and tailles['dg'] == {'22x22'} and tailles['bg'] == {'15x15'}, tailles
-    # le BG au format Avancé : les cases de la table radio (16 px) et celles des aérodromes
+    assert tailles['fc'] == {'24x24'} and tailles['rs'] == {'24x24'} and tailles['dg'] == {'24x24'} and tailles['bg'] == {'24x24'}, tailles
+    # le BG au format Avancé : les cases de la table radio et celles des aérodromes
     fr = montre(pg, 'bg')
     fr.evaluate("() => setFormat('full')")
     attendre(fr, "state.meta.format === 'full' && !previewTimer", 'le format complet posé', lu="[state.meta.format, !!previewTimer]"); attendre_images(fr, 2)
@@ -421,17 +421,17 @@ def test_toucher_les_onglets_du_bas_et_ceux_de_recon_station_tiennent_4_5(browse
 
 @needs_pw
 def test_souris_rien_ne_bouge_a_la_souris(browser):
-    """à la souris, les zones des cases gardent leur taille d'avant (aucune n'atteint 44 px par la règle du toucher) et les repères du RP n'ont pas de zone élargie."""
+    """à la souris, les zones des cases restent sous 44 px (aucune n'atteint 44 px par la règle du toucher) et les repères du RP n'ont pas de zone élargie."""
     pg = shell(browser, 1366, 820)
     fr = montre(pg, 'fc')
     ouvre_tout(fr)
     r = fr.evaluate(LABELS)
-    assert r['n'] > 0 and r['cases'] == ['18x18'] and any(x for x in r['courtes']), r
+    assert r['n'] > 0 and r['cases'] == ['24x24'] and any(x for x in r['courtes']), r
     assert fr.evaluate("() => { const l = document.querySelector('input[data-k=prn]').closest('label'); return getComputedStyle(l).display; }") != ''
     fr = montre(pg, 'rs')
     ouvre_tout(fr)
     r = fr.evaluate(LABELS)
-    assert r['cases'] == ['14x14'] and r['courtes'], r                                  # le libellé de la case, 17 px de haut, comme avant
+    assert r['cases'] == ['24x24'] and r['courtes'], r                                  # le libellé de la case, 24 px de haut, sous 44
     rp = rp_ouvert(pg)
     rp.evaluate("() => { S.points.push({ lat: 41.9, lon: 42.0, name: 'A', alt: 100 }, { lat: 42.1, lon: 42.3, name: 'B', alt: 100 }); drawRoute(); __RP.map.setView([42, 42.15], 9, { animate: false }); }")
     attendre(rp, "!!document.querySelector('.wp-icon')", 'les repères dessinés sur la carte', lu="document.querySelectorAll('.wp-icon').length"); attendre_vue_stable(rp)

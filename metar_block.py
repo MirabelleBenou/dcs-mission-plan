@@ -121,10 +121,6 @@ _CSS = r"""
   color: var(--amber);
   cursor: pointer;
 }
-.metar-check-label input[type="checkbox"] {
-  accent-color: var(--amber);
-  width: 15px; height: 15px;
-}
 .metar-preview-line {
   margin: 10px 0;
   padding: 8px 12px;

@@ -83,6 +83,7 @@ def test_peDistText():
 # ---------------------------------------------------------------------------------------------------- le navigateur, 1 280 × 860, français
 NAV_LEGS = "() => [...document.querySelectorAll('#nav-body tr.leg')].map(r => [...r.querySelectorAll('td[colspan=\"2\"], td.r')].map(e => e.textContent))"
 POS = "(a) => { const e = document.querySelector('%s .pt-pos[data-i=\"' + a[0] + '\"] [data-pk=\"' + a[1] + '\"]'); return e ? [e.value, e.disabled] : null; }"
+REFUS = "(a) => { const e = document.querySelector(a), m = e.getAttribute('aria-describedby'); return [e.value, e.getAttribute('aria-invalid'), m ? document.getElementById(m).textContent : null]; }"
 SPY = "() => { window.__t = []; const o = showToast; showToast = (m, op) => { window.__t.push([m, op && op.type]); return o(m, op); }; }"
 
 
@@ -138,13 +139,16 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     mg = fr.evaluate("() => toMGRS(35.2, 33.3)")
     type_in(fr, pg, pos_sel('wp', 2, 'coord'), mg)
     attendre(fr, "legCalc(S.points[2], { lat: 35.2, lon: 33.3 }).km < 0.0015", 'le point 2 au MGRS tapé, à 1 m près', lu='legCalc(S.points[2], { lat: 35.2, lon: 33.3 }).km')
-    # un texte illisible : un toast d'erreur, le champ reprend sa valeur, le point n'a pas bougé
+    # un texte illisible : la saisie reste, le champ marqué, la raison sous la ligne, aucun toast, le point n'a pas bougé ; Échap rend la valeur
     before = fr.evaluate("() => [S.points[2].lat, S.points[2].lon]")
     shown = fr.evaluate(POS % '#pts', [2, 'coord'])[0]
     fr.evaluate("() => { window.__t = []; }")
     type_in(fr, pg, pos_sel('wp', 2, 'coord'), 'xyz')
-    attendre(fr, "window.__t.length > 0", 'le toast des coordonnées refusées', lu='window.__t')
-    assert fr.evaluate("() => window.__t") == [['⚠ Coordonnées non reconnues.', 'err']]
+    ex = fr.evaluate("() => toMGRS(S.points[2].lat, S.points[2].lon)")
+    assert fr.evaluate(REFUS, pos_sel('wp', 2, 'coord')) == ['xyz', 'true', '⚠ Coordonnées non reconnues. Exemple : ' + ex]
+    assert fr.evaluate("() => window.__t") == []
+    pg.keyboard.press('Escape')
+    assert fr.evaluate(REFUS, pos_sel('wp', 2, 'coord')) == [shown, None, None]
     assert fr.evaluate(POS % '#pts', [2, 'coord'])[0] == shown and fr.evaluate("() => [S.points[2].lat, S.points[2].lon]") == before
     # 6. un Cap au point 2 : la branche 2 lit 045 et garde sa distance d'avant ; puis une Dist. : 045 et 30,0 ; le point 3 n'a pas bougé
     d_before = fr.evaluate(NAV_LEGS)[1][1]
@@ -161,11 +165,12 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     assert fr.evaluate(POS % '#pts', [2, 'dist'])[0] == '30,0' and fr.evaluate("() => [S.points[3].lat, S.points[3].lon]") == p3
     # la branche d'après (point 3) lit sa nouvelle ligne : ses Cap et Dist. ont suivi le point 2
     assert fr.evaluate(POS % '#pts', [3, 'cap'])[0] == d3(fr.evaluate(NAV_LEGS)[2][0])
-    # un Cap illisible : toast, le champ reprend sa valeur
+    # un Cap illisible : la saisie reste, marquée ; Échap rend la valeur
     fr.evaluate("() => { window.__t = []; }")
     type_in(fr, pg, pos_sel('wp', 2, 'cap'), 'abc')
-    attendre(fr, "window.__t.length > 0", 'le toast du cap refusé', lu='window.__t')
-    assert fr.evaluate("() => window.__t") == [['⚠ Cap ou distance invalide.', 'err']] and fr.evaluate(POS % '#pts', [2, 'cap'])[0] == '045'
+    assert fr.evaluate(REFUS, pos_sel('wp', 2, 'cap')) == ['abc', 'true', '⚠ Cap de 0 à 360.'] and fr.evaluate("() => window.__t") == []
+    pg.keyboard.press('Escape')
+    assert fr.evaluate(REFUS, pos_sel('wp', 2, 'cap')) == ['045', None, None]
     # 11. le focus dans le champ Dist. du point 2, un texte tapé sans change ; le point 2 déplacé par le code, les rangées rafraîchies : le champ garde le texte tapé, le reste suit
     fr.locator(pos_sel('wp', 2, 'dist')).click()
     pg.keyboard.press('Control+A')
@@ -209,9 +214,10 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
     legs = fr.evaluate(NAV_LEGS)
     assert d3(legs[7][0]) == '045' and legs[7][1].startswith('30,0') and fr.evaluate("() => window.__t") == []
     shown6 = fr.evaluate(POS % '#pts', [6, 'cap'])[0]
-    type_in(fr, pg, pos_sel('wp', 6, 'cap'), '400')                                              # un Cap hors bornes sur un autre point : le toast d'erreur, le champ reprend sa valeur
-    attendre(fr, "window.__t.length > 0", 'le toast du cap 400', lu='window.__t')
-    assert fr.evaluate("() => window.__t") == [['⚠ Cap ou distance invalide.', 'err']] and fr.evaluate(POS % '#pts', [6, 'cap'])[0] == shown6
+    type_in(fr, pg, pos_sel('wp', 6, 'cap'), '400')                                              # un Cap hors bornes sur un autre point : la saisie reste, marquée ; Échap rend la valeur
+    assert fr.evaluate(REFUS, pos_sel('wp', 6, 'cap')) == ['400', 'true', '⚠ Cap de 0 à 360.'] and fr.evaluate("() => window.__t") == []
+    pg.keyboard.press('Escape')
+    assert fr.evaluate(POS % '#pts', [6, 'cap'])[0] == shown6
     # 8. les références : un bloc par référence (en-tête, rangée, ligne Position), Cap et Dist. grisés ; des coordonnées tapées la déplacent
     fr.locator('#panel > .ed-section[data-section="refs"] .ed-head').click()
     attendre(fr, "document.querySelector('#panel > .ed-section[data-section=\"refs\"]').dataset.open === 'true'", 'la section des références ouverte')

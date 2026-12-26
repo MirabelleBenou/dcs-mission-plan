@@ -1546,9 +1546,9 @@ _SHARE_CSS = r"""
 .mp-share { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(185,173,140,.28); }
 .mp-share-h { font-family: var(--f-disp); text-transform: uppercase; letter-spacing: .12em; font-size: 13px; margin: 0 0 8px; opacity: .92; }
 .mp-share-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
-.mp-share-row { display: grid; grid-template-columns: 18px 1fr; gap: 4px 10px; align-items: start; padding: 8px 10px; border: 1px solid rgba(185,173,140,.25); border-radius: var(--rad); cursor: pointer; }
+.mp-share-row { display: grid; grid-template-columns: 24px 1fr; gap: 4px 10px; align-items: start; padding: 8px 10px; border: 1px solid rgba(185,173,140,.25); border-radius: var(--rad); cursor: pointer; }
 .mp-share-row[aria-checked="true"] { border-color: var(--mp-sig-orange); background: rgba(0,0,0,.18); }
-.mp-share-row input { margin: 2px 0 0; accent-color: var(--mp-sig-orange); }
+.mp-share-row input { grid-row: 1 / span 2; }       /* la case de 24 px sur les deux premières lignes : la rangée ne grandit pas */
 .mp-share-when { font-size: 12px; opacity: .8; }
 .mp-share-what { grid-column: 2; font-weight: 600; overflow-wrap: anywhere; }
 .mp-share-what small { font-size: 12px; font-weight: 400; opacity: .75; }

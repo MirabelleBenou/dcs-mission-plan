@@ -39,8 +39,7 @@ _CSS = r"""
 .imp-pickfile { flex: none; margin-bottom: 8px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; overflow-wrap: anywhere; }
 .imp-sline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 44px; font-size: 12px; }
 .imp-sline .imp-filename { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
-.imp-fh input { accent-color: var(--imp-acc); width: 20px; height: 20px; flex: none; margin: 0; }
-.imp-note { font-size: 12px; color: var(--khaki-light); margin: 0 0 6px 30px; line-height: 1.35; word-break: break-word; }
+.imp-note { font-size: 12px; color: var(--khaki-light); margin: 0 0 6px 32px; line-height: 1.35; word-break: break-word; }
 .imp-note.top { margin-left: 0; }
 .imp-note.imp-picknote { margin-top: 8px; }
 .imp-warn { color: var(--paper-light); border-left: 3px solid var(--imp-acc); padding: 4px 0 4px 10px; background: rgba(0,0,0,.18); }
@@ -81,14 +80,13 @@ _CSS = r"""
 .imp-flight { padding: 4px 0; }
 .imp-flight + .imp-flight { border-top: 1px dashed rgba(128,116,84,.5); }
 .imp-flight.off { opacity: .55; }
-.imp-fh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; font-size: 13px; cursor: pointer; }
+.imp-fh { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-height: 44px; font-size: 13px; cursor: pointer; }
 .imp-flight.off .imp-fh { cursor: not-allowed; }
 .imp-nm { font-family: var(--f-stencil); letter-spacing: 1px; min-width: 0; overflow-wrap: anywhere; }
 .imp-tag { font-family: var(--f-ui); font-size: 12px; padding: 2px 6px; border-radius: 2px; background: var(--olive); color: var(--paper-light); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
 .imp-n { font-size: 12px; color: var(--khaki-light); margin-left: auto; text-align: right; }
-.imp-parts { display: flex; flex-wrap: wrap; gap: 0 14px; padding-left: 28px; }
+.imp-parts { display: flex; flex-wrap: wrap; gap: 0 14px; padding-left: 32px; }
 .imp-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-family: var(--f-typewriter); font-size: 12px; }
-.imp-chk input { accent-color: var(--imp-acc); width: 18px; height: 18px; margin: 0; flex: none; }
 .imp-chk.off { opacity: .4; cursor: default; }
 .imp-empty { font-size: 12px; color: var(--khaki-light); margin: 6px 0; }
 @media (max-width: 539px) {

@@ -12,6 +12,7 @@ L'appel : showToast(msg, opts).
   opts objet            → { type: 'ok' | 'err', ms, action: { label, fn } }
 Durées : info et ok 2 200 ms par défaut ; err 5 000 ms au moins (une valeur plus courte est portée à 5 000) ; avec action 12 000 ms par défaut.
 Un clic sur l'action appelle fn puis ferme le toast (sauf si fn a montré un autre toast). Un seul toast à la fois : un nouvel appel remplace le précédent.
+Une erreur (type 'err') se ferme aussi d'un clic ou d'un toucher sur elle (hors du bouton d'action si elle en a un) : elle seule reçoit le pointeur, en plus des messages à action ; une réussite et une info le laissent passer.
 Un seul élément #toast (role="status", aria-live="polite" ; "assertive" pendant un toast err), créé par le bloc.
 Le texte d'un toast err commence par « ⚠ » dans le dictionnaire du module : le bloc n'ajoute rien au texte.
 Le module qui a une commande en bas de l'écran pose --mp-toast-bottom (Recon Station : 12 px au-dessus de l'aide de dessin ou de la barre de dessin).
@@ -36,6 +37,7 @@ _CSS = r"""
 }
 .toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); transition-delay: 0s; }
 .toast.show.act { pointer-events: auto; }
+.toast.show.err { pointer-events: auto; cursor: pointer; }
 .toast.ok { border-color: var(--green-radar); }
 .toast.err { border-color: var(--mp-warn, #e8806a); }
 .toast-action {
@@ -54,6 +56,10 @@ function mpToastEl() {
     el = document.createElement('div');
     el.id = 'toast'; el.className = 'toast';
     el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.addEventListener('click', ev => {       /* une erreur se ferme d'un clic ou d'un toucher ; le bouton d'action a son propre geste */
+      if (!el.classList.contains('err') || (ev.target.closest && ev.target.closest('.toast-action'))) return;
+      clearTimeout(showToast._h); mpToastHide(el);
+    });
     (document.body || document.documentElement).appendChild(el);
   }
   return el;

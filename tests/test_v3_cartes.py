@@ -354,7 +354,9 @@ def test_les_cases_et_les_selecteurs_du_panneau_gardent_leur_forme(browser):
     assert 'text' in t and all(v[0] == rgb(NUIT['surf2']) and v[1] == 'solid 2px' for v in t['text']), t.get('text')
     for k in ('checkbox', 'radio', 'color', 'range', 'file'):
         for fond, bord, _ in t.get(k, []):
-            assert fond != rgb(NUIT['surf2']) and bord != 'solid 2px', (k, fond, bord)
+            assert bord != 'solid 2px', (k, fond, bord)
+            if k not in ('checkbox', 'radio'):                       # la case dessinée a le fond des champs (--mp-field-bg), qui est ici celui du panneau
+                assert fond != rgb(NUIT['surf2']), (k, fond, bord)
 
 
 @needs_pw

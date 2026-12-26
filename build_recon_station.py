@@ -2007,6 +2007,7 @@ body {{
 .ed-input:focus {{ border-color: var(--amber); }}
 .ed-input::placeholder {{ color: var(--mp-field-hint); opacity: 1; }}
 .ed-toggle-row {{
+  margin-block: -3px;       /* la case de 24 px déborde de 3 px sur les blancs : la suite ne descend pas */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2014,10 +2015,6 @@ body {{
   font-size: 12px;
   color: var(--paper-light);
   cursor: pointer;
-}}
-.ed-toggle-row input[type=checkbox] {{
-  accent-color: var(--amber);
-  width: 14px; height: 14px;
 }}
 .ed-select {{
   flex: 1;

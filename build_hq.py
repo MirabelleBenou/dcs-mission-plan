@@ -1119,10 +1119,9 @@ body[data-theme] {{
   font-family: var(--f-ui); font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
   color: var(--paper); min-height: 34px; cursor: pointer;
 }}
-.pk-chk input {{ accent-color: var(--amber); width: 18px; height: 18px; margin: 0; flex: none; }}
 .pk-chk.off {{ opacity: .4; cursor: default; }}
 .pk-chk.off input {{ cursor: default; }}
-.snap-flight-header .pk-chk {{ font-family: var(--f-stencil); letter-spacing: 1px; color: var(--amber); text-transform: none; }}
+.snap-flight-header .pk-chk {{ font-family: var(--f-stencil); letter-spacing: 1px; color: var(--amber); text-transform: none; margin-left: -6px; }}       /* la case de 24 px prend ses 6 px sur le retrait de la carte : les étiquettes ne passent pas à la ligne */
 .pk-pack {{
   border: 1px solid var(--khaki); border-radius: 3px;
   padding: 8px 10px; background: rgba(0,0,0,.15); margin-top: 8px;

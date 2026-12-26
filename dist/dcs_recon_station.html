@@ -434,6 +434,7 @@ select[data-tbm-src] { display: none !important; }
 .ed-input:focus { border-color: var(--amber); }
 .ed-input::placeholder { color: var(--mp-field-hint); opacity: 1; }
 .ed-toggle-row {
+  margin-block: -3px;       /* la case de 24 px déborde de 3 px sur les blancs : la suite ne descend pas */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -441,10 +442,6 @@ select[data-tbm-src] { display: none !important; }
   font-size: 12px;
   color: var(--paper-light);
   cursor: pointer;
-}
-.ed-toggle-row input[type=checkbox] {
-  accent-color: var(--amber);
-  width: 14px; height: 14px;
 }
 .ed-select {
   flex: 1;
@@ -973,6 +970,7 @@ select[data-tbm-src] { display: none !important; }
 }
 .toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); transition-delay: 0s; }
 .toast.show.act { pointer-events: auto; }
+.toast.show.err { pointer-events: auto; cursor: pointer; }
 .toast.ok { border-color: var(--green-radar); }
 .toast.err { border-color: var(--mp-warn, #e8806a); }
 .toast-action {
@@ -1122,6 +1120,25 @@ a[href]:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible {
   outline: 2px solid var(--mp-action); outline-offset: 2px;
 }
 
+/* ---- cases à cocher et boutons radio (I2, C1) : une seule case pour la suite, 24 px, aux couleurs du thème, pour les outils, le shell et leurs fenêtres. La coche (radio : le point) est dessinée, sans image.
+   Les deux bascules de la légende de Recon Station (.cartouche-point-cb, .amorce-cb) restent invisibles : elles dessinent leur propre marque. :not(#_) : plus fort que les règles des modules, sans !important ---- */
+:where(input[type="checkbox"], input[type="radio"]) { cursor: inherit; }
+input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_) {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: none; width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin: 0; padding: 0; vertical-align: middle;
+  background: var(--mp-field-bg); border: 1px solid var(--mp-text-2); border-radius: 2px !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_)[type="radio"] { border-radius: 50% !important; }       /* !important : sous Archives, tout l'éditeur est à angles droits ; la case garde son coin et le bouton radio reste rond */
+input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_):checked { background: var(--mp-action); border-color: var(--mp-action); }
+input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_):checked::before { content: ''; display: block; width: 14px; height: 14px; margin: 4px; background: var(--mp-on-action); clip-path: polygon(14% 47%, 0 62%, 39% 100%, 100% 18%, 85% 4%, 38% 68%); }
+input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_)[type="radio"]:checked::before { width: 10px; height: 10px; margin: 6px; clip-path: circle(50%); }
+input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_):disabled { opacity: .55; }
+:is(.pk-chk, .imp-chk, .rt-row, .bi-src, .imp-flight).off input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_):disabled { opacity: 1; }       /* le libellé est déjà atténué : l'atténuation ne se cumule pas */
+input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_):focus-visible { outline: 2px solid var(--mp-action); outline-offset: 2px; }
+@media (forced-colors: active) {
+  input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_) { -webkit-appearance: auto; appearance: auto; }
+  input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb):not(#_):not(#_):checked::before { content: none; }
+}
+
 /* ---- la barre : 60 px, des cibles de 44 px au moins, le texte des boutons en Oswald 700, le drapeau en Roboto Mono 400 ---- */
 .toolbar { height: 60px; }
 .toolbar .tb-btn, .toolbar .tb-sel, .toolbar .tb-select, .toolbar .tbm-trigger, .toolbar .tb-lang-btn, .toolbar .seg-btn, .toolbar .mp-back-injected {
@@ -1219,7 +1236,7 @@ html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-
 @media (pointer: coarse) {
   :where(:is(button, [role="button"], [role="tab"], .tbm-trigger, summary, select, textarea,
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not(.leaflet-marker-icon):not(.leaflet-container *)) { min-width: 44px; min-height: 44px; }
-  /* cases à cocher et boutons radio : la zone de toucher est le libellé qui les porte, 44 × 44 au moins ; la case garde sa taille (le dessin ne change pas). Un libellé en ligne devient une boîte en ligne qui centre sa case et son texte (:where : le module qui dit autre chose l'emporte) */
+  /* cases à cocher et boutons radio : la zone de toucher est le libellé qui les porte, 44 × 44 au moins ; la case fait 24 px (sa règle est plus haut) et ne grandit pas avec la zone. Un libellé en ligne devient une boîte en ligne qui centre sa case et son texte (:where : le module qui dit autre chose l'emporte) */
   label:has(> input[type="checkbox"], > input[type="radio"]):not(.leaflet-container *) { min-width: 44px; min-height: 44px; box-sizing: border-box; align-content: center; }
   :where(label:has(> input[type="checkbox"], > input[type="radio"]):not(.leaflet-container *)) { display: inline-flex; align-items: center; column-gap: .35em; }
   /* « Ouvrir » du Briefing Generator rend 3 px de son espacement à la marque de la barre, qui a 44 px (+ 4,5 px) : la barre garde les mêmes étapes de réduction (l'id l'emporte sur la feuille de l'outil, 10 px à gauche) */
@@ -3017,6 +3034,10 @@ function mpToastEl() {
     el = document.createElement('div');
     el.id = 'toast'; el.className = 'toast';
     el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.addEventListener('click', ev => {       /* une erreur se ferme d'un clic ou d'un toucher ; le bouton d'action a son propre geste */
+      if (!el.classList.contains('err') || (ev.target.closest && ev.target.closest('.toast-action'))) return;
+      clearTimeout(showToast._h); mpToastHide(el);
+    });
     (document.body || document.documentElement).appendChild(el);
   }
   return el;

@@ -1719,7 +1719,6 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .pk-x { flex: none; min-width: 36px; min-height: 36px; background: none; border: 0; color: var(--khaki-light); font-size: 16px; cursor: pointer; }
 .pk-x:hover, .pk-x:focus-visible { color: var(--amber); }
 .pk-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; font-family: var(--f-typewriter); font-size: 12px; }
-.pk-chk input { accent-color: var(--fc); width: 18px; height: 18px; margin: 0; flex: none; }
 .pk-chk.off { opacity: .4; cursor: default; }
 .miz-btn { min-height: 44px; }
 .miz-btn.primary { background: transparent; border-color: var(--mp-action); color: var(--mp-action); }       /* l'action hors de la barre : l'ambre d'action, au trait */
@@ -2024,9 +2023,8 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-cards { display: flex; flex-direction: column; }
 .kb-pk { display: flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper-light); cursor: pointer; }
 .kb-pk-n { color: var(--amber); }
-.kb-acp-l.kb-dgp { margin: 2px 0 8px 28px; }
+.kb-acp-l.kb-dgp { margin: 2px 0 8px 34px; }
 .kb-dgp .kb-acpg { cursor: default; }
-.kb-pk input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
 @@CP_CSS@@
 /* contrastes (4,5 : 1 au moins, texte sous 18 px) : le texte neutre de la boîte, dans les deux thèmes où --khaki-light ne les tient pas ; les teintes de .fc-post .fc-sum (MP-20) */
 :where(body[data-theme="cw-soviet"]) .kb-dest, :where(body[data-theme="cw-soviet"]) .kb-s:not(.warn), :where(body[data-theme="cw-soviet"]) .kb-note, :where(body[data-theme="cw-soviet"]) .kbv-s { color: #8f9a83; }
@@ -6884,6 +6882,7 @@ ARCHIVES_FC_FORM_CSS = r"""/* ============ ARCHIVES : le Flight Configurator ===
 @E :is(.fc-count, .fc-sum, .fc-band) { font: 400 13px/1.2 var(--ar-type) !important; letter-spacing: 0 !important; text-transform: none !important; }
 @E .fc-flight { background: none !important; border: 1px solid var(--ar-encre) !important; padding: 10px 14px 14px !important; }
 @E .pk-chk.off { opacity: 1 !important; }       /* la case sans objet reste désactivée ; le nom du canal se lit à 4,5 : 1 */
+@E .pk-chk.off input:disabled:not(#_):not(#_) { opacity: .55; }       /* le libellé n'est pas atténué ici : la case l'est */
 @E .fc-ftitle { font: 800 24px/1 var(--ar-sten) !important; letter-spacing: .03em !important; }
 /* la tête d'un groupe : son titre, sa croix et son repli sur une ligne ; les étiquettes passent dessous si la place manque */
 @E .fc-fhead { position: relative; min-height: 44px; padding-right: 92px !important; }

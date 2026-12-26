@@ -636,6 +636,17 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .ref-blk:last-child { border-bottom: 0; }
 .ref-blk > .pt-row { margin-bottom: 6px; }
 .ref-blk.sel .pt-tm-n { background: var(--amber-dark); }
+/* La position refusée : un filet --mp-warn au champ (plus fort que les filets des thèmes), la raison sous la ligne, de la colonne 2 à la dernière ; la cellule du n° descend jusqu'à elle (une rangée de plus par raison ; sous 519,98 px les champs en prennent deux) */
+body .pt-pos input.in[aria-invalid="true"]:not(#_):not(#_) { border-color: var(--mp-warn) !important; }
+.pt-pos .pt-err { grid-column: 2 / -1; margin: 0; font-family: var(--f-ui); font-weight: 500; font-size: 12px; line-height: 16px; }
+.pt-pos:has(> .pt-err) > .pt-tm-n { grid-column: 1; grid-row: 1 / span 2; }
+.pt-pos:has(> .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 3; }
+.pt-pos:has(> .pt-err ~ .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 4; }
+@media (max-width: 519.98px) {
+  .pt-pos:has(> .pt-err) > .pt-tm-n { grid-row: 1 / span 3; }
+  .pt-pos:has(> .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 4; }
+  .pt-pos:has(> .pt-err ~ .pt-err ~ .pt-err) > .pt-tm-n { grid-row: 1 / span 5; }
+}
 /* l'onglet Calques est court : ses mentions passent à la ligne à 12 px, ses marges se resserrent d'autant, à toutes les largeurs */
 #sec-layers .ed-body { padding-top: 6px; padding-bottom: 6px; }
 #sec-layers .ui-note { margin-top: 4px; line-height: 1.25; }
@@ -784,7 +795,7 @@ table.nav .co.diss .dv { white-space: nowrap; }
 .rp-leg-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .rp-leg-row { display: flex; align-items: center; gap: 8px; min-height: 28px; box-sizing: border-box; padding: 0 10px; cursor: pointer; }
 .rp-leg-row.mine { cursor: default; }
-.rp-leg-row input { flex: none; margin: 0; accent-color: var(--amber); }
+.rp-leg-row input:focus-visible:not(#_):not(#_):not(#_) { outline-offset: 0; }       /* la liste défile : l'anneau tient dans la rangée de 28 px, il n'est pas coupé */
 .rp-leg-sw { flex: none; display: block; }
 .rp-leg .tbm-chip { margin-right: 0; }
 .rp-leg-nm { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -824,7 +835,6 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .rt-list { max-height: 280px; overflow-y: auto; border: 1px solid rgba(0,0,0,.25); border-radius: 2px; padding: 4px 10px; margin-bottom: 14px; background: rgba(255,255,255,.25); }
 .rt-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; font-size: 13px; cursor: pointer; }
 .rt-row + .rt-row { border-top: 1px dashed rgba(0,0,0,.2); }
-.rt-row input { accent-color: var(--amber); width: 18px; height: 18px; flex: none; margin: 0; }
 .rt-nm { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .rt-n { flex: none; font-size: 12px; opacity: .75; white-space: nowrap; }
 .rt-btn { min-height: 44px; min-width: 44px; padding: 8px 18px; background: transparent; color: var(--ink); border: 2px solid var(--ink); border-radius: 2px;
@@ -949,7 +959,6 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 /* section « Calques » du panneau */
 .cf-row { display: flex; align-items: center; gap: 4px; min-height: 44px; }
 .cf-vis { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; cursor: pointer; }
-.cf-vis input { width: 20px; height: 20px; margin: 0; accent-color: var(--amber); cursor: pointer; }
 .cf-main { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 4px 0; }
 .cf-nm { font-family: var(--f-ui); font-weight: 500; font-size: 13px; color: var(--paper); overflow-wrap: anywhere; }
 .cf-n { margin-left: auto; font-family: var(--f-ui); font-weight: 500; font-size: 12px; color: var(--khaki-light); text-align: right; }
@@ -974,7 +983,6 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .ui-modal .rt-list { max-height: none; overflow: visible; border: none; background: none; padding: 0; margin: 0 0 12px; }
 .ui-modal .rt-row { gap: 12px; padding: 0; font-size: 13px; }
 .ui-modal .rt-row + .rt-row { border-top: 1px solid rgba(168,154,114,.25); }
-.ui-modal .rt-row input { width: 20px; height: 20px; accent-color: var(--amber); }
 .ui-modal .rt-nm { font-weight: 500; }
 .ui-modal .rt-n { white-space: normal; text-align: right; max-width: 55%; font-size: 12px; opacity: 1; color: var(--khaki-light); }
 /* la fenêtre « Bandes de carte » (lot bande-carte) : le panneau en colonne ; la liste des branches prend la place qui reste et défile seule */
@@ -3022,8 +3030,9 @@ const I18N = {
     'toast.refsDropped': '{n} points de référence écartés (12 au plus)',
     'toast.pointAdded': 'Point ajouté\u202f: {name}',
     'toast.refAdded': 'Référence ajoutée\u202f: {name}',
-    'toast.badCoord': '⚠ Coordonnées non reconnues.',
-    'toast.badHd': '⚠ Cap ou distance invalide.',
+    'err.coord': '⚠ Coordonnées non reconnues. Exemple : {ex}',
+    'err.cap': '⚠ Cap de 0 à 360.',
+    'err.dist': '⚠ Distance supérieure à 0.',
     'toast.opened': 'Route importée ✓',
     'toast.openedDropped': 'Route importée ✓ · {n} points écartés (30 au plus)',
     'leg.title': 'Routes',
@@ -3771,8 +3780,9 @@ const I18N = {
     'toast.refsDropped': '{n} reference points dropped (12 at most)',
     'toast.pointAdded': 'Waypoint added: {name}',
     'toast.refAdded': 'Reference added: {name}',
-    'toast.badCoord': '⚠ Coordinates not recognised.',
-    'toast.badHd': '⚠ Invalid heading or distance.',
+    'err.coord': '⚠ Coordinates not recognised. Example: {ex}',
+    'err.cap': '⚠ Heading from 0 to 360.',
+    'err.dist': '⚠ Distance above 0.',
     'toast.opened': 'Route imported ✓',
     'toast.openedDropped': 'Route imported ✓ · {n} waypoints dropped (30 at most)',
     'leg.title': 'Routes',
@@ -11024,40 +11034,86 @@ function syncPos(force) {
     const set = (pk, v) => {
       const el = row.querySelector('[data-pk="' + pk + '"]');
       if (!el || el.disabled) return;
+      const moved = el.dataset.bad !== undefined;
+      if (moved) { if (el.dataset.badAt === at) return; posClearBad(el); }       /* une saisie refusée reste, tant que le point n'a pas bougé ; il a bougé : sa valeur, champ actif compris */
       if (el.dataset.pend) { if (el.dataset.pendAt === at) return; delete el.dataset.pend; delete el.dataset.pendAt; }       /* une valeur en attente de l'autre champ reste, tant que le point n'a pas bougé */
       if (pk !== 'coord') el.placeholder = nul ? '\u2014' : '';
-      if ((document.activeElement !== el || el === force) && el.value !== v) el.value = v;
+      if ((document.activeElement !== el || el === force || moved) && el.value !== v) el.value = v;
     };
     set('coord', toMGRS(p.lat, p.lon));
     if (li) { set('cap', nul ? '' : li.cap); set('dist', nul ? '' : peDistText(li.km, nmU, CURRENT_LANG)); }
   });
 }
 
+/* Une saisie refusée reste dans son champ (data-bad, au point data-bad-at) : marquée (aria-invalid), sa raison sous la ligne (role="alert", dans .pt-pos, dans l'ordre des champs) ;
+   posUnmark ôte la marque et la raison (à la première frappe : la saisie reste retenue comme refusée), posClearBad oublie aussi le refus */
+function posUnmark(el) {
+  const why = el.getAttribute('aria-describedby'), box = why ? document.getElementById(why) : null;
+  if (box) box.remove();
+  el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby');
+}
+function posClearBad(el) { posUnmark(el); delete el.dataset.bad; delete el.dataset.badAt; }
+function posMark(el, kind, p) {
+  const row = el.closest('.pt-pos'), pk = el.dataset.pk, id = 'pt-err-' + kind + '-' + row.dataset.i + '-' + pk;
+  posUnmark(el);
+  el.dataset.bad = el.value; el.dataset.badAt = p.lat + ',' + p.lon;
+  el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', id);
+  const box = document.createElement('div');
+  box.className = 'ui-avert pt-err'; box.id = id; box.setAttribute('role', 'alert'); box.dataset.for = pk;
+  box.textContent = pk === 'coord' ? t('err.coord', { ex: toMGRS(p.lat, p.lon) }) : t(pk === 'cap' ? 'err.cap' : 'err.dist');
+  const order = ['coord', 'cap', 'dist'], next = [...row.querySelectorAll('.pt-err')].find(e => order.indexOf(e.dataset.for) > order.indexOf(pk));
+  row.insertBefore(box, next || null);
+}
+/* Le champ de la ligne Position d'un évènement, avec son point */
+function posField(ev, kind) {
+  const el = ev.target, row = el.closest ? el.closest('.pt-pos') : null;
+  if (!row || !el.dataset || !el.dataset.pk) return null;
+  const i = parseInt(row.dataset.i, 10), p = (kind === 'ref' ? S.refs : S.points)[i];
+  return p ? { el: el, row: row, i: i, p: p } : null;
+}
+function bindPosRefusals(box, kind) {
+  box.addEventListener('input', ev => { const f = posField(ev, kind); if (f) posUnmark(f.el); });
+  /* le champ quitté avec la même saisie refusée (retapée à l'identique, le navigateur n'émet pas change) : la marque revient ; Entrée de même */
+  const again = ev => { const f = posField(ev, kind); if (f && f.el.isConnected && f.el.dataset.bad === f.el.value && !f.el.hasAttribute('aria-invalid')) posMark(f.el, kind, f.p); };
+  box.addEventListener('focusout', again);
+  box.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { again(ev); return; }
+    const f = ev.key === 'Escape' ? posField(ev, kind) : null;
+    if (!f || f.el.dataset.bad === undefined) return;
+    ev.preventDefault(); ev.stopPropagation();       /* la touche ne fait rien d'autre : ni le dessin quitté, ni le plein écran */
+    posClearBad(f.el);
+    syncPos(f.el);
+  });
+}
+
 /* Une saisie sur la ligne Position, validée par Entrée ou en quittant le champ : les coordonnées (MGRS, DMS, DDM, décimal), un Cap ou une Dist. depuis le point d'avant (le point bouge, le suivant non) ;
-   illisible, un toast le dit et le champ reprend sa valeur. Elle suit le chemin du glisser, et la carte se recentre sur le point sans changer de zoom.
+   illisible, la saisie reste dans son champ, marqué, la raison sous la ligne (posMark), et le point ne bouge pas ; un champ vidé reprend la valeur du point. Une saisie acceptée suit le chemin du glisser, et la carte se recentre sur le point sans changer de zoom.
    Une branche nulle (moins d'un mètre) n'a ni cap ni distance actuels : le Cap prend la Dist. du champ voisin et inversement (la règle du DG pour une ligne sans position) ; une seule valeur lisible et l'autre champ vide :
-   ni toast ni retour, la valeur reste (data-pend) jusqu'à ce que le point bouge ou que les rangées se refassent. */
+   ni raison ni retour, la valeur reste (data-pend) jusqu'à ce que le point bouge ou que les rangées se refassent ; un champ voisin refusé compte comme vide. */
 function onPosChange(ev, kind) {
   const el = ev.target, pk = el.dataset ? el.dataset.pk : null, row = el.closest ? el.closest('.pt-pos') : null;
   if (!pk || !row) return;
   const i = parseInt(row.dataset.i, 10), p = (kind === 'ref' ? S.refs : S.points)[i];
   if (!p) return;
+  posClearBad(el);       /* la saisie est jugée à nouveau */
+  if (el.value.trim() === '') { delete el.dataset.pend; delete el.dataset.pendAt; syncPos(el); return; }       /* vidé : la valeur du point, sans message */
   let pos = null;
   if (pk === 'coord') {
     const g = parseCoord(el.value);
-    if (g) pos = { lat: g.lat, lon: g.lon }; else showToast(t('toast.badCoord'), { type: 'err' });
+    if (g) pos = { lat: g.lat, lon: g.lon }; else posMark(el, kind, p);
   } else if (kind !== 'ref' && i > 0 && (pk === 'cap' || pk === 'dist')) {
     const a = S.points[i - 1], L = legCalc(a, p), capEl = row.querySelector('[data-pk="cap"]'), distEl = row.querySelector('[data-pk="dist"]');
     pos = peLegPos(S.theatre, a, L.km < NULL_LEG_KM ? null : { brg: gridBrg(S.theatre, a, p), km: L.km }, pk === 'cap' ? 'course' : 'distance', capEl.value, distEl.value, declAt(a), S.units.distance === 'nm');
     if (!pos) {
       const v = readNum(el.value), other = pk === 'cap' ? distEl : capEl;
-      if (v != null && (pk === 'cap' ? v <= 360 : v > 0) && other.value.trim() === '') { el.dataset.pend = '1'; el.dataset.pendAt = p.lat + ',' + p.lon; return; }
+      if (v != null && (pk === 'cap' ? v <= 360 : v > 0) && (other.value.trim() === '' || other.dataset.bad !== undefined)) { el.dataset.pend = '1'; el.dataset.pendAt = p.lat + ',' + p.lon; return; }
       delete el.dataset.pend; delete el.dataset.pendAt;
-      showToast(t('toast.badHd'), { type: 'err' });
+      posMark(el, kind, p);
     }
   } else return;
   if (pos) {
     row.querySelectorAll('[data-pend]').forEach(e => { delete e.dataset.pend; delete e.dataset.pendAt; });
+    row.querySelectorAll('[data-pk]').forEach(posClearBad);       /* une saisie acceptée : les refus de la ligne tombent */
     const was = { lat: p.lat, lon: p.lon };
     p.lat = r7(pos.lat); p.lon = r7(pos.lon);
     if (kind === 'ref') { selR = i; sel = -1; } else { sel = i; selR = -1; afNameEnd(S.theatre, S.points, i, was); }
@@ -11068,8 +11124,8 @@ function onPosChange(ev, kind) {
     syncNames();
     renderNav();
     map.setView([p.lat, p.lon], map.getZoom(), { animate: false });
+    syncPos(el);       /* le champ validé montre la valeur du point */
   }
-  syncPos(el);       /* le champ validé (ou refusé) montre la valeur du point */
 }
 
 /* Le focus va dans le champ Coordonnées du point ou de la référence i, son texte choisi */
@@ -15636,6 +15692,8 @@ function bindEvents() {
   refs.addEventListener('click', ev => onRowClick(ev, 'ref'));
   pts.addEventListener('change', ev => onPosChange(ev, 'wp'));
   refs.addEventListener('change', ev => onPosChange(ev, 'ref'));
+  bindPosRefusals(pts, 'wp');
+  bindPosRefusals(refs, 'ref');
   $('btn-add-wp').addEventListener('click', addPointFromButton);
   $('btn-add-ref').addEventListener('click', addRefFromButton);
 

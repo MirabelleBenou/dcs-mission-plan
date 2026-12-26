@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+17` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+18` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -34,6 +34,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Text sizes**
 - No text of the interface is under 12 px any more, and every tool uses the same seven sizes. Documents, map labels and exports do not change.
 - In the bar, the next step takes the place of the tool's subtitle. In the Route Planner and the Datacard Generator, “Time label” is shortened to “Label”.
+
+**Check boxes and messages**
+- Check boxes and radio buttons are larger (24 px) and drawn in the colours of the theme, in every tool.
+- An error message at the bottom of the screen closes with a click or a tap.
 
 ### Route Planner
 
@@ -51,6 +55,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Symbols**
 - In the Display menu, symbols are drawn as NATO symbols or as silhouettes (a tank, a helicopter, a radar…) in a badge whose shape tells the side. The choice stays on the device and applies to exports; files do not change.
+
+**A position that cannot be read**
+- Coordinates, a heading or a distance that cannot be read stay in their field, with the reason below; the point does not move. Esc, or emptying the field, brings its value back.
 
 ### Flight Configurator
 
@@ -77,6 +84,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Point names**
 - The first and last points of the linked route follow the same rule as in the Route Planner when their position is typed.
+
+**Archives theme**
+- The empty lines of the times and of the tables are dotted in ink, like the other lines to fill in by hand.
 
 ### HQ
 
