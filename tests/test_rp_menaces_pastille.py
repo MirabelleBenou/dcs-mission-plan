@@ -118,11 +118,12 @@ def test_the_pill_sits_6px_above_the_map_credits_i_in_both_languages_with_and_wi
     # la mention change de hauteur pendant que la pastille est affichée : elle suit
     h0 = gap(fr)['ah']
     fr.evaluate("document.querySelector('.rp-info').click()")                      # les crédits ouverts : le « i » monte au-dessus de la mention, la pastille avec lui
-    fr.evaluate("__RP.map.attributionControl.addAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(14))")
+    # huit répétitions à 12 px font la hauteur que quatorze faisaient à 10 px : la pastille passe encore sur la ligne du « i » sans la couvrir
+    fr.evaluate("__RP.map.attributionControl.addAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(8))")
     settle(pg)
     g = gap(fr)
     assert g['ah'] > h0 + 5 and gap_ok(g, line=(w, h) == (345, 590)) and g['over'] == 0, (h0, g)       # la mention ouverte monte : sur la carte de 345 × 590 la place manque, la pastille passe sur la ligne du « i »
-    fr.evaluate("__RP.map.attributionControl.removeAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(14))")
+    fr.evaluate("__RP.map.attributionControl.removeAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(8))")
     settle(pg)
     g = gap(fr)
     fr.evaluate("document.querySelector('.rp-info').click()")
