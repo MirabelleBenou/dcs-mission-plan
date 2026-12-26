@@ -924,7 +924,7 @@ body {{
 .wing-size-counter {{
   font-family: var(--f-typewriter); font-size: 12px;
   color: var(--mp-text-2); text-align: right;
-  padding: 4px 2px 0; opacity: .75;
+  padding: 4px 2px 0;
 }}
 .wing-size-counter.warn {{ color: #e8b840; opacity: 1; }}
 .wing-id-warning {{
@@ -1095,7 +1095,7 @@ body {{
 }}
 .snap-fingerprint {{
   font-family: var(--f-typewriter); font-size: 12px;
-  color: var(--mp-text-2); opacity: .6; margin-top: 8px;
+  color: var(--mp-text-2); margin-top: 8px;
   word-break: break-all;
 }}
 

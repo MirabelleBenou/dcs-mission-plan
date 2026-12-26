@@ -12,7 +12,7 @@ from banc_attente import attendre, attendre_images, attendre_navigation_stable
 THEMES = ('cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-jour', 'cartes-nuit', 'archives-jour', 'archives-nuit')
 
 # ---- ① les sources ----
-KHAKI = re.compile(r"(?:(?<![-\w])(?:-webkit-text-fill-)?color\s*:\s*|\.style\.color\s*=\s*['\"])var\(--khaki(?:-light)?\b")
+KHAKI = re.compile(r"(?:(?<![-\w])(?:-webkit-text-fill-)?color\s*:\s*(?:color-mix\([^;}\n]*?)?|\.style\.color\s*=\s*['\"])var\(--khaki(?:-light)?\b")
 # Gardent le khaki : les commandes grisées (sélecteur [aria-disabled="true"]), les deux chevrons de la barre, et ce qui est dessiné dans un document ou sur une image
 GARDENT = {
     'ui_block.py': {'.tb-more-chev', '.toolbar .tb-brand.tb-switch::after'},
@@ -24,13 +24,30 @@ GARDENT = {
 CASE_BG = '— non assigné —'                        # la case d'un tableau du briefing (un document), écrite en style sur la balise
 
 
-def selecteur(s, i):
-    """Le sélecteur de la règle qui porte la déclaration à la position i."""
+def membres(s, i):
+    """Les membres (séparés par une virgule hors parenthèses) du sélecteur entier, sur toutes ses lignes, de la règle qui porte la déclaration à la position i."""
     bloc = s.rfind('{', 0, i)
     while bloc > 0 and s[bloc - 1] == '{':          # les accolades doublées des f-strings
         bloc -= 1
-    fin = s.rfind('}', 0, bloc)
-    return re.sub(r'/\*.*?\*/', '', s[fin + 1:bloc], flags=re.S).strip().split('\n')[-1].strip()
+    debut = max(s.rfind('}', 0, bloc) + 1, s.rfind('{', 0, bloc) + 1, s.rfind('"""', 0, bloc) + 3, 0)
+    tete = re.sub(r'/\*.*?\*/', '', s[debut:bloc], flags=re.S).split('*/')[-1]       # « */ » seul : une accolade dans un commentaire a coupé celui-ci
+    liste, niveau, courant = [], 0, ''
+    for c in tete:
+        niveau += (c == '(') - (c == ')')
+        if c == ',' and not niveau:
+            liste.append(courant)
+            courant = ''
+        else:
+            courant += c
+    return [' '.join(m.split()) for m in liste + [courant]]
+
+
+def grise(membre):
+    """Le membre vise une commande grisée : [aria-disabled="true"] ailleurs que dans un :not(…)."""
+    reste, avant = membre, None
+    while reste != avant:                           # les :not(…), de l'intérieur vers l'extérieur
+        avant, reste = reste, re.sub(r':not\((?:[^()]|\([^()]*\))*\)', '', reste)
+    return '[aria-disabled="true"]' in reste
 
 
 def test_aucun_texte_d_interface_en_khaki():
@@ -41,13 +58,14 @@ def test_aucun_texte_d_interface_en_khaki():
             ligne = s[s.rfind('\n', 0, m.start()) + 1:s.find('\n', m.start())]
             if f.name == 'build_briefing_generator.py' and CASE_BG in ligne:
                 continue
-            sel = selecteur(s, m.start())
-            if 'aria-disabled="true"' in sel:
+            liste = membres(s, m.start())
+            gardes = GARDENT.get(f.name, set())
+            if all(grise(x) or x in gardes for x in liste):         # la règle n'est exemptée que si tous ses membres le sont
+                for x in liste:
+                    if x in gardes:
+                        vus.setdefault(f.name, set()).add(x)
                 continue
-            if sel in GARDENT.get(f.name, ()):
-                vus.setdefault(f.name, set()).add(sel)
-                continue
-            fautifs.append('%s:%d %s' % (f.name, s.count('\n', 0, m.start()) + 1, sel[:120]))
+            fautifs.append('%s:%d %s' % (f.name, s.count('\n', 0, m.start()) + 1, ', '.join(liste)[:120]))
     assert not fautifs, 'textes en khaki :\n' + '\n'.join(fautifs)
     assert vus == GARDENT, 'la liste fermée ne correspond plus aux sources : %r' % vus
 

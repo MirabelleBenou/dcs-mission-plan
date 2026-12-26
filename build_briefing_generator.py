@@ -948,7 +948,6 @@ body {
   color: var(--mp-text-2);
   text-align: right;
   padding: 4px 2px 0;
-  opacity: .75;
 }
 .wing-size-counter.warn { color: #e8b840; opacity: 1; }
 .ed-field input.bad { border-color: var(--mp-warn); color: var(--mp-warn); }
