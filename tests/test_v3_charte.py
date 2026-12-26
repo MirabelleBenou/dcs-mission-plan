@@ -251,7 +251,7 @@ def test_tool_abbreviation_reads_on_the_rendered_pixels(browser):
 # L'ambre est réservé à l'action
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 SONDE = r"""() => { const amb = c => { const m = c.match(/\d+/g); if (!m) return false; const [r, g, b] = m.map(Number); return r > 150 && g > 100 && g < 180 && b < 110 && r - b > 90; };
-  const CHOISI = '.on, .active, .sel, .current, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-expanded="true"]';
+  const CHOISI = 'input:checked, .on, .active, .sel, .current, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-expanded="true"]';
   /* l'élément lui-même, jamais ses descendants : l'état choisi, la puce d'état, les marques sur un objet du document, l'alerte, le triangle de repli du FC (un span) */
   const SOI = [CHOISI, '.cr-tag', '.cartouche-num', '.amorce-marker', '.shape-badge', '.cmp-over', '.fc-chev'];
   /* avec leur contenu : le bouton Sauvegarder (son icône et ses mots), le toast (son bouton), le bouton d'action hors de la barre au trait (ses mots, dans un span à HQ) */
