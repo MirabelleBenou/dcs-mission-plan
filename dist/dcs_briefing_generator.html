@@ -2627,13 +2627,15 @@ input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb)
 /* dans la suite, le module laisse le thème à l'accueil : sa liste de thème n'est pas là (le drapeau reste) */
 html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-controls="tbm-list-theme-select"], html.mp-in-shell [aria-controls="tbm-list-theme"] { display: none !important; }
 /* la barre qui manque de place se réduit dans un seul ordre, par la même règle « s'il tient » (uiBarFit, classes tb-st1 à tb-st7, cumulatives) : 1 le tampon de décor (et le tampon posé par le shell), 2 le numéro de version,
-   3 le libellé d'une liste de la barre (« Théâtre »), 4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (icônes seules), 6 les filets séparateurs partent et l'écart entre enfants passe de 8 à 4 px, 7 le titre long, qui passe au sigle court (titre et sous-titre masqués), 8 « ⋯ » et 9 les écarts serrés à 2 px (voir plus bas) ;
+   3 le libellé d'une liste de la barre (« Théâtre »), 4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (icônes seules ; dans une barre d'outil qui a des fichiers, en trois temps : a les boutons qui ne sont pas des fichiers, b les mêmes et l'étape 6, c tous), 6 les filets séparateurs partent et l'écart entre enfants passe de 8 à 4 px, 7 le titre long, qui passe au sigle court (titre et sous-titre masqués), 8 « ⋯ » et 9 les écarts serrés à 2 px (voir plus bas) ;
    aucun seuil de largeur propre à un outil, le Field Manual compris (il prend ce même texte : build_bar_css), ne retire plus rien de cela */
 .toolbar.tb-fit, .toolbar.tb-fit * { transition: none !important; }
 .toolbar.tb-st1 .tb-classif, .toolbar.tb-st1 .mp-wing-stamp { display: none; }
 .toolbar.tb-st2 .tb-version { display: none; }
 .toolbar.tb-st3 .tb-label { display: none; }
 .toolbar.tb-st4 #btn-display > span, .toolbar.tb-st4 #btn-display > .dsp-chev { display: none; }
+.toolbar.tb-st5a .tb-btn:not(.tb-file) .tb-btn-label { display: none; }       /* 5 a : les mots des boutons qui suivent les fichiers partent d'abord */
+.toolbar.tb-st5a .tb-btn:not(.tb-file):not(#btn-display):not(.mp-step-btn) { padding: 0 10px; width: auto; }
 .toolbar.tb-st5 .tb-btn .tb-btn-label { display: none; }
 .toolbar.tb-st5 .tb-btn { padding: 0 10px; width: auto; }
 /* 6 les filets (.tb-sep, celui qui marque la fin du groupe des fichiers compris : « ⋯ » le lit toujours, par sa classe, non par son affichage) partent, et l'écart entre enfants vaut 4 px (column-gap ; les marges de ◄ et du ressort restent celles de l'état complet) ; les boutons gardent 44 px, la marge intérieure de la barre ne change pas */
@@ -11032,7 +11034,7 @@ window.MP_SAVE_STATE = function (st, phrase) {
    uiBarDisplaySync() tient l'infobulle et le nom accessible d'Affichage ; le passage de 720 px, dans les deux sens, est suivi sans rechargement (uiBarChanged() du module, s'il en a une). ---- */
 const UIBAR = { mq: null };
 /* ---- la réduction de la barre : une seule séquence. Elle part de l'état le plus complet et retire, tant que son contenu déborde (scrollWidth > clientWidth), l'étape suivante : 1 le tampon, 2 la version, 3 le libellé d'une liste de la barre (« Théâtre »),
-   4 le texte d'Affichage (l'icône seule), 5 le texte des boutons, 6 les filets partent et les écarts passent à 4 px, 7 le titre long. Un outil qui n'a pas l'élément d'une étape (pas de liste, pas d'Affichage) la passe : rien à retirer, la séquence reste la même pour tous.
+   4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (dans une barre d'outil qui a des fichiers, en trois temps : a les boutons qui ne sont pas des fichiers, b les mêmes et l'étape 6, c tous), 6 les filets partent et les écarts passent à 4 px, 7 le titre long. Un outil qui n'a pas l'élément d'une étape (pas de liste, pas d'Affichage) la passe : rien à retirer, la séquence reste la même pour tous.
    La mesure des étapes 1 à 7 se fait barre défilante (celle du shell), marge de fin comprise (scrollWidth > clientWidth) ; celle des étapes 8 et 9 se fait au sous-pixel (le bord droit du dernier enfant affiché et la marge de fin, contre la largeur utile de la barre : uiBarFitsExact, sans l'arrondi de scrollWidth) ;
    « ⋯ » reste le dernier enfant de la barre (le shell déplace #btn-lang en fin de barre au chargement de l'outil).
    Si, les sept prises, la barre déborde encore : 8 un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers (le dernier enfant qui est .tb-file ou .tb-files-end ; ◄, le sigle, le bouton d'étape et ce groupe ne partent jamais) part dans son menu, un élément à la fois,
@@ -11046,7 +11048,10 @@ const UISTEPS = ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6', 'tb
 const UIMORE = { btn: null, panel: null, list: null, units: [], rows: [], sig: '', bound: false };
 /* la barre : celle de l'outil (.toolbar) ; à l'accueil, qui n'a pas de .toolbar, le groupe de commandes du rail (.rail .ctrl) : même code, même séquence */
 function uiBarEl() { return document.querySelector('.toolbar') || document.querySelector('.rail .ctrl'); }
-function uiBarStep(bar, k) { UISTEPS.forEach((c, i) => bar.classList.toggle(c, i < k)); }
+/* les états essayés, dans l'ordre : k = le nombre d'étapes prises ; 4.5 et 4.6 sont les temps a (tb-st5a) et b (tb-st5a et tb-st6) de l'étape 5, où les mots des fichiers restent.
+   Ils ne se prennent que dans la barre d'un outil (.toolbar) qui a des fichiers (.tb-file) : l'accueil, dont les boutons du rail portent aussi .tb-file, et le Field Manual les passent */
+const UISEQ = [0, 1, 2, 3, 4, 4.5, 4.6, 5, 6, 7];
+function uiBarStep(bar, k) { UISTEPS.forEach((c, i) => bar.classList.toggle(c, i < Math.floor(k) || (k === 4.6 && i === 5))); bar.classList.toggle('tb-st5a', k === 4.5 || k === 4.6); }
 function uiBarLang() { let l = ''; try { l = typeof CURRENT_LANG !== 'undefined' ? CURRENT_LANG : ''; } catch (e) { l = ''; } if (l !== 'fr' && l !== 'en') l = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase(); return l === 'en' ? 'en' : 'fr'; }
 function uiBarT(key, fr, en) { try { const v = t(key); if (v !== undefined && v !== key) return v; } catch (e) { /* sans t() : le texte de repli */ } return uiBarLang() === 'en' ? en : fr; }
 /* l'étape 8 : ce qui peut partir = les enfants visibles de la barre après le groupe des fichiers (et Affichage) : un bouton, une liste (le bouton qui remplace le <select> masqué, avec son libellé s'il en a un), le bouton de langue */
@@ -11333,7 +11338,6 @@ function uiBarMore(bar) {
 function uiBarFit() {
   const bar = uiBarEl();
   if (!bar || !bar.clientWidth) return;                 /* un outil masqué (largeur nulle) garde son état */
-  let k = UISTEPS.length;
   const more = UIMORE.btn && UIMORE.btn.parentNode === bar ? UIMORE.btn : null, focused = !!more && document.activeElement === more;
   if (more && bar.lastElementChild !== more) bar.appendChild(more);       /* « ⋯ » reste le dernier enfant de la barre (le shell déplace #btn-lang après lui) */
   const fade = bar.classList.contains('mp-fade-r'), before = UIMORE.sig;
@@ -11341,8 +11345,9 @@ function uiBarFit() {
   uiBarMoreReset(bar);                                  /* l'état complet : rien de parti, ni « ⋯ », ni écarts serrés */
   bar.classList.remove('mp-fade-r');                    /* le fondu du shell n'entre pas dans la mesure, sous 720 px comme au-dessus : la décision ne lit pas l'état d'avant */
   const phone = !!(window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches);       /* sous 720 px, les cinq premières étapes sont toujours prises ; la sixième (le titre long cède au sigle) se décide par la mesure, comme au-dessus */
-  for (k = phone ? 5 : 0; k < UISTEPS.length; k++) { uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
-  uiBarStep(bar, k);
+  const files = bar.classList.contains('toolbar') && !!bar.querySelector('.tb-file'), seq = UISEQ.filter(s => (!phone || s >= 5) && (files || s % 1 === 0));
+  let k = UISTEPS.length;
+  for (const s of seq) { k = s; uiBarStep(bar, k); if (bar.scrollWidth <= bar.clientWidth) break; }
   if (k === UISTEPS.length && bar.scrollWidth > bar.clientWidth) uiBarMore(bar);       /* étapes 8 et 9 : « ⋯ », puis les écarts */
   if (fade && !bar.classList.contains('tb-st8')) bar.classList.add('mp-fade-r');       /* hors de l'étape 8, le fondu du shell revient comme il était */
   UIMORE.sig = uiBarSig(bar, k);

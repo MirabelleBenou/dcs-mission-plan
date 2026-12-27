@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+22` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+23` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -42,6 +42,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Phones and tablets**
 - Every tool changes layout at the same widths: phone below 720 px, tablet below 1,024 px, two columns from there.
 - On a tablet held upright, the home screen shows three cards per row.
+- At 1,024 px, the bar of every tool keeps the words of its file buttons (Open, Save, Export); the other buttons shrink to their icon first.
 
 **Easier to read**
 - Small labels, units and notes in the panels use one sand colour in the four Cold War and Modern themes; under *Cold War Soviet* and *Modern Eastern Bloc* they were too dark.
