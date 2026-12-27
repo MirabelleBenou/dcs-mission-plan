@@ -583,28 +583,6 @@ def test_c4_le_partage_ne_marque_pas_l_etape_4_ni_ne_touche_l_indicateur(browser
     assert len(rr.posts()) == 1 and pg.errs == []
 
 
-def test_c4_un_travail_modifie_et_pas_encore_relu_reste_non_sauvegarde_apres_un_partage(browser):
-    """Un travail modifié que le sondage n'a pas encore relu reste « non sauvegardé » après un partage, qui ne marque pas l'étape 4."""
-    rr = rr_missions()
-    pg = rr_shell(browser, rr)
-    exemple(pg, 'fl')
-    sauvegarder(pg, 'travail')
-    attendre(pg, "document.querySelector('#btn-work-save .mp-sv-word').dataset.st === 's'", 'sauvegardé')
-    ouvrir_fenetre(pg)
-    fenetre_prete(pg)
-    # le travail change sous le nez du sondage : l'état en cache dit encore « sauvegardé », la signature ne dit plus la même chose
-    pg.evaluate("() => { suiteSaveSync = function () {}; localStorage.setItem('route_set_v1', JSON.stringify({ routes: [{ name: 'modifié', points: [{}, {}] }] })); }")
-    assert pg.evaluate("() => SUITE.sv.st") == 's'
-    n0 = n_toast(pg)
-    pg.click('#mp-share-go')
-    nouveau_toast(pg, n0)
-    assert pg.evaluate("() => localStorage.getItem('trame_fl_v1')") is None
-    pg.evaluate("() => suiteSaveRecalc()")
-    assert pg.evaluate(INDIC)['st'] == 'u', pg.evaluate(INDIC)
-    assert pg.errs == []
-
-
-
 def test_c4_un_travail_de_mission_commander_ne_marque_pas_l_etape_4(browser):
     """D2 a : le partage d'un travail de Mission Commander (aucun contenu de Flight Leader) ne marque pas l'étape 4."""
     rr = rr_missions()

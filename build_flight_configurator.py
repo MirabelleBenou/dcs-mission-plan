@@ -792,6 +792,7 @@ I18N_FR = {
     'rv.mission': 'À la mission',
     'rv.file': 'Ou par fichier',
     'rv.go': 'Remettre',
+    'rv.busy': 'Remise…',
     'rv.mine': 'votre vol {0} y est déjà : il sera remplacé',
     'rv.also': 'vous y avez aussi remis : {0}',
 
@@ -1287,6 +1288,7 @@ I18N_EN = {
     'rv.mission': 'To the mission',
     'rv.file': 'Or as a file',
     'rv.go': 'Hand over',
+    'rv.busy': 'Handing over…',
     'rv.mine': 'your flight {0} is already there: it will be replaced',
     'rv.also': 'you also handed over: {0}',
 
@@ -2030,6 +2032,12 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .rr-mine, .rr-also { grid-column: 2; font-size: 12px; overflow-wrap: anywhere; }
 .rr-also { color: var(--mp-text-2); }
 .rr-mine::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--mp-sig-orange); }
+/* « Remise… » posé sur le bouton de la barre : la largeur ne change pas ; réduit à l'icône (tb-st5), l'icône reste */
+#btn-export.tb-over-on { position: relative; }
+#btn-export .tb-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; }
+.toolbar:not(.tb-st5) #btn-export.tb-over-on > :not(.tb-over) { visibility: hidden; }
+.toolbar.tb-st5 #btn-export .tb-over { display: none; }
+
 /* ---------- Mes presets ---------- */
 .fc-lib { display: flex; flex-direction: column; gap: 6px; }
 .fc-file { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid rgba(128,116,84,.45); padding: 4px 4px 4px 10px; background: rgba(0,0,0,.12); min-height: 44px; }
@@ -4853,7 +4861,7 @@ function refreshSummaries() {
 function refreshBar() {
   const issues = exportIssues(), btn = document.getElementById('btn-export'), bar = document.getElementById('fc-status');
   if (issues.length === 0) UI.exportTried = false;
-  if (btn) { btn.disabled = false; btn.setAttribute('aria-disabled', 'false'); }       // Exporter reste actif : un clic avec des manques n'exporte rien, il dit ce qui manque
+  if (btn && !btn.hasAttribute('aria-busy')) { btn.disabled = false; btn.setAttribute('aria-disabled', 'false'); }       // Exporter reste actif : un clic avec des manques n'exporte rien, il dit ce qui manque
   if (!bar) return;
   bar.classList.toggle('ok', issues.length === 0);
   bar.classList.toggle('err', issues.length > 0 && UI.exportTried);
@@ -5656,10 +5664,21 @@ function kbPlan() {
   const c = kbCount();
   return { n: c.n, k: c.k, zip: c.n - c.k > 0 };
 }
-function kbBusy(text) {
+// `over` : le texte se pose sur le bouton sans changer sa largeur, la barre garde son palier (le décompte d'avant s'efface)
+function kbBusy(text, over) {
   const b = document.getElementById('btn-export');
   if (!b) return;
   const lbl = b.querySelector('.tb-btn-label');
+  let top = b.querySelector('.tb-over');
+  if (text && over) {
+    if (lbl && b.hasAttribute('data-kb-label')) { lbl.textContent = b.getAttribute('data-kb-label'); b.removeAttribute('data-kb-label'); }
+    if (!top) { top = document.createElement('span'); top.className = 'tb-over'; b.appendChild(top); }
+    top.textContent = text;
+    b.classList.add('tb-over-on');
+    b.disabled = true; b.setAttribute('aria-busy', 'true');
+    return;
+  }
+  if (top) { top.remove(); b.classList.remove('tb-over-on'); }
   if (text) {
     if (!b.hasAttribute('data-kb-label') && lbl) b.setAttribute('data-kb-label', lbl.textContent);
     if (lbl) lbl.textContent = text;
@@ -6491,9 +6510,9 @@ function rvPaintMissions() {
 function rvGo() {
   const o = RV.res && RV.res.rows && RV.res.rows[RV.sel], br = RV.br;
   if (!o || !br || RV.sending || KB.busy) return;
-  const nom = rvName(), same = o.mine.filter(d => d.nom === nom)[0];
+  const nom = rvName();
   fnClose();
-  rvSend(br, { id: o.id, date: o.date, title: o.title, nom: nom, replace: same ? same.id : '' });
+  rvSend(br, { id: o.id, date: o.date, title: o.title, nom: nom });
 }
 // Des octets en base64, par tranches (String.fromCharCode a une limite d'arguments)
 async function rvBase64(blob) {
@@ -6506,6 +6525,7 @@ async function rvSend(br, dest) {
   RV.sending = true;
   // l'étape 4 est marquée sans toucher à l'indicateur de sauvegarde : un dépôt n'est pas un fichier gardé
   const post = async (pkg, tail) => {
+    kbBusy(t('rv.busy'), true);      // la fabrication a fini son décompte : le bouton dit l'envoi, avec ou sans pages
     const res = await br.send(Object.assign({ text: JSON.stringify(pkg, null, 1) }, dest));
     if (!res || !res.ok) { showToast(res && res.msg ? res.msg : t('kb.fail'), { type: 'err', ms: 8000 }); return; }
     try { window.parent.MP_TRAME_MARK('fl', 4, true); } catch (e) { console.warn('[FC] trame :', e); }
@@ -6526,6 +6546,8 @@ async function rvSend(br, dest) {
     showToast(t('kb.fail'), { type: 'err' });
   } finally {
     RV.sending = false;
+    kbBusy('');
+    refreshBar();
   }
 }
 function fnBind() {

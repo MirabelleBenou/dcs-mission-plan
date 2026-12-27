@@ -1699,6 +1699,7 @@ const I18N = {{
     'pk.rm.by': 'par {{0}} · {{1}} · {{2}}',
     'pk.rm.loaded': 'chargé',
     'pk.rm.changed': 'changé depuis votre chargement',
+    'pk.rm.replaced': 'remplacé par un autre paquet',
     'pk.rm.load0': 'Charger',
     'pk.rm.load1': 'Charger 1 paquet',
     'pk.rm.loadN': 'Charger {{0}} paquets',
@@ -2230,6 +2231,7 @@ const I18N = {{
     'pk.rm.by': 'by {{0}} · {{1}} · {{2}}',
     'pk.rm.loaded': 'loaded',
     'pk.rm.changed': 'changed since you loaded it',
+    'pk.rm.replaced': 'replaced by another package',
     'pk.rm.load0': 'Load',
     'pk.rm.load1': 'Load 1 package',
     'pk.rm.loadN': 'Load {{0}} packages',
@@ -4112,12 +4114,12 @@ async function loadMiz(file) {{
       _HQ_MIZ_CONTEXT = {{ missionText, ast, model, otherFilesMap, theatre }};
       _HQ_DYN = dyn;
       HQ_SNAPSHOT = snapshot;
+      rmReset();         // les paquets remis à la mission : « chargé » se compte depuis l'ouverture de ce .miz
       hqSetPoint();      // le point de retour d'« Annuler les modifications » : avant le stockage, qu'une erreur ne doit pas laisser celui du .miz précédent
       persistSnapshot();
       _PK_EXPORT_SEL.clear();
       _PK_REPORT = null;
       _HQ_DIRTY = 0;     // un .miz ouvert : rien à sauvegarder
-      RM.applied.clear();      // « chargé » par une application : depuis l'ouverture de ce .miz
       _MIZ_LOAD_FP = snapshot.sourceMission.fingerprint || '';
       pkResetFilters();
       renderSnapshot(snapshot);
@@ -5383,7 +5385,8 @@ async function pkLoadFiles(files, unread) {{
       const names = new Set(r.pk.flights.map(f => pkNameKey(f.groupName)));
       _PK_LIST.forEach(p0 => {{ p0.flights = p0.flights.filter(f => !names.has(pkNameKey(f.groupName))); }});
       _PK_LIST = _PK_LIST.filter(p0 => p0.flights.length > 0);
-      r.pk.depot = file.pkDepot || null;      // {{ id, sha }} d'un paquet remis à la mission : « chargé », « changé »
+      r.pk.depot = file.pkDepot || null;      // {{ id, sha }} d'un paquet remis à la mission : « chargé », « remplacé », « changé »
+      if (r.pk.depot) {{ RM.got.set(r.pk.depot.id, r.pk.depot.sha); RM.picks.delete(r.pk.depot.id); }}
       _PK_LIST.push(r.pk); ok++; skipped += r.pk.skipped;
     }}
     else _PK_REFUSED.push({{ name: file.name, reason: r.reason }});
@@ -5400,7 +5403,21 @@ async function pkLoadFiles(files, unread) {{
 // En tête de la fenêtre « Paquets de vol » : la mission, puis les paquets que les pilotes y ont remis. Le pont du shell (window.parent.MP_RR_PAQUET) porte les listes et les lectures ; hors Ready Room, rien n'est ajouté à la fenêtre.
 // Ce qui vient du serveur ne passe que par textContent. tok change à chaque ouverture et à chaque lecture de liste : une réponse d'avant est ignorée. res : missions() ; list : les paquets de la mission choisie (undefined : en cours) ;
 // picks : les cases touchées (id → {{ on, state }}, valables tant que l'état du paquet ne change pas) ; applied : les paquets appliqués depuis l'ouverture du .miz (id → sha256) ; busy : « Charger » en cours.
-const RM = {{ box: null, br: null, tok: 0, res: undefined, sel: 0, list: undefined, picks: new Map(), applied: new Map(), busy: false }};
+// Depuis l'ouverture du .miz, par id de dépôt : got, le sha256 entré par « Charger » (même remplacé depuis) ; applied, le sha256 appliqué ; picks, une case touchée à la main, pour ce sha256. gen change avec la mission ouverte
+const RM = {{ box: null, br: null, tok: 0, res: undefined, sel: 0, list: undefined, picks: new Map(), got: new Map(), applied: new Map(), gen: 0, busy: false }};
+// Un autre .miz, ou la mission effacée : tout repart de zéro
+function rmReset() {{ RM.gen++; RM.got.clear(); RM.applied.clear(); RM.picks.clear(); }}
+// « ✕ » sur un paquet chargé : la ligne n'a plus d'état, et reste décochée
+function rmForget(dep) {{
+  if (RM.got.get(dep.id) === dep.sha) RM.got.delete(dep.id);
+  if (RM.applied.get(dep.id) === dep.sha) RM.applied.delete(dep.id);
+  RM.picks.set(dep.id, {{ on: false, sha: dep.sha }});
+}}
+// « Annuler les modifications » : un dépôt appliqué depuis le point de retour perd son état ; `kept` : ceux qui l'étaient au point
+function rmRevert(kept) {{
+  RM.applied.forEach((sha, id) => {{ if (kept.get(id) !== sha) {{ RM.got.delete(id); RM.picks.delete(id); }} }});
+  RM.applied = new Map(kept);
+}}
 function rmBridge() {{ try {{ return (window.parent !== window && window.parent.MP_RR_PAQUET) || null; }} catch (e) {{ return null; }} }}
 function rmEl(tag, cls, text) {{ const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }}
 // À chaque ouverture de la fenêtre : la liste se relit, jamais seule
@@ -5432,7 +5449,7 @@ async function rmShow(br) {{
   RM.br = br;
   if (!RM.box) rmBuild();
   const tok = ++RM.tok;
-  RM.res = undefined; RM.list = undefined; RM.sel = 0; RM.picks.clear();
+  RM.res = undefined; RM.list = undefined; RM.sel = 0;
   rmPaint();
   let res = null;
   try {{ res = await br.missions(); }} catch (e) {{ console.warn('[HQ] missions :', e); }}
@@ -5446,7 +5463,7 @@ async function rmShow(br) {{
 }}
 async function rmList() {{
   const tok = ++RM.tok, o = RM.res.rows[RM.sel];
-  RM.list = undefined; RM.picks.clear();
+  RM.list = undefined;
   rmPaint();
   let r = null;
   try {{ r = await RM.br.list(o.id, o.date); }} catch (e) {{ console.warn('[HQ] paquets remis :', e); }}
@@ -5454,16 +5471,19 @@ async function rmList() {{
   RM.list = r || {{ msg: t('pk.e.unexpected') }};
   rmPaint();
 }}
-// « loaded » : le même id et le même sha256 parmi les paquets chargés, ou appliqués depuis l'ouverture du .miz ; « changed » : le même id, un autre sha256
+// « loaded » : ce sha256 est dans la liste des paquets chargés, ou appliqué ; « replaced » : entré, mais un autre paquet a pris sa place ; « changed » : le même id, un autre sha256
 function rmState(d) {{
-  const got = _PK_LIST.filter(p => p.depot && p.depot.id === d.id).map(p => p.depot.sha);
-  if (RM.applied.has(d.id)) got.push(RM.applied.get(d.id));
-  return got.indexOf(d.sha) >= 0 ? 'loaded' : got.length ? 'changed' : '';
+  const listed = _PK_LIST.filter(p => p.depot && p.depot.id === d.id).map(p => p.depot.sha);
+  if (listed.indexOf(d.sha) >= 0 || RM.applied.get(d.id) === d.sha) return 'loaded';
+  if (RM.got.get(d.id) === d.sha) return 'replaced';
+  return listed.length || RM.got.has(d.id) || RM.applied.has(d.id) ? 'changed' : '';
 }}
-// Coché au départ : ce qui n'est pas « chargé »
+// Cochés au départ : ceux qui n'ont pas d'état, et les « changés » ; une case touchée à la main tient tant que le sha256 est le même
 function rmChecked(d) {{
-  const p = RM.picks.get(d.id), st = rmState(d);
-  return p && p.state === st ? p.on : st !== 'loaded';
+  const p = RM.picks.get(d.id);
+  if (p && p.sha === d.sha) return p.on;
+  const st = rmState(d);
+  return st === '' || st === 'changed';
 }}
 function rmRows() {{ return (RM.list && RM.list.rows) || []; }}
 function rmPaintButton() {{
@@ -5490,7 +5510,7 @@ function rmPaint() {{
     row.appendChild(rmEl('span', 'rm-n', d.nom));
     row.appendChild(rmEl('span', 'rm-w', tf('pk.rm.by', d.by, d.when, d.size)));
     if (st) row.appendChild(rmEl('span', 'rm-s' + (st === 'changed' ? ' chg' : ''), t('pk.rm.' + st)));
-    cb.addEventListener('change', () => {{ RM.picks.set(d.id, {{ on: cb.checked, state: st }}); row.classList.toggle('on', cb.checked); rmPaintButton(); }});
+    cb.addEventListener('change', () => {{ RM.picks.set(d.id, {{ on: cb.checked, sha: d.sha }}); row.classList.toggle('on', cb.checked); rmPaintButton(); }});
     li.appendChild(row);
     ul.appendChild(li);
   }});
@@ -5500,6 +5520,7 @@ function rmPaint() {{
 async function rmLoad() {{
   const picks = rmRows().filter(rmChecked);
   if (RM.busy || _PK_BUSY || !picks.length) return;
+  const gen = RM.gen, btn = document.getElementById('rm-load'), held = document.activeElement === btn;      // la mission ouverte au clic ; le focus sur « Charger »
   RM.busy = true;
   pkRender();
   const files = [], unread = [];
@@ -5513,12 +5534,18 @@ async function rmLoad() {{
         files.push(file);
       }} else unread.push({{ name: d.nom + '.json', reason: {{ raw: String((r && r.msg) || t('pk.e.unexpected')).replace(/^⚠ */, '') }} }});
     }}
-    while (_PK_BUSY) await new Promise(res => setTimeout(res, 100));
-    picks.forEach(d => RM.picks.delete(d.id));
+    while (_PK_BUSY || _mizLoading) await new Promise(res => setTimeout(res, 100));
+    if (gen !== RM.gen) return;      // la mission a changé pendant les lectures : rien n'entre, rien n'est dit
     await pkLoadFiles(files, unread);
   }} finally {{
     RM.busy = false;
     pkRender();
+    // le bouton grisé perd le focus : il va à « Appliquer à la mission » s'il est actif, sinon à « Importer des fichiers »
+    const a = document.activeElement;
+    if (held && !hqEl('pk-modal').hidden && (a === btn || a === document.body)) {{
+      const apply = hqEl('pk-apply-btn');
+      (apply && !apply.disabled ? apply : hqEl('pk-load-btn')).focus();
+    }}
   }}
 }}
 
@@ -8006,7 +8033,7 @@ function initPackagesUI() {{
       if (!b) return;
       if (_PK_BUSY) return;
       const id = Number(b.getAttribute('data-pk-remove'));
-      _PK_LIST.forEach(p => {{ if (p.id === id && p.depot) RM.applied.delete(p.depot.id); }});
+      _PK_LIST.forEach(p => {{ if (p.id === id && p.depot) rmForget(p.depot); }});
       _PK_LIST = _PK_LIST.filter(p => p.id !== id);
       pkRender();
     }});
@@ -8086,7 +8113,7 @@ function initPackagesUI() {{
 // =============================================================
 let _HQ_DIRTY = 0;     // les modifications faites au .miz ouvert (Appliquer, Supprimer, Dynamic Spawn) et pas encore sauvegardées ; en mémoire seulement
 let _HQ_PICK = null;   // le compteur au moment où le choix de fichier a été ouvert (la question « perdre les modifications ? » est déjà passée)
-let _HQ_POINT = null;  // le point de retour d'« Annuler les modifications » : {{ ctx, dyn, snap }} à l'ouverture du .miz ou à la dernière sauvegarde ; en mémoire seulement
+let _HQ_POINT = null;  // le point de retour d'« Annuler les modifications » : {{ ctx, dyn, snap, applied }} à l'ouverture du .miz ou à la dernière sauvegarde ; en mémoire seulement
 const HQW = {{ pk: 'pk-modal', wing: 'wing-modal', opener: null, at: 0 }};
 function hqEl(id) {{ return document.getElementById(id); }}
 
@@ -8228,7 +8255,7 @@ async function hqSaveRun(name) {{
 
 // ---------- annuler les modifications : retour à la mission telle qu'elle était à l'ouverture ou à la dernière sauvegarde ----------
 function hqSetPoint() {{
-  _HQ_POINT = (_HQ_MIZ_CONTEXT && HQ_SNAPSHOT) ? {{ ctx: _HQ_MIZ_CONTEXT, dyn: _HQ_DYN, snap: structuredClone(HQ_SNAPSHOT) }} : null;
+  _HQ_POINT = (_HQ_MIZ_CONTEXT && HQ_SNAPSHOT) ? {{ ctx: _HQ_MIZ_CONTEXT, dyn: _HQ_DYN, snap: structuredClone(HQ_SNAPSHOT), applied: new Map(RM.applied) }} : null;
 }}
 async function hqRevertAsk() {{
   if (_PK_BUSY || _mizLoading || !_HQ_MIZ_CONTEXT || !HQ_SNAPSHOT || !_HQ_POINT || _HQ_DIRTY < 1) return;
@@ -8239,6 +8266,7 @@ async function hqRevertAsk() {{
   _HQ_DYN = p.dyn;
   HQ_SNAPSHOT = structuredClone(p.snap);
   _HQ_DIRTY = 0;
+  rmRevert(p.applied);
   _PK_EXPORT_SEL.clear();
   _PK_REPORT = null;
   persistSnapshot();
@@ -8272,7 +8300,7 @@ function hqClearRun(quiet) {{
   _PK_LIST = [];                            // les paquets chargés et les refus du dernier chargement : comme au premier lancement
   _PK_REFUSED = [];
   _PK_SEQ = 0;
-  RM.applied.clear();
+  rmReset();
   pkResetFilters();
   clearPersistedSnapshot();                 // mission_snapshot_v1 : les autres outils perdent la source MISSION (l'évènement storage les prévient)
   ['hq-left', 'hq-source', 'hq-dyn'].forEach(id => {{ const e = hqEl(id); if (e) e.textContent = ''; }});

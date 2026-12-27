@@ -192,8 +192,8 @@ S0_STEPS = [
         "Mission Commander: save the work file ({work}) and give it to the Flight Leaders, who take the briefing from it ({brief_fl}). The .miz or the HQ package ({pack}) is optional for them.", ['gestes', 'hq']),
     (4, "Flight Leader : ouvrir le fichier de travail, et au besoin le .miz ({mission}) ou le paquet ({pack}) ; tracer la route au RP, composer les datacards au DG, régler groupes, radios et emport au FC ({groups}).",
         "Flight Leader: open the work file, and if needed the .miz ({mission}) or the package ({pack}); draw the route in the RP, compose the datacards in the DG, set up groups, radios and loadout in the FC ({groups}).", ['rp', 'dg', 'fc']),
-    (5, "Flight Leader : exporter au FC le paquet de vol et le rendre au Mission Commander ({fpack}).",
-        "Flight Leader: export the flight package in the FC and hand it back to the Mission Commander ({fpack}).", ['fc']),
+    (5, "Flight Leader : remettre au FC le paquet de vol au Mission Commander ({fpack}).",
+        "Flight Leader: hand the flight package to the Mission Commander in the FC ({fpack}).", ['fc']),
     (6, "Mission Commander : dans HQ, appliquer les paquets, puis sauvegarder le .miz final ({dcs_out}).",
         "Mission Commander: in HQ, apply the packages, then save the final .miz ({dcs_out}).", ['hq']),
 ]
@@ -748,8 +748,8 @@ PANELS = {
             (['C2', 'C3'], _WORK_IN_FR, _WORK_IN_EN),
         ] + _share('fc'),
         'out': [
-            (['F4'], ('Le paquet de vol', 'HQ', 'Exporter, puis dans HQ Paquets de vol', 'pour les écrire dans le .miz : le seul retour'),
-                     ('The flight package', 'HQ', 'Export, then in HQ Flight packages', 'to write them into the .miz: the only return')),
+            (['F4'], ('Le paquet de vol', 'HQ', 'Remettre, puis dans HQ Paquets de vol', 'pour les écrire dans le .miz : le seul retour'),
+                     ('The flight package', 'HQ', 'Hand over, then in HQ Flight packages', 'to write them into the .miz: the only return')),
             (['S10'], ('Le retrait d’un groupe', 'DG', 'Retirer ce groupe', 'pour le retirer partout'),
                       ('The removal of a group', 'DG', 'Remove this group', 'to remove it everywhere')),
             _work_out_fl('Les groupes', 'The groups'),

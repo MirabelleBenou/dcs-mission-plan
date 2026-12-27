@@ -1358,8 +1358,8 @@ def _fc_tall(P):
 def _fc_legend_rows():
     return [
         (1, [L('fc', 'tb.export')],
-         'écrit le paquet de vol : HQ applique ses parties cochées au groupe de même nom.',
-         'writes the flight package: HQ applies its ticked parts to the group with the same name.'),
+         'remet le paquet de vol, par fichier ou à la mission : HQ applique ses parties cochées au groupe de même nom.',
+         'hands over the flight package, as a file or to the mission: HQ applies its ticked parts to the group with the same name.'),
         (2, [L('fc', 'sec.flights')],
          'vos groupes sont partagés avec le Route Planner et le Datacard Generator : un groupe créé ou renommé dans l’un apparaît dans les autres. La section se replie comme les autres boîtes ; repliée, elle dit le groupe et ses appareils, ou le nombre de groupes.',
          'your groups are shared with the Route Planner and the Datacard Generator: a group created or renamed in one appears in the others. The section folds like the other boxes; folded, it shows the group and its aircraft, or the number of groups.'),

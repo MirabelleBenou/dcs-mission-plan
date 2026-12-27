@@ -839,7 +839,8 @@ window.MP_RR_BRIEF = {
    window.parent.MP_RR_PAQUET, pour le Flight Configurator (remettre) et HQ (lire ce qui est remis) ; l'outil n'appelle jamais le serveur, ses textes sont dans la langue du shell et il les affiche tels quels.
      on()        vrai dans une Ready Room ; ready() la promesse de la détection ; max, le poids d'un paquet au plus ; loadText, le texte de l'attente
      missions()  { rows: [{ id, date, when, title, map, mine: [{ id, nom }] }], note, none }, ou { msg } si la liste ne se lit pas
-     send({ id, date, title, nom, text, replace })  le dépôt `paquet` : `replace` (l'id de mon dépôt de même nom) est remplacé (PUT ; retiré entre-temps, 404 : POST) ; { ok: true, msg } ou { msg }. Plus de `max` octets : rien ne part.
+     send({ id, date, title, nom, text })  le dépôt `paquet` : la liste de la mission est relue juste avant ; mon paquet de même nom y est-il, il est remplacé (PUT ; retiré entre-temps, 404 : POST) ; sinon POST.
+                 { ok: true, msg } ou { msg } ; liste illisible, ou plus de `max` octets : rien ne part ; chaque requête s'arrête à SEND_TIMEOUT.
      list(id, date)  { rows: [{ id, nom, by, when, size, sha }] }, les paquets de la mission dans l'ordre du serveur, ou { msg }
      read(depotId)   { text } ou { msg } */
 function suiteShareFail(r) {
@@ -847,10 +848,22 @@ function suiteShareFail(r) {
   if (r && r.status === 404) return { msg: t('share.err.gone') };
   return { msg: suiteShareNet(r ? r.status : null) };
 }
-async function suiteShareFetch(url, init) {
-  try { return await fetch(url, Object.assign({ credentials: 'same-origin' }, init)); } catch (e) { return null; }
+const SEND_TIMEOUT = 120000;       /* chaque requête d'une remise, au plus : ensuite, comme un réseau coupé */
+/* `ms` : la requête, et la lecture de sa réponse, s'arrêtent à ce délai */
+async function suiteShareFetch(url, init, ms) {
+  const stop = ms ? new AbortController() : null;
+  if (stop) setTimeout(() => stop.abort(), ms);
+  try { return await fetch(url, Object.assign({ credentials: 'same-origin' }, init, stop ? { signal: stop.signal } : null)); } catch (e) { return null; }
 }
 const suiteDepotsUrl = (id, date) => '/api/events/' + encodeURIComponent(id) + '/occurrences/' + encodeURIComponent(date) + '/depots';
+/* les dépôts d'une mission : { depots }, ou { msg } si la liste ne se lit pas */
+async function suiteDepotsRead(id, date, ms) {
+  const r = await suiteShareFetch(suiteDepotsUrl(id, date), {}, ms);
+  if (!r || r.status !== 200) return suiteShareFail(r);
+  let j = null;
+  try { j = await r.json(); } catch (e) { if (e && e.name === 'AbortError') return suiteShareFail(null); }
+  return j && Array.isArray(j.depots) ? { depots: j.depots } : suiteShareFail(r);
+}
 window.MP_RR_PAQUET = {
   max: SHARE_MAX,
   on: () => SUITE.rr === true,
@@ -865,9 +878,13 @@ window.MP_RR_PAQUET = {
     const body = new Blob([b.text], { type: 'application/json' }), size = suiteShareSize(body.size), say = key => ({ msg: t(key).replace('{0}', () => size) });
     if (body.size > window.MP_RR_PAQUET.max) return say('share.hand.size');
     const nom = 'nom=' + encodeURIComponent(b.nom), as = method => ({ method: method, headers: { 'Content-Type': 'application/json' }, body: body });
+    /* la mission est relue juste avant l'envoi, quoi qu'ait su la fenêtre : pas de second paquet du même nom */
+    const got = await suiteDepotsRead(b.id, b.date, SEND_TIMEOUT);
+    if (!got.depots) return got;
+    const same = got.depots.find(d => !!d && d.kind === 'paquet' && d.mien === true && String(d.nom) === b.nom);
     let r = null;
-    if (b.replace) r = await suiteShareFetch('/api/depots/' + encodeURIComponent(b.replace) + '?' + nom, as('PUT'));
-    if (!b.replace || (r && r.status === 404)) r = await suiteShareFetch(suiteDepotsUrl(b.id, b.date) + '?kind=paquet&' + nom, as('POST'));
+    if (same) r = await suiteShareFetch('/api/depots/' + encodeURIComponent(same.id) + '?' + nom, as('PUT'), SEND_TIMEOUT);
+    if (!same || (r && r.status === 404)) r = await suiteShareFetch(suiteDepotsUrl(b.id, b.date) + '?kind=paquet&' + nom, as('POST'), SEND_TIMEOUT);
     if (r && (r.status === 200 || r.status === 201)) return { ok: true, msg: t('share.hand.done').replace('{1}', () => size).replace('{0}', () => b.title) };
     if (r && r.status === 403) return say('share.hand.denied');
     if (r && r.status === 409) return say('share.hand.full');
@@ -875,11 +892,8 @@ window.MP_RR_PAQUET = {
     return suiteShareFail(r);
   },
   list: async function (id, date) {
-    const r = await suiteShareFetch(suiteDepotsUrl(id, date));
-    if (!r || r.status !== 200) return suiteShareFail(r);
-    let j = null;
-    try { j = await r.json(); } catch (e) { j = null; }
-    if (!j || !Array.isArray(j.depots)) return suiteShareFail(r);
+    const j = await suiteDepotsRead(id, date);
+    if (!j.depots) return j;
     const str = v => (typeof v === 'string' ? v : '');
     return { rows: j.depots.filter(d => !!d && d.kind === 'paquet' && (typeof d.id === 'string' || typeof d.id === 'number')).map(d => {
       const at = Date.parse(d.le);

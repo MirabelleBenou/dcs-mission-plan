@@ -6,6 +6,7 @@ import io
 import json
 import re
 import sys
+import time
 import zipfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -13,12 +14,12 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from banc_attente import attendre, attendre_outil, exemple  # noqa: E402
+from banc_attente import attendre, attendre_accueil_stable, attendre_outil, exemple  # noqa: E402
 from _navigateur import CHROMIUM  # noqa: E402
 from test_contrastes_textes import BALAYAGE, CONTRASTE_SRGB_JS  # noqa: E402
 from test_kneeboard import LAND, PORT, add_files, fixture_files, open_tool  # noqa: E402
 from test_partage_mission import (APP, INDIC, SHELL_URL, FauxRR, contexte, n_toast, nouveau_toast, occ, page, rr_fini,  # noqa: E402
-                                  rr_shell, sans_date)
+                                  rr_shell, sans_date, sauvegarder)
 
 try:
     import playwright.sync_api  # noqa: F401
@@ -54,23 +55,40 @@ def browser():
 
 
 class RRPaquets(FauxRR):
-    """La Ready Room des paquets remis : self.put la réponse d'un PUT /api/depots/<id>, self.bodies les réponses d'un GET /api/depots/<id> (404 sinon)."""
+    """La Ready Room des paquets remis : self.put la réponse d'un PUT /api/depots/<id>, self.bodies les réponses d'un GET /api/depots/<id> (404 sinon).
+    self.retient ('list', 'post', 'put', 'read') garde ces requêtes sans répondre, dans self.gardees : le test les libère avec self.answer."""
 
     def __init__(self):
         super().__init__()
         self.events = (200, [A, B])
         self.put = (200, {'id': 'p1'})
         self.bodies = {}
+        self.retient = set()
+        self.gardees = []
 
     def handle(self, route):
         req = route.request
         u = urlparse(req.url)
         m = re.fullmatch(r'/api/depots/([^/]+)', u.path)
-        if m and req.method in ('PUT', 'GET'):
+        liste = re.fullmatch(r'/api/events/[^/]+/occurrences/[^/]+/depots', u.path)
+        sorte = ('put' if req.method == 'PUT' else 'read') if m and req.method in ('PUT', 'GET') else ('post' if req.method == 'POST' else 'list') if liste else None
+        if sorte and (m or sorte in self.retient):
             self.log.append({'method': req.method, 'path': u.path, 'qs': u.query, 'query': parse_qs(u.query), 'body': req.post_data_buffer, 'ctype': req.headers.get('content-type')})
-            self.answer(route, self.put if req.method == 'PUT' else self.bodies.get(m.group(1), (404, {})))
+            if sorte in self.retient:
+                self.gardees.append(route)
+            else:
+                self.answer(route, self.put if sorte == 'put' else self.bodies.get(m.group(1), (404, {})))
             return
         super().handle(route)
+
+    def retenue(self, pg, n=1):
+        """Attend que n requêtes soient retenues."""
+        for _ in range(600):
+            if len(self.gardees) >= n:
+                return self.gardees[n - 1]
+            pg.evaluate('() => 0')
+            time.sleep(0.05)
+        raise AssertionError('état attendu : %d requête(s) retenue(s) ; lu : %d' % (n, len(self.gardees)))
 
     def depose(self, liste, ev=A):
         self.depots[(ev['event_id'], ev['occ_date'])] = (200, {'depots': liste})
@@ -242,7 +260,9 @@ def test_les_refus(browser, cas):
     else:
         rr.post = 'abort' if cas == 'abort' else (cas, {})
     ouvre(fc)
+    del rr.log[:]
     msg = remet(pg, fc)
+    assert cas != 'trop lourd' or rr.log == []
     attendu = REFUS[cas] if cas != 404 else pg.evaluate("() => t('share.err.gone')")
     if '%s' in attendu:
         assert re.fullmatch(re.escape(attendu).replace('%s', r'\d+ Ko'), msg), msg
@@ -268,7 +288,7 @@ def test_sans_mission_le_fichier_reste(browser, evenements, cle):
 def paquet(groupe, **plus):
     d = {'format': 'dcs-flight-package-v2', 'createdAt': '2026-12-07T18:00:00.000Z', 'createdBy': 'Flight Configurator', 'theatre': 'Syria',
          'flights': [{'groupName': groupe, 'coalition': 'blue', 'groupFrequency': None, 'route': None, 'departure': None,
-                      'units': [{'name': groupe + '-1', 'type': 'Mi-8MT', 'callsign': 'Enfield11', 'liveryId': None, 'radios': None, 'payload': {'fuel': 1000}, 'stand': None}]}]}
+                      'units': [{'name': groupe + '-1', 'type': 'Mi-8MT', 'callsign': 'Enfield11', 'liveryId': None, 'radios': None, 'payload': {'fuel': 900}, 'stand': None}]}]}
     d.update(plus)
     return (200, json.dumps(d))
 
@@ -329,7 +349,8 @@ def test_hq_les_paquets_remis(browser, tmp_path):
     # retiré de la liste des paquets chargés : plus « chargé » ; rechargé
     hq.locator('#pk-list button[data-pk-remove]').first.click()
     fenetre_hq(hq)
-    assert [(r['etat'], r['on']) for r in hq.evaluate(LIRE_HQ)['rows']] == [('chargé', False), (None, True)]
+    assert [(r['etat'], r['on']) for r in hq.evaluate(LIRE_HQ)['rows']] == [('chargé', False), (None, False)]
+    hq.locator('#rm-list .rm-r input').nth(1).click()
     charge(hq)
     # remis de nouveau depuis le chargement
     rr.depose([dict(d1, sha256='s2'), d2])
@@ -430,6 +451,7 @@ def fenetre_fc(pg):
     attendre(fc, "document.getElementById('fn-modal').hidden", 'la fenêtre fermée')
     pg.evaluate('() => goHub()')
     attendre(pg, 'activeModule === null', "l'accueil", lu='activeModule')
+    attendre_accueil_stable(pg)      # la barre de l'accueil se replace au retour : un menu ouvert avant serait refermé
 
 
 def test_les_quatre_chemins_de_l_etape_4(browser):
@@ -541,12 +563,340 @@ def test_largeurs_et_contrastes(browser, tmp_path, lang, w, h):
     hq = open_tool(pg, 'hq')
     hq.set_input_files('#miz-file-input', str(fixture_files(tmp_path)))
     attendre(hq, '!!_HQ_MIZ_CONTEXT', 'le .miz ouvert', delai=30000)
-    rr.bodies = {'p1': paquet('HIND'), 'p2': paquet('SAME')}
-    rr.depose([depot('p1', nom, par='Un pilote au nom de vol nettement plus long que la moyenne'), depot('p2', 'SAME')])
+    rr.bodies = {'p1': paquet('HIND'), 'p2': deux_vols('HIND', 'SAME'), 'p3': paquet('MIXED')}
+    liste = [depot('p2', 'SAME'), depot('p1', nom, par='Un pilote au nom de vol nettement plus long que la moyenne'), depot('p3', 'MIXED')]
+    rr.depose(liste)
     hq.evaluate("() => document.getElementById('btn-packages').click()")
     attendre(hq, '!!RM.list && !RM.busy', 'la liste des paquets remis', delai=30000)
     charge(hq)
-    rr.depose([depot('p1', nom, sha='s2'), depot('p2', 'SAME')])
+    rr.depose(liste[:2] + [dict(liste[2], sha256='s2')])
     fenetre_hq(hq)
+    assert [r['etat'] for r in hq.evaluate(LIRE_HQ)['rows']] == (['chargé', 'remplacé par un autre paquet', 'changé depuis votre chargement'] if lang == 'fr'
+                                                               else ['loaded', 'replaced by another package', 'changed since you loaded it'])
     controle(pg, hq, '.rm', 'Remis à la mission %s %d' % (lang, w))
     assert pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------- HQ : remplacé, ✕, cases touchées
+REMPLACE = 'remplacé par un autre paquet'
+
+
+def deux_vols(*groupes):
+    d = json.loads(paquet(groupes[0])[1])
+    for g in groupes[1:]:
+        d['flights'] += json.loads(paquet(g)[1])['flights']
+    return (200, json.dumps(d))
+
+
+def etats_hq(hq):
+    return [(r['nom'], r['etat'], r['on']) for r in hq.evaluate(LIRE_HQ)['rows']]
+
+
+def vols_charges(hq):
+    return hq.evaluate("() => _PK_LIST.map(p => [p.depot && p.depot.id, p.flights.map(f => f.groupName)])")
+
+
+def lectures(rr):
+    return len([x for x in rr.api('GET') if x['path'].startswith('/api/depots/')])
+
+
+def coche(hq, nom):
+    hq.locator('#rm-list .rm-r').filter(has=hq.locator('.rm-n', has_text=re.compile('^%s$' % re.escape(nom)))).locator('input').click()
+
+
+def retire(hq, depot_id):
+    hq.evaluate("(id) => { const p = _PK_LIST.find(x => x.depot.id === id); document.querySelector('#pk-list [data-pk-remove=\"' + p.id + '\"]').click(); }", depot_id)
+
+
+def test_hq_un_paquet_remplace_ne_revient_pas(browser, tmp_path):
+    rr = RRPaquets()
+    ancien, recent = depot('h1', 'HIND'), depot('h2', 'HIND + SAME', sha='t1')
+    rr.depose([recent, ancien])                                                  # le serveur : le plus récent en tête
+    rr.bodies = {'h1': paquet('HIND'), 'h2': deux_vols('HIND', 'SAME'), 'h3': paquet('MIXED')}
+    pg, hq = hq_ouvert(browser, rr, fixture_files(tmp_path))
+    fenetre_hq(hq)
+    charge(hq)
+    voulu = [['h2', ['HIND', 'SAME']]]
+    assert vols_charges(hq) == voulu and etats_hq(hq) == [('HIND + SAME', 'chargé', False), ('HIND', REMPLACE, False)]
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('HIND + SAME', 'chargé', False), ('HIND', REMPLACE, False)] and hq.evaluate(LIRE_HQ)['bouton'] == {'text': 'Charger', 'off': True}
+    # un autre paquet arrive : le second « Charger » ne prend que lui, le récent reste
+    rr.depose([depot('h3', 'MIXED', sha='u1'), recent, ancien])
+    fenetre_hq(hq)
+    assert hq.evaluate(LIRE_HQ)['bouton'] == {'text': 'Charger 1 paquet', 'off': False}
+    avant = lectures(rr)
+    charge(hq)
+    assert vols_charges(hq) == voulu + [['h3', ['MIXED']]] and lectures(rr) == avant + 1
+    applique(hq)
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('MIXED', 'chargé', False), ('HIND + SAME', 'chargé', False), ('HIND', REMPLACE, False)]
+    assert pg.errs == []
+
+
+def test_hq_la_croix_et_les_cases_touchees(browser, tmp_path):
+    rr = RRPaquets()
+    d1, d2 = depot('h1', 'HIND'), depot('h2', 'SAME', sha='t1')
+    rr.depose([d1, d2])
+    rr.bodies = {'h1': paquet('HIND'), 'h2': paquet('SAME')}
+    miz = fixture_files(tmp_path)
+    pg, hq = hq_ouvert(browser, rr, miz)
+    fenetre_hq(hq)
+    # décochée à la main : elle le reste, fenêtre rouverte, mission changée
+    coche(hq, 'SAME')
+    assert etats_hq(hq) == [('HIND', None, True), ('SAME', None, False)]
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('HIND', None, True), ('SAME', None, False)]
+    mission(hq, 1)
+    attendre(hq, "!!RM.list && !document.querySelector('#rm-list .rm-r')", "la liste de l'autre mission")
+    mission(hq, 0)
+    attendre(hq, "!!RM.list && document.querySelectorAll('#rm-list .rm-r').length === 2", 'la première mission')
+    assert etats_hq(hq) == [('HIND', None, True), ('SAME', None, False)]
+    # le paquet change : de nouveau cochée
+    rr.depose([d1, dict(d2, sha256='t2')])
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('HIND', None, True), ('SAME', None, True)]
+    charge(hq)
+    # ✕ : plus d'état, et décochée
+    retire(hq, 'h1')
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('HIND', None, False), ('SAME', 'chargé', False)]
+    # un autre .miz : tout repart de zéro (le paquet resté dans la liste est « chargé »)
+    hq.evaluate("() => hqWinClose('pk')")
+    autre = tmp_path / 'autre.miz'
+    autre.write_bytes(miz.read_bytes())
+    hq.set_input_files('#miz-file-input', str(autre))
+    attendre(hq, "!_mizLoading && _mizFilename === 'autre.miz'", "l'autre .miz", delai=30000)
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('HIND', None, True), ('SAME', 'chargé', False)] and pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------- HQ : annuler les modifications
+def annule(hq):
+    hq.evaluate("() => { hqWinClose('pk'); document.getElementById('btn-revert').click(); }")
+    attendre(hq, "!!document.getElementById('ui-confirm') && !document.getElementById('ui-confirm').hidden", 'la question')
+    hq.evaluate("() => document.getElementById('ui-confirm-ok').click()")
+    attendre(hq, "_HQ_DIRTY === 0 && document.getElementById('ui-confirm').hidden", 'les modifications annulées')
+
+
+def test_hq_annuler_rend_l_etat_d_avant(browser, tmp_path):
+    rr = RRPaquets()
+    d1, d2 = depot('h1', 'HIND'), depot('h2', 'SAME', sha='t1')
+    rr.depose([d1])
+    rr.bodies = {'h1': paquet('HIND'), 'h2': paquet('SAME')}
+    pg, hq = hq_ouvert(browser, rr, fixture_files(tmp_path))
+    fenetre_hq(hq)
+    charge(hq)
+    applique(hq)
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('HIND', 'chargé', False)]
+    annule(hq)
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('HIND', None, True)]
+    # sauvegardé entre les deux : « chargé » reste ; ce qui est appliqué depuis perd son état
+    charge(hq)
+    applique(hq)
+    enregistre(pg, hq, tmp_path / 'garde.miz')
+    rr.depose([d2, d1])
+    fenetre_hq(hq)
+    charge(hq)
+    applique(hq)
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('SAME', 'chargé', False), ('HIND', 'chargé', False)]
+    annule(hq)
+    fenetre_hq(hq)
+    assert etats_hq(hq) == [('SAME', None, True), ('HIND', 'chargé', False)] and pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------- HQ : la mission change pendant « Charger » ; le focus
+@pytest.mark.parametrize('reponse', [None, (500, {})], ids=['lu', 'illisible'])
+def test_hq_la_mission_change_pendant_charger(browser, tmp_path, reponse):
+    rr = RRPaquets()
+    rr.depose([depot('h1', 'HIND')])
+    miz = fixture_files(tmp_path)
+    pg, hq = hq_ouvert(browser, rr, miz)
+    fenetre_hq(hq)
+    rr.retient = {'read'}
+    hq.locator('#rm-load').click()
+    lecture = rr.retenue(pg)
+    assert hq.evaluate("() => { hqWinClose('pk'); return window.MP_HQ.clear(); }") is True
+    autre = tmp_path / 'autre.miz'
+    autre.write_bytes(miz.read_bytes())
+    hq.set_input_files('#miz-file-input', str(autre))
+    attendre(hq, '!!_HQ_MIZ_CONTEXT && !_mizLoading', "l'autre .miz", delai=30000)
+    n0 = n_toast(hq)
+    rr.answer(lecture, reponse or paquet('HIND'))
+    attendre(hq, '!RM.busy', 'le chargement abandonné', delai=30000)
+    assert hq.evaluate('() => [_PK_LIST.length, _PK_REFUSED.length]') == [0, 0] and n_toast(hq) == n0 and pg.errs == []
+
+
+FOCUS = "() => document.activeElement && document.activeElement.id"
+
+
+def test_hq_le_focus_apres_charger(browser, tmp_path):
+    rr = RRPaquets()
+    rr.depose([depot('h1', 'HIND')])
+    pg, hq = hq_ouvert(browser, rr, fixture_files(tmp_path))
+    fenetre_hq(hq)
+    # la lecture échoue : rien à appliquer, le focus va à « Importer des fichiers »
+    hq.locator('#rm-load').press('Enter')
+    attendre(hq, '!RM.busy && !_PK_BUSY', 'le chargement fini', delai=30000)
+    assert hq.evaluate(FOCUS) == 'pk-load-btn'
+    rr.bodies = {'h1': paquet('HIND')}
+    hq.locator('#rm-load').press('Enter')
+    attendre(hq, '!RM.busy && !_PK_BUSY && _PK_LIST.length === 1', 'le paquet chargé', delai=30000)
+    assert hq.evaluate(FOCUS) == 'pk-apply-btn' and pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------- la liste relue avant l'envoi
+def test_la_mission_est_relue_avant_l_envoi(browser):
+    rr = RRPaquets()
+    pg, fc = vol(browser, rr)
+    nom = noms(fc)
+    rr.depots_def = (500, {})                                                    # illisible à l'ouverture : la fenêtre ne sait rien
+    ouvre(fc)
+    assert [(r['mine'], r['also']) for r in fc.evaluate(LIRE)['rows']] == [(None, None), (None, None)]
+    rr.depots_def = (200, {'depots': []})
+    rr.depose([depot('p9', nom, mien=False), depot('p1', nom), depot('p0', nom)])
+    assert remet(pg, fc).startswith('Vol remis à la mission')
+    assert rr.envois() == [('PUT', '/api/depots/p1')]
+    # illisible à l'envoi : son message, rien ne part, rien n'est marqué
+    pg.evaluate("() => localStorage.removeItem('trame_fl_v1')")
+    for reponse, message in (((500, {}), '⚠ La Ready Room ne répond pas (500).'), ((200, 'pas du JSON'), '⚠ La Ready Room ne répond pas (200).'),
+                             ('abort', '⚠ La Ready Room ne répond pas (réseau).')):
+        rr.depose([])
+        ouvre(fc)
+        rr.depots[(A['event_id'], A['occ_date'])] = reponse
+        del rr.log[:]
+        assert remet(pg, fc) == message
+        assert rr.envois() == [] and pg.evaluate(ETAPE) is None
+    assert pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------- la remise se voit, et elle finit
+BOUTON = """() => { const b = document.getElementById('btn-export'), top = b.querySelector('.tb-over'), bar = document.querySelector('.toolbar');
+  return { off: b.disabled, busy: b.getAttribute('aria-busy'), dit: top && top.textContent, mot: b.querySelector('.tb-btn-label').textContent, barre: bar.className, large: b.getBoundingClientRect().width }; }"""
+
+
+@pytest.mark.parametrize('pages', [0, 1])
+def test_le_bouton_est_occupe_pendant_l_envoi(browser, pages):
+    rr = RRPaquets()
+    pg, fc = vol(browser, rr, pages=pages)
+    ouvre(fc)
+    avant = fc.evaluate(BOUTON)
+    assert (avant['off'], avant['busy'], avant['dit']) == (False, None, None)
+    rr.retient = {'post'}
+    n0 = n_toast(fc)
+    fc.locator('#rv-go').click()
+    envoi = rr.retenue(pg)
+    attendre(fc, "!!document.querySelector('#btn-export .tb-over')", '« Remise… »')
+    vu = fc.evaluate(BOUTON)
+    assert (vu['off'], vu['busy'], vu['dit'], vu['mot']) == (True, 'true', 'Remise…', 'Remettre') and (vu['barre'], vu['large']) == (avant['barre'], avant['large']), (avant, vu)
+    fc.evaluate('() => refreshBar()')                                            # un geste pendant l'envoi ne rend pas le bouton
+    assert fc.evaluate(BOUTON)['off'] is True
+    rr.answer(envoi, (201, {'id': 'd1'}))
+    assert nouveau_toast(fc, n0).startswith('Vol remis à la mission')
+    attendre(fc, '!RV.sending && !KB.busy', 'la remise finie')
+    assert fc.evaluate(BOUTON) == avant and pg.errs == []
+
+
+@pytest.mark.parametrize('retenue', ['list', 'put', 'post'])
+def test_une_requete_sans_reponse_s_arrete_a_120_secondes(browser, retenue):
+    rr = RRPaquets()
+    pg, fc = vol(browser, rr)
+    if retenue == 'put':
+        rr.depose([depot('p1', noms(fc))])
+    ouvre(fc)
+    rr.retient = {retenue}
+    n0 = n_toast(fc)
+    fc.locator('#rv-go').click()
+    rr.retenue(pg)
+    pg.clock.run_for(100000)
+    assert fc.evaluate('() => RV.sending') is True and n_toast(fc) == n0
+    pg.clock.run_for(21000)
+    assert nouveau_toast(fc, n0) == '⚠ La Ready Room ne répond pas (réseau).'
+    attendre(fc, '!RV.sending', 'le bouton rendu')
+    vu = fc.evaluate(BOUTON)
+    assert (vu['off'], vu['busy'], vu['dit']) == (False, None, None) and pg.evaluate(ETAPE) is None
+    assert len(rr.envois()) == (0 if retenue == 'list' else 1) and pg.errs == []
+
+
+@pytest.mark.parametrize('lang,dit', [('fr', 'Remise…'), ('en', 'Handing over…')])
+def test_le_bouton_occupe_garde_le_palier_de_la_barre(browser, lang, dit):
+    pg = page(contexte(browser, lang=lang), SHELL_URL)
+    exemple(pg, 'fl')
+    fc = open_tool(pg, 'fc')
+    pose = "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"
+    for w in (360, 720, 860, 900, 910, 1000, 1070, 1120, 1300, 1600):
+        pg.set_viewport_size({'width': w, 'height': 800})
+        fc.evaluate(pose)
+        fc.evaluate('() => uiBarFit()')
+        avant = fc.evaluate(BOUTON)
+        fc.evaluate('(t) => kbBusy(t, true)', dit)
+        fc.evaluate(pose)
+        fc.evaluate('() => uiBarFit()')
+        vu = fc.evaluate(BOUTON)
+        assert (vu['barre'], vu['large']) == (avant['barre'], avant['large']), (w, avant, vu)
+        # le texte tient sur le bouton, ou le bouton est réduit à l'icône
+        assert fc.evaluate("() => { const t = document.querySelector('#btn-export .tb-over'); return !t.checkVisibility() || t.scrollWidth <= t.clientWidth; }"), (w, vu)
+        fc.evaluate("() => kbBusy('')")
+        assert fc.evaluate(BOUTON) == avant, w
+    assert pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------- l'indicateur de sauvegarde à la remise
+def sauvegarde_puis_fc(br):
+    rr = RRPaquets()
+    pg, fc = vol(br, rr)
+    pg.evaluate('() => goHub()')
+    attendre(pg, 'activeModule === null', "l'accueil", lu='activeModule')
+    sauvegarder(pg, 'travail')
+    attendre(pg, "document.querySelector('#btn-work-save .mp-sv-word').dataset.st === 's'", 'sauvegardé')
+    fc = open_tool(pg, 'fc')
+    return rr, pg, fc
+
+
+@pytest.mark.parametrize('etat', ['s', 'u'])
+def test_la_remise_marque_l_etape_4_sans_toucher_l_indicateur(browser, etat):
+    rr, pg, fc = sauvegarde_puis_fc(browser)
+    if etat == 'u':
+        pg.evaluate("() => localStorage.setItem('route_set_v1', JSON.stringify({ routes: [{ name: 'autre', points: [{}, {}] }] }))")
+    pg.evaluate("() => suiteSaveRecalc()")
+    attendre(pg, "document.querySelector('#btn-work-save .mp-sv-word').dataset.st === '%s'" % etat, "l'état de départ")
+    avant = pg.evaluate(INDIC)
+    ouvre(fc)
+    remet(pg, fc)
+    apres = pg.evaluate(INDIC)
+    assert apres['st'] == etat and apres['texte'] == avant['texte'] and apres['hidden'] is False, (avant, apres)
+    ref0, ref1 = json.loads(avant['ref']), json.loads(apres['ref'])
+    assert ref1['at'] == ref0['at'] and ref1['dirtyAt'] == ref0['dirtyAt'], (ref0, ref1)
+    assert json.loads(pg.evaluate(ETAPE)) == MARQUEE and len(rr.posts()) == 1 and pg.errs == []
+
+
+def test_un_travail_modifie_et_pas_encore_relu_reste_non_sauvegarde_apres_une_remise(browser):
+    """La marque de l'étape 4 décide « sauvegardé » d'après la signature relue au moment de la marque, non d'après l'état en cache."""
+    rr, pg, fc = sauvegarde_puis_fc(browser)
+    ouvre(fc)
+    pg.evaluate("() => suiteSaveRecalc()")
+    attendre(pg, "SUITE.sv.st === 's'", 'sauvegardé', lu='SUITE.sv.st')
+    pg.evaluate("() => { suiteSaveSync = function () {}; localStorage.setItem('route_set_v1', JSON.stringify({ routes: [{ name: 'modifié', points: [{}, {}] }] })); }")
+    assert pg.evaluate('() => SUITE.sv.st') == 's'
+    remet(pg, fc)
+    assert json.loads(pg.evaluate(ETAPE)) == MARQUEE
+    pg.evaluate("() => suiteSaveRecalc()")
+    assert pg.evaluate(INDIC)['st'] == 'u', pg.evaluate(INDIC)
+    assert pg.errs == []
+
+
+# ---------------------------------------------------------------------------------------------------- une page absente
+def test_la_remise_avec_une_page_absente(browser):
+    rr = RRPaquets()
+    pg, fc = vol(browser, rr, pages=2)
+    premiere = fc.evaluate('() => kbLines(S.flights[0])[0].id')
+    fc.evaluate("""(id) => new Promise(res => { const rq = indexedDB.open('mp_kneeboard_v1', 1);
+      rq.onsuccess = () => { const db = rq.result, t = db.transaction('pages', 'readwrite'); t.objectStore('pages').delete(id); t.oncomplete = () => { db.close(); res(); }; }; })""", premiere)
+    ouvre(fc)
+    msg = remet(pg, fc)
+    absente = fc.evaluate('() => kbMissingText(1)')
+    assert absente and msg.startswith('Vol remis à la mission') and msg.endswith(absente), msg
+    corps = json.loads(rr.posts()[0]['body'])
+    assert len(corps['kneeboardImages']) == 1 and [p['file'] for p in corps['flights'][0]['kneeboard']] == list(corps['kneeboardImages']) and pg.errs == []
