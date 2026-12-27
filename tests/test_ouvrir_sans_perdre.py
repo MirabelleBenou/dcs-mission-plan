@@ -740,12 +740,12 @@ TENUE = """(id) => { const m = document.getElementById(id), p = m.querySelector(
     min: Math.min(...tous.filter(e => Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize))) }; }"""
 BUTEE = """() => { const l = document.getElementById('mp-ask-list'), b = id => document.getElementById(id).getBoundingClientRect().bottom <= innerHeight;
   return { defile: l.scrollHeight > l.clientHeight, boutons: b('mp-ask-add') && b('mp-ask-cancel') && b('mp-ask-replace') }; }"""
-# le contraste de chaque texte d'une fenêtre : la couleur, l'opacité des ancêtres, sur les fonds empilés
-CONTRASTE = """(id) => { const rgba = s => { const m = s.match(/-?[\\d.]+/g).map(Number); return s.startsWith('color(') ? [m[0] * 255, m[1] * 255, m[2] * 255, m.length > 3 ? m[3] : 1] : [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
+# le contraste des textes d'une fenêtre que désigne un sélecteur : la couleur, l'opacité des ancêtres, sur les fonds empilés
+CONTRASTE = """([id, sel]) => { const rgba = s => { const m = s.match(/-?[\\d.]+/g).map(Number); return s.startsWith('color(') ? [m[0] * 255, m[1] * 255, m[2] * 255, m.length > 3 ? m[3] : 1] : [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
   const sur = (h, b) => [0, 1, 2].map(i => h[i] * h[3] + b[i] * (1 - h[3])).concat([1]);
   const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
   const p = document.querySelector('#' + id + ' .ui-panel'), out = [];
-  Array.from(p.querySelectorAll('*')).filter(e => e.getClientRects().length > 0 && !e.closest(':disabled') && Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())).forEach(e => {
+  Array.from(p.querySelectorAll(sel)).filter(e => e.getClientRects().length > 0 && Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())).forEach(e => {
     const chaine = []; for (let x = e; x; x = x.parentElement) chaine.unshift(x);
     let fond = [255, 255, 255, 1], op = 1;
     chaine.forEach(x => { const c = rgba(getComputedStyle(x).backgroundColor); if (c[3] > 0) fond = sur([c[0], c[1], c[2], c[3] * op], fond); op *= parseFloat(getComputedStyle(x).opacity); });
@@ -754,6 +754,12 @@ CONTRASTE = """(id) => { const rgba = s => { const m = s.match(/-?[\\d.]+/g).map
   });
   return out; }"""
 DOUZE = [flight('fx%02d' % i, 'VOL %02d' % i, RC) for i in range(11)] + [flight('fzzz', 'ALFA', RC)]
+
+
+# les textes propres au lot, par fenêtre : le sélecteur et leur nombre (la phrase et la note ; douze vols, un nom et une ligne chacun ; la deuxième ligne de « Revenir »)
+PROPRES = {'mp-ask-modal': ('#mp-ask-has, #mp-ask-note, .mp-ask-l b, .mp-ask-l small', 26), 'mp-prev-modal': ('#mp-prev-what', 1)}
+# les deuxièmes lignes des deux grands boutons : leur opacité, et la couleur de leur texte à côté de celle de leur bouton
+SECONDES = """() => Array.from(document.querySelectorAll('#mp-prev-modal .mp-prev-b small')).map(s => [getComputedStyle(s).opacity, getComputedStyle(s).color === getComputedStyle(s.parentElement).color])"""
 
 
 def les_deux_fenetres(pg):
@@ -788,7 +794,9 @@ def test_c4_la_tenue_des_deux_fenetres(browser, w, h):
 
 
 def test_c4_les_contrastes_sous_les_huit_themes(browser):
-    """C4 (addendum) : chaque texte des deux fenêtres à 4,5 : 1 au moins sous les huit thèmes : vol coché, décoché, nom pris ; le bouton désactivé excepté."""
+    """C4 (addenda) : les textes propres au lot à 4,5 : 1 au moins sous les huit thèmes : vol coché, décoché, nom pris. Ne sont pas mesurés le titre (.ui-title), le texte des boutons (.ui-btn) ni la deuxième ligne du bouton
+    primaire : ce sont des styles communs de la suite, les mêmes dans la fenêtre « Sauvegarder », qu'une règle d'interface écrit une fois pour tous (charte, C1) ; cette deuxième ligne prend la couleur de son bouton,
+    à pleine opacité."""
     pg = shell(browser, seed=work([ALFA], [RA], op='MINE'))
     themes = ['cw-nato', 'cw-soviet', 'modern-nato', 'modern-east', 'cartes-jour', 'cartes-nuit', 'archives-jour', 'archives-nuit']
     bas = []
@@ -798,8 +806,11 @@ def test_c4_les_contrastes_sous_les_huit_themes(browser):
         for th in themes:
             pg.evaluate('(t) => setTheme(t)', th)
             attendre(pg, "document.getAnimations().every(a => a.playState !== 'running')", 'les transitions du thème finies')
-            r = pg.evaluate(CONTRASTE, wid)
-            assert len(r) >= 5, (wid, th, r)
+            sel, nombre = PROPRES[wid]
+            r = pg.evaluate(CONTRASTE, [wid, sel])
+            assert len(r) == nombre, (wid, th, r)
+            if wid == 'mp-prev-modal':
+                assert pg.evaluate(SECONDES) == [['1', True], ['1', True]], th
             bas += [(wid, th, x['quoi'], x['r']) for x in r if x['r'] < 4.5]
     assert bas == [], json.dumps(sorted(set((x[1], x[2], x[3]) for x in bas)), ensure_ascii=False)
     assert not pg.errs, pg.errs

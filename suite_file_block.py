@@ -2089,7 +2089,8 @@ _SHARE_CSS = r"""
 """
 
 
-# Les deux fenêtres d'« Ouvrir sans perdre » : la feuille de la maquette, sous des noms propres. Trois valeurs sont celles de la charte (C14) : le nom d'un vol en 16 px, la ligne décochée à .7, l'avertissement #8a4503 sous les deux thèmes de jour.
+# Les deux fenêtres d'« Ouvrir sans perdre » : la feuille de la maquette, sous des noms propres. Quatre valeurs sont celles de la charte (C14) : le nom d'un vol en 16 px, la ligne décochée à .7, l'avertissement #8a4503 sous les deux thèmes de jour,
+# la deuxième ligne des grands boutons à pleine opacité.
 _OPEN_CSS = r"""
 #mp-ask-modal .ui-panel { display: flex; flex-direction: column; }
 #mp-ask-modal .ui-panel > * { flex: none; }
@@ -2106,7 +2107,7 @@ _OPEN_CSS = r"""
 [data-theme="cartes-jour"] .mp-ask-l .mp-ask-w, [data-theme="archives-jour"] .mp-ask-l .mp-ask-w { color: #8a4503; }
 #mp-ask-modal .mp-ask-l[hidden] + .ui-note { margin-top: 10px; }
 #mp-prev-modal .mp-prev-b { display: block; width: 100%; text-align: left; margin-top: 10px; min-height: 56px; padding: 8px 14px !important; height: auto !important; white-space: normal; }
-#mp-prev-modal .mp-prev-b small { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; opacity: .85; margin-top: 3px; }
+#mp-prev-modal .mp-prev-b small { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; opacity: 1; margin-top: 3px; }
 """
 
 
