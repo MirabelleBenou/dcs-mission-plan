@@ -1119,7 +1119,8 @@ select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
 .nav-set .lbl { margin-bottom: 6px; }
 /* lot mp-rp-declinaison : maquette_declinaison.css (valeur pour valeur) — la déclinaison calculée */
 .hdg.dv-row { margin-bottom: 8px; }
-.dv-year { width: 128px; }
+.dv-year { width: 92px; }
+body[data-theme^="archives-"] .dv-year { width: 112px; }       /* sa police est plus large */
 .dv-year .in:disabled { opacity: .55; }
 .dv-nolbl::before { content: none; }          /* le libellé vide au-dessus de « Forcer » : sans son ► */
 .dv-src { font-size: 12px; letter-spacing: .3px; color: var(--mp-text-2); line-height: 1.45; margin: 0 0 12px; }
@@ -3462,7 +3463,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div id="dv-wrap" hidden>
           <div class="hdg dv-row">
             <div><div class="lbl" data-i18n="f.dv">Déclinaison</div><span class="tb-group" role="group" data-i18n-aria-label="f.dv" aria-label="Déclinaison"><button type="button" class="tb-btn" data-dvm="calc" aria-pressed="true" data-i18n="dv.calc">Calculée</button><button type="button" class="tb-btn" data-dvm="manual" aria-pressed="false" data-i18n="dv.manual">Saisie</button></span></div>
-            <div class="dv-year" id="dv-year-w"><label class="lbl" for="dv-year" data-i18n="f.dvy">Année</label><input class="in" id="dv-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" data-i18n-placeholder="dv.year.ph" placeholder="par défaut : 1985"></div>
+            <div class="dv-year" id="dv-year-w"><label class="lbl" for="dv-year" data-i18n="f.dvy">Année</label><input class="in" id="dv-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" data-i18n-placeholder="dv.year.ph" placeholder="défaut"></div>
             <div id="dv-force-w"><div class="lbl dv-nolbl" aria-hidden="true"></div><button type="button" class="tb-btn" id="dv-force" aria-pressed="false" data-i18n="dv.force">Forcer</button></div>
             <div class="decl" id="dv-decl-w"><label class="lbl" for="decl" data-i18n="f.decl">Déclinaison (°)</label><input class="in" id="decl" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-i18n-placeholder="f.decl.ph" placeholder="+4,5"></div>
           </div>
@@ -4516,7 +4517,7 @@ const I18N = {
     'dv.src.forced': 'la mission chargée ({file}) est ignorée',
     'dv.src.typed': 'année tapée, aucune mission de ce théâtre',
     'dv.src.default': '1985, aucune mission de ce théâtre ni année saisie',
-    'dv.year.ph': 'par défaut : 1985',
+    'dv.year.ph': 'défaut',
     'dv.src.model': 'Modèle de DCS ({e}) · par branche, au point de départ',
     'nav.th.no': 'N°',
     'nav.th.pt': 'Point · alt.',
@@ -5267,7 +5268,7 @@ const I18N = {
     'dv.src.forced': 'the loaded mission ({file}) is ignored',
     'dv.src.typed': 'typed year, no mission for this theatre',
     'dv.src.default': '1985, no mission for this theatre nor typed year',
-    'dv.year.ph': 'default: 1985',
+    'dv.year.ph': 'default',
     'dv.src.model': 'DCS model ({e}) · per leg, at its start point',
     'nav.th.no': 'No.',
     'nav.th.pt': 'Waypoint · alt.',
