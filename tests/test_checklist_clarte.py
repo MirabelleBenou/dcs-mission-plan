@@ -22,9 +22,9 @@ ETATS = "() => [...document.querySelectorAll('[data-trame][data-step]')].map(e =
 MOT = {'fr': 'À faire maintenant', 'en': 'To do now'}
 # ce qui rend chaque étape faite, dans l'ordre de la trame (MC 1 à 3, FL 1 à 4), puis « se coche aussi à la main »
 COMMENT = {'fr': ['Faite quand le briefing a une photo', 'Faite au premier champ rempli du briefing', 'Faite à la sauvegarde du .miz', 'Faite quand un groupe a un nom',
-                  'Faite quand une route a au moins 2 points', 'Faite à l’export de la datacard', 'Faite à l’export du paquet de vol, ou au partage du travail'],
+                  'Faite quand une route a au moins 2 points', 'Faite à l’export de la datacard', 'Faite à la remise du vol, à la mission ou par fichier'],
            'en': ['Done once the briefing has a photo', 'Done at the first filled-in field of the briefing', 'Done when the .miz is saved', 'Done once a group has a name',
-                  'Done once a route has at least 2 points', 'Done when the datacard is exported', 'Done when the flight package is exported, or the work is shared']}
+                  'Done once a route has at least 2 points', 'Done when the datacard is exported', 'Done when the flight is handed over, to the mission or as a file']}
 MAIN = {'fr': ' ; se coche aussi à la main sur l’accueil', 'en': '; can also be ticked by hand on the home screen'}
 # l'ordre de la trame -> l'identifiant de la fiche : MC rs, bg, hq ; FL fc, rp, dg, la bande
 FICHES = ['#card-rs', '#card-bg', '#card-hq', '#card-fc', '#card-rp', '#card-dg', '#tr-band-fl']

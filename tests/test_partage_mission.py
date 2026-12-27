@@ -526,10 +526,10 @@ def test_c4_partager(browser, code):
     assert msg == 'Partagé avec la mission : Entraînement CAS (%s)' % taille(len(p['body']))
     assert pg.evaluate("() => document.getElementById('mp-work-modal').hidden") is True and pg.downloads == []
     assert pg.evaluate(INDIC) == avant
-    # le même texte que « Sauvegarder » pour le même stockage, à une clé près : le partage d'un travail de Flight Leader a marqué l'étape 4 de sa trame, après l'envoi, et le fichier sauvegardé ensuite la porte
+    # le même texte que « Sauvegarder » pour le même stockage : le partage d'un travail de Flight Leader ne marque pas l'étape 4 de sa trame (la remise du vol la marque)
     texte = sauvegarder(pg, 'Plan été+2')
     sauve, partage = sans_date(texte), sans_date(p['body'].decode('utf-8'))
-    assert 'trame_fl_v1' not in partage['keys'] and json.loads(sauve['keys'].pop('trame_fl_v1')) == {'format': 1, 'marks': {'4': True}}
+    assert 'trame_fl_v1' not in partage['keys'] and 'trame_fl_v1' not in sauve['keys']
     assert sauve == partage
     assert pg.downloads == ['Plan_ete+2.json'] and len(rr.posts()) == 1 and pg.errs == []
 
@@ -561,8 +561,8 @@ BANDE_FL = "() => document.getElementById('tr-band-fl').dataset.etat"
 
 
 @pytest.mark.parametrize('etat', ['s', 'u'])
-def test_c4_le_partage_marque_l_etape_4_sans_toucher_l_indicateur(browser, etat):
-    """D2 a : partager un travail de Flight Leader marque l'étape 4 de sa trame (trame_fl_v1) ; l'indicateur de sauvegarde ne bouge pas : « sauvegardé » reste « sauvegardé » (même heure), « non sauvegardé » reste tel (même heure)."""
+def test_c4_le_partage_ne_marque_pas_l_etape_4_ni_ne_touche_l_indicateur(browser, etat):
+    """Partager un travail de Flight Leader ne marque pas l'étape 4 de sa trame (seule la remise du vol la marque) ; l'indicateur de sauvegarde ne bouge pas : « sauvegardé » reste « sauvegardé » (même heure), « non sauvegardé » reste tel (même heure)."""
     rr = rr_missions()
     pg = rr_shell(browser, rr)
     exemple(pg, 'fl')
@@ -578,13 +578,13 @@ def test_c4_le_partage_marque_l_etape_4_sans_toucher_l_indicateur(browser, etat)
     assert apres['st'] == etat and apres['texte'] == avant['texte'] and apres['hidden'] is False, (avant, apres)
     ref0, ref1 = json.loads(avant['ref']), json.loads(apres['ref'])
     assert ref1['at'] == ref0['at'] and ref1['dirtyAt'] == ref0['dirtyAt'], (ref0, ref1)           # ni l'heure de la sauvegarde, ni celle du premier changement
-    assert json.loads(pg.evaluate("() => localStorage.getItem('trame_fl_v1')")) == {'format': 1, 'marks': {'4': True}}
-    assert pg.evaluate(BANDE_FL) == 'fait'
+    assert pg.evaluate("() => localStorage.getItem('trame_fl_v1')") is None
+    assert pg.evaluate(BANDE_FL) == 'suivante'
     assert len(rr.posts()) == 1 and pg.errs == []
 
 
 def test_c4_un_travail_modifie_et_pas_encore_relu_reste_non_sauvegarde_apres_un_partage(browser):
-    """E2 a : la marque de l'étape 4 décide « sauvegardé » d'après la signature relue au moment de la marque, non d'après l'état en cache : un travail modifié que le sondage n'a pas encore relu reste « non sauvegardé » après un partage."""
+    """Un travail modifié que le sondage n'a pas encore relu reste « non sauvegardé » après un partage, qui ne marque pas l'étape 4."""
     rr = rr_missions()
     pg = rr_shell(browser, rr)
     exemple(pg, 'fl')
@@ -598,7 +598,7 @@ def test_c4_un_travail_modifie_et_pas_encore_relu_reste_non_sauvegarde_apres_un_
     n0 = n_toast(pg)
     pg.click('#mp-share-go')
     nouveau_toast(pg, n0)
-    assert json.loads(pg.evaluate("() => localStorage.getItem('trame_fl_v1')"))['marks'] == {'4': True}
+    assert pg.evaluate("() => localStorage.getItem('trame_fl_v1')") is None
     pg.evaluate("() => suiteSaveRecalc()")
     assert pg.evaluate(INDIC)['st'] == 'u', pg.evaluate(INDIC)
     assert pg.errs == []
@@ -616,16 +616,16 @@ def test_c4_un_travail_de_mission_commander_ne_marque_pas_l_etape_4(browser):
     assert pg.errs == []
 
 
-@pytest.mark.parametrize('calques,marque', [([], False), ([{'id': 'c1', 'name': 'Calque', 'visible': True, 'source': {'kind': 'drawn'}, 'items': []}], True)])
-def test_c4_des_calques_vides_ne_sont_pas_du_travail_de_flight_leader(browser, calques, marque):
-    """E2 d : route_layers_v1 sans calque (le Route Planner l'écrit dès qu'on l'ouvre) n'est pas du travail : un Mission Commander qui a seulement ouvert le Route Planner partage sans marquer l'étape 4 ; avec un calque, si."""
+@pytest.mark.parametrize('calques', [[], [{'id': 'c1', 'name': 'Calque', 'visible': True, 'source': {'kind': 'drawn'}, 'items': []}]])
+def test_c4_un_partage_avec_des_calques_ne_marque_pas_l_etape_4(browser, calques):
+    """Des calques, vides ou non, ne changent rien : un partage ne marque pas l'étape 4."""
     rr = rr_missions()
     pg = rr_shell(browser, rr)
     exemple(pg, 'mc')
     pg.evaluate("(c) => localStorage.setItem('route_layers_v1', JSON.stringify({ format: 1, layers: c }))", calques)
     partager(pg)
     assert len(rr.posts()) == 1
-    assert (pg.evaluate("() => localStorage.getItem('trame_fl_v1')") is not None) == marque
+    assert pg.evaluate("() => localStorage.getItem('trame_fl_v1')") is None
     assert pg.errs == []
 
 
@@ -875,10 +875,10 @@ TEXTES = {
            'share.open.gone': '⚠ This shared work no longer exists (deleted 30 days after the mission, or removed).', 'share.open.rr': '⚠ A shared work opens from the Ready Room.'}}
 FM_FR = ('Ouverte depuis une <strong>Ready Room</strong>, la fenêtre <strong>Sauvegarder</strong> propose aussi <strong>Partager avec la mission</strong> : choisissez une de vos missions à venir où vous êtes présent, et le fichier de travail y part, '
          'images du kneeboard comprises. Les pilotes inscrits l’ouvrent depuis la fiche de la mission par <strong>Ouvrir dans Mission Plan</strong>, comme un <strong>Ouvrir</strong>. Un second partage sur la même mission remplace le vôtre ; '
-         'un partage pèse 10 Mo au plus et s’efface 30 jours après la mission. Ailleurs, rien ne change.')
+         'un partage pèse 10 Mo au plus et s’efface 30 jours après la mission. Pour remettre un vol au Mission Commander, préférez <strong>Remettre</strong>, au Flight Configurator. Ailleurs, rien ne change.')
 FM_EN = ('Opened from a <strong>Ready Room</strong>, the <strong>Save</strong> window also offers <strong>Share with the mission</strong>: pick one of your upcoming missions where you are present, and the work file goes there, kneeboard images included. '
          'The pilots signed up for it open it from the mission page with <strong>Open in Mission Plan</strong>, as an <strong>Open</strong> would. Sharing again on the same mission replaces yours; a share weighs at most 10 MB and is deleted 30 days after the mission. '
-         'Elsewhere, nothing changes.')
+         'To hand a flight to the Mission Commander, use <strong>Hand over</strong> in the Flight Configurator instead. Elsewhere, nothing changes.')
 
 
 def test_c8_les_textes_du_shell(browser):

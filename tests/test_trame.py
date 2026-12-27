@@ -360,6 +360,9 @@ def test_the_step_line_opens_the_next_tool(browser, tid, suivant):
     fr.locator('.toolbar .mp-trame-role').click()
     attendre_outil(pg, suivant)
     assert pg.evaluate("() => activeModule") == suivant
+    if suivant == 'fc':      # l'étape 4 demande aussi la remise : la fenêtre, ou le bandeau d'un vol incomplet
+        fc = attendre_outil(pg, 'fc')
+        fc.wait_for_function("() => !document.getElementById('fn-modal').hidden || UI.exportTried === true", timeout=30000)
     assert not pg.errs
 
 

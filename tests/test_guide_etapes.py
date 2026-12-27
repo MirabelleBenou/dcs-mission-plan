@@ -96,6 +96,14 @@ def retour(pg):
     attendre_accueil_stable(pg)       # la barre de l'accueil se replace au retour (réduction) : un menu ouvert avant qu'elle ait fini serait refermé ou refait sous le clic
 
 
+def fenetre_de_remise(pg):
+    """L'étape 4 ouvre aussi « Remettre mon vol » : la fenêtre, qu'on ferme."""
+    fc = attendre_outil(pg, 'fc', 90000)
+    attendre(fc, "!document.getElementById('fn-modal').hidden", 'la fenêtre « Remettre mon vol »')
+    fc.evaluate("() => document.getElementById('fn-close').click()")
+    attendre(fc, "document.getElementById('fn-modal').hidden", 'la fenêtre fermée')
+
+
 def liste_outil(pg, tid):
     """Ouvre l'outil et sa liste ▾ ; rend (cadre, sélecteur des lignes)."""
     pg.evaluate("(t) => openModule(t)", tid)
@@ -450,12 +458,15 @@ def test_a_click_on_hand_over_the_flight_opens_the_flight_configurator_from_the_
     fr.locator('.tb-sw-panel li.tbm-opt').filter(has=fr.locator('.tbm-txt', has_text=re.compile('^Remettre le vol$'))).first.click()
     attendre_outil(pg, 'fc', 90000)
     assert pg.evaluate('activeModule') == 'fc'
+    fenetre_de_remise(pg)
     retour(pg)
     pg.locator('#btn-checklist').click()
     attendre(pg, "!!document.getElementById('cl-panel')", 'le menu ouvert')
     pg.locator('#cl-panel li.tbm-opt').filter(has=pg.locator('.tbm-txt', has_text=re.compile('^Remettre le vol$'))).first.click()
     attendre_outil(pg, 'fc', 90000)
-    assert pg.evaluate('activeModule') == 'fc' and not pg.errs
+    assert pg.evaluate('activeModule') == 'fc'
+    fenetre_de_remise(pg)
+    assert not pg.errs
 
 
 @needs_pw

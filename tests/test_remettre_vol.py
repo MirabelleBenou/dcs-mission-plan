@@ -165,6 +165,8 @@ def test_remettre_a_une_mission(browser, lang):
     fr = lang == 'fr'
     rr = RRPaquets()
     pg, fc = vol(browser, rr, pages=2, lang=lang)
+    bande = 'Le paquet de vol part à la mission choisie ; HQ l’y retrouve.' if fr else 'The flight package goes to the mission you choose; HQ finds it there.'
+    assert bande in pg.evaluate("() => document.getElementById('tr-band-fl').textContent")
     ouvre(fc)
     nom, vu = noms(fc), fc.evaluate(LIRE)
     assert vu['title'] == ('Remettre mon vol' if fr else 'Hand over my flight')
@@ -257,8 +259,9 @@ def test_sans_mission_le_fichier_reste(browser, evenements, cle):
     ouvre(fc)
     vu = fc.evaluate(LIRE)
     assert vu['msg'] == pg.evaluate('(k) => t(k)', cle) and vu['rows'] == [] and vu['go']['off'] is True and vu['focus'] == 'fn-name'
-    nom, octets = fichier(pg, fc)
-    assert nom.endswith('.json') and json.loads(octets)['flights'] and rr.envois() == [] and pg.errs == []
+    with pg.expect_download(timeout=60000) as dl:
+        fc.locator('#fn-name').press('Enter')
+    assert dl.value.suggested_filename.endswith('.json') and json.loads(Path(dl.value.path()).read_bytes())['flights'] and rr.envois() == [] and pg.errs == []
 
 
 # ---------------------------------------------------------------------------------------------------- 5 : HQ, « Remis à la mission »
@@ -309,7 +312,8 @@ def test_hq_les_paquets_remis(browser, tmp_path):
     d1, d2 = depot('h1', '<b>HIND</b>', par=pilote), depot('h2', 'SAME', sha='t1', taille=3 * 1024 * 1024)
     rr.depose([d1, d2, depot('tr', 'un travail', kind='travail')])
     rr.bodies = {'h1': paquet('HIND'), 'h2': paquet('SAME')}
-    pg, hq = hq_ouvert(browser, rr, fixture_files(tmp_path))
+    miz = fixture_files(tmp_path)
+    pg, hq = hq_ouvert(browser, rr, miz)
     fenetre_hq(hq)
     vu = hq.evaluate(LIRE_HQ)
     assert vu['h'] == 'Remis à la mission (2)' and vu['msg'] is None
@@ -322,6 +326,11 @@ def test_hq_les_paquets_remis(browser, tmp_path):
     vu = hq.evaluate(LIRE_HQ)
     assert [(r['etat'], r['on']) for r in vu['rows']] == [('chargé', False), ('chargé', False)] and vu['bouton'] == {'text': 'Charger', 'off': True}
     assert hq.evaluate("() => _PK_LIST.map(p => [p.depot.id, p.flights.map(f => f.groupName)])") == [['h2', ['SAME']], ['h1', ['HIND']]]
+    # retiré de la liste des paquets chargés : plus « chargé » ; rechargé
+    hq.locator('#pk-list button[data-pk-remove]').first.click()
+    fenetre_hq(hq)
+    assert [(r['etat'], r['on']) for r in hq.evaluate(LIRE_HQ)['rows']] == [('chargé', False), (None, True)]
+    charge(hq)
     # remis de nouveau depuis le chargement
     rr.depose([dict(d1, sha256='s2'), d2])
     fenetre_hq(hq)
@@ -346,6 +355,13 @@ def test_hq_les_paquets_remis(browser, tmp_path):
     assert hq.evaluate('() => _PK_LIST.length') == 0
     fenetre_hq(hq)
     assert [r['etat'] for r in hq.evaluate(LIRE_HQ)['rows']] == ['chargé', 'chargé']
+    # la mission effacée puis rouverte : plus rien n'est « chargé »
+    assert hq.evaluate("() => { hqWinClose('pk'); return window.MP_HQ.clear(); }") is True
+    attendre(hq, '!_HQ_MIZ_CONTEXT', 'la mission effacée')
+    hq.set_input_files('#miz-file-input', str(miz))
+    attendre(hq, '!!_HQ_MIZ_CONTEXT && !_mizLoading', 'le .miz rouvert', delai=30000)
+    fenetre_hq(hq)
+    assert [(r['etat'], r['on']) for r in hq.evaluate(LIRE_HQ)['rows']] == [(None, True), (None, True)]
     # une autre mission, sans paquet ; une liste illisible
     mission(hq, 1)
     attendre(hq, "!!RM.list && !document.querySelector('#rm-list .rm-r')", "la liste de l'autre mission")
@@ -419,6 +435,13 @@ def fenetre_fc(pg):
 def test_les_quatre_chemins_de_l_etape_4(browser):
     pg = page(contexte(browser), SHELL_URL)
     exemple(pg, 'fl')
+    # la fiche de l'étape 1 : l'outil seul
+    pg.locator('#card-fc .cta').click()
+    fc = attendre_outil(pg, 'fc', delai=60000)
+    attendre(fc, "typeof MP_REMETTRE === 'function' && !!document.getElementById('col-kb')", 'le Flight Configurator prêt')
+    assert fc.evaluate("() => document.getElementById('fn-modal').hidden")
+    pg.evaluate('() => goHub()')
+    attendre(pg, 'activeModule === null', "l'accueil", lu='activeModule')
     # la bande de l'accueil
     assert pg.evaluate("() => [document.querySelector('#tr-band-fl .tr-txt, #tr-band-fl').textContent.includes('Le paquet de vol s’exporte en fichier, à envoyer au Mission Commander.'), document.querySelector('#tr-band-fl .cta').textContent.trim()]") == [True, '▶ Remettre mon vol']
     pg.locator('#tr-band-fl .cta').click()
