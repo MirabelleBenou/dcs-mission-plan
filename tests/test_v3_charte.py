@@ -390,9 +390,11 @@ def test_typefaces(browser, w, h, touch):
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 BOITE = """() => { const b = document.querySelector('.toolbar .tb-brand.tb-switch'), a = getComputedStyle(b, '::after');
   return { w: a.width, h: a.height, bord: a.borderTopWidth, style: a.borderTopStyle, rad: a.borderTopLeftRadius, size: a.fontSize, color: a.color, borderColor: a.borderTopColor, content: a.content }; }"""
-BARRE = """() => { const bar = document.querySelector('.toolbar'); const st = [...bar.classList].filter(c => /^tb-st\\d$/.test(c)).map(c => +c.slice(5)); const b = bar.querySelector('.tb-brand');
+BARRE = """() => { const bar = document.querySelector('.toolbar'), has = c => bar.classList.contains(c); const st = [...bar.classList].filter(c => /^tb-st\\d$/.test(c)).map(c => +c.slice(5)); const b = bar.querySelector('.tb-brand');
+  /* le rang suit l'ordre des états essayés : 4, puis a (4,5), b (4,6) et c (4,7) de l'étape 5, puis 5, 6, 7 ; a, b et c ne portent pas tb-st5, mais b et c portent tb-st6 */
+  const temps = has('tb-st5p') ? 4.7 : has('tb-st5a') ? (has('tb-st6') ? 4.6 : 4.5) : 0;
   const cs = e => getComputedStyle(e), vis = e => e && cs(e).display !== 'none' && e.getClientRects().length > 0;
-  return { st: st.length ? Math.max(...st) : 0, over: bar.classList.contains('tb-over') || bar.scrollWidth > bar.clientWidth + 0.5, page: document.documentElement.scrollWidth > innerWidth + 1,
+  return { st: temps || (st.length ? Math.max(...st) : 0), over: bar.classList.contains('tb-over') || bar.scrollWidth > bar.clientWidth + 0.5, page: document.documentElement.scrollWidth > innerWidth + 1,
            main: vis(b.querySelector('.tb-brand-main')), short: vis(b.querySelector('.tb-brand-short')) ? b.querySelector('.tb-brand-short').textContent.trim() : null }; }"""
 
 

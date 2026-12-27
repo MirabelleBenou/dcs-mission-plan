@@ -35,9 +35,9 @@ HELP = {'fr': 'En mode Lire, touchez un objet pour lire sa fiche.', 'en': 'In Re
 ARIA = {'fr': 'Panneau du Route Planner', 'en': 'Route Planner panel'}
 
 # fenêtre (au doigt) : largeur, hauteur, haut du contenu, H, carte, panneau (barre de 68, poignée de 44). Le haut du contenu se lit : 60 px sans la ligne d'état de la sauvegarde, 86 px avec (la ligne de 26 px sous la barre,
-# dès que la barre n'a plus le nom de ses boutons : toutes les fenêtres jusqu'à 915 px de large ici, où l'exemple chargé n'est pas sauvegardé) ; H = hauteur - haut - 68 - 44, la carte en prend 52 % (220 px au plus bas, 140 en paysage), le panneau le reste
+# dès que la phrase n'est plus sous le nom de « Sauvegarder » : ici toutes les fenêtres jusqu'à 915 px de large en français, où l'exemple chargé n'est pas sauvegardé ; à 1 023 px, et à 915 px en anglais, elle tient dans le bouton) ; H = hauteur - haut - 68 - 44, la carte en prend 52 % (220 px au plus bas, 140 en paysage), le panneau le reste
 SPLIT = [(345, 590, 86, 392, 220, 172), (360, 780, 86, 582, 302.6, 279.4), (412, 915, 86, 717, 372.8, 344.2), (716, 646, 86, 448, 233.0, 215.0),
-         (780, 582, 86, 384, 199.7, 184.3), (820, 1180, 86, 982, 510.6, 471.4), (915, 412, 86, 214, 140, 74), (1023, 800, 86, 602, 313.0, 289.0)]
+         (780, 582, 86, 384, 199.7, 184.3), (820, 1180, 86, 982, 510.6, 471.4), (915, 412, 86, 214, 140, 74), (1023, 800, 60, 628, 326.6, 301.4)]
 
 FM_FR = ('Sur grand écran, le panneau est à gauche et la carte à droite. Au téléphone ou à la tablette, la carte reste fixe au-dessus du panneau, qui passe en quatre onglets au bas de l’écran : '
          'Route, Réf., Calques et Nav. ; une poignée entre la carte et le panneau agrandit ou réduit la carte, et deux touchers la remettent à sa taille. '
@@ -180,7 +180,7 @@ def test_the_bar_and_the_split_at_the_eight_windows(browser, w, h, top, H, em, e
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,top,H,em,ep', [SPLIT[0], SPLIT[2], SPLIT[6]])
+@pytest.mark.parametrize('w,h,top,H,em,ep', [SPLIT[0], SPLIT[2], (915, 412, 60, 240, 140, 100)])
 def test_the_english_bar_and_split(browser, w, h, top, H, em, ep):
     pg, fr = rp(browser, w, h, True, 'en')
     check_bar(fr.evaluate(BAR), 'en')
