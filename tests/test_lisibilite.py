@@ -185,9 +185,9 @@ CHANGELOG_BLOC = """**Easier to read**
 - Without a wing set in HQ, the briefing's title reads *BRIEFING*, with no placeholder wing name; an operation name that already starts with "Operation" is no longer doubled.
 """
 FM_FR = ('Sous **Sauvegarder**, une ligne dit l’état du travail depuis le dernier fichier de travail sauvegardé ou ouvert : « Non sauvegardé depuis 14 h 32 », « Sauvegardé à 14 h 32 » ou « Jamais sauvegardé » ; '
-         'quand la barre n’a plus la place d’écrire le nom des boutons, cette ligne passe sous la barre. Un Exemple chargé n’est pas sauvegardé. HQ n’a pas cette ligne : son Sauvegarder écrit le .miz.')
+         'quand la barre manque de place, cette ligne passe sous la barre, avant que les boutons de fichier ne perdent leur nom. Un Exemple chargé n’est pas sauvegardé. HQ n’a pas cette ligne : son Sauvegarder écrit le .miz.')
 FM_EN = ('Under **Save**, a line tells the state of the work since the last work file saved or opened: “Unsaved since 14:32”, “Saved at 14:32” or “Never saved”; '
-         'when the bar has no room left for the button names, this line moves below the bar. A loaded Example is not saved. HQ has no such line: its Save writes the .miz.')
+         'when the bar runs short of room, this line moves below the bar, before the file buttons lose their names. A loaded Example is not saved. HQ has no such line: its Save writes the .miz.')
 BUILDS = ['briefing_generator', 'datacard_generator', 'field_manual', 'flight_configurator', 'hq', 'mission_plan', 'recon_station', 'route_planner']
 
 

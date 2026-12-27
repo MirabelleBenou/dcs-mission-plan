@@ -989,7 +989,8 @@ select[data-tbm-src] { display: none !important; }
 .mp-sv-col { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; line-height: 1.05; }
 .mp-sv-word { font-family: var(--f-ui); font-weight: 500; font-size: 12px; line-height: 1.15; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: var(--mp-text-2); }
 .mp-sv-word[hidden] { display: none; }
-.toolbar.tb-st5 .mp-sv-col { display: none; }
+.toolbar.tb-st5 .mp-sv-col, .toolbar.tb-st5p .mp-sv-word, .toolbar.tb-st5p :is(#btn-revert, #btn-packages) .tb-btn-label { display: none; }
+.toolbar.tb-st5p :is(#btn-revert, #btn-packages) { padding: 0 10px; width: auto; }
 .mp-sv-line {
   position: fixed; top: 60px; left: 0; right: 0; z-index: 899; box-sizing: border-box; height: 26px; margin: 0; padding: 0 14px; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
   font-family: var(--f-ui); font-weight: 500; font-size: 12px; letter-spacing: .02em; color: var(--mp-text-2); background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(185,173,140,.3);
@@ -1152,7 +1153,7 @@ input:is([type="checkbox"], [type="radio"]):not(.cartouche-point-cb, .amorce-cb)
 /* dans la suite, le module laisse le thème à l'accueil : sa liste de thème n'est pas là (le drapeau reste) */
 html.mp-in-shell #theme-select, html.mp-in-shell #theme, html.mp-in-shell [aria-controls="tbm-list-theme-select"], html.mp-in-shell [aria-controls="tbm-list-theme"] { display: none !important; }
 /* la barre qui manque de place se réduit dans un seul ordre, par la même règle « s'il tient » (uiBarFit, classes tb-st1 à tb-st7, cumulatives) : 1 le tampon de décor (et le tampon posé par le shell), 2 le numéro de version,
-   3 le libellé d'une liste de la barre (« Théâtre »), 4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (icônes seules ; dans une barre d'outil qui a des fichiers, en trois temps : a les boutons qui ne sont pas des fichiers, b les mêmes et l'étape 6, c tous), 6 les filets séparateurs partent et l'écart entre enfants passe de 8 à 4 px, 7 le titre long, qui passe au sigle court (titre et sous-titre masqués), 8 « ⋯ » et 9 les écarts serrés à 2 px (voir plus bas) ;
+   3 le libellé d'une liste de la barre (« Théâtre »), 4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (icônes seules ; dans une barre d'outil qui a des fichiers, en quatre temps : a les boutons qui ne sont pas des fichiers, b les mêmes et l'étape 6, c aussi la phrase de sauvegarde, qui passe sous la barre, et « Annuler » et « Paquets de vol » d'HQ, d tous), 6 les filets séparateurs partent et l'écart entre enfants passe de 8 à 4 px, 7 le titre long, qui passe au sigle court (titre et sous-titre masqués), 8 « ⋯ » et 9 les écarts serrés à 2 px (voir plus bas) ;
    aucun seuil de largeur propre à un outil, le Field Manual compris (il prend ce même texte : build_bar_css), ne retire plus rien de cela */
 .toolbar.tb-fit, .toolbar.tb-fit * { transition: none !important; }
 .toolbar.tb-st1 .tb-classif, .toolbar.tb-st1 .mp-wing-stamp { display: none; }
@@ -3108,6 +3109,7 @@ function uiSvHold(on) {
   UISV.hold = on;
   uiSvSync();
 }
+function uiSvOut(bar) { return bar.classList.contains('tb-st5') || bar.classList.contains('tb-st5p'); }       /* la phrase n'est plus dans le bouton */
 function uiSvSync() {
   const b = document.getElementById('btn-save') || document.getElementById('btn-json-export');
   if (!b) return;
@@ -3123,12 +3125,12 @@ function uiSvSync() {
   if (!UISV.line) {
     UISV.line = document.createElement('div'); UISV.line.className = 'mp-sv-line'; UISV.line.setAttribute('aria-hidden', 'true'); UISV.line.hidden = true;
     bar.insertAdjacentElement('afterend', UISV.line);
-    if (window.MutationObserver) {                       /* la barre prend ou perd l'étape 5 : la ligne paraît ou s'efface */
-      let was = bar.classList.contains('tb-st5');
-      new MutationObserver(() => { const now = bar.classList.contains('tb-st5'); if (now !== was) { was = now; uiSvSync(); } }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+    if (window.MutationObserver) {                       /* la phrase quitte le bouton ou y revient (étape 5, temps c et d) : la ligne paraît ou s'efface */
+      let was = uiSvOut(bar);
+      new MutationObserver(() => { const now = uiSvOut(bar); if (now !== was) { was = now; uiSvSync(); } }).observe(bar, { attributes: true, attributeFilter: ['class'] });
     }
   }
-  const show = has && !(UISV.hold && UIKB.on) && bar.classList.contains('tb-st5'), was = document.body.classList.contains('mp-svl-on');
+  const show = has && !(UISV.hold && UIKB.on) && uiSvOut(bar), was = document.body.classList.contains('mp-svl-on');
   UISV.line.dataset.st = UISV.st; UISV.line.textContent = has ? UISV.phrase : ''; UISV.line.hidden = !show;
   document.body.classList.toggle('mp-svl-on', show);
   if (was !== show) window.dispatchEvent(new Event('resize'));       /* la ligne paraît ou s'efface (jamais à un simple changement d'état) : le contenu change de hauteur, les outils se remettent en page */
@@ -3187,7 +3189,7 @@ window.MP_SAVE_STATE = function (st, phrase) {
    uiBarDisplaySync() tient l'infobulle et le nom accessible d'Affichage ; le passage de 720 px, dans les deux sens, est suivi sans rechargement (uiBarChanged() du module, s'il en a une). ---- */
 const UIBAR = { mq: null };
 /* ---- la réduction de la barre : une seule séquence. Elle part de l'état le plus complet et retire, tant que son contenu déborde (scrollWidth > clientWidth), l'étape suivante : 1 le tampon, 2 la version, 3 le libellé d'une liste de la barre (« Théâtre »),
-   4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (dans une barre d'outil qui a des fichiers, en trois temps : a les boutons qui ne sont pas des fichiers, b les mêmes et l'étape 6, c tous), 6 les filets partent et les écarts passent à 4 px, 7 le titre long. Un outil qui n'a pas l'élément d'une étape (pas de liste, pas d'Affichage) la passe : rien à retirer, la séquence reste la même pour tous.
+   4 le texte d'Affichage (l'icône seule), 5 le texte des boutons (dans une barre d'outil qui a des fichiers, en quatre temps : a les boutons qui ne sont pas des fichiers, b les mêmes et l'étape 6, c aussi la phrase de sauvegarde, qui passe sous la barre, et « Annuler » et « Paquets de vol » d'HQ, d tous), 6 les filets partent et les écarts passent à 4 px, 7 le titre long. Un outil qui n'a pas l'élément d'une étape (pas de liste, pas d'Affichage) la passe : rien à retirer, la séquence reste la même pour tous.
    La mesure des étapes 1 à 7 se fait barre défilante (celle du shell), marge de fin comprise (scrollWidth > clientWidth) ; celle des étapes 8 et 9 se fait au sous-pixel (le bord droit du dernier enfant affiché et la marge de fin, contre la largeur utile de la barre : uiBarFitsExact, sans l'arrondi de scrollWidth) ;
    « ⋯ » reste le dernier enfant de la barre (le shell déplace #btn-lang en fin de barre au chargement de l'outil).
    Si, les sept prises, la barre déborde encore : 8 un bouton « ⋯ » paraît au bout droit et ce qui suit le groupe des fichiers (le dernier enfant qui est .tb-file ou .tb-files-end ; ◄, le sigle, le bouton d'étape et ce groupe ne partent jamais) part dans son menu, un élément à la fois,
@@ -3201,10 +3203,10 @@ const UISTEPS = ['tb-st1', 'tb-st2', 'tb-st3', 'tb-st4', 'tb-st5', 'tb-st6', 'tb
 const UIMORE = { btn: null, panel: null, list: null, units: [], rows: [], sig: '', bound: false };
 /* la barre : celle de l'outil (.toolbar) ; à l'accueil, qui n'a pas de .toolbar, le groupe de commandes du rail (.rail .ctrl) : même code, même séquence */
 function uiBarEl() { return document.querySelector('.toolbar') || document.querySelector('.rail .ctrl'); }
-/* les états essayés, dans l'ordre : k = le nombre d'étapes prises ; 4.5 et 4.6 sont les temps a (tb-st5a) et b (tb-st5a et tb-st6) de l'étape 5, où les mots des fichiers restent.
+/* les états essayés, dans l'ordre : k = le nombre d'étapes prises ; 4.5, 4.6 et 4.7 sont les temps a (tb-st5a), b (avec tb-st6) et c (avec tb-st5p) de l'étape 5, où les mots des fichiers restent (d : k = 5).
    Ils ne se prennent que dans la barre d'un outil (.toolbar) qui a des fichiers (.tb-file) : l'accueil, dont les boutons du rail portent aussi .tb-file, et le Field Manual les passent */
-const UISEQ = [0, 1, 2, 3, 4, 4.5, 4.6, 5, 6, 7];
-function uiBarStep(bar, k) { UISTEPS.forEach((c, i) => bar.classList.toggle(c, i < Math.floor(k) || (k === 4.6 && i === 5))); bar.classList.toggle('tb-st5a', k === 4.5 || k === 4.6); }
+const UISEQ = [0, 1, 2, 3, 4, 4.5, 4.6, 4.7, 5, 6, 7];
+function uiBarStep(bar, k) { UISTEPS.forEach((c, i) => bar.classList.toggle(c, i < Math.floor(k) || ((k === 4.6 || k === 4.7) && i === 5))); bar.classList.toggle('tb-st5a', k > 4 && k < 5); bar.classList.toggle('tb-st5p', k === 4.7); }
 function uiBarLang() { let l = ''; try { l = typeof CURRENT_LANG !== 'undefined' ? CURRENT_LANG : ''; } catch (e) { l = ''; } if (l !== 'fr' && l !== 'en') l = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase(); return l === 'en' ? 'en' : 'fr'; }
 function uiBarT(key, fr, en) { try { const v = t(key); if (v !== undefined && v !== key) return v; } catch (e) { /* sans t() : le texte de repli */ } return uiBarLang() === 'en' ? en : fr; }
 /* l'étape 8 : ce qui peut partir = les enfants visibles de la barre après le groupe des fichiers (et Affichage) : un bouton, une liste (le bouton qui remplace le <select> masqué, avec son libellé s'il en a un), le bouton de langue */

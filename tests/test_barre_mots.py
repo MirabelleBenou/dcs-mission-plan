@@ -1,15 +1,16 @@
-"""La barre garde les mots des fichiers : l'étape 5 se prend en trois temps (a : les boutons qui ne sont pas des fichiers ; b : les mêmes et l'étape 6 ; c : tous les mots).
+"""La barre garde les mots des fichiers : l'étape 5 se prend en quatre temps (a : les boutons qui ne sont pas des fichiers ; b : les mêmes et l'étape 6 ;
+c : aussi la phrase de sauvegarde, qui passe sous la barre, et « Annuler » et « Paquets de vol » d'HQ ; d : tous les mots).
 Joué sur le shell construit (chromium, aucun réseau) ; les contrôles passent par le DOM, et chaque geste attend un état (tests/banc_attente.py).
-① à 1 024 px au doigt, les mots de tous les boutons de fichier ; ② rétrécir puis élargir ; ③ à 768 px, l'état d'avant ; ④ l'accueil et le Field Manual n'ont ni a ni b ; ⑤ un bouton réduit à l'icône dit son nom."""
+① à 1 024 px au doigt, les mots d'Ouvrir, Sauvegarder et Exporter, avec les trois phrases ; ② rétrécir puis élargir ; ③ à 768 px, l'état d'avant ; ④ l'accueil et le Field Manual n'ont ni a ni b ; ⑤ un bouton réduit à l'icône dit son nom."""
 import json
 import sys
-import time
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre, attendre_barre_stable, attendre_images, attendre_outil  # noqa: E402
+from miz_fixture import make as make_miz  # noqa: E402
 from test_base_depart_route import module  # noqa: E402
 from test_route_heures import CHROMIUM, shell  # noqa: E402
 
@@ -21,7 +22,7 @@ except ImportError:
 pytestmark = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent')
 
 OUTILS = ('hq', 'fc', 'bg', 'rs', 'rp', 'dg')
-THEMES = ('cw-nato', 'cartes-jour')
+THEMES = ('cw-nato', 'cartes-jour', 'archives-jour')
 LARGEURS = (1024, 900, 768)
 REF_KEY = 'mp_work_saved_v1'
 BARRE_DE = "document.querySelector('.toolbar') || document.querySelector('.rail .ctrl')"
@@ -61,40 +62,93 @@ def mots(etat):
     return sum(b['mot'] for b in etat['boutons'])
 
 
-@pytest.mark.parametrize('lang,debut', [('fr', 'Non sauvegardé depuis le '), ('en', 'Unsaved since ')])
-def test_a_1024_au_doigt_les_fichiers_gardent_leurs_mots(browser, lang, debut):
+# où se lit la phrase de sauvegarde : dans le bouton, sur la ligne sous la barre
+PHRASE = """() => { const w = document.querySelector('.toolbar .mp-sv-word'), l = document.querySelector('.mp-sv-line');
+  return { bouton: w && w.getClientRects().length ? w.textContent : '', ligne: l && l.getClientRects().length ? l.textContent : '' }; }"""
+
+
+def phrase(pg, jours):
+    """Pose l'état de sauvegarde : None, jamais sauvegardé ; sinon non sauvegardé depuis 14 h 32, il y a `jours` jours."""
+    pg.evaluate("""([k, j]) => { if (j === null) localStorage.removeItem(k);
+        else { const d = new Date(); d.setDate(d.getDate() - j); d.setHours(14, 32, 0, 0); localStorage.setItem(k, JSON.stringify({ sig: '00000000:0', at: 1, dirtyAt: d.getTime() })); }
+        suiteSaveRecalc(); }""", [REF_KEY, jours])
+
+
+def phrase_lue(fr, debut):
+    attendre(fr, "(() => { const w = document.querySelector('.toolbar .mp-sv-word'); return !!w && w.textContent.indexOf(arg) === 0; })()", 'la phrase « %s… »' % debut, arg=debut, polling=100)
+
+
+def mission_modifiee(pg, fr, miz):
+    """HQ avec un .miz ouvert et des modifications en attente : « Annuler » et le compteur affichés."""
+    make_miz(miz)
+    fr.set_input_files('#miz-file-input', str(miz))
+    attendre(fr, '!!_HQ_MIZ_CONTEXT && !!HQ_SNAPSHOT && !_mizLoading', 'le .miz ouvert', polling=100)
+    fr.evaluate('() => { _HQ_DIRTY = 12; hqChrome(); }')
+
+
+@pytest.mark.parametrize('lang,debuts', [('fr', ('Jamais sauvegardé', 'Non sauvegardé depuis 14', 'Non sauvegardé depuis le ')),
+                                          ('en', ('Never saved', 'Unsaved since 14', 'Unsaved since '))])
+def test_a_1024_au_doigt_les_fichiers_gardent_leurs_mots(browser, tmp_path, lang, debuts):
     pg = shell(browser, 1024, 768, True, lang)
     frs = {t: module(pg, t) for t in OUTILS}
-    # un libellé de sauvegarde long : non sauvegardé depuis un autre jour
-    ref = {'sig': '00000000:0', 'at': 1, 'dirtyAt': int((time.time() - 3 * 86400) * 1000)}
-    pg.evaluate('([k, v]) => { localStorage.setItem(k, v); suiteSaveRecalc(); }', [REF_KEY, json.dumps(ref)])
+    module(pg, 'hq')
+    mission_modifiee(pg, frs['hq'], tmp_path / 'barre.miz')
     echecs = []
-    for tid, fr in frs.items():
-        module(pg, tid)
-        if tid != 'hq':       # HQ sauvegarde un .miz : pas de phrase
-            attendre(fr, "(() => { const w = document.querySelector('.toolbar .mp-sv-word'); return !!w && w.textContent.indexOf(arg) === 0; })()", 'la phrase longue sous « Sauvegarder » (%s)' % tid, arg=debut, polling=100)
-        for th in THEMES:
-            theme(pg, fr, th)
-            e = au_repos(fr, 1024)
-            sans = [b['id'] for b in e['boutons'] if b['fichier'] and not b['mot']]
-            if sans or e['plus'] or e['deborde'] or not any(b['fichier'] for b in e['boutons']):
-                echecs.append('%s %s %s : sans mot %s, « ⋯ » %s, déborde %s, %s' % (tid, th, lang, sans, e['plus'], e['deborde'], e['st']))
+
+    def lire(tid, fr, th, quoi):
+        e = au_repos(fr, 1024)
+        fichiers = [b for b in e['boutons'] if b['fichier']]
+        attendus = [b for b in fichiers if b['id'] not in ('btn-revert', 'btn-packages')]
+        sans = [b['id'] for b in attendus if not b['mot']]
+        if len(attendus) != (2 if tid == 'hq' else 3) or sans or e['plus'] or e['deborde']:
+            echecs.append('%s %s %s %s : sans mot %s, « ⋯ » %s, déborde %s, %s' % (tid, th, lang, quoi, sans, e['plus'], e['deborde'], e['st']))
+        muets = [b['id'] for b in e['boutons'] if not b['mot'] and b['etiquette'] and not (b['titre'] and b['nom'])]
+        if muets:
+            echecs.append('%s %s %s : sans nom %s' % (tid, th, lang, muets))
+        return e
+
+    for th in THEMES:
+        fr = frs['hq']
+        module(pg, 'hq')
+        theme(pg, fr, th)
+        e = lire('hq', fr, th, 'modifié')
+        assert {'btn-revert', 'btn-packages'} <= {b['id'] for b in e['boutons']}, e
+        assert fr.evaluate("() => document.getElementById('save-count').getClientRects().length") == 1
+    for jours, debut in zip((None, 0, 3), debuts):
+        phrase(pg, jours)
+        for tid in OUTILS[1:]:
+            fr = module(pg, tid)
+            phrase_lue(fr, debut)
+            for th in THEMES:
+                theme(pg, fr, th)
+                lire(tid, fr, th, debut)
+                lu = fr.evaluate(PHRASE)
+                if bool(lu['bouton']) == bool(lu['ligne']) or not (lu['bouton'] or lu['ligne']).startswith(debut):
+                    echecs.append('%s %s : la phrase n\'est pas lue à un seul endroit %s' % (tid, th, lu))
     assert not echecs, '\n'.join(echecs)
     assert pg.errs == []
 
 
 def test_retrecir_puis_elargir(browser):
     pg = shell(browser, 1024, 768, True)
-    echecs = []
+    echecs, lignes = [], set()
     for tid in OUTILS:
         pg.set_viewport_size({'width': 1024, 'height': 768})
         fr = module(pg, tid)
+        if tid != 'hq':       # HQ sauvegarde un .miz : pas de phrase
+            phrase(pg, 3)
+            phrase_lue(fr, 'Non sauvegardé depuis le ')
         lus = []
         for w in LARGEURS + LARGEURS[::-1][1:]:
             pg.set_viewport_size({'width': w, 'height': 768})
             e = au_repos(fr, w)
-            lus.append((w, mots(e), e['st'], [(b['id'], b['mot']) for b in e['boutons']]))
-        descente = [n for _, n, _, _ in lus[:len(LARGEURS)]]
+            ligne = bool(fr.evaluate(PHRASE)['ligne'])
+            fr.evaluate('() => uiBarFit()')       # la ligne paraît ou s'efface : le recalcul suivant garde le même état
+            if (au_repos(fr, w), bool(fr.evaluate(PHRASE)['ligne'])) != (e, ligne):
+                echecs.append('%s à %d px : l\'état change au recalcul suivant' % (tid, w))
+            lignes.add(ligne)
+            lus.append((w, mots(e), e['st'], ligne, [(b['id'], b['mot']) for b in e['boutons']]))
+        descente = [x[1] for x in lus[:len(LARGEURS)]]
         if descente != sorted(descente, reverse=True):
             echecs.append('%s : plus de mots dans une fenêtre plus étroite %s' % (tid, descente))
         for w in LARGEURS:
@@ -102,6 +156,7 @@ def test_retrecir_puis_elargir(browser):
             if any(v != vus[0] for v in vus):
                 echecs.append('%s à %d px : l\'état dépend du sens %s' % (tid, w, vus))
     assert not echecs, '\n'.join(echecs)
+    assert lignes == {True, False}
     assert pg.errs == []
 
 
@@ -122,7 +177,7 @@ def test_a_768_l_etat_d_avant_et_le_nom_des_boutons_reduits(browser):
             if 'tb-st5a' not in e['st']:
                 continue
             for b in e['boutons']:
-                if b['mot'] or b['fichier'] or not b['etiquette']:
+                if b['mot'] or not b['etiquette']:
                     continue
                 if not b['titre'] or not b['nom'] or (b['id'] in noms and noms[b['id']] != (b['titre'], b['nom'])):
                     echecs.append('%s %s à %d px : %r / %r, en c %r' % (tid, b['id'], w, b['titre'], b['nom'], noms.get(b['id'])))
