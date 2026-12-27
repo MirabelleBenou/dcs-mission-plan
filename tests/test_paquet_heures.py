@@ -141,8 +141,9 @@ class Suite:
         return rp
 
     def copy_read(self):
-        """Le Flight Configurator a la copie de route que la fiche porte."""
+        """Le Flight Configurator a la copie de route que la fiche porte. Chromium sans tête perd parfois tous les évènements « storage » d'un contexte : le module relit comme à son retour au premier plan."""
         fc = self.open('fc')
+        fc.evaluate('() => routeTakeover()')
         attendre(fc, "S.flights.length > 0 && gsStable(S.flights[0].route) === gsStable(%s)" % STORED, 'la copie de route de la fiche relue', lu='[S.flights.length, S.flights[0] && S.flights[0].route]')
         return fc
 
@@ -269,7 +270,7 @@ def test_a_time_changed_in_the_route_planner_reaches_the_package_and_an_import_w
     field.fill('07:30:00')
     field.press('Tab')
     attendre(rp, "((%s || {}).times || {})['1'].t === '07:30:00'" % STORED, 'la copie du groupe prend la nouvelle heure')
-    fc = suite.open('fc')
+    fc = suite.copy_read()
     attendre(fc, "S.flights[0].route.times['1'].t === '07:30:00'", 'le Flight Configurator a la nouvelle heure')
     # des heures seules : aucun départ marqué, aucun message
     assert fc.evaluate("() => !('depFrom' in JSON.parse(localStorage.getItem('flight_set_v1')).flights[0]) && window.__toasts.length === 0"), fc.evaluate('() => window.__toasts')

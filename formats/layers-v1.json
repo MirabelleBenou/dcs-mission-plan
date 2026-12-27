@@ -1,0 +1,221 @@
+{
+ "format": "dcs-layers-v1",
+ "layers": [
+  {
+   "id": "layer-drawn",
+   "name": "HAMMER plan",
+   "visible": true,
+   "source": {
+    "kind": "drawn",
+    "file": ""
+   },
+   "items": [
+    {
+     "id": "obj-zone",
+     "type": "zone",
+     "name": "KEEP OUT",
+     "kind": "lines",
+     "points": [
+      [
+       35.12,
+       32.6
+      ],
+      [
+       35.16,
+       32.7
+      ],
+      [
+       35.11,
+       32.76
+      ]
+     ],
+     "closed": true,
+     "filled": true,
+     "widthNm": 5,
+     "color": "#c0392b",
+     "lineOpacity": 1,
+     "fillOpacity": 0.3,
+     "lineWidth": 2,
+     "dash": "dash"
+    },
+    {
+     "id": "obj-circle",
+     "type": "circle",
+     "name": "SA-9",
+     "lat": 35.1,
+     "lon": 32.72,
+     "radiusNm": 2.5,
+     "filled": false,
+     "color": "#c0392b",
+     "lineOpacity": 1,
+     "fillOpacity": 0.5,
+     "lineWidth": 2,
+     "dash": "solid",
+     "maxAlt": "3500",
+     "showName": true
+    },
+    {
+     "id": "obj-orbit",
+     "type": "orbit",
+     "name": "HOLD",
+     "lat": 34.9,
+     "lon": 32.7,
+     "lat2": 34.9,
+     "lon2": 32.8,
+     "brg": 90,
+     "widthNm": 3,
+     "clockwise": true,
+     "kind": "cap",
+     "minAlt": "500",
+     "maxAlt": "1500",
+     "frq": "127.5",
+     "color": "#1f5fa8"
+    },
+    {
+     "id": "obj-box",
+     "type": "box",
+     "name": "AO NORTH",
+     "lat": 35.02,
+     "lon": 32.62,
+     "brg": 45,
+     "lengthNm": 6,
+     "widthNm": 3,
+     "gridH": 2,
+     "gridV": 3,
+     "showGrid": true,
+     "kind": "ao",
+     "minAlt": "",
+     "maxAlt": "1000",
+     "color": "#000000",
+     "lineWidth": 2,
+     "filled": false,
+     "fillOpacity": 0.5
+    },
+    {
+     "id": "obj-point",
+     "type": "point",
+     "name": "DEPOT",
+     "lat": 35.09,
+     "lon": 32.7,
+     "kind": "target",
+     "note": "Two warehouses and a fuel point.",
+     "color": "#c0392b"
+    },
+    {
+     "id": "obj-text",
+     "type": "text",
+     "name": "",
+     "lat": 34.86,
+     "lon": 32.8,
+     "text": "LOW LEVEL",
+     "bg": "#ffffff",
+     "fg": "#000000",
+     "size": 40,
+     "bold": true,
+     "border": true,
+     "filled": true
+    },
+    {
+     "id": "obj-symbol",
+     "type": "symbol",
+     "name": "ADA",
+     "lat": 35.095,
+     "lon": 32.715,
+     "sidc": "SHGPUCD--------",
+     "style": "fill",
+     "size": "m",
+     "formation": "",
+     "threat": "sa-9"
+    }
+   ]
+  },
+  {
+   "id": "layer-ground",
+   "name": "Ground picture",
+   "visible": true,
+   "source": {
+    "kind": "battleground",
+    "file": "",
+    "server": "Example server",
+    "updated": "2026-01-10T18:00:00Z"
+   },
+   "items": [
+    {
+     "id": "bg-recon",
+     "type": "point",
+     "name": "CONTACT 1",
+     "lat": 35.08,
+     "lon": 32.69,
+     "kind": "recon",
+     "note": "Vehicles seen near the depot.",
+     "color": "#c0392b",
+     "author": "Recon flight",
+     "time": "2026-01-10T17:30:00Z",
+     "links": [
+      "https://example.org/report/1"
+     ],
+     "images": [
+      {
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "type": "image/jpeg",
+       "url": "/api/calques/battleground/images/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Confirm the target",
+       "slots": 2,
+       "note": "One pass only.",
+       "status": "open"
+      }
+     ]
+    },
+    {
+     "id": "bg-mission",
+     "type": "point",
+     "name": "FARP",
+     "lat": 35.036,
+     "lon": 32.427,
+     "kind": "mission",
+     "note": "",
+     "color": "#1f5fa8"
+    },
+    {
+     "id": "bg-front",
+     "type": "zone",
+     "name": "FRONT LINE",
+     "kind": "flot",
+     "points": [
+      [
+       35.0,
+       32.55
+      ],
+      [
+       35.05,
+       32.7
+      ],
+      [
+       35.04,
+       32.85
+      ]
+     ],
+     "closed": false,
+     "filled": false,
+     "widthNm": 5,
+     "color": "#1f5fa8",
+     "lineOpacity": 1,
+     "fillOpacity": 0.5,
+     "lineWidth": 3,
+     "dash": "solid",
+     "author": "Command",
+     "note": "As of the evening before.",
+     "labels": [
+      "West",
+      "",
+      "East"
+     ]
+    }
+   ]
+  }
+ ]
+}
