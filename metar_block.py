@@ -31,7 +31,7 @@ CSS_END = "/* ===== FIN DE LA FEUILLE DE L'ASSISTANT METAR ===== */"
 
 # Les textes, au caractère près (ceux du Briefing Generator)
 I18N_FR = {
-    'editor.sitac.metarAssistant': '🛠 Assistant METAR',
+    'editor.sitac.metarAssistant': 'Assistant METAR',
     'toast.metarReplaced': 'METAR remplacé',
     'toast.hqReplaced': 'Remplacement par la mission d’HQ : {what}',
     'toast.hqWhat.wx': 'météo',
@@ -53,7 +53,7 @@ I18N_FR = {
     'placeholder.ddhhmm': 'JJhhmm',
 }
 I18N_EN = {
-    'editor.sitac.metarAssistant': '🛠 METAR Assistant',
+    'editor.sitac.metarAssistant': 'METAR Assistant',
     'toast.metarReplaced': 'METAR replaced',
     'toast.hqReplaced': 'Replaced from the HQ mission: {what}',
     'toast.hqWhat.wx': 'weather',

@@ -187,7 +187,7 @@ def sans_toast(fr):
 def test_l_assistant_insere_dans_la_carte_et_restaurer_rend_tout(browser):
     pg, fr = ouvrir(browser, 'dg', groupe='fl')
     b = boutons(fr)
-    assert b['toggle'] == '🛠 Assistant METAR' and b['hq'] == 'Reprendre de la mission d’HQ'
+    assert b['toggle'] == 'Assistant METAR' and b['hq'] == 'Reprendre de la mission d’HQ'
     assert b['ouvert'] == 'false' and not b['form']
     assert b['grise'] and b['titre'] == 'Ouvrez un .miz dans HQ' and b['aide'] == 'Ouvrez un .miz dans HQ'
     avant, etat = fr.evaluate(CARTE), fr.evaluate(ETAT)
@@ -306,7 +306,7 @@ def test_une_mission_sans_meteo(browser):
 def test_les_textes_anglais(browser):
     pg, fr = ouvrir(browser, 'dg', groupe='fl', lang='en')
     b = boutons(fr)
-    assert b['toggle'] == '🛠 METAR Assistant' and b['hq'] == 'Take from HQ mission' and b['aide'] == 'Open a .miz in HQ'
+    assert b['toggle'] == 'METAR Assistant' and b['hq'] == 'Take from HQ mission' and b['aide'] == 'Open a .miz in HQ'
     basculer(fr)
     assert fr.evaluate("() => document.getElementById('ma-insert').textContent") == '✔ Insert into METAR'
     saisir(fr, 'ma-wspd', '9')

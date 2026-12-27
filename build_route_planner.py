@@ -264,7 +264,7 @@ CSS = r"""
 }
 
 :root {
-  --mp-accent: #7AC97A;
+  --mp-accent: #3fb0c6;
   --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif;
   --f-condensed: 'Oswald', 'Arial Narrow', sans-serif;
   --f-ui: 'Oswald', 'Arial Narrow', sans-serif;
@@ -571,7 +571,7 @@ select.in { appearance: none; -webkit-appearance: none; padding-right: 22px;
 .nav-set .lbl { margin-bottom: 6px; }
 /* lot mp-rp-declinaison : maquette_declinaison.css (valeur pour valeur) — la déclinaison calculée */
 .hdg.dv-row { margin-bottom: 8px; }
-.dv-year { width: 92px; }
+.dv-year { width: 128px; }
 .dv-year .in:disabled { opacity: .55; }
 .dv-nolbl::before { content: none; }          /* le libellé vide au-dessus de « Forcer » : sans son ► */
 .dv-src { font-size: 12px; letter-spacing: .3px; color: var(--mp-text-2); line-height: 1.45; margin: 0 0 12px; }
@@ -1062,7 +1062,16 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 /* ---------- le menu Affichage : le fond et les unités en tête (lot mp-ui-disposition), le menu « … » ---------- */
 .dsp-panel { min-width: 260px; }
 .dsp-base.dsp-routes { padding-top: 6px; border-top: none; }
+/* les fonds : quatre sur la première ligne, trois sur la seconde, chacune de bord à bord ; un fond de plus (ourLayerIds) garde la rangée souple */
 .dsp-base .dsp-seg { flex-wrap: wrap; padding-right: 1px; box-sizing: border-box; }
+.dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-child) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-child) > .tb-btn { grid-column: span 3; padding: 0 2px; }
+.dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-child) > .tb-btn:nth-child(n+5) { grid-column: span 4; }
+/* sous Salle des cartes (B612, plus large), « Papier sombre » ne tient pas dans un tiers au téléphone : sur la seconde ligne, il prend aux deux autres */
+body[data-theme^="cartes-"] .dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-child) { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+body[data-theme^="cartes-"] .dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-child) > .tb-btn { grid-column: span 6; }
+body[data-theme^="cartes-"] .dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-child) > .tb-btn:nth-child(n+5) { grid-column: span 7; }
+body[data-theme^="cartes-"] .dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-child) > .tb-btn:nth-child(6) { grid-column: span 10; }
 .dsp-seg .tb-btn { min-height: 44px; }
 .dsp-seg .tb-btn:last-child { margin-right: 0; }
 .dsp-base .dsp-seg .tb-btn { margin: 0 -1px -1px 0; border-left: 1px solid var(--khaki); }
@@ -1205,7 +1214,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dr-tool.on { background: var(--amber-dark); color: var(--paper-light); border-color: var(--amber); box-shadow: inset 0 -3px 0 var(--amber); }
 .dr-tool.danger { color: #f0a090; }
 .dr-sel { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 6px; color: var(--paper-light); }
-.dr-sel small { font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
+.dr-sel small { font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); }
 .dr-sel span { font-family: var(--f-mono); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-bar.selmode .dr-tools { flex: 0 0 auto; }
 .dr-bar.selmode .dr-tool { width: 60px; flex: none; }
@@ -1237,7 +1246,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
 .dr-sheet .sh-head b { font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
 .dr-sheet .sh-x { width: 40px; height: 40px; background: transparent; border: 1px solid var(--khaki); color: var(--paper); font-size: 16px; cursor: pointer; }
 .dr-f { margin-top: 8px; }
-.dr-f > label { display: block; font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; margin-bottom: 4px; }
+.dr-f > label { display: block; font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); margin-bottom: 4px; }
 .dr-f input[type=text], .dr-f input[type=number], .dr-f select { width: 100%; height: 40px; box-sizing: border-box; font-family: var(--f-mono); font-size: 13px;
   padding: 0 8px; background: var(--paper-light); color: var(--ink); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); }
 .dr-row2 { display: flex; gap: 8px; } .dr-row2 > .dr-f { flex: 1; min-width: 0; }
@@ -1403,7 +1412,7 @@ select.rt-in { appearance: none; -webkit-appearance: none; padding-right: 28px; 
    la version avec le titre ; le tampon de décor dès 1790 px. Seuils mesurés dans le shell avec un tampon d'escadre « TEST WING », en français et en anglais,
    en paysage et en portrait (lot mp-ui-disposition : la base et les unités sont passées dans « Affichage », « Ouvrir » ouvre une route ou importe ; lot mp-ui-disposition-b : « Exporter ▾ » est dans la barre, qui ne défile plus dès 1038 px ;
    chaque seuil est la plus petite largeur à partir de laquelle la barre tient avec ce qui précède : le français, plus large, donne le seuil). */
-.tb-brand-main, .tb-brand-short { color: #7ac97a; }
+.tb-brand-main, .tb-brand-short { color: #3fb0c6; }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }
 .tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 2px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }
 .tb-lang-btn svg { display: block; }
@@ -1711,7 +1720,7 @@ __CSS__
         <div id="dv-wrap" hidden>
           <div class="hdg dv-row">
             <div><div class="lbl" data-i18n="f.dv">Déclinaison</div><span class="tb-group" role="group" data-i18n-aria-label="f.dv" aria-label="Déclinaison"><button type="button" class="tb-btn" data-dvm="calc" aria-pressed="true" data-i18n="dv.calc">Calculée</button><button type="button" class="tb-btn" data-dvm="manual" aria-pressed="false" data-i18n="dv.manual">Saisie</button></span></div>
-            <div class="dv-year" id="dv-year-w"><label class="lbl" for="dv-year" data-i18n="f.dvy">Année</label><input class="in" id="dv-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" placeholder="1985"></div>
+            <div class="dv-year" id="dv-year-w"><label class="lbl" for="dv-year" data-i18n="f.dvy">Année</label><input class="in" id="dv-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" data-i18n-placeholder="dv.year.ph" placeholder="par défaut : 1985"></div>
             <div id="dv-force-w"><div class="lbl dv-nolbl" aria-hidden="true"></div><button type="button" class="tb-btn" id="dv-force" aria-pressed="false" data-i18n="dv.force">Forcer</button></div>
             <div class="decl" id="dv-decl-w"><label class="lbl" for="decl" data-i18n="f.decl">Déclinaison (°)</label><input class="in" id="decl" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-i18n-placeholder="f.decl.ph" placeholder="+4,5"></div>
           </div>
@@ -2772,7 +2781,7 @@ const I18N = {
     'tm.h': 'Heure',
     'tm.lbl': 'Libellé horaire',
     'tm.lblw': 'Libellé',
-    'tl.none': '—',
+    'tl.none': 'facultatif',
     'tip.tl': 'Le rôle du point (IP, TGT…)\u202f; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.',
     'tl.to': 'Décollage',
     'tl.rtb': 'RTB',
@@ -2883,6 +2892,7 @@ const I18N = {
     'dv.src.forced': 'la mission chargée ({file}) est ignorée',
     'dv.src.typed': 'année tapée, aucune mission de ce théâtre',
     'dv.src.default': '1985, aucune mission de ce théâtre ni année saisie',
+    'dv.year.ph': 'par défaut : 1985',
     'dv.src.model': 'Modèle de DCS ({e}) · par branche, au point de départ',
     'nav.th.no': 'N°',
     'nav.th.pt': 'Point · alt.',
@@ -3522,7 +3532,7 @@ const I18N = {
     'tm.h': 'Time',
     'tm.lbl': 'Time label',
     'tm.lblw': 'Label',
-    'tl.none': '—',
+    'tl.none': 'optional',
     'tip.tl': 'The waypoint’s role (IP, TGT…); a TGT’s time reads TOT, and the Datacard Generator picks it up in its Times.',
     'tl.to': 'Take-off',
     'tl.rtb': 'RTB',
@@ -3633,6 +3643,7 @@ const I18N = {
     'dv.src.forced': 'the loaded mission ({file}) is ignored',
     'dv.src.typed': 'typed year, no mission for this theatre',
     'dv.src.default': '1985, no mission for this theatre nor typed year',
+    'dv.year.ph': 'default: 1985',
     'dv.src.model': 'DCS model ({e}) · per leg, at its start point',
     'nav.th.no': 'No.',
     'nav.th.pt': 'Waypoint · alt.',
@@ -10871,9 +10882,9 @@ function baseRows() {
   const rows = [{ id: 'dcs', l: 'bm.dcs', off: !dcsKey() }];
   ourLayerIds(S.theatre).forEach(id => rows.push({ id: id, l: 'layer.' + id }));
   const pOff = !paperOn(S.theatre) ? 'bm.papier.off' : (!paperGl2() ? 'bm.papier.nogl' : '');       /* le fond papier : grisé hors de ses théâtres, ou sans WebGL 2 */
-  rows.push({ id: 'papier', l: 'bm.papier', off: !!pOff, tip: pOff }, { id: 'papier-sombre', l: 'bm.papierSombre', off: !!pOff, tip: pOff });
   const sOff = !theatreTiles('sat');
-  rows.push({ id: 'topo', l: 'bm.topo' }, { id: 'sat', l: 'bm.sat', off: sOff, tip: sOff ? 'bm.sat.off' : '' }, { id: 'sat-reel', l: 'bm.sat-reel' }, { id: 'grid', l: 'bm.grid' });
+  rows.push({ id: 'topo', l: 'bm.topo' }, { id: 'sat', l: 'bm.sat', off: sOff, tip: sOff ? 'bm.sat.off' : '' }, { id: 'sat-reel', l: 'bm.sat-reel' });
+  rows.push({ id: 'papier', l: 'bm.papier', off: !!pOff, tip: pOff }, { id: 'papier-sombre', l: 'bm.papierSombre', off: !!pOff, tip: pOff }, { id: 'grid', l: 'bm.grid' });
   return rows;
 }
 

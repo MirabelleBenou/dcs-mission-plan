@@ -354,9 +354,6 @@ def _norm(t):
 
 # Les données d'exemple qui tombent, par hasard, sur une valeur du dictionnaire de l'outil : (planche, texte français) → raison. Rien d'autre.
 D_EXCEPTIONS = {
-    # la pastille de coalition de l'instantané affiche la valeur brute du groupe (fl.coalition), pas le libellé traduit de pk.flt.red
-    ('hq', 'Red'): 'valeur brute de coalition affichée par l’outil, pas le libellé du filtre',
-    ('hq', 'red'): 'le même, par mot (K1) : valeur brute de coalition affichée par l’outil',
     # le nom de la mission d'exemple, STEPPE WIND, est une donnée ; « wind » est aussi un libellé de météo du dictionnaire du DG
     ('dg', 'wind'): 'mot du nom de la mission d’exemple STEPPE WIND, pas le libellé de la météo',
     # les barres dessinées portent le nom de l'outil (TOOL_NAMES), écrit en dur dans la marque de la barre à l'écran, jamais traduit ; il tombe sur des valeurs des dictionnaires
@@ -578,7 +575,7 @@ class Plate:
         o.append(f'<rect x="{_n(x + 6)}" y="{_n(y + 6)}" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/>')
         o.append(self.text(x + 21, y + 14, 8.5, D(name), anchor='start'))
         tx = x + 21 + 6.2 * len(name)
-        for parts in ([D(typ)], [D(coal)], count):
+        for parts in ([D(typ)], [L('hq', 'pk.side.' + coal)], count):
             tw = 8 + 5.4 * len(self.resolve(parts)[0])
             o.append(f'<rect class="sv-pill" x="{_n(tx)}" y="{_n(y + 6)}" width="{_n(tw)}" height="11" rx="1.5"/>')
             o.append(self.text(tx + tw / 2, y + 14.5, 8, *parts, cls='sv-pill-t'))
@@ -707,9 +704,9 @@ def aircraft_name(ty):
 def _hq_cards(P, x, w, y, gap):
     """Les trois groupes d'exemple : (SVG, [(y, h)])."""
     o, cards = [], []
-    for name, typ, coal, units in (('Caesar 1', 'Mi-24P', 'Red', ['Caesar 1-1', 'Caesar 1-2']),
-                                   ('Anton 2', 'Mi-8MT', 'Red', ['Anton 2-1', 'Anton 2-2']),
-                                   ('Viper 1', 'F-16C_50', 'Blue', ['Viper 1-1', 'Viper 1-2'])):
+    for name, typ, coal, units in (('Caesar 1', 'Mi-24P', 'red', ['Caesar 1-1', 'Caesar 1-2']),
+                                   ('Anton 2', 'Mi-8MT', 'red', ['Anton 2-1', 'Anton 2-2']),
+                                   ('Viper 1', 'F-16C_50', 'blue', ['Viper 1-1', 'Viper 1-2'])):
         s, h = P.group_card(x, y, w, name, aircraft_name(typ), coal, units, [D('2 '), L('hq', 'snap.units')])
         o.append(s)
         cards.append((y, h))
@@ -768,7 +765,7 @@ def _hq_wide(P):
     o.append(fold_icon(R1 - 18, 88))
     o.append(f'<line x1="{_n(R0)}" y1="104" x2="{_n(R1)}" y2="104" stroke="currentColor" stroke-width=".6" opacity=".4"/>')
     for k, key in enumerate(('pk.export', 'pk.delete', 'pk.dyn')):
-        o.append(P.btn(R0 + 8, 112 + 27 * k, R1 - R0 - 16, 20, [L('hq', key, icon=(key == 'pk.export'))], size=8.5))
+        o.append(P.btn(R0 + 8, 112 + 27 * k, R1 - R0 - 16, 20, [L('hq', key)], size=8.5))
     o.append(sv_box(R0, 206, R1 - R0, 152))
     o.append(chev(R0 + 8, 216))
     o.append(P.text(R0 + 20, 221, 8.5, L('hq', 'snap.sourceMission'), anchor='start'))
@@ -821,7 +818,7 @@ def _hq_tall(P):
     o.append(P.text(X0 + 20, y + 15, 8.5, L('hq', 'hq.checked.many', args=('2',)), anchor='start'))
     o.append(fold_icon(X1 - 18, y + 8))
     for k, key in enumerate(('pk.export', 'pk.delete', 'pk.dyn')):
-        o.append(P.btn(X0 + 8, y + 26 + 25 * k, X1 - X0 - 16, 19, [L('hq', key, icon=(key == 'pk.export'))], size=8.5))
+        o.append(P.btn(X0 + 8, y + 26 + 25 * k, X1 - X0 - 16, 19, [L('hq', key)], size=8.5))
     y11 = y + 15
     y = 212
     o.append(sv_box(X0, y, X1 - X0, 132))
@@ -879,7 +876,7 @@ def _hq_legend_rows():
          'importe les paquets rendus par les Flight Leaders ; pour chaque groupe, cochez route, radios, emport, livrée, puis Appliquer à la mission. HQ retrouve le groupe par son nom et sa coalition.',
          'imports the packages handed back by the Flight Leaders; for each group, tick route, radios, loadout, livery, then Apply to the mission. HQ finds the group by its name and coalition.'),
         (5, [L('hq', 'tb.wing')],
-         'la fenêtre de l’escadre : escadrons, callsigns, logos, livrées custom et livrée par défaut. Sauvegardée à chaque saisie, lue par tous les outils ; Exporter config et Importer config passent d’un HQ à l’autre. En lecture seule quand un autre outil la fournit.',
+         'la fenêtre de l’escadre : escadrons, callsigns, logos, livrées personnalisées et livrée par défaut. Sauvegardée à chaque saisie, lue par tous les outils ; Exporter config et Importer config passent d’un HQ à l’autre. En lecture seule quand un autre outil la fournit.',
          'the wing’s window: squadrons, callsigns, logos, custom liveries and default livery. Saved on every entry, read by every tool; Export config and Import config carry it from one HQ to another. Read-only when another tool provides it.'),
         (6, [L('hq', 'toolbar.example')],
          'une escadre de démonstration, sans confirmation ; votre configuration est gardée, Restaurer ma configuration la rend.',
@@ -1499,7 +1496,7 @@ def _dg_wide(P):
             body.append(P.lfield(E0 + 14, y + 4, 204, [L('dg', 'f.metar')], [D('LCRA 221000Z 18002KT 9999 SCT082')]))
             y += 4 + 26 + 4
             # sous le champ : l'assistant METAR et la reprise de la mission d'HQ, l'un sous l'autre (la colonne est étroite)
-            body.append(P.btn(E0 + 14, y, 204, 15, [L('ma', 'editor.sitac.metarAssistant', icon=True)]))
+            body.append(P.btn(E0 + 14, y, 204, 15, [L('ma', 'editor.sitac.metarAssistant')]))
             body.append(P.btn(E0 + 14, y + 19, 204, 15, [L('ma', 'metar.hq.btn')]))
             y += 19 + 15 + 6
     y += 4
@@ -1794,13 +1791,13 @@ def _rp_map(P, x0, y0, x1, y1, scale=1.0, narrow=False):
     anc['route'] = (pts[0][2] + 7.5, pts[0][3])
     # la boîte de la branche 3 → 4
     mx_, my_ = (pts[3][2] + pts[4][2]) / 2, (pts[3][3] + pts[4][3]) / 2
-    bw, bh = (54, 46) if not narrow else (50, 44)
+    bw, bh = (54, 26) if not narrow else (50, 24)
     bx_, by_ = (mx_ - 4, my_ - bh - 26) if not narrow else (mx_ + 6, my_ + 16)
     o.append(f'<line x1="{_n(bx_ + 12)}" y1="{_n(by_ + (0 if narrow else bh))}" x2="{_n(mx_)}" y2="{_n(my_)}" stroke="currentColor" stroke-width=".8" opacity=".6"/>')
     o.append(sv_box(bx_, by_, bw, bh))
-    for i, parts in enumerate(([D('083'), L('rp', 'lb.true')], [D('19,9 ', '19.9 '), L('rp', 'u.km')], [D('220 '), L('rp', 'u.kmh')], [L('rp', 'lb.ete'), D(' 05:25')])):
+    for i, parts in enumerate(([D('083'), L('rp', 'lb.true')], [D('19,9 ', '19.9 '), L('rp', 'u.km')])):
         o.append(P.text(bx_ + bw / 2, by_ + 11 + i * 10, 8, *parts))
-    anc['box'] = (bx_ + bw, by_ + 14)
+    anc['box'] = (bx_ + bw, by_ + bh / 2)
     return o, anc
 
 
@@ -2050,8 +2047,8 @@ def _rp_legend_rows():
          'Image pour le briefing…, Bandes de carte… et Route Tool… : voir plus bas. La ligne Route Tool est grisée sur un théâtre sans Route Tool.',
          'Image for the briefing…, Map strips… and Route Tool…: see below. The Route Tool line is greyed out on a theatre without a Route Tool.'),
         (3, [L('rp', 'tb.display', add='▾')],
-         'règle le fond, les unités et ce que montre la carte ; un point ambre sur le bouton signale un réglage changé. La Carte DCS est grisée là où DCS n’en a pas, et la carte de navigation de Flappie n’existe que sur le Caucase. Papier et Papier sombre, un fond vectoriel, n’existent que sur le Caucase, l’Allemagne de la guerre froide et la Syrie. Deux fonds satellite : Sat DCS (nos captures de DCS ; grisé sur un théâtre sans capture) et Sat réel (imagerie d’Esri, partout). Profil du sol ouvre, sous la carte, le profil de la route.',
-         'sets the base map, the units and what the map shows; an amber dot on the button flags a changed setting. The DCS map is greyed out where DCS has none, and Flappie’s navigation chart exists only on the Caucasus. Paper and Dark paper, a vector base map, exist only on the Caucasus, Cold War Germany and Syria. Two satellite backgrounds: DCS sat (our DCS captures; greyed out on a theatre without one) and Real sat (Esri imagery, everywhere). Ground profile opens the route’s profile under the map.'),
+         'règle le fond, les unités et ce que montre la carte ; un point ambre sur le bouton signale un réglage changé. La Carte DCS est grisée là où DCS n’en a pas, et la carte de navigation de Flappie n’existe que sur le Caucase. Deux fonds satellite : Sat DCS (nos captures de DCS ; grisé sur un théâtre sans capture) et Sat réel (imagerie d’Esri, partout). Papier et Papier sombre, un fond vectoriel, n’existent que sur le Caucase, l’Allemagne de la guerre froide et la Syrie. Profil du sol ouvre, sous la carte, le profil de la route.',
+         'sets the base map, the units and what the map shows; an amber dot on the button flags a changed setting. The DCS map is greyed out where DCS has none, and Flappie’s navigation chart exists only on the Caucasus. Two satellite backgrounds: DCS sat (our DCS captures; greyed out on a theatre without one) and Real sat (Esri imagery, everywhere). Paper and Dark paper, a vector base map, exist only on the Caucasus, Cold War Germany and Syria. Ground profile opens the route’s profile under the map.'),
         (4, [L('rp', 'tb.theatre')],
          'choisit la carte de DCS (au téléphone, sous « ⋯ », avec Effacer et la langue). Une route garde son théâtre : en changer masque les routes des autres théâtres, qui reviennent quand on y retourne.',
          'chooses the DCS map (on a phone, under “⋯”, with Clear and the language). A route keeps its theatre: changing it hides the other theatres’ routes, which come back when you return.'),
@@ -2083,8 +2080,8 @@ def _rp_legend_rows():
          'glissez un point pour le déplacer, sauf en Lire ; le + posé sur une branche assez longue y insère un point. Les traits des minutes coupent la route toutes les minutes.',
          'drag a waypoint to move it, except in Read; the + on a long enough leg inserts a waypoint there. The minute ticks cut the route every minute.'),
         (14, [L('rp', 'f.lbx')],
-         'écrivent la navigation sur la carte, une par branche : cap, distance, vitesse et ETE.',
-         'write the navigation on the map, one per leg: heading, distance, speed and ETE.'),
+         'écrivent la navigation sur la carte, une par branche. L’exemple les ouvre en « Minimale » : cap et distance ; « Complète » ajoute la vitesse et l’ETE.',
+         'write the navigation on the map, one per leg. The example opens them on “Minimal”: heading and distance; “Full” adds speed and ETE.'),
         (15, [M('La poignée', 'The handle')],
          'entre le panneau et la carte, sur grand écran : la glisser élargit l’un et réduit l’autre ; au clavier, Tab puis les flèches, Début et Fin ; un double-clic rend la largeur d’origine, qui est aussi la plus étroite.',
          'between the panel and the map, on a big screen: dragging it widens one and narrows the other; from the keyboard, Tab then the arrows, Home and End; a double-click restores the original width, which is also the narrowest.'),

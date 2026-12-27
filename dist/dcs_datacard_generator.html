@@ -78,7 +78,7 @@
 }
 
 :root {
-  --mp-accent: #8fb0c0;
+  --mp-accent: #a3a0e0;
   --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif;
   --f-condensed: 'Oswald', 'Arial Narrow', sans-serif;
   --f-ui: 'Oswald', 'Arial Narrow', sans-serif;
@@ -822,6 +822,9 @@ select[data-tbm-src] { display: none !important; }
   body.dg-full .app { bottom: 0; }
 }
 @media print { .dg-full-btn { display: none !important; } }
+/* la page commence sous le bouton (12 + le bouton + 8) là où il la couvrirait : applyPreviewScale pose .fb-clear */
+@media screen { .preview-wrap.fb-clear { padding-top: 54px; } }
+@media screen and (pointer: coarse) { .preview-wrap.fb-clear { padding-top: 64px; } }
 .dge-box { position: absolute; z-index: 5; border: 2px dashed #c0892a; pointer-events: none; box-sizing: border-box; }
 .dge-box.on { border-style: solid; }
 .dge-pen { position: absolute; top: 3px; right: 6px; color: #c0892a; font: 700 16px/1 var(--f-ui); }
@@ -1727,7 +1730,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
    en paysage et en portrait (lot mp-ui-disposition : Jour | Nuit et les unités sont passés dans « Affichage », « Ouvrir » ouvre une datacard ou importe, le bouton « Briefing » a disparu de la barre,
    la barre ne défile plus dès 1005 px ; chaque seuil est la plus petite largeur à partir de laquelle la barre tient avec ce qui précède : le français, plus large, donne le seuil).
    Avec « TEST WING », en français, la barre pleine faisait 1 930 px (1 926 avec les marges à 8) : elle en fait 1 912 depuis l'interlettrage de .tb-classif à 2,5 px, donc aucune étape à 1 920 px, avec 8 px de marge */
-.tb-brand-main, .tb-brand-short { color: #8fb0c0; }
+.tb-brand-main, .tb-brand-short { color: #a3a0e0; }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }
 .tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 1.5px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 8px; white-space: nowrap; flex-shrink: 0; }   /* interlettrage 1,5 px et non 2, marges 8 et non 10 : la barre pleine en français, avec le tampon « TEST WING », tient à 1 920 px (voir le commentaire des seuils) */
 .tb-lang-btn svg { display: block; }
@@ -2065,7 +2068,7 @@ body.mp-ml-on { --mp-top: 86px; }
 .pt-del:hover, .pt-del:focus-visible { border-color: var(--red-faded); color: var(--paper-light); background: var(--rust); }
 .pt-head { display: grid; grid-template-columns: 30px 1fr 84px 76px 34px; gap: 6px; margin-bottom: 4px; }
 .pt-head[hidden] { display: none; }
-.pt-head span { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; min-width: 0; }
+.pt-head span { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); min-width: 0; }
 body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 est plus large : « VIT. KM/H » tient sur une ligne de sa colonne */
 .pt-row.pts, .pt-head.pts { grid-template-columns: 30px minmax(0, 1fr) 58px 62px 66px 34px; column-gap: 4px; }
 .pt-row.pts input.in[data-k="alt"], .pt-row.pts input.in[data-k="gs"] { padding: 8px 5px 8px 7px; }
@@ -2157,7 +2160,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
    À partir de 480 px une seule ligne ; sous 480 px (le palier de la ligne de point) les coordonnées prennent toute la ligne, Cap et Dist. dessous. La première colonne suit celle de la ligne d'heure (.pt-tm). */
 .pt-pos { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 46px auto 54px; gap: 5px; align-items: center; margin: 0 0 6px; }
 .pt-pos .pt-tm-n { align-self: stretch; }
-.pt-pos .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; white-space: nowrap; }
+.pt-pos .pt-tm-w { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); white-space: nowrap; }
 .pt-pos input.in { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; font-family: var(--f-mono); font-size: 12px; }
 .pt-pos input.in:disabled { opacity: .45; }
 @media (max-width: 479.98px) {
@@ -2171,7 +2174,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 /* la ligne d'heure sous un point : la cellule du n° (vide), l'heure, son cadenas, le mot du libellé horaire, puis le rôle ou le libellé ; mêmes paliers que la ligne Position (44 px sous 480 px et au doigt) */
 .pt-tm { display: grid; grid-template-columns: 30px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
 .pt-tm .pt-tm-n { align-self: stretch; }
-.pt-tm .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; white-space: nowrap; }
+.pt-tm .pt-tm-w { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); white-space: nowrap; }
 .pt-tm input.in.pt-t { padding: 8px 6px; min-width: 0; width: 100%; box-sizing: border-box; font-family: var(--f-mono); }
 .pt-tm input.in.pt-t.typed { font-weight: 700; }
 .pt-tm input.in.pt-t.red { color: var(--mp-sig-red); border-color: var(--mp-sig-red); }
@@ -3314,7 +3317,7 @@ const I18N = {
     'tm.h': 'Heure',
     'tm.lbl': 'Libellé horaire',
     'tm.lblw': 'Libellé',
-    'tl.none': '—',
+    'tl.none': 'facultatif',
     'tip.tl': 'Le rôle du point (IP, TGT…)\u202f; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.',
     'tl.to': 'Décollage',
     'tl.rtb': 'RTB',
@@ -3928,7 +3931,7 @@ const I18N = {
     'tm.h': 'Time',
     'tm.lbl': 'Time label',
     'tm.lblw': 'Label',
-    'tl.none': '—',
+    'tl.none': 'optional',
     'tip.tl': 'The waypoint’s role (IP, TGT…); a TGT’s time reads TOT, and the Datacard Generator picks it up in its Times.',
     'tl.to': 'Take-off',
     'tl.rtb': 'RTB',
@@ -5665,7 +5668,7 @@ function peLockGuard(root, isTimeInput) {
 /* ===== ASSISTANT METAR ===== */
 const MA_TEXTS = {
   fr: {
-    'editor.sitac.metarAssistant': '🛠 Assistant METAR',
+    'editor.sitac.metarAssistant': 'Assistant METAR',
     'toast.metarReplaced': 'METAR remplacé',
     'toast.hqReplaced': 'Remplacement par la mission d’HQ : {what}',
     'toast.hqWhat.wx': 'météo',
@@ -5687,7 +5690,7 @@ const MA_TEXTS = {
     'placeholder.ddhhmm': 'JJhhmm',
   },
   en: {
-    'editor.sitac.metarAssistant': '🛠 METAR Assistant',
+    'editor.sitac.metarAssistant': 'METAR Assistant',
     'toast.metarReplaced': 'METAR replaced',
     'toast.hqReplaced': 'Replaced from the HQ mission: {what}',
     'toast.hqWhat.wx': 'weather',
@@ -13086,6 +13089,8 @@ function applyPreviewScale() {
   if (!(avail > 0)) return;
   const s = Math.max(0.2, Math.min(DG_FULL ? DG_FULL_MAX : 1, avail / PAGE_W));       /* en plein écran la page grandit jusqu'à × 1,5 */
   prev.style.setProperty('--s', s.toFixed(4));
+  const fb = document.getElementById('dg-full-btn');
+  wrap.classList.toggle('fb-clear', !!fb && parseFloat(cs.paddingLeft) + Math.max(0, (avail - PAGE_W * s) / 2) < 12 + fb.offsetWidth);      /* le bouton plein écran ne couvre jamais la page */
 }
 
 /* ============= LA DATACARD SUR TOUTE LA FENÊTRE (lot mp-dg-saisie-listes) =============

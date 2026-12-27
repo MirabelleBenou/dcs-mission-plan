@@ -49,7 +49,7 @@ _CSS = r"""
 .pt-del:hover, .pt-del:focus-visible { border-color: var(--red-faded); color: var(--paper-light); background: var(--rust); }
 .pt-head { display: grid; grid-template-columns: 30px 1fr 84px 76px 34px; gap: 6px; margin-bottom: 4px; }
 .pt-head[hidden] { display: none; }
-.pt-head span { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; min-width: 0; }
+.pt-head span { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); min-width: 0; }
 body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 est plus large : « VIT. KM/H » tient sur une ligne de sa colonne */
 .pt-row.pts, .pt-head.pts { grid-template-columns: 30px minmax(0, 1fr) 58px 62px 66px 34px; column-gap: 4px; }
 .pt-row.pts input.in[data-k="alt"], .pt-row.pts input.in[data-k="gs"] { padding: 8px 5px 8px 7px; }
@@ -141,7 +141,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
    À partir de 480 px une seule ligne ; sous 480 px (le palier de la ligne de point) les coordonnées prennent toute la ligne, Cap et Dist. dessous. La première colonne suit celle de la ligne d'heure (.pt-tm). */
 .pt-pos { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 46px auto 54px; gap: 5px; align-items: center; margin: 0 0 6px; }
 .pt-pos .pt-tm-n { align-self: stretch; }
-.pt-pos .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; white-space: nowrap; }
+.pt-pos .pt-tm-w { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); white-space: nowrap; }
 .pt-pos input.in { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 6px; font-family: var(--f-mono); font-size: 12px; }
 .pt-pos input.in:disabled { opacity: .45; }
 @media (max-width: 479.98px) {
@@ -155,7 +155,7 @@ body[data-theme^="cartes-"] .pt-head span { letter-spacing: 0; }       /* B612 e
 /* la ligne d'heure sous un point : la cellule du n° (vide), l'heure, son cadenas, le mot du libellé horaire, puis le rôle ou le libellé ; mêmes paliers que la ligne Position (44 px sous 480 px et au doigt) */
 .pt-tm { display: grid; grid-template-columns: 30px auto minmax(0, 96px) 34px auto minmax(0, 1fr); gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--amber) 22%, transparent); }
 .pt-tm .pt-tm-n { align-self: stretch; }
-.pt-tm .pt-tm-w { font-size: 12px; letter-spacing: 1.2px; color: var(--mp-text-2); text-transform: uppercase; white-space: nowrap; }
+.pt-tm .pt-tm-w { font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); white-space: nowrap; }
 .pt-tm input.in.pt-t { padding: 8px 6px; min-width: 0; width: 100%; box-sizing: border-box; font-family: var(--f-mono); }
 .pt-tm input.in.pt-t.typed { font-weight: 700; }
 .pt-tm input.in.pt-t.red { color: var(--mp-sig-red); border-color: var(--mp-sig-red); }

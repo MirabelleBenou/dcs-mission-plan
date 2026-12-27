@@ -264,7 +264,7 @@ def test_position_line_on_a_phone_in_english(browser):
           h: [co, ca, di].map(e => e.getBoundingClientRect().height), fs: getComputedStyle(co).fontSize }; }); }""")
     assert len(m) == 6
     for r in m:
-        assert r['words'] == ['HDG', 'DIST.']                                              # les mots, en capitales à l'écran
+        assert r['words'] == ['Hdg', 'Dist.']                                              # les mots, sans capitales forcées (C26)
         assert r['co']['t'] < r['ca']['t'] - 5 and abs(r['ca']['t'] - r['di']['t']) <= 1    # les coordonnées sur une ligne, Cap et Dist. dessous, sur la même ligne
         assert abs(r['ca']['w'] - r['di']['w']) <= 1                                        # les deux champs de même largeur
         assert abs(r['n']['h'] - (r['ca']['t'] + r['ca']['h'] - r['co']['t'])) <= 1 and abs(r['n']['w'] - 44) <= .5       # la cellule vide sur les deux lignes, 44 px de large

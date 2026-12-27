@@ -689,8 +689,8 @@ body {{
 
 /* BUTTONS */
 .ed-btn-icon {{
-  background: var(--rust);
-  border: 1px solid var(--red-faded);
+  background: transparent;
+  border: 1px solid var(--khaki-light);
   color: var(--paper-light);
   font-family: var(--f-ui);
   font-weight: 700;
@@ -705,8 +705,9 @@ body {{
   align-items: center;
   justify-content: center;
 }}
-.ed-btn-icon:hover {{ background: var(--red-stamp); }}
-.ed-btn-icon.danger {{ background: var(--rust); }}
+/* en filet, comme au BG et au DG : la rouille ne vient qu'au survol du × ; monter et descendre gardent l'olive */
+.ed-btn-icon:hover {{ background: var(--olive); }}
+.ed-btn-icon.danger:hover {{ background: var(--rust); border-color: var(--red-faded); }}
 .ed-btn-add {{
   background: transparent;
   border: 1px dashed var(--amber);
@@ -1173,7 +1174,7 @@ body[data-theme] {{
 }}
 .pk-flt-row {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }}
 .pk-flt-f {{ display: flex; align-items: center; gap: 6px; flex: 1 1 120px; min-width: 0; }}
-.pk-flt-f > span {{ flex: none; font-family: var(--f-ui); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--amber); }}
+.pk-flt-f > span {{ flex: none; font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); }}
 .pk-flt-f select, .pk-flt-f input {{
   box-sizing: border-box; flex: 1 1 0; width: 0; min-width: 0; height: 34px; padding: 0 6px;
   font-family: var(--f-typewriter); font-size: 12px;
@@ -1342,7 +1343,7 @@ body[data-theme] {{
 
         <!-- Livrées custom -->
         <fieldset class="wing-fieldset wing-fold" id="wing-liv-fieldset">
-          <legend class="wing-legend" id="wing-liv-legend" data-i18n="wing.liv.title">Livrées custom</legend>
+          <legend class="wing-legend" id="wing-liv-legend" data-i18n="wing.liv.title">Livrées personnalisées</legend>
           <div class="wing-sq-card wing-fold-card" id="wing-liv-card">
             <div class="wing-sq-header"><button type="button" class="wing-sq-toggle ui-fold-head wing-fold-head" id="wing-liv-fold" aria-expanded="false" aria-labelledby="wing-liv-legend" aria-describedby="wing-liv-sum"></button></div>
             <div class="wing-sq-body">
@@ -1371,7 +1372,7 @@ body[data-theme] {{
 
           <div class="ed-field-row" style="margin-bottom:10px">
             <div class="ed-field">
-              <label data-i18n="editor.wing.shortName">Nom court <span class="wing-hint">(toolbar, branding)</span></label>
+              <label data-i18n="editor.wing.shortName">Nom court <span class="wing-hint">(barre et documents)</span></label>
               <input type="text" id="wing-shortName" maxlength="40" data-i18n-placeholder="ph.wing.shortName">
             </div>
             <div class="ed-field">
@@ -1515,7 +1516,7 @@ const I18N = {{
     'hq.revert.text.one': 'La modification pas encore sauvegardée sera perdue : HQ revient à la mission telle qu’elle était à l’ouverture ou à la dernière sauvegarde.',
     'hq.revert.text.many': 'Les {{0}} modifications pas encore sauvegardées seront perdues : HQ revient à la mission telle qu’elle était à l’ouverture ou à la dernière sauvegarde.',
     'hq.revert.verb': 'Annuler les modifications',
-    'pk.export': '📦 Exporter',
+    'pk.export': 'Exporter',
     'pk.export.dirty': 'Sauvegardez d\\'abord le .miz : le paquet porte l\\'empreinte de la mission sauvegardée.',
     'pk.delete': 'Supprimer',
     'pk.dyn': 'Dynamic Spawn…',
@@ -1523,7 +1524,7 @@ const I18N = {{
     'pk.win.note': 'Appliquer modifie la mission ouverte ; rien n\\'est téléchargé avant « Sauvegarder .miz ».',
     'wing.win.title': 'Configuration du wing',
     'wing.win.done': 'Terminé',
-    'wing.liv.title': 'Livrées custom',
+    'wing.liv.title': 'Livrées personnalisées',
     'wing.liv.hint': 'Le nom tel qu’il s’écrit dans DCS (celui du dossier de la livrée), et les appareils qui la portent.',
     'wing.liv.name': 'Nom',
     'wing.liv.ph': 'ex. 112 Squadron Desert',
@@ -1571,7 +1572,7 @@ const I18N = {{
     'theme.archives-jour':        "Archives · jour",
     'theme.archives-nuit':        "Archives · nuit",
     'editor.wing.identity':     'Identit\u00e9 du wing',
-    'editor.wing.shortName':    'Nom court (toolbar, branding)',
+    'editor.wing.shortName':    'Nom court (barre et documents)',
     'editor.wing.id':           'Identifiant (sans espace ni /)',
     'editor.wing.fullName':     'Nom complet',
     'editor.wing.hqStamp':      'Tampon HQ (couverture)',
@@ -1603,7 +1604,7 @@ const I18N = {{
     'editor.phases.aircraft':   'Appareil utilis\u00e9',
     'editor.phases.moveUp':     'Monter',
     'editor.phases.moveDown':   'Descendre',
-    'editor.roster.callsignPlaceholder': 'Callsign',
+    'editor.roster.callsignPlaceholder': 'Indicatif',
     'editor.radio.delAircraftAriaLabel': 'Supprimer appareil',
     'editor.wing.ac.add':       'Ajouter un type\u2026',
     'editor.wing.ac.helis':     'H\u00e9licopt\u00e8res',
@@ -1810,6 +1811,9 @@ const I18N = {{
     'pk.flt.red': 'Rouge',
     'pk.flt.blue': 'Bleue (OTAN)',
     'pk.flt.neutrals': 'Neutre',
+    'pk.side.blue': 'Bleu',
+    'pk.side.red': 'Rouge',
+    'pk.side.neutrals': 'Neutre',
     'pk.flt.type': 'Type',
     'pk.flt.name': 'Nom',
     'pk.flt.checkShown': 'Cocher les groupes affichés',
@@ -1949,8 +1953,8 @@ const I18N = {{
     'pk.w.noPayloadPos': 'position de l’emport absente pour l’unité {{0}}',
     'pk.w.dup': 'écriture en double au même endroit (décalage {{0}}), ignorée',
     'pk.w.serialize': 'valeur impossible à écrire, ignorée',
-    'toast.pkExported.one': '📦 {{0}} groupe exporté',
-    'toast.pkExported.many': '📦 {{0}} groupes exportés',
+    'toast.pkExported.one': '{{0}} groupe exporté',
+    'toast.pkExported.many': '{{0}} groupes exportés',
     'toast.pkOmitRoute': 'route omise (table non réécrivable) :',
     'toast.pkOmitPayload': 'emport omis (table non réécrivable) :',
     'toast.pkLoaded.one': '{{0}} paquet chargé',
@@ -2031,7 +2035,7 @@ const I18N = {{
     'hq.revert.text.one': 'The unsaved change will be lost: HQ goes back to the mission as it was when opened or last saved.',
     'hq.revert.text.many': 'The {{0}} unsaved changes will be lost: HQ goes back to the mission as it was when opened or last saved.',
     'hq.revert.verb': 'Discard changes',
-    'pk.export': '📦 Export',
+    'pk.export': 'Export',
     'pk.export.dirty': 'Save the .miz first: the package carries the saved mission\\'s fingerprint.',
     'pk.delete': 'Delete',
     'pk.dyn': 'Dynamic Spawn…',
@@ -2087,7 +2091,7 @@ const I18N = {{
     'theme.archives-jour':        'Archives · day',
     'theme.archives-nuit':        'Archives · night',
     'editor.wing.identity':     'Wing identity',
-    'editor.wing.shortName':    'Short name (toolbar, branding)',
+    'editor.wing.shortName':    'Short name (bar and documents)',
     'editor.wing.id':           'Identifier (no spaces or /)',
     'editor.wing.fullName':     'Full name',
     'editor.wing.hqStamp':      'HQ stamp (cover)',
@@ -2326,6 +2330,9 @@ const I18N = {{
     'pk.flt.red': 'Red',
     'pk.flt.blue': 'Blue (NATO)',
     'pk.flt.neutrals': 'Neutral',
+    'pk.side.blue': 'Blue',
+    'pk.side.red': 'Red',
+    'pk.side.neutrals': 'Neutral',
     'pk.flt.type': 'Type',
     'pk.flt.name': 'Name',
     'pk.flt.checkShown': 'Check shown groups',
@@ -2465,8 +2472,8 @@ const I18N = {{
     'pk.w.noPayloadPos': 'position of the loadout missing for unit {{0}}',
     'pk.w.dup': 'duplicate write at the same place (offset {{0}}), ignored',
     'pk.w.serialize': 'value cannot be written, ignored',
-    'toast.pkExported.one': '📦 {{0}} group exported',
-    'toast.pkExported.many': '📦 {{0}} groups exported',
+    'toast.pkExported.one': '{{0}} group exported',
+    'toast.pkExported.many': '{{0}} groups exported',
     'toast.pkOmitRoute': 'route omitted (table cannot be rewritten):',
     'toast.pkOmitPayload': 'loadout omitted (table cannot be rewritten):',
     'toast.pkLoaded.one': '{{0}} package loaded',
@@ -4450,7 +4457,7 @@ function renderSnapshot(snap) {{
       (_PK_EXPORT_SEL.has(fl.groupId) ? ' checked' : '') + '>' + h(fl.groupName || '—') + '</label>';
     if (dynT && dynT[fl.groupId]) html += ' <span class="snap-flight-tag" data-dyn-template="1">' + h(t('dyn.tmpl')) + '</span>';
     html += ' <span class="snap-flight-tag">' + h(flightTypeKeys(fl).map(gameAircraftName).join(' + ')) + '</span>';
-    html += ' <span class="snap-flight-tag">' + h(fl.coalition || '') + '</span>';
+    html += ' <span class="snap-flight-tag">' + h(['blue', 'red', 'neutrals'].indexOf(fl.coalition) !== -1 ? t('pk.side.' + fl.coalition) : fl.coalition || '') + '</span>';
     html += ' <span class="snap-flight-tag">' + h(String(fl.units.length)) + ' ' + h(fl.units.length === 1 ? t('snap.unit') : t('snap.units')) + '</span>';
     const depTxt = snapDepartText(fl.depart);
     if (depTxt) html += ' <span class="snap-flight-tag" data-depart="' + h(fl.depart.how) + '">' + h(depTxt) + '</span>';

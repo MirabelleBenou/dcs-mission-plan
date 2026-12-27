@@ -221,7 +221,7 @@ CSS = r"""
 }
 
 :root {
-  --mp-accent: #8fb0c0;
+  --mp-accent: #a3a0e0;
   --f-stencil: 'Stardos Stencil', 'Impact', 'Arial Narrow Bold', sans-serif;
   --f-condensed: 'Oswald', 'Arial Narrow', sans-serif;
   --f-ui: 'Oswald', 'Arial Narrow', sans-serif;
@@ -821,6 +821,9 @@ body {
   body.dg-full .app { bottom: 0; }
 }
 @media print { .dg-full-btn { display: none !important; } }
+/* la page commence sous le bouton (12 + le bouton + 8) là où il la couvrirait : applyPreviewScale pose .fb-clear */
+@media screen { .preview-wrap.fb-clear { padding-top: 54px; } }
+@media screen and (pointer: coarse) { .preview-wrap.fb-clear { padding-top: 64px; } }
 .dge-box { position: absolute; z-index: 5; border: 2px dashed #c0892a; pointer-events: none; box-sizing: border-box; }
 .dge-box.on { border-style: solid; }
 .dge-pen { position: absolute; top: 3px; right: 6px; color: #c0892a; font: 700 16px/1 var(--f-ui); }
@@ -1287,7 +1290,7 @@ div.dc-bl, li.dc-bl, p.dc-bl { height: 24px; border-bottom: 1px dotted var(--dc-
    en paysage et en portrait (lot mp-ui-disposition : Jour | Nuit et les unités sont passés dans « Affichage », « Ouvrir » ouvre une datacard ou importe, le bouton « Briefing » a disparu de la barre,
    la barre ne défile plus dès 1005 px ; chaque seuil est la plus petite largeur à partir de laquelle la barre tient avec ce qui précède : le français, plus large, donne le seuil).
    Avec « TEST WING », en français, la barre pleine faisait 1 930 px (1 926 avec les marges à 8) : elle en fait 1 912 depuis l'interlettrage de .tb-classif à 2,5 px, donc aucune étape à 1 920 px, avec 8 px de marge */
-.tb-brand-main, .tb-brand-short { color: #8fb0c0; }
+.tb-brand-main, .tb-brand-short { color: #a3a0e0; }
 .tb-brand-short { display: none; font-family: var(--f-stencil); font-size: 16px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; }
 .tb-classif { font-family: var(--f-stencil); font-weight: 400; font-size: 12px; letter-spacing: 1.5px; color: var(--red-faded); border: 1px solid var(--red-faded); padding: 4px 8px; white-space: nowrap; flex-shrink: 0; }   /* interlettrage 1,5 px et non 2, marges 8 et non 10 : la barre pleine en français, avec le tampon « TEST WING », tient à 1 920 px (voir le commentaire des seuils) */
 .tb-lang-btn svg { display: block; }
@@ -2186,7 +2189,7 @@ const I18N = {
     'tm.h': 'Heure',
     'tm.lbl': 'Libellé horaire',
     'tm.lblw': 'Libellé',
-    'tl.none': '—',
+    'tl.none': 'facultatif',
     'tip.tl': 'Le rôle du point (IP, TGT…)\u202f; l’heure d’un TGT se lit TOT, et le Datacard Generator la reprend dans ses Horaires.',
     'tl.to': 'Décollage',
     'tl.rtb': 'RTB',
@@ -2800,7 +2803,7 @@ const I18N = {
     'tm.h': 'Time',
     'tm.lbl': 'Time label',
     'tm.lblw': 'Label',
-    'tl.none': '—',
+    'tl.none': 'optional',
     'tip.tl': 'The waypoint’s role (IP, TGT…); a TGT’s time reads TOT, and the Datacard Generator picks it up in its Times.',
     'tl.to': 'Take-off',
     'tl.rtb': 'RTB',
@@ -7030,6 +7033,8 @@ function applyPreviewScale() {
   if (!(avail > 0)) return;
   const s = Math.max(0.2, Math.min(DG_FULL ? DG_FULL_MAX : 1, avail / PAGE_W));       /* en plein écran la page grandit jusqu'à × 1,5 */
   prev.style.setProperty('--s', s.toFixed(4));
+  const fb = document.getElementById('dg-full-btn');
+  wrap.classList.toggle('fb-clear', !!fb && parseFloat(cs.paddingLeft) + Math.max(0, (avail - PAGE_W * s) / 2) < 12 + fb.offsetWidth);      /* le bouton plein écran ne couvre jamais la page */
 }
 
 /* ============= LA DATACARD SUR TOUTE LA FENÊTRE (lot mp-dg-saisie-listes) =============

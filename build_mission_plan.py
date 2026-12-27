@@ -346,7 +346,7 @@ ARCHIVES_CSS = r"""
 @A .wall-head .tab h1 { order: 1; margin: 0; font: 92px/.88 var(--ar-sten); letter-spacing: .01em; color: var(--ar-encre); }
 @A .wall-head .tab h1 .x { display: block; color: inherit; }
 @A .wall-head .tab .ribbon { order: 2; margin: 18px 0 0; padding: 0; font: 400 14px/1.5 var(--ar-type); letter-spacing: 0; text-transform: none; color: var(--ar-encre); }
-@A .wall-head #bigstamp { right: 26px; top: 66px; color: var(--ar-rouge); background: var(--ar-bond); border: 3px solid var(--ar-rouge); border-radius: 0; padding: 6px 12px 5px; font: 24px/1 var(--ar-sten); letter-spacing: .1em; transform: rotate(-7deg); opacity: .82; }
+@A .wall-head #bigstamp { display: none; }       /* la fiche porte déjà « Diffusion restreinte » */
 @A .ar-cartouche { display: block; margin: auto 0 0; border: 1px solid var(--ar-encre); font: 400 14px/1.3 var(--ar-type); color: var(--ar-encre); }
 @A .ar-cartouche div { display: grid; grid-template-columns: 124px 1fr; border-top: 1px solid var(--ar-regle2); }
 @A .ar-cartouche div:first-child { border-top: 0; }
@@ -394,7 +394,7 @@ ARCHIVES_CSS = r"""
 @A #credits, @A #credits .mp-signature, @A .foot { font-size: 12px; }
 @container arw (max-width: 1223px) {
   @A .ar-chemise { grid-template-columns: 300px minmax(0, 1fr); gap: 18px; padding: 18px; }
-  @A .wall-head .tab h1 { font-size: 68px; } @A .wall-head #bigstamp { right: 14px; font-size: 18px; padding: 5px 8px 4px; }
+  @A .wall-head .tab h1 { font-size: 68px; }
   @A #mp-crest { width: 104px; height: 104px; }
   @A .wall-stage { padding: 22px; } @A .ar-cartouche div { grid-template-columns: 96px 1fr; }
   @A .print .ptitle { grid-column: 3 / span 2; } @A .print .tr-quoi { display: none; }
@@ -1066,7 +1066,7 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
   --f-ui:'Oswald','Arial Narrow',sans-serif;
   --f-body:'Oswald','Arial Narrow',sans-serif;
   --f-mono:'Roboto Mono','Courier New',monospace;
-  --a-hq:#4FB286; --a-bg:#c0892a; --a-rp:#7ac97a; --a-dg:#8fb0c0; --a-rs:#c95a9c; --a-fc:#d0784a; --a-fm:#7E8FA6;
+  --a-hq:#4FB286; --a-bg:#c0892a; --a-rp:#3fb0c6; --a-dg:#a3a0e0; --a-rs:#c95a9c; --a-fc:#d0784a; --a-fm:#7E8FA6;
 }}
 [data-theme="cw-nato"]{{ --khaki:#807454; --paper:#d8c9a5; --paper-edge:#8a7a52; --ink:#1f1c16; --ink-2:#463f30;
   --accent:#a98a4e; --olive:#4a5230; --stamp:#a83524; --rust:#7a3a20;
@@ -1509,7 +1509,7 @@ select[data-tbm-src] {{ display: none !important; }}
                 <span class="logo">D·G</span>
                 <span class="ptitle">Datacard Generator</span>
               </div>
-              <div class="pdesc" data-i18n="dg.desc">Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, day et night, export PNG et PDF.</div>
+              <div class="pdesc" data-i18n="dg.desc">Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, jour et nuit, export PNG et PDF.</div>
               <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
             <span class="cta">▶ Ouvrir l’outil</span>
@@ -1689,7 +1689,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'hq.desc': 'Poste de commandement — configuration Wing, identité escadrons, logos partagés avec tous les modules.',
       'bg.desc': 'Briefings complets — SITAC, plan radio, aérodromes, charts, annexes — export PDF prêt à partager.',
       'rs.desc': "Transforme une capture en photo d'analyse de reconnaissance — niveaux de gris, annotations au doigt, export PNG pleine résolution.",
-      'dg.desc': "Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, day et night, export PNG et PDF.",
+      'dg.desc': "Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, jour et nuit, export PNG et PDF.",
       'fc.desc': "Assemble un groupe — identité, radios, emport composé sur la vue de face ou tiré de mes presets, livrée — et l'exporte en paquet de vol que HQ applique à une mission.",
       'rp.desc': 'Tracé de route sur carte — carte DCS, topographique ou satellite, grille MGRS, villes et aérodromes, recherche ; points de référence ; caps, distances, vitesse sol et minutage ; calques CombatFlite et dessin au doigt (zones, FLOT, couloirs, orbites, boîtes) ; MGRS et DMS, envoyés à la datacard ; import et export du Route Tool de DCS.',
       'crest.wingAlt': 'Emblème de l\u2019escadre',

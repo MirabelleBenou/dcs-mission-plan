@@ -18,7 +18,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+23` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.5.0+24` for this one; a downloaded release shows none.
 
 **Credits**
 - The credits of the home screen, and the credit of the loadout drawing in the Flight Configurator, are behind an “i” that opens them in a small window.
@@ -49,6 +49,12 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Easier to touch, continued**
 - On a touch screen, the speed lock (phone and upright tablet; a little narrower on the smallest phones), the number and the × of a reference point, and the handle between the two columns are 44 px wide.
+
+**Small corrections**
+- The Route Planner and the Datacard Generator have their own colours in the tool list and in the Field Manual: petrol blue and lavender. HQ and the Route Planner no longer share a green.
+- Field labels are no longer in capitals (points, HQ filters, Recon Station). A few English words left in the French interface are translated, and the last two emoji are gone.
+- In the Briefing Generator and the Datacard Generator, the full-window button no longer covers the page.
+- Route Planner: the backgrounds are in two even rows, and the example opens with the small leg boxes. Briefing Generator: the classification and AM/FM are darker on paper under *Cold War NATO*.
 
 ### Route Planner
 

@@ -1004,7 +1004,7 @@ def build_dg_anatomy_svg():
     blk(368, 279, 78, 17, 'MÉTÉO', 'WEATHER')
     blk(274, 300, 172, 28, 'CARBURANT · EMPORT', 'FUEL · LOADOUT')
     blk(274, 332, 172, 24, 'MENACES · NOTES', 'THREATS · NOTES')
-    o.append('          ' + '<path d="M270,50 h180 v318 h-180 z" fill="none" stroke="#4f7a8e" stroke-width="2"/>')
+    o.append('          ' + '<path d="M270,50 h180 v318 h-180 z" fill="none" stroke="#6a65ab" stroke-width="2"/>')
     # libellés à gauche
     left = [(54, 'Classification · référence · page', 'Classification · reference · page'),
             (84, 'Indicatif · appareil · tâche', 'Callsign · aircraft · task'),

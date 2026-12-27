@@ -1065,6 +1065,12 @@ body {
   body.bg-full .app { bottom: 0; }
 }
 @media print { .bg-full-btn { display: none !important; } }
+/* 4,5 : 1 sur le papier du thème principal (C14) : la classification et la modulation, un ton plus foncé ; les autres thèmes ont déjà leurs encres */
+body[data-theme="cw-nato"] .page :is(.p-header .p-title .p-classif, .p-footer .p-classif-foot) { color: #8f2a1c; border-color: #8f2a1c; }
+body[data-theme="cw-nato"] .page .radio-summary .radio-mod { color: #3d4427; }
+/* la page commence sous le bouton (12 + le bouton + 8) là où il la couvrirait : applyPreviewScale pose .fb-clear */
+@media screen { .preview-wrap.fb-clear { padding-top: 54px; } }
+@media screen and (pointer: coarse) { .preview-wrap.fb-clear { padding-top: 64px; } }
 
 /* PAGES */
 /* Le document garde sa taille de base (14 px) : il ne suit pas celle de l'interface */
@@ -2700,6 +2706,7 @@ __TAB_SECTION_RULES__
 #preview[data-mode="night"] .page, .page[data-mode="night"] { background-color: #1c1912; background-image: none; color: #d9cfb4; }
 #preview[data-mode="night"] .page::before, #preview[data-mode="night"] .page::after, .page[data-mode="night"]::before, .page[data-mode="night"]::after { border-color: #4a4a3e; }
 @N@ .p-header { border-bottom-color: #4a4a3e; }
+@N@ .radio-summary .radio-mod { color: var(--olive); }       /* la page de nuit garde la sienne */
 @N@ .p-header .p-title h1 { color: #e6dcc4; }
 @N@ .p-header .p-title .p-sub, @N@ .doc-meta { color: #b3a789; }
 @N@ .p-header .p-title .p-classif, @N@ .p-footer .p-classif-foot { color: #e8806a; border-color: #e8806a; }
@@ -3067,7 +3074,7 @@ __CSS__
           <label data-i18n="editor.sitac.metar">METAR</label>
           <div style="display:flex;gap:8px;align-items:center;">
             <input data-bind="sitac.metar" type="text" placeholder="METAR" data-i18n-placeholder="placeholder.metar" style="flex:1;">
-            <button type="button" class="ed-btn-add" id="s-metar-assistant-btn" data-i18n="editor.sitac.metarAssistant">🛠 Assistant METAR</button>
+            <button type="button" class="ed-btn-add" id="s-metar-assistant-btn" data-i18n="editor.sitac.metarAssistant">Assistant METAR</button>
           </div>
           <div id="s-metar-slot"></div>
         </div>
@@ -3114,12 +3121,12 @@ __CSS__
           <label data-i18n="editor.sitac.metar">METAR</label>
           <div style="display:flex;gap:8px;align-items:center;">
             <input data-bind="sitac.metar" type="text" placeholder="METAR" data-i18n-placeholder="placeholder.metar" style="flex:1;">
-            <button type="button" class="ed-btn-add" id="metar-assistant-btn" data-i18n="editor.sitac.metarAssistant">🛠 Assistant METAR</button>
+            <button type="button" class="ed-btn-add" id="metar-assistant-btn" data-i18n="editor.sitac.metarAssistant">Assistant METAR</button>
           </div>
         </div>
         <!-- Panneau Assistant METAR (10A + 10C) -->
         <details class="metar-panel" id="metar-assistant-panel" style="display:none;">
-          <summary data-i18n="editor.sitac.metarAssistant">🛠 Assistant METAR</summary>
+          <summary data-i18n="editor.sitac.metarAssistant">Assistant METAR</summary>
           <div class="ed-content" id="metar-assistant-content">
             <!-- Rendu dynamique par renderMetarAssistant() -->
           </div>
@@ -8242,6 +8249,8 @@ function applyPreviewScale() {
   /* en plein écran la page grandit jusqu'à × 1,5 : s = max(0,2 ; min(1,5 ; place / 794)) ; hors plein écran, jamais au-dessus de 1 */
   const grow = BG_FULL && available > pageWidth;
   BG_SCALE = grow ? Math.max(0.2, Math.min(BG_FULL_MAX, available / pageWidth)) : Math.min(1, available / pageWidth);
+  const fb = document.getElementById('bg-full-btn');
+  wrap.classList.toggle('fb-clear', !!fb && parseFloat(cs.paddingLeft) + Math.max(0, (available - pageWidth * BG_SCALE) / 2) < 12 + fb.offsetWidth);      /* le bouton plein écran ne couvre jamais la page */
   if (grow) {
     const s = BG_SCALE;
     pages.forEach(p => {

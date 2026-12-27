@@ -597,3 +597,24 @@ def test_window_in_the_browser_then_apply_and_report(tmp_path, size, lang):
             assert 'data-dsx-link="%d#airports|2"' % RED_MI24 in card and 'data-dsx-act="%d#airports|2"' % RED_MI24 not in card
         finally:
             br.close()
+
+
+# ---------- la pastille de coalition ----------
+@needs_pw
+@pytest.mark.parametrize('lang,pill,option', [('fr', 'Bleu', 'Bleue (OTAN)'), ('en', 'Blue', 'Blue (NATO)')])
+def test_the_coalition_tag_is_translated_and_the_side_stays_raw(tmp_path, lang, pill, option):
+    from playwright.sync_api import sync_playwright
+    from banc_attente import attendre
+    with sync_playwright() as p:
+        br, pg, hq = open_hq(p, tmp_path, 1280, 800, lang)
+        try:
+            card = '.snap-flight[data-gid="%d"]' % BLUE_UH
+            tags = hq.evaluate("(s) => [...document.querySelectorAll(s + ' .snap-flight-header > .snap-flight-tag')].map(e => e.textContent)", card)
+            assert pill in tags and 'blue' not in tags, tags
+            assert hq.evaluate("(s) => document.querySelector(s).getAttribute('data-side')", card) == 'blue'
+            assert hq.evaluate("document.querySelector('#pk-f-side option[value=blue]').textContent") == option
+            hq.evaluate("() => { const s = document.getElementById('pk-f-side'); s.value = 'blue'; s.dispatchEvent(new Event('change', { bubbles: true })); }")
+            attendre(hq, """(g) => { const all = [...document.querySelectorAll('.snap-flight[data-gid]')], seen = all.filter(e => e.getClientRects().length);
+              return all.length > 1 && seen.length === 1 && seen[0].getAttribute('data-gid') === g; }""", 'le filtre bleu ne garde que le groupe bleu', arg=str(BLUE_UH))
+        finally:
+            br.close()

@@ -151,7 +151,7 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
 .dr-tool.on { background: var(--amber-dark); color: var(--paper-light); border-color: var(--amber); box-shadow: inset 0 -3px 0 var(--amber); }
 .dr-tool.danger { color: #f0a090; }
 .dr-sel { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 6px; color: var(--paper-light); }
-.dr-sel small { font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
+.dr-sel small { font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); }
 .dr-sel span { font-family: var(--f-mono); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-bar.selmode .dr-tools { flex: 0 0 auto; }
 .dr-bar.selmode .dr-tool { width: 60px; flex: none; }
@@ -165,7 +165,7 @@ RSD_CSS = r'''/* ======== ANNOTER AU DOIGT (lot mp-rs-v1.1.0) — la barre, le m
 .dr-sheet .sh-head b { font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; }
 .dr-sheet .sh-x { width: 40px; height: 40px; background: transparent; border: 1px solid var(--khaki); color: var(--paper); font-size: 16px; cursor: pointer; }
 .dr-f { margin-top: 8px; }
-.dr-f > label { display: block; font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: var(--amber); text-transform: uppercase; margin-bottom: 4px; }
+.dr-f > label { display: block; font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); margin-bottom: 4px; }
 .dr-f input[type=text], .dr-f input[type=number], .dr-f select { width: 100%; height: 40px; box-sizing: border-box; font-family: var(--f-mono); font-size: 13px;
   padding: 0 8px; background: var(--paper-light); color: var(--ink); border: 1px solid var(--khaki); border-left: 3px solid var(--amber-dark); }
 .dr-sw { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -2643,7 +2643,7 @@ body {{
       <summary class="ui-fold-head"><span data-i18n="editor.render.title">RENDU</span></summary>
       <div class="ed-body">
         <div class="ed-row">
-          <span class="ed-label" data-i18n="editor.render.contrast">CONTRASTE</span>
+          <span class="ed-label" data-i18n="editor.render.contrast">Contraste</span>
           <input type="range" class="ed-slider" id="contrast-slider" min="100" max="130" value="105" step="1">
           <span id="contrast-val" style="min-width:36px;text-align:right;font-family:var(--f-typewriter);font-size:12px;color:var(--amber)">105%</span>
         </div>
@@ -2720,11 +2720,11 @@ body {{
         </div>
         <div class="ed-row">
           <span class="ed-label">DTG</span>
-          <input class="ed-input" id="f-dtg" type="text" data-i18n-placeholder="editor.info.dtg.ph" placeholder="DD.MM.YYYY">
+          <input class="ed-input" id="f-dtg" type="text" data-i18n-placeholder="editor.info.dtg.ph" placeholder="JJ.MM.AAAA">
         </div>
         <div class="ed-row">
           <span class="ed-label">Crew</span>
-          <input class="ed-input" id="f-crew" type="text" data-i18n-placeholder="editor.info.crew.ph" placeholder="Callsign">
+          <input class="ed-input" id="f-crew" type="text" data-i18n-placeholder="editor.info.crew.ph" placeholder="Indicatif">
         </div>
         <div class="ed-row">
           <span class="ed-label">Class</span>
@@ -2740,7 +2740,7 @@ body {{
         <div class="logo-grid" id="logo-grid"></div>
         <label class="btn-upload-logo" for="file-logo" data-i18n="editor.logo.upload">↑ IMPORTER UN LOGO PNG</label>
         <input type="file" id="file-logo" accept="image/png,image/webp" hidden>
-        <div class="logo-mode-label" data-i18n="editor.logo.mode.title">RENDU DU LOGO</div>
+        <div class="logo-mode-label" data-i18n="editor.logo.mode.title">Rendu du logo</div>
         <div class="logo-mode" id="logo-mode" role="group" data-i18n-aria-label="aria.logoMode" aria-label="Rendu du logo">
           <button type="button" data-logo-mode="color" data-i18n="editor.logo.mode.color">COULEUR</button>
           <button type="button" data-logo-mode="gray"  data-i18n="editor.logo.mode.gray">GRIS</button>
@@ -2798,7 +2798,7 @@ body {{
           <span data-i18n="editor.classif.enable">Activer le bandeau</span>
         </label>
         <div class="ed-row" style="margin-top:6px">
-          <span class="ed-label" data-i18n="editor.classif.level">NIVEAU</span>
+          <span class="ed-label" data-i18n="editor.classif.level">Niveau</span>
           <select id="classif-level" class="ed-select">
             <option value="confidential"    data-i18n="classif.confidential">CONFIDENTIEL DÉFENSE</option>
             <option value="secret"          data-i18n="classif.secret">SECRET DÉFENSE</option>
@@ -2938,7 +2938,7 @@ const I18N = {{
     'editor.image.dropzone.aria': "Zone de dépôt d\u2019image",
     'editor.image.replace': "↺ REMPLACER L\u2019IMAGE",
     'editor.render.title': 'RENDU',
-    'editor.render.contrast': 'CONTRASTE',
+    'editor.render.contrast': 'Contraste',
     'editor.info.title': "BLOC D\u2019INFORMATIONS",
     'editor.info.target.ph': "Nom de l\u2019objectif",
     'editor.info.coords.ph': 'N00°00.0 E000°00.0',
@@ -2946,8 +2946,8 @@ const I18N = {{
     'editor.info.alt.ph': '0000ft',
     'editor.info.msn.ph': 'Nom de la mission',
     'editor.info.sensor.ph': 'Capteur',
-    'editor.info.dtg.ph': 'DD.MM.YYYY',
-    'editor.info.crew.ph': 'Callsign',
+    'editor.info.dtg.ph': 'JJ.MM.AAAA',
+    'editor.info.crew.ph': 'Indicatif',
     'editor.info.class.ph': 'Conf / Unclas…',
     'editor.logo.title': 'LOGO',
     'editor.logo.upload': '↑ IMPORTER UN LOGO PNG',
@@ -2956,7 +2956,7 @@ const I18N = {{
     'editor.cartouche.remove.aria': 'Supprimer la ligne',
     'editor.cartouche.label.ph': 'Label…',
     'editor.cartouche.point': 'Point visible',
-    'editor.logo.mode.title': 'RENDU DU LOGO',
+    'editor.logo.mode.title': 'Rendu du logo',
     'editor.logo.mode.color': 'COULEUR',
     'editor.logo.mode.gray': 'GRIS',
     'editor.logo.mode.white': 'BLANC',
@@ -3025,7 +3025,7 @@ const I18N = {{
     'editor.inset.add': '+ AJOUTER UNE LOUPE',
     'editor.inset.label': 'LOUPE',
     'editor.inset.remove.aria': 'Supprimer la loupe',
-    'editor.inset.caption': 'LÉGENDE',
+    'editor.inset.caption': 'Légende',
     'editor.inset.caption.ph': 'Label optionnel…',
     'inset.color.white': 'BLANC',
     'inset.color.black': 'NOIR',
@@ -3041,7 +3041,7 @@ const I18N = {{
     'editor.label.remove.aria': 'Supprimer le label',
     'editor.classif.title': 'CLASSIFICATION',
     'editor.classif.enable': 'Activer le bandeau',
-    'editor.classif.level': 'NIVEAU',
+    'editor.classif.level': 'Niveau',
     'classif.confidential': 'CONFIDENTIEL DÉFENSE',
     'classif.secret': 'SECRET DÉFENSE',
     'classif.top-secret': 'TRÈS SECRET',
@@ -3104,7 +3104,7 @@ const I18N = {{
     'editor.image.dropzone.aria': 'Image drop zone',
     'editor.image.replace': '↺ REPLACE IMAGE',
     'editor.render.title': 'RENDER',
-    'editor.render.contrast': 'CONTRAST',
+    'editor.render.contrast': 'Contrast',
     'editor.info.title': 'INFO BLOCK',
     'editor.info.target.ph': 'Target name',
     'editor.info.coords.ph': 'N00°00.0 E000°00.0',
@@ -3122,7 +3122,7 @@ const I18N = {{
     'editor.cartouche.remove.aria': 'Remove row',
     'editor.cartouche.label.ph': 'Label…',
     'editor.cartouche.point': 'Show marker',
-    'editor.logo.mode.title': 'LOGO RENDERING',
+    'editor.logo.mode.title': 'Logo rendering',
     'editor.logo.mode.color': 'COLOR',
     'editor.logo.mode.gray': 'GRAY',
     'editor.logo.mode.white': 'WHITE',
@@ -3191,7 +3191,7 @@ const I18N = {{
     'editor.inset.add': '+ ADD MAGNIFIER',
     'editor.inset.label': 'MAGNIFIER',
     'editor.inset.remove.aria': 'Remove magnifier',
-    'editor.inset.caption': 'CAPTION',
+    'editor.inset.caption': 'Caption',
     'editor.inset.caption.ph': 'Optional label…',
     'inset.color.white': 'WHITE',
     'inset.color.black': 'BLACK',
@@ -3207,7 +3207,7 @@ const I18N = {{
     'editor.label.remove.aria': 'Remove label',
     'editor.classif.title': 'CLASSIFICATION',
     'editor.classif.enable': 'Enable banner',
-    'editor.classif.level': 'LEVEL',
+    'editor.classif.level': 'Level',
     'classif.confidential': 'CONFIDENTIAL',
     'classif.secret': 'SECRET',
     'classif.top-secret': 'TOP SECRET',

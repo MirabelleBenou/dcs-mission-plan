@@ -258,16 +258,16 @@ def test_rows_in_place_greyed_off_their_theatres_and_nothing_loaded_before_a_cho
     pg, fr = open_rp(browser, w, h, touch)
     assert fr.evaluate("S.theatre") == 'Syria'
     r = rows(fr)
-    assert [x['id'] for x in r] == ['dcs', 'papier', 'papier-sombre', 'topo', 'sat', 'sat-reel', 'grid']
-    assert [(x['txt'], x['off']) for x in r[1:3]] == [(fr.evaluate("t('bm.papier')"), False), (fr.evaluate("t('bm.papierSombre')"), False)]
+    assert [x['id'] for x in r] == ['dcs', 'topo', 'sat', 'sat-reel', 'papier', 'papier-sombre', 'grid']
+    assert [(x['txt'], x['off']) for x in r[4:6]] == [(fr.evaluate("t('bm.papier')"), False), (fr.evaluate("t('bm.papierSombre')"), False)]
     # avant tout choix : rien de MapLibre (aucune URL blob:, pas de maplibregl, aucune requête du fond papier)
     assert fr.evaluate("[window.__blobUrls, typeof globalThis.maplibregl, PP.libs, document.querySelectorAll('.leaflet-gl-layer').length]") == [0, 'undefined', None, 0]
     assert pg.bench.fonds() == []
     set_theatre(fr, 'Iraq')
     r = rows(fr)
-    assert [x['id'] for x in r] == ['dcs', 'papier', 'papier-sombre', 'topo', 'sat', 'sat-reel', 'grid']
+    assert [x['id'] for x in r] == ['dcs', 'topo', 'sat', 'sat-reel', 'papier', 'papier-sombre', 'grid']
     off = fr.evaluate("t('bm.papier.off')")
-    assert off and off != fr.evaluate("t('layer.dcsOff')") and [(x['off'], x['title']) for x in r[1:3]] == [(True, off), (True, off)]
+    assert off and off != fr.evaluate("t('layer.dcsOff')") and [(x['off'], x['title']) for x in r[4:6]] == [(True, off), (True, off)]
     # une ligne grisée ne choisit rien
     menu(fr, True)
     fr.evaluate("document.querySelector('#dsp-panel [data-base=papier]').click()")
@@ -276,6 +276,29 @@ def test_rows_in_place_greyed_off_their_theatres_and_nothing_loaded_before_a_cho
     set_theatre(fr, 'Syria')
     choose(fr, 'papier')
     paper_up(fr)
+    assert pg.errs == []
+    close(pg)
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch,lang', [(1280, 800, False, 'fr'), (360, 740, True, 'en')])
+def test_seven_backgrounds_in_two_full_rows_of_four_and_three_and_the_arrows_follow(browser, w, h, touch, lang):
+    pg, fr = open_rp(browser, w, h, touch, lang)
+    menu(fr, True)
+    r = fr.evaluate("""() => { const s = document.querySelector('#dsp-panel .dsp-base .dsp-seg'), o = s.getBoundingClientRect();
+      return { l: o.left, r: o.right, b: [...s.querySelectorAll('[data-base]')].map(e => { const q = e.getBoundingClientRect(); return { id: e.getAttribute('data-base'), l: q.left, r: q.right, t: q.top, w: q.width, h: q.height, cut: e.scrollWidth > e.clientWidth + 1 }; }) }; }""")
+    ids = [x['id'] for x in r['b']]
+    assert ids == ['dcs', 'topo', 'sat', 'sat-reel', 'papier', 'papier-sombre', 'grid']
+    first, second = r['b'][:4], r['b'][4:]
+    for line in (first, second):
+        assert max(x['t'] for x in line) - min(x['t'] for x in line) < 1 and max(x['w'] for x in line) - min(x['w'] for x in line) < 2.5, line
+        assert abs(line[0]['l'] - r['l']) < 2 and abs(line[-1]['r'] - r['r']) < 2, (line, r['l'], r['r'])
+    assert second[0]['t'] > first[0]['t'] and all(round(x['h'], 1) >= 44 and not x['cut'] for x in r['b']), r['b']
+    # → suit l'ordre affiché, d'une ligne à l'autre
+    fr.evaluate("document.querySelector('#dsp-panel [data-base=dcs]').focus()")
+    for lid in ids[1:]:
+        pg.keyboard.press('ArrowRight')
+        assert fr.evaluate("document.activeElement.getAttribute('data-base')") == lid
     assert pg.errs == []
     close(pg)
 
@@ -374,7 +397,7 @@ def test_a_kept_paper_map_comes_back_as_the_dcs_map_where_it_cannot_be_drawn(bro
     assert fr.evaluate("S.ui.layer") == 'dcs'
     r = rows(fr)
     nogl = fr.evaluate("t('bm.papier.nogl')")
-    assert nogl and nogl != fr.evaluate("t('bm.papier.off')") and [(x['id'], x['off'], x['title']) for x in r[1:3]] == [('papier', True, nogl), ('papier-sombre', True, nogl)]
+    assert nogl and nogl != fr.evaluate("t('bm.papier.off')") and [(x['id'], x['off'], x['title']) for x in r[4:6]] == [('papier', True, nogl), ('papier-sombre', True, nogl)]
     assert fr.evaluate("[window.__blobUrls, typeof globalThis.maplibregl]") == [0, 'undefined'] and pg.bench.fonds() == []
     assert pg.errs == []
     close(pg)
@@ -443,7 +466,7 @@ def test_fallback_on_a_missing_or_bad_style_or_a_failing_base_and_back(browser):
 def test_a_style_in_404_means_no_such_map_here_grey_rows_no_banner_and_the_folders_of_the_host(browser, w, h, touch):
     pg, fr = open_rp(browser, w, h, touch, theatre='Kola')               # Kola : sans Carte DCS, son style n'est pas servi (404)
     assert fr.evaluate("[S.theatre, dcsKey()]") == ['Kola', '']
-    assert [(x['id'], x['off']) for x in rows(fr)[1:3]] == [('papier', False), ('papier-sombre', False)]
+    assert [(x['id'], x['off']) for x in rows(fr)[4:6]] == [('papier', False), ('papier-sombre', False)]
     assert pg.bench.fonds() == []                                          # rien n'est lu avant un choix
     fr.evaluate("dspSetBase('papier')")
     attendre(fr, "PP.absent.has('kola') && S.ui.layer === 'topo'", 'le style en 404 : le fond revient à Topographique', lu="[S.ui.layer, [...PP.absent]]")
@@ -451,7 +474,7 @@ def test_a_style_in_404_means_no_such_map_here_grey_rows_no_banner_and_the_folde
     assert json.loads(fr.evaluate("localStorage.getItem('route_state_v1')"))['ui']['layer'] == 'topo'
     assert fr.evaluate("[inFallback, document.getElementById('fallback').classList.contains('show')]") == [False, False]
     off = fr.evaluate("t('bm.papier.off')")
-    assert [(x['off'], x['title']) for x in rows(fr)[1:3]] == [(True, off), (True, off)]
+    assert [(x['off'], x['title']) for x in rows(fr)[4:6]] == [(True, off), (True, off)]
     # un second choix de « Papier » (la ligne est grisée) ne relit pas le style
     menu(fr, True)
     fr.evaluate("document.querySelector('#dsp-panel [data-base=papier]').click()")
@@ -460,7 +483,7 @@ def test_a_style_in_404_means_no_such_map_here_grey_rows_no_banner_and_the_folde
     # Sinaï et Mariannes (WWII) : le dossier de l'hôte n'est pas l'identifiant du théâtre
     for th, d in (('SinaiMap', 'sinai'), ('MarianaIslandsWWII', 'marianaislands')):
         set_theatre(fr, th)
-        assert [x['off'] for x in rows(fr)[1:3]] == [False, False]
+        assert [x['off'] for x in rows(fr)[4:6]] == [False, False]
         choose(fr, 'papier')
         paper_up(fr)
         assert pg.bench.fonds('/style-')[-1] == d + '/style-clair.json' and fr.evaluate("S.ui.layer") == 'papier'

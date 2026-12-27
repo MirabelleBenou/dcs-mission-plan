@@ -305,8 +305,8 @@ FM_EXTRA_CSS = SCHEMAS_CSS + PLANCHES_CSS + r'''
 .sv-m-hq { fill: color-mix(in srgb, #4FB286 20%, var(--paper-light)); stroke: #4FB286; }
 .sv-m-bg { fill: color-mix(in srgb, #c0892a 20%, var(--paper-light)); stroke: #c0892a; }
 .sv-m-rs { fill: color-mix(in srgb, #C95A9C 20%, var(--paper-light)); stroke: #C95A9C; }
-.sv-m-dg { fill: color-mix(in srgb, #4f7a8e 20%, var(--paper-light)); stroke: #4f7a8e; }
-.sv-m-rp { fill: color-mix(in srgb, #7ac97a 20%, var(--paper-light)); stroke: #7ac97a; }
+.sv-m-dg { fill: color-mix(in srgb, #6a65ab 20%, var(--paper-light)); stroke: #6a65ab; }
+.sv-m-rp { fill: color-mix(in srgb, #2f93a8 20%, var(--paper-light)); stroke: #2f93a8; }
 .sv-pill { fill: var(--olive-dark); }
 .sv-pill-t { fill: var(--paper-light); }
 .fm-schema.tall svg { max-height: 425px; }
@@ -906,8 +906,8 @@ _HERO_TXT = {
     'fc': ('Flight Configurator', 'Un groupe prêt à appliquer : radios, emport, livrée'),
 }
 _ACCENT = {'hq': '#4FB286; --chapter-accent-rgb:79,178,134', 'fc': '#D0784A; --chapter-accent-rgb:208,120,74',
-           'bg': '#c0892a; --chapter-accent-rgb:192,137,42', 'dg': '#4f7a8e; --chapter-accent-rgb:79,122,142',
-           'rp': '#7ac97a; --chapter-accent-rgb:122,201,122'}
+           'bg': '#c0892a; --chapter-accent-rgb:192,137,42', 'dg': '#6a65ab; --chapter-accent-rgb:106,101,171',
+           'rp': '#2f93a8; --chapter-accent-rgb:47,147,168'}
 _TILE = {'hq': 'HQ_TILE_SRC', 'bg': 'BG_TILE_SRC', 'rs': 'RS_TILE_SRC', 'rp': 'RP_TILE_SRC', 'dg': 'DG_TILE_SRC', 'fc': 'FC_TILE_SRC'}
 _MONO = {'start': '0', 'minimum': '✓', 'hq': 'HQ', 'bg': 'BG', 'rs': 'RS', 'rp': 'RP', 'dg': 'DG', 'fc': 'FC'}
 _ALT = {'hq': 'HQ', 'bg': 'Briefing Generator', 'rs': 'Recon Station', 'rp': 'Route Planner', 'dg': 'Datacard Generator', 'fc': 'Flight Configurator'}
@@ -1109,7 +1109,7 @@ PAGES_SRC['hq'] = [
     ('h', "Les gestes", "The gestures"),
     ('raw', HQ_PLATE_HTML, ''),
     ('h', "Le Wing", "The Wing"),
-    ('p', ['La fenêtre **Wing** décrit l’escadre une fois pour toutes ; le callsign d’un escadron sert de base aux indicatifs automatiques du Briefing Generator, modifiables ensuite. Les **livrées custom** se déclarent aussi ici, avec leurs appareils : le Flight Configurator les propose dans la liste des livrées de chaque type. Sous elles, la **livrée par défaut** de chaque appareil est celle que le Flight Configurator affiche quand la mission d’HQ n’en donne pas ; sans choix, c’est la première de sa liste. Les livrées custom et la livrée par défaut se replient comme les escadrons, et sont fermées à l’ouverture de la page.', 'Un bouton la réinitialise. Quand la configuration est fournie par un autre outil, la fenêtre la montre sans laisser la modifier : une note dit où elle se modifie, et l’Exemple d’HQ est inactif. Après **Exemple**, **Restaurer ma configuration** reste en tête de la fenêtre tant que la sauvegarde existe ; un nouveau clic sur Exemple ne la remplace jamais. Un Flight Leader n’a pas le Wing dans son fichier de travail : pour avoir les escadrons dans son HQ, donnez-lui le fichier d’**Exporter config**.'],
+    ('p', ['La fenêtre **Wing** décrit l’escadre une fois pour toutes ; le callsign d’un escadron sert de base aux indicatifs automatiques du Briefing Generator, modifiables ensuite. Les **livrées personnalisées** se déclarent aussi ici, avec leurs appareils : le Flight Configurator les propose dans la liste des livrées de chaque type. Sous elles, la **livrée par défaut** de chaque appareil est celle que le Flight Configurator affiche quand la mission d’HQ n’en donne pas ; sans choix, c’est la première de sa liste. Les livrées personnalisées et la livrée par défaut se replient comme les escadrons, et sont fermées à l’ouverture de la page.', 'Un bouton la réinitialise. Quand la configuration est fournie par un autre outil, la fenêtre la montre sans laisser la modifier : une note dit où elle se modifie, et l’Exemple d’HQ est inactif. Après **Exemple**, **Restaurer ma configuration** reste en tête de la fenêtre tant que la sauvegarde existe ; un nouveau clic sur Exemple ne la remplace jamais. Un Flight Leader n’a pas le Wing dans son fichier de travail : pour avoir les escadrons dans son HQ, donnez-lui le fichier d’**Exporter config**.'],
           ['The **Wing** window describes the wing once and for all; a squadron’s callsign seeds the Briefing Generator’s automatic call signs, editable afterwards. The wing’s **custom liveries** are declared here too, with their aircraft: the Flight Configurator offers them in each type’s livery list. Below them, each aircraft’s **default livery** is the one the Flight Configurator shows when the mission open in HQ doesn’t give it one; without a choice, it is the first in its list. The custom liveries and the default livery fold like the squadrons, and are closed when the page opens.', 'A button resets it. When the configuration is provided by another tool, the window shows it without letting you change it: a note says where to edit it, and HQ’s Example is off. After **Example**, **Restore my configuration** stays at the top of the window while the backup exists; a new click on Example never replaces it. A Flight Leader does not get the Wing in their work file: for the squadrons in their HQ, give them the **Export config** file.']),
     ('h', "Les paquets de vol", "Flight packages"),
     ('p', ['**Appliquer à la mission** modifie la mission ouverte sans rien télécharger, comme Supprimer et Dynamic Spawn : chacun ajoute 1 au compteur de Sauvegarder .miz. La mission ouverte n’est partagée avec les autres outils que tant que son .miz est ouvert : recharger la page l’oublie.'], ['**Apply to the mission** changes the open mission without downloading anything, like Delete and Dynamic Spawn: each adds 1 to the Save .miz counter. The open mission is shared with the other tools only while its .miz is open: reloading the page forgets it.']),
@@ -1383,7 +1383,7 @@ PAGES_SRC['fc'] = [
      ["The **Equipment · DCS editor options** block sets, for each unit, the options that the editor offers for its type: one box per option, a list when the option has several values. Each box or value carries its mass, and a gesture recomputes the take-off mass. The flight package carries these options for each unit (`AddPropAircraft`); when it is applied, HQ writes them to the mission, for a found group as for a created one, along with the loadout. The mission’s own options, imported from HQ with the loadout, show up in the block; changing a unit’s type puts them back to the game’s values."]),
     ('h', "La livrée", "The livery"),
     ('p',
-     ["Le champ est une liste, celle du type de l’unité : les livrées du jeu et les livrées custom déclarées dans la fenêtre Wing d’HQ. Il affiche toujours un nom, et c’est ce nom que le paquet emporte. Tant que vous n’en choisissez pas, c’est la livrée de l’unité dans la mission ouverte dans HQ, sinon la livrée par défaut du type déclarée dans Wing, sinon la première de la liste. À l’application du paquet, HQ laisse décocher la livrée."],
+     ["Le champ est une liste, celle du type de l’unité : les livrées du jeu et les livrées personnalisées déclarées dans la fenêtre Wing d’HQ. Il affiche toujours un nom, et c’est ce nom que le paquet emporte. Tant que vous n’en choisissez pas, c’est la livrée de l’unité dans la mission ouverte dans HQ, sinon la livrée par défaut du type déclarée dans Wing, sinon la première de la liste. À l’application du paquet, HQ laisse décocher la livrée."],
      ["The field is a list, the unit type’s: the game’s liveries and the custom liveries declared in HQ’s Wing window. It always shows a name, and that name is what the package carries. Until you choose one, it is the unit’s livery in the mission open in HQ, otherwise the type’s default livery declared in Wing, otherwise the first in the list. When the package is applied, HQ lets you untick the livery."]),
     ('h', "Le kneeboard", "The kneeboard"),
     ('p', ['La boîte **Kneeboard**, sous Groupes, compose les pages que chaque pilote du groupe choisi trouvera dans le kneeboard de DCS : elles vont au type de chaque appareil du groupe, nommées d’après le groupe (« CAESAR_01 », « CAESAR_02 »…), dans l’ordre de la boîte, que ↑ et ↓ changent ; ✕ retire une page. Toucher une page l’ouvre en grand, telle qu’elle partira dans le paquet ; « Précédente » et « Suivante » parcourent les pages du groupe. Quatre sources : **+ Briefing** et **+ Datacard** prennent des pages du Briefing Generator et d’une datacard du Datacard Generator, faites à l’export du paquet, telles que l’outil les montre à ce moment ; une page qui n’existe plus arrête l’export, et une datacard dont une heure verrouillée n’est pas tenue pose la question du Datacard Generator. **+ Charts…** ouvre la liste de tous les terrains du théâtre, que la recherche filtre par nom ou par indicatif OACI ; ceux qui n’ont pas encore de chart y sont grisés ; les pages viennent de DCS Airfield Charts, que sert l’hébergement public de la suite. **+ Fichier…** prend des images et des PDF : chaque page d’un PDF devient une image, par PDF.js, dans la page, sans rien envoyer.', 'Le BG et le DG envoient aussi des pages au groupe choisi par le format **Kneeboard** de leur export ; ces pages restent en mémoire et sont perdues au rechargement : la boîte le dit, il faut les renvoyer. Toutes les pages partent en JPEG de 1 414 × 2 000, A4 portrait ; une page d’un autre format y tient, centrée sur fond blanc.', 'Avec au moins une page, le paquet devient un **.zip** : le `package.json` d’avant, où chaque vol porte la liste de ses pages, et les images dans `kneeboard/`. Sans page, c’est le même .json qu’avant.', 'Les pages de Charts et des fichiers sont **gardées dans ce navigateur**, et leurs images partent dans le fichier de travail, à un demi-mégaoctet environ par page : **Ouvrir** les remet dans le navigateur qui l’ouvre. Aucun geste n’efface une image : « Restaurer » retrouve donc toujours ses pages. Au démarrage de la suite, les images qu’aucune page d’aucun groupe ne cite sont effacées ; un fichier de travail d’avant, sans images, montre ses pages « absente de ce navigateur », et l’export part sans elles, en le disant.'], ['The **Kneeboard** box, under Groups, builds the pages each pilot of the selected group will find in the DCS kneeboard: they go to the type of each aircraft of the group, named after the group (“CAESAR_01”, “CAESAR_02”…), in the box’s order, which ↑ and ↓ change; ✕ removes a page. Touching a page opens it full size, as it will go in the package; “Previous” and “Next” go through the group’s pages. Four sources: **+ Briefing** and **+ Datacard** take pages from the Briefing Generator and from a Datacard Generator datacard, made when the package is exported, as the tool shows them at that moment; a page that no longer exists stops the export, and a datacard whose locked time is not met asks the Datacard Generator’s question. **+ Charts…** opens the list of every airfield of the theatre, which the search narrows by name or ICAO code; those without a chart yet are greyed out; the pages come from DCS Airfield Charts, served by the suite’s public host. **+ File…** takes images and PDFs: each page of a PDF becomes an image, through PDF.js, in the page, without sending anything.', 'The BG and the DG also send pages to the selected group through the **Kneeboard** format of their export; those pages stay in memory and are lost on reload: the box says so, and they must be sent again. Every page goes as a 1,414 × 2,000 JPEG, A4 portrait; a page of another shape fits inside it, centred on a white background.', 'With at least one page, the package becomes a **.zip**: the `package.json` as before, where each flight carries the list of its pages, and the images in `kneeboard/`. Without any page, it is the same .json as before.', 'Charts and file pages are **kept in this browser**, and their images go into the work file, at about half a megabyte per page: **Open** puts them back into the browser that opens it. No gesture deletes an image: “Restore” therefore always finds its pages. When the suite starts, the images that no page of any group cites are deleted; an older work file, without images, shows its pages as “not in this browser”, and the export goes without them, and says so.']),
@@ -2200,17 +2200,17 @@ kbd {{
 #page-rs  {{ --chapter-accent: #C95A9C; --chapter-accent-rgb: 201,90,156; }}
 #page-hq  {{ --chapter-accent: #4FB286; --chapter-accent-rgb: 79,178,134; }}
 #page-bg  {{ --chapter-accent: #c0892a; --chapter-accent-rgb: 192,137,42; }}
-#page-dg  {{ --chapter-accent: #4f7a8e; --chapter-accent-rgb: 79,122,142; }}
-#page-dg .fm-hero-monogram {{ color: #5a8295; }}
-#page-rp  {{ --chapter-accent: #7ac97a; --chapter-accent-rgb: 122,201,122; }}
+#page-dg  {{ --chapter-accent: #6a65ab; --chapter-accent-rgb: 106,101,171; }}
+#page-dg .fm-hero-monogram {{ color: #a3a0e0; }}
+#page-rp  {{ --chapter-accent: #2f93a8; --chapter-accent-rgb: 47,147,168; }}
 #page-fc  {{ --chapter-accent: #D0784A; --chapter-accent-rgb: 208,120,74; }}
 
 /* Plaques accents individuels */
 .fm-plaque[data-module="rs"]  {{ --chapter-disc: #b5518c; --chapter-accent: #C95A9C; --chapter-accent-rgb: 201,90,156; }}
 .fm-plaque[data-module="hq"]  {{ --chapter-disc: #3a8262; --chapter-accent: #4FB286; --chapter-accent-rgb: 79,178,134; }}
 .fm-plaque[data-module="bg"]  {{ --chapter-disc: #986c21; --chapter-accent: #c0892a; --chapter-accent-rgb: 192,137,42; }}
-.fm-plaque[data-module="rp"]  {{ --chapter-disc: #4d7f4d; --chapter-accent: #7ac97a; --chapter-accent-rgb: 122,201,122; }}
-.fm-plaque[data-module="dg"]  {{ --chapter-disc: #4f7a8e; --chapter-accent: #4f7a8e; --chapter-accent-rgb: 79,122,142; }}
+.fm-plaque[data-module="rp"]  {{ --chapter-disc: #2a7485; --chapter-accent: #2f93a8; --chapter-accent-rgb: 47,147,168; }}
+.fm-plaque[data-module="dg"]  {{ --chapter-disc: #625da3; --chapter-accent: #6a65ab; --chapter-accent-rgb: 106,101,171; }}
 .fm-plaque[data-module="fc"]  {{ --chapter-disc: #ab623d; --chapter-accent: #D0784A; --chapter-accent-rgb: 208,120,74; }}
 
 /* Exception écrite à R295, pour le contenu des pages du manuel seulement : `strong`, `b` et le reste du contenu gardent le gras du rendu d'origine
@@ -2746,7 +2746,7 @@ grep_ok('--fm-accent:', '--fm-accent présent')
 grep_ok('--chapter-accent: #C95A9C', '--chapter-accent RS')
 grep_ok('--chapter-accent: #4FB286', '--chapter-accent HQ')
 grep_ok('--chapter-accent: #c0892a', '--chapter-accent BG')
-grep_ok('--chapter-accent: #4f7a8e', '--chapter-accent DG')
+grep_ok('--chapter-accent: #6a65ab', '--chapter-accent DG')
 grep_ok('--chapter-accent: #D0784A', '--chapter-accent FC')
 grep_ok('class="toolbar"',  'toolbar présent')
 # La barre : la séquence de réduction est celle du bloc d'interface commun (ui_block.py), au caractère ; aucun seuil de largeur propre au manuel
@@ -2802,7 +2802,7 @@ for _lab, _lg in (('Importer des calques…', 'FR'), ('Import layers…', 'EN'))
         CHECK_ERRORS.append('libellé Route Planner ' + _lg)
 grep_ok('Quand la configuration est fournie par un autre outil, la fenêtre la montre sans laisser la modifier\u202f: une note dit où elle se modifie, et l’Exemple d’HQ est inactif.', 'HQ : le Wing fourni par un autre outil est en lecture seule (FR)')
 grep_ok('When the configuration is provided by another tool, the window shows it without letting you change it: a note says where to edit it, and HQ’s Example is off.', 'HQ : le Wing fourni par un autre outil est en lecture seule (EN)')
-grep_ok('Les livrées custom et la livrée par défaut se replient comme les escadrons, et sont fermées à l’ouverture de la page.', 'HQ : les boîtes de livrées se replient (FR)')
+grep_ok('Les livrées personnalisées et la livrée par défaut se replient comme les escadrons, et sont fermées à l’ouverture de la page.', 'HQ : les boîtes de livrées se replient (FR)')
 grep_ok('The custom liveries and the default livery fold like the squadrons, and are closed when the page opens.', 'HQ : les boîtes de livrées se replient (EN)')
 grep_absent('Inchangée', 'plus d\'« Inchangée » dans le manuel')
 grep_absent('Unchanged', 'plus d\'« Unchanged » dans le manuel')
