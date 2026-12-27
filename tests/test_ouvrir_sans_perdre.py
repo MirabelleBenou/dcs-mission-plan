@@ -1111,3 +1111,36 @@ def test_s5_la_description_suit_l_entree(browser):
     pg.click('#mp-prev-back')
     assert apres_toast(pg).startswith('Travail d’avant repris') and ou(pg) == ('W0', 'A', 'A')
     assert not pg.errs, pg.errs
+
+
+# ---------------------------------------------------------------- addendum 4 : l'exception tient sur toute la suite de gestes sous le même toast
+
+def test_s1_trois_ouvertures_coup_sur_coup_gardent_a(browser):
+    """A, puis B, C et D sans rien saisir ; le troisième par « Remplacer mon travail », où rien n'est gardé non plus : A reste."""
+    pg = avec_w0(browser)
+    ouvre(pg, 'B')
+    pg.evaluate('(t) => suiteOpenUser(t, "x", true)', doc(tw('C')))
+    question(pg)
+    pg.evaluate('() => { window.__n = showToast._n; }')
+    pg.click('#mp-ask-replace')
+    apres_toast(pg)
+    assert ou(pg) == ('C', 'A', 'A')
+    ouvre(pg, 'D')
+    assert ou(pg) == ('D', 'A', 'A')
+    restore(pg)
+    assert ou(pg) == ('A', 'W0', 'W0')
+    assert not pg.errs, pg.errs
+
+
+@pytest.mark.parametrize('cas', ['inchange', 'saisie'])
+def test_s1_tout_effacer_puis_deux_ouvertures(browser, cas):
+    """« Tout effacer » (W gardé), puis N1 et N2 : W reste ; avec une saisie dans N1, c'est N1 modifié qui est gardé."""
+    pg = shell(browser, seed=tw('W'))
+    efface(pg)
+    assert ou(pg) == (None, 'W', 'W')
+    ouvre(pg, 'N1')
+    if cas == 'saisie':
+        saisit(pg, 'N1b')
+    ouvre(pg, 'N2')
+    assert ou(pg) == (('N2', 'N1b', 'N1b') if cas == 'saisie' else ('N2', 'W', 'W'))
+    assert not pg.errs, pg.errs
