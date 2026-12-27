@@ -36,7 +36,7 @@ One or more flights to put into a mission: route, departure, radios, loadout, li
 - Read by: HQ; the import window of the Flight Configurator, the Route Planner and the Datacard Generator.
 - Ignore: unknown keys, at every level.
 
-With kneeboard pages the package is a `.zip`: `package.json` at the root (this format) and `kneeboard/<name>.jpg`. HQ and the import window read `package.json`; only HQ takes the images.
+With kneeboard pages the package file is a `.zip`: `package.json` at the root (this format) and `kneeboard/<name>.jpg`. A package handed over to a Ready Room mission stays one JSON file, which carries the same images in `kneeboardImages`. HQ and the import window read the JSON; only HQ takes the images.
 
 ### Root
 
@@ -49,6 +49,7 @@ With kneeboard pages the package is a `.zip`: `package.json` at the root (this f
 | `missionDate` | text | no | `YYYY-MM-DD`, date of the mission the routes come from |
 | `sourceMission` | object | no | HQ only: `filename`, `fingerprint` of the mission |
 | `flights` | list | yes | the flights; a flight without `groupName` is skipped, and a package with no readable flight is refused |
+| `kneeboardImages` | object | no | only in a package handed over to a Ready Room mission, never in the `package.json` of a `.zip`: `{ "<file>": "<JPEG in base64>" }`, `<file>` being a name that `kneeboard` cites (letters, digits, `_`, `.`, `-`, ending in `.jpg`); an entry HQ cannot read as a JPEG is ignored |
 
 ### Flight
 
@@ -60,7 +61,7 @@ With kneeboard pages the package is a `.zip`: `package.json` at the root (this f
 | `route` | object or null | no | `points`, and `times` when the route has clock times; null: leave the route alone |
 | `departure` | object | no | written by the Flight Configurator, see below |
 | `units` | list | yes | the aircraft; the Flight Configurator, the Route Planner and the Datacard Generator take four at most |
-| `kneeboard` | list | no | in a `.zip` only: `{ file, title }`, in page order; `file` is a name under `kneeboard/` |
+| `kneeboard` | list | no | with pages only: `{ file, title }`, in page order; `file` is a name under `kneeboard/` in a `.zip`, or a key of `kneeboardImages` |
 
 ### `route.points`
 

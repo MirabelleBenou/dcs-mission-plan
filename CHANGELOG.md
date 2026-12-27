@@ -21,6 +21,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Opening a work file over unsaved work, or a shared work over work in progress, now asks first: add its flights to yours, one by one, with their route, radios, loadout and datacard, or replace your work.
 - The last work replaced or cleared is kept: *Open…* offers to go back to it.
 
+**Hand over my flight**
+- *Export* in the Flight Configurator becomes *Hand over*, and step 4 of the Flight Leader opens it directly. The flight package still leaves as a file; opened from a Ready Room, it can also go straight to a mission, kneeboard pages included. Handing the same flight over again replaces the first one.
+- In HQ, opened from a Ready Room, *Flight packages* lists the packages handed over to the mission, with who sent them and when, and loads the ones you tick.
+- *Share with the mission* stays, to give your whole work to someone else; it no longer completes step 4.
+
 **Clock times travel with a flight**
 - A flight package now carries the clock times of its route: the time of each point, and the ones you fixed or labelled. Importing it in the Flight Configurator, the Route Planner or the Datacard Generator brings them back. A route without times stays as it was, and HQ never writes them into the mission.
 
@@ -28,7 +33,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The files the suite shares (work file, flight package, map layers) are described in `formats/`, with model files that other tools can test against.
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+3` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+4` for this one; a downloaded release shows none.
 
 ### Route Planner
 
