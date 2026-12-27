@@ -515,10 +515,12 @@ def test_open_still_opens_everything_and_no_import_reaches_the_shell_any_more(br
     # le code des trois outils n'appelle plus MP_WORK_OPEN_TEXT que par « Ouvrir » du profil Mission Map (le Route Planner)
     assert 'MP_WORK_OPEN_TEXT' in DIST['route_planner'] and 'MP_WORK_OPEN_TEXT' not in DIST['datacard_generator'] and 'MP_WORK_OPEN_TEXT' not in DIST['briefing_generator']
     assert 'workHand' in DIST['route_planner'] and 'workHand' not in DIST['datacard_generator'] and 'workHand' not in DIST['briefing_generator'] and 'WORK_FORMAT' not in DIST['datacard_generator'] and 'WORK_FORMAT' not in DIST['briefing_generator']
-    # « Ouvrir… » de la barre : le travail entier, par le shell
+    # « Ouvrir… » de la barre : le travail entier, par le shell ; le travail en place n'est pas sauvegardé, la question paraît, « Remplacer mon travail » ouvre
     with pg.expect_file_chooser() as fc:
         fr.click('#btn-open')
     fc.value.set_files(f)
+    attendre(pg, "!document.getElementById('mp-ask-modal').hidden", "la question avant l'ouverture", delai=30000)
+    pg.click('#mp-ask-replace')
     attendre(pg, "localStorage.getItem('briefing_state_v2') && localStorage.getItem('briefing_state_v2').indexOf('OP SAUVEGARDE') >= 0 && localStorage.getItem('flight_set_v1').indexOf('ZULU') >= 0", 'le travail ouvert tout entier', delai=30000)
     assert 'filea0000001' in pg.evaluate("() => localStorage.getItem('route_set_v1')") or 'KUTAISI' in pg.evaluate("() => localStorage.getItem('route_set_v1')")
     assert 'HAMMER' in pg.evaluate("() => localStorage.getItem('datacard_state_v1')") and pg.errs == []
