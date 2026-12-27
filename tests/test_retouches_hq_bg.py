@@ -44,6 +44,7 @@ def snap(date='1985-06-15', time=28800):
 
 
 VU = "(() => { const b = document.getElementById('bg-when-hq'); return b.hidden ? null : b.textContent; })()"
+FOCUS_AU_TITRE = "document.activeElement === document.querySelector('details[data-section=header] > summary')"
 CHAMPS = "[...document.querySelectorAll('[data-bind=\"meta.date\"], [data-bind=\"meta.time\"]')].map(i => i.value)"
 
 
@@ -64,11 +65,13 @@ def test_la_date_et_l_heure_se_reprennent_quand_elles_sont_connues():
             bg.evaluate("document.getElementById('bg-when-hq').click()")
             assert bg.evaluate(CHAMPS) == ['1985-06-15', '08:00']
             attendre(bg, VU + " === null", 'le bouton parti')
+            assert bg.evaluate(FOCUS_AU_TITRE)
             bg.fill('[data-bind="meta.time"]', '09:30')
             attendre(bg, VU + " !== null", 'le bouton revenu')
             bg.evaluate("document.getElementById('bg-when-hq').click()")
             attendre(bg, "document.body.innerText.toLowerCase().indexOf('remplacement par la mission d’hq : heure') >= 0", 'le message', lu="document.body.innerText.slice(-400)")
             assert bg.evaluate(CHAMPS) == ['1985-06-15', '08:00'] and pg.errs == []
+            assert bg.evaluate(FOCUS_AU_TITRE)                                          # aussi quand la valeur est remplacée
             bg.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Restaurer').click()")
             attendre(bg, "document.querySelector('[data-bind=\"meta.time\"]').value === '09:30'", 'Restaurer')
             assert bg.evaluate(CHAMPS) == ['1985-06-15', '09:30'] and bg.evaluate(VU) is not None and pg.errs == []

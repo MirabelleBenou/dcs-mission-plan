@@ -15,7 +15,10 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ## Unreleased
 
-The hosted version is `MP-V2.6.0+1`.
+### All tools
+
+**Build number on the hosted version**
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+1` for this one; a downloaded release shows none.
 
 ### Route Planner
 

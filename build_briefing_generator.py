@@ -6544,8 +6544,8 @@ function bgTakeWhen() {
     msg: t('toast.hqReplaced').replace('{what}', what.map(k => t('toast.hqWhat.' + k)).join(', ')),
     run
   });
-  const f = document.querySelector('input[data-bind="meta.date"]');
-  if (f) f.focus({ preventScroll: true });
+  const h = document.querySelector('details[data-section="header"] > summary');       /* le bouton s'en va : le focus au titre de la section, jamais à un champ (sur tablette, le clavier s'ouvrirait) */
+  if (h) h.focus({ preventScroll: true });
 }
 
 /* « Reprendre de la mission d'HQ » : remplit l'assistant METAR et la date et l'heure de l'en-tête (au format du Datacard Generator : AAAA-MM-JJ, hh:mm) depuis la mission ouverte dans HQ.
@@ -10525,10 +10525,10 @@ function init() {
   bgFoldInit();
   initToolbarScroll();
   bindWingStorageEvent();  // l'onglet Wing n'affiche que ; HQ écrit wing_config_v1 (évènement storage)
-  mlSetup({ lang: () => CURRENT_LANG, takes: true, onLayout: () => { bgHqSync(); bgWhenSync(); } });
+  mlSetup({ lang: () => CURRENT_LANG, takes: true, onLayout: () => { bgHqSync(); bgWhenSync(); } });       // la ligne de la mission d'HQ (bloc commun) : le BG en prend la météo, la date et l'heure ; le bouton de l'assistant METAR suit sa présence (la hauteur du contenu suit --mp-top)
   document.getElementById('bg-when-hq').addEventListener('click', bgTakeWhen);
   window.addEventListener('storage', e => { if (e.key === ML_KEY || e.key === null) bgWhenSync(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bgWhenSync(); });       // la ligne de la mission d'HQ (bloc commun) : le BG en prend la météo, la date et l'heure ; le bouton de l'assistant METAR suit sa présence (la hauteur du contenu suit --mp-top)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bgWhenSync(); });
   colsInit({ app: document.getElementById('app'), left: document.getElementById('editor'), right: document.getElementById('preview-wrap'), key: 'bg_cols_v1', def: 460, onWidth: bgColsWidth });       // la poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py), avant le premier rendu : l'échelle de la page part de la bonne largeur
   bgFullBind();
   bgeBind();       // la saisie sur place de l'aperçu
