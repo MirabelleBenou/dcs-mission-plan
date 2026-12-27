@@ -2,7 +2,7 @@
 
 # DCS Mission Plan
 
-**v2.5.0** — one version for the whole suite; see the [CHANGELOG](./CHANGELOG.md).
+**v2.6.0** — one version for the whole suite; see the [CHANGELOG](./CHANGELOG.md).
 
 ![Intro-image](docs/screenshots/landing.jpg)
 > Prepare your DCS World missions end to end — a suite of tools behind one operational landing page. **Use it online, or download a single offline file.**
@@ -48,8 +48,8 @@ The landing page presents each tool as a **pinned print** on the board. Active t
 | **Briefing Generator** | Mission briefings, full or quick — SITAC, radio plan, airfields, charts, recon photos, map from the Route Planner — PDF & PNG export | ✅ |
 | **Recon Station** | Turn a screenshot into a reconnaissance analysis photo — sensor looks, annotations drawn by touch, lossless PNG | ✅ |
 | **Field Manual** | In-app documentation for the suite — one illustrated chapter per tool, diagrams, FR/EN, offline | ✅ |
-| **Route Planner** | Lay a route on a map — DCS map (our own captures on Syria and Cold War Germany, by DCS Olympus elsewhere), Flappie's navigation chart on the Caucasus, paper maps (light or dark) where one is online, topographic, DCS satellite (our own captures, Syria for now) or real satellite (Esri), MGRS grid, place names, DCS towns and airfields, map search — type coordinates or heading & distance, reference points, headings, distances, MGRS & DMS, sent to the datacard; DCS Route Tool import & export; leg boxes, ground speed and minute marks; CombatFlite layers (.cf); draw your own layers by touch — circles, zones and curves, lines, FLOT and corridors, points, text, orbits, kill boxes with their grid; NATO military symbols (APP-6) — units, equipment, aircraft, FARP — filled or outlined, three sizes; magnetic headings with the variation computed like DCS, leg by leg; tap an airfield or heliport to open its chart from DCS Airfield Charts, served by the wing's server; send the framed map view to the Briefing Generator; a Display menu to show or hide the route, reference points, drawings, NATO symbols, imported layers, grid, towns, airfields and places | ✅ |
-| **Datacard Generator** | One-page flight datacards for the kneeboard — from scratch, from a briefing or from a route — reference points, day & night, PNG & PDF export; magnetic headings computed like DCS | ✅ |
+| **Route Planner** | Lay a route on a map — DCS map (our own captures on Syria and Cold War Germany, by DCS Olympus elsewhere), Flappie's navigation chart on the Caucasus, paper maps (light or dark) where one is online, topographic, DCS satellite (our own captures, Syria for now) or real satellite (Esri), MGRS grid, place names, DCS towns and airfields, map search — type coordinates or heading & distance, reference points, headings, distances, MGRS & DMS, sent to the datacard; DCS Route Tool import & export; leg boxes, ground speed and minute marks; CombatFlite layers (.cf); draw your own layers by touch — circles, zones and curves, lines, FLOT and corridors, points, text, orbits, kill boxes with their grid; NATO military symbols (APP-6) — units, equipment, aircraft, FARP — filled or outlined, three sizes, or drawn as silhouettes; magnetic headings with the variation computed like DCS, leg by leg; tap an airfield or heliport to open its chart from DCS Airfield Charts, served by the wing's server; send the framed map view to the Briefing Generator; a Display menu to show or hide the route, reference points, drawings, NATO symbols, imported layers, grid, towns, airfields and places | ✅ |
+| **Datacard Generator** | One-page flight datacards for the kneeboard — from scratch, from a briefing or from a route — reference points, day & night, PNG & PDF export; magnetic headings computed like DCS; METAR assistant, with the weather, date and time of the mission open in HQ on request | ✅ |
 
 > Mission Plan is a single HTML file: every tool opens from its home page, and one **Save** writes all the work of the suite into one `.json` file that **Open…** brings back. Both are in the bar of each tool that holds work (HQ’s bar has **Open .miz** and **Save .miz** instead); a tool’s own files and the imports from other tools sit under **Import**, in the section that uses them.
 >
@@ -73,7 +73,7 @@ The Flight Configurator is the **Flight Lead's** tool: it prepares one or more f
 - **Import** — *Import groups…*, in the Groups section, reads HQ's mission, the current briefing, a flight package (`.json` or `.zip`) or a work file (`.json`), with four boxes per flight: Route, Radios, Loadout, Livery; a flight package brings its departure base and stands with its route; the route is carried as is, never drawn
 - **Open / Save** — **Save** writes all the Mission Plan work, your flights, loadout presets and kneeboard page images included, into the suite's work file, and **Open…** brings it back (its presets are added to yours); **Export** writes the package (parts left empty stay untouched in HQ)
 - **Reusable loadout engine** — `payload_block.py` reads preset files and builds a `.miz` `payload`, with no DOM and no network; other modules can take it as is
-- **5 themes, FR/EN**, touch-first, works offline
+- **6 themes, FR/EN**, touch-first, works offline
 
 ### 🚀 Briefing Generator — in detail
 
@@ -84,7 +84,8 @@ Briefing Generator builds a **complete, shareable mission briefing** as a multi-
 - **Airfields** — structured airfield information
 - **Wing branding** — pulled automatically from HQ (name, logo, squadrons)
 - **Images** — drop in your own maps/charts; oversized images are auto-recompressed
-- **5 themes, FR/EN**, multi-wing
+- **Squadron Ready Room** — a plus, not needed: opened from one, the Export window sends the chosen pages, as a single PDF, to one of your upcoming missions
+- **6 themes, FR/EN**, multi-wing
 
 ### 🛰️ Recon Station — in detail
 
@@ -105,14 +106,14 @@ The Field Manual is the suite's **built-in documentation**, opened from the boar
 - **One chapter per tool** — Recon Station, HQ, Flight Configurator, Briefing Generator, Datacard Generator, Route Planner — plus *Where to start* and *Preparing a mission: the minimum*
 - **Diagrams, not screenshots** — each chapter has a hand-drawn-style **SVG schematic** (e.g. *what feeds what* in the Briefing Generator) that adapts to the active theme
 - **"What it's for" first** — plain explanations of each tool's purpose and workflow
-- **5 themes, FR/EN**, works offline
+- **6 themes, FR/EN**, works offline
 
 ## ✨ Features
 
 - **Online or offline** — use the hosted version, or one HTML file with no install and no server; everything works offline except the Route Planner's map backgrounds, relief (and with it the ground profile and the threats' terrain masking) and airfield chart sheets, and the Flight Configurator's airfield maps and its DCS Airfield Charts kneeboard pages
 - **One landing page** — embeds the live tools; open it, use it, share it
 - **Tablet & mobile first** — see above 📱
-- **5 graphical themes** — Cold War NATO (default), Cold War Soviet, Modern NATO, Modern Eastern Bloc, Chart room (night or day) — chosen on the board, carried across the tools
+- **6 graphical themes** — Cold War NATO (default), Cold War Soviet, Modern NATO, Modern Eastern Bloc, Chart room (night or day), Archives (day or night) — chosen on the board, carried across the tools
 - **Bilingual** — full FR/EN toggle, shared across the suite
 - **Configure your wing once** (HQ) — branding/squadrons shared with the other tools
 - **PDF & PNG export** — straight from your browser
@@ -120,7 +121,7 @@ The Field Manual is the suite's **built-in documentation**, opened from the boar
 
 ## 📸 Screenshots
 
-**The board** — every tool on one page, two roles and their numbered steps, 5 themes, FR/EN
+**The board** — every tool on one page, two roles and their numbered steps, 6 themes, FR/EN
 
 ![landing](docs/screenshots/landing.jpg)
 
