@@ -272,8 +272,10 @@ def test_a_contrary_mark_lives_only_while_the_deduction_does_not_change_and_says
     assert marques(pg) is None
     assert pg.evaluate("() => document.querySelector('#card-fc .tr-etat').title.split('\\n')[0]").endswith(MAIN[lang])
     # une marque d'avant : un simple booléen, sans base
-    pg.evaluate("() => { localStorage.setItem('trame_fl_v1', JSON.stringify({ format: 1, marks: { '1': false } })); }")
-    poser_vols(pg, [{'fcId': 'a', 'name': 'CAESAR', 'units': []}], VIDE)
+    # la marque et les groupes d'un seul geste : une relecture du shell entre les deux lirait la marque sans groupe et la retirerait
+    pg.evaluate("(f) => { localStorage.setItem('trame_fl_v1', JSON.stringify({ format: 1, marks: { '1': false } })); "
+                "localStorage.setItem('flight_set_v1', JSON.stringify({ format: 'dcs-flight-set-v1', theatre: '', flights: f })); trameRefresh(); }", [{'fcId': 'a', 'name': 'CAESAR', 'units': []}])
+    etats(pg, VIDE)
     assert marques(pg) == {'format': 1, 'marks': {'1': False}, 'base': {'1': True}}              # elle contredit la déduction d'aujourd'hui
     poser_vols(pg, [], VIDE)
     assert marques(pg) is None

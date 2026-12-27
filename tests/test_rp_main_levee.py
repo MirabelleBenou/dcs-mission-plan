@@ -360,6 +360,7 @@ def test_a_stroke_left_open_by_a_lost_pointer_up_is_dropped_and_the_next_complet
     pg.mouse.move(ox + 260, oy + 440, steps=4)
     assert fr.evaluate(STATE)['stroke'] is True
     fr.evaluate("() => document.getElementById('map').releasePointerCapture(DR.stroke.id)")
+    pg.mouse.move(ox + 262, oy + 441)       # bouton toujours enfoncé : le navigateur n'annonce la capture perdue qu'à l'évènement de pointeur suivant
     attendre(fr, 'DR.stroke === null', 'le trait abandonné à la capture perdue')
     pg.mouse.up()
     assert len(fr.evaluate(LINES)) == 1 and pg.errs == []

@@ -12,7 +12,7 @@ from test_rp_menaces import (browser, display, needs_pw, open_rp, open_rp_qui_ec
 from test_rp_profil import tick  # noqa: E402
 import banc_stockage  # noqa: E402
 from test_rp_profil_plafond import open_t, start  # noqa: E402
-from banc_attente import (attendre, attendre_images, attendre_mise_en_page, attendre_rp, attendre_shell, attendre_theatre, attendre_vue_stable, cadre_export, poser_mode,  # noqa: E402
+from banc_attente import (attendre, attendre_element_stable, attendre_images, attendre_mise_en_page, attendre_rp, attendre_shell, attendre_theatre, attendre_vue_stable, cadre_export, poser_mode,  # noqa: E402
                           quitter_rp, revenir_rp, viser)
 
 BOX = """() => { const q = s => document.querySelector(s), b = q('#rp-thr'), cs = getComputedStyle(b), r = b.getBoundingClientRect(), m = q('#map').getBoundingClientRect();
@@ -263,6 +263,7 @@ def test_the_pill_starts_folded_and_the_plus_minus_button_unfolds_and_folds_by_t
     attendre(fr, "document.querySelector('#rp-thr .thr-fold').getAttribute('aria-expanded') === 'true'", "le cartouche des menaces déplié (aria-expanded)", lu="document.querySelector('#rp-thr .thr-fold').getAttribute('aria-expanded')")
     f = fr.evaluate(FOLD)
     assert f['exp'] == 'true' and f['text'] == '‹' and f['focus'] is True and len(f['steps']) == 2, f
+    attendre_element_stable(fr, '#rp-thr')       # la remise en page d'Entrée rejoue un mouvement de souris : entre l'appui et le relâchement d'Espace, il ôterait le clic
     pg.keyboard.press('Space')
     attendre(fr, "document.querySelector('#rp-thr .thr-fold').getAttribute('aria-expanded') === 'false'", "le cartouche des menaces replié (aria-expanded)", lu="document.querySelector('#rp-thr .thr-fold').getAttribute('aria-expanded')")
     f = fr.evaluate(FOLD)

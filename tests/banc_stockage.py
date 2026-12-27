@@ -1,32 +1,41 @@
-"""Le rechargement du shell dans le banc, à l'abri de la perte de localStorage (un seul endroit pour tous les fichiers de test).
-Le contexte du banc est en mémoire : Chromium (sans tête) y perd parfois tout ou partie de localStorage à un rechargement (10 à 14 % des rechargements, quelle que soit l'attente, contexte persistant compris) ;
-un vrai navigateur garde le stockage. Ce module n'a pas de `test_` dans son nom : pytest ne le collecte pas."""
+"""Le rechargement du shell dans le banc, à l'abri des défauts de localStorage (un seul endroit pour tous les fichiers de test).
+Le contexte du banc est en mémoire : au rechargement, Chromium (sans tête) rend parfois un état plus ancien du stockage, avec des clés qui manquent et d'autres à leur valeur d'avant (ou revenues après leur retrait) ;
+un vrai navigateur garde le stockage. `reopen` remet l'état exact d'avant le rechargement : l'appelant attend donc la fin des écritures différées avant de recharger, car ce que l'application écrirait en se fermant serait remplacé.
+Ce module n'a pas de `test_` dans son nom : pytest ne le collecte pas."""
 import os
 import warnings
 
 # la perte : une clé de l'instantané pris avant le rechargement manque après (l'application n'en efface aucune au rechargement, sauf celles dont le test attend le retrait : `gone`)
 LS_DUMP = "() => JSON.stringify(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"
-LS_PUT = "(d) => { JSON.parse(d).forEach(kv => localStorage.setItem(kv[0], kv[1])); }"
-LS_LOST = "([d, gone]) => JSON.parse(d).some(kv => gone.indexOf(kv[0]) < 0 && localStorage.getItem(kv[0]) === null)"
-RELOAD_RETRIES = 5
+LS_LOST = "([d, gone]) => JSON.parse(d).filter(kv => gone.indexOf(kv[0]) < 0 && localStorage.getItem(kv[0]) === null).map(kv => kv[0])"
+# joué avant les scripts du shell, dans la fenêtre du haut seule : le stockage redevient l'instantané (%s), et les clés touchées sont comptées
+LS_AVANT = """if (window === window.top) { const voulu = new Map(%s); let n = 0;
+  Object.keys(localStorage).forEach(k => { if (!voulu.has(k)) { localStorage.removeItem(k); n++; } });
+  voulu.forEach((v, k) => { if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); n++; } });
+  window.__banc_remises = n; }"""
 
 
 def reopen(pg, attente, gone=(), outil='-'):
-    """Recharge le shell ; il rouvre l'outil par l'adresse. `attente(pg)`, donnée par l'appelant, rend quand la page rechargée est assez posée pour qu'on y relise le stockage.
-    Dès qu'une clé de l'instantané manque (hors `gone`, les clés que l'application doit retirer), l'instantané entier est remis et le shell rechargé, jusqu'à 5 fois ;
-    la sixième perte de suite fait échouer le test. Chaque perte rattrapée est un avertissement ;
-    MP_ZR_LOSSLOG=<fichier> : une ligne « série <n> <outil> » y est ajoutée quand un rechargement a eu des pertes (n = les pertes de suite ; <outil> est `outil`, le nom que l'appelant donne à l'outil rouvert)."""
+    """Recharge le shell, une seule fois ; il rouvre l'outil par l'adresse. `attente(pg)`, donnée par l'appelant, rend quand la page rechargée est assez posée pour qu'on y relise le stockage.
+    Avant que le shell démarre, un script posé pour ce seul rechargement remet le stockage à l'identique de l'instantané pris avant ; après l'attente, aucune clé de l'instantané ne doit manquer (hors `gone`,
+    les clés que l'application doit retirer). Des clés touchées font un avertissement ;
+    MP_ZR_LOSSLOG=<fichier> : une ligne « serie 1 <outil> » y est alors ajoutée (<outil> est `outil`, le nom que l'appelant donne à l'outil rouvert)."""
     snap = pg.evaluate(LS_DUMP)
-    for essai in range(RELOAD_RETRIES + 1):
+    cdp = pg.context.new_cdp_session(pg)
+    try:
+        cdp.send('Page.enable')
+        cdp.send('Page.addScriptToEvaluateOnNewDocument', {'source': LS_AVANT % snap})
         pg.reload(wait_until='commit')
         attente(pg)
-        if not pg.evaluate(LS_LOST, [snap, list(gone)]):
-            break
-        assert essai < RELOAD_RETRIES, 'bench: localStorage lost on %d reloads in a row (a key of the snapshot is still missing after %d restores)' % (RELOAD_RETRIES + 1, RELOAD_RETRIES)
-        pg.evaluate(LS_PUT, snap)
-        warnings.warn('bench: localStorage lost across a reload, restored (%d in a row)' % (essai + 1))
-    if essai:
+    finally:
+        cdp.detach()       # le script part avec la session : aucun rechargement suivant ne le revoit
+    remises = pg.evaluate('() => window.__banc_remises')
+    assert remises is not None, 'bench: the restore script did not run on this reload'
+    manquantes = pg.evaluate(LS_LOST, [snap, list(gone)])
+    assert not manquantes, 'bench: localStorage keys still missing after the reload: %s' % ', '.join(manquantes)
+    if remises:
+        warnings.warn('bench: localStorage changed across a reload, %d keys restored' % remises)
         log = os.environ.get('MP_ZR_LOSSLOG')
         if log:
             with open(log, 'a') as f:
-                f.write('serie %d %s\n' % (essai, outil))
+                f.write('serie 1 %s\n' % outil)

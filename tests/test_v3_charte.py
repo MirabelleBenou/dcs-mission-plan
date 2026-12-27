@@ -12,7 +12,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT))
-from banc_attente import attendre, attendre_barre_stable, attendre_element_stable, attendre_images, attendre_outil, attendre_style_pose, attendre_theme  # noqa: E402
+from banc_attente import (attendre, attendre_accueil_stable, attendre_barre_stable, attendre_element_stable, attendre_images, attendre_outil, attendre_style_pose, attendre_suite_a_jour,  # noqa: E402
+                          attendre_theme)
 import test_zones_redim as zr  # noqa: E402
 from test_lisibilite import browser, shell, ouvre, montre, theme, THEMES, SEUIL, needs_pw  # noqa: E402,F401
 
@@ -229,6 +230,8 @@ def test_tool_abbreviation_reads_on_the_rendered_pixels(browser):
     (La fiche est mise à plat le temps de la capture : la boîte d'un élément tourné est plus large que l'élément.)"""
     pg = shell(browser, 1366, 820)
     pg.add_style_tag(content='.reveal { opacity: 1 !important; translate: none !important; animation: none !important; } .print { transform: none !important; transition: none !important; }')
+    attendre_suite_a_jour(pg)       # la barre de l'accueil bouge tant que l'indicateur de sauvegarde n'est pas posé : la capture tomberait à côté du sigle
+    attendre_accueil_stable(pg)
     pires = {}
     for th in THEMES:
         pg.evaluate("(t) => setTheme(t)", th)

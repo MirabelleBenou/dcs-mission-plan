@@ -235,16 +235,12 @@ def test_the_example_menu_of_the_home_screen_reads_in_the_four_themes(browser):
         pg.evaluate("(t) => document.body.setAttribute('data-theme', t)", theme)
         pg.locator('#btn-example').focus()
         pg.keyboard.press('ArrowDown')
-        try:
-            attendre_menu(pg, '.tbm-panel', delai=3000)       # la flèche ouvre le menu (un menu resté ouvert du thème d'avant compte aussi) ; sinon, le clic l'ouvre
-        except AssertionError:
-            pg.locator('#btn-example').click()
         attendre_menu(pg, '.tbm-panel'); attendre_style_pose(pg)
         assert pg.evaluate(ROWS_JS) == 2
         q, fv = reach_row(pg, pg, 0)
         assert fv and q >= 4.5, (theme, q)
-        pg.keyboard.press('Escape')
-        attendre_images(pg, 2)       # la touche est traitée
+        pg.locator('#btn-example').click()       # reach_row a ôté le focus de la ligne : Échap n'arriverait pas au menu
+        attendre_menu(pg, '.tbm-panel', ouvert=False)
 
 
 # ----- la règle des leurres -----

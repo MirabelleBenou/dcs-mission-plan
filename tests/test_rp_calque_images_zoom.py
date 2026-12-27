@@ -33,6 +33,11 @@ def doigt(fr, type_, id_, x, y, ptype='touch'):
     fr.evaluate(POINTEUR, [type_, id_, x, y, ptype])
 
 
+def double_toucher(fr, x, y):
+    """Les quatre évènements des deux touchers dans un seul evaluate : l'application veut moins de 320 ms entre deux touchers, que des allers-retours peuvent dépasser."""
+    fr.evaluate("([x, y]) => { const f = %s; ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'].forEach(t => f([t, 1, x, y, 'touch'])); }" % POINTEUR, [x, y])
+
+
 def attendre_fin(fr):
     attendre_style_pose(fr)                                        # la transition de .15 s est finie : aucune animation en cours
 
@@ -135,18 +140,14 @@ def test_2_le_doigt(browser):
     tx, ty = ix + iw * 0.3, iy + ih * 0.5
     # double toucher : ×2 à l'endroit touché
     avant = fr.evaluate("([x, y]) => { const i = document.querySelector('.cf-view-img').getBoundingClientRect(); return [(x - i.left) / i.width, (y - i.top) / i.height]; }", [tx, ty])
-    for _ in range(2):
-        doigt(fr, 'pointerdown', 1, tx, ty); doigt(fr, 'pointerup', 1, tx, ty)
-        fr.wait_for_timeout(50)       # délai voulu : l'écart entre les deux touchers d'un double toucher (bien moins de 300 ms)
+    double_toucher(fr, tx, ty)
     attendre_fin(fr)
     e = etat(fr)
     assert e['z'] == 2 and e['repere'] == '×2'
     apres = fr.evaluate("([x, y]) => { const i = document.querySelector('.cf-view-img').getBoundingClientRect(); return [(x - i.left) / i.width, (y - i.top) / i.height]; }", [tx, ty])
     assert abs(avant[0] - apres[0]) < 0.01, (avant, apres)
     # un second double toucher : retour à l'ajusté
-    for _ in range(2):
-        doigt(fr, 'pointerdown', 1, 200, 400); doigt(fr, 'pointerup', 1, 200, 400)
-        fr.wait_for_timeout(50)       # délai voulu : l'écart entre les deux touchers d'un double toucher (bien moins de 300 ms)
+    double_toucher(fr, 200, 400)
     attendre_fin(fr)
     assert etat(fr)['z'] == 1
     # deux touchers trop espacés, ou trop éloignés : pas un double toucher

@@ -200,6 +200,7 @@ def test_an_open_sheet_closes_when_relief_comes_on_without_reload(browser):
     assert fr.evaluate(FICHE) == 0 and fr.evaluate("window.__same") == 1                          # fermée, sans recharger
     assert fr.evaluate("document.querySelectorAll('.cf-hit').length") == 0                        # plus de trait de touche
     assert fr.evaluate("document.querySelectorAll('.leaflet-layers-pane .cf-obj.leaflet-interactive').length") == 0
+    pg.wait_for_timeout(600)       # délai voulu : deux touchers au même endroit à moins de 300 ms sont un double toucher (en mode Lire il zoome, K15, et le zoom masque le cartouche) ; le second doit venir plus tard
     tap(pg, fr, 0, 0)
     assert fr.evaluate(FICHE) == 0 and fr.evaluate(TAG)['ring'] is True
     tick_relief_pose(fr, pg)                                                                           # décochée : le calque se touche de nouveau tout de suite

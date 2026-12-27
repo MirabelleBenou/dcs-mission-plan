@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import warnings
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT))
 import banc_outil  # noqa: E402
-from banc_attente import attendre, attendre_outil, attendre_rp, attendre_shell, exemple  # noqa: E402
+from banc_attente import attendre, attendre_ecoute_storage, attendre_outil, attendre_rp, attendre_shell, exemple  # noqa: E402
 from group_store_block import build_block  # noqa: E402
 from test_rp_menaces import browser, needs_pw  # noqa: E402,F401
 
@@ -458,8 +459,15 @@ def base_said(fc):
 
 @needs_pw
 def test_a_base_followed_while_the_flight_configurator_is_hidden_is_said_when_the_shell_shows_it_again(browser):
-    ctx, pg = shell(browser)
-    fc = module(pg, 'fc')
+    for n in range(1, 11):       # un cadre sourd aux évènements storage (voir attendre_ecoute_storage) ne suivrait rien : contexte fermé, ouverture refaite
+        ctx, pg = shell(browser)
+        fc = module(pg, 'fc')
+        if attendre_ecoute_storage(pg, fc):
+            break
+        ctx.close()
+        warnings.warn('bench: Flight Configurator frame deaf to storage events, reopened (attempt %d of 10)' % n)
+    else:
+        raise AssertionError('le cadre du Flight Configurator est resté sourd aux évènements storage en 10 ouvertures')
     choose_base(fc, A_ID)
 
     def move(rp, x, y, base):
