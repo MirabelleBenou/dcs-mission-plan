@@ -129,7 +129,7 @@ def test_k5_k10_k12_k17_and_the_coast_at_1280(browser):
     assert fr.evaluate("FALLBACK_MS") == 5000
     # un fond dont aucune tuile n'est demandée (rien ne lui demande de se dessiner) : le délai ne court pas, aucune pastille de délai
     fr.evaluate("() => { window.__upd = L.GridLayer.prototype._update; L.GridLayer.prototype._update = function () {}; }")
-    P.choose(fr, 'dcs')
+    P.choose(fr, 'sat')
     pg.wait_for_timeout(5800)       # délai voulu : plus que FALLBACK_MS (5000) : le délai de repli ne court pas, aucune tuile n'étant demandée
     assert fr.evaluate("[inFallback, timerElapsed, tileTimer]") == [False, False, None]
     # la première demande de tuile arme le délai
@@ -137,11 +137,11 @@ def test_k5_k10_k12_k17_and_the_coast_at_1280(browser):
     assert fr.evaluate("inFallback") is False
     attendre(fr, "inFallback && fbReason === 'timeout'", 'le repli du fond muet', lu="[inFallback, fbReason, tileOk, tileErr, timerElapsed]", delai=12000)
     assert fr.evaluate("[tileOk, tileErr]") == [0, 0]
-    assert fr.evaluate("document.getElementById('fallback').textContent") == 'Fond indisponible\u202f: grille seule · Carte DCS sans réponse après 5\u202fs'
+    assert fr.evaluate("document.getElementById('fallback').textContent") == 'Fond indisponible\u202f: grille seule · Sat DCS sans réponse après 5\u202fs'
     fr.evaluate("(l) => setLang(l)", 'en')
     attendre(fr, "document.getElementById('fallback').textContent === arg", 'la pastille en anglais', lu="document.getElementById('fallback').textContent",
-             arg='Base map unavailable: grid only · DCS map: no answer after 5 s')
-    assert fr.evaluate("document.getElementById('fallback').title") == 'DCS map: no answer after 5 s The base map comes back by itself as soon as it answers. Display › Base map to pick another. In Chrome, on a local network: allow local network access for this page.'
+             arg='Base map unavailable: grid only · DCS sat: no answer after 5 s')
+    assert fr.evaluate("document.getElementById('fallback').title") == 'DCS sat: no answer after 5 s The base map comes back by itself as soon as it answers. Display › Base map to pick another. In Chrome, on a local network: allow local network access for this page.'
     P.menu(fr, True)
     assert fr.evaluate("[document.querySelector('label[for=dsp-int]').textContent, document.getElementById('dsp-int').getAttribute('aria-label'), document.getElementById('dsp-int-v').textContent]") == ['Intensity', 'Base map intensity', '100%']
     P.menu(fr, False)

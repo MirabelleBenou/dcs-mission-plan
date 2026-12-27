@@ -13,6 +13,22 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
+## Unreleased
+
+The hosted version is `MP-V2.6.0+1`.
+
+### Route Planner
+
+- On Syria and Cold War Germany, *DCS map* switches to the DCS Olympus tiles when our map server does not answer, and comes back to ours when it does.
+
+### HQ
+
+- A flight package refused because its flight is on the other side in the mission now says so, instead of "a group of this name already exists".
+
+### Briefing Generator
+
+- Under *Date* and *Time*, a button takes both from the mission open in HQ; it shows only when the mission knows them and the header says something else.
+
 ## MP-V2.6.0 — 2026-12-27
 
 24 updates since v2.5.0: a new *Archives* theme, a briefing sent straight to a Squadron Ready Room, satellite backgrounds, and screens that read and touch better on a tablet or a phone.

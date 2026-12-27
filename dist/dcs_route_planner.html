@@ -4081,6 +4081,7 @@ const DCS_LEVELS = {
   'alt-nevada':                [[1, 13, 1], [13, 16, 13], [16, 17, 16]],
   'alt-marianaislands-modern': [[1, 13, 1], [13, 18, 13]],
   'alt-MarianaIslandsWWII':    [[1, 13, 1], [13, 14, 13], [14, 15, 14], [15, 18, 15]],
+  'alt-syria':                 [[1, 15, 1], [16, 16, 16], [17, 17, 17]],
   'alt-persiangulf':           [[1, 12, 1], [13, 14, 13], [15, 16, 15], [17, 17, 17]],
   'alt-GermanyCW':             [[1, 11, 1], [13, 13, 11], [15, 15, 13]],
   'alt-Normandy':              [[1, 11, 1], [12, 13, 12], [13, 14, 13], [14, 15, 14], [15, 17, 15]]
@@ -9406,15 +9407,17 @@ function frameRoute() {
   });
 }
 
-function theatreTiles(id) { const o = Object.prototype.hasOwnProperty.call(THEATRE_TILES, S.theatre) ? THEATRE_TILES[S.theatre] : null; return o && (id === 'dcs' || id === 'sat') ? o[id === 'dcs' ? 'alt' : 'sat'] : null; }
+function ownTilesOf(id) { const o = Object.prototype.hasOwnProperty.call(THEATRE_TILES, S.theatre) ? THEATRE_TILES[S.theatre] : null; return o && (id === 'dcs' || id === 'sat') ? o[id === 'dcs' ? 'alt' : 'sat'] : null; }
+/* Le fond d'un théâtre à nous ; « Carte DCS » : rien tant que notre serveur est muet (OWN.down), ce sont alors les couches d'Olympus (tileLayersFor) */
+function theatreTiles(id) { return id === 'dcs' && OWN.down ? null : ownTilesOf(id); }
 function attrText(id) { if (isPaper(id)) return t('attr.papier', { m: paperMention(id) }); if (theatreTiles(id)) return t('attr.dcs.ed'); return id === 'grid' ? '' : t('attr.' + id); }
 
 /* Nos tuiles, leur édition et leurs passages (contrat dcs-tiles-layer-v1 : PUBLIC_TILES + « <couche>-<théâtre>/tuiles.json »). Pour un fond de THEATRE_TILES, le fichier est lu une fois par ouverture et par couche, au premier
-   setBase() qui la demande (fetch, cache: 'no-cache' : l'ETag est revalidé) ; un échec ne se garde pas (le fond suivant relit). Il donne l'édition (?e=<édition> dans l'adresse des tuiles : le cache saute quand elles changent) et
+   setBase() qui la demande (fetch, cache: 'no-cache' : l'ETag est revalidé) ; un échec ne se garde pas (le fond suivant relit), et peut faire dire notre serveur muet (OWN). Il donne l'édition (?e=<édition> dans l'adresse des tuiles : le cache saute quand elles changent) et
    les passages, du plus large au plus fin : une couche Leaflet par passage. Avant la lecture, ou si elle échoue ou que le fichier n'est pas valide, la couche d'aujourd'hui (THEATRE_TILES) reste, sans ?e= et sans rien dire.
-   Quand le fichier arrive et que ce fond est toujours posé, les couches sont refaites (setBase) ; la vue ne bouge pas. C'est le seul accès au réseau ajouté : une requête par couche et par session. */
+   Quand le fichier arrive et que ce fond est toujours posé, les couches sont refaites (setBase) ; la vue ne bouge pas. C'est le seul accès au réseau ajouté : une requête par couche et par session, tant que le serveur répond et que ses tuiles arrivent. */
 const OT_FORMAT = 'dcs-tiles-layer-v1';
-const OT = { got: new Map(), asked: new Map(), late: '' };        /* dossier de la couche → le fichier lu et valide ; dossier → la lecture en cours ; late : le dossier dont les couches attendent la fin d'un export */
+const OT = { got: new Map(), asked: new Map(), late: '' };        /* dossier de la couche → le fichier lu et valide ; dossier → la demande en cours (son heure, son abandon) ; late : le dossier dont les couches attendent la fin d'un export */
 function ownTilesDir(own) { return own.path.split('/')[0]; }
 function ownTilesExt(own) { const m = /\.([a-z0-9]+)$/.exec(own.path); return m ? m[1] : ''; }
 function ownTilesInt(v) { return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 22; }
@@ -9453,34 +9456,101 @@ function ownTilesClean(j, own) {
   }
   return { edition: j.edition, passages: out };
 }
-function ownTilesRead(id) {
-  const own = theatreTiles(id);
-  if (!own) return;
-  const dir = ownTilesDir(own);
-  if (OT.got.has(dir) || OT.asked.has(dir)) return;
+/* Notre serveur répond-il ? Il est dit muet quand tuiles.json échoue (réseau, ou statut 500 et plus) et qu'une tuile a échoué aussi, ou quand rien n'arrive en OWN_WAIT_MS ; jamais si quelque chose est arrivé de lui depuis la
+   demande (une de nos tuiles, ou une réponse sous 500 : un 404 ou un 429 disent qu'il vit, un trou de la couche reste un trou). Muet : « Carte DCS » d'un théâtre à nous prend les couches d'Olympus (tileLayersFor) ;
+   tuiles.json est redemandé au fond choisi à nouveau, à un changement de théâtre et toutes les cinq minutes, et toute réponse rend nos tuiles. */
+const OWN_WAIT_MS = 4000, OWN_FAIL_MAX = 8, OWN_RETRY_MS = 300000;       /* OWN_WAIT_MS sous FALLBACK_MS : Olympus se pose avant la pastille de grille */
+/* down : muet ; spec : la couche demandée en dernier ; failed : l'heure de la demande qui vient d'échouer (-1 : aucune) ; err : tuiles en erreur depuis la dernière demande ; run : tuiles en erreur de suite ;
+   heard : dernière fois que notre serveur a donné quelque chose ; wait : l'attente d'une tuile ; retry : la redemande toutes les cinq minutes */
+const OWN = { down: false, spec: null, failed: -1, err: 0, run: 0, heard: -1, wait: 0, retry: 0 };
+/* Notre serveur devient muet, ou répond de nouveau : la « Carte DCS » posée d'un théâtre à nous change de couches */
+function ownTilesSwitch() {
+  const cur = S.ui.layer === 'dcs' ? ownTilesOf('dcs') : null;
+  if (cur) ownTilesRelay(ownTilesDir(cur));
+}
+function ownUp() {
+  OWN.heard = performance.now(); OWN.failed = -1; OWN.run = 0;
+  if (!OWN.down) return;
+  OWN.down = false; clearInterval(OWN.retry);
+  ownTilesSwitch();
+}
+/* asked : l'heure de la demande jugée ; late : son délai est passé (sinon elle a échoué, et il faut aussi une tuile en erreur) */
+function ownJudge(asked, late) {
+  if (OWN.down || OWN.heard > asked || (!late && !OWN.err)) return;
+  OWN.down = true;
+  OWN.retry = setInterval(() => ownTilesAsk(OWN.spec), OWN_RETRY_MS);
+  ownTilesSwitch();
+}
+/* Les couches sont refaites (setBase) si le fond de ce dossier est toujours posé ; la vue ne bouge pas */
+function ownTilesRelay(dir) {
+  const cur = ownTilesOf(S.ui.layer);
+  if (!cur || ownTilesDir(cur) !== dir || !baseLayers.length) return;
+  if (BND.busy || EXP.busy) OT.late = dir;       /* pas pendant une bande de carte ou une image : la planche garde son fond, les couches sont refaites à la fin (ownTilesLate) */
+  else setBase();
+}
+/* Demande le tuiles.json d'une couche. Une demande récente court seule ; muet, ou passé OWN_WAIT_MS, la nouvelle remplace celle restée sans réponse */
+function ownTilesAsk(own) {
+  const dir = ownTilesDir(own), asked = performance.now(), prev = OT.asked.get(dir);
+  if (prev) {
+    if (!OWN.down && asked - prev.at < OWN_WAIT_MS) return;
+    OT.asked.delete(dir);
+    prev.ctl.abort();
+  }
+  const ctl = new AbortController(), req = { at: asked, ctl: ctl };
   let p;
   try {
-    p = fetch(PUBLIC_TILES + dir + '/tuiles.json', { cache: 'no-cache' })
-      .then(r => { if (r.status !== 200) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(j => { const f = ownTilesClean(j, own); if (!f) throw new Error('tuiles.json non valide'); return f; });
+    p = fetch(PUBLIC_TILES + dir + '/tuiles.json', { cache: 'no-cache', signal: ctl.signal })
+      .then(r => {
+        if (r.status >= 500) throw new Error('HTTP ' + r.status);
+        req.at = performance.now();       /* la réponse est là : le setBase() d'ownUp ne l'abandonne pas */
+        ownUp();
+        return r.status === 200 ? r.json().then(j => ownTilesClean(j, own), () => null) : null;       /* illisible ou non valide : la couche de base reste */
+      });
   } catch (e) { return; }
-  OT.asked.set(dir, p);
+  OT.asked.set(dir, req);
+  OWN.spec = own; OWN.failed = -1; OWN.err = 0;
+  setTimeout(() => {
+    if (OWN.heard > asked) return;
+    if (OT.asked.get(dir) === req) { OT.asked.delete(dir); ctl.abort(); }
+    ownJudge(asked, true);
+  }, OWN_WAIT_MS);
   p.then(f => {
-    OT.asked.delete(dir);
+    if (OT.asked.get(dir) === req) OT.asked.delete(dir);
+    if (!f || (OT.got.has(dir) && OT.got.get(dir).edition === f.edition)) return;
     OT.got.set(dir, f);
-    const cur = theatreTiles(S.ui.layer);
-    if (cur && ownTilesDir(cur) === dir && baseLayers.length) {       /* ce fond est toujours posé : ses couches sont refaites (la vue ne bouge pas) */
-      if (BND.busy || EXP.busy) OT.late = dir;       /* sauf pendant une bande de carte ou une image : la planche garde son fond, les couches sont refaites à la fin (ownTilesLate) */
-      else setBase();
-    }
-  }, () => { OT.asked.delete(dir); });       /* un échec ne se garde pas */
+    ownTilesRelay(dir);
+  }, () => {       /* un échec ne se garde pas */
+    if (OT.asked.get(dir) !== req) return;
+    OT.asked.delete(dir);
+    OWN.failed = asked;
+    ownJudge(asked, false);
+  });
+}
+/* Au setBase() : le fichier n'est lu qu'une fois par couche, sauf serveur muet (chaque fond choisi le redemande) */
+function ownTilesRead(id) {
+  const own = ownTilesOf(id);
+  if (own && (OWN.down || !OT.got.has(ownTilesDir(own)))) ownTilesAsk(own);
+}
+/* Une couche à nous, posée : ce que ses tuiles disent du serveur. Huit erreurs de suite, ou aucune tuile rendue en OWN_WAIT_MS, redemandent tuiles.json, qui juge ; muet, rien n'est redemandé d'ici */
+function ownWatch(l, id) {
+  const own = ownTilesOf(id);
+  const probe = () => { if (!OWN.down) ownTilesAsk(own); };
+  const stop = () => { clearTimeout(OWN.wait); OWN.wait = 0; };
+  l.on('tileloadstart', () => { if (!OWN.wait) OWN.wait = setTimeout(() => { OWN.wait = 0; probe(); }, OWN_WAIT_MS); });
+  l.on('tileload', () => { stop(); OWN.heard = performance.now(); OWN.run = 0; });
+  l.on('tileerror', () => {
+    stop();
+    OWN.err++;
+    if (++OWN.run >= OWN_FAIL_MAX) { OWN.run = 0; probe(); OWN.err = OWN_FAIL_MAX; }       /* ces erreurs comptent pour la demande qu'elles relancent */
+    if (OWN.failed >= 0) ownJudge(OWN.failed, false);
+  });
 }
 /* À la fin d'une bande de carte ou d'un export en image : les couches que l'arrivée du fichier a fait attendre, si ce fond est toujours posé */
 function ownTilesLate() {
   const dir = OT.late;
   if (!dir) return;
   OT.late = '';
-  const cur = theatreTiles(S.ui.layer);
+  const cur = ownTilesOf(S.ui.layer);
   if (cur && ownTilesDir(cur) === dir && baseLayers.length && !BND.busy && !EXP.busy) setBase();
 }
 
@@ -9544,7 +9614,7 @@ const DcsTileLayer = L.TileLayer.extend({
     const z = this._getZoomForUrl(), o = this.options;
     const mirrorUrl = fillTile(o.mirrorUrl, z, coords.x, coords.y);
     const olympusUrl = o.mirrorOnly || o.host ? null : fillTile(o.olympusUrl, z, coords.x, coords.y);
-    const cut = mirrorCut && !o.host;
+    const cut = (mirrorCut || o.noMirror) && !o.host;       /* noMirror : notre serveur, qui porte aussi la copie publique, est muet */
     let stage = cut && !(olympusUrl && olympusPaused()) ? 'olympus' : 'mirror';
     if (stage === 'olympus' && !olympusUrl) {
       setTimeout(() => done(new Error('mirror cut'), img), 0);
@@ -9580,7 +9650,7 @@ const DcsTileLayer = L.TileLayer.extend({
       clearTimeout(timer);
       if (aborted()) return;
       if (stage === 'mirror') {
-        if (!o.mirrorOnly && !o.host) mirrorNote(false);       /* une couche du miroir seul : un 404 y veut dire « pas de tuile ici », pas une panne du miroir */
+        if (!o.mirrorOnly && !o.host && !o.noMirror) mirrorNote(false);       /* une couche du miroir seul : un 404 y veut dire « pas de tuile ici », pas une panne du miroir */
         if (olympusUrl && !olympusPaused()) { stage = 'olympus'; ask(olympusUrl); return; }
       }
       done(e, img);
@@ -9633,11 +9703,12 @@ function tileLayersFor(id) {
     const host = readMirrorUrl();
     const mirror = host || PUBLIC_TILES + '{key}/{z}/{x}/{y}.png';
     const mirrorUrl = mirror.split('{key}').join(key), olympusUrl = DCS_URL.replace('{key}', key);
+    const noMirror = OWN.down && !!ownTilesOf(id);       /* le secours d'un théâtre à nous : comme une copie publique coupée */
     const mk = (lv, mirrorOnly) => new DcsTileLayer(mirrorUrl,
       { minNativeZoom: lv[0], maxNativeZoom: lv[1], minZoom: lv[2], maxZoom: 18, attribution: attribution,
-        mirrorUrl: mirrorUrl, olympusUrl: olympusUrl, mirrorOnly: mirrorOnly, host: !!host });
+        mirrorUrl: mirrorUrl, olympusUrl: olympusUrl, mirrorOnly: mirrorOnly, host: !!host, noMirror: noMirror });
     const order = levels.map(lv => ({ lv: lv, mirrorOnly: false }));
-    if (host || !mirrorCut) (DCS_EXTRA[key] || []).forEach(lv => {       /* à la place de son niveau natif (voir DCS_EXTRA) */
+    if (host || !(mirrorCut || noMirror)) (DCS_EXTRA[key] || []).forEach(lv => {       /* à la place de son niveau natif (voir DCS_EXTRA) */
       let i = order.length;
       while (i > 0 && order[i - 1].lv[1] > lv[1]) i--;
       order.splice(i, 0, { lv: lv, mirrorOnly: true });
@@ -12170,6 +12241,7 @@ function clearBase() {
   tileTimer = null;
   baseLayers.forEach(l => map.removeLayer(l));
   baseLayers = [];
+  clearTimeout(OWN.wait); OWN.wait = 0;
 }
 
 /* Le délai de repli ne court qu'à partir de la première demande d'une tuile (ou du style du papier) du fond en cours : un module caché n'en demande aucune, sans pastille de délai */
@@ -12208,6 +12280,7 @@ function setBase() {
   if (document.readyState !== 'complete') waitLoad();       /* aucune couche avant le « load » */
   else if (isPaper(id)) paperBase(id, gen);       /* le fond papier : sa couche se pose quand ses bibliothèques et son style sont là */
   else { baseLayers = tileLayersFor(id); ownTilesRead(id); }
+  if (theatreTiles(id)) baseLayers.forEach(l => ownWatch(l, id));
   baseLayers.forEach(l => {
     l.on('tileload', () => { if (gen !== baseGen) return; tileOk++; if (inFallback) setFallback(false); });
     l.on('tileloadstart', () => fallbackArm(gen));

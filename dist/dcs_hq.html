@@ -2510,6 +2510,8 @@ const I18N = {
     'pk.why.unknownType': 'absent de la mission · type inconnu de la suite : ne peut pas être créé',
     'pk.why.noCountry': 'absent de la mission · aucun pays de cette coalition dans la mission : ne peut pas être créé',
     'pk.why.nameTaken': 'absent de la mission · un groupe de ce nom existe déjà dans la mission : ne peut pas être créé',
+    'pk.why.otherSide': 'camp différent : {0} dans la mission, {1} dans le paquet · rien n’est appliqué ; corrigez la coalition du groupe dans le Flight Configurator, ou dans la mission',
+    'pk.camp.red': 'rouge', 'pk.camp.blue': 'bleu', 'pk.camp.neutrals': 'neutre',
     'pk.why.unitNameTaken': 'absent de la mission · une unité de ce vol porte le nom d’une unité de la mission : ne peut pas être créé',
     'pk.why.theatre': 'absent de la mission · paquet d’un autre théâtre que la mission ({0}, {1}) : ne peut pas être créé',
     'pk.why.badRoute': 'absent de la mission · route illisible (1er point sans x/y) : ne peut pas être créé',
@@ -3029,6 +3031,8 @@ const I18N = {
     'pk.why.unknownType': 'not in the mission · aircraft type unknown to the suite: cannot be created',
     'pk.why.noCountry': 'not in the mission · no country of this coalition in the mission: cannot be created',
     'pk.why.nameTaken': 'not in the mission · a group of this name already exists in the mission: cannot be created',
+    'pk.why.otherSide': 'different side: {0} in the mission, {1} in the package · nothing is applied; correct the coalition of the group in the Flight Configurator, or in the mission',
+    'pk.camp.red': 'red', 'pk.camp.blue': 'blue', 'pk.camp.neutrals': 'neutral',
     'pk.why.unitNameTaken': 'not in the mission · a unit of this flight has the name of a unit of the mission: cannot be created',
     'pk.why.theatre': 'not in the mission · package from another theatre than the mission ({0}, {1}): cannot be created',
     'pk.why.badRoute': 'not in the mission · unreadable route (waypoint 1 without x/y): cannot be created',
@@ -10204,7 +10208,7 @@ function pkDefaultCountry(list) {
 }
 
 // Le texte de la raison d'un vol qui ne peut pas être créé (le théâtre porte ses deux noms)
-function pkWhyText(why, args) { return args && args.length ? tf.apply(null, ['pk.why.' + why].concat(args)) : t('pk.why.' + why); }
+function pkWhyText(why, args) { if (why === 'otherSide') args = args.map(c => t('pk.camp.' + c)); return args && args.length ? tf.apply(null, ['pk.why.' + why].concat(args)) : t('pk.why.' + why); }
 // Les noms du vol à créer, rognés : celui du groupe, et celui de chaque unité (le sien, sinon « groupe-rang »)
 function pkUnitName(fl, u, i) { return pkNameKey(u.name !== '' ? u.name : pkNameKey(fl.groupName) + '-' + (i + 1)); }
 // Un nom déjà pris dans la mission (tous les groupes et toutes les unités, de toutes les coalitions et catégories) ou deux fois dans le vol : la raison, ou null
@@ -10247,6 +10251,10 @@ function pkCreateState(ctx, fl, pk, sc) {
     else fl.heli = hs[0];
   }
   if (!fl.why) fl.why = pkNameWhy(fl, sc);
+  if (fl.why === 'nameTaken' && fl.sideFixed) {      // le nom est pris par un vol de joueurs d'un autre camp : la vraie cause
+    const o = pkMatchGroups(ctx, fl.groupName, '').map(g => g.group.coalition).filter(c => PK_SIDES.indexOf(c) >= 0 && c !== fl.side);
+    if (o.length) { fl.why = 'otherSide'; fl.whyArgs = [o[0], fl.side]; }
+  }
   fl.countries = [];
   if (!fl.why && fl.side) {
     fl.countries = pkSideCountries(ctx, fl.side).map(c => c.name);

@@ -4059,6 +4059,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <div class="ed-field"><label data-i18n="editor.meta.date">Date</label><input data-bind="meta.date" type="text" autocomplete="off" spellcheck="false" placeholder="AAAA-MM-JJ" data-i18n-placeholder="placeholder.date"></div>
           <div class="ed-field"><label data-i18n="editor.meta.time">Heure (Z)</label><input data-bind="meta.time" type="text" placeholder="hh:mm" data-i18n-placeholder="placeholder.time"></div>
         </div>
+        <button type="button" class="ed-btn-add" id="bg-when-hq" hidden></button>
         <details class="ui-impbox" id="bg-imp"><summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
           <button type="button" class="tb-btn ui-impbtn" id="bg-imp-brief"><span class="ui-imp-t" data-i18n="fx.brief">Importer un briefing…</span><span class="ui-imp-h" data-i18n="fx.brief.n">Sauvegarde du travail (.json) : son briefing remplace celui en cours.</span></button>
         </details>
@@ -4504,6 +4505,7 @@ const I18N = {
     'editor.meta.operation':      'Opération',
     'editor.meta.missionCode':    'Mission',
     'editor.meta.date':           'Date',
+    'meta.hqWhen': 'Reprendre de la mission d’HQ : {when}',
     'editor.meta.classification': 'Classification',
     'editor.meta.docRef':         'Référence document',
     'editor.meta.help':           'Métadonnées présentes dans tous les pieds de page.',
@@ -5030,6 +5032,7 @@ const I18N = {
     'editor.meta.operation':      'Operation',
     'editor.meta.missionCode':    'Mission',
     'editor.meta.date':           'Date',
+    'meta.hqWhen': 'Take from HQ mission: {when}',
     'editor.meta.classification': 'Classification',
     'editor.meta.docRef':         'Document reference',
     'editor.meta.help':           'Metadata shown in all page footers.',
@@ -5591,6 +5594,7 @@ function setLang(lang) {
   updateFlagButton();
   updateDocTitle();
   bgFullSync();
+  bgWhenSync();
   mlRefresh();              // la ligne de la mission d'HQ suit la langue
   tplRefresh();             // la fenêtre des gabarits ouverte se recompose
   acRefresh();              // la fenêtre « + Charts… » ouverte se recompose
@@ -8168,6 +8172,38 @@ function bgSetMeta(k, v) {
   if (k === 'date') bgDateWarn();
 }
 
+/* La date et l'heure de la mission d'HQ, au format de l'en-tête ('' : pas connue) */
+function bgHqWhen(sn) {
+  const st = !sn || sn.time < 0 ? -1 : Math.floor(sn.time), p2 = n => String(n).padStart(2, '0');
+  return { date: sn ? sn.date : '', time: st < 0 ? '' : p2(Math.floor(st / 3600) % 24) + ':' + p2(Math.floor((st % 3600) / 60)) };
+}
+/* Le bouton sous Date et Heure : montré seulement quand la mission d'HQ connaît l'une ou l'autre et que l'en-tête dit autre chose */
+function bgWhenSync() {
+  const b = document.getElementById('bg-when-hq');
+  if (!b) return;
+  const w = bgHqWhen(mlSnap()), diff = k => w[k] !== '' && String(state.meta[k] || '').trim() !== w[k];
+  const on = diff('date') || diff('time');
+  b.hidden = !on;
+  if (!on) return;
+  const d = w.date === '' ? '' : w.date.slice(8, 10) + '.' + w.date.slice(5, 7) + '.' + w.date.slice(0, 4);
+  b.textContent = t('meta.hqWhen').replace('{when}', [d, w.time === '' ? '' : w.time + 'Z'].filter(Boolean).join('\u00a0·\u00a0'));
+}
+function bgTakeWhen() {
+  const w = bgHqWhen(mlSnap()), what = [];
+  ['date', 'time'].forEach(k => { const old = String(state.meta[k] || '').trim(); if (w[k] !== '' && old !== '' && old !== w[k]) what.push(k); });
+  const run = () => { ['date', 'time'].forEach(k => { if (w[k] !== '') bgSetMeta(k, w[k]); }); persistState(); schedulePreview(); return true; };
+  if (!what.length) run();
+  else replaceWithRestore({
+    keys: [STORAGE_KEY],
+    mem: () => ({ date: state.meta.date, time: state.meta.time }),
+    back: m => { bgSetMeta('date', m.date); bgSetMeta('time', m.time); persistState(); schedulePreview(); },
+    msg: t('toast.hqReplaced').replace('{what}', what.map(k => t('toast.hqWhat.' + k)).join(', ')),
+    run
+  });
+  const f = document.querySelector('input[data-bind="meta.date"]');
+  if (f) f.focus({ preventScroll: true });
+}
+
 /* « Reprendre de la mission d'HQ » : remplit l'assistant METAR et la date et l'heure de l'en-tête (au format du Datacard Generator : AAAA-MM-JJ, hh:mm) depuis la mission ouverte dans HQ.
    Une valeur vide se remplit sans rien dire (l'assistant à ses valeurs d'origine compte pour vide) ; une valeur différente passe par « Remplacer » : le toast dit ce qui change (météo, date, heure)
    et « Restaurer » rend l'assistant, la date et l'heure d'avant. Le champ METAR lui-même n'est écrit que par « Insérer dans METAR ».
@@ -9847,6 +9883,7 @@ function paginateBlocks(headFn, blocks, tail, join) {
 }
 
 function renderPreview() {
+  bgWhenSync();       /* tout changement de la date ou de l'heure passe par l'aperçu */
   bgeBeforeRedraw();       // une saisie sur place ouverte est validée d'abord
   ensureFonts();
   const pages = (state.meta && state.meta.format === 'simple') ? buildSimplePages() : buildPages();
@@ -14683,7 +14720,10 @@ function init() {
   bgFoldInit();
   initToolbarScroll();
   bindWingStorageEvent();  // l'onglet Wing n'affiche que ; HQ écrit wing_config_v1 (évènement storage)
-  mlSetup({ lang: () => CURRENT_LANG, takes: true, onLayout: bgHqSync });       // la ligne de la mission d'HQ (bloc commun) : le BG en prend la météo, la date et l'heure ; le bouton de l'assistant METAR suit sa présence (la hauteur du contenu suit --mp-top)
+  mlSetup({ lang: () => CURRENT_LANG, takes: true, onLayout: () => { bgHqSync(); bgWhenSync(); } });
+  document.getElementById('bg-when-hq').addEventListener('click', bgTakeWhen);
+  window.addEventListener('storage', e => { if (e.key === ML_KEY || e.key === null) bgWhenSync(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bgWhenSync(); });       // la ligne de la mission d'HQ (bloc commun) : le BG en prend la météo, la date et l'heure ; le bouton de l'assistant METAR suit sa présence (la hauteur du contenu suit --mp-top)
   colsInit({ app: document.getElementById('app'), left: document.getElementById('editor'), right: document.getElementById('preview-wrap'), key: 'bg_cols_v1', def: 460, onWidth: bgColsWidth });       // la poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py), avant le premier rendu : l'échelle de la page part de la bonne largeur
   bgFullBind();
   bgeBind();       // la saisie sur place de l'aperçu
