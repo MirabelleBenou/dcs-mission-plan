@@ -12,6 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre, exemple  # noqa: E402
 from _navigateur import CHROMIUM  # noqa: E402
+from _changelog import section_contenant  # noqa: E402
 from test_kneeboard import open_tool  # noqa: E402
 from test_partage_mission import (APP, CTX, RR, SHELL_URL, TOAST, FauxRR, attendre_python_len, contexte, n_toast, nouveau_toast, occ, page,  # noqa: E402
                                   rr_shell, taille)
@@ -503,7 +504,7 @@ def test_les_textes_le_field_manual_et_le_changelog(browser):
     i = [rp.index(x) for x in ('Les symboles</h4>', 'Sous <strong>Symboles</strong>', 'Les menaces</h4>', 'Pour qu’une menace s’affiche')]
     assert i == sorted(i) and 'Symbols</h4>' in rp
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    section = log[log.index('\n## Unreleased\n'):log.index('\n## MP-V')]
-    brief = section[section.index('### Briefing Generator'):section.index('### Datacard Generator')]
     bloc = ('**Send to the Ready Room**\n- Opened from a Ready Room, the Export window sends the chosen pages, as a single PDF, to the page of one of your upcoming missions. Sending again replaces it.\n')
+    section = section_contenant(log, bloc)
+    brief = section[section.index('### Briefing Generator'):section.index('### Datacard Generator')]
     assert brief.index('**Charts**') < brief.index(bloc) < brief.index('**Weather**') and pg.errs == []
