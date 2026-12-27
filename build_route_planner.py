@@ -12468,12 +12468,13 @@ function pointFromRaw(raw, k, idx, theatre) {
 
 /* Un vol du snapshot ou d'un paquet → une route neuve (nommée d'après le groupe, liée au vol et à sa source) ; trunc : le nombre de points au-delà de 30 */
 function routeFromFlight(fl, theatre, source) {
-  const pts = [];
+  const pts = [], times = gsTimesClean(fl.times, fl.points);
   let trunc = 0;
   snapKeys(fl.points).forEach(k => {
     const p = pointFromRaw(fl.points[k], k, pts.length, theatre);
     if (!p) return;
     if (pts.length >= MAX_POINTS) { trunc++; return; }
+    if (times) gsTimeApply(p, times[k]);       /* les heures, verrous, libellés et états de vitesse que le vol porte ; après p.dcs, pour qu'une vitesse retirée suive la vitesse par défaut d'ici */
     pts.push(p);
   });
   const nodcs = pts.filter(p => !p.dcs).length;      /* sources de mission retirées (plus de 20 Kio) */
@@ -12571,7 +12572,7 @@ function groupsOfRoute(rid) {
 function groupTakes(f, r, pts) {
   const nf = JSON.parse(JSON.stringify(f));
   gsDepMark(nf, f, pts);       /* un départ qui bouge est marqué sur le groupe : le Flight Configurator en tire la base de départ */
-  nf.route = gsRouteCopy(JSON.parse(JSON.stringify(pts)), r.missionDate);       /* la date de la route suit sa copie */
+  nf.route = gsRouteCopy(JSON.parse(JSON.stringify(pts)), r.missionDate, gsRouteTimes(r.points, S.groundSpeed));       /* la date et les heures de la route suivent sa copie */
   nf.routeLink = { rid: r.rid, name: r.name };
   return nf;
 }
@@ -12622,7 +12623,7 @@ function gsSyncRoutes() {
     const r = RSET.routes.filter(x => x.rid === l.rid)[0];
     if (!r || r.points.length < 2) return;       /* une route réduite à moins de deux points : le groupe garde sa dernière copie, son lien et son nom ; une route qui a quitté le jeu n'est plus suivie, les gestes qui la retirent la détachent des groupes (rpDetachGone) */
     const pts = packRoutePoints(r);
-    if (gsStable(f.route && f.route.points !== undefined ? f.route.points : null) === gsStable(pts) && l.name === r.name && (gsIsObj(f.route) ? magRouteDate(f.route.missionDate) : '') === magRouteDate(r.missionDate)) return;
+    if (gsStable(f.route && f.route.points !== undefined ? f.route.points : null) === gsStable(pts) && l.name === r.name && (gsIsObj(f.route) ? magRouteDate(f.route.missionDate) : '') === magRouteDate(r.missionDate) && gsStable((f.route && f.route.times) || null) === gsStable(gsRouteTimes(r.points, S.groundSpeed))) return;
     if (g.theatre === '') { gsSetTheatre(th); g.theatre = th; }       /* une fiche sans théâtre prend celui de la route qu'on lui recopie */
     if (gsPutFlight(groupTakes(f, r, pts))) depNote(f, i, pts);
   });
@@ -12695,7 +12696,7 @@ function gsAdoptRoutes(opts) {
       if (count >= MAX_ROUTES) { out.skipped++; return; }
       const cur0 = gsRead(), cur = cur0 ? cur0.flights.filter(x => x.fcId === f.fcId)[0] : null;
       if (!cur || !carries(cur) || done.has(cur.fcId)) return;       /* relu à l'instant : repris ailleurs, ou disparu, ou plus de route */
-      const r = routeFromFlight({ groupName: cur.name, coalition: gsSide(cur.coalition), points: cur.route.points, missionDate: cur.route.missionDate }, th, null);
+      const r = routeFromFlight({ groupName: cur.name, coalition: gsSide(cur.coalition), points: cur.route.points, missionDate: cur.route.missionDate, times: cur.route.times }, th, null);
       done.add(cur.fcId);
       if (!gsPutFlight(groupTakes(cur, r.route, packRoutePoints(r.route)))) return;       /* le groupe qui suit la route s'écrit d'abord, de la copie relue à l'instant ; pas d'écriture, pas de route */
       out.nodcs += r.nodcs;

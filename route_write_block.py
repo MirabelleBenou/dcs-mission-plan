@@ -13,8 +13,9 @@ la valeur rendue le dit ({ ok: false, why }), l'appelant l'annonce.
 pid : chaîne [a-z0-9]{8,16}, unique dans sa liste ; il n'entre jamais dans le paquet de vol, la copie de route d'un groupe (gsPackRoute ne le recopie pas) ni l'export du Route Tool.
 
 La route porte, facultative, la date de la mission d'où elle vient (route.missionDate, AAAA-MM-JJ lisible par magRouteDate) : elle suit la route dans route_set_v1, route_state_v1 (la route active) et la copie du groupe ; modifier les points ne l'efface pas.
+La copie du groupe porte aussi les heures posées sur les points (times) : gsRouteTimes les tire, gsRouteCopy les recopie, et une heure qui change met la copie à jour.
 
-Dépend, dans la page : magRouteDate (bloc de la déclinaison), routeTheatre / rtThOk (bloc du théâtre d'une route), gsRead, gsPutFlight, gsPackRoute, gsStable, gsIsObj, gsSetTheatre, gsDepMark (bloc des groupes), TM_PARAMS (bloc des projections, facultatif :
+Dépend, dans la page : magRouteDate (bloc de la déclinaison), routeTheatre / rtThOk (bloc du théâtre d'une route), gsRead, gsPutFlight, gsPackRoute, gsRouteTimes, gsRouteCopy, gsStable, gsIsObj, gsSetTheatre, gsDepMark (bloc des groupes), TM_PARAMS (bloc des projections, facultatif :
 sans lui, aucune copie de groupe n'est écrite).
 
 Usage (par les builds) : from route_write_block import build_block ; texte = build_block()
@@ -140,11 +141,11 @@ function rwMinimalState(set, th) {
 }
 
 function rwGs(st) { return rwObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed === 0 ? 0 : (rwObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed > 0 ? st.groundSpeed : RW_GS_DEFAULT); }       /* 0 : la vitesse par défaut est vide, une branche sans vitesse n'en prend aucune */
-/* La copie d'un groupe qui prend la route r (ses points au format du paquet : pts) */
-function rwGroupTakes(f, r, pts) {
+/* La copie d'un groupe qui prend la route r (ses points au format du paquet : pts ; times : les heures posées sur ses points) */
+function rwGroupTakes(f, r, pts, times) {
   const nf = rwClone(f);
   gsDepMark(nf, f, pts);       /* un départ qui bouge est marqué sur le groupe */
-  nf.route = gsRouteCopy(rwClone(pts), r.missionDate);       /* la date de la route la suit */
+  nf.route = gsRouteCopy(rwClone(pts), r.missionDate, times);       /* la date et les heures de la route la suivent */
   nf.routeLink = { rid: r.rid, name: r.name };
   return nf;
 }
@@ -161,12 +162,13 @@ function rwSyncGroups(route, th, st) {
   if (!rwPackable(route, th, g)) return true;
   const pts = gsPackRoute(route, th, rwGs(st));
   if (!pts) return true;
+  const times = gsRouteTimes(route.points, rwGs(st));
   for (let i = 0; i < g.flights.length; i++) {
     const f = g.flights[i], l = f.routeLink;
     if (!gsIsObj(l) || l.rid !== route.rid) continue;
-    if (gsStable(f.route && f.route.points !== undefined ? f.route.points : null) === gsStable(pts) && l.name === route.name && rwCopyDate(f) === magRouteDate(route.missionDate)) continue;
+    if (gsStable(f.route && f.route.points !== undefined ? f.route.points : null) === gsStable(pts) && l.name === route.name && rwCopyDate(f) === magRouteDate(route.missionDate) && gsStable((f.route && f.route.times) || null) === gsStable(times)) continue;
     if (g.theatre === '') { gsSetTheatre(th); g.theatre = th; }
-    if (!gsPutFlight(rwGroupTakes(f, route, pts))) return false;
+    if (!gsPutFlight(rwGroupTakes(f, route, pts, times))) return false;
   }
   return true;
 }
@@ -177,7 +179,7 @@ function rwLinkFlight(fcId, route, th, st) {
   if (!f) return false;
   let nf;
   const pts = rwPackable(route, th, g) ? gsPackRoute(route, th, rwGs(st)) : null;
-  if (pts) { if (g.theatre === '') { gsSetTheatre(th); } nf = rwGroupTakes(f, route, pts); }
+  if (pts) { if (g.theatre === '') { gsSetTheatre(th); } nf = rwGroupTakes(f, route, pts, gsRouteTimes(route.points, rwGs(st))); }
   else { nf = rwClone(f); nf.routeLink = { rid: route.rid, name: route.name }; }
   return gsPutFlight(nf);
 }

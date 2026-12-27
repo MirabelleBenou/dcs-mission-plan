@@ -7379,10 +7379,56 @@ function gsPackRoute(r, th, gs) {
   (Array.isArray(r.points) ? r.points : []).filter(p => gsIsObj(p) && packValidCoord(p.lat, p.lon)).forEach((p, k) => { o[String(k + 1)] = packPoint(p, k, th, gs); });
   return o;
 }
-/* La copie de route d'un groupe : { points } et, si la route a reçu une date de sa source (AAAA-MM-JJ lisible, magRouteDate du bloc de la déclinaison), missionDate. La date suit la route : toute copie en passe par ici. */
-function gsRouteCopy(pts, date) {
-  const r = { points: pts }, d = magRouteDate(date);
+/* Les heures d'une route hors du Route Planner : times, à côté de points et aux mêmes clés : { « 1 » : { t, fixed, label, speed } }. Une heure n'est jamais posée dans un point (HQ copie au .miz toutes les clés d'un point du paquet).
+   t : « HH:MM:SS » ; fixed : « locked » (p.tLock) ou « reference » (le pivot, la seule heure posée sans verrou) ; label : p.tl ; speed, ce que points ne dit pas de la branche qui arrive au point : « locked » (p.gsLock),
+   « auto » (p.gsAuto), « unset » (ni vitesse au point ni vitesse par défaut : packSpeed y écrit 220). La copie d'un groupe ne porte que ce que le pilote a posé ; un t sans fixed (une heure calculée, ajoutée au paquet) est écarté à la lecture. */
+const GS_TIME_FIXED = ['locked', 'reference'], GS_TIME_SPEEDS = ['locked', 'auto', 'unset'], GS_SPEED_DEFAULT = 220;
+/* La vitesse par défaut brute d'un état du Route Planner (route_state_v1) : 0 quand son champ est vide, 220 quand l'état n'en dit rien */
+function gsRawSpeed(st) { return gsIsObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed >= 0 ? st.groundSpeed : GS_SPEED_DEFAULT; }
+/* Un times lu, contre les points d'un paquet ou d'une copie : seules les valeurs valides d'une clé de ces points restent, un seul « reference » (le premier), jamais de vitesse au point 1 (aucune branche n'y arrive) ; null s'il ne reste ni heure ni libellé */
+function gsTimesClean(times, points) {
+  if (!gsIsObj(times) || !gsIsObj(points)) return null;
+  const o = {};
+  let pivot = false, any = false;
+  Object.keys(points).filter(k => /^\d+$/.test(k)).sort((a, b) => a - b).forEach((k, i) => {
+    const s = Object.prototype.hasOwnProperty.call(times, k) ? times[k] : null, e = {};
+    if (!gsIsObj(s)) return;
+    if (GS_TIME_FIXED.indexOf(s.fixed) >= 0 && rtmValid(s.t) && !(s.fixed === 'reference' && pivot)) {
+      e.t = s.t; e.fixed = s.fixed;
+      if (s.fixed === 'reference') pivot = true;
+    }
+    if (rtmTlValid(s.label)) e.label = s.label.trim();
+    if (i > 0 && GS_TIME_SPEEDS.indexOf(s.speed) >= 0) e.speed = s.speed;
+    if (Object.keys(e).length) o[k] = e;
+    if (e.t !== undefined || e.label !== undefined) any = true;
+  });
+  return any ? o : null;
+}
+/* Le times des points d'une route du Route Planner (points en lat, lon ; gsDefault : sa vitesse par défaut brute, 0 : aucune) : mêmes points écartés et même numérotation que gsPackRoute ; null sans heure posée ni libellé */
+function gsRouteTimes(points, gsDefault) {
+  const o = {}, keys = {};
+  (Array.isArray(points) ? points : []).filter(p => gsIsObj(p) && packValidCoord(p.lat, p.lon)).forEach((p, k) => {
+    const n = String(k + 1), own = typeof p.gs === 'number' && isFinite(p.gs) && p.gs > 0;
+    keys[n] = true;
+    o[n] = { t: p.t, fixed: p.tLock === true ? 'locked' : 'reference', label: p.tl, speed: own ? (p.gsAuto === true ? 'auto' : (p.gsLock === true ? 'locked' : '')) : (gsDefault > 0 ? '' : 'unset') };
+  });
+  return gsTimesClean(o, keys);
+}
+/* Une entrée de times (lue par gsTimesClean) reposée sur un point du Route Planner : t, tLock, tl, gsLock, gsAuto ; « unset » retire sa vitesse */
+function gsTimeApply(p, e) {
+  if (!gsIsObj(e)) return p;
+  if (e.fixed) { p.t = e.t; if (e.fixed === 'locked') p.tLock = true; }
+  if (e.label !== undefined) p.tl = e.label;
+  if (e.speed === 'unset') { delete p.gs; delete p.gsLock; delete p.gsAuto; }
+  else if (e.speed && p.gs > 0) p[e.speed === 'auto' ? 'gsAuto' : 'gsLock'] = true;
+  return p;
+}
+/* La copie de route d'un groupe : { points } et, si la route a reçu une date de sa source (AAAA-MM-JJ lisible, magRouteDate du bloc de la déclinaison), missionDate ; si le pilote a posé des heures ou des libellés, times.
+   La date et les heures suivent la route : toute copie en passe par ici. */
+function gsRouteCopy(pts, date, times) {
+  const r = { points: pts }, d = magRouteDate(date), tm = gsTimesClean(times, pts);
   if (d !== '') r.missionDate = d;
+  if (tm) r.times = tm;
   return r;
 }
 /* Le départ d'une route a bougé : plus de 10 m entre l'ancien premier point et le neuf. gsDepMoved(old, pts) : old est le groupe avant l'écriture, pts les points qu'il va porter ; rend { from, to }
@@ -7537,8 +7583,9 @@ function gsMigrate(packFn) {
       try { pts = packFn(r, theatre); } catch (e) { pts = null; }
       if (!gsIsObj(pts)) return;
       const link = { rid: r.rid, name: typeof r.name === 'string' ? r.name : '' };
-      if (hits.length === 1) { hits[0].route = gsRouteCopy(pts, r.missionDate); hits[0].routeLink = link; }
-      else flights.push({ fcId: gsNewId(), name: r.flight.groupName, coalition: side, route: gsRouteCopy(pts, r.missionDate), routeLink: link, units: [] });
+      const route = gsRouteCopy(pts, r.missionDate, gsRouteTimes(r.points, gsRawSpeed(rs)));
+      if (hits.length === 1) { hits[0].route = route; hits[0].routeLink = link; }
+      else flights.push({ fcId: gsNewId(), name: r.flight.groupName, coalition: side, route: route, routeLink: link, units: [] });
     });
   }
   if (!gsWrite(theatre, flights)) return gsMigrateFail();
@@ -7720,11 +7767,11 @@ function rwMinimalState(set, th) {
 }
 
 function rwGs(st) { return rwObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed === 0 ? 0 : (rwObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed > 0 ? st.groundSpeed : RW_GS_DEFAULT); }       /* 0 : la vitesse par défaut est vide, une branche sans vitesse n'en prend aucune */
-/* La copie d'un groupe qui prend la route r (ses points au format du paquet : pts) */
-function rwGroupTakes(f, r, pts) {
+/* La copie d'un groupe qui prend la route r (ses points au format du paquet : pts ; times : les heures posées sur ses points) */
+function rwGroupTakes(f, r, pts, times) {
   const nf = rwClone(f);
   gsDepMark(nf, f, pts);       /* un départ qui bouge est marqué sur le groupe */
-  nf.route = gsRouteCopy(rwClone(pts), r.missionDate);       /* la date de la route la suit */
+  nf.route = gsRouteCopy(rwClone(pts), r.missionDate, times);       /* la date et les heures de la route la suivent */
   nf.routeLink = { rid: r.rid, name: r.name };
   return nf;
 }
@@ -7741,12 +7788,13 @@ function rwSyncGroups(route, th, st) {
   if (!rwPackable(route, th, g)) return true;
   const pts = gsPackRoute(route, th, rwGs(st));
   if (!pts) return true;
+  const times = gsRouteTimes(route.points, rwGs(st));
   for (let i = 0; i < g.flights.length; i++) {
     const f = g.flights[i], l = f.routeLink;
     if (!gsIsObj(l) || l.rid !== route.rid) continue;
-    if (gsStable(f.route && f.route.points !== undefined ? f.route.points : null) === gsStable(pts) && l.name === route.name && rwCopyDate(f) === magRouteDate(route.missionDate)) continue;
+    if (gsStable(f.route && f.route.points !== undefined ? f.route.points : null) === gsStable(pts) && l.name === route.name && rwCopyDate(f) === magRouteDate(route.missionDate) && gsStable((f.route && f.route.times) || null) === gsStable(times)) continue;
     if (g.theatre === '') { gsSetTheatre(th); g.theatre = th; }
-    if (!gsPutFlight(rwGroupTakes(f, route, pts))) return false;
+    if (!gsPutFlight(rwGroupTakes(f, route, pts, times))) return false;
   }
   return true;
 }
@@ -7757,7 +7805,7 @@ function rwLinkFlight(fcId, route, th, st) {
   if (!f) return false;
   let nf;
   const pts = rwPackable(route, th, g) ? gsPackRoute(route, th, rwGs(st)) : null;
-  if (pts) { if (g.theatre === '') { gsSetTheatre(th); } nf = rwGroupTakes(f, route, pts); }
+  if (pts) { if (g.theatre === '') { gsSetTheatre(th); } nf = rwGroupTakes(f, route, pts, gsRouteTimes(route.points, rwGs(st))); }
   else { nf = rwClone(f); nf.routeLink = { rid: route.rid, name: route.name }; }
   return gsPutFlight(nf);
 }
@@ -8502,7 +8550,7 @@ function impFlightRow(f, v1) {
   const row = {
     kind: 'flight', name: f.groupName, aircraftType: v1 ? f.aircraftType : undefined, types: impFlightTypes(g),
     coalition: (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '', coal: typeof f.coalition === 'string' ? f.coalition : '',
-    managed: managed, noUnit: eff.length === 0, points: points, units: units, avail: avail, ok: true
+    managed: managed, noUnit: eff.length === 0, points: points, times: points ? f.route.times : undefined, units: units, avail: avail, ok: true
   };
   row.count = managed ? Math.min(units.length || 1, IMP_MAX_UNITS) : 0;
   return row;
@@ -8514,11 +8562,9 @@ function impSource(kind, theatre, file, list, v1, date) {
   /* missionDate : la date de la mission d'où viennent les routes (AAAA-MM-JJ lisible, sinon aucune) ; elle naît ici et suit la route importée (impRouteOf) */
   return { kind: kind, theatre: theatre, file: file, rows: rows, skipped: list.length - rows.length, missionDate: magRouteDate(date) };
 }
-/* La route d'un groupe importé : ses points, et la date de la source quand elle en a une ; une route remplacée par un nouvel import prend la date du nouvel import, ou rien */
+/* La route d'un groupe importé : ses points, la date de la source quand elle en a une, les heures du vol lu ; une route remplacée par un nouvel import prend la date et les heures du nouvel import, ou rien */
 function impRouteOf(row, src) {
-  const r = { points: impClone(row.points) };
-  if (src && typeof src.missionDate === 'string' && src.missionDate !== '') r.missionDate = src.missionDate;
-  return r;
+  return gsRouteCopy(impClone(row.points), src ? src.missionDate : '', row.times);
 }
 function impReadHqObject() {
   const o = gsJson(IMP_KEY_HQ);
@@ -8560,7 +8606,7 @@ function impWorkRow(f) {
   eff.forEach(x => { if (x !== '' && types.indexOf(x) < 0) types.push(x); });
   return {
     kind: 'flight', name: f.name.trim(), unnamed: gsNameKey(f.name) === '', types: types, coalition: (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '', coal: typeof f.coalition === 'string' ? f.coalition : '',
-    managed: managed, noUnit: eff.length === 0, points: route ? route.points : null, missionDate: route ? route.missionDate : undefined, units: units, flight: f, avail: avail, ok: true,
+    managed: managed, noUnit: eff.length === 0, points: route ? route.points : null, missionDate: route ? route.missionDate : undefined, times: route ? route.times : undefined, units: units, flight: f, avail: avail, ok: true,
     count: managed ? Math.min(units.length, IMP_MAX_UNITS) : 0
   };
 }
@@ -8958,7 +9004,7 @@ function impWrite(src, picks, side) {
     if (fi < 0) fi = g.flights.length;
     if (!Array.isArray(target.units)) target.units = [];
     const work = src.what === 'work', routed = !!(chk.route && row.points);
-    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate) : impRouteOf(row, src); delete target.routeLink; delete target.depFrom; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
+    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate, row.times) : impRouteOf(row, src); delete target.routeLink; delete target.depFrom; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
     if (row.kind === 'bg') impBriefingUnits(st, target, fi, row, chk, src);
     else if (row.managed) {
       row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => {
@@ -10142,13 +10188,14 @@ function dgSyncCardRefs(c, st) {
 function dgGroupPoints(c) {
   const f = dgFlightOf(c), th = DGG.theatre;
   if (!f || gsIsObj(f.routeLink) || !gsIsObj(f.route) || th !== dgCommonTheatre() || !Object.prototype.hasOwnProperty.call(TM_PARAMS, th)) return [];
-  const src = f.route.points, list = Array.isArray(src) ? src : (gsIsObj(src) ? Object.keys(src).filter(k => /^\d+$/.test(k)).sort((a, b) => a - b).map(k => src[k]) : []);
+  const src = f.route.points, keys = gsIsObj(src) && !Array.isArray(src) ? Object.keys(src).filter(k => /^\d+$/.test(k)).sort((a, b) => a - b) : [];
+  const list = Array.isArray(src) ? src : keys.map(k => src[k]);
   const out = [];
-  list.forEach(p => {
+  list.forEach((p, i) => {
     if (!gsIsObj(p) || typeof p.x !== 'number' || typeof p.y !== 'number' || !isFinite(p.x) || !isFinite(p.y) || out.length >= RW_MAX_POINTS) return;
     const ll = dcsToLl(th, p.x, p.y);
     if (!rwValidCoord(ll.lat, ll.lon)) return;
-    out.push({ name: hasText(p.name) ? String(p.name).trim() : 'WP' + (out.length + 1), lat: ll.lat, lon: ll.lon, alt: typeof p.alt === 'number' && isFinite(p.alt) ? p.alt : 0, altRef: p.alt_type === 'BARO' ? 'MSL' : 'AGL' });
+    out.push({ name: hasText(p.name) ? String(p.name).trim() : 'WP' + (out.length + 1), lat: ll.lat, lon: ll.lon, alt: typeof p.alt === 'number' && isFinite(p.alt) ? p.alt : 0, altRef: p.alt_type === 'BARO' ? 'MSL' : 'AGL', key: keys[i], kmh: typeof p.speed === 'number' && p.speed > 0 ? Math.round(p.speed * 36000) / 10000 : 0 });
   });
   return out;
 }
@@ -10726,6 +10773,13 @@ function dgCreateFromLines(c) {
   if (!pts.length) return false;
   [0, pts.length - 1].forEach(k => { if (!hasText(c.nav[idx[k]].name)) afNameEnd(dgCommonTheatre(), pts, k, null); });       /* la route naît : ses extrémités sans nom prennent celui de leur aérodrome */
   const gf = c.gsId ? dgFlightOf(c) : null;
+  /* la carte a autant de points que la copie du groupe : ses heures, verrous, libellés et états de vitesse passent à la route au même rang ; une vitesse verrouillée ou déduite vient avec la sienne, si la ligne n'en saisit pas */
+  const times = gp.length === pts.length && gf && gsIsObj(gf.route) && pts.length === Object.keys(gf.route.points).length ? gsTimesClean(gf.route.times, gf.route.points) : null;
+  if (times) pts.forEach((p, k) => {
+    const e = times[gp[k].key];
+    if (e && (e.speed === 'locked' || e.speed === 'auto') && p.gs === undefined && gp[k].kmh) p.gs = gp[k].kmh;
+    gsTimeApply(p, e);
+  });
   const r = rwCreateRoute({ name: dgNewRouteName(c), theatre: dgCommonTheatre(), points: pts, fcId: c.gsId || '', missionDate: gp.length && gf && gsIsObj(gf.route) ? gf.route.missionDate : undefined });       /* la route née des points importés d'un groupe garde la date reçue avec eux ; tracée de rien : aucune */
   if (!r.ok) { dgRouteFail(r.why); return false; }
   idx.forEach((i, k) => { c.nav[i].pid = r.route.points[k].pid; });

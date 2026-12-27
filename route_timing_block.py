@@ -5,6 +5,7 @@ Injecté tel quel (identique à l'octet) dans les deux outils. Des fonctions pur
 (lat, lon, gs, t, tLock) et la vitesse par défaut, et rendent les temps.
 
 Les heures vivent sur les points : p.t (« HH:MM:SS », dans la référence de la datacard, sans fuseau) et p.tLock (true, seulement avec un p.t valide).
+Hors du Route Planner (copie de route d'un groupe, paquet de vol), elles sont à côté des points, sous route.times (bloc des groupes), jamais dans un point.
 Les heures fixes sont les points verrouillés et le pivot (le seul point qui porte p.t sans verrou). Une route a des heures dès qu'un point porte p.t ;
 sans heure fixe, rien ne change : le temps écoulé.
 

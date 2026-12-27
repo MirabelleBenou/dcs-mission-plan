@@ -4086,13 +4086,14 @@ function dgSyncCardRefs(c, st) {
 function dgGroupPoints(c) {
   const f = dgFlightOf(c), th = DGG.theatre;
   if (!f || gsIsObj(f.routeLink) || !gsIsObj(f.route) || th !== dgCommonTheatre() || !Object.prototype.hasOwnProperty.call(TM_PARAMS, th)) return [];
-  const src = f.route.points, list = Array.isArray(src) ? src : (gsIsObj(src) ? Object.keys(src).filter(k => /^\d+$/.test(k)).sort((a, b) => a - b).map(k => src[k]) : []);
+  const src = f.route.points, keys = gsIsObj(src) && !Array.isArray(src) ? Object.keys(src).filter(k => /^\d+$/.test(k)).sort((a, b) => a - b) : [];
+  const list = Array.isArray(src) ? src : keys.map(k => src[k]);
   const out = [];
-  list.forEach(p => {
+  list.forEach((p, i) => {
     if (!gsIsObj(p) || typeof p.x !== 'number' || typeof p.y !== 'number' || !isFinite(p.x) || !isFinite(p.y) || out.length >= RW_MAX_POINTS) return;
     const ll = dcsToLl(th, p.x, p.y);
     if (!rwValidCoord(ll.lat, ll.lon)) return;
-    out.push({ name: hasText(p.name) ? String(p.name).trim() : 'WP' + (out.length + 1), lat: ll.lat, lon: ll.lon, alt: typeof p.alt === 'number' && isFinite(p.alt) ? p.alt : 0, altRef: p.alt_type === 'BARO' ? 'MSL' : 'AGL' });
+    out.push({ name: hasText(p.name) ? String(p.name).trim() : 'WP' + (out.length + 1), lat: ll.lat, lon: ll.lon, alt: typeof p.alt === 'number' && isFinite(p.alt) ? p.alt : 0, altRef: p.alt_type === 'BARO' ? 'MSL' : 'AGL', key: keys[i], kmh: typeof p.speed === 'number' && p.speed > 0 ? Math.round(p.speed * 36000) / 10000 : 0 });
   });
   return out;
 }
@@ -4670,6 +4671,13 @@ function dgCreateFromLines(c) {
   if (!pts.length) return false;
   [0, pts.length - 1].forEach(k => { if (!hasText(c.nav[idx[k]].name)) afNameEnd(dgCommonTheatre(), pts, k, null); });       /* la route naît : ses extrémités sans nom prennent celui de leur aérodrome */
   const gf = c.gsId ? dgFlightOf(c) : null;
+  /* la carte a autant de points que la copie du groupe : ses heures, verrous, libellés et états de vitesse passent à la route au même rang ; une vitesse verrouillée ou déduite vient avec la sienne, si la ligne n'en saisit pas */
+  const times = gp.length === pts.length && gf && gsIsObj(gf.route) && pts.length === Object.keys(gf.route.points).length ? gsTimesClean(gf.route.times, gf.route.points) : null;
+  if (times) pts.forEach((p, k) => {
+    const e = times[gp[k].key];
+    if (e && (e.speed === 'locked' || e.speed === 'auto') && p.gs === undefined && gp[k].kmh) p.gs = gp[k].kmh;
+    gsTimeApply(p, e);
+  });
   const r = rwCreateRoute({ name: dgNewRouteName(c), theatre: dgCommonTheatre(), points: pts, fcId: c.gsId || '', missionDate: gp.length && gf && gsIsObj(gf.route) ? gf.route.missionDate : undefined });       /* la route née des points importés d'un groupe garde la date reçue avec eux ; tracée de rien : aucune */
   if (!r.ok) { dgRouteFail(r.why); return false; }
   idx.forEach((i, k) => { c.nav[i].pid = r.route.points[k].pid; });

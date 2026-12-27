@@ -2751,7 +2751,7 @@ function restoreFlight(f) {       // un groupe sans fcId en reçoit un par resto
   if (typeof nf.fcId !== 'string' || nf.fcId === '') nf.fcId = newId();
   nf.name = str(f.name);
   nf.coalition = (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '';
-  nf.route = (isObj(f.route) && isObj(f.route.points)) ? gsRouteCopy(f.route.points, f.route.missionDate) : null;       // la date reçue avec la route (missionDate) la suit
+  nf.route = (isObj(f.route) && isObj(f.route.points)) ? gsRouteCopy(f.route.points, f.route.missionDate, f.route.times) : null;       // la date reçue avec la route (missionDate) et ses heures (times) la suivent
   if (nf.route && isObj(f.routeLink) && ridOk(f.routeLink.rid)) nf.routeLink = { rid: f.routeLink.rid, name: str(f.routeLink.name) };       // le lien avec le Route Planner ne se garde que s'il y a une route
   nf.base = Number.isInteger(f.base) && f.base >= 0 ? f.base : null;       // la base de départ (airdromeId) et le départ : une valeur illisible redevient le défaut
   nf.baseTh = nf.base !== null && thOk(f.baseTh) ? f.baseTh : '';       // le théâtre où la base a été choisie ('' : un groupe d'avant, lu comme le théâtre où l'on lit les bases)
@@ -3324,7 +3324,9 @@ function rpRead() {
   const st = lsJson(KEY_RP_STATE), set = lsJson(KEY_RP_SET);
   const state = {
     theatre: isObj(st) && typeof st.theatre === 'string' ? st.theatre : '',       // aucun théâtre par défaut : '' = le Route Planner n'a pas encore été ouvert ici
-    gs: isObj(st) && isNum(st.groundSpeed) && st.groundSpeed > 0 ? st.groundSpeed : RP_GS_DEFAULT,
+    gs: isObj(st) && isNum(st.groundSpeed) && st.groundSpeed > 0 ? st.groundSpeed : RP_GS_DEFAULT,       // la vitesse des points écrits (220 quand le champ du Route Planner est vide)
+    gsRaw: gsRawSpeed(st),       // la vitesse par défaut telle qu'elle est (0 : vide), pour les heures
+    margin: rtmMargin(isObj(st) ? st.speedMargin : null),
     nav: rpNavOf(st)
   };
   const routes = [];
@@ -3750,7 +3752,7 @@ function routePick(rid) {
   if (rt.theatre !== S.theatre || tcConflict()) return;       // seulement une route du théâtre commun, et rien pendant le bandeau
   const pts = rpPack(rt, S.theatre, rp.state.gs);
   gsDepMark(f, f, pts);       // avant de remplacer la copie : un départ qui bouge est marqué
-  f.route = gsRouteCopy(pts, rt.missionDate);       // la date de la route du Route Planner la suit
+  f.route = gsRouteCopy(pts, rt.missionDate, gsRouteTimes(rt.points, rp.state.gsRaw));       // la date et les heures de la route du Route Planner la suivent
   f.routeLink = { rid: rt.rid, name: rt.name };
   UI.rtChoose = null;
   const said = fpFollowAll() || [];
@@ -3767,13 +3769,16 @@ function routeSync() {
   S.flights.forEach((f, fi) => {
     if (!f.routeLink || routeStatus(f, rp)) return;
     const rt = rp.routes.filter(r => r.rid === f.routeLink.rid)[0], pts = rpPack(rt, S.theatre, rp.state.gs);
-    if (JSON.stringify(pts) === JSON.stringify(f.route ? f.route.points : null) && rt.name === f.routeLink.name && routeDateOf(f) === rt.missionDate) return;
+    const times = gsRouteTimes(rt.points, rp.state.gsRaw);
+    const same = JSON.stringify(pts) === JSON.stringify(f.route ? f.route.points : null) && rt.name === f.routeLink.name && routeDateOf(f) === rt.missionDate;
+    if (same && gsStable((f.route && f.route.times) || null) === gsStable(times)) return;
     gsDepMark(f, f, pts);
-    f.route = gsRouteCopy(pts, rt.missionDate);
+    f.route = gsRouteCopy(pts, rt.missionDate, times);
     f.routeLink = { rid: rt.rid, name: rt.name };
-    done.push(fpTaken(f, fi, rt.name));
+    out.changed = true;
+    if (!same) done.push(fpTaken(f, fi, rt.name));       // des heures seules : la copie les prend sans le dire
   });
-  if (done.length) { out.changed = true; out.said = done; }
+  out.said = done;
   return out;
 }
 function routeTakeover() {
@@ -3901,8 +3906,40 @@ function unitPayloadOut(f, u) {
   LO_FIELDS.forEach(k => { settings[k] = loNumber(lo[k]); });
   return buildPayload(u.type, lo.pylons, settings);     // buildPayload ramène chaque valeur dans la table de l'appareil
 }
+// Les heures du paquet (route.times) : ce que le pilote a posé (la copie du groupe), plus l'heure calculée de chaque autre point, celle qu'il lit au Route Planner. Groupe lié à une route lisible qui a autant de points
+// que la copie : sur les points de cette route, avec sa vitesse par défaut brute, comme au Route Planner ; sinon sur la copie du groupe, sans la base de départ, à la vitesse de chaque point, vitesse par défaut 0.
+// La marge est celle de route_state_v1. null sans heure posée ni libellé : le paquet n'a pas la clé.
+function fpTimesOut(f, rp) {
+  const pts = f.route && f.route.points, posed = f.route ? gsTimesClean(f.route.times, pts) : null;
+  if (!posed) return null;
+  const rt = f.routeLink && !routeStatus(f, rp) ? rp.routes.filter(r => r.rid === f.routeLink.rid)[0] : null;
+  let keys = routeKeys(pts), calc = null, gs = 0;
+  if (rt && rt.points.length === keys.length) { calc = rt.points; gs = rp.state.gsRaw; }
+  else if (has(TM_PARAMS, rTh())) {
+    keys = keys.filter(k => isObj(pts[k]) && isNum(pts[k].x) && isNum(pts[k].y));
+    calc = keys.map(k => {
+      const p = pts[k], ll = dcsToLl(rTh(), p.x, p.y), e = posed[k], q = { lat: ll.lat, lon: ll.lon };
+      if (!(e && (e.speed === 'auto' || e.speed === 'unset')) && isNum(p.speed)) q.gs = p.speed * 3.6;
+      return gsTimeApply(q, e);
+    });
+  }
+  const tm = calc ? rtmCompute(calc, gs, rp.state.margin) : null, out = {};
+  routeKeys(pts).forEach(k => {
+    const i = keys.indexOf(k), e = posed[k] || {};
+    const sec = !e.fixed && tm && i >= 0 ? tm.t[i] : null;
+    const o = Object.assign(sec === null ? {} : { t: rtmClock(sec) }, e);
+    if (Object.keys(o).length) out[k] = o;
+  });
+  return out;
+}
+function fpRouteExport(f, rp) {
+  const r = { points: fpRouteOut(f) }, times = fpTimesOut(f, rp);
+  if (times) r.times = times;
+  return r;
+}
 // Le paquet dcs-flight-package-v2 : une partie non renseignée sort en null (HQ n'y touche pas). Ni fcId, ni sourceMission.
 function buildPackage() {
+  const rp = rpRead();
   // missionDate (facultatif, racine) : la date de la mission d'où viennent les routes ; écrite si tous les groupes dont la route porte une date portent la même, sinon absente
   const dates = [];
   S.flights.forEach(f => { const d = routeDateOf(f); if (d !== '' && dates.indexOf(d) < 0) dates.push(d); });
@@ -3911,7 +3948,7 @@ function buildPackage() {
   return Object.assign(pkg, {
     flights: S.flights.map((f, fi) => ({
       groupName: f.name.trim(), coalition: f.coalition || null, groupFrequency: null,
-      route: f.route ? { points: fpRouteOut(f) } : null,
+      route: f.route ? fpRouteExport(f, rp) : null,
       departure: fpDepartureOut(f),
       units: f.units.map((u, ui) => {
         const o = { name: unitLabel(f, fi, u, ui), type: u.type, callsign: csValue(u), liveryId: liveryShown(f, fi, u, ui) || null, radios: unitRadiosOut(f, u), payload: unitPayloadOut(f, u) };
@@ -4241,7 +4278,7 @@ function fpRouteToBase(f) {
     const pts = clone(f.route.points), p = pts[routeKeys(pts)[0]];
     Object.assign(p, { x: b.x, y: b.y, name: b.name, type: 'Turning Point', action: 'Turning Point' });
     delete p.airdromeId; delete p.helipadId; delete p.linkUnit;
-    f.route = gsRouteCopy(pts, f.route.missionDate);
+    f.route = gsRouteCopy(pts, f.route.missionDate, f.route.times);
     routeChanged();
     return;
   }

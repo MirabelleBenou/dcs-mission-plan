@@ -349,7 +349,7 @@ function impFlightRow(f, v1) {
   const row = {
     kind: 'flight', name: f.groupName, aircraftType: v1 ? f.aircraftType : undefined, types: impFlightTypes(g),
     coalition: (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '', coal: typeof f.coalition === 'string' ? f.coalition : '',
-    managed: managed, noUnit: eff.length === 0, points: points, units: units, avail: avail, ok: true
+    managed: managed, noUnit: eff.length === 0, points: points, times: points ? f.route.times : undefined, units: units, avail: avail, ok: true
   };
   row.count = managed ? Math.min(units.length || 1, IMP_MAX_UNITS) : 0;
   return row;
@@ -361,11 +361,9 @@ function impSource(kind, theatre, file, list, v1, date) {
   /* missionDate : la date de la mission d'où viennent les routes (AAAA-MM-JJ lisible, sinon aucune) ; elle naît ici et suit la route importée (impRouteOf) */
   return { kind: kind, theatre: theatre, file: file, rows: rows, skipped: list.length - rows.length, missionDate: magRouteDate(date) };
 }
-/* La route d'un groupe importé : ses points, et la date de la source quand elle en a une ; une route remplacée par un nouvel import prend la date du nouvel import, ou rien */
+/* La route d'un groupe importé : ses points, la date de la source quand elle en a une, les heures du vol lu ; une route remplacée par un nouvel import prend la date et les heures du nouvel import, ou rien */
 function impRouteOf(row, src) {
-  const r = { points: impClone(row.points) };
-  if (src && typeof src.missionDate === 'string' && src.missionDate !== '') r.missionDate = src.missionDate;
-  return r;
+  return gsRouteCopy(impClone(row.points), src ? src.missionDate : '', row.times);
 }
 function impReadHqObject() {
   const o = gsJson(IMP_KEY_HQ);
@@ -407,7 +405,7 @@ function impWorkRow(f) {
   eff.forEach(x => { if (x !== '' && types.indexOf(x) < 0) types.push(x); });
   return {
     kind: 'flight', name: f.name.trim(), unnamed: gsNameKey(f.name) === '', types: types, coalition: (f.coalition === 'blue' || f.coalition === 'red') ? f.coalition : '', coal: typeof f.coalition === 'string' ? f.coalition : '',
-    managed: managed, noUnit: eff.length === 0, points: route ? route.points : null, missionDate: route ? route.missionDate : undefined, units: units, flight: f, avail: avail, ok: true,
+    managed: managed, noUnit: eff.length === 0, points: route ? route.points : null, missionDate: route ? route.missionDate : undefined, times: route ? route.times : undefined, units: units, flight: f, avail: avail, ok: true,
     count: managed ? Math.min(units.length, IMP_MAX_UNITS) : 0
   };
 }
@@ -805,7 +803,7 @@ function impWrite(src, picks, side) {
     if (fi < 0) fi = g.flights.length;
     if (!Array.isArray(target.units)) target.units = [];
     const work = src.what === 'work', routed = !!(chk.route && row.points);
-    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate) : impRouteOf(row, src); delete target.routeLink; delete target.depFrom; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
+    if (routed) { target.route = work ? gsRouteCopy(impClone(row.points), row.missionDate, row.times) : impRouteOf(row, src); delete target.routeLink; delete target.depFrom; }       // une route importée est un autre plan de vol : le lien avec le Route Planner tombe, le Route Planner la reprend
     if (row.kind === 'bg') impBriefingUnits(st, target, fi, row, chk, src);
     else if (row.managed) {
       row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => {

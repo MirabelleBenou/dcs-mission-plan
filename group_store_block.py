@@ -10,6 +10,8 @@ Retirer un groupe (gsRemoveFlight) retire aussi sa datacard de datacard_state_v1
 gsClearAll() : le « Tout effacer » des trois outils du Flight Leader (Flight Configurator, Route Planner, Datacard Generator), une seule fois pour les trois (voir plus bas).
 Un échec d'écriture (stockage plein) appelle une fois par série d'échecs gsOnSaveFail() si le module la définit (son toast).
 Une route porte, facultative, la date de la mission d'où elle vient (route.missionDate, AAAA-MM-JJ) : gsRouteCopy la recopie, gsMigrate la reprend de route_set_v1 ; magRouteDate (bloc de la déclinaison) la valide.
+Une route porte aussi, facultatives, les heures que le pilote a posées (route.times, aux clés de route.points) : gsRouteTimes les tire des points d'une route, gsTimesClean les lit, gsTimeApply les repose sur un point,
+gsRouteCopy les recopie ; rtmValid et rtmTlValid (bloc des heures d'une route) les valident. Aucun module n'écrit ni ne lit times autrement.
 Un départ qui bouge est marqué sur le groupe (depFrom, gsDepMark) : le Flight Configurator, seul à lire la base de départ, consomme la marque ; elle n'entre pas dans le paquet.
 Le premier et le dernier point d'une route prennent le nom de leur aérodrome (nextName, gsEndName, gsPassName) : la règle du Route Planner et du Datacard Generator.
 Rien ici ne touche au DOM, à t() ni au réseau ; tout accès au stockage est en try/catch : sans stockage, l'écran marche.
@@ -182,10 +184,56 @@ function gsPackRoute(r, th, gs) {
   (Array.isArray(r.points) ? r.points : []).filter(p => gsIsObj(p) && packValidCoord(p.lat, p.lon)).forEach((p, k) => { o[String(k + 1)] = packPoint(p, k, th, gs); });
   return o;
 }
-/* La copie de route d'un groupe : { points } et, si la route a reçu une date de sa source (AAAA-MM-JJ lisible, magRouteDate du bloc de la déclinaison), missionDate. La date suit la route : toute copie en passe par ici. */
-function gsRouteCopy(pts, date) {
-  const r = { points: pts }, d = magRouteDate(date);
+/* Les heures d'une route hors du Route Planner : times, à côté de points et aux mêmes clés : { « 1 » : { t, fixed, label, speed } }. Une heure n'est jamais posée dans un point (HQ copie au .miz toutes les clés d'un point du paquet).
+   t : « HH:MM:SS » ; fixed : « locked » (p.tLock) ou « reference » (le pivot, la seule heure posée sans verrou) ; label : p.tl ; speed, ce que points ne dit pas de la branche qui arrive au point : « locked » (p.gsLock),
+   « auto » (p.gsAuto), « unset » (ni vitesse au point ni vitesse par défaut : packSpeed y écrit 220). La copie d'un groupe ne porte que ce que le pilote a posé ; un t sans fixed (une heure calculée, ajoutée au paquet) est écarté à la lecture. */
+const GS_TIME_FIXED = ['locked', 'reference'], GS_TIME_SPEEDS = ['locked', 'auto', 'unset'], GS_SPEED_DEFAULT = 220;
+/* La vitesse par défaut brute d'un état du Route Planner (route_state_v1) : 0 quand son champ est vide, 220 quand l'état n'en dit rien */
+function gsRawSpeed(st) { return gsIsObj(st) && typeof st.groundSpeed === 'number' && st.groundSpeed >= 0 ? st.groundSpeed : GS_SPEED_DEFAULT; }
+/* Un times lu, contre les points d'un paquet ou d'une copie : seules les valeurs valides d'une clé de ces points restent, un seul « reference » (le premier), jamais de vitesse au point 1 (aucune branche n'y arrive) ; null s'il ne reste ni heure ni libellé */
+function gsTimesClean(times, points) {
+  if (!gsIsObj(times) || !gsIsObj(points)) return null;
+  const o = {};
+  let pivot = false, any = false;
+  Object.keys(points).filter(k => /^\d+$/.test(k)).sort((a, b) => a - b).forEach((k, i) => {
+    const s = Object.prototype.hasOwnProperty.call(times, k) ? times[k] : null, e = {};
+    if (!gsIsObj(s)) return;
+    if (GS_TIME_FIXED.indexOf(s.fixed) >= 0 && rtmValid(s.t) && !(s.fixed === 'reference' && pivot)) {
+      e.t = s.t; e.fixed = s.fixed;
+      if (s.fixed === 'reference') pivot = true;
+    }
+    if (rtmTlValid(s.label)) e.label = s.label.trim();
+    if (i > 0 && GS_TIME_SPEEDS.indexOf(s.speed) >= 0) e.speed = s.speed;
+    if (Object.keys(e).length) o[k] = e;
+    if (e.t !== undefined || e.label !== undefined) any = true;
+  });
+  return any ? o : null;
+}
+/* Le times des points d'une route du Route Planner (points en lat, lon ; gsDefault : sa vitesse par défaut brute, 0 : aucune) : mêmes points écartés et même numérotation que gsPackRoute ; null sans heure posée ni libellé */
+function gsRouteTimes(points, gsDefault) {
+  const o = {}, keys = {};
+  (Array.isArray(points) ? points : []).filter(p => gsIsObj(p) && packValidCoord(p.lat, p.lon)).forEach((p, k) => {
+    const n = String(k + 1), own = typeof p.gs === 'number' && isFinite(p.gs) && p.gs > 0;
+    keys[n] = true;
+    o[n] = { t: p.t, fixed: p.tLock === true ? 'locked' : 'reference', label: p.tl, speed: own ? (p.gsAuto === true ? 'auto' : (p.gsLock === true ? 'locked' : '')) : (gsDefault > 0 ? '' : 'unset') };
+  });
+  return gsTimesClean(o, keys);
+}
+/* Une entrée de times (lue par gsTimesClean) reposée sur un point du Route Planner : t, tLock, tl, gsLock, gsAuto ; « unset » retire sa vitesse */
+function gsTimeApply(p, e) {
+  if (!gsIsObj(e)) return p;
+  if (e.fixed) { p.t = e.t; if (e.fixed === 'locked') p.tLock = true; }
+  if (e.label !== undefined) p.tl = e.label;
+  if (e.speed === 'unset') { delete p.gs; delete p.gsLock; delete p.gsAuto; }
+  else if (e.speed && p.gs > 0) p[e.speed === 'auto' ? 'gsAuto' : 'gsLock'] = true;
+  return p;
+}
+/* La copie de route d'un groupe : { points } et, si la route a reçu une date de sa source (AAAA-MM-JJ lisible, magRouteDate du bloc de la déclinaison), missionDate ; si le pilote a posé des heures ou des libellés, times.
+   La date et les heures suivent la route : toute copie en passe par ici. */
+function gsRouteCopy(pts, date, times) {
+  const r = { points: pts }, d = magRouteDate(date), tm = gsTimesClean(times, pts);
   if (d !== '') r.missionDate = d;
+  if (tm) r.times = tm;
   return r;
 }
 /* Le départ d'une route a bougé : plus de 10 m entre l'ancien premier point et le neuf. gsDepMoved(old, pts) : old est le groupe avant l'écriture, pts les points qu'il va porter ; rend { from, to }
@@ -340,8 +388,9 @@ function gsMigrate(packFn) {
       try { pts = packFn(r, theatre); } catch (e) { pts = null; }
       if (!gsIsObj(pts)) return;
       const link = { rid: r.rid, name: typeof r.name === 'string' ? r.name : '' };
-      if (hits.length === 1) { hits[0].route = gsRouteCopy(pts, r.missionDate); hits[0].routeLink = link; }
-      else flights.push({ fcId: gsNewId(), name: r.flight.groupName, coalition: side, route: gsRouteCopy(pts, r.missionDate), routeLink: link, units: [] });
+      const route = gsRouteCopy(pts, r.missionDate, gsRouteTimes(r.points, gsRawSpeed(rs)));
+      if (hits.length === 1) { hits[0].route = route; hits[0].routeLink = link; }
+      else flights.push({ fcId: gsNewId(), name: r.flight.groupName, coalition: side, route: route, routeLink: link, units: [] });
     });
   }
   if (!gsWrite(theatre, flights)) return gsMigrateFail();

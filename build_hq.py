@@ -8626,6 +8626,11 @@ if _re.search(r'missionDate', src[_n:_m]):
     raise SystemExit("[ERREUR] contrôle : pkNormalize copie missionDate dans l'objet du paquet")
 print("  [OK] pkNormalize ne copie pas missionDate (%d caractères contrôlés)" % (_m - _n))
 
+# Les heures d'une route (route.times) ne passent jamais au .miz : ni pkNormalize ni le chemin d'application ne les lisent (HQ copie au .miz les clés des points seuls)
+if _re.search(r"""\.times\b|['"]times['"]|\btimes\s*:""", src[_n:_m] + _APPLY_PATH):
+    raise SystemExit("[ERREUR] contrôle : pkNormalize ou le chemin d'application d'un paquet lit les heures (times) d'une route")
+print("  [OK] pkNormalize et le chemin d'application ne lisent pas les heures (times) d'une route")
+
 # Types d'appareils du jeu (lot mp-wing-types-jeu)
 grep_present('const GAME_AIRCRAFT_TYPES','table des types du jeu embarquée')
 grep_present('function gameAircraftClose','types proches (gameAircraftClose) présents')
