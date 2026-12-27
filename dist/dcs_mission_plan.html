@@ -4120,21 +4120,21 @@ function suiteLive() {
 /* Le remplacement du travail, de l'exemple d'un groupe ou d'un fichier, sans question : { keys, tools } sa portée, next la table des clés de cette portée.
    Une seule restauration en attente : tant que le toast « Restaurer » d'un premier remplacement est à l'écran, la photographie reste celle d'avant le premier (comme replaceWithRestore) ;
    la portée de « Restaurer » devient l'union des deux (toutes les clés et les cinq outils si l'un est un fichier). Rend la restauration, ou null si l'écriture a échoué.
-   cause ('replaced' ou 'cleared', facultative) : le geste garde le travail d'avant (suitePrevEntry), sans attente et sans bruit ('back' : « Revenir », qui l'a déjà gardé) ; sans elle (un exemple, des bibliothèques, un ajout qui ne remplace rien), rien n'est gardé. */
-function suiteDo(next, keys, tools, toast, file, cause) {
+   cause ('replaced' ou 'cleared', facultative) : le geste garde le travail d'avant (suitePrevEntry), sans attente et sans bruit ; sans elle (un exemple, des bibliothèques, un ajout qui ne remplace rien), rien n'est gardé.
+   cause 'back' : « Revenir ». pre (facultatif) : { undo }, la mise de côté déjà faite par une fenêtre (« Remplacer », « Revenir ») : une seule par geste.
+   La restauration retient : kept (ce geste a gardé un travail), back (c'est « Revenir »), written (la signature du contenu écrit), undo (de quoi remettre l'entrée d'avant, suitePrevSave). */
+function suiteDo(next, keys, tools, toast, file, cause, pre) {
   const keep = suiteLive();
-  let prev = null, replaced = !!keep && keep.replaced;
-  if (cause === 'back') replaced = true;       /* « Revenir » : un remplacement, dont suitePrevBack a déjà gardé le travail */
-  else if (cause) {
-    suiteFlush();
-    const after = suiteAfter(next, keys);
-    prev = suitePrevEntry(cause, after);
-    if (suiteContentSig(after) !== suiteContentSig(suiteRead(SUITE_PREV_KEYS))) replaced = true;
-  }
+  let prev = null;
+  if (cause && !pre) suiteFlush();
+  const after = suiteAfter(next, keys);
+  if (cause && !pre) prev = suitePrevEntry(cause, after);
   const res = suiteReplace(next, tools, keys);
   if (!res.ok) { showToast(t('work.err.full'), { type: 'err' }); return null; }
-  if (prev) suitePrevSave(prev);
-  const r = { snap: res.snap, keys: keys.slice(), tools: tools.slice(), ref: null, pending: null, n: 0, mem: res.mem, file: !!file, at: Date.now(), replaced: replaced };       /* file : l'ouverture d'un fichier de travail (la référence de l'indicateur de sauvegarde suit sa prise) ; replaced : ce toast a déjà vu un remplacement */
+  const saved = pre ? pre.undo : (prev ? suitePrevSave(prev) : null);
+  const r = { snap: res.snap, keys: keys.slice(), tools: tools.slice(), ref: null, pending: null, n: 0, mem: res.mem, file: !!file, at: Date.now(), kept: !!saved, back: cause === 'back', written: suiteContentSig(after), undo: saved };       /* file : l'ouverture d'un fichier de travail (la référence de l'indicateur de sauvegarde suit sa prise) */
+  if (prev) saved.then(u => { if (!u) r.kept = false; });
+  if (keep && keep.undo) r.undo = saved ? Promise.all([keep.undo, saved]).then(v => v[0] || v[1]) : keep.undo;       /* « Restaurer » défait toute la suite des gestes : l'entrée d'avant le premier */
   if (keep) {
     SUITE_KEYS.forEach(k => { if (keep.keys.indexOf(k) >= 0 && r.keys.indexOf(k) < 0) r.keys.push(k); });
     tools = SUITE_DROP.filter(id => keep.tools.indexOf(id) >= 0 || r.tools.indexOf(id) >= 0);
@@ -4180,7 +4180,7 @@ function suiteOpenLibs(fk, name) {
   return !!suiteDo(next, keys, SUITE_DROP.filter(id => keys.some(k => SUITE_KEY_TOOL[k] === id)), msg, false);
 }
 /* L'ouverture du travail entier : `failed` est le nombre d'images du fichier que suiteKbWrite n'a pas pu écrire (le toast le dit) */
-function suiteOpenWork(fk, name, failed) {
+function suiteOpenWork(fk, name, failed, pre) {
   /* Les réglages que le fichier ne porte pas restent au stockage : ils sortent de la portée (ni écrits, ni retirés) ; les autres clés absentes sont retirées */
   /* Une bibliothèque (SUITE_LIBS) que le fichier ne porte pas sort de la portée comme un réglage ; celle qu'il porte est écrite fusionnée à la vôtre (SUITE_LIB_MERGE), et sort de la portée si rien ne change au stockage */
   const keys = SUITE_KEYS.filter(k => {
@@ -4191,7 +4191,7 @@ function suiteOpenWork(fk, name, failed) {
   const carried = suiteCarryMine(next.fc_state_v1);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
   const kbFail = failed > 0 ? ' — ' + (failed === 1 ? t('work.kb.fail.one') : t('work.kb.fail').replace('{0}', String(failed))) : '';
-  return !!suiteDo(next, keys, SUITE_DROP, suiteOpenMsg(t('work.opened').replace('{0}', String(name || '')), suiteBadNames(fk), suiteBadLibs(fk)) + kbFail, true, 'replaced');
+  return !!suiteDo(next, keys, SUITE_DROP, suiteOpenMsg(t('work.opened').replace('{0}', String(name || '')), suiteBadNames(fk), suiteBadLibs(fk)) + kbFail, true, 'replaced', pre);
 }
 /* async : sans image utile dans le fichier, aucune attente, tout se fait dans le tour de l'appel ; avec des images (ouverture du travail entier seulement), le ménage du démarrage (SUITE.kbClean) finit d'abord, puis les images s'écrivent,
    puis le travail s'ouvre. Rend une promesse de vrai (ouvert) ou de faux (refusé). */
@@ -4206,7 +4206,9 @@ function suiteParseWork(text) {
 }
 /* Un fichier qui ne porte que des bibliothèques */
 function suiteLibsOnly(fk) { return !SUITE_KEYS.some(k => SUITE_LIBS.indexOf(k) < 0 && typeof fk[k] === 'string'); }
-window.MP_WORK_OPEN_TEXT = async function (text, name) {
+window.MP_WORK_OPEN_TEXT = function (text, name) { return suiteOpenText(text, name); };
+/* pre : la mise de côté déjà faite par « Remplacer mon travail » (voir suiteDo) */
+async function suiteOpenText(text, name, pre) {
   const p = suiteParseWork(text);
   if (p.err) { showToast(t(p.err), { type: 'err' }); return false; }
   const o = p.o, fk = p.fk;
@@ -4217,8 +4219,8 @@ window.MP_WORK_OPEN_TEXT = async function (text, name) {
     if (SUITE.kbClean) { try { await SUITE.kbClean; } catch (e) { /* le ménage n'a rien à dire */ } }
     failed = await suiteKbWrite(imgs);
   }
-  return suiteOpenWork(fk, name, failed);
-};
+  return suiteOpenWork(fk, name, failed, pre);
+}
 /* L'exemple d'un groupe : les clés du groupe prennent la valeur de l'exemple de la langue du shell (ou sont retirées si l'exemple ne les porte pas), les outils du groupe seuls sont rouverts ;
    les autres outils gardent leur iframe et leurs clés. */
 window.MP_WORK_EXAMPLE = function (g) {
@@ -4322,7 +4324,10 @@ async function suiteRestore(r) {
   const now = suiteRead(r.keys);
   if (r.keys.some(k => now[k] !== r.ref[k])) { SUITE.restore = null; showToast(t('ui.restore.refused'), { type: 'err' }); return; }
   SUITE.restore = null;
+  const back = suiteRead(SUITE_PREV_KEYS);       /* le travail que la restauration rend */
+  SUITE_PREV_KEYS.forEach(k => { if (r.keys.indexOf(k) >= 0) back[k] = r.snap[k]; });
   if (!suiteReplace(r.snap, r.tools, r.keys, r.mem).ok) showToast(t('work.err.full'), { type: 'err' });
+  else if (r.undo) suitePrevUnkeep(r.undo, suiteContentSig(back));
   suiteSaveSoon();
 }
 
@@ -4345,11 +4350,19 @@ function suiteAfter(next, keys) {
   keys.forEach(k => { map[k] = next[k]; });
   return map;
 }
-/* Ce qui est à garder avant un remplacement : le travail en place. Tant que le toast « Restaurer » d'un premier remplacement est à l'écran, le travail d'avant est déjà celui d'avant ce premier (la photographie de « Restaurer ») :
-   rien n'est réécrit, sauf par « Revenir » (echange : ce qui est en place devient le travail d'avant). after : le travail après le geste. null : rien à garder (pas de travail, ou le geste ne change rien au contenu). */
+/* La seule exception, pendant le toast « Restaurer » (keep) : le geste précédent n'était pas « Revenir », il a réellement gardé un travail, et le travail en place (now) n'a pas bougé depuis : son contenu est celui qui a été écrit
+   ou celui de la référence de « Restaurer » (prise encore en cours : tenu pour inchangé). Le travail en place n'est alors pas gardé, et celui d'avant le reste. */
+function suitePrevHeld(keep, now) {
+  if (!keep || keep.back || !keep.kept) return false;
+  if (keep.pending) return true;
+  const sig = suiteContentSig(now);
+  return sig === keep.written || (!!keep.ref && sig === suiteContentSig(keep.ref));
+}
+/* Ce qui est à garder avant un remplacement : le travail en place, sauf le cas de suitePrevHeld. after : le travail après le geste ; echange : « Revenir », qui garde toujours.
+   null : rien à garder (le cas ci-dessus, pas de travail, ou le geste ne change rien au contenu). */
 function suitePrevEntry(cause, after, echange) {
-  const keep = suiteLive(), now = suiteRead(SUITE_PREV_KEYS);
-  if (keep && keep.replaced && !echange) return null;
+  const now = suiteRead(SUITE_PREV_KEYS);
+  if (!echange && suitePrevHeld(suiteLive(), now)) return null;
   if (!suiteHasWork(now) || (after && suiteContentSig(now) === suiteContentSig(after))) return null;
   const keys = {};
   SUITE_PREV_KEYS.forEach(k => { if (typeof now[k] === 'string') keys[k] = now[k]; });
@@ -4390,16 +4403,42 @@ function suitePrevNote(ent) {
   if (suiteIsObj(fc) && suiteIsObj(fc.state)) take(fc.state.flights);
   const note = { v: 1, at: ent.at, cause: ent.cause, op: op, n: suiteFlightList(fs).length, sig: suiteContentSig(ent.keys), kb: Array.from(ids) };
   try { localStorage.setItem(SUITE_PREV_KEY, JSON.stringify(note)); return true; }
+  catch (e) { return false; }
+}
+/* Remet l'entrée et la petite clé d'avant une écriture : undo = { old (l'entrée, undefined s'il n'y en avait pas), note (le texte de la clé, ou null) } */
+async function suitePrevRevert(undo) {
+  await suitePrevTx('readwrite', (st, out) => { if (undo.old === undefined) st.delete('prev'); else st.put(undo.old, 'prev'); out(true); });
+  if (suiteGet(SUITE_PREV_KEY) === undo.note) return;
+  try { if (undo.note === null) localStorage.removeItem(SUITE_PREV_KEY); else localStorage.setItem(SUITE_PREV_KEY, undo.note); }
   catch (e) {
-    const old = suitePrevInfo();       /* une clé qui décrirait un autre travail que l'entrée écrite s'en va */
-    if (old && old.sig !== note.sig) { try { localStorage.removeItem(SUITE_PREV_KEY); } catch (err) { /* rien à faire */ } }
-    return false;
+    try { localStorage.removeItem(SUITE_PREV_KEY); localStorage.setItem(SUITE_PREV_KEY, undo.note); } catch (err) { console.warn('[M·P] travail d\'avant : ' + err); }
   }
 }
-/* Garde l'entrée, puis écrit la petite clé ; rend une promesse de vrai (gardé) ou de faux */
-function suitePrevSave(ent) {
-  SUITE.prevQ = SUITE.prevQ.then(() => suitePrevTx('readwrite', (st, out) => { st.put(ent, 'prev'); out(true); })).then(ok => ok === true && suitePrevNote(ent)).catch(e => { console.warn('[M·P] travail d\'avant : ' + e); return false; });
+function suitePrevQueue(job) {
+  SUITE.prevQ = SUITE.prevQ.then(job).catch(e => { console.warn('[M·P] travail d\'avant : ' + e); return null; });
   return SUITE.prevQ;
+}
+/* Garde l'entrée, puis écrit la petite clé ; l'entrée d'avant se lit dans la transaction qui écrit la neuve. Rend une promesse : undo (suitePrevRevert) si c'est gardé, sinon null, et rien n'a changé */
+function suitePrevSave(ent) {
+  return suitePrevQueue(async () => {
+    const got = await suitePrevTx('readwrite', (st, out) => { const g = st.get('prev'); g.onsuccess = () => { try { st.put(ent, 'prev'); out({ old: g.result }); } catch (e) { st.transaction.abort(); } }; });       /* un put qui lève, dans un gestionnaire, ne doit pas remonter à la page */
+    if (!got) return null;
+    const undo = { old: got.old, note: suiteGet(SUITE_PREV_KEY) };
+    if (suitePrevNote(ent)) return undo;
+    await suitePrevRevert(undo);
+    return null;
+  });
+}
+/* Une mise de côté abandonnée (fenêtre fermée pendant l'attente, travail suivant non écrit) */
+function suitePrevUndo(undo) { return suitePrevQueue(() => suitePrevRevert(undo)); }
+/* Après « Restaurer » : si le travail rendu (sa signature) est celui qui est gardé, l'entrée redevient celle d'avant le geste ; s'il est autre, elle reste */
+function suitePrevUnkeep(saved, sig) {
+  return suitePrevQueue(async () => {
+    const undo = await saved;
+    if (!undo) return;
+    const cur = await suitePrevTx('readonly', (st, out) => { const g = st.get('prev'); g.onsuccess = () => out(g.result); });
+    if (suiteIsObj(cur) && suiteIsObj(cur.keys) && suiteContentSig(cur.keys) === sig) await suitePrevRevert(undo);
+  });
 }
 /* L'entrée relue et vérifiée, ou null */
 async function suitePrevLoad() {
@@ -4654,6 +4693,7 @@ function suiteAskSync() {
   add.textContent = n === 0 ? t('ask.add0') : n === 1 ? t('ask.add1') : suiteFill(t('ask.add'), [String(n)]);
   add.disabled = a.busy || n === 0;
   document.getElementById('mp-ask-replace').disabled = a.busy;
+  document.querySelectorAll('#mp-ask-list input').forEach(box => { box.disabled = a.busy; });
 }
 function suiteAskOpen(p, text, name, link) {
   SUITE.ask = { text: text, name: String(name || ''), link: link, kb: p.o.kneeboard, fk: p.fk, picked: null, can: false, busy: false };
@@ -4712,14 +4752,15 @@ async function suiteAskReplace() {
   suiteAskSync();
   suiteFlush();
   const prev = suitePrevEntry('replaced');
+  let undo = null;
   if (prev) {
-    const ok = await suitePrevSave(prev);
-    if (SUITE.ask !== a) return;
-    if (!ok) { suiteWinClose(); showToast(t('prev.fail'), { type: 'err' }); return; }
+    undo = await suitePrevSave(prev);
+    if (SUITE.ask !== a) { if (undo) suitePrevUndo(undo); return; }       /* fermée pendant l'attente : rien n'a changé */
+    if (!undo) { suiteWinClose(); showToast(t('prev.fail'), { type: 'err' }); return; }
   }
   const name = a.link ? t('share.name') : a.name;
   suiteWinClose();
-  await window.MP_WORK_OPEN_TEXT(a.text, name);
+  if (!(await suiteOpenText(a.text, name, { undo: undo })) && undo) suitePrevUndo(undo);
 }
 /* La deuxième ligne de « Revenir » : l'opération, les vols, le moment ; ce qui manque n'y est pas */
 function suitePrevPaint() {
@@ -4748,19 +4789,28 @@ async function suitePrevBack() {
     showToast(t('prev.bad'), { type: 'err' });
     return;
   }
+  const info = suitePrevInfo();
+  if (!info || info.sig !== suiteContentSig(ent.keys)) {       /* la page a été fermée entre les deux écritures : la clé est réécrite d'après l'entrée, la fenêtre se repeint, rien d'autre ne bouge */
+    suitePrevNote(ent);
+    w.info = suitePrevInfo() || w.info;
+    w.busy = false;
+    suitePrevPaint();
+    return;
+  }
   const next = {};
   SUITE_PREV_KEYS.forEach(k => { next[k] = typeof ent.keys[k] === 'string' ? ent.keys[k] : null; });
   const carried = suiteCarryMine(next.fc_state_v1);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
   suiteFlush();
   const mine = suitePrevEntry('replaced', next, true);
+  let undo = null;
   if (mine) {
-    const ok = await suitePrevSave(mine);
-    if (SUITE.prevWin !== w) return;
-    if (!ok) { suiteWinClose(); showToast(t('prev.fail'), { type: 'err' }); return; }
+    undo = await suitePrevSave(mine);
+    if (SUITE.prevWin !== w) { if (undo) suitePrevUndo(undo); return; }
+    if (!undo) { suiteWinClose(); showToast(t('prev.fail'), { type: 'err' }); return; }
   }
   suiteWinClose();
-  if (!suiteDo(next, SUITE_PREV_KEYS.slice(), SUITE_DROP.slice(), t('prev.done'), false, 'back')) { if (mine) suitePrevSave(ent); return; }
+  if (!suiteDo(next, SUITE_PREV_KEYS.slice(), SUITE_DROP.slice(), t('prev.done'), false, 'back', { undo: undo })) { if (undo) suitePrevUndo(undo); return; }
   if (ent.ref) suiteRefWrite(ent.ref);
   else { try { localStorage.removeItem(SUITE_REF_KEY); } catch (e) { /* rien à faire */ } SUITE.sv.mem = null; }
   suiteSaveRecalc();

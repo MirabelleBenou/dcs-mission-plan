@@ -203,7 +203,8 @@ def sans_toast_restaurer(pg):
 
 
 def garde_ecrite(pg):
-    pg.evaluate('() => SUITE.prevQ.then(() => true)')
+    """La file des mises de côté est vide, celles qu'une écriture finie a fait ajouter comprises."""
+    pg.evaluate('async () => { let p; do { p = SUITE.prevQ; await p; } while (p !== SUITE.prevQ); return true; }')
 
 
 def ferme(pg):
@@ -531,6 +532,7 @@ def test_r7_r8_remplacer_recharger_revenir_images_comprises(browser):
     assert info['op'] == 'MINE' and info['n'] == 1 and info['kb'] == ['kbmine'] and info['cause'] == 'replaced'
     # « Restaurer » après « Remplacer »
     restore(pg)
+    garde_ecrite(pg)
     assert {k: pg.evaluate(CLES).get(k) for k in mine} == mine
     choisir(pg, doc(theirs))
     question(pg)
@@ -558,9 +560,13 @@ def test_r7_r8_remplacer_recharger_revenir_images_comprises(browser):
     garde_ecrite(pg)
     e = pg.evaluate(ENTREE)
     assert e['keys']['flight_set_v1'] == theirs['flight_set_v1'] and e['ref']
-    # « Restaurer » après « Revenir »
+    # « Restaurer » après « Revenir » : la mise de côté est défaite aussi, le travail d'avant est de nouveau celui d'avant le geste
     restore(pg)
     assert pg.evaluate(CLES)['flight_set_v1'] == theirs['flight_set_v1']
+    garde_ecrite(pg)
+    assert pg.evaluate(ENTREE)['keys']['flight_set_v1'] == mine['flight_set_v1']
+    info = json.loads(pg.evaluate("() => localStorage.getItem('mp_work_prev_v1')"))
+    assert info['op'] == 'MINE' and info['sig'] == pg.evaluate('(k) => suiteContentSig(k)', pg.evaluate(ENTREE)['keys']) and pg.evaluate(IDB_KEYS) == ['kbmine']
     # « Choisir un fichier… » ferme la fenêtre et ouvre le sélecteur
     assert pg.evaluate('() => !suiteWinTop()')
     assert not pg.errs, pg.errs
@@ -607,7 +613,7 @@ def test_r8_l_indicateur_de_sauvegarde_revient_avec_le_travail(browser):
 
 
 def test_r7_tout_effacer_puis_revenir_et_deux_remplacements_de_suite(browser):
-    """R7 : « Tout effacer » garde le travail ; une ouverture pendant son toast « Restaurer » ne l'écrase pas ; deux remplacements de suite gardent le travail d'avant le premier ; un exemple ne garde rien."""
+    """R7 : « Tout effacer » garde le travail ; une ouverture pendant son toast « Restaurer » ne l'écrase pas ; un exemple ne garde rien (les remplacements de suite : les tests de S1)."""
     pg = shell(browser, seed=mien())
     clic(pg, '#btn-work-clear')
     pg.click('#ui-confirm-ok')
@@ -618,11 +624,10 @@ def test_r7_tout_effacer_puis_revenir_et_deux_remplacements_de_suite(browser):
     attendre(pg, PREV, 'la fenêtre « Ouvrir un travail »')
     assert re.fullmatch(r'MINE · 2 vols · effacé aujourd’hui à \d\d? h \d\d', pg.text_content('#mp-prev-what'))
     pg.click('#mp-prev-cancel')
-    # pendant le toast : une ouverture, puis une seconde
-    for n in (1, 2):
-        assert pg.evaluate('(t) => MP_WORK_OPEN_TEXT(t, "x")', doc(work([flight('fn%d' % n, 'N%d' % n)], [], op='N%d' % n))) is True
-        garde_ecrite(pg)
-        assert pg.evaluate(ENTREE)['keys']['flight_set_v1'] == mien()['flight_set_v1'], n
+    # pendant le toast : une ouverture ; le travail effacé reste celui d'avant
+    assert pg.evaluate('(t) => MP_WORK_OPEN_TEXT(t, "x")', doc(work([flight('fnnn', 'N1')], [], op='N1'))) is True
+    garde_ecrite(pg)
+    assert pg.evaluate(ENTREE)['keys']['flight_set_v1'] == mien()['flight_set_v1']
     sans_toast_restaurer(pg)
     assert ouvrir(pg) == 'avant'
     clic(pg, '#mp-prev-back')
@@ -813,4 +818,296 @@ def test_c4_les_contrastes_sous_les_huit_themes(browser):
                 assert pg.evaluate(SECONDES) == [['1', True], ['1', True]], th
             bas += [(wid, th, x['quoi'], x['r']) for x in r if x['r'] < 4.5]
     assert bas == [], json.dumps(sorted(set((x[1], x[2], x[3]) for x in bas)), ensure_ascii=False)
+    assert not pg.errs, pg.errs
+
+
+# ---------------------------------------------------------------- addendum 3 : où est chaque travail, pendant et après le toast « Restaurer » (S1 à S5)
+# Chaque travail porte son nom au briefing : W0 (le travail d'avant déjà gardé), puis A, B, C. `ou` dit : le travail en place, le travail gardé, ce que la petite clé en dit.
+
+def tw(nom):
+    return work([flight('f' + nom.lower().ljust(3, 'x'), nom)], [], op=nom)
+
+
+def nom_de(keys):
+    return json.loads(keys['briefing_state_v2'])['meta']['operation'] if 'briefing_state_v2' in keys else None
+
+
+def ou(pg):
+    garde_ecrite(pg)
+    e, n = pg.evaluate(ENTREE), pg.evaluate("() => localStorage.getItem('mp_work_prev_v1')")
+    n = json.loads(n) if n else None
+    if e and n:
+        assert n['sig'] == pg.evaluate('(k) => suiteContentSig(k)', e['keys'])
+    return nom_de(pg.evaluate(CLES)), nom_de(e['keys']) if e else None, n['op'] if n else None
+
+
+def ouvre(pg, nom):
+    assert pg.evaluate('(t) => MP_WORK_OPEN_TEXT(t, "x")', doc(tw(nom))) is True
+
+
+def avec_w0(br):
+    """A en place, W0 gardé, plus de toast."""
+    pg = shell(br, seed=tw('W0'))
+    ouvre(pg, 'A')
+    garde_ecrite(pg)
+    sans_toast_restaurer(pg)
+    assert ou(pg) == ('A', 'W0', 'W0')
+    return pg
+
+
+def prise_faite(pg):
+    attendre(pg, '!!SUITE.restore && !SUITE.restore.pending && !!SUITE.restore.ref', 'la référence de « Restaurer » prise', delai=30000)
+
+
+def saisit(pg, nom):
+    """Une saisie dans le travail en place, la référence de « Restaurer » prise."""
+    prise_faite(pg)
+    pg.evaluate("(n) => { const b = JSON.parse(localStorage.getItem('briefing_state_v2')); b.meta.operation = n; localStorage.setItem('briefing_state_v2', JSON.stringify(b)); }", nom)
+
+
+def revenir(pg):
+    assert ouvrir(pg) == 'avant'
+    clic(pg, '#mp-prev-back')
+    assert apres_toast(pg).startswith('Travail d’avant repris')
+
+
+def efface(pg):
+    pg.click('#btn-work-clear')
+    pg.click('#ui-confirm-ok')
+    attendre(pg, "!suiteGet('briefing_state_v2')", 'le travail effacé')
+
+
+def test_s1_rien_puis_b_puis_c_garde_b(browser):
+    pg = shell(browser)
+    ouvre(pg, 'B')
+    assert ou(pg) == ('B', None, None)
+    ouvre(pg, 'C')
+    assert ou(pg) == ('C', 'B', 'B')
+
+
+def test_s1_b_sur_a_saisie_puis_c_garde_b_modifie(browser):
+    pg = avec_w0(browser)
+    ouvre(pg, 'B')
+    saisit(pg, 'B2')
+    ouvre(pg, 'C')
+    assert ou(pg) == ('C', 'B2', 'B2')
+
+
+@pytest.mark.parametrize('prise', ['en_cours', 'faite'])
+def test_s1_b_sur_a_puis_c_aussitot_garde_a(browser, prise):
+    pg = avec_w0(browser)
+    if prise == 'en_cours':
+        pg.evaluate('async (d) => { await MP_WORK_OPEN_TEXT(d[0], "x"); window.__enCours = !!SUITE.restore.pending; await MP_WORK_OPEN_TEXT(d[1], "x"); }', [doc(tw('B')), doc(tw('C'))])
+        assert pg.evaluate('() => window.__enCours') is True
+    else:
+        ouvre(pg, 'B')
+        prise_faite(pg)
+        ouvre(pg, 'C')
+    assert ou(pg) == ('C', 'A', 'A')
+
+
+@pytest.mark.parametrize('cas', ['inchange', 'saisie'])
+def test_s1_par_remplacer_mon_travail(browser, cas):
+    """La même règle par la fenêtre (ici celle du lien) : B inchangé, A reste ; B saisi, B est gardé."""
+    pg = avec_w0(browser)
+    ouvre(pg, 'B')
+    if cas == 'saisie':
+        saisit(pg, 'B2')
+    else:
+        prise_faite(pg)
+    pg.evaluate('(t) => suiteOpenUser(t, "x", true)', doc(tw('C')))
+    question(pg)
+    pg.evaluate('() => { window.__n = showToast._n; }')
+    pg.click('#mp-ask-replace')
+    apres_toast(pg)
+    assert ou(pg) == (('C', 'B2', 'B2') if cas == 'saisie' else ('C', 'A', 'A'))
+    assert not pg.errs, pg.errs
+
+
+@pytest.mark.parametrize('geste', ['effacer', 'ouvrir'])
+def test_s1_revenir_puis_un_remplacement_garde_w0(browser, geste):
+    pg = avec_w0(browser)
+    revenir(pg)
+    assert ou(pg) == ('W0', 'A', 'A')
+    prise_faite(pg)
+    if geste == 'effacer':
+        efface(pg)
+        assert ou(pg) == (None, 'W0', 'W0')
+    else:
+        ouvre(pg, 'C')
+        assert ou(pg) == ('C', 'W0', 'W0')
+
+
+@pytest.mark.parametrize('avant', ['w0', 'rien'])
+def test_s2_restaurer_defait_la_mise_de_cote(browser, avant):
+    """Le travail rendu est celui qui est gardé : l'entrée redevient celle d'avant le geste, ou disparaît."""
+    if avant == 'w0':
+        pg = avec_w0(browser)
+    else:
+        pg = shell(browser, seed=tw('A'))
+    ouvre(pg, 'B')
+    assert ou(pg)[:2] == ('B', 'A')
+    restore(pg)
+    assert ou(pg) == (('A', 'W0', 'W0') if avant == 'w0' else ('A', None, None))
+    if avant == 'rien':
+        assert pg.evaluate(ENTREE) is None and pg.evaluate("() => localStorage.getItem('mp_work_prev_v1')") is None
+    assert not pg.errs, pg.errs
+
+
+def test_s2_restaurer_apres_deux_remplacements_de_suite(browser):
+    pg = avec_w0(browser)
+    ouvre(pg, 'B')
+    ouvre(pg, 'C')
+    assert ou(pg) == ('C', 'A', 'A')
+    restore(pg)
+    assert ou(pg) == ('A', 'W0', 'W0')
+
+
+def test_s2_un_autre_travail_garde_reste(browser):
+    pg = avec_w0(browser)
+    ouvre(pg, 'B')
+    saisit(pg, 'B2')
+    ouvre(pg, 'C')
+    assert ou(pg) == ('C', 'B2', 'B2')
+    restore(pg)
+    assert ou(pg) == ('A', 'B2', 'B2')
+
+
+def test_s2_revenir_puis_restaurer_propose_de_nouveau_w0(browser):
+    pg = avec_w0(browser)
+    revenir(pg)
+    assert ou(pg) == ('W0', 'A', 'A')
+    restore(pg)
+    assert ou(pg) == ('A', 'W0', 'W0')
+    assert ouvrir(pg) == 'avant' and pg.text_content('#mp-prev-what').startswith('W0 · 1 vol · ')
+
+
+def test_s2_un_restaurer_refuse_ne_defait_rien(browser):
+    pg = avec_w0(browser)
+    ouvre(pg, 'B')
+    saisit(pg, 'B2')
+    pg.click('#toast button')
+    attendre(pg, "!SUITE.restore && document.getElementById('toast').textContent.startsWith('Restauration impossible')", 'le refus', lu=TOAST[6:], delai=30000)
+    assert ou(pg) == ('B2', 'A', 'A')
+
+
+# la petite clé refuse de s'écrire ; la base retient ses écritures jusqu'à __lache() ; le travail suivant ne s'écrit pas (la valeur neuve de la feuille des vols seule : l'ancienne se remet)
+CLE_REFUSE = """() => { const o = Storage.prototype.setItem; window.__rendre = () => { Storage.prototype.setItem = o; };
+  Storage.prototype.setItem = function (k, v) { if (k === 'mp_work_prev_v1') throw new DOMException('plein', 'QuotaExceededError'); return o.call(this, k, v); }; }"""
+BASE_RETENUE = """() => { const o = suitePrevTx; const attente = new Promise(res => { window.__lache = res; }); window.__retenue = 0;
+  suitePrevTx = (mode, run) => { if (mode !== 'readwrite') return o(mode, run); window.__retenue++; return attente.then(() => o(mode, run)); }; }"""
+PLEIN = """(neuf) => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'flight_set_v1' && v === neuf) throw new DOMException('plein', 'QuotaExceededError'); return o.call(this, k, v); }; }"""
+
+
+def jusqu_au_geste(pg, geste):
+    """La fenêtre ouverte sur le geste : « Remplacer mon travail » (vers C) ou « Revenir » ; rend le sélecteur de son bouton."""
+    if geste == 'remplacer':
+        choisir(pg, doc(tw('C')))
+        question(pg)
+        return '#mp-ask-replace'
+    assert ouvrir(pg) == 'avant'
+    return '#mp-prev-back'
+
+
+def a_non_sauvegarde(br):
+    """avec_w0, puis une saisie : A2 n'est pas sauvegardé, un fichier pose la question."""
+    pg = avec_w0(br)
+    pg.evaluate("() => { const b = JSON.parse(localStorage.getItem('briefing_state_v2')); b.meta.operation = 'A2'; localStorage.setItem('briefing_state_v2', JSON.stringify(b)); }")
+    return pg
+
+
+def stock_du_travail(pg):
+    """Le stockage sans la référence de l'indicateur de sauvegarde, qui date seule la première modification."""
+    return {k: v for k, v in pg.evaluate(STOCK).items() if k != 'mp_work_saved_v1'}
+
+
+def entree_et_cle(pg):
+    garde_ecrite(pg)
+    return pg.evaluate(ENTREE), pg.evaluate("() => localStorage.getItem('mp_work_prev_v1')")
+
+
+@pytest.mark.parametrize('geste', ['remplacer', 'revenir'])
+def test_s3_la_petite_cle_refuse_de_s_ecrire(browser, geste):
+    pg = a_non_sauvegarde(browser)
+    avant, stock = entree_et_cle(pg), stock_du_travail(pg)
+    bouton = jusqu_au_geste(pg, geste)
+    pg.evaluate(CLE_REFUSE)
+    clic(pg, bouton)
+    assert apres_toast(pg) == '⚠ Votre travail n’a pas pu être mis de côté : rien n’a changé. Sauvegardez-le d’abord.'
+    ferme(pg)
+    assert entree_et_cle(pg) == avant and stock_du_travail(pg) == stock and ou(pg) == ('A2', 'W0', 'W0')
+    assert not pg.errs, pg.errs
+
+
+def test_s3_la_petite_cle_refuse_sur_une_ouverture_sans_question(browser):
+    """Sans fenêtre, le geste se fait (sans bruit) et le travail d'avant reste celui d'avant, entrée et clé."""
+    pg = avec_w0(browser)
+    avant = entree_et_cle(pg)
+    pg.evaluate(CLE_REFUSE)
+    ouvre(pg, 'B')
+    assert entree_et_cle(pg) == avant and ou(pg) == ('B', 'W0', 'W0')
+
+
+@pytest.mark.parametrize('geste', ['remplacer', 'revenir'])
+def test_s3_la_fenetre_fermee_pendant_l_attente(browser, geste):
+    pg = a_non_sauvegarde(browser)
+    avant, stock = entree_et_cle(pg), stock_du_travail(pg)
+    bouton = jusqu_au_geste(pg, geste)
+    pg.evaluate(BASE_RETENUE)
+    pg.evaluate('() => { window.__n = showToast._n || 0; }')
+    pg.click(bouton)
+    attendre(pg, 'window.__retenue > 0', "l'écriture de la base retenue")
+    assert pg.is_disabled(bouton)
+    pg.keyboard.press('Escape')
+    ferme(pg)
+    pg.evaluate('() => window.__lache()')
+    assert entree_et_cle(pg) == avant and stock_du_travail(pg) == stock and ou(pg) == ('A2', 'W0', 'W0')
+    assert pg.evaluate('() => (showToast._n || 0) === window.__n') and not pg.errs, pg.errs
+
+
+@pytest.mark.parametrize('geste', ['remplacer', 'revenir'])
+def test_s3_le_travail_suivant_ne_s_ecrit_pas(browser, geste):
+    pg = a_non_sauvegarde(browser)
+    avant, stock = entree_et_cle(pg), stock_du_travail(pg)
+    bouton = jusqu_au_geste(pg, geste)
+    pg.evaluate(PLEIN, tw('C')['flight_set_v1'] if geste == 'remplacer' else avant[0]['keys']['flight_set_v1'])
+    clic(pg, bouton)
+    assert apres_toast(pg).startswith('⚠') and pg.evaluate("() => !document.querySelector('#toast button')")
+    assert entree_et_cle(pg) == avant and stock_du_travail(pg) == stock and ou(pg) == ('A2', 'W0', 'W0')
+    assert not pg.errs, pg.errs
+
+
+def test_s4_les_cases_desactivees_pendant_l_ajout(browser):
+    pg = shell(browser, seed=work([ALFA], [RA], op='MINE'))
+    avec_image = flight('fccc', 'CHARLIE', RC, kneeboard=[{'id': 'kbleur', 'src': 'img'}])
+    choisir(pg, doc(work([avec_image, DELTA], [RC, RD]), kb={'kbleur': {'title': 't', 'jpeg': 'QUJD'}}))
+    question(pg)
+    etats = "() => Array.from(document.querySelectorAll('#mp-ask-modal input, #mp-ask-replace, #mp-ask-add')).map(e => e.disabled)"
+    assert pg.evaluate(etats) == [False] * 4
+    pg.evaluate("() => { const o = suiteKbWrite; const attente = new Promise(res => { window.__lache = res; }); window.__retenue = 0; suiteKbWrite = items => { window.__retenue++; return attente.then(() => o(items)); }; window.__n = showToast._n || 0; }")
+    pg.click('#mp-ask-add')
+    attendre(pg, 'window.__retenue > 0', "l'écriture des images retenue")
+    assert pg.evaluate(etats) == [True] * 4
+    pg.evaluate("() => setLang('en')")       # la fenêtre se repeint pendant l'attente : les cases restent désactivées
+    assert pg.evaluate(etats) == [True] * 4
+    pg.evaluate('() => window.__lache()')
+    assert apres_toast(pg).startswith('2 flights added: CHARLIE, DELTA') and not pg.errs, pg.errs
+
+
+def test_s5_la_description_suit_l_entree(browser):
+    """La page fermée entre les deux écritures : au clic sur « Revenir », la petite clé est réécrite d'après l'entrée, la fenêtre reste ouverte et se repeint, rien d'autre ne bouge."""
+    pg = avec_w0(browser)
+    entree = pg.evaluate(ENTREE)
+    pg.evaluate("() => { const n = JSON.parse(localStorage.getItem('mp_work_prev_v1')); n.op = 'VIEUX'; n.n = 9; n.sig = 'autre'; localStorage.setItem('mp_work_prev_v1', JSON.stringify(n)); }")
+    stock = stock_du_travail(pg)
+    assert ouvrir(pg) == 'avant' and pg.text_content('#mp-prev-what').startswith('VIEUX · 9 vols · ')
+    pg.evaluate('() => { window.__n = showToast._n || 0; }')
+    pg.click('#mp-prev-back')
+    attendre(pg, "document.getElementById('mp-prev-what').textContent.startsWith('W0 · 1 vol · ') && !document.getElementById('mp-prev-back').disabled", 'la fenêtre repeinte')
+    assert pg.evaluate('() => ' + PREV) and pg.evaluate('() => (showToast._n || 0) === window.__n')
+    apres = stock_du_travail(pg)
+    assert [k for k in set(stock) | set(apres) if stock.get(k) != apres.get(k)] == ['mp_work_prev_v1']
+    assert pg.evaluate(ENTREE) == entree and ou(pg) == ('A', 'W0', 'W0')
+    pg.click('#mp-prev-back')
+    assert apres_toast(pg).startswith('Travail d’avant repris') and ou(pg) == ('W0', 'A', 'A')
     assert not pg.errs, pg.errs
