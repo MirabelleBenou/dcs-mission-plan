@@ -370,6 +370,9 @@ D_EXCEPTIONS = {
     ('fc', 'briefing'): 'nom d’outil écrit en dur (KB_TOOL_NAME), le même mot que le bouton + Briefing',
     # le titre du bandeau de l'accueil est écrit en dur dans le shell ; sa norme tombe sur le bouton de retour « ◄ Mission Plan » (clé back)
     ('start', 'MISSION PLAN'): 'titre du bandeau écrit en dur dans l’accueil, distinct du bouton de retour',
+    # les noms d'outil « Route Planner » et « Datacard Generator » des cartes de l'accueil sont écrits en dur ; « route » et « datacard » sont aussi des mots de la question d'ouverture (ask.p.*)
+    ('start', 'route'): 'mot du nom de l’outil Route Planner, écrit en dur dans l’accueil',
+    ('start', 'datacard'): 'mot du nom de l’outil Datacard Generator, écrit en dur dans l’accueil',
 }
 
 
@@ -2742,8 +2745,8 @@ def _start_tall(P):
 def _start_legend_rows():
     return [
         (1, [L('mp', 'work.open.btn')],
-         'à l’accueil ; dans les outils, Ouvrir… relit un fichier de travail et remplace tout le travail. Il garde : vos presets d’emport et vos gabarits de briefing (ceux du fichier s’y ajoutent), le Wing, la mission d’HQ, la langue et le thème ; vos unités et réglages de cap si le fichier n’en porte pas.',
-         'on the home page; in the tools, Open… reads a work file and replaces all the work. It keeps: your loadout presets and your briefing templates (the file’s are added to them), the Wing, the HQ mission, the language and the theme; your units and heading settings if the file carries none.'),
+         'à l’accueil ; dans les outils, Ouvrir… relit un fichier de travail et remplace tout le travail ; si le vôtre n’est pas sauvegardé, une fenêtre propose d’abord d’ajouter ses vols. Il garde : vos presets d’emport et vos gabarits de briefing (ceux du fichier s’y ajoutent), le Wing, la mission d’HQ, la langue et le thème ; vos unités et réglages de cap si le fichier n’en porte pas.',
+         'on the home page; in the tools, Open… reads a work file and replaces all the work; if yours is not saved, a window first offers to add its flights. It keeps: your loadout presets and your briefing templates (the file’s are added to them), the Wing, the HQ mission, the language and the theme; your units and heading settings if the file carries none.'),
         (2, [L('mp', 'miz.btn')],
          'à l’accueil seulement, à côté du bouton qui ouvre un travail : ouvre la mission de DCS (.miz) sans quitter l’accueil ; HQ reste caché et garde la mission, que les autres outils lisent. Le bouton prend alors le nom de la mission ; son infobulle dit « Changer de mission… », et un clic en ouvre une autre. Si la mission d’HQ a des modifications non enregistrées, le bouton ouvre HQ et sa confirmation.',
          'on the home page only, next to the button that opens a work file: opens the DCS mission (.miz) without leaving the home page; HQ stays hidden and keeps the mission, which the other tools read. The button then takes the mission’s name; its tooltip says “Change mission…”, and a click opens another one. If the HQ mission has unsaved changes, the button opens HQ and its confirmation.'),

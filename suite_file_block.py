@@ -6,8 +6,9 @@ window.MP_FLUSH() que le shell appelle avant de lire le stockage. Le bloc ne s'i
 
 Quatre textes :
   build_block() — le script : SUITE_KEYS, le format, MP_WORK_SAVE (la fenêtre du nom, puis le téléchargement), MP_WORK_OPEN / MP_WORK_OPEN_TEXT (le remplacement du travail, sans question,
-                  suivi du toast « Restaurer » 12 s), la restauration, le calme du stockage (les constantes et la règle de gsSettled, group_store_block.py)
-  build_html()  — la fenêtre du nom : une .ui-modal, de la forme de celles des outils (feuille de ui_block.build_css(), insérée telle quelle dans le shell)
+                  suivi du toast « Restaurer » 12 s), la restauration, le calme du stockage (les constantes et la règle de gsSettled, group_store_block.py),
+                  « Ouvrir sans perdre » (la question Ajouter ou Remplacer, et le travail d'avant)
+  build_html()  — la fenêtre du nom, la question « Tout effacer », la question « Ajouter ou Remplacer » et la fenêtre « Ouvrir un travail » : des .ui-modal, de la forme de celles des outils (feuille de ui_block.build_css(), insérée telle quelle dans le shell)
   build_css()   — les variables de couleur de ces deux feuilles (ui_block et messages_block) et la feuille du toast : la valeur qu'elles ont dans les six outils, thème par thème, posées sur la fenêtre
                   et sur #toast seulement (le shell garde ses propres --paper, --amber… pour le mur)
   THEME_VARS    — la table de ces valeurs, que le build de la suite compare au CSS de chacun des six outils
@@ -27,6 +28,9 @@ Ouvrir : une clé de la suite que le fichier ne porte pas est retirée, sauf mp_
 Une clé de SUITE_LIBS que le fichier porte est AJOUTÉE à la vôtre, jamais écrasée (une fusion par bibliothèque, SUITE_LIB_MERGE : suiteLibMerge pour les gabarits, suitePresetsMerge pour les presets) ; ni Exemple, ni Tout effacer, ni Effacer n'y touchent ;
 Restaurer défait l'ouverture, bibliothèques ajoutées comprises. Un fichier qui ne porte que des bibliothèques les ajoute et garde le travail (toast work.libs).
 Ouvrir remet aussi dans le navigateur les images du champ « kneeboard » que le fichier cite et que le magasin n'a pas déjà ; un échec d'écriture n'arrête pas l'ouverture (le toast le dit). Aucun geste n'efface une image.
+Ouvrir sans perdre : MP_WORK_OPEN_TEXT reste le remplacement sans question ; les deux entrées de l'utilisateur (le fichier choisi, le lien d'un partage) passent par suiteOpenUser, qui demande d'abord, quand il y a quelque chose à perdre, d'ajouter les vols
+du fichier aux vôtres (suiteAddPlan, un calcul sans stockage ni écran) ou de remplacer le travail. Le travail d'avant (le dernier remplacé ou effacé) est gardé dans la base mp_work_prev_v1, une seule entrée ; la clé mp_work_prev_v1, hors du fichier
+de travail, le décrit ; « Ouvrir… » le propose. Le shell porte aussi les blocs work_part_block (workRoutes) et aircraft_types_block (gameAircraftName), que build_mission_plan.py insère avant celui-ci.
 Le briefing vit sous briefing_state_v2 ; le shell migre l'ancien nom au démarrage, par déplacement (suiteMigrateBriefing), et lit un fichier d'avant sous le nom neuf (suiteFileKeys).
 Les presets qu'un état d'avant garde dans fc_state_v1.mine migrent au démarrage vers fc_presets_v1 (suiteMigratePresets) ; tant qu'ils y sont, Ouvrir et l'exemple les reportent (suiteCarryMine) ; Sauvegarder n'écrit jamais mine.
 
@@ -36,7 +40,10 @@ Usage (par le build) : from suite_file_block import build_block, build_html, bui
 """
 import re
 
+import json
+
 import payload_block
+from charts_pick_block import TH_NAMES
 
 BLOCK_BEGIN = '/* ===== FICHIER DE TRAVAIL DE LA SUITE ===== */'
 BLOCK_END = '/* ===== FIN DU FICHIER DE TRAVAIL DE LA SUITE ===== */'
@@ -117,6 +124,10 @@ const SUITE_SETTINGS = ['mp_units_v1', 'mp_nav_v1'];
 const SUITE_LIBS = ['bg_templates_v1', 'fc_presets_v1'];
 /* L'ancien nom de la clé du briefing : il ne sert qu'à deux reprises, le démarrage du shell (suiteMigrateBriefing) et la lecture d'un fichier de travail d'avant (suiteFileKeys). Rien ne l'écrit plus. */
 const SUITE_PRESET_TYPES = @@PRESET_TYPES@@;       /* les types du Flight Configurator (PAYLOAD_TYPES) */
+/* « Le contenu » : SUITE_KEYS sans les bibliothèques, ni les réglages, ni le théâtre : ce que « Tout effacer » retire, et ce qui fait qu'il y a un travail à perdre */
+const SUITE_CONTENT_KEYS = SUITE_KEYS.filter(k => SUITE_LIBS.indexOf(k) < 0 && SUITE_SETTINGS.indexOf(k) < 0 && k !== 'mp_theatre_v1');
+/* Les noms des théâtres de la suite (la table de charts_pick_block.py, prise au build) */
+const SUITE_TH_NAMES = @@TH_NAMES@@;
 const SUITE_OLD_BRIEFING_KEY = 'khr26_briefing_state_v2', SUITE_BRIEFING_KEY = 'briefing_state_v2';
 /* Qui montre une clé illisible, pour le toast d'ouverture : l'outil, ou 'settings' pour les réglages communs (unités, cap) ; le théâtre commun est dit au Route Planner ; l'ordre des outils est celui de l'accueil.
    flight_set_v1_illisible n'y est pas : c'est, par construction, la copie d'une fiche qui ne se lit pas. */
@@ -215,6 +226,8 @@ function suiteKbCited() {
     take(o.flights);
   }
   try { const st = JSON.parse(suiteGet('fc_state_v1') || 'null'); if (st && typeof st === 'object' && st.v === 1 && st.state && typeof st.state === 'object') take(st.state.flights); } catch (e) { /* un état illisible ne cite rien */ }
+  const prev = suitePrevInfo();       /* les images que cite le travail d'avant sont gardées aussi : « Revenir » les retrouve */
+  if (prev && Array.isArray(prev.kb)) prev.kb.forEach(id => { if (typeof id === 'string') ids.add(id); });
   return ids;
 }
 /* Les images que le fichier de travail emporte : les id des lignes de flight_set_v1 (texte donné) dont la src est une image gardée (KB_KEPT du Flight Configurator), dans l'ordre des groupes puis des lignes, sans doublon ;
@@ -569,6 +582,7 @@ function suiteBind() {
   document.getElementById('mp-work-backdrop').addEventListener('click', () => { if (performance.now() - SUITE.at > 400) suiteModalClose(); });
   document.getElementById('mp-work-go').addEventListener('click', suiteSaveGo);
   suiteClearBind();
+  suiteWinBind();
   document.getElementById('btn-work-clear').addEventListener('click', suiteClearGo);
   document.getElementById('mp-share-go').addEventListener('click', suiteShareGo);
   const f = document.getElementById('mp-work-name');
@@ -623,7 +637,7 @@ function suiteShareSize(b) {
   return en ? s + ' MB' : s.replace('.', ',') + ' Mo';
 }
 function suiteShareNet(status) { return t('share.err.net').replace('{0}', status === null || status === undefined ? t('share.net') : String(status)); }
-/* Ouvrir un partage (le lien de la fiche de la mission) : le même chemin que « Ouvrir… » (MP_WORK_OPEN_TEXT), après la détection et le ménage du démarrage ; l'accueil reste affiché, aucun outil n'est ouvert */
+/* Ouvrir un partage (le lien de la fiche de la mission) : le même chemin que « Ouvrir… » (suiteOpenUser, puis MP_WORK_OPEN_TEXT), après la détection et le ménage du démarrage ; l'accueil reste affiché, aucun outil n'est ouvert */
 async function suiteShareOpenLink(id) {
   try { await SUITE.rrReady; } catch (e) { /* la détection ne rejette pas */ }
   const err = key => showToast(t(key), { type: 'err' });
@@ -639,7 +653,7 @@ async function suiteShareOpenLink(id) {
   if (r.status === 404) { err('share.open.gone'); return; }
   if (r.status !== 200) { showToast(suiteShareNet(r.status), { type: 'err' }); return; }
   if (SUITE.kbClean) { try { await SUITE.kbClean; } catch (e) { /* le ménage n'a rien à dire */ } }
-  await window.MP_WORK_OPEN_TEXT(text, t('share.name'));
+  await suiteOpenUser(text, t('share.name'), true);
 }
 function suiteRrInit() {
   suiteRrDetect();
@@ -871,12 +885,22 @@ function suiteLive() {
 }
 /* Le remplacement du travail, de l'exemple d'un groupe ou d'un fichier, sans question : { keys, tools } sa portée, next la table des clés de cette portée.
    Une seule restauration en attente : tant que le toast « Restaurer » d'un premier remplacement est à l'écran, la photographie reste celle d'avant le premier (comme replaceWithRestore) ;
-   la portée de « Restaurer » devient l'union des deux (toutes les clés et les cinq outils si l'un est un fichier). Rend la restauration, ou null si l'écriture a échoué. */
-function suiteDo(next, keys, tools, toast, file) {
+   la portée de « Restaurer » devient l'union des deux (toutes les clés et les cinq outils si l'un est un fichier). Rend la restauration, ou null si l'écriture a échoué.
+   cause ('replaced' ou 'cleared', facultative) : le geste garde le travail d'avant (suitePrevEntry), sans attente et sans bruit ('back' : « Revenir », qui l'a déjà gardé) ; sans elle (un exemple, des bibliothèques, un ajout qui ne remplace rien), rien n'est gardé. */
+function suiteDo(next, keys, tools, toast, file, cause) {
   const keep = suiteLive();
+  let prev = null, replaced = !!keep && keep.replaced;
+  if (cause === 'back') replaced = true;       /* « Revenir » : un remplacement, dont suitePrevBack a déjà gardé le travail */
+  else if (cause) {
+    suiteFlush();
+    const after = suiteAfter(next, keys);
+    prev = suitePrevEntry(cause, after);
+    if (suiteContentSig(after) !== suiteContentSig(suiteRead(SUITE_PREV_KEYS))) replaced = true;
+  }
   const res = suiteReplace(next, tools, keys);
   if (!res.ok) { showToast(t('work.err.full'), { type: 'err' }); return null; }
-  const r = { snap: res.snap, keys: keys.slice(), tools: tools.slice(), ref: null, pending: null, n: 0, mem: res.mem, file: !!file, at: Date.now() };       /* file : l'ouverture d'un fichier de travail (la référence de l'indicateur de sauvegarde suit sa prise) */
+  if (prev) suitePrevSave(prev);
+  const r = { snap: res.snap, keys: keys.slice(), tools: tools.slice(), ref: null, pending: null, n: 0, mem: res.mem, file: !!file, at: Date.now(), replaced: replaced };       /* file : l'ouverture d'un fichier de travail (la référence de l'indicateur de sauvegarde suit sa prise) ; replaced : ce toast a déjà vu un remplacement */
   if (keep) {
     SUITE_KEYS.forEach(k => { if (keep.keys.indexOf(k) >= 0 && r.keys.indexOf(k) < 0) r.keys.push(k); });
     tools = SUITE_DROP.filter(id => keep.tools.indexOf(id) >= 0 || r.tools.indexOf(id) >= 0);
@@ -933,18 +957,26 @@ function suiteOpenWork(fk, name, failed) {
   const carried = suiteCarryMine(next.fc_state_v1);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
   const kbFail = failed > 0 ? ' — ' + (failed === 1 ? t('work.kb.fail.one') : t('work.kb.fail').replace('{0}', String(failed))) : '';
-  return !!suiteDo(next, keys, SUITE_DROP, suiteOpenMsg(t('work.opened').replace('{0}', String(name || '')), suiteBadNames(fk), suiteBadLibs(fk)) + kbFail, true);
+  return !!suiteDo(next, keys, SUITE_DROP, suiteOpenMsg(t('work.opened').replace('{0}', String(name || '')), suiteBadNames(fk), suiteBadLibs(fk)) + kbFail, true, 'replaced');
 }
 /* async : sans image utile dans le fichier, aucune attente, tout se fait dans le tour de l'appel ; avec des images (ouverture du travail entier seulement), le ménage du démarrage (SUITE.kbClean) finit d'abord, puis les images s'écrivent,
    puis le travail s'ouvre. Rend une promesse de vrai (ouvert) ou de faux (refusé). */
-window.MP_WORK_OPEN_TEXT = async function (text, name) {
+/* Le fichier lu : { o, fk } (fk : ses clés, suiteFileKeys), ou { err } : la clé du message du refus */
+function suiteParseWork(text) {
   let o;
-  try { o = JSON.parse(text); } catch (e) { console.warn('[M·P] fichier de travail : JSON illisible', e); showToast(t('work.err.json'), { type: 'err' }); return false; }
-  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  if (!isObj(o) || o.format !== SUITE_FORMAT || !isObj(o.keys) || Object.keys(o.keys).some(k => typeof o.keys[k] !== 'string')) { showToast(t('work.err.format'), { type: 'err' }); return false; }
+  try { o = JSON.parse(text); } catch (e) { console.warn('[M·P] fichier de travail : JSON illisible', e); return { err: 'work.err.json' }; }
+  if (!suiteIsObj(o) || o.format !== SUITE_FORMAT || !suiteIsObj(o.keys) || Object.keys(o.keys).some(k => typeof o.keys[k] !== 'string')) return { err: 'work.err.format' };
   const fk = suiteFileKeys(o.keys);
-  if (!SUITE_KEYS.some(k => typeof fk[k] === 'string')) { showToast(t('work.err.empty'), { type: 'err' }); return false; }
-  if (!SUITE_KEYS.some(k => SUITE_LIBS.indexOf(k) < 0 && typeof fk[k] === 'string')) return suiteOpenLibs(fk, name);
+  if (!SUITE_KEYS.some(k => typeof fk[k] === 'string')) return { err: 'work.err.empty' };
+  return { o: o, fk: fk };
+}
+/* Un fichier qui ne porte que des bibliothèques */
+function suiteLibsOnly(fk) { return !SUITE_KEYS.some(k => SUITE_LIBS.indexOf(k) < 0 && typeof fk[k] === 'string'); }
+window.MP_WORK_OPEN_TEXT = async function (text, name) {
+  const p = suiteParseWork(text);
+  if (p.err) { showToast(t(p.err), { type: 'err' }); return false; }
+  const o = p.o, fk = p.fk;
+  if (suiteLibsOnly(fk)) return suiteOpenLibs(fk, name);
   const imgs = suiteKbIncoming(o.kneeboard, fk.flight_set_v1);
   let failed = 0;
   if (imgs.length) {
@@ -966,7 +998,7 @@ window.MP_WORK_EXAMPLE = function (g) {
   suiteSaveSoon();
   return r;
 };
-window.MP_WORK_OPEN = function () {
+function suitePickFile() {
   const inp = document.createElement('input');
   inp.type = 'file';
   inp.accept = '.json,application/json';
@@ -974,21 +1006,31 @@ window.MP_WORK_OPEN = function () {
     const f = inp.files && inp.files[0];
     if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => window.MP_WORK_OPEN_TEXT(String(rd.result), f.name);
+    rd.onload = () => suiteOpenUser(String(rd.result), f.name, false);
     rd.onerror = () => showToast(t('work.err.json'), { type: 'err' });
     rd.readAsText(f);
   });
   inp.click();
+}
+/* « Ouvrir… » : la fenêtre « Ouvrir un travail » s'il y a un travail d'avant qui n'est pas celui en place ; sinon le sélecteur de fichier, tout de suite (tout reste dans le geste du clic) */
+window.MP_WORK_OPEN = function () {
+  if (suiteWinTop()) return;
+  const info = suitePrevInfo();
+  if (info) {
+    suiteFlush();
+    if (info.sig !== suiteContentSig(suiteRead(SUITE_PREV_KEYS))) { suitePrevOpen(info); return; }
+  }
+  suitePickFile();
 };
 /* Lot « shell-tout-effacer » : « Tout effacer » de la barre de l'accueil = ouvrir un travail vide, par le chemin de l'ouverture (suiteDo : photographie, toast « Restaurer », trame, indicateur de sauvegarde).
    La portée : les clés de contenu de SUITE_KEYS, ni SUITE_LIBS, ni SUITE_SETTINGS, ni le théâtre (mp_theatre_v1) ; trame_mc_v1 et trame_fl_v1 en sont (leurs marques partent). fc_state_v1 reporte ses presets d'un état d'avant (suiteCarryMine).
    Le .miz ouvert est fermé par HQ (MP_HQ.clear, même geste que « Effacer » d'HQ) et mission_snapshot_v1 s'en va avec lui : « Restaurer » rend le travail, pas le .miz. Hors du travail rien d'autre ne bouge : la langue, le thème. */
 function suiteClearAll() {
-  const keys = SUITE_KEYS.filter(k => SUITE_LIBS.indexOf(k) < 0 && SUITE_SETTINGS.indexOf(k) < 0 && k !== 'mp_theatre_v1'), next = {};
+  const keys = SUITE_CONTENT_KEYS.slice(), next = {};
   keys.forEach(k => { next[k] = null; });
   const carried = suiteCarryMine(null);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
-  const r = !!suiteDo(next, keys, SUITE_DROP, t('wc.toast'), true);
+  const r = !!suiteDo(next, keys, SUITE_DROP, t('wc.toast'), true, 'cleared');
   const hq = mizHq();
   if (hq && mizName() !== '') { try { hq.MP_HQ.clear(); } catch (e) { /* HQ garde sa mission */ } mizSync(); }
   suiteSaveSoon();
@@ -1048,6 +1090,469 @@ async function suiteRestore(r) {
   SUITE.restore = null;
   if (!suiteReplace(r.snap, r.tools, r.keys, r.mem).ok) showToast(t('work.err.full'), { type: 'err' });
   suiteSaveSoon();
+}
+
+/* ---- ouvrir sans perdre : le travail d'avant ----
+   Le dernier travail remplacé ou effacé, gardé dans une base du navigateur à lui (jamais celle du kneeboard), une seule entrée : { keys (le contenu et le théâtre, à l'octet), at, cause, ref (la référence de l'indicateur de sauvegarde) }.
+   La clé mp_work_prev_v1, hors du fichier de travail, la décrit : { v, at, cause, op, n, sig, kb } ; elle ne s'écrit qu'une fois l'entrée écrite ; suiteKbClean garde les images qu'elle cite (kb). */
+const SUITE_PREV_KEY = 'mp_work_prev_v1', SUITE_PREV_DB = 'mp_work_prev_v1', SUITE_PREV_STORE = 'work';
+const SUITE_PREV_KEYS = SUITE_CONTENT_KEYS.concat(['mp_theatre_v1']);
+SUITE.prevQ = Promise.resolve();       /* les écritures passent une à une */
+
+function suiteIsObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+function suiteJson(text) { if (typeof text !== 'string') return null; try { return JSON.parse(text); } catch (e) { return null; } }
+/* Il y a un travail : une clé du contenu existe et n'est pas vide par son contenu (map : clé → texte ou null) */
+function suiteHasWork(map) { return SUITE_CONTENT_KEYS.some(k => typeof map[k] === 'string' && !suiteKeyEmptyText(k, map[k])); }
+function suiteContentOf(map) { const o = {}; SUITE_CONTENT_KEYS.forEach(k => { o[k] = map[k]; }); return suiteKeysOf(o); }
+function suiteContentSig(map) { return suiteSig(suiteContentOf(map)); }
+/* Le travail tel qu'il sera une fois `next` écrit sur les clés `keys` */
+function suiteAfter(next, keys) {
+  const map = suiteRead(SUITE_PREV_KEYS);
+  keys.forEach(k => { map[k] = next[k]; });
+  return map;
+}
+/* Ce qui est à garder avant un remplacement : le travail en place. Tant que le toast « Restaurer » d'un premier remplacement est à l'écran, le travail d'avant est déjà celui d'avant ce premier (la photographie de « Restaurer ») :
+   rien n'est réécrit, sauf par « Revenir » (echange : ce qui est en place devient le travail d'avant). after : le travail après le geste. null : rien à garder (pas de travail, ou le geste ne change rien au contenu). */
+function suitePrevEntry(cause, after, echange) {
+  const keep = suiteLive(), now = suiteRead(SUITE_PREV_KEYS);
+  if (keep && keep.replaced && !echange) return null;
+  if (!suiteHasWork(now) || (after && suiteContentSig(now) === suiteContentSig(after))) return null;
+  const keys = {};
+  SUITE_PREV_KEYS.forEach(k => { if (typeof now[k] === 'string') keys[k] = now[k]; });
+  return { keys: keys, at: Date.now(), cause: cause, ref: suiteRefRead() };
+}
+/* La base : run(magasin, rendre) dans une transaction ; rend une promesse de la valeur rendue, ou undefined si quoi que ce soit échoue (jamais de rejet) */
+function suitePrevTx(mode, run) {
+  return new Promise(res => {
+    if (typeof indexedDB === 'undefined') { res(undefined); return; }
+    let rq;
+    try { rq = indexedDB.open(SUITE_PREV_DB, 1); } catch (e) { res(undefined); return; }
+    rq.onupgradeneeded = () => { try { if (!rq.result.objectStoreNames.contains(SUITE_PREV_STORE)) rq.result.createObjectStore(SUITE_PREV_STORE); } catch (e) { try { rq.transaction.abort(); } catch (err) { /* déjà close */ } } };
+    rq.onerror = e => { if (e && e.preventDefault) e.preventDefault(); res(undefined); };
+    rq.onblocked = () => res(undefined);
+    rq.onsuccess = () => {
+      const db = rq.result;
+      db.onversionchange = () => { try { db.close(); } catch (e) { /* déjà close */ } };
+      try {
+        let out;
+        const tx = db.transaction(SUITE_PREV_STORE, mode);
+        run(tx.objectStore(SUITE_PREV_STORE), v => { out = v; });
+        tx.oncomplete = () => { db.close(); res(out); };
+        tx.onerror = tx.onabort = () => { try { db.close(); } catch (e) { /* déjà close */ } res(undefined); };
+      } catch (e) { try { db.close(); } catch (err) { /* déjà close */ } res(undefined); }
+    };
+  });
+}
+/* La petite clé, lue : { at, cause, op, n, sig, kb }, ou null */
+function suitePrevInfo() {
+  const o = suiteJson(suiteGet(SUITE_PREV_KEY));
+  return suiteIsObj(o) && typeof o.sig === 'string' && typeof o.at === 'number' && typeof o.cause === 'string' ? o : null;
+}
+function suitePrevNote(ent) {
+  const br = suiteJson(ent.keys.briefing_state_v2), op = br && suiteIsObj(br.meta) && typeof br.meta.operation === 'string' ? br.meta.operation.trim() : '';
+  const ids = new Set(), take = list => { if (Array.isArray(list)) list.forEach(f => { if (suiteIsObj(f) && Array.isArray(f.kneeboard)) f.kneeboard.forEach(l => { if (suiteIsObj(l) && typeof l.id === 'string') ids.add(l.id); }); }); };
+  const fs = suiteFlightDoc(ent.keys.flight_set_v1), fc = suiteJson(ent.keys.fc_state_v1);
+  if (fs) take(fs.flights);
+  if (suiteIsObj(fc) && suiteIsObj(fc.state)) take(fc.state.flights);
+  const note = { v: 1, at: ent.at, cause: ent.cause, op: op, n: suiteFlightList(fs).length, sig: suiteContentSig(ent.keys), kb: Array.from(ids) };
+  try { localStorage.setItem(SUITE_PREV_KEY, JSON.stringify(note)); return true; }
+  catch (e) {
+    const old = suitePrevInfo();       /* une clé qui décrirait un autre travail que l'entrée écrite s'en va */
+    if (old && old.sig !== note.sig) { try { localStorage.removeItem(SUITE_PREV_KEY); } catch (err) { /* rien à faire */ } }
+    return false;
+  }
+}
+/* Garde l'entrée, puis écrit la petite clé ; rend une promesse de vrai (gardé) ou de faux */
+function suitePrevSave(ent) {
+  SUITE.prevQ = SUITE.prevQ.then(() => suitePrevTx('readwrite', (st, out) => { st.put(ent, 'prev'); out(true); })).then(ok => ok === true && suitePrevNote(ent)).catch(e => { console.warn('[M·P] travail d\'avant : ' + e); return false; });
+  return SUITE.prevQ;
+}
+/* L'entrée relue et vérifiée, ou null */
+async function suitePrevLoad() {
+  await SUITE.prevQ;
+  const e = await suitePrevTx('readonly', (st, out) => { const g = st.get('prev'); g.onsuccess = () => out(g.result); });
+  if (!suiteIsObj(e) || !suiteIsObj(e.keys)) return null;
+  const ks = Object.keys(e.keys);
+  return ks.length && ks.every(k => SUITE_PREV_KEYS.indexOf(k) >= 0 && typeof e.keys[k] === 'string') ? e : null;
+}
+
+/* ---- ouvrir sans perdre : ajouter les vols d'un fichier aux vôtres (calcul : ni stockage, ni écran) ---- */
+const SUITE_ADD_KEYS = ['flight_set_v1', 'route_set_v1', 'route_state_v1', 'datacard_state_v1', 'mp_theatre_v1'];
+const SUITE_ADD_TOOLS = SUITE_DROP.filter(id => SUITE_GROUPS.fl.tools.indexOf(id) >= 0);
+const SUITE_MAX_ROUTES = 12;       /* par théâtre (MAX_ROUTES du Route Planner) */
+function suiteFlightDoc(text) {
+  const o = suiteJson(text);
+  return suiteIsObj(o) && o.format === 'dcs-flight-set-v1' && Array.isArray(o.flights) ? o : null;
+}
+/* Les vols lus comme gsRead (group_store_block.py) : sans fcId, ou au fcId déjà pris, un vol est écarté */
+function suiteFlightList(doc) {
+  const seen = new Set(), out = [];
+  if (doc) doc.flights.forEach(f => { if (suiteIsObj(f) && typeof f.fcId === 'string' && f.fcId !== '' && !seen.has(f.fcId)) { seen.add(f.fcId); out.push(f); } });
+  return out;
+}
+function suiteNameFold(s) { return typeof s === 'string' ? s.trim().toLowerCase() : ''; }
+function suiteTheatreIn(text) { const o = suiteJson(text); return suiteIsObj(o) && typeof o.theatre === 'string' ? o.theatre : ''; }
+function suiteLinkRid(f) { return suiteIsObj(f) && suiteIsObj(f.routeLink) && typeof f.routeLink.rid === 'string' ? f.routeLink.rid : ''; }
+function suiteRandId(prefix) {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let out = '';
+  try { const a = new Uint8Array(48); crypto.getRandomValues(a); for (let i = 0; i < a.length && out.length < 12; i++) if (a[i] < 252) out += abc[a[i] % 36]; } catch (e) { out = ''; }
+  while (out.length < 12) out += abc[Math.floor(Math.random() * 36)];
+  return prefix + out;
+}
+function suiteFreshId(prefix, taken) { let id = suiteRandId(prefix); while (taken.has(id)) id = suiteRandId(prefix); return id; }
+function suiteStable(v) { return JSON.stringify(v, (k, x) => { if (!suiteIsObj(x)) return x; const o = {}; Object.keys(x).sort().forEach(n => { if (n !== '__proto__') o[n] = x[n]; }); return o; }); }
+/* Ce qu'on peut ajouter : cur = { flight_set_v1, fc_state_v1, mp_theatre_v1 } (les vôtres), fk les clés du fichier.
+   { flights (du fichier), fileTh, myTh, other (un autre théâtre), can, taken (par vol : un des vôtres porte ce nom) } */
+function suiteAddState(cur, fk) {
+  const theirs = suiteFlightDoc(fk.flight_set_v1), flights = suiteFlightList(theirs);
+  const raw = typeof cur.flight_set_v1 === 'string' ? cur.flight_set_v1 : null, mineDoc = suiteFlightDoc(raw), mine = suiteFlightList(mineDoc), old = suiteJson(cur.fc_state_v1);
+  const legacy = raw === null && suiteIsObj(old) && suiteIsObj(old.state) && Array.isArray(old.state.flights) && old.state.flights.length > 0;
+  const fileTh = (theirs && typeof theirs.theatre === 'string' ? theirs.theatre : '') || suiteTheatreIn(fk.mp_theatre_v1);
+  const myTh = (mine.length && typeof mineDoc.theatre === 'string' ? mineDoc.theatre : '') || suiteTheatreIn(cur.mp_theatre_v1);
+  const other = myTh !== '' && fileTh !== '' && myTh !== fileTh;
+  const names = new Set(mine.map(f => suiteNameFold(f.name)).filter(n => n !== ''));
+  return { flights: flights, fileTh: fileTh, myTh: myTh, other: other, can: flights.length > 0 && !(raw !== null && !mineDoc) && !legacy && !other, taken: flights.map(f => names.has(suiteNameFold(f.name))) };
+}
+/* Le calcul de l'ajout : cur = les textes des clés SUITE_ADD_KEYS (et fc_state_v1), fk les clés du fichier, picked les rangs cochés.
+   { next (les seules clés qui changent), names, replaced (nombre de vos vols remplacés), leftOut (routes non reprises), flightsText (les vols ajoutés, pour leurs images) }, ou null s'il n'y a rien à ajouter. */
+function suiteAddPlan(cur, fk, picked) {
+  const st = suiteAddState(cur, fk);
+  const chosen = st.flights.filter((f, i) => picked.indexOf(i) >= 0);
+  if (!st.can || !chosen.length) return null;
+  const th = st.myTh || st.fileTh;
+  const myDoc = suiteFlightDoc(cur.flight_set_v1) || { format: 'dcs-flight-set-v1', theatre: '', flights: [] };
+  const mine = suiteFlightList(myDoc);
+  if (!mine.length && th !== '') myDoc.theatre = th;
+  /* qui remplace qui : le premier des vôtres de ce nom, pas encore remplacé */
+  const gone = new Set();
+  const slot = chosen.map(f => {
+    const key = suiteNameFold(f.name), old = key === '' ? undefined : mine.find(x => !gone.has(x) && suiteNameFold(x.name) === key);
+    if (old) gone.add(old);
+    return old ? myDoc.flights.indexOf(old) : -1;
+  });
+  const goneIds = new Set(Array.from(gone, f => f.fcId));
+  const dgRaw = typeof cur.datacard_state_v1 === 'string' ? cur.datacard_state_v1 : null;
+  let dg = suiteJson(dgRaw);
+  if (!suiteIsObj(dg) || !Array.isArray(dg.cards)) dg = null;
+  const dgBad = dgRaw !== null && !dg;
+  const myCards = dg ? dg.cards.filter(c => !(suiteIsObj(c) && goneIds.has(c.gsId))) : [];
+  /* vos routes ; route_state_v1 fait foi pour la route active : sans jeu, sa route devient la route 1 */
+  const rsRaw = typeof cur.route_set_v1 === 'string' ? cur.route_set_v1 : null;
+  let rs = suiteJson(rsRaw);
+  if (!suiteIsObj(rs) || rs.format !== 'dcs-route-set-v1' || !Array.isArray(rs.routes)) rs = null;
+  const rsBad = rsRaw !== null && !rs;       /* un jeu illisible n'est pas touché : les vols gardent leur copie de route */
+  let state = suiteJson(cur.route_state_v1);
+  if (!suiteIsObj(state) || state.format !== 'dcs-route-v1' || !Array.isArray(state.points)) state = null;
+  const refTh = (state && state.theatre) || suiteTheatreIn(cur.mp_theatre_v1) || 'Caucasus';
+  const thOf = r => (suiteIsObj(r) && r.theatre) || refTh;
+  const routes = rs ? rs.routes.slice() : [];
+  const taken = new Set(routes.filter(suiteIsObj).map(r => r.rid).concat(mine.map(suiteLinkRid), myCards.map(c => suiteIsObj(c) ? c.rid : '')));
+  let active = rs && Number.isInteger(rs.active) && rs.active >= 0 && rs.active < routes.length ? rs.active : 0;
+  if (!routes.length && state && !rsBad) {
+    const first = { rid: suiteFreshId('', taken), name: state.name, points: state.points, flight: null, theatre: refTh };
+    if (state.missionDate !== undefined) first.missionDate = state.missionDate;
+    routes.push(first);
+    taken.add(first.rid);
+    active = 0;
+  }
+  const act = routes[active];
+  const actView = state || act;
+  let free = !!act && suiteRouteEmpty({ name: actView.name, points: actView.points }) && !mine.some(f => suiteLinkRid(f) === act.rid);
+  const content = (r, isActive) => { const v = isActive && state ? state : r; return suiteStable([v.name, v.points, v.missionDate || '', thOf(r)]); };
+  const fileSet = workRoutes({ format: SUITE_FORMAT, keys: fk }), fileRoutes = fileSet ? fileSet.routes : [];
+  const fileRef = suiteTheatreIn(fk.route_state_v1) || st.fileTh || th || 'Caucasus';
+  const done = new Map();       /* rid du fichier → rid chez vous, ou null (au-delà de 12) */
+  let routesChanged = false, stateChanged = false, leftOut = 0;
+  const own = routes.slice();
+  const destOf = rid => {
+    if (rid === '' || rsBad) return null;
+    if (done.has(rid)) return done.get(rid);
+    const src = fileRoutes.find(r => suiteIsObj(r) && r.rid === rid && Array.isArray(r.points));
+    if (!src) return null;       /* introuvable au fichier : le vol garde sa copie, rien n'est compté */
+    const route = Object.assign({}, src, { theatre: src.theatre || fileRef });
+    const same = own.find(r => suiteIsObj(r) && r.rid === rid);
+    let dest = null;
+    if (same && content(same, same === act) === suiteStable([route.name, route.points, route.missionDate || '', route.theatre])) dest = rid;
+    else {
+      route.rid = taken.has(rid) ? suiteFreshId('', taken) : rid;
+      if (free && thOf(act) === route.theatre) {
+        routes[active] = route;
+        free = false;
+        if (state) {
+          state.name = route.name; state.points = route.points;
+          if (route.missionDate !== undefined) state.missionDate = route.missionDate; else delete state.missionDate;
+          stateChanged = true;
+        }
+        dest = route.rid;
+      } else if (routes.filter(r => thOf(r) === route.theatre).length < SUITE_MAX_ROUTES) {
+        routes.push(route);
+        dest = route.rid;
+      } else leftOut++;
+      if (dest !== null) { routesChanged = true; taken.add(dest); }
+    }
+    done.set(rid, dest);
+    return dest;
+  };
+  /* les vols, leurs routes et leurs cartes */
+  const ids = new Set(mine.filter(f => !gone.has(f)).map(f => f.fcId).concat(myCards.map(c => suiteIsObj(c) && typeof c.gsId === 'string' ? c.gsId : '')));       /* une carte restée sans son vol garde aussi son identifiant pour elle */
+  const theirIds = st.flights.map(f => f.fcId);
+  const fileDg = suiteJson(fk.datacard_state_v1), fileCards = suiteIsObj(fileDg) && Array.isArray(fileDg.cards) ? fileDg.cards : [];
+  const added = [], cards = [];
+  chosen.forEach((src, i) => {
+    const f = Object.assign({}, src);
+    if (ids.has(f.fcId)) f.fcId = suiteFreshId('f', new Set(Array.from(ids).concat(theirIds)));
+    ids.add(f.fcId);
+    const rid = destOf(suiteLinkRid(src));
+    if (rid !== null) f.routeLink = Object.assign({}, src.routeLink, { rid: rid });
+    else delete f.routeLink;
+    const card = fileCards.find(c => suiteIsObj(c) && c.gsId === src.fcId);
+    if (card) {
+      const k = Object.assign({}, card, { gsId: f.fcId });
+      if ('rid' in k) { if (rid !== null) k.rid = rid; else delete k.rid; }
+      cards.push(k);
+    }
+    added.push(f);
+    if (slot[i] >= 0) myDoc.flights[slot[i]] = f; else myDoc.flights.push(f);
+  });
+  const out = {}, put = (k, v) => { if (v !== cur[k]) out[k] = v; };
+  put('flight_set_v1', JSON.stringify(myDoc));
+  if (routesChanged) put('route_set_v1', JSON.stringify(rs ? Object.assign({}, rs, { active: active, routes: routes }) : { format: 'dcs-route-set-v1', active: active, routes: routes }));
+  if (stateChanged) put('route_state_v1', JSON.stringify(state));
+  if (!dgBad && (cards.length || (dg && myCards.length !== dg.cards.length))) {
+    let doc = dg;
+    if (!doc) {
+      doc = { format: 'dcs-datacard-v1', cards: [] };
+      if (fileDg.mode !== undefined) doc.mode = fileDg.mode;
+      if (fileDg.theatre !== undefined) doc.theatre = fileDg.theatre;
+    }
+    doc.cards = myCards.concat(cards);
+    put('datacard_state_v1', JSON.stringify(doc));
+  }
+  if (suiteTheatreIn(cur.mp_theatre_v1) === '' && th !== '') put('mp_theatre_v1', JSON.stringify({ theatre: th }));
+  return { next: out, names: added.map(f => (typeof f.name === 'string' ? f.name.trim() : '')), replaced: gone.size, leftOut: leftOut, flightsText: JSON.stringify({ format: 'dcs-flight-set-v1', flights: added }) };
+}
+
+/* ---- ouvrir sans perdre : les deux fenêtres ---- */
+const SUITE_WINS = ['mp-ask-modal', 'mp-prev-modal'];
+SUITE.ask = null;       /* la question ouverte : { text, name, link, kb, fk, picked, busy } */
+SUITE.prevWin = null;   /* la fenêtre « Ouvrir un travail » ouverte : { info, busy } */
+SUITE.winAt = 0;
+SUITE.winFrom = null;
+function suiteWinTop() { return SUITE_WINS.map(id => document.getElementById(id)).find(m => m && !m.hidden) || null; }
+function suiteWinShow(id) {
+  SUITE.winFrom = suiteFrom();
+  SUITE.winAt = performance.now();
+  document.getElementById(id).hidden = false;
+  document.getElementById(id === 'mp-ask-modal' ? 'mp-ask-cancel' : 'mp-prev-cancel').focus({ preventScroll: true });
+}
+/* Annuler, ✕, Échap, le fond, le retour du téléphone : rien n'est écrit */
+function suiteWinClose() {
+  const m = suiteWinTop();
+  SUITE.ask = null;
+  SUITE.prevWin = null;
+  if (!m) return;
+  m.hidden = true;
+  const f = SUITE.winFrom;
+  SUITE.winFrom = null;
+  try {
+    if (f && f.win) { f.win.focus(); if (f.el && f.el.isConnected && f.el.focus) f.el.focus({ preventScroll: true }); }
+    else if (f && f.el && f.el.isConnected && f.el.focus && f.el !== document.body && !f.el.disabled) f.el.focus({ preventScroll: true });
+    else { const l = document.getElementById('landing'); if (l && activeModule === null) l.focus({ preventScroll: true }); }
+  } catch (e) { /* le focus est facultatif */ }
+}
+function suiteFill(text, values) { return text.replace(/\{(\d)\}/g, (m, i) => (values[i] === undefined ? m : values[i])); }
+function suiteFlightsText(n) { return n === 1 ? t('ask.f.one') : suiteFill(t('ask.f'), [String(n)]); }
+/* Les appareils d'un vol comptés par type, puis ce que le fichier apporte avec lui */
+function suiteFlightDetail(f, fk) {
+  const units = (Array.isArray(f.units) ? f.units : []).filter(suiteIsObj), types = [], count = {};
+  units.forEach(u => { if (typeof u.type === 'string' && u.type !== '') { if (!count[u.type]) types.push(u.type); count[u.type] = (count[u.type] || 0) + 1; } });
+  const parts = [], rid = suiteLinkRid(f), set = workRoutes({ format: SUITE_FORMAT, keys: fk }), dg = suiteJson(fk.datacard_state_v1);
+  const linked = rid !== '' && !!set && set.routes.some(r => suiteIsObj(r) && r.rid === rid && Array.isArray(r.points) && r.points.length > 0);
+  if (linked || (suiteIsObj(f.route) && suiteIsObj(f.route.points) && Object.keys(f.route.points).length > 0)) parts.push(t('ask.p.route'));
+  if (units.some(u => suiteIsObj(u.radios) && Object.keys(u.radios).some(p => suiteIsObj(u.radios[p]) && Object.keys(u.radios[p]).some(c => String(u.radios[p][c]).trim() !== '')))) parts.push(t('ask.p.radios'));
+  if (units.some(u => suiteIsObj(u.loadout) || suiteIsObj(u.payloadIn))) parts.push(t('ask.p.loadout'));
+  if (suiteIsObj(dg) && Array.isArray(dg.cards) && dg.cards.some(c => suiteIsObj(c) && c.gsId === f.fcId)) parts.push(t('ask.p.card'));
+  return [types.map(ty => count[ty] + ' × ' + gameAircraftName(ty)).join(' + '), parts.join(', ')].filter(x => x !== '').join(' · ');
+}
+function suiteAddNow() { return suiteRead(SUITE_ADD_KEYS.concat(['fc_state_v1'])); }
+/* Le rendu de la question, dans la langue du moment ; les cases gardent leur état. Tout texte venu du fichier passe par textContent. */
+function suiteAskPaint() {
+  const a = SUITE.ask;
+  if (!a) return;
+  const st = suiteAddState(suiteAddNow(), a.fk), name = a.link ? t('share.name') : a.name;
+  const has = [];
+  if (st.flights.length) has.push(suiteFlightsText(st.flights.length));
+  if (workBriefing({ format: SUITE_FORMAT, keys: a.fk })) has.push(t('ask.b'));
+  const names = SUITE_TH_NAMES[CURRENT_LANG === 'en' ? 'en' : 'fr'], thName = id => names[id] || id;
+  const what = has.join(' ' + t('ask.and') + ' ');
+  document.getElementById('mp-ask-has').textContent = !has.length ? suiteFill(t('ask.has.none'), [name]) : st.fileTh !== '' ? suiteFill(t('ask.has'), [name, what, thName(st.fileTh)]) : suiteFill(t('ask.has.noth'), [name, what]);
+  const list = document.getElementById('mp-ask-list');
+  list.textContent = '';
+  list.hidden = !st.can;
+  if (st.can) {
+    if (!a.picked) a.picked = st.flights.map((f, i) => !st.taken[i]);
+    st.flights.forEach((f, i) => {
+      const li = document.createElement('li'), lab = document.createElement('label'), box = document.createElement('input'), col = document.createElement('span'), b = document.createElement('b'), sm = document.createElement('small');
+      box.type = 'checkbox';
+      box.checked = a.picked[i] === true;
+      lab.className = box.checked ? '' : 'mp-ask-off';
+      b.textContent = (typeof f.name === 'string' ? f.name.trim() : '') || t('ask.unnamed');
+      sm.className = st.taken[i] ? 'mp-ask-w' : 'mp-ask-k';
+      sm.textContent = st.taken[i] ? t('ask.taken') : suiteFlightDetail(f, a.fk);
+      box.addEventListener('change', () => { a.picked[i] = box.checked; lab.className = box.checked ? '' : 'mp-ask-off'; suiteAskSync(); });
+      col.appendChild(b); col.appendChild(sm);
+      lab.appendChild(box); lab.appendChild(col);
+      li.appendChild(lab);
+      list.appendChild(li);
+    });
+  }
+  a.can = st.can;
+  document.getElementById('mp-ask-note').textContent = st.can ? t('ask.note') : (st.other && st.flights.length ? suiteFill(t('ask.noth'), [thName(st.myTh)]) + ' ' : '') + t('ask.note.only');
+  suiteAskSync();
+}
+/* Les boutons : le primaire compte les cases cochées */
+function suiteAskSync() {
+  const a = SUITE.ask;
+  if (!a) return;
+  const n = a.can && a.picked ? a.picked.filter(x => x === true).length : 0, add = document.getElementById('mp-ask-add');
+  add.hidden = !a.can;
+  add.textContent = n === 0 ? t('ask.add0') : n === 1 ? t('ask.add1') : suiteFill(t('ask.add'), [String(n)]);
+  add.disabled = a.busy || n === 0;
+  document.getElementById('mp-ask-replace').disabled = a.busy;
+}
+function suiteAskOpen(p, text, name, link) {
+  SUITE.ask = { text: text, name: String(name || ''), link: link, kb: p.o.kneeboard, fk: p.fk, picked: null, can: false, busy: false };
+  suiteAskPaint();
+  suiteWinShow('mp-ask-modal');
+  document.querySelector('#mp-ask-modal .ui-panel').scrollTop = 0;
+}
+/* Les deux entrées de l'utilisateur (le fichier choisi, le lien d'un partage) : la question se pose avant MP_WORK_OPEN_TEXT, et seulement s'il y a quelque chose à perdre.
+   Par le lien : dès qu'il y a un travail ; par un fichier : s'il y en a un et qu'il n'est pas sauvegardé. Jamais : un fichier refusé, des bibliothèques seules, un contenu égal au vôtre. */
+async function suiteOpenUser(text, name, link) {
+  const p = suiteParseWork(text);
+  if (!p.err && !suiteLibsOnly(p.fk)) {
+    suiteFlush();
+    const mine = suiteContentOf(suiteRead());
+    if (suiteHasWork(mine) && (link || suiteSaveState() !== 's') && SUITE_CONTENT_KEYS.some(k => mine[k] !== p.fk[k])) {
+      suiteWinClose();
+      suiteAskOpen(p, text, name, link);
+      return false;
+    }
+  }
+  return window.MP_WORK_OPEN_TEXT(text, name);
+}
+function suitePicked(a) { return (a.picked || []).map((v, i) => (v === true ? i : -1)).filter(i => i >= 0); }
+/* « Ajouter » : les images des vols cochés d'abord, puis un seul suiteDo sur les seules clés qui changent */
+async function suiteAskAdd() {
+  const a = SUITE.ask;
+  if (!a || a.busy) return;
+  a.busy = true;
+  suiteAskSync();
+  const picked = suitePicked(a);
+  suiteFlush();
+  let plan = suiteAddPlan(suiteAddNow(), a.fk, picked), failed = 0;
+  const imgs = plan ? suiteKbIncoming(a.kb, plan.flightsText) : [];
+  if (imgs.length) {
+    if (SUITE.kbClean) { try { await SUITE.kbClean; } catch (e) { /* le ménage n'a rien à dire */ } }
+    if (SUITE.ask !== a) return;
+    failed = await suiteKbWrite(imgs);
+    if (SUITE.ask !== a) return;
+    suiteFlush();
+    plan = suiteAddPlan(suiteAddNow(), a.fk, picked);
+  }
+  suiteWinClose();
+  if (!plan) return;
+  const names = plan.names.map(n => n || t('ask.unnamed'));
+  let msg = names.length === 1 ? suiteFill(t('ask.done1'), [names[0]]) : suiteFill(t('ask.done'), [String(names.length), names.join(', ')]);
+  if (plan.leftOut) msg += ' — ' + (plan.leftOut === 1 ? t('ask.max1') : suiteFill(t('ask.max'), [String(plan.leftOut)]));
+  if (failed > 0) msg += ' — ' + (failed === 1 ? t('work.kb.fail.one') : suiteFill(t('work.kb.fail'), [String(failed)]));
+  suiteDo(plan.next, Object.keys(plan.next), SUITE_ADD_TOOLS, msg, false, plan.replaced ? 'replaced' : null);
+  suiteSaveSoon();
+}
+/* « Remplacer mon travail » : le travail en place est gardé d'abord ; s'il ne peut pas l'être, rien ne change */
+async function suiteAskReplace() {
+  const a = SUITE.ask;
+  if (!a || a.busy) return;
+  a.busy = true;
+  suiteAskSync();
+  suiteFlush();
+  const prev = suitePrevEntry('replaced');
+  if (prev) {
+    const ok = await suitePrevSave(prev);
+    if (SUITE.ask !== a) return;
+    if (!ok) { suiteWinClose(); showToast(t('prev.fail'), { type: 'err' }); return; }
+  }
+  const name = a.link ? t('share.name') : a.name;
+  suiteWinClose();
+  await window.MP_WORK_OPEN_TEXT(a.text, name);
+}
+/* La deuxième ligne de « Revenir » : l'opération, les vols, le moment ; ce qui manque n'y est pas */
+function suitePrevPaint() {
+  const w = SUITE.prevWin;
+  if (!w) return;
+  const i = w.info, tm = suiteSaveTime(i.at), key = (i.cause === 'cleared' ? 'prev.clr' : 'prev.rep') + (tm.date ? 'd' : '');
+  document.getElementById('mp-prev-what').textContent = [typeof i.op === 'string' ? i.op : '', i.n > 0 ? suiteFlightsText(i.n) : '', suiteFill(t(key), [tm.text])].filter(x => x !== '').join(' · ');
+  document.getElementById('mp-prev-back').disabled = w.busy;
+}
+function suitePrevOpen(info) {
+  SUITE.prevWin = { info: info, busy: false };
+  suitePrevPaint();
+  suiteWinShow('mp-prev-modal');
+}
+/* « Revenir au travail d'avant » : un échange, sans question ; la référence de l'indicateur de sauvegarde redevient celle du travail repris */
+async function suitePrevBack() {
+  const w = SUITE.prevWin;
+  if (!w || w.busy) return;
+  w.busy = true;
+  suitePrevPaint();
+  const ent = await suitePrevLoad();
+  if (SUITE.prevWin !== w) return;
+  if (!ent) {
+    suiteWinClose();
+    try { localStorage.removeItem(SUITE_PREV_KEY); } catch (e) { /* rien à faire */ }
+    showToast(t('prev.bad'), { type: 'err' });
+    return;
+  }
+  const next = {};
+  SUITE_PREV_KEYS.forEach(k => { next[k] = typeof ent.keys[k] === 'string' ? ent.keys[k] : null; });
+  const carried = suiteCarryMine(next.fc_state_v1);
+  if (typeof carried === 'string') next.fc_state_v1 = carried;
+  suiteFlush();
+  const mine = suitePrevEntry('replaced', next, true);
+  if (mine) {
+    const ok = await suitePrevSave(mine);
+    if (SUITE.prevWin !== w) return;
+    if (!ok) { suiteWinClose(); showToast(t('prev.fail'), { type: 'err' }); return; }
+  }
+  suiteWinClose();
+  if (!suiteDo(next, SUITE_PREV_KEYS.slice(), SUITE_DROP.slice(), t('prev.done'), false, 'back')) { if (mine) suitePrevSave(ent); return; }
+  if (ent.ref) suiteRefWrite(ent.ref);
+  else { try { localStorage.removeItem(SUITE_REF_KEY); } catch (e) { /* rien à faire */ } SUITE.sv.mem = null; }
+  suiteSaveRecalc();
+}
+/* La langue a changé sous une fenêtre ouverte */
+function suiteWinLang() { suiteAskPaint(); suitePrevPaint(); }
+function suiteWinBind() {
+  const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+  ['mp-ask-close', 'mp-ask-cancel', 'mp-prev-close', 'mp-prev-cancel'].forEach(id => on(id, suiteWinClose));
+  /* le fond ignore les 400 premières millisecondes, comme les deux fenêtres du shell */
+  ['mp-ask-backdrop', 'mp-prev-backdrop'].forEach(id => on(id, () => { if (performance.now() - SUITE.winAt > 400) suiteWinClose(); }));
+  on('mp-ask-add', suiteAskAdd);
+  on('mp-ask-replace', suiteAskReplace);
+  on('mp-prev-file', () => { suiteWinClose(); suitePickFile(); });       /* le sélecteur s'ouvre dans le même geste */
+  on('mp-prev-back', suitePrevBack);
+  window.addEventListener('keydown', e => {
+    const m = suiteWinTop();
+    if (!m || e.defaultPrevented) return;
+    if (e.key === 'Escape') { e.preventDefault(); suiteWinClose(); }
+    else if (e.key === 'Tab') {
+      const els = Array.prototype.filter.call(m.querySelectorAll('button, input'), x => !x.disabled && x.getClientRects().length > 0), a = document.activeElement;
+      if (!els.length) return;
+      if (e.shiftKey && (a === els[0] || !m.contains(a))) { e.preventDefault(); els[els.length - 1].focus(); }
+      else if (!e.shiftKey && (a === els[els.length - 1] || !m.contains(a))) { e.preventDefault(); els[0].focus(); }
+    }
+  }, true);
 }
 
 /* ---- l'indicateur de sauvegarde : le travail est-il celui du dernier fichier sauvegardé ou ouvert ? ----
@@ -1537,6 +2042,31 @@ _HTML = r"""<div class="ui-modal" id="mp-work-modal" hidden role="dialog" aria-l
     </div>
   </div>
 </div>
+<div class="ui-modal" id="mp-ask-modal" hidden role="dialog" aria-labelledby="mp-ask-title" aria-modal="true">
+  <div class="ui-backdrop" id="mp-ask-backdrop"></div>
+  <div class="ui-panel" role="document">
+    <button type="button" class="ui-close" id="mp-ask-close" data-i18n-aria="ui.close" aria-label="Fermer">×</button>
+    <h2 class="ui-title" id="mp-ask-title" data-i18n="ask.title">Vous avez déjà un travail en cours</h2>
+    <p class="ui-note" id="mp-ask-has"></p>
+    <ul class="mp-ask-l" id="mp-ask-list"></ul>
+    <p class="ui-note" id="mp-ask-note"></p>
+    <div class="ui-actions">
+      <button type="button" class="ui-btn" id="mp-ask-cancel" data-i18n="ui.cancel">Annuler</button>
+      <button type="button" class="ui-btn" id="mp-ask-replace" data-i18n="ask.replace">Remplacer mon travail</button>
+      <button type="button" class="ui-btn primary" id="mp-ask-add"></button>
+    </div>
+  </div>
+</div>
+<div class="ui-modal" id="mp-prev-modal" hidden role="dialog" aria-labelledby="mp-prev-title" aria-modal="true">
+  <div class="ui-backdrop" id="mp-prev-backdrop"></div>
+  <div class="ui-panel" role="document">
+    <button type="button" class="ui-close" id="mp-prev-close" data-i18n-aria="ui.close" aria-label="Fermer">×</button>
+    <h2 class="ui-title" id="mp-prev-title" data-i18n="prev.title">Ouvrir un travail</h2>
+    <button type="button" class="ui-btn primary mp-prev-b" id="mp-prev-file"><span data-i18n="prev.file">Choisir un fichier…</span><small data-i18n="prev.file2">Un travail sauvegardé (.json)</small></button>
+    <button type="button" class="ui-btn mp-prev-b" id="mp-prev-back"><span data-i18n="prev.back">Revenir au travail d’avant</span><small id="mp-prev-what"></small></button>
+    <div class="ui-actions"><button type="button" class="ui-btn" id="mp-prev-cancel" data-i18n="ui.cancel">Annuler</button></div>
+  </div>
+</div>
 """
 
 
@@ -1559,6 +2089,27 @@ _SHARE_CSS = r"""
 """
 
 
+# Les deux fenêtres d'« Ouvrir sans perdre » : la feuille de la maquette, sous des noms propres. Trois valeurs sont celles de la charte (C14) : le nom d'un vol en 16 px, la ligne décochée à .7, l'avertissement #8a4503 sous les deux thèmes de jour.
+_OPEN_CSS = r"""
+#mp-ask-modal .ui-panel { display: flex; flex-direction: column; }
+#mp-ask-modal .ui-panel > * { flex: none; }
+#mp-ask-modal [hidden] { display: none !important; }
+#mp-ask-modal .ui-panel > .mp-ask-l { flex: 0 1 auto; min-height: 54px; overflow-y: auto; }       /* la liste défile, les boutons restent visibles */
+.mp-ask-l { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--rule, rgba(200,170,100,.35)); }
+.mp-ask-l li + li { border-top: 1px solid rgba(200,170,100,.25); }
+.mp-ask-l label { display: flex; gap: 12px; align-items: center; min-height: 52px; padding: 6px 12px; cursor: pointer; }
+.mp-ask-l input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: #d2a045; }
+.mp-ask-l b { display: block; font-size: 16px; letter-spacing: .5px; }
+.mp-ask-l small { display: block; font-size: 13px; opacity: .85; margin-top: 2px; }
+.mp-ask-l .mp-ask-off b, .mp-ask-l .mp-ask-off small.mp-ask-k { opacity: .7; }
+.mp-ask-l .mp-ask-w { color: #f0a35a; opacity: 1; }
+[data-theme="cartes-jour"] .mp-ask-l .mp-ask-w, [data-theme="archives-jour"] .mp-ask-l .mp-ask-w { color: #8a4503; }
+#mp-ask-modal .mp-ask-l[hidden] + .ui-note { margin-top: 10px; }
+#mp-prev-modal .mp-prev-b { display: block; width: 100%; text-align: left; margin-top: 10px; min-height: 56px; padding: 8px 14px !important; height: auto !important; white-space: normal; }
+#mp-prev-modal .mp-prev-b small { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; opacity: .85; margin-top: 3px; }
+"""
+
+
 def build_presets_merge():
     """La fonction de fusion des presets, délimitée par ses deux commentaires, terminée par un saut de ligne (le shell la porte dans build_block(), le Flight Configurator la reprend telle quelle)."""
     return PM_BEGIN + PRESETS_MERGE_JS + PM_END + '\n'
@@ -1566,7 +2117,8 @@ def build_presets_merge():
 
 def build_block():
     """Le script du bloc, délimité par ses deux commentaires, terminé par un saut de ligne."""
-    return BLOCK_BEGIN + '\n' + build_presets_merge() + _JS.replace('@@PRESET_TYPES@@', PRESET_TYPES_JS) + BLOCK_END + '\n'
+    js = _JS.replace('@@PRESET_TYPES@@', PRESET_TYPES_JS).replace('@@TH_NAMES@@', json.dumps(TH_NAMES, ensure_ascii=False, separators=(',', ':')))
+    return BLOCK_BEGIN + '\n' + build_presets_merge() + js + BLOCK_END + '\n'
 
 
 def build_html():
@@ -1575,13 +2127,14 @@ def build_html():
 
 
 def build_css():
-    """Les variables de couleur et de police de ui_block et messages_block, thème par thème, posées sur la fenêtre du nom et sur #toast."""
+    """Les variables de couleur et de police de ui_block et messages_block, thème par thème, posées sur les fenêtres du shell et sur #toast ; la feuille de la section de partage et celle des fenêtres d'« Ouvrir sans perdre »."""
     out = [CSS_BEGIN]
     for th, vs in THEME_VARS.items():
-        out.append('[data-theme="%s"] #mp-work-modal, [data-theme="%s"] #ui-confirm, [data-theme="%s"] #toast {' % (th, th, th))
+        out.append(', '.join('[data-theme="%s"] %s' % (th, sel) for sel in ('#mp-work-modal', '#ui-confirm', '#mp-ask-modal', '#mp-prev-modal', '#toast')) + ' {')
         out.append('  ' + ' '.join('%s: %s;' % (k, v) for k, v in vs.items()))
         out.append('}')
     out.append(_SHARE_CSS.strip('\n'))
+    out.append(_OPEN_CSS.strip('\n'))
     out.append(CSS_END)
     return '\n'.join(out) + '\n'
 

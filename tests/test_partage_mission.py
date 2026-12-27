@@ -729,6 +729,9 @@ def test_c6_ouvrir_un_partage(browser):
     rr = FauxRR()
     rr.depot = (200, texte)
     pg = rr_shell(browser, rr, query='?partage=%s&x=1' % UUID, seed=AUTRE)
+    # AUTRE est un travail en cours : la question paraît ; « Remplacer mon travail » ouvre le partage
+    attendre(pg, "!document.getElementById('mp-ask-modal').hidden", "la question avant l'ouverture du partage", delai=30000)
+    pg.click('#mp-ask-replace')
     toast_depot_ok(pg)
     assert pg.evaluate(TOAST).startswith('Travail ouvert : travail partagé') and pg.evaluate("() => document.querySelector('#toast button').textContent") == 'Restaurer'
     assert [x['path'] for x in rr.api('GET')] == ['/api/me', '/api/depots/' + UUID]

@@ -36,6 +36,8 @@ from credits_block import build_block as build_credits_block, verify as credits_
 from messages_block import build_block as build_messages_block, build_css as build_messages_css
 from ui_block import build_css as build_ui_css, build_bar_js, fingerprint as ui_fingerprint, CARTES_THEMES, ARCHIVES_THEMES
 BAR_JS_TEXT = build_bar_js()
+from work_part_block import build_block as build_work_part_block
+from aircraft_types_block import build_block as build_aircraft_types_block
 from suite_file_block import build_presets_merge, build_block as build_suite_file_block, build_html as build_suite_file_html, build_css as build_suite_file_css, THEME_VARS as SUITE_THEME_VARS
 import group_store_block
 
@@ -1029,6 +1031,8 @@ def build_html(module_html_js, tile_uris, suite_examples_js):
     MESSAGES_JS = build_messages_block()
     CREDITS_JS = build_credits_block()         # le « i » des crédits et sa bulle (credits_block.py)
     SUITE_JS = build_suite_file_block()
+    WORK_PART_JS = build_work_part_block()       # workRoutes et workBriefing : la lecture d'un fichier de travail par la question d'ouverture
+    TYPES_JS = build_aircraft_types_block()       # gameAircraftName : les appareils des vols d'un fichier
     NAV_JS = NAV_JS_SRC
     KB_JS = KB_JS_SRC
     SUITE_HTML = build_suite_file_html()
@@ -1679,6 +1683,42 @@ select[data-tbm-src] {{ display: none !important; }}
       'share.err.net': '⚠ La Ready Room ne répond pas ({{0}}).',
       'share.net': 'réseau',
       'share.name': 'travail partagé',
+      'ask.title': 'Vous avez déjà un travail en cours',
+      'ask.has': '« {{0}} » contient {{1}}, sur {{2}}.',
+      'ask.has.noth': '« {{0}} » contient {{1}}.',
+      'ask.has.none': '« {{0}} » ne contient ni vol ni briefing.',
+      'ask.f.one': '1 vol',
+      'ask.f': '{{0}} vols',
+      'ask.b': 'un briefing',
+      'ask.and': 'et',
+      'ask.p.route': 'route',
+      'ask.p.radios': 'radios',
+      'ask.p.loadout': 'emport',
+      'ask.p.card': 'datacard',
+      'ask.unnamed': 'Vol sans nom',
+      'ask.taken': 'Vous avez déjà un vol de ce nom : le cocher remplace le vôtre',
+      'ask.note': 'Ajouter ne touche ni à votre briefing, ni à vos calques. Si vous remplacez, votre travail actuel reste sous « Ouvrir… ».',
+      'ask.note.only': 'Si vous remplacez, votre travail actuel reste sous « Ouvrir… ».',
+      'ask.noth': 'Votre travail est sur {{0}} : les vols de celui-ci ne peuvent pas s’y ajouter.',
+      'ask.replace': 'Remplacer mon travail',
+      'ask.add0': 'Ajouter',
+      'ask.add1': 'Ajouter 1 vol',
+      'ask.add': 'Ajouter {{0}} vols',
+      'ask.done1': '1 vol ajouté : {{0}}',
+      'ask.done': '{{0}} vols ajoutés : {{1}}',
+      'ask.max1': '1 route non reprise (12 au plus)',
+      'ask.max': '{{0}} routes non reprises (12 au plus)',
+      'prev.title': 'Ouvrir un travail',
+      'prev.file': 'Choisir un fichier…',
+      'prev.file2': 'Un travail sauvegardé (.json)',
+      'prev.back': 'Revenir au travail d’avant',
+      'prev.rep': 'remplacé aujourd’hui à {{0}}',
+      'prev.repd': 'remplacé le {{0}}',
+      'prev.clr': 'effacé aujourd’hui à {{0}}',
+      'prev.clrd': 'effacé le {{0}}',
+      'prev.done': 'Travail d’avant repris',
+      'prev.fail': '⚠ Votre travail n’a pas pu être mis de côté : rien n’a changé. Sauvegardez-le d’abord.',
+      'prev.bad': '⚠ Le travail d’avant ne se lit plus : rien n’a changé.',
       'share.open.denied': '⚠ Ce travail partagé est réservé aux pilotes inscrits à sa mission.',
       'share.open.gone': "⚠ Ce travail partagé n'existe plus (effacé 30 jours après la mission, ou retiré).",
       'share.open.rr': "⚠ Un travail partagé s'ouvre depuis la Ready Room.",
@@ -1833,6 +1873,42 @@ select[data-tbm-src] {{ display: none !important; }}
       'share.err.net': '⚠ The Ready Room does not answer ({{0}}).',
       'share.net': 'network',
       'share.name': 'shared work',
+      'ask.title': 'You already have work in progress',
+      'ask.has': '“{{0}}” holds {{1}}, on {{2}}.',
+      'ask.has.noth': '“{{0}}” holds {{1}}.',
+      'ask.has.none': '“{{0}}” holds neither a flight nor a briefing.',
+      'ask.f.one': '1 flight',
+      'ask.f': '{{0}} flights',
+      'ask.b': 'a briefing',
+      'ask.and': 'and',
+      'ask.p.route': 'route',
+      'ask.p.radios': 'radios',
+      'ask.p.loadout': 'loadout',
+      'ask.p.card': 'datacard',
+      'ask.unnamed': 'Unnamed flight',
+      'ask.taken': 'You already have a flight of this name: ticking it replaces yours',
+      'ask.note': 'Adding touches neither your briefing nor your layers. If you replace, your current work stays under “Open…”.',
+      'ask.note.only': 'If you replace, your current work stays under “Open…”.',
+      'ask.noth': 'Your work is on {{0}}: the flights of this one cannot be added to it.',
+      'ask.replace': 'Replace my work',
+      'ask.add0': 'Add',
+      'ask.add1': 'Add 1 flight',
+      'ask.add': 'Add {{0}} flights',
+      'ask.done1': '1 flight added: {{0}}',
+      'ask.done': '{{0}} flights added: {{1}}',
+      'ask.max1': '1 route left out (12 at most)',
+      'ask.max': '{{0}} routes left out (12 at most)',
+      'prev.title': 'Open work',
+      'prev.file': 'Choose a file…',
+      'prev.file2': 'A saved work file (.json)',
+      'prev.back': 'Go back to the previous work',
+      'prev.rep': 'replaced today at {{0}}',
+      'prev.repd': 'replaced on {{0}}',
+      'prev.clr': 'cleared today at {{0}}',
+      'prev.clrd': 'cleared on {{0}}',
+      'prev.done': 'Previous work is back',
+      'prev.fail': '⚠ Your work could not be set aside: nothing has changed. Save it first.',
+      'prev.bad': '⚠ The previous work can no longer be read: nothing has changed.',
       'share.open.denied': '⚠ This shared work is for the pilots signed up for its mission.',
       'share.open.gone': '⚠ This shared work no longer exists (deleted 30 days after the mission, or removed).',
       'share.open.rr': '⚠ A shared work opens from the Ready Room.',
@@ -2036,6 +2112,7 @@ select[data-tbm-src] {{ display: none !important; }}
     Object.keys(barSync).forEach(function(bid) {{ barSync[bid](); }});
     trameRefresh();       /* les mots d'état et le menu Check-list ouvert suivent la langue */
     try {{ clMenuRefill(); }} catch(e) {{}}
+    suiteWinLang();       /* la question d'ouverture et « Ouvrir un travail », si l'une est à l'écran */
   }}
 
   function toggleLang() {{
@@ -2583,6 +2660,8 @@ select[data-tbm-src] {{ display: none !important; }}
 {KB_JS}
 {MESSAGES_JS}
 {CREDITS_JS}
+{WORK_PART_JS}
+{TYPES_JS}
 {SUITE_JS}
 /* ============= LISTES DE LA BARRE — thème de l'interface (lot mp-ui-listes) =============
    Le <select> reste dans la page (id, options, écouteurs) : il garde la valeur, mais il est masqué.
@@ -3200,7 +3279,11 @@ def main():
         raise SystemExit("[ERREUR] SUITE_LIB_MERGE n'a pas exactement une fusion (une fonction du shell) par clé de SUITE_LIBS, dans son ordre — build arrêté")
     # Le briefing sous son nom neutre : la clé neuve est dans SUITE_KEYS, l'ancien nom ne figure qu'une fois dans le shell (la constante des deux reprises) et le shell migre avant d'ouvrir un outil
     old_name = re.search(r"const SUITE_OLD_BRIEFING_KEY = '([^']+)'", shell_text)
-    if 'briefing_state_v2' not in suite_keys or not old_name or old_name.group(1) in suite_keys or shell_text.count(old_name.group(1)) != 1:
+    # le bloc commun work_part_block (la lecture d'une sauvegarde) nomme lui aussi l'ancienne clé : il figure une fois, et la garde compte hors de lui
+    part = build_work_part_block()
+    if shell_text.count(part) != 1:
+        raise SystemExit("[ERREUR] le bloc de lecture d'une sauvegarde (work_part_block) ne figure pas une fois, tel quel, dans le shell — build arrêté")
+    if 'briefing_state_v2' not in suite_keys or not old_name or old_name.group(1) in suite_keys or shell_text.replace(part, '', 1).count(old_name.group(1)) != 1:
         raise SystemExit("[ERREUR] le briefing n'est pas sous son nom neutre, ou l'ancien nom figure ailleurs que dans sa constante — build arrêté")
     init_head = html.split("function init() {", 1)[1].split("initLang();", 1)[0]
     if "suiteMigrateBriefing();" not in init_head or "suiteMigratePresets();" not in init_head or "SUITE.kbClean = suiteKbClean();" not in init_head:

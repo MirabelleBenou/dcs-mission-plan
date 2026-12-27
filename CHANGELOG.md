@@ -17,8 +17,12 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ### All tools
 
+**Opening someone else's work**
+- Opening a work file over unsaved work, or a shared work over work in progress, now asks first: add its flights to yours, one by one, with their route, radios, loadout and datacard, or replace your work.
+- The last work replaced or cleared is kept: *Open…* offers to go back to it.
+
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+1` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+2` for this one; a downloaded release shows none.
 
 ### Route Planner
 
