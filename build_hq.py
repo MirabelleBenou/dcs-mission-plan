@@ -313,7 +313,7 @@ ARCHIVES_HQ_FORM_CSS = r"""/* ============ ARCHIVES : HQ ============ */
 @E .pk-flt-f { position: relative; margin: 0 !important; border-left: 1px solid var(--ar-encre); display: block !important; min-width: 0; }
 @E .pk-flt-f:first-child { border-left: 0; }
 @E .pk-flt-f > span:first-child { position: absolute; left: 10px; top: 7px; right: 4px; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 14px/1 var(--ar-form) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ar-encre2) !important; }
-@E .pk-flt-f:has(> .tbm-trigger) > span:first-child { right: 30px; }
+@E .pk-flt-f:has(> .tbm-trigger) > span:first-child { right: 4px; }       /* le chevron est plus bas que le libellé : il ne le raccourcit pas */
 @E .pk-flt-f > :is(input, .tbm-trigger) { width: 100% !important; height: 60px !important; padding: 24px 10px 6px !important; border: 0 !important; background-color: transparent !important; }
 /* la liste : des lignes à filet, chaque groupe à la machine */
 @E .snap-flight-list { border-top: 1px solid var(--ar-encre); margin-top: 14px !important; }
