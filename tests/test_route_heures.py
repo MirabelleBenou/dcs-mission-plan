@@ -427,12 +427,14 @@ def wp_center(fr, k):
 
 
 def free_wp_time(fr):
-    """Le rang d'un .wp-time visible que rien ne couvre (lui ou son enfant au centre) ; une boîte de branche ou le point d'un autre repère qui en couvre un n'est pas exigé, mais jamais un autre élément, ni son icône seule."""
+    """Le rang d'un .wp-time visible que rien ne couvre (lui ou son enfant au centre) ; une boîte de branche, le point ou l'heure d'un autre repère qui en couvre un n'est pas exigé, mais jamais un autre élément, ni son icône seule."""
     r = fr.evaluate("""() => [...document.querySelectorAll('.wp-time')].map((e, k) => {
       const b = e.getBoundingClientRect(); if (!b.width || !b.height) return [k, 'hidden'];
       const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
       if (top && (top === e || e.contains(top))) return [k, top.closest('svg') ? 'icon' : 'own'];
-      return [k, top && top.closest('[class*=lb-]') ? 'legbox' : (top && top.classList.contains('wp-dot') && !e.parentElement.contains(top) ? 'dot' : 'other:' + (top ? top.className : ''))];       /* la boîte d'une branche ou le point (opaque) d'un autre repère */
+      const t = top && top.closest('.wp-time');
+      if (t && t !== e) return [k, 'time'];      /* l'heure d'un autre repère */
+      return [k, top && top.closest('[class*=lb-]') ? 'legbox' : (top && top.classList.contains('wp-dot') && !e.parentElement.contains(top) ? 'dot' : 'other:' + (top ? top.className : ''))];       /* la boîte d'une branche, le point (opaque) ou l'heure d'un autre repère */
     })""")
     assert not [x for x in r if x[1].startswith('other') or x[1] == 'icon'], r
     own = [x[0] for x in r if x[1] == 'own']
