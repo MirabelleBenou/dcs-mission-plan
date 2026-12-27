@@ -1601,7 +1601,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.how.fl.1': 'Faite quand un groupe a un nom',
       'tr.how.fl.2': 'Faite quand une route a au moins 2 points',
       'tr.how.fl.3': 'Faite à l’export de la datacard',
-      'tr.how.fl.4': 'Faite à l’export du paquet de vol, ou au partage du travail',
+      'tr.how.fl.4': 'Faite à la remise du vol, à la mission ou par fichier',
       'tr.how.hand': ' ; se coche aussi à la main sur l’accueil',
       'tr.hand.ticked': 'Cochée à la main',
       'tr.hand.unticked': 'Décochée à la main',
@@ -1611,8 +1611,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.cta.start': '▶ Commencer l’étape {{0}}',
       'tr.prog': '{{0}} / {{1}} faites',
       'tr.ready': 'prêt',
-      'tr.band.txt': 'Dans le Flight Configurator, Exporter le paquet de vol ; ou, depuis la Ready Room, Partager avec la mission.',
-      'tr.band.cta': '▶ Ouvrir Flight Configurator',
+      'tr.band.txt': 'Le paquet de vol s’exporte en fichier, à envoyer au Mission Commander.',
+      'tr.band.txt.rr': 'Le paquet de vol part à la mission choisie ; HQ l’y retrouve.',
+      'tr.band.cta': '▶ Remettre mon vol',
       'tr.bar.tip': 'Étape suivante du {{3}} : {{0}} · {{1}} ({{2}})',
       'tr.bar.tip.last': 'Dernière étape du {{0}}',
       'tr.bar.line': 'Étape {{0}} · {{1}} ▶',
@@ -1682,6 +1683,10 @@ select[data-tbm-src] {{ display: none !important; }}
       'share.err.gone': '⚠ Mission introuvable ou annulée.',
       'share.err.net': '⚠ La Ready Room ne répond pas ({{0}}).',
       'share.net': 'réseau',
+      'share.hand.done': 'Vol remis à la mission : {{0}} ({{1}})',
+      'share.hand.size': '⚠ Vol trop lourd pour la Ready Room : {{0}} (10 Mo au plus). Retirez des pages du kneeboard, ou passez par le fichier.',
+      'share.hand.full': '⚠ Cette mission a déjà 30 paquets et calques : passez par le fichier.',
+      'share.hand.denied': "⚠ Remise refusée : vous n'êtes pas inscrit présent à cette mission.",
       'share.name': 'travail partagé',
       'ask.title': 'Vous avez déjà un travail en cours',
       'ask.has': '« {{0}} » contient {{1}}, sur {{2}}.',
@@ -1791,7 +1796,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.how.fl.1': 'Done once a group has a name',
       'tr.how.fl.2': 'Done once a route has at least 2 points',
       'tr.how.fl.3': 'Done when the datacard is exported',
-      'tr.how.fl.4': 'Done when the flight package is exported, or the work is shared',
+      'tr.how.fl.4': 'Done when the flight is handed over, to the mission or as a file',
       'tr.how.hand': '; can also be ticked by hand on the home screen',
       'tr.hand.ticked': 'Ticked by hand',
       'tr.hand.unticked': 'Unticked by hand',
@@ -1801,8 +1806,9 @@ select[data-tbm-src] {{ display: none !important; }}
       'tr.cta.start': '▶ Start step {{0}}',
       'tr.prog': '{{0}} / {{1}} done',
       'tr.ready': 'ready',
-      'tr.band.txt': 'In the Flight Configurator, Export the flight package; or, from the Ready Room, Share with the mission.',
-      'tr.band.cta': '▶ Open Flight Configurator',
+      'tr.band.txt': 'The flight package is exported as a file, to send to the Mission Commander.',
+      'tr.band.txt.rr': 'The flight package goes to the mission you choose; HQ finds it there.',
+      'tr.band.cta': '▶ Hand over my flight',
       'tr.bar.tip': 'Next step for the {{3}}: {{0}} · {{1}} ({{2}})',
       'tr.bar.tip.last': 'Last step for the {{0}}',
       'tr.bar.line': 'Step {{0}} · {{1}} ▶',
@@ -1872,6 +1878,10 @@ select[data-tbm-src] {{ display: none !important; }}
       'share.err.gone': '⚠ Mission not found or cancelled.',
       'share.err.net': '⚠ The Ready Room does not answer ({{0}}).',
       'share.net': 'network',
+      'share.hand.done': 'Flight handed over to the mission: {{0}} ({{1}})',
+      'share.hand.size': '⚠ Flight too heavy for the Ready Room: {{0}} (10 MB at most). Remove kneeboard pages, or use the file.',
+      'share.hand.full': '⚠ This mission already has 30 packages and layers: use the file.',
+      'share.hand.denied': '⚠ Not handed over: you are not signed up as present for this mission.',
       'share.name': 'shared work',
       'ask.title': 'You already have work in progress',
       'ask.has': '“{{0}}” holds {{1}}, on {{2}}.',
@@ -1961,6 +1971,7 @@ select[data-tbm-src] {{ display: none !important; }}
   var CURRENT_LANG = 'fr';
   var iframes = {{}};
   var activeModule = null;
+  var viewSeq = 0;      /* change à chaque outil affiché et à chaque retour à l'accueil (mpRemettre) */
   var barSync = {{}};   /* id du module -> fonction qui remet à jour sa barre (bouton retour, dégradé) */
 
   function t(key) {{
@@ -2220,7 +2231,7 @@ select[data-tbm-src] {{ display: none !important; }}
         items.push({{ kind: 'group', text: r.name, count: r.count }});
         r.rows.forEach(function(row) {{
           if (!MODULE_HTML[row.mid]) return;
-          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, aria: row.aria, tip: row.tip, key: row.key, run: function() {{ openModule(row.mid); }} }});
+          items.push({{ kind: 'tool', text: row.text, color: row.color, current: row.mid === cur && !(r.role === 'fl' && row.n === 4), n: row.n, etat: row.etat, st: row.st, aria: row.aria, tip: row.tip, key: row.key, run: function() {{ if (r.role === 'fl' && row.n === 4) mpRemettre(); else openModule(row.mid); }} }});
         }});
       }});
       items.push({{ kind: 'group', text: t('switch.docs') }});
@@ -2292,7 +2303,7 @@ select[data-tbm-src] {{ display: none !important; }}
       line.className = 'tb-brand-sub mp-trame-role';
       if (next) {{
         line.type = 'button';
-        line.addEventListener('click', function() {{ openModule(next); }});
+        line.addEventListener('click', function() {{ if (next === 'fc') mpRemettre(); else openModule(next); }});
       }}
       anc.appendChild(line);
     }}
@@ -2322,7 +2333,7 @@ select[data-tbm-src] {{ display: none !important; }}
       btn.type = 'button';
       btn.className = 'tb-btn mp-step-btn';
       brand.after(btn);
-      btn.addEventListener('click', function() {{ openModule(next); }});
+      btn.addEventListener('click', function() {{ if (next === 'fc') mpRemettre(); else openModule(next); }});
       ['mp-st-n', 'mp-st-ar'].forEach(function(c) {{ var sp = doc.createElement('span'); sp.className = c; btn.appendChild(sp); }});
     }} else if (btn.previousElementSibling !== brand) {{ brand.after(btn); }}
     var parts = [String(nk), ' ▶'], cls = ['.mp-st-n', '.mp-st-ar'];
@@ -2561,6 +2572,7 @@ select[data-tbm-src] {{ display: none !important; }}
     }}
 
     activeModule = id;
+    viewSeq++;
     toastPlace();
     navSync();                                                          /* une entrée à l'ouverture depuis le mur ; d'un outil à un autre, l'entrée est remplacée */
   }}
@@ -2636,6 +2648,7 @@ select[data-tbm-src] {{ display: none !important; }}
     var landing = document.getElementById('landing');
     landing.style.display = '';
     activeModule = null;
+    viewSeq++;
     try {{ window.scrollTo(0, NAV.wallY); }} catch(e) {{}}               /* le mur retrouve le défilement qu'il avait à l'ouverture de l'outil */
     toastPlace();
     /* Le clavier quitte l'outil qu'on vient de fermer (le clic sur Retour l'y avait laissé) : Ctrl+S au hub est à l'accueil (Sauvegarder), pas à l'outil masqué */
@@ -2997,9 +3010,9 @@ function checklistMenuOpen(btn) {{
   panel.addEventListener('click', function(e) {{
     const row = e.target.closest ? e.target.closest('.tbm-opt') : null;
     if (!row) return;
-    const mid = row.getAttribute('data-mid');
+    const mid = row.getAttribute('data-mid'), hand = row.getAttribute('data-key') === 'fl:4';
     tbmClose(false);
-    openModule(mid);
+    if (hand) mpRemettre(); else openModule(mid);
   }});
   panel.addEventListener('keydown', function(e) {{
     const rows = Array.prototype.slice.call(panel.querySelectorAll('.tbm-opt'));

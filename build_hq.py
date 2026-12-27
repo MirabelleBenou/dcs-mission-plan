@@ -1174,6 +1174,21 @@ body[data-theme] {{
 }}
 .pk-flt-row {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }}
 .pk-flt-f {{ display: flex; align-items: center; gap: 6px; flex: 1 1 120px; min-width: 0; }}
+/* « Remis à la mission » (dans une Ready Room) */
+.rm {{ margin: 0 0 2px; }}
+.rm .pk-flt-f {{ margin: 8px 0; }}
+.rm .ui-note {{ margin: 8px 0; }}
+.rm-l {{ list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }}
+.rm-r {{ display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; min-height: 44px; box-sizing: border-box; padding: 7px 11px; border: 1px solid var(--khaki); font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); cursor: pointer; }}
+.rm-r.on {{ border-color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); background: rgba(0,0,0,.12); }}
+.rm-r input {{ grid-row: 1 / span 2; }}
+.rm-n {{ font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }}
+.rm-w {{ grid-column: 2; color: var(--mp-text-2); font-size: 12px; overflow-wrap: anywhere; }}
+.rm-s {{ grid-column: 3; grid-row: 1 / span 2; color: var(--mp-text-2); font-size: 12px; text-align: right; }}
+.rm-s.chg {{ color: inherit; }}
+.rm-s.chg::before {{ content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--mp-sig-orange); }}
+.rm .ui-actions {{ margin-top: 0; }}
+@media (max-width: 719.98px) {{ .rm-r {{ grid-template-columns: 24px minmax(0, 1fr); }} .rm-s {{ grid-column: 2; grid-row: auto; text-align: left; }} .rm-r input {{ grid-row: 1 / span 3; }} }}
 .pk-flt-f > span {{ flex: none; font-family: var(--f-ui); font-weight: 500; font-size: 13px; letter-spacing: .02em; color: var(--mp-text-2); }}
 .pk-flt-f select, .pk-flt-f input {{
   box-sizing: border-box; flex: 1 1 0; width: 0; min-width: 0; height: 34px; padding: 0 6px;
@@ -1677,6 +1692,16 @@ const I18N = {{
     'sum.groups.n': '{{n}} groupes',
     'pk.load': 'Importer des paquets',
     'pk.loaded': 'Paquets chargés',
+    'pk.files': 'Importer des fichiers',
+    'pk.rm.h': 'Remis à la mission ({{0}})',
+    'pk.rm.mission': 'Mission',
+    'pk.rm.empty': 'Aucun paquet remis à cette mission.',
+    'pk.rm.by': 'par {{0}} · {{1}} · {{2}}',
+    'pk.rm.loaded': 'chargé',
+    'pk.rm.changed': 'changé depuis votre chargement',
+    'pk.rm.load0': 'Charger',
+    'pk.rm.load1': 'Charger 1 paquet',
+    'pk.rm.loadN': 'Charger {{0}} paquets',
     'pk.apply': 'Appliquer à la mission',
     'fn.label': 'Nom du fichier',
     'fn.cancel': 'Annuler',
@@ -2198,6 +2223,16 @@ const I18N = {{
     'sum.groups.n': '{{n}} groups',
     'pk.load': 'Import packages',
     'pk.loaded': 'Loaded packages',
+    'pk.files': 'Import files',
+    'pk.rm.h': 'Handed over to the mission ({{0}})',
+    'pk.rm.mission': 'Mission',
+    'pk.rm.empty': 'No package handed over to this mission.',
+    'pk.rm.by': 'by {{0}} · {{1}} · {{2}}',
+    'pk.rm.loaded': 'loaded',
+    'pk.rm.changed': 'changed since you loaded it',
+    'pk.rm.load0': 'Load',
+    'pk.rm.load1': 'Load 1 package',
+    'pk.rm.loadN': 'Load {{0}} packages',
     'pk.apply': 'Apply to the mission',
     'fn.label': 'File name',
     'fn.cancel': 'Cancel',
@@ -4082,6 +4117,7 @@ async function loadMiz(file) {{
       _PK_EXPORT_SEL.clear();
       _PK_REPORT = null;
       _HQ_DIRTY = 0;     // un .miz ouvert : rien à sauvegarder
+      RM.applied.clear();      // « chargé » par une application : depuis l'ouverture de ce .miz
       _MIZ_LOAD_FP = snapshot.sourceMission.fingerprint || '';
       pkResetFilters();
       renderSnapshot(snapshot);
@@ -5261,6 +5297,21 @@ function pkNormalize(obj, filename) {{
   }} }};
 }}
 
+// Les pages d'un paquet .json (celui d'une remise à la mission), kneeboardImages : {{ nom : JPEG en base64 }} ; toute autre entrée est ignorée, sa page est alors absente, comme dans un .zip
+function pkKbJson(images, out) {{
+  if (!images || typeof images !== 'object') return;
+  Object.keys(images).forEach(n => {{
+    const v = images[n];
+    if (!/^[A-Za-z0-9_.-]+[.]jpg$/.test(n) || !uiKeyOk(n) || typeof v !== 'string') return;
+    let s;
+    try {{ s = atob(v); }} catch (e) {{ return; }}
+    if (s.charCodeAt(0) !== 0xFF || s.charCodeAt(1) !== 0xD8) return;      // pas un JPEG
+    const b = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    out[n] = b;
+  }});
+}}
+
 // Une archive se reconnaît à ses deux premiers octets « PK » (ou à l'extension .zip) ; tout le reste est lu comme du JSON, quel que soit le nom
 async function pkReadFile(file) {{
   const name = file.name;
@@ -5269,7 +5320,8 @@ async function pkReadFile(file) {{
   let head;
   try {{ head = new Uint8Array(await file.slice(0, 2).arrayBuffer()); }} catch (e) {{ console.warn('[HQ] lecture du paquet :', e); return PK_READ; }}
   let text;
-  if ((head.length === 2 && head[0] === 0x50 && head[1] === 0x4B) || name.toLowerCase().endsWith('.zip')) {{
+  const zipped = (head.length === 2 && head[0] === 0x50 && head[1] === 0x4B) || name.toLowerCase().endsWith('.zip');
+  if (zipped) {{
     let entry, buf, arch;
     try {{ buf = await file.arrayBuffer(); }} catch (e) {{ console.warn('[HQ] lecture du paquet :', e); return PK_READ; }}
     try {{ arch = await JSZip.loadAsync(buf); entry = arch.file('package.json'); }}
@@ -5288,7 +5340,8 @@ async function pkReadFile(file) {{
   let obj;
   try {{ obj = JSON.parse(text); }} catch (e) {{ return {{ reason: {{ key: 'pk.err.parse', args: [] }} }}; }}
   const r = pkNormalize(obj, name);
-  if (r.pk) r.pk.kbData = kbData;      // les images du kneeboard du paquet : nom → octets (un .json n'en porte pas)
+  if (!zipped && r.pk) pkKbJson(obj.kneeboardImages, kbData);
+  if (r.pk) r.pk.kbData = kbData;      // les images du kneeboard du paquet : nom → octets
   return r;
 }}
 
@@ -5317,10 +5370,10 @@ function pkKbWrite(files, groupName, types, pages, data, others) {{
 function pkKbTypes(units) {{ const out = []; (units || []).forEach(u => {{ const ty = u && typeof u.type === 'string' ? u.type : ''; if (ty !== '' && out.indexOf(ty) < 0) out.push(ty); }}); return out; }}
 function pkKbText(n, types) {{ return tn('pk.rep.kb', n, types.map(gameAircraftName).join(', ')); }}
 
-async function pkLoadFiles(files) {{
+async function pkLoadFiles(files, unread) {{
   if (!_HQ_MIZ_CONTEXT) {{ showToast(t('toast.mizNotLoaded'), {{ type: 'err' }}); return; }}
   if (_PK_BUSY) return;
-  _PK_REFUSED = [];
+  _PK_REFUSED = (unread || []).slice();      // les paquets remis qui n'ont pas pu être lus
   let ok = 0, skipped = 0;
   for (const file of files) {{
     let r;
@@ -5330,6 +5383,7 @@ async function pkLoadFiles(files) {{
       const names = new Set(r.pk.flights.map(f => pkNameKey(f.groupName)));
       _PK_LIST.forEach(p0 => {{ p0.flights = p0.flights.filter(f => !names.has(pkNameKey(f.groupName))); }});
       _PK_LIST = _PK_LIST.filter(p0 => p0.flights.length > 0);
+      r.pk.depot = file.pkDepot || null;      // {{ id, sha }} d'un paquet remis à la mission : « chargé », « changé »
       _PK_LIST.push(r.pk); ok++; skipped += r.pk.skipped;
     }}
     else _PK_REFUSED.push({{ name: file.name, reason: r.reason }});
@@ -5340,6 +5394,132 @@ async function pkLoadFiles(files) {{
   if (skipped) msg += ' · ' + tn('pk.skip', skipped);
   const bad = _PK_REFUSED.length > 0;
   showToast((bad ? '\u26a0 ' : '') + msg, {{ type: bad ? 'err' : 'ok', ms: (bad || skipped) ? 6000 : 3000 }});
+}}
+
+// ---------- REMIS À LA MISSION (dans une Ready Room) ----------
+// En tête de la fenêtre « Paquets de vol » : la mission, puis les paquets que les pilotes y ont remis. Le pont du shell (window.parent.MP_RR_PAQUET) porte les listes et les lectures ; hors Ready Room, rien n'est ajouté à la fenêtre.
+// Ce qui vient du serveur ne passe que par textContent. tok change à chaque ouverture et à chaque lecture de liste : une réponse d'avant est ignorée. res : missions() ; list : les paquets de la mission choisie (undefined : en cours) ;
+// picks : les cases touchées (id → {{ on, state }}, valables tant que l'état du paquet ne change pas) ; applied : les paquets appliqués depuis l'ouverture du .miz (id → sha256) ; busy : « Charger » en cours.
+const RM = {{ box: null, br: null, tok: 0, res: undefined, sel: 0, list: undefined, picks: new Map(), applied: new Map(), busy: false }};
+function rmBridge() {{ try {{ return (window.parent !== window && window.parent.MP_RR_PAQUET) || null; }} catch (e) {{ return null; }} }}
+function rmEl(tag, cls, text) {{ const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }}
+// À chaque ouverture de la fenêtre : la liste se relit, jamais seule
+function rmOpen() {{
+  const br = rmBridge(), tok = ++RM.tok;
+  if (!br) return;
+  if (br.on()) rmShow(br);
+  else br.ready().then(() => {{ if (tok === RM.tok && br.on()) rmShow(br); }});
+}}
+// La section, posée une fois ; « Importer des paquets » y passe, à côté de « Charger », et dit « Importer des fichiers »
+function rmBuild() {{
+  const box = rmEl('section', 'rm'), h = rmEl('div', 'snap-header'), lbl = rmEl('label', 'pk-flt-f'), name = rmEl('span'), sel = rmEl('select'), msg = rmEl('p', 'ui-note'), ul = rmEl('ul', 'rm-l'), act = rmEl('div', 'ui-actions');
+  h.id = 'rm-h'; sel.id = 'rm-mission'; msg.id = 'rm-msg'; ul.id = 'rm-list';
+  name.setAttribute('data-i18n', 'pk.rm.mission'); name.textContent = t('pk.rm.mission');
+  msg.setAttribute('role', 'status');
+  lbl.appendChild(name); lbl.appendChild(sel);
+  const files = document.getElementById('pk-load-btn'), row = files.parentNode, load = rmEl('button', 'miz-btn primary');
+  files.setAttribute('data-i18n', 'pk.files'); files.textContent = t('pk.files');
+  load.type = 'button'; load.id = 'rm-load';
+  act.appendChild(files); act.appendChild(load);
+  box.appendChild(h); box.appendChild(lbl); box.appendChild(msg); box.appendChild(ul); box.appendChild(act);
+  row.parentNode.insertBefore(box, row);
+  row.remove();
+  sel.addEventListener('change', () => {{ RM.sel = sel.selectedIndex; rmList(); }});
+  load.addEventListener('click', () => {{ rmLoad(); }});
+  RM.box = box;
+}}
+async function rmShow(br) {{
+  RM.br = br;
+  if (!RM.box) rmBuild();
+  const tok = ++RM.tok;
+  RM.res = undefined; RM.list = undefined; RM.sel = 0; RM.picks.clear();
+  rmPaint();
+  let res = null;
+  try {{ res = await br.missions(); }} catch (e) {{ console.warn('[HQ] missions :', e); }}
+  if (tok !== RM.tok) return;
+  RM.res = res || {{ msg: t('pk.e.unexpected') }};
+  const sel = document.getElementById('rm-mission');
+  sel.textContent = '';
+  (RM.res.rows || []).forEach(o => {{ const op = rmEl('option', '', o.when + ' — ' + o.title); sel.appendChild(op); }});
+  sel.selectedIndex = sel.options.length ? 0 : -1;
+  if (sel.options.length) rmList(); else rmPaint();
+}}
+async function rmList() {{
+  const tok = ++RM.tok, o = RM.res.rows[RM.sel];
+  RM.list = undefined; RM.picks.clear();
+  rmPaint();
+  let r = null;
+  try {{ r = await RM.br.list(o.id, o.date); }} catch (e) {{ console.warn('[HQ] paquets remis :', e); }}
+  if (tok !== RM.tok) return;
+  RM.list = r || {{ msg: t('pk.e.unexpected') }};
+  rmPaint();
+}}
+// « loaded » : le même id et le même sha256 parmi les paquets chargés, ou appliqués depuis l'ouverture du .miz ; « changed » : le même id, un autre sha256
+function rmState(d) {{
+  const got = _PK_LIST.filter(p => p.depot && p.depot.id === d.id).map(p => p.depot.sha);
+  if (RM.applied.has(d.id)) got.push(RM.applied.get(d.id));
+  return got.indexOf(d.sha) >= 0 ? 'loaded' : got.length ? 'changed' : '';
+}}
+// Coché au départ : ce qui n'est pas « chargé »
+function rmChecked(d) {{
+  const p = RM.picks.get(d.id), st = rmState(d);
+  return p && p.state === st ? p.on : st !== 'loaded';
+}}
+function rmRows() {{ return (RM.list && RM.list.rows) || []; }}
+function rmPaintButton() {{
+  const b = document.getElementById('rm-load'), n = rmRows().filter(rmChecked).length;
+  b.textContent = n > 1 ? tf('pk.rm.loadN', n) : t(n ? 'pk.rm.load1' : 'pk.rm.load0');
+  b.disabled = !n || RM.busy || _PK_BUSY || !_HQ_MIZ_CONTEXT;
+}}
+function rmPaint() {{
+  if (!RM.box) return;
+  const res = RM.res, list = RM.list, rows = rmRows(), ul = document.getElementById('rm-list'), msg = document.getElementById('rm-msg'), sel = document.getElementById('rm-mission');
+  document.getElementById('rm-h').textContent = tf('pk.rm.h', rows.length);
+  sel.parentNode.style.display = res && res.rows && res.rows.length ? '' : 'none';
+  const say = !res ? RM.br.loadText : res.msg ? res.msg : !res.rows.length ? res.none : !list ? RM.br.loadText : list.msg ? list.msg : !list.rows.length ? t('pk.rm.empty') : '';
+  msg.textContent = say;
+  msg.style.display = say ? '' : 'none';
+  ul.textContent = '';
+  ul.style.display = rows.length ? '' : 'none';
+  rows.forEach(d => {{
+    const li = rmEl('li'), row = rmEl('label', 'rm-r'), cb = rmEl('input'), st = rmState(d);
+    cb.type = 'checkbox'; cb.checked = rmChecked(d); cb.disabled = RM.busy || _PK_BUSY;
+    cb.setAttribute('data-id', d.id);
+    row.classList.toggle('on', cb.checked);
+    row.appendChild(cb);
+    row.appendChild(rmEl('span', 'rm-n', d.nom));
+    row.appendChild(rmEl('span', 'rm-w', tf('pk.rm.by', d.by, d.when, d.size)));
+    if (st) row.appendChild(rmEl('span', 'rm-s' + (st === 'changed' ? ' chg' : ''), t('pk.rm.' + st)));
+    cb.addEventListener('change', () => {{ RM.picks.set(d.id, {{ on: cb.checked, state: st }}); row.classList.toggle('on', cb.checked); rmPaintButton(); }});
+    li.appendChild(row);
+    ul.appendChild(li);
+  }});
+  rmPaintButton();
+}}
+// « Charger » : chaque paquet coché est lu, puis passe par pkLoadFiles comme un fichier « <nom>.json ». Le serveur liste du plus récent au plus ancien : le plus récent est chargé en dernier, c'est lui qui remplace
+async function rmLoad() {{
+  const picks = rmRows().filter(rmChecked);
+  if (RM.busy || _PK_BUSY || !picks.length) return;
+  RM.busy = true;
+  pkRender();
+  const files = [], unread = [];
+  try {{
+    for (const d of picks.slice().reverse()) {{
+      let r = null;
+      try {{ r = await RM.br.read(d.id); }} catch (e) {{ console.warn('[HQ] paquet remis :', e); }}
+      if (r && typeof r.text === 'string') {{
+        const file = new File([r.text], d.nom + '.json', {{ type: 'application/json' }});
+        file.pkDepot = {{ id: d.id, sha: d.sha }};
+        files.push(file);
+      }} else unread.push({{ name: d.nom + '.json', reason: {{ raw: String((r && r.msg) || t('pk.e.unexpected')).replace(/^⚠ */, '') }} }});
+    }}
+    while (_PK_BUSY) await new Promise(res => setTimeout(res, 100));
+    picks.forEach(d => RM.picks.delete(d.id));
+    await pkLoadFiles(files, unread);
+  }} finally {{
+    RM.busy = false;
+    pkRender();
+  }}
 }}
 
 // ---------- CRÉATION D'UN VOL ABSENT ----------
@@ -6048,8 +6228,9 @@ function pkRender() {{
   }}
 
   const applyBtn = document.getElementById('pk-apply-btn');
-  if (applyBtn) applyBtn.disabled = _PK_BUSY || !(ctx && seq.some(s => (s.fl.found && !s.fl.supBy) || (s.fl.create && s.fl.offer && !s.fl.supBy)));
+  if (applyBtn) applyBtn.disabled = _PK_BUSY || RM.busy || !(ctx && seq.some(s => (s.fl.found && !s.fl.supBy) || (s.fl.create && s.fl.offer && !s.fl.supBy)));
 
+  rmPaint();
   const repEl = document.getElementById('pk-report');
   if (repEl) {{
     if (!_PK_REPORT) {{ repEl.innerHTML = ''; }}
@@ -6480,6 +6661,7 @@ async function pkApply() {{
     _HQ_MIZ_CONTEXT = {{ missionText: work.missionText, ast: work.ast, model: work.model, otherFilesMap: work.otherFilesMap, theatre: work.theatre }};
     HQ_SNAPSHOT = snap;
     if (changed) _HQ_DIRTY += 1;
+    wrote.forEach((n, p0) => {{ if (p0.depot) RM.applied.set(p0.depot.id, p0.depot.sha); }});
     _PK_LIST = _PK_LIST.filter(p0 => wrote.get(p0) !== p0.flights.length);      // un paquet dont tous les vols sont écrits sort de la liste ; le compte rendu reste
     renderSnapshot(HQ_SNAPSHOT);
     _PK_REPORT = {{ lines, total: () => pkTotalText(applied, absent, warnN, created) }};
@@ -7824,6 +8006,7 @@ function initPackagesUI() {{
       if (!b) return;
       if (_PK_BUSY) return;
       const id = Number(b.getAttribute('data-pk-remove'));
+      _PK_LIST.forEach(p => {{ if (p.id === id && p.depot) RM.applied.delete(p.depot.id); }});
       _PK_LIST = _PK_LIST.filter(p => p.id !== id);
       pkRender();
     }});
@@ -7977,7 +8160,7 @@ function hqWinOpen(which, opener) {{
   HQW.opener = opener || document.activeElement;
   HQW.at = performance.now();
   m.hidden = false;
-  if (which === 'pk') pkRender();
+  if (which === 'pk') {{ pkRender(); rmOpen(); }}
   const f = uiFocusables(m), to = f[1] || f[0];
   if (to) {{ try {{ to.focus({{ preventScroll: true }}); }} catch (e) {{}} }}
 }}
@@ -8089,6 +8272,7 @@ function hqClearRun(quiet) {{
   _PK_LIST = [];                            // les paquets chargés et les refus du dernier chargement : comme au premier lancement
   _PK_REFUSED = [];
   _PK_SEQ = 0;
+  RM.applied.clear();
   pkResetFilters();
   clearPersistedSnapshot();                 // mission_snapshot_v1 : les autres outils perdent la source MISSION (l'évènement storage les prévient)
   ['hq-left', 'hq-source', 'hq-dyn'].forEach(id => {{ const e = hqEl(id); if (e) e.textContent = ''; }});

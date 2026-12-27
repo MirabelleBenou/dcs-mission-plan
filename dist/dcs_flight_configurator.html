@@ -755,6 +755,23 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .kb-acpc { display: flex; align-items: center; gap: 6px; min-height: 44px; font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); }
 .kb-acerr { margin: 0; }
 /* ===== FIN DE LA FEUILLE DES CHARTS À CHOISIR ===== */
+/* ---------- « Remettre mon vol » : le résumé du paquet, et dans une Ready Room les missions puis le fichier ---------- */
+.rv-pk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 0 14px; padding: 9px 11px; border-left: 3px solid var(--amber); background: rgba(0,0,0,.12); font-family: var(--f-ui); font-size: 13px; color: var(--paper-light); }
+.rv-pk b { font-size: 16px; letter-spacing: .04em; overflow-wrap: anywhere; }
+.rv-pk .w { flex-basis: 100%; color: var(--mp-text-2); }
+.rv-h { font-family: var(--f-ui); text-transform: uppercase; letter-spacing: .1em; font-size: 13px; font-weight: 700; margin: 0 0 8px; color: var(--paper-light); }
+.rv-h.rv-f { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--khaki); }
+.rv-note { font-family: var(--f-ui); font-size: 12px; color: var(--mp-text-2); margin: 0 0 10px; }
+.rr-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.rr-row { display: grid; grid-template-columns: 24px 1fr; gap: 2px 10px; align-items: start; box-sizing: border-box; min-height: 44px; padding: 9px 11px; border: 1px solid var(--khaki); cursor: pointer; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; letter-spacing: .02em; }
+.rr-row[aria-checked="true"] { border-color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); background: rgba(0,0,0,.12); }
+.rr-row input { grid-row: 1 / span 2; }
+.rr-when { color: var(--mp-text-2); }
+.rr-what { grid-column: 2; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.rr-what small { font-size: 12px; font-weight: 400; color: var(--mp-text-2); }
+.rr-mine, .rr-also { grid-column: 2; font-size: 12px; overflow-wrap: anywhere; }
+.rr-also { color: var(--mp-text-2); }
+.rr-mine::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--mp-sig-orange); }
 /* ---------- Mes presets ---------- */
 .fc-lib { display: flex; flex-direction: column; gap: 6px; }
 .fc-file { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid rgba(128,116,84,.45); padding: 4px 4px 4px 10px; background: rgba(0,0,0,.12); min-height: 44px; }
@@ -20709,8 +20726,8 @@ const I18N = {
   "fx.title": "Importer",
   "fx.groups": "Importer des groupes…",
   "fx.groups.n": "De HQ, du briefing, d’un paquet de vol ou d’une sauvegarde du travail. Chaque groupe choisi s’ajoute ou met à jour le sien.",
-  "tb.export": "Exporter",
-  "tb.export.tip": "Exporter le paquet de vol pour le Mission Commander",
+  "tb.export": "Remettre",
+  "tb.export.tip": "Remettre le vol au Mission Commander",
   "tb.clear": "Effacer",
   "tb.clear.tip": "Tout effacer…",
   "bar.ok": "Prêt à exporter : {0}",
@@ -21053,8 +21070,19 @@ const I18N = {
   "fn.label": "Nom du fichier",
   "fn.cancel": "Annuler",
   "fn.close": "Fermer",
-  "fn.export.title": "Exporter le paquet",
+  "fn.export.title": "Remettre mon vol",
   "fn.export.go": "Exporter",
+  "rv.route": "route",
+  "rv.noroute": "sans route",
+  "rv.radios": "radios",
+  "rv.loadouts": "emports",
+  "rv.kb.one": "1 page de kneeboard",
+  "rv.kb.many": "{0} pages de kneeboard",
+  "rv.mission": "À la mission",
+  "rv.file": "Ou par fichier",
+  "rv.go": "Remettre",
+  "rv.mine": "votre vol {0} y est déjà : il sera remplacé",
+  "rv.also": "vous y avez aussi remis : {0}",
   "export.done": "Paquet exporté : {0}",
   "sum.groups.many": "{0} groupes",
   "sec.kb": "KNEEBOARD",
@@ -21169,8 +21197,8 @@ const I18N = {
   "fx.title": "Import",
   "fx.groups": "Import groups…",
   "fx.groups.n": "From HQ, the briefing, a flight package or a work file. Each chosen group is added, or updates its own.",
-  "tb.export": "Export",
-  "tb.export.tip": "Export the flight package for the Mission Commander",
+  "tb.export": "Hand over",
+  "tb.export.tip": "Hand the flight to the Mission Commander",
   "tb.clear": "Clear",
   "tb.clear.tip": "Clear everything…",
   "bar.ok": "Ready to export: {0}",
@@ -21513,8 +21541,19 @@ const I18N = {
   "fn.label": "File name",
   "fn.cancel": "Cancel",
   "fn.close": "Close",
-  "fn.export.title": "Export the package",
+  "fn.export.title": "Hand over my flight",
   "fn.export.go": "Export",
+  "rv.route": "route",
+  "rv.noroute": "no route",
+  "rv.radios": "radios",
+  "rv.loadouts": "loadouts",
+  "rv.kb.one": "1 kneeboard page",
+  "rv.kb.many": "{0} kneeboard pages",
+  "rv.mission": "To the mission",
+  "rv.file": "Or as a file",
+  "rv.go": "Hand over",
+  "rv.mine": "your flight {0} is already there: it will be replaced",
+  "rv.also": "you also handed over: {0}",
   "export.done": "Package exported: {0}",
   "sum.groups.many": "{0} groups",
   "sec.kb": "KNEEBOARD",
@@ -24318,7 +24357,7 @@ function kbCheck() {
 }
 function kbPaintSoon() {
   if (KB.paint) return;
-  KB.paint = setTimeout(() => { KB.paint = 0; renderKb(); paintKbLines(); refreshBar(); }, 0);
+  KB.paint = setTimeout(() => { KB.paint = 0; renderKb(); paintKbLines(); refreshBar(); if (RV.on) rvPaintSummary(); }, 0);
 }
 // Une ligne sans son image : gardée mais absente de ce navigateur, ou envoyée et perdue (rechargement)
 function kbMissing(l) { return KB_KEPT.indexOf(l.src) >= 0 ? KB.have.get(l.id) === false : (l.src === 'sent' && !KB.mem.has(l.id)); }
@@ -24882,82 +24921,76 @@ function kbBusy(text) {
 }
 // Le motif d'un arrêt, nommé par le groupe et la page
 function kbStop(x, why) { return tf('kb.stop', x.g.label, pad2(x.nn), x.l.title, t('kb.why.' + why)); }
-async function kbExport(name) {
+// La fabrication, commune au .zip et à la remise : le paquet, ses pages ([nom, image], dans l'ordre du paquet) et le compte des absentes ; null quand un arrêt ou « Annuler » n'écrit rien
+async function kbMake() {
+  // ce qui part est figé ici, avant la première attente : le paquet, les groupes et leurs lignes (un geste pendant le rendu ne change rien à ce paquet)
+  const pkg = buildPackage(), groups = S.flights.map((f, fi) => ({ fcId: f.fcId, label: flightLabel(f, fi), lines: kbLines(f).map(l => Object.assign({}, l)) }));
+  const all = [];       // { g, l, nn } : chaque ligne, dans l'ordre du paquet
+  groups.forEach(g => g.lines.forEach((l, i) => all.push({ g: g, l: l, nn: i + 1 })));
+  const total = all.length;
+  let done = 0;
+  kbBusy(tf('kb.busy', 0, total));
+  // une Datacard à heure rouge : la question du DG, une fois par carte de chaque groupe ; « Annuler » n'écrit rien
+  const dgs = all.filter(x => x.l.src === 'dg'), asked = new Set();
+  if (dgs.length && kbInShell()) {       // hors du shell, la page ne se rend pas : l'arrêt plus bas le dit
+    const r = await window.parent.MP_KB_TOOL('dg', { op: 'red', items: dgs.map(x => ({ card: x.l.card, cs: x.l.cs })) });
+    const red = r && Array.isArray(r.red) ? r.red : [];
+    for (let i = 0; i < dgs.length; i++) {
+      const x = dgs[i], key = x.g.fcId + '|' + String(x.l.card);
+      if (!Array.isArray(red[i]) || !red[i].length || asked.has(key)) continue;
+      asked.add(key);
+      if (!await askConfirm({ title: tf('kb.red.q', x.g.label, pad2(x.nn), red[i].join(', ')), verb: t('kb.red.go') })) return null;
+    }
+  }
+  // les pages faites à l'export, rendues par leur outil (le shell les rend hors de l'écran) ; une page qui ne se rend plus arrête tout
+  const png = new Map();       // la ligne → son PNG
+  const bgs = all.filter(x => x.l.src === 'bg');
+  if (bgs.length) {
+    const nums = Array.from(new Set(bgs.map(x => Number(x.l.page)))).sort((a, b) => a - b);
+    const r = kbInShell() ? await window.parent.MP_KB_TOOL('bg', { op: 'render', pages: nums }) : null;
+    for (const x of bgs) {
+      if (!r || r.err || !Array.isArray(r.pngs)) { showToast(kbStop(x, 'nothing'), { type: 'err', ms: 8000 }); return null; }
+      const b = r.pngs[nums.indexOf(Number(x.l.page))];
+      if (!b) { showToast(kbStop(x, 'page'), { type: 'err', ms: 8000 }); return null; }
+      png.set(x.l, b);
+    }
+  }
+  if (dgs.length) {
+    const r = kbInShell() ? await window.parent.MP_KB_TOOL('dg', { op: 'render', items: dgs.map(x => ({ card: x.l.card, cs: x.l.cs, page: Number(x.l.page) })) }) : null;
+    for (let i = 0; i < dgs.length; i++) {
+      const x = dgs[i], e = r && Array.isArray(r.res) ? r.res[i] : null;
+      if (!r || r.err || !Array.isArray(r.pngs)) { showToast(kbStop(x, 'nothing'), { type: 'err', ms: 8000 }); return null; }
+      if (!r.pngs[i]) { showToast(kbStop(x, e === 'card' ? 'card' : (e === 'page' ? 'page' : 'nothing')), { type: 'err', ms: 8000 }); return null; }
+      png.set(x.l, r.pngs[i]);
+    }
+  }
+  // chaque page en JPEG ; une page gardée absente ou envoyée perdue part sans elle
+  const pages = [];
+  let missing = 0;
+  for (let fi = 0; fi < groups.length; fi++) {
+    const out = [], g = groups[fi].label;
+    for (const l of groups[fi].lines) {
+      let jpeg = null;
+      if (png.has(l)) jpeg = await kbJpegOf(png.get(l));
+      else if (l.src === 'sent') jpeg = KB.mem.get(l.id) || null;
+      else if (KB_KEPT.indexOf(l.src) >= 0) { const v = await kbGet(l.id); jpeg = v ? v.jpeg : null; KB.have.set(l.id, !!v); }
+      kbBusy(tf('kb.busy', ++done, total));
+      if (!jpeg) { missing++; continue; }
+      const file = kbFileName(g, out.length + 1, l.title);
+      pages.push([file, jpeg]);
+      out.push({ file: file, title: l.title });
+    }
+    if (out.length) pkg.flights[fi].kneeboard = out;
+  }
+  return { pkg: pkg, pages: pages, missing: missing };
+}
+// Une fabrication, puis son écriture (`write`) ; la boîte et le bouton de la barre restent occupés jusqu'à la fin
+async function kbRun(write) {
   KB.busy = true;
   renderKb();
   try {
-    // ce qui part est figé ici, avant la première attente : le paquet, les groupes et leurs lignes (un geste pendant le rendu ne change rien à ce paquet)
-    const pkg = buildPackage(), groups = S.flights.map((f, fi) => ({ fcId: f.fcId, label: flightLabel(f, fi), lines: kbLines(f).map(l => Object.assign({}, l)) }));
-    const all = [];       // { g, l, nn } : chaque ligne, dans l'ordre du paquet
-    groups.forEach(g => g.lines.forEach((l, i) => all.push({ g: g, l: l, nn: i + 1 })));
-    const total = all.length;
-    let done = 0;
-    kbBusy(tf('kb.busy', 0, total));
-    // une Datacard à heure rouge : la question du DG, une fois par carte de chaque groupe ; « Annuler » n'écrit rien
-    const dgs = all.filter(x => x.l.src === 'dg'), asked = new Set();
-    if (dgs.length && kbInShell()) {       // hors du shell, la page ne se rend pas : l'arrêt plus bas le dit
-      const r = await window.parent.MP_KB_TOOL('dg', { op: 'red', items: dgs.map(x => ({ card: x.l.card, cs: x.l.cs })) });
-      const red = r && Array.isArray(r.red) ? r.red : [];
-      for (let i = 0; i < dgs.length; i++) {
-        const x = dgs[i], key = x.g.fcId + '|' + String(x.l.card);
-        if (!Array.isArray(red[i]) || !red[i].length || asked.has(key)) continue;
-        asked.add(key);
-        if (!await askConfirm({ title: tf('kb.red.q', x.g.label, pad2(x.nn), red[i].join(', ')), verb: t('kb.red.go') })) return;
-      }
-    }
-    // les pages faites à l'export, rendues par leur outil (le shell les rend hors de l'écran) ; une page qui ne se rend plus arrête tout
-    const png = new Map();       // la ligne → son PNG
-    const bgs = all.filter(x => x.l.src === 'bg');
-    if (bgs.length) {
-      const nums = Array.from(new Set(bgs.map(x => Number(x.l.page)))).sort((a, b) => a - b);
-      const r = kbInShell() ? await window.parent.MP_KB_TOOL('bg', { op: 'render', pages: nums }) : null;
-      for (const x of bgs) {
-        if (!r || r.err || !Array.isArray(r.pngs)) { showToast(kbStop(x, 'nothing'), { type: 'err', ms: 8000 }); return; }
-        const b = r.pngs[nums.indexOf(Number(x.l.page))];
-        if (!b) { showToast(kbStop(x, 'page'), { type: 'err', ms: 8000 }); return; }
-        png.set(x.l, b);
-      }
-    }
-    if (dgs.length) {
-      const r = kbInShell() ? await window.parent.MP_KB_TOOL('dg', { op: 'render', items: dgs.map(x => ({ card: x.l.card, cs: x.l.cs, page: Number(x.l.page) })) }) : null;
-      for (let i = 0; i < dgs.length; i++) {
-        const x = dgs[i], e = r && Array.isArray(r.res) ? r.res[i] : null;
-        if (!r || r.err || !Array.isArray(r.pngs)) { showToast(kbStop(x, 'nothing'), { type: 'err', ms: 8000 }); return; }
-        if (!r.pngs[i]) { showToast(kbStop(x, e === 'card' ? 'card' : (e === 'page' ? 'page' : 'nothing')), { type: 'err', ms: 8000 }); return; }
-        png.set(x.l, r.pngs[i]);
-      }
-    }
-    // chaque page en JPEG ; une page gardée absente ou envoyée perdue part sans elle
-    const zip = new JSZip();
-    let missing = 0, written = 0;
-    for (let fi = 0; fi < groups.length; fi++) {
-      const out = [], g = groups[fi].label;
-      for (const l of groups[fi].lines) {
-        let jpeg = null;
-        if (png.has(l)) jpeg = await kbJpegOf(png.get(l));
-        else if (l.src === 'sent') jpeg = KB.mem.get(l.id) || null;
-        else if (KB_KEPT.indexOf(l.src) >= 0) { const v = await kbGet(l.id); jpeg = v ? v.jpeg : null; KB.have.set(l.id, !!v); }
-        kbBusy(tf('kb.busy', ++done, total));
-        if (!jpeg) { missing++; continue; }
-        const file = kbFileName(g, out.length + 1, l.title);
-        zip.file('kneeboard/' + file, jpeg, { createFolders: false });
-        out.push({ file: file, title: l.title });
-        written++;
-      }
-      if (out.length) pkg.flights[fi].kneeboard = out;
-    }
-    const text = JSON.stringify(pkg, null, 1), tail = kbMissingText(missing);
-    if (!written) {       // toutes les pages manquent : le .json d'aujourd'hui
-      shareOrDownload(new Blob([text], { type: 'application/json' }), name + '.json', 'application/json', 'Flight Configurator', fcDownload);
-      fcTrameDone();
-      showToast(tf('export.done', name + '.json') + tail, { type: 'ok' });
-      return;
-    }
-    zip.file('package.json', text);
-    const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' });
-    shareOrDownload(blob, name + '.zip', 'application/zip', 'Flight Configurator', fcDownload);
-    fcTrameDone();
-    showToast(tf('export.done', name + '.zip') + tail, { type: 'ok', ms: missing ? 6000 : undefined });
+    const made = await kbMake();
+    if (made) await write(made);
   } catch (e) {
     console.warn('[FC] export du kneeboard :', e);
     showToast(t('kb.fail'), { type: 'err' });
@@ -24968,6 +25001,24 @@ async function kbExport(name) {
     refreshBar();
   }
 }
+// L'écriture du fichier : le .zip ; toutes les pages manquantes, le .json d'aujourd'hui
+async function kbWriteFile(name, made) {
+  const text = JSON.stringify(made.pkg, null, 1), tail = kbMissingText(made.missing);
+  if (!made.pages.length) {
+    shareOrDownload(new Blob([text], { type: 'application/json' }), name + '.json', 'application/json', 'Flight Configurator', fcDownload);
+    fcTrameDone();
+    showToast(tf('export.done', name + '.json') + tail, { type: 'ok' });
+    return;
+  }
+  const zip = new JSZip();
+  made.pages.forEach(p => zip.file('kneeboard/' + p[0], p[1], { createFolders: false }));
+  zip.file('package.json', text);
+  const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' });
+  shareOrDownload(blob, name + '.zip', 'application/zip', 'Flight Configurator', fcDownload);
+  fcTrameDone();
+  showToast(tf('export.done', name + '.zip') + tail, { type: 'ok', ms: made.missing ? 6000 : undefined });
+}
+function kbExport(name) { return kbRun(made => kbWriteFile(name, made)); }
 
 // Un emport est « armé » dès qu'une station porte une arme : « Garder dans mes presets » et « Vider l'emport » n'agissent qu'alors.
 function cmpArmed(lo) { return !!lo && Object.keys(cleanPylons(lo.pylons)).length > 0; }
@@ -25486,6 +25537,7 @@ function fnRender() {
   document.getElementById('fn-go').textContent = t(FN.goKey);
   document.getElementById('fn-close').setAttribute('aria-label', t('fn.close'));
   fnBodyMount();
+  if (RV.on) rvPaint();
 }
 /* Un corps facultatif (liste de ce que l'écriture touche) entre le titre et le champ du nom ; absent, le DOM de la fenêtre ne change pas */
 function fnBodyMount() {
@@ -25508,7 +25560,9 @@ function fnBodyMount() {
 }
 /* o : titleKey, goKey, ext, name (le défaut, sans extension), opener, run(nom nettoyé), body (facultatif : () => HTML), blocked (facultatif : le bouton qui écrit reste inactif) */
 function fnAsk(o) {
+  rvReset();
   FN.name = cleanFname(o.name);
+  FN.first = FN.name;
   FN.run = o.run;
   FN.opener = o.opener || document.activeElement;
   FN.at = performance.now();
@@ -25524,11 +25578,13 @@ function fnAsk(o) {
   fnRender();
   fnSync();
   document.getElementById('fn-modal').hidden = false;
-  inp.focus({ preventScroll: true });
-  inp.select();
+  const br = o.hand ? rvBridge() : null;
+  if (!br || !br.on()) { inp.focus({ preventScroll: true }); inp.select(); }       // dans une Ready Room, le focus va à la mission : le clavier du téléphone ne s'ouvre pas pour rien
+  if (o.hand) rvOpen();
 }
 function fnClose() {
   document.getElementById('fn-modal').hidden = true;
+  rvReset();
   const o = FN.opener;
   FN.opener = null; FN.run = null; FN.bodyFn = null; FN.headFn = null; FN.blocked = false;
   document.querySelector('#fn-modal .ui-panel').classList.remove('ui-wide');
@@ -25541,6 +25597,186 @@ function fnGo() {
   if (name === '' || !run || FN.blocked) return;
   fnClose();
   run(name);
+}
+/* ----- « Remettre mon vol » : la fenêtre du nom, avec le résumé du paquet et, dans une Ready Room, la mission où le remettre -----
+   Le pont du shell (window.parent.MP_RR_PAQUET) porte la liste et l'envoi ; ce qui vient du serveur ne passe que par textContent. RV.tok change à chaque ouverture et à chaque fermeture : ce qui revient d'une autre fenêtre est ignoré.
+   RV.on : le résumé est posé ; RV.br : le pont, dans une Ready Room ; RV.res : la réponse de missions() (undefined : en cours) ; RV.sel : la mission choisie ; RV.els : les nœuds ajoutés à la fenêtre, retirés à la fermeture */
+const RV = { tok: 0, on: false, br: null, res: undefined, sel: 0, els: [], sending: false };
+function rvBridge() { try { return (window.parent !== window && window.parent.MP_RR_PAQUET) || null; } catch (e) { return null; } }
+function rvEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function rvPanel() { return document.querySelector('#fn-modal .ui-panel'); }
+function rvAdd(el, before) { rvPanel().insertBefore(el, before); RV.els.push(el); return el; }
+function rvReset() {
+  RV.tok++;
+  if (RV.br) {
+    const go = document.getElementById('fn-go'), no = document.getElementById('fn-cancel');
+    go.parentNode.insertBefore(no, go);
+    go.classList.add('primary');
+  }
+  RV.els.forEach(e => e.remove());
+  RV.els = []; RV.on = false; RV.br = null; RV.res = undefined; RV.sel = 0;
+}
+// Après fnAsk : le résumé ; puis, dès que la Ready Room est reconnue (hors Ready Room, jamais), les missions
+function rvOpen() {
+  RV.on = true;
+  rvAdd(rvEl('div', 'rv-pk'), rvPanel().querySelector('.ui-field'));
+  rvPaintSummary();
+  const br = rvBridge(), tok = RV.tok;
+  if (!br) return;
+  if (br.on()) rvShow(br);
+  else br.ready().then(() => { if (tok === RV.tok && br.on()) rvShow(br); });
+}
+function rvShow(br) {
+  RV.br = br;
+  const field = rvPanel().querySelector('.ui-field'), go = document.getElementById('fn-go'), inp = document.getElementById('fn-name');
+  rvAdd(rvEl('h3', 'rv-h rv-h-to'), field).id = 'rv-h';
+  rvAdd(rvEl('div', 'rv-mission'), field).id = 'rv-mission';
+  const act = rvAdd(rvEl('div', 'ui-actions'), field), send = rvEl('button', 'ui-btn primary');
+  send.type = 'button'; send.id = 'rv-go';
+  send.addEventListener('click', rvGo);
+  act.appendChild(document.getElementById('fn-cancel'));
+  act.appendChild(send);
+  rvAdd(rvEl('h3', 'rv-h rv-f'), field);
+  go.classList.remove('primary');
+  // le focus attend la liste : le champ du nom ne le prend que s'il n'y en a pas (un nom déjà retouché le garde)
+  const a = document.activeElement;
+  if (!rvPanel().contains(a) || (a === inp && inp.value === FN.first)) document.getElementById('fn-close').focus({ preventScroll: true });
+  rvPaint();
+  rvLoad(br, RV.tok);
+}
+async function rvLoad(br, tok) {
+  let res = null;
+  try { res = await br.missions(); } catch (e) { console.warn('[FC] missions :', e); }
+  if (tok !== RV.tok) return;
+  RV.res = res || { msg: t('kb.fail') };
+  RV.sel = 0;
+  rvPaintMissions();
+  const a = document.activeElement, idle = a === document.getElementById('fn-close') || a === document.body;
+  if (!idle) return;
+  const radio = document.querySelector('#rv-mission input:checked'), inp = document.getElementById('fn-name');
+  if (radio) radio.focus({ preventScroll: true });
+  else { inp.focus({ preventScroll: true }); inp.select(); }
+}
+function rvPaint() {
+  rvPaintSummary();
+  if (!RV.br) return;
+  document.getElementById('fn-go').textContent = t('fn.export.go');
+  document.getElementById('rv-h').textContent = t('rv.mission');
+  document.querySelector('#fn-modal .rv-f').textContent = t('rv.file');
+  document.getElementById('rv-go').textContent = t('rv.go');
+  rvPaintMissions();
+}
+// Une ligne par groupe : son nom, puis les appareils et ce que le paquet porte
+function rvSummary() {
+  return buildPackage().flights.map((p, fi) => {
+    const n = new Map();
+    p.units.forEach(u => n.set(u.type, (n.get(u.type) || 0) + 1));
+    const parts = [t(p.route ? 'rv.route' : 'rv.noroute')];
+    if (p.units.some(u => u.radios)) parts.push(t('rv.radios'));
+    if (p.units.some(u => u.payload)) parts.push(t('rv.loadouts'));
+    const kb = kbLines(S.flights[fi]).filter(l => !kbMissing(l)).length;
+    if (kb) parts.push(kb === 1 ? t('rv.kb.one') : tf('rv.kb.many', kb));
+    const types = Array.from(n, x => x[1] + ' ' + gameAircraftName(x[0])).join(', ');
+    return { name: p.groupName, what: (types ? types + ' · ' : '') + parts.join(', ') };
+  });
+}
+function rvPaintSummary() {
+  const box = document.querySelector('#fn-modal .rv-pk');
+  if (!box) return;
+  box.textContent = '';
+  rvSummary().forEach(g => { box.appendChild(rvEl('b', '', g.name)); box.appendChild(rvEl('span', 'w', g.what)); });
+}
+// Le nom du dépôt : les noms des groupes joints par « + », 120 caractères au plus, sans demi-caractère (encodeURIComponent le refuserait)
+function rvName() {
+  let out = '';
+  for (const c of Array.from(S.flights.map(f => f.name.trim()).join(' + '))) {
+    if (/^[\uD800-\uDFFF]$/.test(c)) continue;
+    if (out.length + c.length > 120) break;
+    out += c;
+  }
+  return out.trim();
+}
+function rvSync() {
+  document.querySelectorAll('#rv-mission .rr-row').forEach((li, i) => { const c = li.querySelector('input').checked; li.setAttribute('aria-checked', String(c)); if (c) RV.sel = i; });
+  const go = document.getElementById('rv-go');
+  if (go) go.disabled = !(RV.res && RV.res.rows && RV.res.rows[RV.sel]) || RV.sending;
+}
+// La liste des missions, ou son message (recherche, aucune, illisible)
+function rvPaintMissions() {
+  const body = document.getElementById('rv-mission'), res = RV.res;
+  if (!body) return;
+  const held = body.contains(document.activeElement);
+  body.textContent = '';
+  if (!res || res.msg || !res.rows.length) {
+    const p = rvEl('p', 'ui-note', !res ? RV.br.loadText : (res.msg || res.none));
+    p.setAttribute('role', 'status');
+    body.appendChild(p);
+    rvSync();
+    return;
+  }
+  const ul = rvEl('ul', 'rr-list'), nom = rvName();
+  ul.setAttribute('role', 'radiogroup');
+  ul.setAttribute('aria-labelledby', 'rv-h');
+  res.rows.forEach((o, i) => {
+    const li = rvEl('li', 'rr-row'), rd = rvEl('input'), when = rvEl('span', 'rr-when', o.when), what = rvEl('span', 'rr-what');
+    li.setAttribute('role', 'radio');
+    rd.type = 'radio'; rd.name = 'rv-occ'; rd.checked = i === RV.sel;
+    what.appendChild(rvEl('span', '', o.title));
+    if (o.map !== '') { what.appendChild(document.createTextNode(' ')); what.appendChild(rvEl('small', '', '· ' + o.map)); }
+    rd.setAttribute('aria-label', o.when + ' — ' + what.textContent);
+    li.appendChild(rd); li.appendChild(when); li.appendChild(what);
+    const same = o.mine.filter(d => d.nom === nom)[0], others = o.mine.filter(d => d !== same);
+    if (same) li.appendChild(rvEl('span', 'rr-mine', tf('rv.mine', nom)));
+    if (others.length) li.appendChild(rvEl('span', 'rr-also', tf('rv.also', others.map(d => d.nom).join(', '))));
+    li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; rvSync(); rd.focus({ preventScroll: true }); });
+    rd.addEventListener('change', rvSync);
+    ul.appendChild(li);
+  });
+  body.appendChild(ul);
+  body.appendChild(rvEl('p', 'rv-note', res.note));
+  rvSync();
+  if (held) body.querySelector('input:checked').focus({ preventScroll: true });
+}
+// « Remettre » : la fenêtre se ferme, les pages se fabriquent comme à l'export, le paquet part
+function rvGo() {
+  const o = RV.res && RV.res.rows && RV.res.rows[RV.sel], br = RV.br;
+  if (!o || !br || RV.sending || KB.busy) return;
+  const nom = rvName(), same = o.mine.filter(d => d.nom === nom)[0];
+  fnClose();
+  rvSend(br, { id: o.id, date: o.date, title: o.title, nom: nom, replace: same ? same.id : '' });
+}
+// Des octets en base64, par tranches (String.fromCharCode a une limite d'arguments)
+async function rvBase64(blob) {
+  const b = new Uint8Array(await blob.arrayBuffer());
+  let s = '';
+  for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
+  return btoa(s);
+}
+async function rvSend(br, dest) {
+  RV.sending = true;
+  // l'étape 4 est marquée sans toucher à l'indicateur de sauvegarde : un dépôt n'est pas un fichier gardé
+  const post = async (pkg, tail) => {
+    const res = await br.send(Object.assign({ text: JSON.stringify(pkg, null, 1) }, dest));
+    if (!res || !res.ok) { showToast(res && res.msg ? res.msg : t('kb.fail'), { type: 'err', ms: 8000 }); return; }
+    try { window.parent.MP_TRAME_MARK('fl', 4, true); } catch (e) { console.warn('[FC] trame :', e); }
+    showToast(res.msg + tail, { type: 'ok', ms: tail ? 6000 : undefined });
+  };
+  try {
+    if (!kbCount().n) await post(buildPackage(), '');
+    else await kbRun(async made => {
+      if (made.pages.length) {
+        const images = {};
+        for (const p of made.pages) images[p[0]] = await rvBase64(p[1]);
+        made.pkg.kneeboardImages = images;
+      }
+      await post(made.pkg, kbMissingText(made.missing));
+    });
+  } catch (e) {
+    console.warn('[FC] remise du vol :', e);
+    showToast(t('kb.fail'), { type: 'err' });
+  } finally {
+    RV.sending = false;
+  }
 }
 function fnBind() {
   ['fn-close', 'fn-cancel'].forEach(id => document.getElementById(id).addEventListener('click', fnClose));
@@ -25589,8 +25825,10 @@ function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[FC] ouverture du travail indisponible', e); } }
 // Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, la frappe regroupée sur 400 ms : flushWork).
 window.MP_FLUSH = function () { flushWork(); };
+/* L'étape 4 de la trame (le shell) : le chemin d'« Exporter », sauf sous une fenêtre déjà ouverte */
+window.MP_REMETTRE = function () { if (!uiModalsOpen().length) exportFile(); };
 function exportFile() {
-  if (KB.busy) return;
+  if (KB.busy || RV.sending) return;
   if (exportIssues().length) {
     UI.exportTried = true;
     refreshBar();
@@ -25603,6 +25841,7 @@ function exportFile() {
     titleKey: 'fn.export.title', goKey: 'fn.export.go', ext: plan.n ? (plan.zip ? '.zip' : '.json') : '.json',
     name: packageFileName(),
     opener: document.getElementById('btn-export'),
+    hand: true,
     run: name => {
       if (kbCount().n) { kbExport(name); return; }
       const text = JSON.stringify(buildPackage(), null, 1);

@@ -605,13 +605,13 @@ function suiteBind() {
 
 /* ---- la Ready Room : partager le travail avec une mission, ouvrir un partage par son lien ----
    Le mode Ready Room (SUITE.rr) : Mission Plan servi sous /outils/mission-plan d'une Ready Room (même origine, cookie de session) ; /api/me répond 200. Ailleurs (file:, un autre chemin), aucune requête, jamais.
-   SUITE.rrReady : la promesse de la détection (résolue tout de suite hors Ready Room). Les seuls appels : /api/me, /api/events, /api/events/<id>/occurrences/<date>/depots, /api/depots/<id>, et /api/calques/battleground (MP_RR_CALQUE, pour le Route Planner). */
+   SUITE.rrReady : la promesse de la détection (résolue tout de suite hors Ready Room). Les seuls appels : /api/me, /api/events, /api/events/<id>/occurrences/<date>/depots, /api/depots/<id> (lu, et remplacé par PUT), et /api/calques/battleground (MP_RR_CALQUE, pour le Route Planner). */
 const SHARE_MAX = 10 * 1024 * 1024, SHARE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function suiteRrDetect() {
   SUITE.rr = false;
   const p = location.pathname;
   if ((location.protocol !== 'http:' && location.protocol !== 'https:') || (p !== '/outils/mission-plan' && p.indexOf('/outils/mission-plan/') !== 0)) { SUITE.rrReady = Promise.resolve(); return; }
-  SUITE.rrReady = fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }).then(r => { SUITE.rr = r.status === 200; }, () => { /* une erreur réseau : pas de Ready Room, sans toast */ });
+  SUITE.rrReady = fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }).then(r => { SUITE.rr = r.status === 200; if (SUITE.rr) { try { trameRefresh(); } catch (e) { console.warn('[M·P] trame : ' + e); } } }, () => { /* une erreur réseau : pas de Ready Room, sans toast */ });
 }
 /* Le paramètre « partage » de l'adresse : lu puis retiré tout de suite (les autres paramètres et le « # gardés), avant que l'historique du shell prenne l'adresse pour base (navInit) : un rechargement ne rouvre pas le partage. Rend sa valeur, ou null s'il n'y est pas. */
 function suiteSharePop() {
@@ -727,8 +727,8 @@ function suiteShareOpen() {
   };
   SUITE.rrReady.then(go, go);
 }
-/* Les missions à venir où je suis présent (de −12 h à 7 jours), dans l'ordre ; « mine » : un dépôt à moi du genre `kind` y est déjà. La même lecture pour « Partager avec la mission » (travail) et pour le briefing
-   du Briefing Generator (briefing, MP_RR_BRIEF). Rend null si la liste ne se lit pas. `live` (facultatif) : une fois faux, l'appelant n'attend plus rien et les dépôts ne sont pas demandés. */
+/* Les missions à venir où je suis présent (de −12 h à 7 jours), dans l'ordre ; « own » : mes dépôts du genre `kind` ({ id, nom }), « mine » : il y en a. La même lecture pour « Partager avec la mission » (travail), pour le briefing
+   du Briefing Generator (briefing, MP_RR_BRIEF) et pour les paquets de vol (paquet, MP_RR_PAQUET). Rend null si la liste ne se lit pas. `live` (facultatif) : une fois faux, l'appelant n'attend plus rien et les dépôts ne sont pas demandés. */
 async function suiteShareList(kind, live) {
   const now = Date.now(), day = ms => new Date(ms).toISOString().slice(0, 10), lo = now - 12 * 3600000, hi = now + 7 * 86400000;
   let list;
@@ -744,7 +744,7 @@ async function suiteShareList(kind, live) {
     if (!o || typeof o !== 'object' || o.my_state !== 'present' || (typeof o.event_id !== 'string' && typeof o.event_id !== 'number') || typeof o.occ_date !== 'string' || o.occ_date === '') return;
     const at = Date.parse(o.start_at_utc);
     if (!isFinite(at) || at < lo || at > hi) return;
-    occ.push({ id: String(o.event_id), date: o.occ_date, at: at, title: typeof o.title === 'string' ? o.title : '', map: typeof o.map_name === 'string' ? o.map_name.trim() : '', mine: false, n: occ.length });
+    occ.push({ id: String(o.event_id), date: o.occ_date, at: at, title: typeof o.title === 'string' ? o.title : '', map: typeof o.map_name === 'string' ? o.map_name.trim() : '', mine: false, own: [], n: occ.length });
   });
   occ.sort((a, b) => (a.at - b.at) || (a.n - b.n));
   /* mes dépôts : une liste qui échoue (403, réseau, JSON illisible) n'ajoute rien, sans message */
@@ -753,7 +753,8 @@ async function suiteShareList(kind, live) {
       const r = await fetch('/api/events/' + encodeURIComponent(o.id) + '/occurrences/' + encodeURIComponent(o.date) + '/depots', { credentials: 'same-origin' });
       if (r.status !== 200) return;
       const j = await r.json();
-      o.mine = !!j && Array.isArray(j.depots) && j.depots.some(d => !!d && d.kind === kind && d.mien === true);
+      if (j && Array.isArray(j.depots)) o.own = j.depots.filter(d => !!d && d.kind === kind && d.mien === true).map(d => ({ id: String(d.id), nom: String(d.nom) }));
+      o.mine = o.own.length > 0;
     } catch (e) { /* aucune mention */ }
   }));
   return occ;
@@ -789,7 +790,6 @@ async function suiteShareGo() {
   if (r === null) { showToast(suiteShareNet(null), { type: 'err' }); return; }
   if (r.status === 200 || r.status === 201) {
     if (tok === SUITE.shareTok) suiteModalClose();
-    if (trameHasFlWork(g.keys)) trameMark('fl', 4, true);       /* le vol est remis : l'étape 4 du Flight Leader est faite, si le travail partagé est celui d'un Flight Leader (un travail de Mission Commander ne la marque pas) ; l'indicateur de sauvegarde ne bouge pas */
     showToast(t('share.done').replace('{0}', o.title).replace('{1}', suiteShareSize(bytes)));
     return;
   }
@@ -832,6 +832,64 @@ window.MP_RR_BRIEF = {
     if (r.status === 413) return err('share.brief.size', suiteShareSize(body.size));
     if (r.status === 422) return err('share.brief.old');
     return { msg: suiteShareNet(r.status) };
+  }
+};
+
+/* ---- la Ready Room : le paquet de vol remis à une mission ----
+   window.parent.MP_RR_PAQUET, pour le Flight Configurator (remettre) et HQ (lire ce qui est remis) ; l'outil n'appelle jamais le serveur, ses textes sont dans la langue du shell et il les affiche tels quels.
+     on()        vrai dans une Ready Room ; ready() la promesse de la détection ; max, le poids d'un paquet au plus ; loadText, le texte de l'attente
+     missions()  { rows: [{ id, date, when, title, map, mine: [{ id, nom }] }], note, none }, ou { msg } si la liste ne se lit pas
+     send({ id, date, title, nom, text, replace })  le dépôt `paquet` : `replace` (l'id de mon dépôt de même nom) est remplacé (PUT ; retiré entre-temps, 404 : POST) ; { ok: true, msg } ou { msg }. Plus de `max` octets : rien ne part.
+     list(id, date)  { rows: [{ id, nom, by, when, size, sha }] }, les paquets de la mission dans l'ordre du serveur, ou { msg }
+     read(depotId)   { text } ou { msg } */
+function suiteShareFail(r) {
+  if (r && r.status === 401) return { msg: t('share.err.auth') };
+  if (r && r.status === 404) return { msg: t('share.err.gone') };
+  return { msg: suiteShareNet(r ? r.status : null) };
+}
+async function suiteShareFetch(url, init) {
+  try { return await fetch(url, Object.assign({ credentials: 'same-origin' }, init)); } catch (e) { return null; }
+}
+const suiteDepotsUrl = (id, date) => '/api/events/' + encodeURIComponent(id) + '/occurrences/' + encodeURIComponent(date) + '/depots';
+window.MP_RR_PAQUET = {
+  max: SHARE_MAX,
+  on: () => SUITE.rr === true,
+  ready: () => SUITE.rrReady,
+  get loadText() { return t('share.load'); },
+  missions: async function () {
+    const occ = await suiteShareList('paquet');
+    if (!occ) return { msg: t('share.err.list') };
+    return { rows: occ.map(o => ({ id: o.id, date: o.date, when: suiteShareWhen(o.at), title: o.title, map: o.map, mine: o.own })), note: t('share.note'), none: t('share.none') };
+  },
+  send: async function (b) {
+    const body = new Blob([b.text], { type: 'application/json' }), size = suiteShareSize(body.size), say = key => ({ msg: t(key).replace('{0}', () => size) });
+    if (body.size > window.MP_RR_PAQUET.max) return say('share.hand.size');
+    const nom = 'nom=' + encodeURIComponent(b.nom), as = method => ({ method: method, headers: { 'Content-Type': 'application/json' }, body: body });
+    let r = null;
+    if (b.replace) r = await suiteShareFetch('/api/depots/' + encodeURIComponent(b.replace) + '?' + nom, as('PUT'));
+    if (!b.replace || (r && r.status === 404)) r = await suiteShareFetch(suiteDepotsUrl(b.id, b.date) + '?kind=paquet&' + nom, as('POST'));
+    if (r && (r.status === 200 || r.status === 201)) return { ok: true, msg: t('share.hand.done').replace('{1}', () => size).replace('{0}', () => b.title) };
+    if (r && r.status === 403) return say('share.hand.denied');
+    if (r && r.status === 409) return say('share.hand.full');
+    if (r && r.status === 413) return say('share.hand.size');
+    return suiteShareFail(r);
+  },
+  list: async function (id, date) {
+    const r = await suiteShareFetch(suiteDepotsUrl(id, date));
+    if (!r || r.status !== 200) return suiteShareFail(r);
+    let j = null;
+    try { j = await r.json(); } catch (e) { j = null; }
+    if (!j || !Array.isArray(j.depots)) return suiteShareFail(r);
+    const str = v => (typeof v === 'string' ? v : '');
+    return { rows: j.depots.filter(d => !!d && d.kind === 'paquet' && (typeof d.id === 'string' || typeof d.id === 'number')).map(d => {
+      const at = Date.parse(d.le);
+      return { id: String(d.id), nom: str(d.nom), by: str(d.par && d.par.nom), when: isFinite(at) ? suiteShareWhen(at) : '', size: typeof d.taille === 'number' && isFinite(d.taille) ? suiteShareSize(d.taille) : '', sha: str(d.sha256) };
+    }) };
+  },
+  read: async function (depotId) {
+    const r = await suiteShareFetch('/api/depots/' + encodeURIComponent(depotId));
+    if (!r || r.status !== 200) return suiteShareFail(r);
+    try { return { text: await r.text() }; } catch (e) { return suiteShareFail(null); }
   }
 };
 
@@ -1789,7 +1847,7 @@ function suiteSaveInit() {
 }
 /* ---- la trame par rôle (lot mp-retex-lde-trame) : les étapes de chaque rôle, numérotées, faites ou à faire ; l'étape à faire maintenant (data-etat « suivante ») ; l'avancement sur l'onglet du rôle ----
    Mission Commander : 1 Recon Station (facultative), 2 Briefing Generator, 3 HQ. Flight Leader : 1 Flight Configurator, 2 Route Planner, 3 Datacard Generator (si besoin, comme Recon Station), 4 la remise du vol (une bande, sans outil à elle). Une étape « si besoin » faite est « Fait » (carte, liste) mais n'entre pas dans le compte (« N / M faites » : les obligatoires seulement).
-   « Fait » se DÉDUIT du travail quand il se lit (1, 2 du MC ; 1, 2 du FL), ou se MARQUE par un geste de l'outil (le .miz écrit par HQ, une datacard exportée, un paquet de vol exporté ou partagé : window.MP_TRAME_MARK) ; il se coche et se décoche à la main.
+   « Fait » se DÉDUIT du travail quand il se lit (1, 2 du MC ; 1, 2 du FL), ou se MARQUE par un geste de l'outil (le .miz écrit par HQ, une datacard exportée, un paquet de vol remis : window.MP_TRAME_MARK) ; il se coche et se décoche à la main.
    Gardé dans deux clés du travail, trame_mc_v1 et trame_fl_v1 : { format: 1, marks: { "<n>": true | false } } ; une clé sans marque n'existe pas. Pour une étape déduite, une marque ne vaut que si elle DIFFÈRE de la déduction
    (cochée à la main alors que le travail ne le dit pas, décochée alors qu'il le dit) : tant que la déduction garde sa valeur, la marque l'emporte ; dès que la déduction prend la valeur de la marque, la marque est retirée
    (une route effacée rend l'étape 2 du FL à « à faire », même cochée à la main). Pour une étape marquée par un geste, la marque est vraie, ou absente. */
@@ -1915,7 +1973,7 @@ function trameSteps(role) {
   steps.forEach(st => { st.etat = st.done ? 'fait' : (st.n === next ? 'suivante' : (T.opt.indexOf(st.n) >= 0 ? 'option' : 'afaire')); });
   return { steps: steps, next: next, nDone: nDone, nReq: nReq };
 }
-/* Un geste d'un outil : l'étape n du rôle est faite (window.MP_TRAME_MARK('fl', 3) depuis le cadre de l'outil). quiet : l'indicateur de sauvegarde ne bouge pas (la marque d'un partage : le partage n'est pas un fichier gardé) ;
+/* Un geste d'un outil : l'étape n du rôle est faite (window.MP_TRAME_MARK('fl', 3) depuis le cadre de l'outil). quiet : l'indicateur de sauvegarde ne bouge pas (la marque d'une remise à la mission : le dépôt n'est pas un fichier gardé) ;
    la référence de l'indicateur, si le travail était sauvegardé, reprend la clé neuve, et le recalcul est immédiat (aucun passage par « non sauvegardé ») */
 function trameMark(role, n, quiet) {
   if (!TRAME[role] || !(n >= 1 && n <= TRAME[role].n)) return false;
@@ -1945,10 +2003,6 @@ function trameToggle(role, n) {
   trameRefresh();
   suiteSaveSoon();
 }
-/* Le travail partagé est celui d'un Flight Leader : l'une des clés de son groupe (hors la trame et le théâtre) porte du contenu */
-function trameHasFlWork(keys) {
-  return SUITE_GROUPS.fl.keys.some(k => k !== 'trame_fl_v1' && k !== 'mp_theatre_v1' && typeof keys[k] === 'string' && !suiteKeyEmptyText(k, keys[k]));
-}
 function trameSet(el, prop, val) { if (el && el[prop] !== val) el[prop] = val; }
 function trameAttr(el, name, val) { if (el && el.getAttribute(name) !== val) el.setAttribute(name, val); }
 /* Le rendu de l'accueil : data-etat et classe de chaque étape, sa ligne « Étape N · … », son état (le bouton à bascule), le bouton de la fiche, la bande du FL, l'avancement sur l'onglet de chaque rôle */
@@ -1974,7 +2028,7 @@ function trameRefresh() {
         trameAttr(b, 'data-n', String(st.n)); trameAttr(b, 'data-role', role);
       }
       if (card.classList.contains('print')) trameSet(card.querySelector('.cta'), 'textContent', st.etat === 'suivante' ? t('tr.cta.start').replace('{0}', st.n) : t('cta'));
-      else { trameSet(card.querySelector('.tr-band-txt'), 'textContent', t('tr.band.txt')); trameSet(card.querySelector('.tr-band-cta'), 'textContent', t('tr.band.cta')); }
+      else { trameSet(card.querySelector('.tr-band-txt'), 'textContent', t(SUITE.rr ? 'tr.band.txt.rr' : 'tr.band.txt')); trameSet(card.querySelector('.tr-band-cta'), 'textContent', t('tr.band.cta')); }
     });
     const prog = r.nDone === r.nReq ? t('tr.ready') : t('tr.prog').replace('{0}', r.nDone).replace('{1}', r.nReq);
     trameSet(document.getElementById('tr-prog-' + role), 'textContent', prog);
@@ -1989,8 +2043,22 @@ function trameBind() {
     trameToggle(b.getAttribute('data-role'), Number(b.getAttribute('data-n')));
   }));
   const band = document.getElementById('tr-band-cta');
-  if (band) band.addEventListener('click', () => openModule('fc'));
+  if (band) band.addEventListener('click', () => mpRemettre());
   trameRefresh();
+}
+/* L'étape 4 : le Flight Configurator, puis sa fenêtre « Remettre mon vol » (MP_REMETTRE, le chemin d'« Exporter » : un vol incomplet montre le bandeau) quand le cadre est prêt. Quitter le Flight Configurator avant la fin abandonne
+   (viewSeq change à chaque outil affiché et à chaque retour à l'accueil) */
+async function mpRemettre() {
+  openModule('fc');
+  const seq = viewSeq, t0 = Date.now();
+  while (seq === viewSeq && activeModule === 'fc') {
+    const f = iframes.fc;
+    if (!f || Date.now() - t0 > 60000) return;
+    let w = null;
+    try { w = f.mpState === 'ready' && f.contentWindow && typeof f.contentWindow.MP_REMETTRE === 'function' ? f.contentWindow : null; } catch (e) { w = null; }
+    if (w) { w.MP_REMETTRE(); return; }
+    await new Promise(r => setTimeout(r, 100));
+  }
 }
 
 /* ---- le .miz de DCS, ouvert depuis la barre de l'accueil ----
