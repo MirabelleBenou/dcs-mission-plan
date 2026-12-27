@@ -63,7 +63,7 @@ HQ is the suite's **command post**. Its main job today is the **wing hub**: set 
 
 ### ✈️ Flight Configurator — in detail
 
-The Flight Configurator is the **Flight Lead's** tool: it prepares one or more flights and exports them as a **flight package** (`dcs-flight-package-v2`; the v1 packages are still read) that the Mission Commander applies to a mission with HQ. It runs for **every flyable aircraft of the game** (75 types). A flight can carry its **departure** (`departure`: the start, the base and the stands that fit the aircraft) and each unit its **stand** (`stand`: parking number, name and position); a package without them is read as before, and HQ writes them into the flight it creates. Each unit of a type that has equipment options also carries `AddPropAircraft` (the options of the mission editor, by id and value); a package without it is read as before.
+The Flight Configurator is the **Flight Lead's** tool: it prepares one or more flights and exports them as a **flight package** (`dcs-flight-package-v2`; the v1 packages are still read) that the Mission Commander applies to a mission with HQ. It runs for **every flyable aircraft of the game** (75 types). A flight can carry its **departure** (`departure`: the start, the base and the stands that fit the aircraft) and each unit its **stand** (`stand`: parking number, name and position); a package without them is read as before, and HQ writes them into the flight it creates. Each unit of a type that has equipment options also carries `AddPropAircraft` (the options of the mission editor, by id and value); a package without it is read as before. A route with clock times carries them (`times`), and a package without them is read as before; the file formats are described in [`formats/`](formats/).
 
 - **Flights** — group name, aircraft, coalition, up to four units (name, call sign, onboard number, livery); flights fold into a one-line summary
 - **Radios** — every radio of the aircraft, one field per channel, frequencies from 0 to 999.999 MHz (the Comm Plan Editor's rule); copy to the other units of the flight
@@ -241,6 +241,7 @@ The output `dist/dcs_mission_plan.html` is the distributable (and the file publi
 ├── wmm/                          # World Magnetic Model coefficients 1985–2025 (NOAA, public domain)
 ├── igrf/                         # IGRF-12 coefficients 1900–2015 (IAGA, as shipped by DCS World)
 ├── tiles/                         # Board tiles (512² WebP): hq, bg, rs, fm, rp, kg, fc
+├── formats/                       # The shared file formats, with model files
 ├── docs/screenshots/              # README images
 ├── brand/                         # Squadron Ready Room family insignia: tab icons, insignia, banner (copies of the family's master files)
 ├── CHANGELOG.md
@@ -271,9 +272,6 @@ The workflow checks all of it, creates the release with its files, publishes it 
 - Per-page PNG export for more pages, sharing by URL
 - Full-screen presentation mode, recurring-charts library, plausible generated METARs
 - Briefing versions and their differences, automatic checklist check, direct export into the `.miz`
-
-### 💭 To be reconsidered
-- Clock times of the route points in the flight package
 
 ## 🤝 Contributing
 
