@@ -116,7 +116,6 @@ PAGES_FM = ('rs', 'hq', 'bg', 'dg', 'rp', 'fc', 'start', 'minimum')
 # (l'outil ou l'accueil, le sélecteur — après « < », le parent d'un élément sans id ni classe —, les thèmes, le pire contraste relevé)
 ORIGINE = ('cw-nato', 'cw-soviet', 'modern-east')
 CONNUS = (
-    ('accueil', 'a. < mp-signature', ('cartes-jour',), 3.15),
     ('accueil', 'div.tr-quoi', ('cw-nato',), 4.44),
     ('accueil', 'span.tr-quoi-n', ('cw-nato',), 4.44),
     ('fm', 'a.fm-lnk', ORIGINE + ('cartes-jour',), 3.61),

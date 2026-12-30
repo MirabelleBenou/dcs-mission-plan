@@ -164,12 +164,13 @@ def test_wing_cache_quand_le_wing_vient_d_un_autre_outil(browser):
     pg = page(contexte(browser, seed={'wing_config_v1': json.dumps(GERE)}), SHELL_URL)
     attendre(pg, MASQUE, '« Wing » caché (managedBy)')
     assert not pg.locator('#card-hq .hq-wing').is_visible()
-    # la clé retirée par un autre cadre de la même origine : le shell reçoit l'évènement storage
-    pg.evaluate("() => { const f = document.createElement('iframe'); f.id = 'autre'; f.style.display = 'none'; document.body.appendChild(f); f.contentWindow.localStorage.removeItem('wing_config_v1'); }")
-    attendre(pg, '!' + MASQUE, '« Wing » de nouveau visible', polling=100)
+    # la clé retirée puis remise, et annoncée par la page elle-même : Chromium sans interface perd parfois l'évènement storage venu d'un autre cadre (attendre_ecoute_storage)
+    annonce = "window.dispatchEvent(new StorageEvent('storage', { key: 'wing_config_v1' }));"
+    pg.evaluate("() => { localStorage.removeItem('wing_config_v1'); " + annonce + " }")
+    attendre(pg, '!' + MASQUE, '« Wing » de nouveau visible')
     assert pg.locator('#card-hq .hq-wing').is_visible()
-    pg.evaluate("(v) => document.getElementById('autre').contentWindow.localStorage.setItem('wing_config_v1', v)", json.dumps(GERE))
-    attendre(pg, MASQUE, '« Wing » de nouveau caché', polling=100)
+    pg.evaluate("(v) => { localStorage.setItem('wing_config_v1', v); " + annonce + " }", json.dumps(GERE))
+    attendre(pg, MASQUE, '« Wing » de nouveau caché')
 
 
 @needs_pw

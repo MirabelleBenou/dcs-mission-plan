@@ -464,7 +464,7 @@ WING_CSS = r"""
 /* ===== « WING » SUR LA FICHE D'HQ ; LA SIGNATURE ===== */
 .hq-wing{position:relative;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;min-height:32px;margin:0 0 0 auto;padding:0 10px;border:1px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font-family:var(--f-ui);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
 .hq-wing[hidden]{display:none}
-.hq-wing::after{content:'';position:absolute;inset:-6px}
+.hq-wing::after{content:'';position:absolute;inset:-7px}
 .hq-wing:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 [data-theme^="cartes-"] .hq-wing{color:var(--c-or);border-color:var(--c-or);border-radius:4px;margin:-5px 0 -5px auto;font:700 13px/1 'B612',sans-serif;letter-spacing:0;text-transform:none}
 [data-theme^="archives-"] .hq-wing{grid-column:4;grid-row:1 / span 2;justify-self:end;align-self:center;margin:0;color:var(--ar-encre);border:1.5px solid var(--ar-encre);font:600 14px/1 var(--ar-form);letter-spacing:.02em;text-transform:none}
@@ -475,6 +475,8 @@ WING_CSS = r"""
   [data-theme^="archives-"] #card-hq:has(.hq-wing:not([hidden])) .pdesc{margin-right:0}
 }
 #credits .mp-signature a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+#credits .mp-signature a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[data-theme="cartes-jour"] #credits .mp-signature{color:var(--c-tx);opacity:1}
 """
 
 

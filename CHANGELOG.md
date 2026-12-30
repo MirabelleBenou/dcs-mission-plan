@@ -40,7 +40,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - On the home screen, each card says in one short line what the tool makes and where it goes; no theme or screen width cuts it any more.
 - HQ's card says it writes the final `.miz`, and has a *Wing* button that opens the wing setup directly (hidden when a Ready Room provides the wing).
 - *Hand over my flight* says who the exported file is for, and links to Mission Map, which opens it too.
-- The family's name at the bottom of the home screen leads to its site.
+- The family's name at the bottom of the home screen leads to its site, and is easier to read in the *Chart room · day* theme.
 
 **Build number on the hosted version**
 - Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+6` for this one; a downloaded release shows none.
