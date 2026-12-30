@@ -4504,12 +4504,22 @@ async function suiteEvqMine() {
   if (!ok && pre.undo) suitePrevUndo(pre.undo);
   else if (ok && libs) suiteEvQuiet(() => localStorage.setItem(SUITE_MISSION_KEY, JSON.stringify(a.mission)));
 }
-/* La croix de l'étiquette : la clé est retirée, rien d'autre */
+/* La croix de l'étiquette. Un travail en cours : la clé est retirée, rien d'autre. Aucun : le titre posé par l'arrivée part avec le rattachement (le briefing ne dit rien d'autre, suiteTitleOnly l'a établi), par un seul suiteDo ;
+   le théâtre reste, et l'indicateur de sauvegarde garde son état */
 function suiteEvDetach() {
   if (!suiteMission()) return;
-  const title = document.querySelector('#mp-ev b').textContent;
-  if (!suiteEvQuiet(() => localStorage.removeItem(SUITE_MISSION_KEY))) return;
-  showToast(suiteFill(t('ev.off'), [title]));
+  const off = suiteFill(t('ev.off'), [document.querySelector('#mp-ev b').textContent]);
+  suiteFlush();
+  if (suiteHasWork(suiteRead())) {
+    if (!suiteEvQuiet(() => localStorage.removeItem(SUITE_MISSION_KEY))) return;
+    showToast(off);
+  } else {
+    const next = { mp_mission_v1: null }, st = suiteSaveState();
+    if (suiteGet(SUITE_BRIEFING_KEY) !== null) next.briefing_state_v2 = null;
+    if (st === 'vide') suiteRefForget();
+    if (!suiteDo(next, Object.keys(next), SUITE_DROP, off, st === 's')) return;
+    if (st !== 's') suiteSaveSoon();
+  }
   const l = document.getElementById('landing');
   if (l) { if (!l.hasAttribute('tabindex')) l.setAttribute('tabindex', '-1'); l.focus({ preventScroll: true }); }
 }

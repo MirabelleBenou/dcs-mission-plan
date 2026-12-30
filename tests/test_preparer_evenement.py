@@ -442,12 +442,77 @@ def test_tout_effacer_puis_restaurer_et_la_croix(browser):
     attendre(pg, "localStorage.getItem('mp_mission_v1') !== null", 'restauré')
     assert cles(pg) == avant
     attendre(pg, "!document.getElementById('mp-ev').hidden", 'l’étiquette revenue')
-    # la croix : la clé seule
+    # la croix sur ce travail vide : le titre part avec le rattachement, le théâtre reste
+    sans_toast_restaurer(pg)
+    assert cliquer(pg, '#mp-ev .ev-x').startswith('Travail détaché de «%s%s%s» ·' % (NB, TITRE, NB))
+    apres = cles(pg)
+    assert apres.pop(MISSION) is None and apres.pop('briefing_state_v2') is None
+    assert avant.pop(MISSION) == mission() and avant.pop('briefing_state_v2') == briefing_minimal() and apres == avant
+    assert pg.evaluate(ETIQUETTE) is None and pg.evaluate('() => document.activeElement.id') == 'landing'
+    assert pg.errs == []
+
+
+def accueil(pg):
+    pg.evaluate('() => goHub()')
+    attendre(pg, "!activeModule && document.getElementById('mp-ev').getClientRects().length > 0", 'l’accueil et son étiquette')
+
+
+def test_croix_apres_une_arrivee_le_titre_part_puis_une_autre_arrivee(browser):
+    rr = RRContexte(reponse(), reponse(EB, JOUR_B, TITRE_B, 'Caucasus'))
+    pg = arriver(browser, rr)
+    nouveau_toast(pg, 0)
+    bg = open_tool(pg, 'bg')       # le Briefing Generator, ouvert avant la croix, montre le titre
+    attendre(bg, 'state.cover.title === arg', 'le titre dans le Briefing Generator', lu='state.cover.title', arg=TITRE)
+    accueil(pg)
+    sans_toast_restaurer(pg)
+    assert cliquer(pg, '#mp-ev .ev-x').startswith('Travail détaché de «%s%s%s» ·' % (NB, TITRE, NB))
+    assert pose(pg) == {'mp_theatre_v1': theatre('GermanyCW')}
+    assert pg.evaluate(INDIC)['st'] == 'vide' and pg.evaluate(ETAPE2) != 'fait' and pg.evaluate(ETIQUETTE) is None
+    bg = open_tool(pg, 'bg')
+    assert bg.evaluate('() => state.cover.title') == ''
+    pg.evaluate('() => suiteFlush()')
+    k = pose(pg)
+    assert MISSION not in k and TITRE not in k.get('briefing_state_v2', '')
+    pg.evaluate('() => goHub()')
+    # puis l'arrivée pour B : aucune question, le titre est celui de B
+    revenir(pg, EB, JOUR_B)
+    assert nouveau_toast(pg, 0).startswith('Prêt pour «%s%s%s»' % (NB, TITRE_B, NB)) and pg.evaluate(QUESTION) is None
+    k = pose(pg)
+    assert k[MISSION] == mission(EB, JOUR_B, TITRE_B) and json.loads(k['briefing_state_v2'])['cover']['title'] == TITRE_B and k['mp_theatre_v1'] == theatre('Caucasus')
+    assert pg.errs == []
+
+
+def test_croix_apres_une_arrivee_puis_restaurer(browser):
+    """Le toast de l'arrivée parti : « Restaurer » défait la croix. (Ce toast encore à l'écran, la règle commune vaut : « Restaurer » défait toute la suite, arrivée comprise.)"""
+    rr = RRContexte(reponse())
+    pg = arriver(browser, rr)
+    nouveau_toast(pg, 0)
+    sans_toast_restaurer(pg)
+    avant = cles(pg)
+    cliquer(pg, '#mp-ev .ev-x')
+    assert cles(pg)[MISSION] is None and cles(pg)['briefing_state_v2'] is None
+    pg.click('#toast button')
+    attendre(pg, "localStorage.getItem('mp_mission_v1') !== null", 'restauré', delai=30000)
+    assert cles(pg) == avant and pg.evaluate(INDIC)['st'] == 'vide'
+    attendre(pg, "!document.getElementById('mp-ev').hidden", 'l’étiquette revenue')
+    assert pg.evaluate(ETIQUETTE)['titre'] == TITRE and pg.evaluate(ETAPE2) != 'fait' and pg.errs == []
+
+
+def test_croix_apres_une_saisie_la_saisie_et_le_titre_restent(browser):
+    rr = RRContexte(reponse())
+    pg = arriver(browser, rr)
+    nouveau_toast(pg, 0)
+    bg = open_tool(pg, 'bg')
+    bg.evaluate("""() => { const e = document.querySelector('[data-bind="meta.operation"]'); e.value = 'Exemple saisi';
+      e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }""")
+    attendre(pg, "(localStorage.getItem('briefing_state_v2') || '').includes('Exemple saisi')", 'la saisie écrite', delai=30000)
+    accueil(pg)
+    sans_toast_restaurer(pg)
+    avant = cles(pg)
     assert cliquer(pg, '#mp-ev .ev-x') == 'Travail détaché de «%s%s%s»' % (NB, TITRE, NB)
     apres = cles(pg)
     assert apres.pop(MISSION) is None and avant.pop(MISSION) == mission() and apres == avant
-    assert pg.evaluate(ETIQUETTE) is None and pg.evaluate('() => document.activeElement.id') == 'landing'
-    assert pg.errs == []
+    assert json.loads(apres['briefing_state_v2'])['cover']['title'] == TITRE and pg.evaluate(ETIQUETTE) is None and pg.errs == []
 
 
 def test_un_fichier_sans_rattachement_puis_revenir(browser):

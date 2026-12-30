@@ -871,7 +871,7 @@ def test_c8_les_textes_du_shell(browser):
 
 
 def test_c8_le_paragraphe_du_field_manual():
-    """C8 : le paragraphe, en fr et en, une seule fois, juste après celui de l'état de la sauvegarde (la ligne sous « Sauvegarder ») et avant le titre « La fenêtre d’import commune »."""
+    """C8 : le paragraphe, en fr et en, une seule fois, juste après celui de l'état de la sauvegarde (la ligne sous « Sauvegarder ») et avant le titre « La fenêtre d’import commune » ; seul le paragraphe de l'arrivée depuis une mission le suit."""
     fm = (ROOT / 'dist' / 'dcs_field_manual.html').read_text(encoding='utf-8').replace(' ', ' ')
     mp = (ROOT / 'dist' / 'dcs_mission_plan.html').read_text(encoding='utf-8').replace(' ', ' ')
     for frag in (FM_FR, FM_EN):
@@ -882,6 +882,10 @@ def test_c8_le_paragraphe_du_field_manual():
     i_titre = fm.index('La fenêtre d’import commune', i_fr)
     gap = fm[fm.index('</p>', i_orange):i_fr]
     assert gap.count('<p>') == 2 and fm.index('Under <strong>Save</strong>, a line tells the state of the work') < fm.index(FM_EN) < i_titre, gap.count('<p>')
-    assert fm[i_fr:i_titre].count('<p>') == 1       # le seul autre paragraphe entre le sien et le titre suivant : sa version anglaise
+    # entre le sien et le titre suivant, trois paragraphes, dans cet ordre : sa version anglaise, puis celui de l'arrivée depuis une mission, en français et en anglais
+    entre = fm[i_fr:i_titre]
+    assert entre.count('<p>') == 3, entre.count('<p>')
+    assert (entre.index(FM_EN) < entre.index('Une mission de la <strong>Ready Room</strong> peut ouvrir Mission Plan pour elle')
+            < entre.index('A mission of the <strong>Ready Room</strong> can open Mission Plan for it'))
     log = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
     assert '**Share the work with a mission, from a Ready Room**' in log
