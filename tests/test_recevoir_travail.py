@@ -32,6 +32,12 @@ function ouvrir(u) { window.w = open(u); }</script>"""
 # les écouteurs « message » posés sur la fenêtre de la suite (pas sur ses outils), comptés avant tout script de la page
 ECOUTES = """(() => { if (window !== window.top) return; window.__ecoutes = 0; const a = window.addEventListener;
   window.addEventListener = function (t) { if (t === 'message') window.__ecoutes++; return a.apply(this, arguments); }; })()"""
+# l'espion : la suite voit à la place de window.opener un relais qui note la cible de chaque postMessage (et e.source rend ce relais)
+CIBLES = """(() => { if (window !== window.top) return; const vraie = window.opener; if (!vraie) return; window.__envois = [];
+  const relais = { postMessage: (o, origine) => { window.__envois.push([o.type, o.ok === undefined ? null : o.ok, origine]); vraie.postMessage(o, origine); } };
+  Object.defineProperty(window, 'opener', { configurable: true, get: () => relais });
+  const source = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'source').get;
+  Object.defineProperty(MessageEvent.prototype, 'source', { configurable: true, get() { const s = source.call(this); return s === vraie ? relais : s; } }); })()"""
 ETAT = """() => ({ module: activeModule, question: !document.getElementById('mp-ask-modal').hidden, toast: document.getElementById('toast').textContent })"""
 OP = "() => (JSON.parse(localStorage.getItem('briefing_state_v2') || '{}').meta || {}).operation || ''"
 VOLS = "() => (JSON.parse(localStorage.getItem('flight_set_v1') || '{}').flights || []).map(f => f.name)"
@@ -55,7 +61,7 @@ def html():
 def banc(browser, html, tmp_path):
     ctxs, erreurs = [], []
 
-    def contexte(seed=None, lang='fr'):
+    def contexte(seed=None, lang='fr', espion=False):
         ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale=lang + '-' + lang.upper(), accept_downloads=True)
         ctxs.append(ctx)
 
@@ -73,11 +79,13 @@ def banc(browser, html, tmp_path):
         d = dict(seed or {}, lang_v1=lang)
         ctx.add_init_script("(() => { try { if (window === window.top && !localStorage.getItem('__seme')) { const d = %s; for (const k in d) localStorage.setItem(k, d[k]); localStorage.setItem('__seme', '1'); } } catch (e) {} })()" % json.dumps(d))
         ctx.add_init_script(ECOUTES)
+        if espion:
+            ctx.add_init_script(CIBLES)
         return ctx
 
-    def ouvrir(page=ICI, suite=ICI, adresse='#recevoir=bg', seed=None, lang='fr', requete=''):
+    def ouvrir(page=ICI, suite=ICI, adresse='#recevoir=bg', seed=None, lang='fr', requete='', espion=False):
         """La page ouvrante (origine `page` ; None : un fichier du disque) ouvre la suite (origine `suite` ; None : du disque) ; rend (ouvrante, suite)."""
-        ctx = contexte(seed, lang)
+        ctx = contexte(seed, lang, espion)
         p = ctx.new_page()
         if page is None:
             f = tmp_path / 'page.html'
@@ -133,8 +141,10 @@ def repere(p, m):
 def bg_ouvert(m, op='THEIRS'):
     attendre_outil(m, 'bg', delai=60000)
     assert m.evaluate(OP) == op
-    attendre(m, "suiteSaveState() === 'n'", 'pas encore sauvegardé')
-    assert m.evaluate("document.getElementById('btn-work-save').title").startswith(m.evaluate("t('sv.n')"))
+    # la prise de « Restaurer » finie (reprise au « load » du BG) : une référence prise à ce moment-là dirait « sauvegardé »
+    attendre(m, '!!SUITE.restore && !SUITE.restore.pending', 'la prise de « Restaurer » finie', delai=30000)
+    attendre(m, "document.getElementById('btn-work-save').title.startsWith(t('sv.n'))", 'le bouton « Sauvegarder » dit : pas encore sauvegardé', lu="document.getElementById('btn-work-save').title")
+    assert m.evaluate('suiteSaveState()') == 'n'
 
 
 def question(m):
@@ -327,3 +337,73 @@ def test_a_reload_waits_for_nothing(banc):
     attendre_shell(m, 60000)
     repere(p, m)
     assert m.evaluate('__ecoutes') == 0 and len(recus(p, READY)) == 1
+
+
+# ---------- la cible de chaque message de la suite ----------
+@pytest.mark.parametrize('page', [ICI, PUBLIC])
+def test_only_ready_and_the_origin_refusal_are_sent_to_any_origin(banc, page):
+    p, m = banc(page, ICI, espion=True)
+    pret(p)
+    envoyer(p, '{')
+    reponse(p)
+    envoyer(p, doc(leur()))
+    assert reponse(p, 2) == {'type': RECU, 'ok': True}
+    assert m.evaluate('__envois') == [[READY, None, '*'], [RECU, False, page], [RECU, True, page]]
+
+
+@pytest.mark.parametrize('page', [AUTRE, None])
+def test_the_origin_refusal_is_sent_to_any_origin(banc, page):
+    p, m = banc(page, ICI, espion=True)
+    pret(p)
+    envoyer(p, doc(leur()))
+    assert reponse(p)['reason'] == 'origin'
+    assert m.evaluate('__envois') == [[READY, None, '*'], [RECU, False, '*']]
+
+
+# ---------- les fenêtres ouvertes à l'arrivée ----------
+def test_an_open_save_window_is_closed_by_a_received_work(banc):
+    p, m = banc(seed=mien())
+    pret(p)
+    m.click('#btn-work-save')
+    attendre(m, "!document.getElementById('mp-work-modal').hidden", 'la fenêtre du nom')
+    envoyer(p, doc(leur()))
+    reponse(p)
+    question(m)
+    assert m.evaluate("document.getElementById('mp-work-modal').hidden") is True
+
+
+def test_an_open_clear_question_is_cancelled_by_a_received_work(banc):
+    p, m = banc(seed=mien())
+    pret(p)
+    avant = m.evaluate(CLES)
+    m.click('#btn-work-clear')
+    attendre(m, "!document.getElementById('ui-confirm').hidden && !!SUITE.cf", 'la question de « Tout effacer »')
+    envoyer(p, doc(leur()))
+    reponse(p)
+    question(m)
+    assert m.evaluate("[document.getElementById('ui-confirm').hidden, SUITE.cf]") == [True, None] and m.evaluate(CLES) == avant
+
+
+def test_an_unreadable_work_leaves_the_open_window(banc):
+    p, m = banc(seed=mien())
+    pret(p)
+    m.click('#btn-work-save')
+    attendre(m, "!document.getElementById('mp-work-modal').hidden", 'la fenêtre du nom')
+    envoyer(p, '{')
+    reponse(p)
+    assert m.evaluate("document.getElementById('mp-work-modal').hidden") is False
+
+
+# ---------- des bibliothèques seules ----------
+@pytest.mark.parametrize('seed', [None, 'mien'])
+def test_a_file_with_only_libraries_is_refused_nothing_is_merged_and_the_suite_listens_on(banc, seed):
+    libs = {'bg_templates_v1': '{"templates":[{"name":"T","data":{}}]}', 'fc_presets_v1': '{"presets":[{"name":"P"}]}'}
+    p, m = banc(seed=mien() if seed else None)
+    pret(p)
+    avant = m.evaluate(STOCK)
+    envoyer(p, doc(libs))
+    assert reponse(p) == {'type': RECU, 'ok': False, 'reason': 'work'}
+    attendre(m, "document.getElementById('toast').textContent === t('work.err.empty')", 'le message du refus')
+    assert m.evaluate(STOCK) == avant and m.evaluate(ETAT)['module'] is None and m.evaluate(ASK) is False
+    envoyer(p, doc(leur()))
+    assert reponse(p, 2) == {'type': RECU, 'ok': True}

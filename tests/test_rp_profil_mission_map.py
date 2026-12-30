@@ -474,3 +474,15 @@ def test_mission_generator_has_its_own_storage_the_same_contract_and_silhouettes
     pg.wait_for_function('DSP.open')
     assert pg.evaluate("document.querySelectorAll('#dsp-panel [data-ss]').length") == 0
     pg.context.close()
+
+
+@needs_pw
+def test_mission_map_draws_no_silhouette_even_when_its_setting_says_so(browser, pages_nues):
+    pg = ouvrir_nue(browser, pages_nues['mission-map'][0], seed=('mm.rp_display_v1', '{"symSet":"sil"}'))
+    assert pg.evaluate('DISP.symSet') == 'sil'        # la clé est lue, sans effet
+    pg.evaluate("""() => { CF_LAYERS.length = 0;
+        CF_LAYERS.push({ id: 'L1', name: 'x', visible: true, source: { kind: 'drawn', file: '' }, items: [cfItem({ id: 's1', type: 'symbol', name: 'T', lat: 42.1, lon: 43.7, sidc: 'SHGPEVATH------', style: 'fill', size: 'm', formation: '' })] });
+        drawLayers(); }""")
+    assert pg.evaluate("[document.querySelectorAll('.ms-ic').length, document.querySelectorAll('.sil-ic, .sil-t').length]") == [1, 0]
+    assert pg.errs == [], pg.errs
+    pg.context.close()

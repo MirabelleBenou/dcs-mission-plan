@@ -324,8 +324,8 @@ Three messages, plain objects sent with `postMessage`:
 | the suite to your page | `{ "type": "dcs-mission-plan-received", "ok": true }`, or `"ok": false` with `"reason"`: `"origin"` or `"work"` |
 
 - **Who is heard**: only the page that opened the suite, served from the same origin as the suite or from `https://mirabellebenou.github.io`. A file opened from disk (origin `null`) is always refused.
-- **One work file**: once the suite has taken one, it stops listening. A file it cannot read, or larger than 10 MB, is answered with `"reason": "work"`, and the suite keeps listening.
-- `"ok": true` means the file was accepted, not that the user has chosen to open it: they can still add only its flights, or cancel.
+- **One work file**: once the suite has taken one, it stops listening. A file it cannot read, or larger than 10 MB, is answered with `"reason": "work"`, and the suite keeps listening. So is a file that holds only briefing templates or loadouts (`bg_templates_v1`, `fc_presets_v1`): it is refused.
+- `"ok": true` means the file was accepted, not that the user has chosen to open it: they can still add only its flights, or cancel. Nothing is written yet either: a full browser storage is said on screen, not to your page.
 - The name is shown to the user, cut at 80 characters.
 
 For your page:

@@ -15,11 +15,13 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ## Unreleased
 
-The hosted version is `MP-V2.7.0+1`.
-
 ### All tools
 
+**A work file from another page**
 - Another page, such as Mission Generator, can open the suite and hand it a work file: the briefing opens ready filled. With work in progress, it asks first, as *Open…* does. How to do it is described in `formats/`.
+
+**Build number on the hosted version**
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.0+1` for this one; a downloaded release shows none.
 
 ## MP-V2.7.0 — 2026-12-30
 

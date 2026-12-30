@@ -688,10 +688,13 @@ function suiteRecvInit() {
     if (e.source !== from || !suiteIsObj(d) || d.type !== 'dcs-mission-plan-work') return;
     /* la même origine, ou nos pages publiques ; « null » (un fichier ouvert du disque) n'est l'origine de personne */
     if (e.origin === 'null' || (e.origin !== location.origin && e.origin !== RECV_ORIGIN)) { say({ type: 'dcs-mission-plan-received', ok: false, reason: 'origin' }, '*'); return; }
-    const p = typeof d.text !== 'string' ? { err: 'work.err.format' } : (d.text.length > SHARE_MAX || new Blob([d.text]).size > SHARE_MAX) ? { err: 'recv.err.size' } : suiteParseWork(d.text);
+    let p = typeof d.text !== 'string' ? { err: 'work.err.format' } : (d.text.length > SHARE_MAX || new Blob([d.text]).size > SHARE_MAX) ? { err: 'recv.err.size' } : suiteParseWork(d.text);
+    if (!p.err && suiteLibsOnly(p.fk)) p = { err: 'work.err.empty' };       /* des bibliothèques seules ne sont pas un travail à recevoir : rien n'est fusionné (« Ouvrir… » les ajoute) */
     say(p.err ? { type: 'dcs-mission-plan-received', ok: false, reason: 'work' } : { type: 'dcs-mission-plan-received', ok: true }, e.origin);
     if (p.err) { showToast(t(p.err), { type: 'err' }); return; }
     window.removeEventListener('message', onMsg);
+    suiteModalClose();                       /* comme suiteEvArrive : un « Tout effacer » confirmé après l'arrivée effacerait le travail reçu */
+    if (SUITE.cf) SUITE.cf(false);
     suiteOpenUser(d.text, suiteRecvName(d.name) || t('recv.name'), true, tool);
   };
   window.addEventListener('message', onMsg);
