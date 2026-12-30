@@ -36,8 +36,14 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Opened from an event of a Ready Room, the suite gets ready for that mission: its title and theatre are filled in, the home screen says which mission the work is for, and the mission is already picked when you share the work, hand over a flight or send the briefing.
 - With work in progress, it asks first: keep it for this mission, take back the work you shared with it, or start afresh. The work you leave stays under *Open…*.
 
+**The tools introduce one another**
+- On the home screen, each card says in one short line what the tool makes and where it goes; no theme or screen width cuts it any more.
+- HQ's card says it writes the final `.miz`, and has a *Wing* button that opens the wing setup directly (hidden when a Ready Room provides the wing).
+- *Hand over my flight* says who the exported file is for, and links to Mission Map, which opens it too.
+- The family's name at the bottom of the home screen leads to its site.
+
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+5` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+6` for this one; a downloaded release shows none.
 
 ### Route Planner
 

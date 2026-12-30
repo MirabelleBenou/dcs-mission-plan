@@ -8434,6 +8434,8 @@ function init() {{
   initHqShell();            // la barre, les deux fenêtres, le dépôt, Ctrl+S, la sortie de la page
   hqFoldInit();
   hqChrome();
+  // « Wing » sur la fiche d'HQ, à l'accueil de la suite : la fenêtre du wing, comme par son bouton ; rien si une fenêtre est déjà ouverte. À sa fermeture, le focus va à « Wing » de la barre.
+  window.MP_WING = () => {{ if (!uiModalsOpen().length) hqWinOpen('wing', hqEl('btn-wing')); }};
   // Ce que le shell de la suite lit : les modifications pas encore sauvegardées, le nom de la mission ouverte (le bouton « Ouvrir un .miz… » de l'accueil). Posé en dernier : sa présence dit que HQ a démarré.
   window.MP_HQ = {{
     dirty: () => _HQ_DIRTY,

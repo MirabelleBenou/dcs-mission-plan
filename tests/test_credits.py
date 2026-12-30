@@ -131,7 +131,7 @@ def test_credits_bubbles(browser, w, h, touch):
     assert height <= 70, height
     size = pg.evaluate("() => { const r = document.querySelector('#credits .mpc-i').getBoundingClientRect(); return [r.width, r.height]; }")
     assert size == ([44, 44] if touch else [32, 32]), size
-    assert pg.evaluate("() => document.querySelector('#credits').innerText.trim()") == 'SQUADRON READY ROOM FAMILY'
+    assert pg.evaluate("() => document.querySelector('#credits').innerText.trim()") == 'SQUADRON READY ROOM FAMILY ↗'
     for lang in ('fr', 'en'):
         if lang == 'en':
             btn = check_bubble(pg, pg.main_frame, '#credits', 'fr', ALL['fr'], LINKS)

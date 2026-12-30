@@ -2606,6 +2606,8 @@ def _st_card(P, x, y, w, sigle, name, tool, num=1, etat='afaire', h=106):
     pl, pw = P.pill(x + 8, y + 56, [D(sigle)])
     o.append(pl)
     o.append(P.text(x + 8 + pw + 6, y + 65, 8.5, D(name), anchor='start', extra=' font-weight="700"'))
+    if name == 'HQ':        # « Wing », sur la ligne du nom, comme à l'écran
+        o.append(P.btn(x + w - 8 - 40, y + 54, 40, 14, [D('Wing')], size=8))
     o.append(P.text(x + 8, y + 80, 8, L('mp', 'tr.st.' + etat), anchor='start', op=1 if etat == 'suivante' else .7, extra=' font-weight="700"' if etat == 'suivante' else ''))
     o.append(P.btn(x + 8, y + 84, w - 16, 16, [L('mp', 'cta', up=True)], op=.7))
     return o
@@ -2720,6 +2722,8 @@ def _start_tall(P):
             pl, pw = P.pill(X0 + 48, ry + 7, [D(sg)])
             o.append(pl)
             o.append(P.text(X0 + 48 + pw + 5, ry + 16, 8, D(name), anchor='start', extra=' font-weight="700"'))
+            if name == 'HQ':
+                o.append(P.btn(X1 - 8 - 104 - 4 - 40, ry + 4, 40, 17, [D('Wing')], size=8))
             o.append(P.btn(X1 - 8 - 104, ry + 4, 100, 17, [L('mp', 'tr.st.' + et)], op=.9 if et == 'suivante' else .6))
             if gk == 'mc' and k == 0:
                 card_y = ry

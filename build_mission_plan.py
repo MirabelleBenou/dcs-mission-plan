@@ -459,6 +459,25 @@ EV_CSS = r"""
 """
 
 
+# Le bouton « Wing » de la fiche d'HQ (sur la ligne du nom, à la même place sous les huit thèmes) et le lien de la signature. Posée après les feuilles de thème.
+WING_CSS = r"""
+/* ===== « WING » SUR LA FICHE D'HQ ; LA SIGNATURE ===== */
+.hq-wing{position:relative;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;min-height:32px;margin:0 0 0 auto;padding:0 10px;border:1px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font-family:var(--f-ui);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
+.hq-wing[hidden]{display:none}
+.hq-wing::after{content:'';position:absolute;inset:-6px}
+.hq-wing:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[data-theme^="cartes-"] .hq-wing{color:var(--c-or);border-color:var(--c-or);border-radius:4px;margin:-5px 0 -5px auto;font:700 13px/1 'B612',sans-serif;letter-spacing:0;text-transform:none}
+[data-theme^="archives-"] .hq-wing{grid-column:4;grid-row:1 / span 2;justify-self:end;align-self:center;margin:0;color:var(--ar-encre);border:1.5px solid var(--ar-encre);font:600 14px/1 var(--ar-form);letter-spacing:.02em;text-transform:none}
+[data-theme^="archives-"] #card-hq:has(.hq-wing:not([hidden])) :is(.pdesc,.tr-quoi){margin-right:92px}
+@media (max-width: 719.98px) {
+  [data-theme^="archives-"] .hq-wing{grid-column:4;grid-row:1}
+  [data-theme^="archives-"] #card-hq:has(.hq-wing:not([hidden])) .ptitle{grid-column:3}
+  [data-theme^="archives-"] #card-hq:has(.hq-wing:not([hidden])) .pdesc{margin-right:0}
+}
+#credits .mp-signature a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+"""
+
+
 # ── Configuration ──────────────────────────────────────────────────────────────
 OUT_FILE = 'dist/dcs_mission_plan.html'
 
@@ -1368,7 +1387,7 @@ select[data-tbm-src] {{ display: none !important; }}
 @media(max-width: 1023.98px){{
   .bigstamp,.soviet-star{{display:none;}}
 }}
-{MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}{CARTES_CSS}{ARCHIVES_CSS}{EV_CSS}</style>
+{MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}{CARTES_CSS}{ARCHIVES_CSS}{EV_CSS}{WING_CSS}</style>
 <style id="mp-ar-fonts">
 @font-face{{ font-family:'Courier Prime'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["COURIER_PRIME_400"]}') format('woff2'); }}
 @font-face{{ font-family:'Courier Prime'; font-weight:700; font-display:swap; src:url('data:font/woff2;base64,{A["COURIER_PRIME_700"]}') format('woff2'); }}
@@ -1460,7 +1479,7 @@ select[data-tbm-src] {{ display: none !important; }}
                 <span class="logo">R·S</span>
                 <span class="ptitle">Recon Station</span>
               </div>
-              <div class="pdesc" data-i18n="rs.desc">Transforme une capture en photo d'analyse de reconnaissance — niveaux de gris, annotations au doigt, export PNG pleine résolution.</div>
+              <div class="pdesc" data-i18n="rs.desc">Photos annotées pour le briefing, ou en PNG.</div>
               <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
             <span class="cta">▶ Ouvrir l’outil</span>
@@ -1477,7 +1496,7 @@ select[data-tbm-src] {{ display: none !important; }}
                 <span class="logo">B·G</span>
                 <span class="ptitle">Briefing Generator</span>
               </div>
-              <div class="pdesc" data-i18n="bg.desc">Briefings complets — SITAC, plan radio, aérodromes, charts, annexes — export PDF prêt à partager.</div>
+              <div class="pdesc" data-i18n="bg.desc">Le briefing complet, en PDF, PNG ou kneeboard.</div>
               <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
             <span class="cta">▶ Ouvrir l’outil</span>
@@ -1493,8 +1512,9 @@ select[data-tbm-src] {{ display: none !important; }}
               <div class="cap-row">
                 <span class="logo">H·Q</span>
                 <span class="ptitle">HQ</span>
+                <button type="button" class="hq-wing" data-i18n-title="hq.wing.tip" data-i18n-aria="hq.wing.tip" title="Régler le wing dans HQ" aria-label="Régler le wing dans HQ"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.5v5.5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V5.5z"/></svg><span>Wing</span></button>
               </div>
-              <div class="pdesc" data-i18n="hq.desc">Poste de commandement — configuration Wing, identité escadrons, logos partagés avec tous les modules.</div>
+              <div class="pdesc" data-i18n="hq.desc">Pose les vols dans le .miz final.</div>
               <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
             <span class="cta">▶ Ouvrir l’outil</span>
@@ -1516,7 +1536,7 @@ select[data-tbm-src] {{ display: none !important; }}
                 <span class="logo">F·C</span>
                 <span class="ptitle">Flight Configurator</span>
               </div>
-              <div class="pdesc" data-i18n="fc.desc">Assemble un groupe — identité, radios, emport composé sur la vue de face ou tiré de mes presets, livrée — et l'exporte en paquet de vol que HQ applique à une mission.</div>
+              <div class="pdesc" data-i18n="fc.desc">L’emport et les radios du vol, remis à HQ.</div>
               <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
             <span class="cta">▶ Ouvrir l’outil</span>
@@ -1533,7 +1553,7 @@ select[data-tbm-src] {{ display: none !important; }}
                 <span class="logo">R·P</span>
                 <span class="ptitle">Route Planner</span>
               </div>
-              <div class="pdesc" data-i18n="rp.desc">Tracé de route sur carte — carte DCS, topographique ou satellite, grille MGRS, villes et aérodromes, recherche ; points de référence ; caps, distances, vitesse sol et minutage ; calques CombatFlite et dessin au doigt (zones, FLOT, couloirs, orbites, boîtes) ; MGRS et DMS, envoyés à la datacard ; import et export du Route Tool de DCS.</div>
+              <div class="pdesc" data-i18n="rp.desc">La route du vol, reprise dans la datacard.</div>
               <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
             <span class="cta">▶ Ouvrir l’outil</span>
@@ -1550,7 +1570,7 @@ select[data-tbm-src] {{ display: none !important; }}
                 <span class="logo">D·G</span>
                 <span class="ptitle">Datacard Generator</span>
               </div>
-              <div class="pdesc" data-i18n="dg.desc">Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, jour et nuit, export PNG et PDF.</div>
+              <div class="pdesc" data-i18n="dg.desc">La page du pilote, en PNG, PDF ou kneeboard.</div>
               <button type="button" class="pstatus tr-etat" aria-pressed="false"><span class="tr-ico" aria-hidden="true"></span><span class="tr-txt"></span></button>
             </div>
             <span class="cta">▶ Ouvrir l’outil</span>
@@ -1571,7 +1591,7 @@ select[data-tbm-src] {{ display: none !important; }}
   </div>
 
   <div id="credits">
-    <div class="mp-signature"><img src="{PICTO}" alt="" width="18" height="18">Squadron Ready Room family</div>
+    <div class="mp-signature"><img src="{PICTO}" alt="" width="18" height="18"><a href="https://mirabellebenou.github.io/" target="_blank" rel="noopener">Squadron Ready Room family <span aria-hidden="true">↗</span></a></div>
   </div>
 
   <div class="foot">
@@ -1802,12 +1822,13 @@ select[data-tbm-src] {{ display: none !important; }}
       'ui.close': 'Fermer',
       'ui.restore': 'Restaurer',
       'ui.restore.refused': 'Restauration impossible\u202f: les données ont changé depuis.',
-      'hq.desc': 'Poste de commandement — configuration Wing, identité escadrons, logos partagés avec tous les modules.',
-      'bg.desc': 'Briefings complets — SITAC, plan radio, aérodromes, charts, annexes — export PDF prêt à partager.',
-      'rs.desc': "Transforme une capture en photo d'analyse de reconnaissance — niveaux de gris, annotations au doigt, export PNG pleine résolution.",
-      'dg.desc': "Datacards de vol d'une page pour le kneeboard — saisie ou depuis un briefing, jour et nuit, export PNG et PDF.",
-      'fc.desc': "Assemble un groupe — identité, radios, emport composé sur la vue de face ou tiré de mes presets, livrée — et l'exporte en paquet de vol que HQ applique à une mission.",
-      'rp.desc': 'Tracé de route sur carte — carte DCS, topographique ou satellite, grille MGRS, villes et aérodromes, recherche ; points de référence ; caps, distances, vitesse sol et minutage ; calques CombatFlite et dessin au doigt (zones, FLOT, couloirs, orbites, boîtes) ; MGRS et DMS, envoyés à la datacard ; import et export du Route Tool de DCS.',
+      'hq.desc': 'Pose les vols dans le .miz final.',
+      'hq.wing.tip': 'Régler le wing dans HQ',
+      'bg.desc': 'Le briefing complet, en PDF, PNG ou kneeboard.',
+      'rs.desc': 'Photos annotées pour le briefing, ou en PNG.',
+      'dg.desc': 'La page du pilote, en PNG, PDF ou kneeboard.',
+      'fc.desc': 'L’emport et les radios du vol, remis à HQ.',
+      'rp.desc': 'La route du vol, reprise dans la datacard.',
       'crest.wingAlt': 'Emblème de l\u2019escadre',
       cta: '▶ Ouvrir l’outil',
       soon: 'À venir',
@@ -2031,12 +2052,13 @@ select[data-tbm-src] {{ display: none !important; }}
       'ui.close': 'Close',
       'ui.restore': 'Restore',
       'ui.restore.refused': 'Cannot restore: the data has changed since.',
-      'hq.desc': 'Command hub — Wing configuration, squadron identity, logos shared across all modules.',
-      'bg.desc': 'Complete briefings — SITAC, radio plan, airfields, charts, annexes — PDF export ready to share.',
-      'rs.desc': 'Turns a screenshot into a reconnaissance analysis photo — greyscale, touch annotations, full-resolution PNG export.',
-      'dg.desc': 'One-page flight datacards for the kneeboard — from scratch or from a briefing, day and night, PNG and PDF export.',
-      'fc.desc': "Assembles a group — identity, radios, loadout built on the front view or started from my presets, livery — and exports it as a flight package that HQ applies to a mission.",
-      'rp.desc': 'Lay a route on a map — DCS, topographic or satellite, MGRS grid, towns and airfields, search; reference points; headings, distances, ground speed and minute marks; CombatFlite layers and touch drawing (zones, FLOT, corridors, orbits, boxes); MGRS and DMS, sent to the datacard; DCS Route Tool import and export.',
+      'hq.desc': 'Puts the flights in the final .miz.',
+      'hq.wing.tip': 'Set up the wing in HQ',
+      'bg.desc': 'The full briefing, as PDF, PNG or kneeboard.',
+      'rs.desc': 'Annotated photos for the briefing, or as PNG.',
+      'dg.desc': 'The pilot’s page, as PNG, PDF or kneeboard.',
+      'fc.desc': 'The flight’s loadout and radios, sent to HQ.',
+      'rp.desc': 'The flight’s route, reused in the datacard.',
       'crest.wingAlt': 'Wing emblem',
       cta: '▶ Open the tool',
       soon: 'Coming soon',
@@ -2191,6 +2213,8 @@ select[data-tbm-src] {{ display: none !important; }}
     el.setAttribute('data-source', source);
   }}
   function mpCrestRefresh() {{
+    var wb = document.querySelector('.hq-wing');
+    if (wb) wb.hidden = !!mpCrestRead();       /* le wing vient d'un autre outil (managedBy) : la fiche d'HQ ne propose pas de le régler */
     var el = document.getElementById('mp-crest');
     if (!el) return;
     if (MP_CREST_MP === null) {{
@@ -3264,12 +3288,13 @@ function tbmScrolled(e) {{
     /* Clics cartes : les six cartes des deux cadres (le Field Manual n'a pas de carte : sa touche est dans la barre) */
     ['hq', 'bg', 'rs', 'rp', 'dg', 'fc'].forEach(function(id) {{
       var card = document.getElementById('card-' + id);
-      card.addEventListener('click', function(e) {{ if (e.target.closest && e.target.closest('.tr-etat')) return; openModule(id); }});       /* le bouton d'état coche l'étape : il n'ouvre pas l'outil */
+      card.addEventListener('click', function(e) {{ if (e.target.closest && e.target.closest('.tr-etat, .hq-wing')) return; openModule(id); }});       /* le bouton d'état coche l'étape, « Wing » ouvre sa fenêtre : la fiche n'ouvre pas l'outil pour eux */
       card.addEventListener('keydown', function(e) {{
         if (e.target !== card) return;                                  /* Entrée sur le bouton d'état est celle du bouton, pas celle de la fiche */
         if (e.key === 'Enter' || e.key === ' ') {{ e.preventDefault(); openModule(id); }}
       }});
     }});
+    document.querySelector('#card-hq .hq-wing').addEventListener('click', function() {{ mpWing(); }});
     /* La barre du haut : le fichier de travail de la suite (Ouvrir…, Sauvegarder) et le Field Manual */
     document.getElementById('btn-work-open').addEventListener('click', function() {{ if (window.MP_WORK_OPEN) window.MP_WORK_OPEN(); }});
     document.getElementById('btn-miz-open').addEventListener('click', function() {{ if (window.MP_MIZ_OPEN) window.MP_MIZ_OPEN(); }});       /* le .miz de DCS, ouvert dans HQ sans l'afficher */

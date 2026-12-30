@@ -783,6 +783,7 @@ I18N_FR = {
     'fn.close': 'Fermer',
     'fn.export.title': 'Remettre mon vol',
     'fn.export.go': 'Exporter',
+    'rv.to': 'À envoyer au Mission Commander, pour HQ. S’ouvre aussi dans {0}, la carte en vol.',
     'rv.route': 'route',
     'rv.noroute': 'sans route',
     'rv.radios': 'radios',
@@ -1279,6 +1280,7 @@ I18N_EN = {
     'fn.close': 'Close',
     'fn.export.title': 'Hand over my flight',
     'fn.export.go': 'Export',
+    'rv.to': 'Send it to the Mission Commander, for HQ. It also opens in {0}, the in-flight map.',
     'rv.route': 'route',
     'rv.noroute': 'no route',
     'rv.radios': 'radios',
@@ -2022,6 +2024,7 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .rv-h { font-family: var(--f-ui); text-transform: uppercase; letter-spacing: .1em; font-size: 13px; font-weight: 700; margin: 0 0 8px; color: var(--paper-light); }
 .rv-h.rv-f { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--khaki); }
 .rv-note { font-family: var(--f-ui); font-size: 12px; color: var(--mp-text-2); margin: 0 0 10px; }
+.rv-note a { color: inherit; text-decoration: underline; }
 .rr-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
 .rr-row { display: grid; grid-template-columns: 24px 1fr; gap: 2px 10px; align-items: start; box-sizing: border-box; min-height: 44px; padding: 9px 11px; border: 1px solid var(--khaki); cursor: pointer; color: var(--paper-light); font-family: var(--f-ui); font-size: 13px; letter-spacing: .02em; }
 .rr-row[aria-checked="true"] { border-color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); background: rgba(0,0,0,.12); }
@@ -6389,15 +6392,30 @@ function rvReset() {
   RV.els.forEach(e => e.remove());
   RV.els = []; RV.on = false; RV.br = null; RV.res = undefined; RV.sel = 0;
 }
-// Après fnAsk : le résumé ; puis, dès que la Ready Room est reconnue (hors Ready Room, jamais), les missions
+// Hors Ready Room, sous le résumé : à qui va le fichier, et le lien vers Mission Map (des nœuds, pas de HTML)
+function rvTo() {
+  rvAdd(rvEl('p', 'rv-note rv-to'), rvPanel().querySelector('.ui-field'));
+  rvPaintTo();
+}
+function rvPaintTo() {
+  const p = document.querySelector('#fn-modal .rv-to');
+  if (!p) return;
+  const parts = t('rv.to').split('{0}'), a = rvEl('a', '', 'Mission Map ↗');
+  a.href = 'https://mirabellebenou.github.io/dcs-mission-map/';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  p.textContent = '';
+  p.append(parts[0], a, parts[1]);
+}
+// Après fnAsk : le résumé ; puis, dès que la Ready Room est reconnue, les missions ; la détection finie sans Ready Room, la ligne « à qui va le fichier »
 function rvOpen() {
   RV.on = true;
   rvAdd(rvEl('div', 'rv-pk'), rvPanel().querySelector('.ui-field'));
   rvPaintSummary();
   const br = rvBridge(), tok = RV.tok;
-  if (!br) return;
+  if (!br) { rvTo(); return; }
   if (br.on()) rvShow(br);
-  else br.ready().then(() => { if (tok === RV.tok && br.on()) rvShow(br); });
+  else br.ready().then(() => { if (tok !== RV.tok) return; if (br.on()) rvShow(br); else rvTo(); });
 }
 function rvShow(br) {
   RV.br = br;
@@ -6978,6 +6996,7 @@ function setLang(lang) {
   document.documentElement.lang = CURRENT_LANG;
   if (impIsOpen()) impRender();
   renderAll();
+  rvPaintTo();       // la ligne « à qui va le fichier », si la fenêtre est ouverte
 }
 function bindColumns() {
   const left = document.getElementById('col-left'), right = document.getElementById('col-right');

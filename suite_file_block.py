@@ -2376,6 +2376,20 @@ async function mpRemettre() {
   }
 }
 
+/* « Wing », sur la fiche d'HQ : HQ, puis sa fenêtre « Configuration du wing » (MP_WING, posé par HQ) quand le cadre est prêt ; quitter HQ avant la fin abandonne, comme mpRemettre */
+async function mpWing() {
+  openModule('hq');
+  const seq = viewSeq, t0 = Date.now();
+  while (seq === viewSeq && activeModule === 'hq') {
+    const f = iframes.hq;
+    if (!f || Date.now() - t0 > 60000) return;
+    let w = null;
+    try { w = f.mpState === 'ready' && f.contentWindow && typeof f.contentWindow.MP_WING === 'function' ? f.contentWindow : null; } catch (e) { w = null; }
+    if (w) { w.MP_WING(); return; }
+    await new Promise(r => setTimeout(r, 100));
+  }
+}
+
 /* ---- le .miz de DCS, ouvert depuis la barre de l'accueil ----
    Le fichier part à HQ SANS l'afficher : le cadre de HQ est créé caché s'il n'existe pas (mpMakeFrame), attendu prêt (MP_HQ posé en fin de démarrage de HQ), puis HQ lit le fichier par son chemin habituel (handleFile).
    Si HQ a des modifications non sauvegardées (MP_HQ.dirty() > 0), HQ s'affiche et reçoit le fichier par hqOpenFile : sa question « perdre les modifications ? » paraît comme à l'ordinaire. Pendant l'ouverture, les toasts de HQ caché

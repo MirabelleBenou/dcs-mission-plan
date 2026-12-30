@@ -90,7 +90,7 @@ def test_shell_home_screen():
     tab = html[html.index('<div class="tab reveal d2">'):html.index('<div class="wall-stage">')]
     assert tab.count(crest) == 1 and tab.count('id="mp-crest"') == 1 and html.count('id="mp-crest"') == 1
     credits = html[html.index('<div id="credits">'):]
-    assert credits.startswith('<div id="credits">\n    <div class="mp-signature"><img src="' + picto + '" alt="" width="18" height="18">Squadron Ready Room family</div>\n  </div>')
+    assert credits.startswith('<div id="credits">\n    <div class="mp-signature"><img src="' + picto + '" alt="" width="18" height="18"><a href="https://mirabellebenou.github.io/" target="_blank" rel="noopener">Squadron Ready Room family <span aria-hidden="true">↗</span></a></div>\n  </div>')
     assert "document.querySelectorAll('#credits .mp-signature')" in html       # la ligne de signature porte le « i » (credits_block.py)
     assert '#credits .mp-signature{text-align:center; font:500 12px var(--f-ui); letter-spacing:2.5px; text-transform:uppercase; color:#C9A64A; margin:0; opacity:.9; display:flex; justify-content:center; align-items:center;}' in html
     # l'insigne de la Ready Room : une fois, dans le script de l'écusson

@@ -15,7 +15,7 @@
 
 > Aircraft, airfield and map data come from **[pydcs](https://github.com/pydcs/dcs)** (LGPL-3.0-or-later) — many thanks to its authors.
 
-🌐 **[Use it online »](https://mirabellebenou.github.io/dcs-mission-plan/)** &nbsp;·&nbsp; 💾 **[Download the offline file »](../../releases)**
+🌐 **[Use it online »](https://mirabellebenou.github.io/dcs-mission-plan/)** &nbsp;·&nbsp; 💾 **[Download the offline file »](../../releases)** &nbsp;·&nbsp; 🧭 **[The whole family »](https://mirabellebenou.github.io/)**
 
 > ☕ **These tools are free and open source, and will stay that way.** If they help your squadron, you can [support the project on Ko-fi](https://ko-fi.com/mirabellebenou). A big thank you for your support!
 
@@ -45,7 +45,7 @@ The landing page presents each tool as a **pinned print** on the board. Active t
 
 | Tool | What it does | Status |
 |------|--------------|--------|
-| **HQ** | Command post — configure your wing once (branding, squadrons), shared with the other tools; experimental `.miz` mission reader/patcher | ✅ |
+| **HQ** | Opens the mission's `.miz`, applies the flight packages, sets up Dynamic Spawn and saves the final `.miz`; also where the wing is set up once (branding, squadrons) for the other tools | ✅ |
 | **Flight Configurator** | Prepare a flight for the Mission Commander — identity, radios, loadout built on the aircraft's front view or started from your presets, livery — and export it as a flight package that HQ applies to a mission; the departure airfield and the stand of each aircraft, on the airfield map; every flyable aircraft of the game (75 types) | ✅ |
 | **Briefing Generator** | Mission briefings, full or quick — SITAC, radio plan, airfields, charts, recon photos, map from the Route Planner — PDF & PNG export | ✅ |
 | **Recon Station** | Turn a screenshot into a reconnaissance analysis photo — sensor looks, annotations drawn by touch, lossless PNG | ✅ |
@@ -57,9 +57,11 @@ The landing page presents each tool as a **pinned print** on the board. Active t
 >
 > The home screen numbers each role’s steps — Mission Commander: photos if needed, briefing, final `.miz` in HQ; Flight Leader: flight, route, datacard if needed — says what is done and what comes next, and the same checklist opens from every tool.
 
-### 🛡️ HQ — your wing, configured once
+### 🛡️ HQ — the final .miz, and your wing
 
-HQ is the suite's **command post**. Its main job today is the **wing hub**: set your wing name, logo, squadrons and callsigns **once**, and Briefing Generator + Recon Station pick it up automatically. HQ also ships an **experimental `.miz` engine** (read a mission, export a mission snapshot, apply surgical patches) — HQ applies the Flight Configurator's flight packages to the mission (with the *Route* box, a flight already in it moves to its departure base and stands), and creates a flight the mission lacks, from its package, on its stands when the package says so. HQ can also write **Dynamic Spawn** into a mission: mark flights as templates and link them to the airfields, FARPs and ships that have Dynamic Spawn enabled in the mission editor; HQ can also enable it on an airfield or FARP, with the game’s stock aircraft. Its **Example** button loads a demonstration wing; your own configuration is kept and can be restored in one tap.
+HQ finishes the mission: it opens the .miz, puts the flights in it and saves the final one. HQ applies the Flight Configurator's flight packages to the mission (with the *Route* box, a flight already in it moves to its departure base and stands), and creates a flight the mission lacks, from its package, on its stands when the package says so. HQ can also write **Dynamic Spawn** into a mission: mark flights as templates and link them to the airfields, FARPs and ships that have Dynamic Spawn enabled in the mission editor; HQ can also enable it on an airfield or FARP, with the game’s stock aircraft. Its **Example** button loads a demonstration wing; your own configuration is kept and can be restored in one tap.
+
+HQ is also where the **wing** is set up: name, logo, squadrons and callsigns, entered **once** and picked up by the other tools. The **Wing** button on its card opens it directly.
 
 ### ✈️ Flight Configurator — in detail
 
