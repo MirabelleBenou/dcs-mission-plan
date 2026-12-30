@@ -13,7 +13,9 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
-## Unreleased
+## MP-V2.7.0 — 2026-12-30
+
+6 updates since v2.6.0: a flight is handed over in one step, opening someone else's work no longer costs you yours, and the home screen says what each tool makes.
 
 ### All tools
 
@@ -43,7 +45,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The family's name at the bottom of the home screen leads to its site, and is easier to read in the *Chart room · day* theme.
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+6` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number; a downloaded release shows none.
 
 ### Route Planner
 

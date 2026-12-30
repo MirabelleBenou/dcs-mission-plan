@@ -2,7 +2,7 @@
 
 # DCS Mission Plan
 
-**v2.6.0** — one version for the whole suite; see the [CHANGELOG](./CHANGELOG.md).
+**v2.7.0** — one version for the whole suite; see the [CHANGELOG](./CHANGELOG.md).
 
 ![Intro-image](docs/screenshots/landing.jpg)
 > Prepare your DCS World missions end to end — a suite of tools behind one operational landing page. **Use it online, or download a single offline file.**
@@ -46,14 +46,14 @@ The landing page presents each tool as a **pinned print** on the board. Active t
 | Tool | What it does | Status |
 |------|--------------|--------|
 | **HQ** | Opens the mission's `.miz`, applies the flight packages, sets up Dynamic Spawn and saves the final `.miz`; also where the wing is set up once (branding, squadrons) for the other tools | ✅ |
-| **Flight Configurator** | Prepare a flight for the Mission Commander — identity, radios, loadout built on the aircraft's front view or started from your presets, livery — and export it as a flight package that HQ applies to a mission; the departure airfield and the stand of each aircraft, on the airfield map; every flyable aircraft of the game (75 types) | ✅ |
+| **Flight Configurator** | Prepare a flight for the Mission Commander — identity, radios, loadout built on the aircraft's front view or started from your presets, livery — and hand it over as a flight package that HQ applies to a mission; the departure airfield and the stand of each aircraft, on the airfield map; every flyable aircraft of the game (75 types) | ✅ |
 | **Briefing Generator** | Mission briefings, full or quick — SITAC, radio plan, airfields, charts, recon photos, map from the Route Planner — PDF & PNG export | ✅ |
 | **Recon Station** | Turn a screenshot into a reconnaissance analysis photo — sensor looks, annotations drawn by touch, lossless PNG | ✅ |
 | **Field Manual** | In-app documentation for the suite — one illustrated chapter per tool, diagrams, FR/EN, offline | ✅ |
 | **Route Planner** | Lay a route on a map — DCS map (our own captures on Syria and Cold War Germany, by DCS Olympus elsewhere and whenever our server is down), Flappie's navigation chart on the Caucasus, paper maps (light or dark) where one is online, topographic, DCS satellite (our own captures, Syria for now) or real satellite (Esri), MGRS grid, place names, DCS towns and airfields, map search — type coordinates or heading & distance, reference points, headings, distances, MGRS & DMS, sent to the datacard; DCS Route Tool import & export; leg boxes, ground speed and minute marks; CombatFlite layers (.cf); draw your own layers by touch — circles, zones and curves, lines, FLOT and corridors, points, text, orbits, kill boxes with their grid; NATO military symbols (APP-6) — units, equipment, aircraft, FARP — filled or outlined, three sizes, or drawn as silhouettes; magnetic headings with the variation computed like DCS, leg by leg; tap an airfield or heliport to open its chart from DCS Airfield Charts, served by the wing's server; send the framed map view to the Briefing Generator; a Display menu to show or hide the route, reference points, drawings, NATO symbols, imported layers, grid, towns, airfields and places | ✅ |
 | **Datacard Generator** | One-page flight datacards for the kneeboard — from scratch, from a briefing or from a route — reference points, day & night, PNG & PDF export; magnetic headings computed like DCS; METAR assistant, with the weather, date and time of the mission open in HQ on request | ✅ |
 
-> Mission Plan is a single HTML file: every tool opens from its home page, and one **Save** writes all the work of the suite into one `.json` file that **Open…** brings back (over unsaved work, it first offers to add the file's flights to yours). Both are in the bar of each tool that holds work (HQ’s bar has **Open .miz** and **Save .miz** instead); a tool’s own files and the imports from other tools sit under **Import**, in the section that uses them.
+> Mission Plan is a single HTML file: every tool opens from its home page, and one **Save** writes all the work of the suite into one `.json` file that **Open…** brings back (over unsaved work, it first asks: add the file's flights to yours, or replace your work; the last work replaced or cleared is kept under *Open…*). Both are in the bar of each tool that holds work (HQ’s bar has **Open .miz** and **Save .miz** instead); a tool’s own files and the imports from other tools sit under **Import**, in the section that uses them.
 >
 > The home screen numbers each role’s steps — Mission Commander: photos if needed, briefing, final `.miz` in HQ; Flight Leader: flight, route, datacard if needed — says what is done and what comes next, and the same checklist opens from every tool.
 
@@ -65,7 +65,7 @@ HQ is also where the **wing** is set up: name, logo, squadrons and callsigns, en
 
 ### ✈️ Flight Configurator — in detail
 
-The Flight Configurator is the **Flight Lead's** tool: it prepares one or more flights and exports them as a **flight package** (`dcs-flight-package-v2`; the v1 packages are still read) that the Mission Commander applies to a mission with HQ. It runs for **every flyable aircraft of the game** (75 types). A flight can carry its **departure** (`departure`: the start, the base and the stands that fit the aircraft) and each unit its **stand** (`stand`: parking number, name and position); a package without them is read as before, and HQ writes them into the flight it creates. Each unit of a type that has equipment options also carries `AddPropAircraft` (the options of the mission editor, by id and value); a package without it is read as before. A route with clock times carries them (`times`), and a package without them is read as before; the file formats are described in [`formats/`](formats/).
+The Flight Configurator is the **Flight Lead's** tool: it prepares one or more flights and hands them over as a **flight package** (`dcs-flight-package-v2`; the v1 packages are still read) that the Mission Commander applies to a mission with HQ. It runs for **every flyable aircraft of the game** (75 types). A flight can carry its **departure** (`departure`: the start, the base and the stands that fit the aircraft) and each unit its **stand** (`stand`: parking number, name and position); a package without them is read as before, and HQ writes them into the flight it creates. Each unit of a type that has equipment options also carries `AddPropAircraft` (the options of the mission editor, by id and value); a package without it is read as before. A route with clock times carries them (`times`), and a package without them is read as before; the file formats are described in [`formats/`](formats/).
 
 - **Flights** — group name, aircraft, coalition, up to four units (name, call sign, onboard number, livery); flights fold into a one-line summary
 - **Radios** — every radio of the aircraft, one field per channel, frequencies from 0 to 999.999 MHz (the Comm Plan Editor's rule); copy to the other units of the flight
@@ -84,7 +84,7 @@ The Flight Configurator is the **Flight Lead's** tool: it prepares one or more f
 Briefing Generator builds a **complete, shareable mission briefing** as a multi-section document, with **PDF and per-page PNG export** straight from the browser.
 
 - **Sections** — cover, situation map (SITAC), charts, annexes, and mission phases
-- **Radio & weather** — radio plan, METAR assistant, and **METAR import from a `.miz`**
+- **Radio & weather** — radio plan, METAR assistant, and **METAR import from a `.miz`**; a button takes the date and time from the mission open in HQ
 - **Airfields** — structured airfield information
 - **Wing branding** — pulled automatically from HQ (name, logo, squadrons)
 - **Images** — drop in your own maps/charts; oversized images are auto-recompressed
@@ -133,7 +133,7 @@ The Field Manual is the suite's **built-in documentation**, opened from the boar
 
 ![hq](docs/screenshots/hq.jpg)
 
-**Flight Configurator** — a group with its departure base and units, route sketch and legs, ready to export as a flight package
+**Flight Configurator** — a group with its departure base and units, route sketch and legs, ready to hand over as a flight package
 
 ![flight-configurator](docs/screenshots/flight_configurator.jpg)
 
@@ -151,7 +151,7 @@ The Field Manual is the suite's **built-in documentation**, opened from the boar
 
 <sub>Recon Station sample image (also the tool's built-in example): USDA National Agriculture Imagery Program (NAIP) aerial photograph, public domain.</sub>
 
-**Route Planner** — a route on the DCS map, with leg boxes, minute marks and reference points
+**Route Planner** — a route in black ink on the DCS map, with its letter, leg boxes, minute marks and reference points
 
 ![route-planner](docs/screenshots/route_planner.jpg)
 
