@@ -670,6 +670,32 @@ function suiteRrInit() {
   const id = suiteSharePop();
   if (id !== null) suiteShareOpenLink(id);       /* « partage » présent : « event » et « occ » sont ignorés */
   else if (SUITE.evUrl) suiteEvArrive(SUITE.evUrl.event, SUITE.evUrl.occ);
+  else suiteRecvInit();
+}
+
+/* ---- recevoir un travail d'une autre page (formats/README.md, « Send a work file from another page ») ----
+   L'adresse « #recevoir=<outil> », ouverte par une autre page (window.opener) : la suite lui dit « prêt », reçoit un seul fichier de travail par message, répond s'il est pris, et l'ouvre par le même chemin que « Ouvrir… », avec la
+   question dès qu'il y a un travail ; puis l'outil demandé s'ouvre. Sans page ouvrante, ou avec une autre adresse, rien : aucun écouteur n'est posé. navBoot nettoie l'adresse. */
+const RECV_TOOLS = ['bg'], RECV_ORIGIN = 'https://mirabellebenou.github.io', RECV_NAME_MAX = 80;
+/* 80 caractères au plus, sans couper une paire de substitution */
+function suiteRecvName(name) { return Array.from(suiteSpaces(name).slice(0, 2 * RECV_NAME_MAX)).slice(0, RECV_NAME_MAX).join('').trim(); }
+function suiteRecvInit() {
+  const m = /^#recevoir=([a-z]+)$/.exec(location.hash), tool = m && RECV_TOOLS.indexOf(m[1]) >= 0 ? m[1] : '', from = window.opener;
+  if (!tool || !from || from === window) return;
+  const say = (o, origin) => { try { from.postMessage(o, origin); } catch (e) { /* la page ouvrante est partie */ } };
+  const onMsg = e => {
+    const d = e.data;
+    if (e.source !== from || !suiteIsObj(d) || d.type !== 'dcs-mission-plan-work') return;
+    /* la même origine, ou nos pages publiques ; « null » (un fichier ouvert du disque) n'est l'origine de personne */
+    if (e.origin === 'null' || (e.origin !== location.origin && e.origin !== RECV_ORIGIN)) { say({ type: 'dcs-mission-plan-received', ok: false, reason: 'origin' }, '*'); return; }
+    const p = typeof d.text !== 'string' ? { err: 'work.err.format' } : (d.text.length > SHARE_MAX || new Blob([d.text]).size > SHARE_MAX) ? { err: 'recv.err.size' } : suiteParseWork(d.text);
+    say(p.err ? { type: 'dcs-mission-plan-received', ok: false, reason: 'work' } : { type: 'dcs-mission-plan-received', ok: true }, e.origin);
+    if (p.err) { showToast(t(p.err), { type: 'err' }); return; }
+    window.removeEventListener('message', onMsg);
+    suiteOpenUser(d.text, suiteRecvName(d.name) || t('recv.name'), true, tool);
+  };
+  window.addEventListener('message', onMsg);
+  say({ type: 'dcs-mission-plan-ready', tool: tool }, '*');       /* rien de l'utilisateur n'est dans ce message : l'origine de la page ouvrante ne se connaît pas encore */
 }
 
 /* « Partager avec la mission » dans la fenêtre du nom : SUITE.shareOcc, les missions proposées [{ id, date, title, mine }] ; SUITE.shareSel, l'index choisi (−1 : aucun) ; SUITE.shareTok, le jeton de la fenêtre
@@ -1295,13 +1321,13 @@ function suiteOnLoad(id) {
    le champ « kneeboard » est ignoré, l'indicateur de sauvegarde ne prend pas ce fichier pour le travail (file = false). Rien à ajouter : le même toast, sans « Restaurer », et rien n'est retiré ni rouvert. */
 function suiteOpenLibs(fk, name) {
   const keys = SUITE_LIBS.filter(k => typeof fk[k] === 'string' && SUITE_LIB_MERGE[k](suiteGet(k), fk[k]) !== suiteGet(k)), next = {};
-  const msg = suiteOpenMsg(t('work.libs').replace('{0}', String(name || '')), suiteBadNames(fk), suiteBadLibs(fk));
+  const msg = suiteOpenMsg(t('work.libs').replace('{0}', () => String(name || '')), suiteBadNames(fk), suiteBadLibs(fk));
   if (!keys.length) { showToast(msg); return true; }
   keys.forEach(k => { next[k] = SUITE_LIB_MERGE[k](suiteGet(k), fk[k]); });
   return !!suiteDo(next, keys, SUITE_DROP.filter(id => keys.some(k => SUITE_KEY_TOOL[k] === id)), msg, false);
 }
 /* L'ouverture du travail entier : `failed` est le nombre d'images du fichier que suiteKbWrite n'a pas pu écrire (le toast le dit) */
-function suiteOpenWork(fk, name, failed, pre) {
+function suiteOpenWork(fk, name, failed, pre, recv) {
   /* Les réglages que le fichier ne porte pas restent au stockage : ils sortent de la portée (ni écrits, ni retirés) ; les autres clés absentes sont retirées */
   /* Une bibliothèque (SUITE_LIBS) que le fichier ne porte pas sort de la portée comme un réglage ; celle qu'il porte est écrite fusionnée à la vôtre (SUITE_LIB_MERGE), et sort de la portée si rien ne change au stockage */
   const keys = SUITE_KEYS.filter(k => {
@@ -1312,7 +1338,9 @@ function suiteOpenWork(fk, name, failed, pre) {
   const carried = suiteCarryMine(next.fc_state_v1);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
   const kbFail = failed > 0 ? ' — ' + (failed === 1 ? t('work.kb.fail.one') : t('work.kb.fail').replace('{0}', String(failed))) : '';
-  return !!suiteDo(next, keys, SUITE_DROP, suiteOpenMsg(t('work.opened').replace('{0}', String(name || '')), suiteBadNames(fk), suiteBadLibs(fk)) + kbFail, true, 'replaced', pre);
+  const done = !!suiteDo(next, keys, SUITE_DROP, suiteOpenMsg(t('work.opened').replace('{0}', () => String(name || '')), suiteBadNames(fk), suiteBadLibs(fk)) + kbFail, !recv, 'replaced', pre);
+  if (done && recv) { suiteRefForget(); suiteSaveSoon(); openModule(recv); }       /* reçu d'une page, il n'est dans aucun fichier : « pas encore sauvegardé » */
+  return done;
 }
 /* async : sans image utile dans le fichier, aucune attente, tout se fait dans le tour de l'appel ; avec des images (ouverture du travail entier seulement), le ménage du démarrage (SUITE.kbClean) finit d'abord, puis les images s'écrivent,
    puis le travail s'ouvre. Rend une promesse de vrai (ouvert) ou de faux (refusé). */
@@ -1329,7 +1357,7 @@ function suiteParseWork(text) {
 function suiteLibsOnly(fk) { return !SUITE_KEYS.some(k => SUITE_LIBS.indexOf(k) < 0 && typeof fk[k] === 'string'); }
 window.MP_WORK_OPEN_TEXT = function (text, name) { return suiteOpenText(text, name); };
 /* pre : la mise de côté déjà faite par « Remplacer mon travail » (voir suiteDo) */
-async function suiteOpenText(text, name, pre) {
+async function suiteOpenText(text, name, pre, recv) {
   const p = suiteParseWork(text);
   if (p.err) { showToast(t(p.err), { type: 'err' }); return false; }
   const o = p.o, fk = p.fk;
@@ -1340,7 +1368,7 @@ async function suiteOpenText(text, name, pre) {
     if (SUITE.kbClean) { try { await SUITE.kbClean; } catch (e) { /* le ménage n'a rien à dire */ } }
     failed = await suiteKbWrite(imgs);
   }
-  return suiteOpenWork(fk, name, failed, pre);
+  return suiteOpenWork(fk, name, failed, pre, recv);
 }
 /* L'exemple d'un groupe : les clés du groupe prennent la valeur de l'exemple de la langue du shell (ou sont retirées si l'exemple ne les porte pas), les outils du groupe seuls sont rouverts ;
    les autres outils gardent leur iframe et leurs clés. */
@@ -1785,7 +1813,7 @@ function suiteAddNow() { return suiteRead(SUITE_ADD_KEYS.concat(['fc_state_v1'])
 function suiteAskPaint() {
   const a = SUITE.ask;
   if (!a) return;
-  const st = suiteAddState(suiteAddNow(), a.fk), name = a.link ? t('share.name') : a.name;
+  const st = suiteAddState(suiteAddNow(), a.fk), name = a.link && !a.recv ? t('share.name') : a.name;
   const has = [];
   if (st.flights.length) has.push(suiteFlightsText(st.flights.length));
   if (workBriefing({ format: SUITE_FORMAT, keys: a.fk })) has.push(t('ask.b'));
@@ -1827,26 +1855,26 @@ function suiteAskSync() {
   document.getElementById('mp-ask-replace').disabled = a.busy;
   document.querySelectorAll('#mp-ask-list input').forEach(box => { box.disabled = a.busy; });
 }
-function suiteAskOpen(p, text, name, link) {
-  SUITE.ask = { text: text, name: String(name || ''), link: link, kb: p.o.kneeboard, fk: p.fk, picked: null, can: false, busy: false };
+function suiteAskOpen(p, text, name, link, recv) {
+  SUITE.ask = { text: text, name: String(name || ''), link: link, recv: recv, kb: p.o.kneeboard, fk: p.fk, picked: null, can: false, busy: false };
   suiteAskPaint();
   suiteWinShow('mp-ask-modal');
   document.querySelector('#mp-ask-modal .ui-panel').scrollTop = 0;
 }
 /* Les deux entrées de l'utilisateur (le fichier choisi, le lien d'un partage) : la question se pose avant MP_WORK_OPEN_TEXT, et seulement s'il y a quelque chose à perdre.
    Par le lien : dès qu'il y a un travail ; par un fichier : s'il y en a un et qu'il n'est pas sauvegardé. Jamais : un fichier refusé, des bibliothèques seules, un contenu égal au vôtre. */
-async function suiteOpenUser(text, name, link) {
+async function suiteOpenUser(text, name, link, recv) {
   const p = suiteParseWork(text);
   if (!p.err && !suiteLibsOnly(p.fk)) {
     suiteFlush();
     const mine = suiteContentOf(suiteRead());
     if (suiteHasWork(mine) && (link || suiteSaveState() !== 's') && SUITE_CONTENT_KEYS.some(k => mine[k] !== p.fk[k])) {
       suiteWinClose();
-      suiteAskOpen(p, text, name, link);
+      suiteAskOpen(p, text, name, link, recv);
       return false;
     }
   }
-  return window.MP_WORK_OPEN_TEXT(text, name);
+  return recv ? suiteOpenText(text, name, undefined, recv) : window.MP_WORK_OPEN_TEXT(text, name);
 }
 function suitePicked(a) { return (a.picked || []).map((v, i) => (v === true ? i : -1)).filter(i => i >= 0); }
 /* « Ajouter » : les images des vols cochés d'abord, puis un seul suiteDo sur les seules clés qui changent */
@@ -1890,9 +1918,9 @@ async function suiteAskReplace() {
     if (SUITE.ask !== a) { if (undo) suitePrevUndo(undo); return; }       /* fermée pendant l'attente : rien n'a changé */
     if (!undo) { suiteWinClose(); showToast(t('prev.fail'), { type: 'err' }); return; }
   }
-  const name = a.link ? t('share.name') : a.name;
+  const name = a.link && !a.recv ? t('share.name') : a.name;
   suiteWinClose();
-  if (!(await suiteOpenText(a.text, name, { undo: undo, sig: undo ? suiteContentSig(prev.keys) : null })) && undo) suitePrevUndo(undo);
+  if (!(await suiteOpenText(a.text, name, { undo: undo, sig: undo ? suiteContentSig(prev.keys) : null }, a.recv)) && undo) suitePrevUndo(undo);
 }
 /* La deuxième ligne de « Revenir » : l'opération, les vols, le moment ; ce qui manque n'y est pas */
 function suitePrevPaint() {

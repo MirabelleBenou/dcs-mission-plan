@@ -13,6 +13,14 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
+## Unreleased
+
+The hosted version is `MP-V2.7.0+1`.
+
+### All tools
+
+- Another page, such as Mission Generator, can open the suite and hand it a work file: the briefing opens ready filled. With work in progress, it asks first, as *Open…* does. How to do it is described in `formats/`.
+
 ## MP-V2.7.0 — 2026-12-30
 
 6 updates since v2.6.0: a flight is handed over in one step, opening someone else's work no longer costs you yours, and the home screen says what each tool makes.

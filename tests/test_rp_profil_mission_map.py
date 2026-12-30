@@ -403,3 +403,74 @@ def test_toMGRS_equals_the_one_of_the_route_planner_opened_by_the_shell(browser,
     pg2, fr = open_rp(browser)
     assert fr.evaluate("(p) => toMGRS(p[0], p[1])", list(POINT)) == mm
     assert fr.evaluate("getComputedStyle(document.getElementById('theatre')).display") == th_mm      # le profil ne touche pas au <select> du théâtre
+
+
+# ---------- le profil « mission-generator » : la même page et la même interface, son stockage (« mg. ») et le choix OTAN ou silhouettes ----------
+@pytest.fixture(scope='module')
+def pages_nues(tmp_path_factory):
+    """Les deux profils sans rien d'ajouté, construits dans un dossier temporaire : {profil: (chemin, texte)}."""
+    d = tmp_path_factory.mktemp('profils')
+    pages = {}
+    for p in ('mission-map', 'mission-generator'):
+        out = d / (p + '.html')
+        r = lancer(['--profile', p, '--out', out], d)
+        assert r.returncode == 0, r.stderr[-600:]
+        pages[p] = (out, out.read_text(encoding='utf-8'))
+    return pages
+
+
+def ouvrir_nue(browser, chemin, seed=None):
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 800})
+    ctx.add_init_script("try{localStorage.setItem('lang_v1','en')}catch(e){}")
+    if seed:
+        ctx.add_init_script("try{if(!sessionStorage.getItem('seme')){localStorage.setItem(%r, %r);sessionStorage.setItem('seme','1')}}catch(e){}" % tuple(seed))
+    pg = ctx.new_page()
+    pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append('pageerror: ' + str(e)))
+    pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else r.abort())
+    pg.goto('file://' + str(chemin))
+    pg.wait_for_function('!!window.RPMM && !!window.__RP', timeout=30000)
+    return pg
+
+
+def test_the_two_profile_pages_differ_only_by_their_name_and_prefix(pages_nues):
+    mm, mg = pages_nues['mission-map'][1], pages_nues['mission-generator'][1]
+    assert mg.count("const PFX = 'mg.'") == 1 and "const PFX = 'mm.'" not in mg and mm.count("const PFX = 'mm.'") == 1
+    assert '<body data-theme="cw-nato" data-profile="mission-generator">\n' in mg
+    for marque in ('data-profile="%s"',):
+        mg = mg.replace(marque % 'mission-generator', marque % 'mission-map')
+    assert mg.replace("const PFX = 'mg.'", "const PFX = 'mm.'") == mm
+
+
+@needs_pw
+def test_mission_generator_has_its_own_storage_the_same_contract_and_silhouettes(browser, pages_nues):
+    interfaces = {}
+    for p in ('mission-map', 'mission-generator'):
+        pg = ouvrir_nue(browser, pages_nues[p][0])
+        interfaces[p] = pg.evaluate("[RPMM.contract, RPMM.version, Object.isFrozen(RPMM), Object.keys(RPMM).sort().map(k => k + ':' + typeof RPMM[k]).join()]")
+        assert pg.errs == [], pg.errs
+        pg.context.close()
+    assert interfaces['mission-generator'] == interfaces['mission-map'] and interfaces['mission-map'][0] == 2
+    pg = ouvrir_nue(browser, pages_nues['mission-generator'][0], seed=('mm.rp_display_v1', '{"symSet":"sil"}'))
+    assert pg.evaluate('DISP.symSet') == 'nato'        # le réglage de Mission Map n'est pas le sien
+    pg.evaluate("""() => { CF_LAYERS.length = 0;
+        CF_LAYERS.push({ id: 'L1', name: 'x', visible: true, source: { kind: 'drawn', file: '' }, items: [cfItem({ id: 's1', type: 'symbol', name: 'T', lat: 42.1, lon: 43.7, sidc: 'SHGPEVATH------', style: 'fill', size: 'm', formation: '' })] });
+        drawLayers(); }""")
+    silhouettes = "document.querySelectorAll('.sil-ic').length"
+    assert pg.evaluate(silhouettes) == 0
+    pg.click('#btn-display')
+    pg.wait_for_function('DSP.open')
+    assert pg.evaluate("Array.from(document.querySelectorAll('#dsp-panel [data-ss]')).map(b => b.getAttribute('data-ss'))") == ['nato', 'sil']
+    pg.click('#dsp-panel [data-ss=sil]')
+    pg.wait_for_function("DISP.symSet === 'sil' && " + silhouettes + " === 1")
+    reel = pg.evaluate(REEL)
+    assert '"symSet":"sil"' in reel['mg.rp_display_v1'] and reel['mm.rp_display_v1'] == '{"symSet":"sil"}', sorted(reel)
+    assert sorted(k for k in reel if not k.startswith('mg.')) == ['lang_v1', 'mm.rp_display_v1'], sorted(reel)
+    assert pg.errs == [], pg.errs
+    pg.context.close()
+    # Mission Map n'offre toujours pas les silhouettes
+    pg = ouvrir_nue(browser, pages_nues['mission-map'][0])
+    pg.click('#btn-display')
+    pg.wait_for_function('DSP.open')
+    assert pg.evaluate("document.querySelectorAll('#dsp-panel [data-ss]').length") == 0
+    pg.context.close()

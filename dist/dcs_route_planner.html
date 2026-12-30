@@ -3882,7 +3882,7 @@ const SIL = (() => {
   return { g, icon };
 })();
 /* « Affichage » › Symboles › Dessin : une préférence d'affichage (DISP.symSet, 'nato' ou 'sil'), sans effet dans le profil Mission Map */
-function symSilOn() { return DISP.symSet === 'sil' && !rpProfileMM(); }
+function symSilOn() { return DISP.symSet === 'sil' && rpSymChoice(); }
 /* Une silhouette n'existe que pour un code du catalogue et un camp F, H, N ou U ; tout autre symbole (calque importé, calque du serveur) reste en OTAN */
 function symHasSil(sidc) { return /^[FHNU]$/.test(sidc[1]) && !!symCatOf(symCode(sidc)); }
 /* Les textes d'une silhouette : le nom (à gauche), la formation (à droite) et l'échelon en toutes lettres (au-dessus), les deux derniers pour les seules unités ; '' : pas d'étiquette */
@@ -21057,7 +21057,7 @@ function dspBuild() {
       row.appendChild(n);
     }
     ul.appendChild(row);
-    if (r.k === 'sym' && !rpProfileMM()) ul.appendChild(mkSymSet());
+    if (r.k === 'sym' && rpSymChoice()) ul.appendChild(mkSymSet());
   });
   dspSync();
 }
@@ -21384,7 +21384,8 @@ let impOpenerBtn = null;
 let impPickWhat = '';
 function impPickFile(btn, what) { impOpenerBtn = btn && btn.nodeType === 1 ? btn : $('btn-open'); impPickWhat = what === 'route' || what === 'layers' ? what : ''; const f = $('file-open'); f.value = ''; f.click(); }
 function impOpener() { const o = impOpenerBtn ? uiImpReturn(impOpenerBtn) : null; return o && o.isConnected ? o : $('btn-open'); }
-function rpProfileMM() { return document.body.getAttribute('data-profile') === 'mission-map'; }
+function rpProfileMM() { return document.body.hasAttribute('data-profile'); }       /* une page de profil (Mission Map, Mission Generator) : sans shell */
+function rpSymChoice() { return document.body.getAttribute('data-profile') !== 'mission-map'; }       /* Mission Map ne dessine que les symboles OTAN */
 
 /* « … » de la ligne de sélection : Dupliquer, un trait, Supprimer */
 function moreMenuToggle(btn) {

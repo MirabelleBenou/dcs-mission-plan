@@ -305,6 +305,35 @@ The briefing of the Briefing Generator. It has no `format` key. Texts are plain 
 
 `{ "theatre": "Syria" }`: the theatre shared by the tools.
 
+### Send a work file from another page
+
+A web page can open the suite and hand it a work file; the Briefing Generator then opens, filled in. The user is asked first whenever there is work in progress, saved or not, unless the file holds the same content. Nothing is sent to a server.
+
+Open the suite from your page at its address followed by `#recevoir=bg` (`bg`, the Briefing Generator, is the only value):
+
+```
+https://mirabellebenou.github.io/dcs-mission-plan/#recevoir=bg
+```
+
+Three messages, plain objects sent with `postMessage`:
+
+| Direction | Message |
+|---|---|
+| the suite to your page | `{ "type": "dcs-mission-plan-ready", "tool": "bg" }` |
+| your page to the suite | `{ "type": "dcs-mission-plan-work", "name": "...", "text": "<the JSON text of a work file>" }`; `name` is optional |
+| the suite to your page | `{ "type": "dcs-mission-plan-received", "ok": true }`, or `"ok": false` with `"reason"`: `"origin"` or `"work"` |
+
+- **Who is heard**: only the page that opened the suite, served from the same origin as the suite or from `https://mirabellebenou.github.io`. A file opened from disk (origin `null`) is always refused.
+- **One work file**: once the suite has taken one, it stops listening. A file it cannot read, or larger than 10 MB, is answered with `"reason": "work"`, and the suite keeps listening.
+- `"ok": true` means the file was accepted, not that the user has chosen to open it: they can still add only its flights, or cancel.
+- The name is shown to the user, cut at 80 characters.
+
+For your page:
+
+- Open the suite directly in the click handler, without `noopener`: the suite needs `window.opener`.
+- Start listening before you open it: `ready` is sent once.
+- **If no `received` has come after 20 s, or if it says `"ok": false`, give the user the file to save**, to be opened with *Open…*. An older suite does not answer, and the first opening after an update can be slow.
+
 ## Map layers, `dcs-layers-v1`
 
 Drawings shown on the Route Planner map, apart from the route.

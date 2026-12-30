@@ -69,10 +69,12 @@ OUT_PATH = os.path.join(HERE, 'dist', 'dcs_route_planner.html')
 
 # ============================================================
 # PROFILS DE PAGE (jamais dans la page normale : rien de ceci n'entre dans dist/dcs_route_planner.html)
-# Le seul profil, « mission-map » : la page du Route Planner en lecture seule, sans la garde du module seul, avec l'interface window.RPMM.
-# Il se construit par `python3 -B build_route_planner.py --profile mission-map --out <fichier>` (voir main()).
+# « mission-map » : la page du Route Planner en lecture seule, sans la garde du module seul, avec l'interface window.RPMM.
+# « mission-generator » : la même page et la même interface, avec son propre stockage (« mg. ») et le choix OTAN ou silhouettes.
+# Ils se construisent par `python3 -B build_route_planner.py --profile <profil> --out <fichier>` (voir main()).
 # ============================================================
-PROFILES = ('mission-map',)
+PROFILES = ('mission-map', 'mission-generator')
+PROFILE_PREFIX = {'mission-map': 'mm.', 'mission-generator': 'mg.'}      # les clés de localStorage de chacun : les réglages de deux applis ne se mélangent pas
 PROFILE_MM_CSS = """/* Profil « Mission Map » : l'édition des routes disparaît (masqué, jamais retiré : le script du Route Planner lit ces éléments) */
 #btn-save, #btn-export-menu, #btn-clear, .tb-files-end, .tb-classif { display: none !important; }
 #tapmode .tb-btn[data-tap="wp"], #tapmode .tb-btn[data-tap="ref"] { display: none !important; }
@@ -2374,7 +2376,7 @@ function symOpts(sidc, style, px, name, formation) {
 function symPx(size) { const x = symFind(SYM.tailles, size); return x ? x.px : 34; }
 @@SYMBOL_SILHOUETTES_BLOCK@@
 /* « Affichage » › Symboles › Dessin : une préférence d'affichage (DISP.symSet, 'nato' ou 'sil'), sans effet dans le profil Mission Map */
-function symSilOn() { return DISP.symSet === 'sil' && !rpProfileMM(); }
+function symSilOn() { return DISP.symSet === 'sil' && rpSymChoice(); }
 /* Une silhouette n'existe que pour un code du catalogue et un camp F, H, N ou U ; tout autre symbole (calque importé, calque du serveur) reste en OTAN */
 function symHasSil(sidc) { return /^[FHNU]$/.test(sidc[1]) && !!symCatOf(symCode(sidc)); }
 /* Les textes d'une silhouette : le nom (à gauche), la formation (à droite) et l'échelon en toutes lettres (au-dessus), les deux derniers pour les seules unités ; '' : pas d'étiquette */
@@ -14021,7 +14023,7 @@ function dspBuild() {
       row.appendChild(n);
     }
     ul.appendChild(row);
-    if (r.k === 'sym' && !rpProfileMM()) ul.appendChild(mkSymSet());
+    if (r.k === 'sym' && rpSymChoice()) ul.appendChild(mkSymSet());
   });
   dspSync();
 }
@@ -14348,7 +14350,8 @@ let impOpenerBtn = null;
 let impPickWhat = '';
 function impPickFile(btn, what) { impOpenerBtn = btn && btn.nodeType === 1 ? btn : $('btn-open'); impPickWhat = what === 'route' || what === 'layers' ? what : ''; const f = $('file-open'); f.value = ''; f.click(); }
 function impOpener() { const o = impOpenerBtn ? uiImpReturn(impOpenerBtn) : null; return o && o.isConnected ? o : $('btn-open'); }
-function rpProfileMM() { return document.body.getAttribute('data-profile') === 'mission-map'; }
+function rpProfileMM() { return document.body.hasAttribute('data-profile'); }       /* une page de profil (Mission Map, Mission Generator) : sans shell */
+function rpSymChoice() { return document.body.getAttribute('data-profile') !== 'mission-map'; }       /* Mission Map ne dessine que les symboles OTAN */
 
 /* « … » de la ligne de sélection : Dupliquer, un trait, Supprimer */
 function moreMenuToggle(btn) {
@@ -15959,7 +15962,7 @@ ARCHIVES_RP_FORM_CSS = r"""/* ============ ARCHIVES : le Route Planner =========
 
 def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     """Sans argument : la page normale, dist/dcs_route_planner.html (garde du module seul en tête du <body>), exactement comme avant.
-    profile='mission-map' : la page du profil dans out_path (jamais sous dist/), sans la garde, avec window.RPMM ; add_css / add_js (listes de fichiers) et title ne s'emploient qu'avec un profil."""
+    profile (l'un de PROFILES) : la page du profil dans out_path (jamais sous dist/), sans la garde, avec window.RPMM ; add_css / add_js (listes de fichiers) et title ne s'emploient qu'avec un profil."""
     add_css, add_js = list(add_css or []), list(add_js or [])
     css_texts, js_texts = _profile_inputs(profile, out_path, add_css, add_js, title)
     out_path = OUT_PATH if profile is None else out_path
@@ -15972,7 +15975,7 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
         raise SystemExit("[ERREUR] Marqueur @@ non remplacé dans le script")
     if build_work_part_block() + build_import_block() not in js:
         raise SystemExit("[ERREUR] Route Planner : le bloc de lecture d'une sauvegarde et le bloc d'import ne sont pas embarqués tels quels")
-    if profile == 'mission-map':
+    if profile is not None:
         _mm_version = f'MP-V{SUITE_VERSION}+{DEV_BUILD}' if DEV_BUILD > 0 else f'MP-V{SUITE_VERSION}'
         js += PROFILE_MM_JS.replace('@@VERSION@@', json.dumps(_mm_version))
     lib = A['lib_leaflet']
@@ -16008,10 +16011,10 @@ def build(profile=None, out_path=None, add_css=(), add_js=(), title=None):
     html = html.replace('__APP_JS__', js)
     html = html.replace('__APP_VERSION__', SUITE_VERSION)
     _head_end = '</script>\n</head>\n<body data-theme="cw-nato"'
-    if profile == 'mission-map':
+    if profile is not None:
         if html.count(_head_end) != 1:
             raise SystemExit("[ERREUR] profil : la fin du <head> n'est pas où le profil l'attend")
-        html = html.replace(_head_end, '</script>\n<script data-profile="mission-map">' + PROFILE_MM_STORAGE_JS + '</script>\n<style data-profile="mission-map">\n' + PROFILE_MM_CSS + '</style>\n</head>\n<body data-theme="cw-nato"', 1)
+        html = html.replace(_head_end, f'</script>\n<script data-profile="{profile}">' + PROFILE_MM_STORAGE_JS.replace("const PFX = 'mm.'", f"const PFX = '{PROFILE_PREFIX[profile]}'") + f'</script>\n<style data-profile="{profile}">\n' + PROFILE_MM_CSS + '</style>\n</head>\n<body data-theme="cw-nato"', 1)
     # Le fond papier : les cinq textes, inertes, posés en dernier (aucun remplacement ne passe plus sur eux)
     for _k, _mark, _sha in MAP_LIBS:
         _txt = A[_k]
