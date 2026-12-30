@@ -86,7 +86,7 @@ Briefing Generator builds a **complete, shareable mission briefing** as a multi-
 - **Airfields** — structured airfield information
 - **Wing branding** — pulled automatically from HQ (name, logo, squadrons)
 - **Images** — drop in your own maps/charts; oversized images are auto-recompressed
-- **Squadron Ready Room** — a plus, not needed: opened from one, the Export window sends the chosen pages, as a single PDF, to one of your upcoming missions
+- **Squadron Ready Room** — a plus, not needed: opened from one, the Export window sends the chosen pages, as a single PDF, to one of your upcoming missions; opened from an event, the suite starts with its title and theatre, and sends everything back to it
 - **6 themes, FR/EN**, multi-wing
 
 ### 🛰️ Recon Station — in detail

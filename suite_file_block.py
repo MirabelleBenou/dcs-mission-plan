@@ -19,7 +19,8 @@ Le format (un JSON) :
     "kneeboard": { "<id>": { "title": "<titre>", "jpeg": "<base64 des octets du Blob gardé>" } } }
 Une clé absente du stockage n'est pas écrite ; les valeurs sont les chaînes du stockage, à l'octet. Le fichier est indenté de deux espaces.
 Le champ « kneeboard », facultatif et après « keys », porte les images des pages gardées dans le navigateur (IndexedDB mp_kneeboard_v1) que citent les lignes de flight_set_v1 (src ac, pdf ou img) ; sans image à écrire, il est absent.
-SUITE_KEYS = les clés de contenu des outils du Flight Leader (GS_CONTENT_KEYS de group_store_block.py, dans son ordre) + celle du briefing + celle de Recon Station (sans l'image source) + SUITE_LIBS.
+SUITE_KEYS = les clés de contenu des outils du Flight Leader (GS_CONTENT_KEYS de group_store_block.py, dans son ordre) + celle du briefing + celle de Recon Station (sans l'image source) + les deux trames + mp_mission_v1 + SUITE_LIBS.
+mp_mission_v1 ({ event_id, occ_date, titre, debut }) : la mission de la Ready Room pour laquelle le travail est préparé ; elle voyage comme le théâtre, hors du contenu et des deux groupes de l'exemple, et « Tout effacer » la retire.
 SUITE_LIBS = les bibliothèques personnelles qui voyagent dans le fichier de travail et ne sont jamais retirées (bg_templates_v1, les gabarits du Briefing Generator, puis fc_presets_v1, les presets d'emport du Flight Configurator) : dans aucun groupe, hors de GS_CONTENT_KEYS.
 L'exemple : un seul, chargé par groupe d'outils (SUITE_GROUPS : « mc », le Mission Commander, et « fl », le Flight Leader). Le build du shell embarque les deux fichiers d'exemple (samples/example_work_fr.json et _en.json,
 au format ci-dessus) dans SUITE_EXAMPLES ({ fr, en }) ; MP_WORK_EXAMPLE(g) remplace les clés du groupe par celles de l'exemple de la langue du shell et rouvre les seuls outils du groupe.
@@ -117,15 +118,16 @@ _JS = r"""
 const SUITE_FORMAT = 'dcs-mission-plan-work-v1';
 /* Les clés que le fichier de travail porte, que « Ouvrir » remplace et que « Restaurer » rend. fc_presets_v1 (« Mes presets » d'emport du Flight Configurator) n'est PAS une clé de contenu : c'est une bibliothèque personnelle (SUITE_LIBS), comme bg_templates_v1 ;
    elle part dans le fichier et s'y ajoute à la vôtre à l'ouverture, mais reste hors de GS_CONTENT_KEYS (group_store_block.py) et des groupes ci-dessous : ni Exemple, ni Tout effacer, ni Effacer n'y touchent. */
-const SUITE_KEYS = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2', 'recon_state_v1', 'trame_mc_v1', 'trame_fl_v1', 'bg_templates_v1', 'fc_presets_v1'];
+const SUITE_KEYS = ['fc_state_v1', 'flight_set_v1', 'flight_set_v1_illisible', 'route_set_v1', 'route_state_v1', 'route_layers_v1', 'datacard_state_v1', 'mp_theatre_v1', 'mp_units_v1', 'mp_nav_v1', 'briefing_state_v2', 'recon_state_v1', 'trame_mc_v1', 'trame_fl_v1', 'mp_mission_v1', 'bg_templates_v1', 'fc_presets_v1'];
 /* Les réglages (unités, cap) : un fichier qui les porte les écrit ; un fichier qui ne les porte pas les laisse tels qu'ils sont au stockage (ils ne sont ni retirés, ni photographiés pour « Restaurer »). */
 const SUITE_SETTINGS = ['mp_units_v1', 'mp_nav_v1'];
 /* Les bibliothèques personnelles qui voyagent dans le fichier et ne sont jamais retirées : une clé que le fichier ne porte pas reste telle quelle ; celle qu'il porte est fusionnée à la vôtre (SUITE_LIB_MERGE). Aucun groupe de l'exemple ne les porte, GS_CONTENT_KEYS non plus. */
 const SUITE_LIBS = ['bg_templates_v1', 'fc_presets_v1'];
 /* L'ancien nom de la clé du briefing : il ne sert qu'à deux reprises, le démarrage du shell (suiteMigrateBriefing) et la lecture d'un fichier de travail d'avant (suiteFileKeys). Rien ne l'écrit plus. */
 const SUITE_PRESET_TYPES = @@PRESET_TYPES@@;       /* les types du Flight Configurator (PAYLOAD_TYPES) */
-/* « Le contenu » : SUITE_KEYS sans les bibliothèques, ni les réglages, ni le théâtre : ce que « Tout effacer » retire, et ce qui fait qu'il y a un travail à perdre */
-const SUITE_CONTENT_KEYS = SUITE_KEYS.filter(k => SUITE_LIBS.indexOf(k) < 0 && SUITE_SETTINGS.indexOf(k) < 0 && k !== 'mp_theatre_v1');
+/* « Le contenu » : SUITE_KEYS sans les bibliothèques, ni les réglages, ni le théâtre, ni le rattachement : ce que « Tout effacer » retire (avec le rattachement), et ce qui fait qu'il y a un travail à perdre */
+const SUITE_MISSION_KEY = 'mp_mission_v1';
+const SUITE_CONTENT_KEYS = SUITE_KEYS.filter(k => SUITE_LIBS.indexOf(k) < 0 && SUITE_SETTINGS.indexOf(k) < 0 && k !== 'mp_theatre_v1' && k !== SUITE_MISSION_KEY);
 /* Les noms des théâtres de la suite (la table de charts_pick_block.py, prise au build) */
 const SUITE_TH_NAMES = @@TH_NAMES@@;
 const SUITE_OLD_BRIEFING_KEY = 'khr26_briefing_state_v2', SUITE_BRIEFING_KEY = 'briefing_state_v2';
@@ -143,7 +145,7 @@ const SUITE_GROUPS = {
 const SUITE_DROP = ['bg', 'dg', 'rp', 'fc', 'rs'];
 /* Le calme du stockage, mesuré comme gsSettled (group_store_block.py) : aucune écriture des clés pendant SUITE_CALM_MS, constaté à deux relectures de suite (toutes les SUITE_CALM_STEP_MS), au plus SUITE_CALM_MAX_MS */
 const SUITE_CALM_MS = 400, SUITE_CALM_MAX_MS = 3000, SUITE_CALM_STEP_MS = 50;
-const SUITE = { restore: null, toastN: 0, name: '', at: 0, from: null, busy: false, give: {}, kbClean: null, rr: false, rrReady: Promise.resolve(), shareTok: 0, shareOcc: [], shareSel: -1 };
+const SUITE = { restore: null, toastN: 0, name: '', at: 0, from: null, busy: false, give: {}, kbClean: null, rr: false, rrReady: Promise.resolve(), shareTok: 0, shareOcc: [], shareSel: -1, me: 0, evUrl: null, ev: new Map(), evq: null };
 
 function suiteGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 /* Au démarrage du shell, avant qu'un outil s'ouvre : le briefing vit sous son nom neutre. Il se DÉPLACE, sans copie (un briefing lourd ne tient pas deux fois au stockage) : la valeur est lue, l'ancienne clé retirée, la neuve écrite et relue ;
@@ -483,6 +485,7 @@ function suiteDefaultName() {
 function suiteKeysOf(now) {
   const keys = {};
   SUITE_KEYS.forEach(k => { if (now[k] !== null && now[k] !== undefined) keys[k] = now[k]; });
+  if (keys[SUITE_MISSION_KEY] !== undefined && !suiteMissionRead(keys[SUITE_MISSION_KEY])) delete keys[SUITE_MISSION_KEY];       /* invalide : absent */
   if (typeof keys.fc_state_v1 === 'string') {
     try { const o = JSON.parse(keys.fc_state_v1); if (o && typeof o === 'object' && !Array.isArray(o) && 'mine' in o) { delete o.mine; keys.fc_state_v1 = JSON.stringify(o); } } catch (e) { /* illisible : tel quel */ }
   }
@@ -566,7 +569,8 @@ window.MP_WORK_SAVE = function () {
   if (!m || !m.hidden) return;
   suiteFlush();
   SUITE.from = suiteFrom();
-  SUITE.name = suiteCleanName(suiteDefaultName());
+  const em = SUITE.rr ? suiteMission() : null;
+  SUITE.name = (em && suiteCleanName(em.titre)) || suiteCleanName(suiteDefaultName());
   SUITE.at = performance.now();
   const f = document.getElementById('mp-work-name');
   f.value = SUITE.name;
@@ -611,19 +615,25 @@ function suiteRrDetect() {
   SUITE.rr = false;
   const p = location.pathname;
   if ((location.protocol !== 'http:' && location.protocol !== 'https:') || (p !== '/outils/mission-plan' && p.indexOf('/outils/mission-plan/') !== 0)) { SUITE.rrReady = Promise.resolve(); return; }
-  SUITE.rrReady = fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }).then(r => { SUITE.rr = r.status === 200; if (SUITE.rr) { try { trameRefresh(); } catch (e) { console.warn('[M·P] trame : ' + e); } } }, () => { /* une erreur réseau : pas de Ready Room, sans toast */ });
+  SUITE.rrReady = fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }).then(r => { SUITE.me = r.status; SUITE.rr = r.status === 200; if (SUITE.rr) { try { trameRefresh(); } catch (e) { console.warn('[M·P] trame : ' + e); } } }, () => { /* une erreur réseau : pas de Ready Room, sans toast */ });
 }
-/* Le paramètre « partage » de l'adresse : lu puis retiré tout de suite (les autres paramètres et le « # gardés), avant que l'historique du shell prenne l'adresse pour base (navInit) : un rechargement ne rouvre pas le partage. Rend sa valeur, ou null s'il n'y est pas. */
+/* Les paramètres « partage », « event » et « occ » de l'adresse : lus puis retirés tout de suite, ensemble (les autres paramètres et le « # gardés), avant que l'historique du shell prenne l'adresse pour base (navInit) : un rechargement
+   ne rouvre pas le partage et ne prépare pas une seconde fois. Rend la valeur de « partage », ou null s'il n'y est pas ; « event » et « occ » restent dans SUITE.evUrl. */
 function suiteSharePop() {
   let id = null;
-  try { id = new URLSearchParams(location.search).get('partage'); } catch (e) { return null; }
-  if (id === null) return null;
+  SUITE.evUrl = null;
+  try {
+    const q = new URLSearchParams(location.search);
+    id = q.get('partage');
+    if (q.get('event') !== null && q.get('occ') !== null) SUITE.evUrl = { event: q.get('event'), occ: q.get('occ') };
+    if (id === null && q.get('event') === null && q.get('occ') === null) return null;
+  } catch (e) { return null; }
   try {
     const keep = location.search.replace(/^\?/, '').split('&').filter(x => {
       if (x === '') return false;
       let k = x.split('=')[0];
       try { k = decodeURIComponent(k.replace(/\+/g, ' ')); } catch (e) { /* la clé telle quelle */ }
-      return k !== 'partage';
+      return k !== 'partage' && k !== 'event' && k !== 'occ';
     });
     history.replaceState(history.state, '', location.pathname + (keep.length ? '?' + keep.join('&') : '') + location.hash);
   } catch (e) { /* l'adresse reste : le partage ne s'ouvre qu'une fois par chargement */ }
@@ -658,7 +668,8 @@ async function suiteShareOpenLink(id) {
 function suiteRrInit() {
   suiteRrDetect();
   const id = suiteSharePop();
-  if (id !== null) suiteShareOpenLink(id);
+  if (id !== null) suiteShareOpenLink(id);       /* « partage » présent : « event » et « occ » sont ignorés */
+  else if (SUITE.evUrl) suiteEvArrive(SUITE.evUrl.event, SUITE.evUrl.occ);
 }
 
 /* « Partager avec la mission » dans la fenêtre du nom : SUITE.shareOcc, les missions proposées [{ id, date, title, mine }] ; SUITE.shareSel, l'index choisi (−1 : aucun) ; SUITE.shareTok, le jeton de la fenêtre
@@ -696,16 +707,18 @@ function suiteShareRows() {
     const li = document.createElement('li'), rd = document.createElement('input'), when = document.createElement('span'), what = document.createElement('span'), ti = document.createElement('span');
     li.className = 'mp-share-row';
     li.setAttribute('role', 'radio');
-    rd.type = 'radio'; rd.name = 'mp-share-occ'; rd.value = String(i); rd.checked = i === 0;
+    rd.type = 'radio'; rd.name = 'mp-share-occ'; rd.value = String(i); rd.checked = i === 0 && !o.off;
     when.className = 'mp-share-when'; when.textContent = suiteShareWhen(o.at);
     what.className = 'mp-share-what';
     ti.textContent = o.title;
     what.appendChild(ti);
     if (o.map !== '') { const sm = document.createElement('small'); sm.textContent = '· ' + o.map; what.appendChild(document.createTextNode(' ')); what.appendChild(sm); }
-    rd.setAttribute('aria-label', when.textContent + ' — ' + what.textContent);
+    rd.setAttribute('aria-label', when.textContent + ' — ' + what.textContent + (o.att ? ' — ' + suiteAttText(o) : ''));
     li.appendChild(rd); li.appendChild(when); li.appendChild(what);
+    if (o.att) { const at = document.createElement('span'); at.className = 'mp-share-att'; at.textContent = suiteAttText(o); li.appendChild(at); }
     if (o.mine) { const mi = document.createElement('span'); mi.className = 'mp-share-mine'; mi.textContent = t('share.mine'); li.appendChild(mi); }
-    li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; suiteShareSync(); try { rd.focus({ preventScroll: true }); } catch (err) { /* le focus est facultatif */ } });
+    if (o.off) { rd.disabled = true; li.setAttribute('aria-disabled', 'true'); li.classList.add('mp-share-off'); }       /* pas inscrit présent : la ligne se lit, elle ne se choisit pas */
+    else li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; suiteShareSync(); try { rd.focus({ preventScroll: true }); } catch (err) { /* le focus est facultatif */ } });
     rd.addEventListener('change', suiteShareSync);
     ul.appendChild(li);
   });
@@ -747,6 +760,20 @@ async function suiteShareList(kind, live) {
     occ.push({ id: String(o.event_id), date: o.occ_date, at: at, title: typeof o.title === 'string' ? o.title : '', map: typeof o.map_name === 'string' ? o.map_name.trim() : '', mine: false, own: [], n: occ.length });
   });
   occ.sort((a, b) => (a.at - b.at) || (a.n - b.n));
+  /* la mission rattachée passe en tête, marquée `att` ; absente de la liste, son contexte est relu (une réponse autre qu'un 200 : elle ne s'ajoute pas, sans message) */
+  const m = suiteMission();
+  if (m) {
+    const i = occ.findIndex(o => suiteSameMission(m, o.id, o.date));
+    if (i >= 0) { const o = occ.splice(i, 1)[0]; o.att = true; occ.unshift(o); }
+    else {
+      const c = (await suiteEvRead(m.event_id, m.occ_date)).ctx;
+      if (live && !live()) return null;
+      if (c) {
+        const at = Date.parse(c.debut), end = at + (typeof c.duree_min === 'number' && c.duree_min > 0 ? c.duree_min * 60000 : 0);
+        if (end >= lo) occ.unshift({ id: m.event_id, date: m.occ_date, at: at, title: c.titre, map: typeof c.map_name === 'string' ? c.map_name.trim() : '', mine: false, own: [], att: true, off: c.peut_deposer === false });
+      }
+    }
+  }
   /* mes dépôts : une liste qui échoue (403, réseau, JSON illisible) n'ajoute rien, sans message */
   await Promise.all(occ.map(async o => {
     try {
@@ -800,6 +827,14 @@ async function suiteShareGo() {
   else showToast(suiteShareNet(r.status), { type: 'err' });
 }
 
+/* La mention de la mission rattachée, et une ligne d'un pont : « attText » et « off » n'existent que sur elle (les outils n'ont pas ces textes) */
+function suiteAttText(o) { return t(o.off ? 'share.att.off' : 'share.att'); }
+function suiteRrRow(o, mine) {
+  const row = { id: o.id, date: o.date, when: suiteShareWhen(o.at), title: o.title, map: o.map, mine: mine };
+  if (o.att) { row.attText = suiteAttText(o); row.off = !!o.off; }
+  return row;
+}
+
 /* ---- la Ready Room : le briefing en PDF sur la fiche d'une mission ----
    window.parent.MP_RR_BRIEF, pour le Briefing Generator ; ses textes sont dans la langue du shell, l'outil les affiche tels quels.
      on()        vrai dans une Ready Room (sans requête, sans attendre la détection)
@@ -813,7 +848,7 @@ window.MP_RR_BRIEF = {
   missions: async function () {
     const occ = await suiteShareList('briefing');
     if (!occ) return { msg: t('share.err.list') };
-    return { rows: occ.map(o => ({ id: o.id, date: o.date, when: suiteShareWhen(o.at), title: o.title, map: o.map, mine: o.mine })), note: t('share.note'), none: t('share.none'), mineText: t('share.brief.mine') };
+    return { rows: occ.map(o => suiteRrRow(o, o.mine)), note: t('share.note'), none: t('share.none'), mineText: t('share.brief.mine') };
   },
   send: async function (b) {
     const err = (key, v) => ({ msg: t(key).replace('{0}', v === undefined ? '' : v) });
@@ -872,7 +907,7 @@ window.MP_RR_PAQUET = {
   missions: async function () {
     const occ = await suiteShareList('paquet');
     if (!occ) return { msg: t('share.err.list') };
-    return { rows: occ.map(o => ({ id: o.id, date: o.date, when: suiteShareWhen(o.at), title: o.title, map: o.map, mine: o.own })), note: t('share.note'), none: t('share.none') };
+    return { rows: occ.map(o => suiteRrRow(o, o.own)), note: t('share.note'), none: t('share.none') };
   },
   send: async function (b) {
     const body = new Blob([b.text], { type: 'application/json' }), size = suiteShareSize(body.size), say = key => ({ msg: t(key).replace('{0}', () => size) });
@@ -906,6 +941,247 @@ window.MP_RR_PAQUET = {
     try { return { text: await r.text() }; } catch (e) { return suiteShareFail(null); }
   }
 };
+
+/* ---- la Ready Room : préparer depuis un évènement ----
+   Une adresse avec « event » et « occ » (suiteSharePop) : une fois la Ready Room reconnue, le contexte de la mission est lu (GET …/contexte), puis le travail est rattaché à elle (mp_mission_v1 : { event_id, occ_date, titre, debut },
+   les identifiants de l'adresse). Rien en cours : le titre et le théâtre sont posés ; sinon la fenêtre #mp-evq-modal demande (reprendre mon travail partagé, garder le travail en cours, en commencer un neuf).
+   L'étiquette #mp-ev de l'accueil dit la mission ; hors Ready Room, ni requête, ni message, ni étiquette. Aucun nom d'inscrit n'est montré : les inscrits sont comptés.
+   SUITE.ev : le contexte lu une fois par rattachement et par chargement de page ; SUITE.evq : la question ouverte. */
+const SUITE_CTX_FORMAT = 'dcs-mission-context-v1', SUITE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+function suiteSpaces(s) { return typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : ''; }
+/* Le rattachement d'un texte, ou null : une valeur invalide vaut absente partout */
+function suiteMissionRead(text) {
+  const o = suiteJson(text);
+  return suiteIsObj(o) && typeof o.event_id === 'string' && SHARE_UUID.test(o.event_id) && typeof o.occ_date === 'string' && SUITE_DATE.test(o.occ_date)
+    && suiteSpaces(o.titre) !== '' && typeof o.debut === 'string' && isFinite(Date.parse(o.debut)) ? o : null;
+}
+function suiteMission() { return suiteMissionRead(suiteGet(SUITE_MISSION_KEY)); }
+function suiteSameMission(m, event, occ) { return !!m && m.event_id.toLowerCase() === String(event).toLowerCase() && m.occ_date === occ; }
+function suiteKnownTh(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SUITE_TH_NAMES.fr, id); }
+function suiteThName(id) { return SUITE_TH_NAMES[CURRENT_LANG === 'en' ? 'en' : 'fr'][id]; }
+function suiteEvTheatre(ctx) { return suiteKnownTh(ctx.theatre) ? ctx.theatre : ''; }
+/* GET du contexte : { ctx } (titre aux espaces resserrés) ou { err: 'auth' | 'denied' | 'gone' | 'net' | 'read', status } */
+async function suiteEvRead(event, occ) {
+  const r = await suiteShareFetch('/api/events/' + encodeURIComponent(event) + '/occurrences/' + encodeURIComponent(occ) + '/contexte', { cache: 'no-store' }, SEND_TIMEOUT);
+  if (!r) return { err: 'net', status: null };
+  if (r.status === 401) return { err: 'auth' };
+  if (r.status === 403) return { err: 'denied' };
+  if (r.status === 404) return { err: 'gone' };
+  if (r.status !== 200) return { err: 'net', status: r.status };
+  let o = null;
+  try { o = await r.json(); } catch (e) { return e && e.name === 'AbortError' ? { err: 'net', status: null } : { err: 'read' }; }
+  if (!suiteIsObj(o) || o.format !== SUITE_CTX_FORMAT || suiteSpaces(o.titre) === '' || typeof o.debut !== 'string' || !isFinite(Date.parse(o.debut))) return { err: 'read' };
+  return { ctx: Object.assign({}, o, { titre: suiteSpaces(o.titre) }) };
+}
+/* Le contexte d'un rattachement, demandé une fois par chargement : { p (la promesse), res (la réponse, null tant qu'elle n'est pas là) } */
+function suiteEvEntry(event, occ) {
+  const k = event.toLowerCase() + '/' + occ;
+  let e = SUITE.ev.get(k);
+  if (!e) {
+    e = { res: null, p: null };
+    SUITE.ev.set(k, e);
+    e.p = suiteEvRead(event, occ).then(r => { e.res = r; suiteEvPaint(); return r; });
+  }
+  return e;
+}
+/* L'arrivée par l'adresse */
+async function suiteEvArrive(event, occ) {
+  try { await SUITE.rrReady; } catch (e) { /* la détection ne rejette pas */ }
+  const err = key => showToast(t(key), { type: 'err' });
+  if (!SUITE.rr) { if (SUITE.me === 401) err('share.err.auth'); return; }
+  if (!SHARE_UUID.test(event) || !SUITE_DATE.test(occ)) { err('ev.err.gone'); return; }
+  const r = await suiteEvEntry(event, occ).p;
+  if (!r.ctx) {
+    if (r.err === 'net') showToast(suiteShareNet(r.status), { type: 'err' });
+    else err({ auth: 'share.err.auth', denied: 'ev.err.denied', gone: 'ev.err.gone', read: 'ev.err.read' }[r.err]);
+    return;
+  }
+  if (suiteSameMission(suiteMission(), event, occ)) return;       /* déjà préparé pour elle : rien ne se demande, rien ne s'écrit */
+  suiteFlush();       /* ce qui est « en cours » se relit maintenant, quand la réponse est là */
+  const mission = { event_id: event, occ_date: occ, titre: r.ctx.titre, debut: r.ctx.debut }, work = suiteHasWork(suiteRead()), m = r.ctx.mon_travail;
+  const mine = suiteIsObj(m) && (typeof m.id === 'string' || typeof m.id === 'number') && String(m.id) !== '' ? { id: String(m.id), nom: typeof m.nom === 'string' ? m.nom : '', at: Date.parse(m.le) } : null;
+  if (!work && !mine) { suiteEvFill(mission, r.ctx); return; }
+  suiteModalClose();
+  suiteWinClose();
+  if (SUITE.cf) SUITE.cf(false);
+  SUITE.evq = { mission: mission, ctx: r.ctx, mine: mine, work: work, busy: false };
+  suiteEvqPaint();
+  suiteWinShow('mp-evq-modal');
+  document.querySelector('#mp-evq-modal .ui-panel').scrollTop = 0;
+}
+/* Le briefing avec le titre de la mission : le sien s'il en a un (seul un titre posé par une arrivée arrive ici), sinon le briefing minimal */
+function suiteEvBriefing(raw, title) {
+  const o = suiteJson(raw);
+  if (!suiteIsObj(o)) return JSON.stringify({ meta: {}, cover: { title: title }, phases: [] });
+  o.cover = Object.assign({}, o.cover, { title: title });
+  return JSON.stringify(o);
+}
+/* Les clés que l'arrivée pose : le rattachement, le titre, et le théâtre s'il est des nôtres */
+function suiteEvKeys(mission, theatre, briefing) {
+  const next = { mp_mission_v1: JSON.stringify(mission), briefing_state_v2: suiteEvBriefing(briefing, mission.titre) };
+  if (theatre) next.mp_theatre_v1 = JSON.stringify({ theatre: theatre });
+  return next;
+}
+function suiteEvDone(mission, theatre) { return suiteFill(t(theatre ? 'ev.done' : 'ev.done.noth'), [mission.titre]); }
+/* Un travail vide ne garde pas la référence d'un fichier d'avant : l'indicateur resterait « vide », pas « non sauvegardé » */
+function suiteRefForget() { try { localStorage.removeItem(SUITE_REF_KEY); } catch (e) { /* rien à faire */ } SUITE.sv.mem = null; }
+/* Ni travail en cours, ni travail partagé : un seul suiteDo ; l'indicateur de sauvegarde ne change pas d'état */
+function suiteEvFill(mission, ctx) {
+  const theatre = suiteEvTheatre(ctx), next = suiteEvKeys(mission, theatre, suiteGet(SUITE_BRIEFING_KEY)), st = suiteSaveState();
+  if (st === 'vide') suiteRefForget();
+  if (suiteDo(next, Object.keys(next), SUITE_DROP, suiteEvDone(mission, theatre), st === 's') && st !== 's') suiteSaveSoon();
+}
+/* Une écriture du rattachement seul, sans rien rouvrir : l'indicateur de sauvegarde ne change pas d'état (comme trameMark avec quiet) */
+function suiteEvQuiet(write) {
+  suiteFlush();
+  const st = suiteSaveState(), ref = st === 's' ? suiteRefRead() : null;
+  if (st === 'vide') suiteRefForget();
+  try { write(); } catch (e) { showToast(t('work.err.full'), { type: 'err' }); return false; }
+  if (ref) suiteRefWrite({ sig: suiteSig(suiteWorkKeys()), at: ref.at, dirtyAt: null });
+  suiteSaveRecalc();
+  return true;
+}
+/* La question : son rendu, dans la langue du moment. Ce qui vient du serveur ne passe que par textContent. */
+function suiteEvqPaint() {
+  const a = SUITE.evq;
+  if (!a) return;
+  const el = id => document.getElementById(id), now = suiteRead(), myTh = suiteTheatreIn(now.mp_theatre_v1), th = suiteEvTheatre(a.ctx);
+  el('mp-evq-title').textContent = suiteFill(t('evq.title'), [a.mission.titre]);
+  let has = t('evq.only');
+  if (a.work) {
+    const n = suiteFlightList(suiteFlightDoc(now.flight_set_v1)).length, parts = [];
+    if (n) parts.push(suiteFlightsText(n));
+    if (workBriefing({ format: SUITE_FORMAT, keys: now })) parts.push(t('ask.b'));
+    const what = parts.join(' ' + t('ask.and') + ' ');
+    has = !what ? t('evq.has.none') : suiteKnownTh(myTh) ? suiteFill(t('evq.has'), [what, suiteThName(myTh)]) : suiteFill(t('evq.has.noth'), [what]);
+    const other = suiteMissionRead(now.mp_mission_v1);
+    if (other && !suiteSameMission(other, a.mission.event_id, a.mission.occ_date)) has += ' ' + suiteFill(t('evq.for'), [suiteSpaces(other.titre)]);
+  }
+  el('mp-evq-has').textContent = has;
+  const mine = el('mp-evq-mine'), keep = el('mp-evq-keep'), fresh = el('mp-evq-new');
+  mine.hidden = !a.mine;
+  keep.hidden = !a.work;
+  const first = a.mine ? mine : a.work ? keep : fresh;
+  [mine, keep, fresh].forEach(b => { b.classList.toggle('primary', b === first); b.disabled = a.busy; });
+  if (a.mine) {
+    const tm = isFinite(a.mine.at) ? suiteSaveTime(a.mine.at) : null;       /* sans date lisible : le nom seul */
+    el('mp-evq-mine2').textContent = tm ? suiteFill(t(tm.date ? 'evq.mine2d' : 'evq.mine2'), [a.mine.nom, tm.text]) : suiteFill(t('evq.mine2').split(' · ')[0], [a.mine.nom]);
+  }
+  el('mp-evq-keep2').textContent = t('evq.keep2') + (th && suiteKnownTh(myTh) && th !== myTh ? ' ' + suiteFill(t('evq.keep.th'), [suiteThName(th)]) : '');
+  el('mp-evq-new2').textContent = t(th ? 'evq.new2' : 'evq.new2.noth');
+  el('mp-evq-note').hidden = !a.work;
+}
+/* « Garder » : le rattachement seul */
+function suiteEvqKeep() {
+  const a = SUITE.evq;
+  if (!a || a.busy) return;
+  suiteWinClose();
+  if (suiteEvQuiet(() => localStorage.setItem(SUITE_MISSION_KEY, JSON.stringify(a.mission)))) showToast(suiteFill(t('ev.kept'), [a.mission.titre]));
+}
+/* La mise de côté d'avant un remplacement, comme suiteAskReplace : rend { undo, sig }, ou null quand la fenêtre a été fermée pendant l'attente ou que rien ne peut être gardé (rien n'a changé) */
+async function suiteEvAside(a) {
+  suiteFlush();
+  const prev = suitePrevEntry('replaced');
+  let undo = null;
+  if (prev) {
+    undo = await suitePrevSave(prev);
+    if (SUITE.evq !== a) { if (undo) suitePrevUndo(undo); return null; }
+    if (!undo) { suiteWinClose(); showToast(t('prev.fail'), { type: 'err' }); return null; }
+  }
+  return { undo: undo, sig: undo ? suiteContentSig(prev.keys) : null };
+}
+/* « Commencer un travail neuf » : le travail en place est gardé, puis un seul suiteDo (le contenu vidé, les presets d'avant reportés, le titre, le théâtre, le rattachement) ; le .miz ouvert dans HQ reste */
+async function suiteEvqNew() {
+  const a = SUITE.evq;
+  if (!a || a.busy) return;
+  a.busy = true;
+  suiteEvqPaint();
+  const pre = await suiteEvAside(a);
+  if (!pre) return;
+  suiteWinClose();
+  const theatre = suiteEvTheatre(a.ctx), next = {};
+  SUITE_CONTENT_KEYS.forEach(k => { next[k] = null; });
+  const carried = suiteCarryMine(null);
+  if (typeof carried === 'string') next.fc_state_v1 = carried;
+  Object.assign(next, suiteEvKeys(a.mission, theatre, null));
+  if (!suiteDo(next, Object.keys(next), SUITE_DROP, suiteEvDone(a.mission, theatre), true, 'replaced', pre) && pre.undo) suitePrevUndo(pre.undo);
+}
+/* « Reprendre mon travail partagé » : le dépôt est lu (mêmes refus que le lien d'un partage ; la fenêtre reste), puis le chemin de « Remplacer mon travail », le rattachement posé dans les clés du fichier avant l'ouverture */
+async function suiteEvqMine() {
+  const a = SUITE.evq;
+  if (!a || a.busy || !a.mine) return;
+  a.busy = true;
+  suiteEvqPaint();
+  const fail = msg => {
+    if (SUITE.evq !== a) return;       /* fermée pendant l'attente : rien */
+    a.busy = false;
+    suiteEvqPaint();
+    document.getElementById('mp-evq-mine').focus({ preventScroll: true });
+    showToast(msg, { type: 'err' });
+  };
+  let r = null, text = '';
+  try {
+    r = await fetch('/api/depots/' + encodeURIComponent(a.mine.id), { credentials: 'same-origin' });
+    if (r.status === 200) text = await r.text();
+  } catch (e) { fail(suiteShareNet(null)); return; }
+  if (SUITE.evq !== a) return;
+  if (r.status !== 200) { fail(r.status === 401 ? t('share.err.auth') : r.status === 403 ? t('share.open.denied') : r.status === 404 ? t('share.open.gone') : suiteShareNet(r.status)); return; }
+  const p = suiteParseWork(text);
+  if (p.err) { fail(t(p.err)); return; }
+  const pre = await suiteEvAside(a);
+  if (!pre) return;
+  suiteWinClose();
+  const libs = suiteLibsOnly(p.fk);       /* des bibliothèques seules s'ajoutent et gardent le travail : le rattachement s'écrit à part */
+  if (!libs) { p.o.keys[SUITE_MISSION_KEY] = JSON.stringify(a.mission); text = JSON.stringify(p.o); }
+  const ok = await suiteOpenText(text, t('share.name'), pre);
+  if (!ok && pre.undo) suitePrevUndo(pre.undo);
+  else if (ok && libs) suiteEvQuiet(() => localStorage.setItem(SUITE_MISSION_KEY, JSON.stringify(a.mission)));
+}
+/* La croix de l'étiquette : la clé est retirée, rien d'autre */
+function suiteEvDetach() {
+  if (!suiteMission()) return;
+  const title = document.querySelector('#mp-ev b').textContent;
+  if (!suiteEvQuiet(() => localStorage.removeItem(SUITE_MISSION_KEY))) return;
+  showToast(suiteFill(t('ev.off'), [title]));
+  const l = document.getElementById('landing');
+  if (l) { if (!l.hasAttribute('tabindex')) l.setAttribute('tabindex', '-1'); l.focus({ preventScroll: true }); }
+}
+/* Les inscrits, comptés : présents puis peut-être ; un compte nul n'est pas dit */
+function suiteEvPeople(ctx) {
+  const list = Array.isArray(ctx.inscrits) ? ctx.inscrits : [], count = state => list.filter(x => suiteIsObj(x) && x.etat === state).length;
+  const p = count('present'), m = count('maybe'), out = [];
+  if (p) out.push(p === 1 ? t('ev.p1') : suiteFill(t('ev.p'), [String(p)]));
+  if (m) out.push(suiteFill(t('ev.m'), [String(m)]));
+  return out.length ? out : [t('ev.none')];
+}
+/* L'étiquette de l'accueil, repeinte avec la trame : le titre, le moment, les inscrits, l'écart de théâtre. Elle n'écrit dans le DOM que ce qui change. */
+function suiteEvPaint() {
+  const box = document.getElementById('mp-ev');
+  if (!box) return;
+  const m = SUITE.rr ? suiteMissionRead(trameRaw(SUITE_MISSION_KEY)) : null;
+  trameSet(box, 'hidden', !m);
+  if (!m) return;
+  const r = suiteEvEntry(m.event_id, m.occ_date).res, ctx = r && r.ctx;
+  const title = ctx ? ctx.titre : suiteSpaces(m.titre), when = suiteShareWhen(Date.parse(ctx ? ctx.debut : m.debut));
+  const more = ctx ? suiteEvPeople(ctx) : (r && r.err === 'gone' ? [t('ev.gone')] : []);
+  const b = box.querySelector('b'), line = box.querySelector('.ev-l'), w = box.querySelector('.ev-w'), sig = JSON.stringify([when, more]);
+  trameSet(b, 'textContent', title);
+  trameAttr(b, 'title', title);
+  if (line.getAttribute('data-sig') !== sig) {
+    line.setAttribute('data-sig', sig);
+    line.textContent = '';
+    const add = text => { const i = document.createElement('i'); i.textContent = text; line.appendChild(i); };
+    add(when);
+    more.forEach((x, i) => { line.appendChild(document.createTextNode(i ? ' ' : ' — ')); add(x + (i < more.length - 1 ? ',' : '')); });
+  }
+  let warn = '';
+  if (ctx) {
+    const th = suiteEvTheatre(ctx), mine = suiteTheatreIn(trameRaw('mp_theatre_v1'));
+    if (th && suiteKnownTh(mine) && th !== mine && suiteHasWork(suiteRead())) warn = suiteFill(t('ev.th'), [suiteThName(mine), suiteThName(th)]);
+  }
+  trameSet(w, 'textContent', warn);
+  trameSet(w, 'hidden', warn === '');
+}
 
 /* ---- le calme du stockage ---- */
 function suiteSettled() {
@@ -1102,7 +1378,7 @@ window.MP_WORK_OPEN = function () {
    La portée : les clés de contenu de SUITE_KEYS, ni SUITE_LIBS, ni SUITE_SETTINGS, ni le théâtre (mp_theatre_v1) ; trame_mc_v1 et trame_fl_v1 en sont (leurs marques partent). fc_state_v1 reporte ses presets d'un état d'avant (suiteCarryMine).
    Le .miz ouvert est fermé par HQ (MP_HQ.clear, même geste que « Effacer » d'HQ) et mission_snapshot_v1 s'en va avec lui : « Restaurer » rend le travail, pas le .miz. Hors du travail rien d'autre ne bouge : la langue, le thème. */
 function suiteClearAll() {
-  const keys = SUITE_CONTENT_KEYS.slice(), next = {};
+  const keys = SUITE_CONTENT_KEYS.concat([SUITE_MISSION_KEY]), next = {};
   keys.forEach(k => { next[k] = null; });
   const carried = suiteCarryMine(null);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
@@ -1175,14 +1451,14 @@ async function suiteRestore(r) {
    Le dernier travail remplacé ou effacé, gardé dans une base du navigateur à lui (jamais celle du kneeboard), une seule entrée : { keys (le contenu et le théâtre, à l'octet), at, cause, ref (la référence de l'indicateur de sauvegarde) }.
    La clé mp_work_prev_v1, hors du fichier de travail, la décrit : { v, at, cause, op, n, sig, kb } ; elle ne s'écrit qu'une fois l'entrée écrite ; suiteKbClean garde les images qu'elle cite (kb). */
 const SUITE_PREV_KEY = 'mp_work_prev_v1', SUITE_PREV_DB = 'mp_work_prev_v1', SUITE_PREV_STORE = 'work';
-const SUITE_PREV_KEYS = SUITE_CONTENT_KEYS.concat(['mp_theatre_v1']);
+const SUITE_PREV_KEYS = SUITE_CONTENT_KEYS.concat(['mp_theatre_v1', SUITE_MISSION_KEY]);
 SUITE.prevQ = Promise.resolve();       /* les écritures passent une à une */
 SUITE.prevSoon = null;                 /* la signature de l'entrée en cours d'écriture */
 
 function suiteIsObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
 function suiteJson(text) { if (typeof text !== 'string') return null; try { return JSON.parse(text); } catch (e) { return null; } }
 /* Il y a un travail : une clé du contenu existe et n'est pas vide par son contenu (map : clé → texte ou null) */
-function suiteHasWork(map) { return SUITE_CONTENT_KEYS.some(k => typeof map[k] === 'string' && !suiteKeyEmptyText(k, map[k])); }
+function suiteHasWork(map) { return SUITE_CONTENT_KEYS.some(k => typeof map[k] === 'string' && !suiteKeyEmptyText(k, map[k], map[SUITE_MISSION_KEY])); }
 function suiteContentOf(map) { const o = {}; SUITE_CONTENT_KEYS.forEach(k => { o[k] = map[k]; }); return suiteKeysOf(o); }
 function suiteContentSig(map) { return suiteSig(suiteContentOf(map)); }
 /* Le travail tel qu'il sera une fois `next` écrit sur les clés `keys` */
@@ -1457,7 +1733,7 @@ function suiteAddPlan(cur, fk, picked) {
 }
 
 /* ---- ouvrir sans perdre : les deux fenêtres ---- */
-const SUITE_WINS = ['mp-ask-modal', 'mp-prev-modal'];
+const SUITE_WINS = ['mp-ask-modal', 'mp-prev-modal', 'mp-evq-modal'];
 SUITE.ask = null;       /* la question ouverte : { text, name, link, kb, fk, picked, busy } */
 SUITE.prevWin = null;   /* la fenêtre « Ouvrir un travail » ouverte : { info, busy } */
 SUITE.winAt = 0;
@@ -1467,13 +1743,14 @@ function suiteWinShow(id) {
   SUITE.winFrom = suiteFrom();
   SUITE.winAt = performance.now();
   document.getElementById(id).hidden = false;
-  document.getElementById(id === 'mp-ask-modal' ? 'mp-ask-cancel' : 'mp-prev-cancel').focus({ preventScroll: true });
+  document.getElementById(id.replace('-modal', '-cancel')).focus({ preventScroll: true });
 }
 /* Annuler, ✕, Échap, le fond, le retour du téléphone : rien n'est écrit */
 function suiteWinClose() {
   const m = suiteWinTop();
   SUITE.ask = null;
   SUITE.prevWin = null;
+  SUITE.evq = null;
   if (!m) return;
   m.hidden = true;
   const f = SUITE.winFrom;
@@ -1666,16 +1943,20 @@ async function suitePrevBack() {
   suiteSaveRecalc();
 }
 /* La langue a changé sous une fenêtre ouverte */
-function suiteWinLang() { suiteAskPaint(); suitePrevPaint(); }
+function suiteWinLang() { suiteAskPaint(); suitePrevPaint(); suiteEvqPaint(); }
 function suiteWinBind() {
   const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
-  ['mp-ask-close', 'mp-ask-cancel', 'mp-prev-close', 'mp-prev-cancel'].forEach(id => on(id, suiteWinClose));
+  ['mp-ask-close', 'mp-ask-cancel', 'mp-prev-close', 'mp-prev-cancel', 'mp-evq-close', 'mp-evq-cancel'].forEach(id => on(id, suiteWinClose));
   /* le fond ignore les 400 premières millisecondes, comme les deux fenêtres du shell */
-  ['mp-ask-backdrop', 'mp-prev-backdrop'].forEach(id => on(id, () => { if (performance.now() - SUITE.winAt > 400) suiteWinClose(); }));
+  ['mp-ask-backdrop', 'mp-prev-backdrop', 'mp-evq-backdrop'].forEach(id => on(id, () => { if (performance.now() - SUITE.winAt > 400) suiteWinClose(); }));
   on('mp-ask-add', suiteAskAdd);
   on('mp-ask-replace', suiteAskReplace);
   on('mp-prev-file', () => { suiteWinClose(); suitePickFile(); });       /* le sélecteur s'ouvre dans le même geste */
   on('mp-prev-back', suitePrevBack);
+  on('mp-evq-mine', suiteEvqMine);
+  on('mp-evq-keep', suiteEvqKeep);
+  on('mp-evq-new', suiteEvqNew);
+  document.querySelector('#mp-ev .ev-x').addEventListener('click', suiteEvDetach);
   window.addEventListener('keydown', e => {
     const m = suiteWinTop();
     if (!m || e.defaultPrevented) return;
@@ -1741,13 +2022,27 @@ const SUITE_EMPTY = {
   fc_state_v1: o => Object.keys(o).every(k => k === 'v' || k === 'sel'),
   datacard_state_v1: o => Array.isArray(o.cards) && o.cards.length <= 1 && o.cards.every(suiteDgCardEmpty),
   mp_theatre_v1: o => true,
+  mp_mission_v1: o => true,
+  briefing_state_v2: (o, mission) => suiteTitleOnly(o, mission),       /* le titre posé par l'arrivée, seul, n'est pas un travail */
   trame_mc_v1: o => !o.marks || typeof o.marks !== 'object' || Object.keys(o.marks).length === 0,       /* une trame sans geste ne dit rien */
   trame_fl_v1: o => !o.marks || typeof o.marks !== 'object' || Object.keys(o.marks).length === 0
 };
-function suiteKeyEmptyText(k, txt) {
+/* mission (facultatif) : le texte de mp_mission_v1 qui va avec `txt` ; à défaut, celui du stockage. Un rattachement illisible ou invalide vaut absent : il n'est jamais un travail. */
+function suiteKeyEmptyText(k, txt, mission) {
   const f = SUITE_EMPTY[k];
+  if (k === SUITE_MISSION_KEY) return true;
   if (!f) return false;
-  try { const o = JSON.parse(txt); return !!o && typeof o === 'object' && !Array.isArray(o) && !!f(o); } catch (e) { return false; }
+  try { const o = JSON.parse(txt); return !!o && typeof o === 'object' && !Array.isArray(o) && !!f(o, mission === undefined ? suiteGet(SUITE_MISSION_KEY) : mission); } catch (e) { return false; }
+}
+/* Le briefing ne dit-il rien d'autre qu'un cover.title égal au titre du rattachement (au sens de trameBgText, et sans image) ? */
+function suiteHasImage(v) {
+  if (typeof v === 'string') return v.indexOf('data:') === 0;
+  return !!v && typeof v === 'object' && Object.keys(v).some(k => suiteHasImage(v[k]));
+}
+function suiteTitleOnly(o, mission) {
+  const m = suiteMissionRead(mission);
+  if (!m || !suiteIsObj(o) || !suiteIsObj(o.cover) || typeof o.cover.title !== 'string' || suiteSpaces(o.cover.title) !== suiteSpaces(m.titre) || suiteHasImage(o)) return false;
+  return !trameBgText(Object.assign({}, o, { cover: Object.assign({}, o.cover, { title: '' }) }));
 }
 function suiteKeyEmpty(k) { return suiteKeyEmptyText(k, suiteGet(k)); }
 function suiteSaveState() {
@@ -1903,18 +2198,18 @@ function trameWithPass(fn) {
 }
 /* La déduction d'une clé, mémorisée tant que son texte ne change pas (le briefing n'est analysé que s'il a changé). Une clé absente ou illisible ne dit rien : undefined (« absente » n'est pas « fausse ») */
 const TRAME_MEMO = {};
-function trameDeduce(key, fn, id) {
-  const raw = trameRaw(key), mk = id || key, m = TRAME_MEMO[mk];
-  if (m && m.raw === raw) return m.v;
+function trameDeduce(key, fn, id, with_) {
+  const raw = trameRaw(key), more = with_ ? trameRaw(with_) : null, mk = id || key, m = TRAME_MEMO[mk];
+  if (m && m.raw === raw && m.more === more) return m.v;
   let v;
-  if (raw !== null) { try { const o = JSON.parse(raw); if (!!o && typeof o === 'object' && !Array.isArray(o)) v = !!fn(o); } catch (e) { v = undefined; } }
-  TRAME_MEMO[mk] = { raw: raw, v: v };
+  if (raw !== null) { try { const o = JSON.parse(raw); if (!!o && typeof o === 'object' && !Array.isArray(o)) v = !!fn(o, more); } catch (e) { v = undefined; } }
+  TRAME_MEMO[mk] = { raw: raw, more: more, v: v };
   return v;
 }
 /* La déduction de l'étape n du rôle : vrai, faux, null quand l'étape ne se déduit pas (un geste la marque), undefined quand sa clé est absente ou illisible (rien n'est su : aucune marque n'est retirée) */
 function trameDeduced(role, n) {
   if (role === 'mc' && n === 1) return trameDeduce('briefing_state_v2', o => Array.isArray(o.photos) && o.photos.some(p => !!p && typeof p.img === 'string' && p.img !== ''), 'mc1');
-  if (role === 'mc' && n === 2) return trameDeduce('briefing_state_v2', o => trameBgText(o), 'mc2');
+  if (role === 'mc' && n === 2) return trameDeduce('briefing_state_v2', (o, mission) => !suiteTitleOnly(o, mission) && trameBgText(o), 'mc2', SUITE_MISSION_KEY);
   if (role === 'fl' && n === 1) return trameDeduce('flight_set_v1', trameFlightDone, 'fl1');
   if (role === 'fl' && n === 2) {
     const v = trameDeduce('route_set_v1', o => Array.isArray(o.routes) && o.routes.some(r => !!r && Array.isArray(r.points) && r.points.length >= 2), 'fl2');
@@ -2050,6 +2345,7 @@ function trameRefresh() {
   }));
   const sig = ['mc', 'fl'].map(role => TRAME_LAST[role] ? TRAME_LAST[role].steps.map(st => st.etat + st.hand).join(',') + '/' + TRAME_LAST[role].nDone + '/' + TRAME_LAST[role].nReq : '').join('|');
   if (sig !== TRAME_SIG) { TRAME_SIG = sig; if (typeof mpListsRefresh === 'function') mpListsRefresh(); }       /* les listes ne se refont que quand un état change : jamais à chaque relecture */
+  suiteEvPaint();       /* l'étiquette de la mission préparée */
 }
 function trameBind() {
   document.querySelectorAll('.tr-etat').forEach(b => b.addEventListener('click', e => {
@@ -2211,6 +2507,19 @@ _HTML = r"""<div class="ui-modal" id="mp-work-modal" hidden role="dialog" aria-l
     <div class="ui-actions"><button type="button" class="ui-btn" id="mp-prev-cancel" data-i18n="ui.cancel">Annuler</button></div>
   </div>
 </div>
+<div class="ui-modal" id="mp-evq-modal" hidden role="dialog" aria-labelledby="mp-evq-title" aria-modal="true">
+  <div class="ui-backdrop" id="mp-evq-backdrop"></div>
+  <div class="ui-panel" role="document">
+    <button type="button" class="ui-close" id="mp-evq-close" data-i18n-aria="ui.close" aria-label="Fermer">×</button>
+    <h2 class="ui-title" id="mp-evq-title"></h2>
+    <p class="ui-note" id="mp-evq-has"></p>
+    <button type="button" class="ui-btn mp-prev-b" id="mp-evq-mine"><span data-i18n="evq.mine">Reprendre mon travail partagé</span><small id="mp-evq-mine2"></small></button>
+    <button type="button" class="ui-btn mp-prev-b" id="mp-evq-keep"><span data-i18n="evq.keep">Garder le travail en cours</span><small id="mp-evq-keep2"></small></button>
+    <button type="button" class="ui-btn mp-prev-b" id="mp-evq-new"><span data-i18n="evq.new">Commencer un travail neuf</span><small id="mp-evq-new2"></small></button>
+    <p class="ui-note" id="mp-evq-note" data-i18n="evq.note">Si vous le remplacez, le travail en cours reste sous « Ouvrir… ».</p>
+    <div class="ui-actions"><button type="button" class="ui-btn" id="mp-evq-cancel" data-i18n="ui.cancel">Annuler</button></div>
+  </div>
+</div>
 """
 
 
@@ -2227,6 +2536,10 @@ _SHARE_CSS = r"""
 .mp-share-what { grid-column: 2; font-weight: 600; overflow-wrap: anywhere; }
 .mp-share-what small { font-size: 12px; font-weight: 400; opacity: .75; }
 .mp-share-mine { grid-column: 2; font-size: 12px; color: var(--mp-sig-orange); }
+.mp-share-att { grid-column: 2; font-size: 12px; color: #f0a35a; }
+[data-theme="cartes-jour"] .mp-share-att, [data-theme="archives-jour"] .mp-share-att { color: #7a3c02; }
+.mp-share-row.mp-share-off { cursor: default; }
+.mp-share-row.mp-share-off .mp-share-what { opacity: .75; }
 .mp-share-note { font-size: 12px; opacity: .75; margin: 0 0 10px; }
 .mp-share-none { font-size: 13px; opacity: .8; margin: 4px 0 0; }
 .mp-share .ui-actions { margin-top: 0; }
@@ -2250,8 +2563,11 @@ _OPEN_CSS = r"""
 .mp-ask-l .mp-ask-w { color: #f0a35a; opacity: 1; }
 [data-theme="cartes-jour"] .mp-ask-l .mp-ask-w, [data-theme="archives-jour"] .mp-ask-l .mp-ask-w { color: #8a4503; }
 #mp-ask-modal .mp-ask-l[hidden] + .ui-note { margin-top: 10px; }
-#mp-prev-modal .mp-prev-b { display: block; width: 100%; text-align: left; margin-top: 10px; min-height: 56px; padding: 8px 14px !important; height: auto !important; white-space: normal; }
-#mp-prev-modal .mp-prev-b small { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; opacity: 1; margin-top: 3px; }
+#mp-prev-modal .mp-prev-b, #mp-evq-modal .mp-prev-b { display: block; width: 100%; text-align: left; margin-top: 10px; min-height: 56px; padding: 8px 14px !important; height: auto !important; white-space: normal; }
+#mp-prev-modal .mp-prev-b small, #mp-evq-modal .mp-prev-b small { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; opacity: 1; margin-top: 3px; }
+#mp-evq-modal .mp-prev-b[hidden], #mp-evq-modal .ui-note[hidden] { display: none; }
+#mp-evq-modal .mp-prev-b + .ui-note { margin-top: 12px; }
+#mp-evq-modal .ui-title, #mp-evq-modal .ui-note, #mp-evq-modal .mp-prev-b small { overflow-wrap: anywhere; }       /* un titre de mission peut n'avoir aucune espace */
 """
 
 
@@ -2275,7 +2591,7 @@ def build_css():
     """Les variables de couleur et de police de ui_block et messages_block, thème par thème, posées sur les fenêtres du shell et sur #toast ; la feuille de la section de partage et celle des fenêtres d'« Ouvrir sans perdre »."""
     out = [CSS_BEGIN]
     for th, vs in THEME_VARS.items():
-        out.append(', '.join('[data-theme="%s"] %s' % (th, sel) for sel in ('#mp-work-modal', '#ui-confirm', '#mp-ask-modal', '#mp-prev-modal', '#toast')) + ' {')
+        out.append(', '.join('[data-theme="%s"] %s' % (th, sel) for sel in ('#mp-work-modal', '#ui-confirm', '#mp-ask-modal', '#mp-prev-modal', '#mp-evq-modal', '#toast')) + ' {')
         out.append('  ' + ' '.join('%s: %s;' % (k, v) for k, v in vs.items()))
         out.append('}')
     out.append(_SHARE_CSS.strip('\n'))

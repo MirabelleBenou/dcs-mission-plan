@@ -423,6 +423,42 @@ ARCHIVES_CSS = r"""
 """.replace('@A', '[data-theme^="archives-"]')
 
 
+# L'étiquette #mp-ev de l'accueil : la mission de la Ready Room pour laquelle le travail est préparé (suite_file_block.py, suiteEvPaint). Cachée, l'accueil ne change pas : le décor ne cède sa place (#bigstamp à toutes
+# les largeurs ; le dessin de la route de la Salle des cartes de 720 à 1 023 px) que quand elle se voit.
+EV_CSS = r"""
+/* ===== L'ÉTIQUETTE DE LA MISSION PRÉPARÉE ===== */
+#mp-ev{position:relative; z-index:4; box-sizing:border-box; display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; align-items:center; min-width:0; background:var(--paper); color:var(--ink); border:1px solid var(--paper-edge); border-left:6px solid var(--stamp); border-radius:4px; padding:8px 6px 8px 14px; box-shadow:0 8px 20px rgba(0,0,0,.45); transform:rotate(.5deg); flex:1 1 100%;}
+#mp-ev .ev-k{display:block; font-family:var(--f-mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2);}
+#mp-ev b{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-family:var(--f-ui); font-weight:600; font-size:18px; line-height:1.25; overflow-wrap:anywhere;}
+#mp-ev .ev-l{display:block; font-family:var(--f-ui); font-size:14px; line-height:1.4; color:var(--ink-2);}
+#mp-ev .ev-w{display:block; font-family:var(--f-ui); font-size:14px; line-height:1.4; font-weight:600; color:#7f2f00;}
+#mp-ev .ev-w[hidden]{display:none;}
+#mp-ev .ev-x{width:44px; height:44px; border:0; background:none; color:inherit; font:400 24px/1 Arial,sans-serif; cursor:pointer; border-radius:4px;}
+#mp-ev .ev-x:hover{background:rgba(0,0,0,.1);}
+#mp-ev .ev-x:focus-visible{outline:2px solid currentColor; outline-offset:-4px;}
+#mp-ev[hidden]{display:none;}
+#mp-ev .ev-l i{font-style:normal; white-space:nowrap;}
+@media(min-width: 1024px){
+  #mp-ev{flex:1 1 320px; max-width:460px; margin-left:144px; align-self:center;}
+}
+#mp-ev:not([hidden]) ~ #bigstamp{display:none;}
+@media(min-width: 720px) and (max-width: 1023.98px){ #mp-ev{margin-top:16px;} }
+[data-theme^="cartes-"] #mp-ev{background:var(--c-surf); color:var(--c-tx); border:1px solid var(--c-filet); border-left:6px solid var(--c-mag); border-radius:6px; box-shadow:none; transform:none; flex:1 1 100%; max-width:640px; margin:0;}
+[data-theme^="cartes-"] #mp-ev :is(.ev-k,.ev-l){color:var(--c-tx2); font-family:'B612',sans-serif; letter-spacing:0; text-transform:none;}
+[data-theme^="cartes-"] #mp-ev b{font-family:'B612',sans-serif; font-weight:700; font-size:16px;}
+@media(min-width: 720px) and (max-width: 1023.98px){ [data-theme^="cartes-"] .wall-head:has(#mp-ev:not([hidden])) .ct-route{display:none;} }
+[data-theme="cartes-jour"] #mp-ev .ev-w{color:#8a4503; font-family:'B612',sans-serif;}
+[data-theme="cartes-nuit"] #mp-ev .ev-w{color:#f0a35a; font-family:'B612',sans-serif;}
+[data-theme^="archives-"] #mp-ev{background:none; color:var(--ar-encre); border:1px solid var(--ar-encre); border-left-width:6px; border-radius:0; box-shadow:none; transform:none; margin:24px 0; flex:none; max-width:none; align-self:stretch;}
+[data-theme^="archives-"] #mp-ev .ev-k{font:500 14px/1.3 var(--ar-form); letter-spacing:0; text-transform:none; color:var(--ar-encre2);}
+[data-theme^="archives-"] #mp-ev b{font:600 18px/1.25 var(--ar-form);}
+[data-theme^="archives-"] #mp-ev .ev-l{font:400 13px/1.5 var(--ar-type); color:var(--ar-encre);}
+[data-theme="archives-jour"] #mp-ev .ev-w{color:#8a4503; font-family:var(--ar-form);}
+[data-theme="archives-nuit"] #mp-ev .ev-w{color:#f0a35a; font-family:var(--ar-form);}
+@media(max-width: 1023.98px){ [data-theme^="archives-"] #mp-ev{margin:16px 0 0;} }
+"""
+
+
 # ── Configuration ──────────────────────────────────────────────────────────────
 OUT_FILE = 'dist/dcs_mission_plan.html'
 
@@ -1332,7 +1368,7 @@ select[data-tbm-src] {{ display: none !important; }}
 @media(max-width: 1023.98px){{
   .bigstamp,.soviet-star{{display:none;}}
 }}
-{MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}{CARTES_CSS}{ARCHIVES_CSS}</style>
+{MESSAGES_CSS}{UI_CSS}{SUITE_CSS}{LANDING_CSS}{CONTRAST_CSS}{CARTES_CSS}{ARCHIVES_CSS}{EV_CSS}</style>
 <style id="mp-ar-fonts">
 @font-face{{ font-family:'Courier Prime'; font-weight:400; font-display:swap; src:url('data:font/woff2;base64,{A["COURIER_PRIME_400"]}') format('woff2'); }}
 @font-face{{ font-family:'Courier Prime'; font-weight:700; font-display:swap; src:url('data:font/woff2;base64,{A["COURIER_PRIME_700"]}') format('woff2'); }}
@@ -1391,6 +1427,7 @@ select[data-tbm-src] {{ display: none !important; }}
         <h1>MISSION <span class="x">PLAN</span></h1>
         <img id="mp-crest" src="{INSIGNE_MP}" alt="Mission Plan" data-source="mp">
       </div>
+      <div id="mp-ev" role="group" aria-label="Mission préparée" data-i18n-aria="ev.group" hidden><div><span class="ev-k" data-i18n="ev.k">Pour la mission</span><b></b><span class="ev-l"></span><span class="ev-w" hidden></span></div><button type="button" class="ev-x" title="Détacher de cette mission" aria-label="Détacher de cette mission" data-i18n-title="ev.x" data-i18n-aria="ev.x">×</button></div>
       <div class="bigstamp" id="bigstamp">Declassified</div>
       <div class="ar-only ar-cartouche">
         <div><span data-i18n="ar.classement">Classement</span><em data-i18n="ar.restreint">Diffusion restreinte</em></div>
@@ -1688,6 +1725,40 @@ select[data-tbm-src] {{ display: none !important; }}
       'share.hand.full': '⚠ Cette mission a déjà 30 paquets et calques : passez par le fichier.',
       'share.hand.denied': "⚠ Remise refusée : vous n'êtes pas inscrit présent à cette mission.",
       'share.name': 'travail partagé',
+      'ev.group': 'Mission préparée',
+      'ev.k': 'Pour la mission',
+      'ev.p1': '1 présent',
+      'ev.p': '{{0}} présents',
+      'ev.m': '{{0}} peut-être',
+      'ev.none': 'aucun inscrit',
+      'ev.gone': 'cette mission n’est plus au planning',
+      'ev.th': '⚠ Votre travail est sur {{0}}, la mission sur {{1}}.',
+      'ev.x': 'Détacher de cette mission',
+      'ev.done': 'Prêt pour « {{0}} » : titre et théâtre remplis',
+      'ev.done.noth': 'Prêt pour « {{0}} » : titre rempli',
+      'ev.kept': 'Travail rattaché à « {{0}} »',
+      'ev.off': 'Travail détaché de « {{0}} »',
+      'ev.err.denied': '⚠ Cette mission est réservée aux membres de la Ready Room.',
+      'ev.err.gone': '⚠ Cette mission n’est plus au planning.',
+      'ev.err.read': '⚠ La mission reçue de la Ready Room ne se lit pas.',
+      'evq.title': 'Préparer « {{0}} »',
+      'evq.has': 'Vous avez déjà un travail en cours : {{0}}, sur {{1}}.',
+      'evq.has.noth': 'Vous avez déjà un travail en cours : {{0}}.',
+      'evq.has.none': 'Vous avez déjà un travail en cours.',
+      'evq.for': 'Il est préparé pour « {{0}} ».',
+      'evq.only': 'Vous avez déjà partagé un travail à cette mission.',
+      'evq.mine': 'Reprendre mon travail partagé',
+      'evq.mine2': '« {{0}} » · partagé aujourd’hui à {{1}}',
+      'evq.mine2d': '« {{0}} » · partagé le {{1}}',
+      'evq.keep': 'Garder le travail en cours',
+      'evq.keep2': 'Il est rattaché à la mission, rien d’autre ne change.',
+      'evq.keep.th': 'La mission est sur {{0}}.',
+      'evq.new': 'Commencer un travail neuf',
+      'evq.new2': 'Le titre et le théâtre de la mission sont remplis.',
+      'evq.new2.noth': 'Le titre de la mission est rempli.',
+      'evq.note': 'Si vous le remplacez, le travail en cours reste sous « Ouvrir… ».',
+      'share.att': 'la mission que vous préparez',
+      'share.att.off': 'la mission que vous préparez ; passez d’abord « présent »',
       'ask.title': 'Vous avez déjà un travail en cours',
       'ask.has': '« {{0}} » contient {{1}}, sur {{2}}.',
       'ask.has.noth': '« {{0}} » contient {{1}}.',
@@ -1883,6 +1954,40 @@ select[data-tbm-src] {{ display: none !important; }}
       'share.hand.full': '⚠ This mission already has 30 packages and layers: use the file.',
       'share.hand.denied': '⚠ Not handed over: you are not signed up as present for this mission.',
       'share.name': 'shared work',
+      'ev.group': 'Prepared mission',
+      'ev.k': 'For the mission',
+      'ev.p1': '1 present',
+      'ev.p': '{{0}} present',
+      'ev.m': '{{0}} maybe',
+      'ev.none': 'nobody signed up',
+      'ev.gone': 'this mission is no longer scheduled',
+      'ev.th': '⚠ Your work is on {{0}}, the mission on {{1}}.',
+      'ev.x': 'Detach from this mission',
+      'ev.done': 'Ready for “{{0}}”: title and theatre filled in',
+      'ev.done.noth': 'Ready for “{{0}}”: title filled in',
+      'ev.kept': 'Work attached to “{{0}}”',
+      'ev.off': 'Work detached from “{{0}}”',
+      'ev.err.denied': '⚠ This mission is for members of the Ready Room only.',
+      'ev.err.gone': '⚠ This mission is no longer scheduled.',
+      'ev.err.read': '⚠ The mission received from the Ready Room cannot be read.',
+      'evq.title': 'Prepare “{{0}}”',
+      'evq.has': 'You already have work in progress: {{0}}, on {{1}}.',
+      'evq.has.noth': 'You already have work in progress: {{0}}.',
+      'evq.has.none': 'You already have work in progress.',
+      'evq.for': 'It is prepared for “{{0}}”.',
+      'evq.only': 'You already shared work with this mission.',
+      'evq.mine': 'Take back my shared work',
+      'evq.mine2': '“{{0}}” · shared today at {{1}}',
+      'evq.mine2d': '“{{0}}” · shared on {{1}}',
+      'evq.keep': 'Keep the work in progress',
+      'evq.keep2': 'It is attached to the mission, nothing else changes.',
+      'evq.keep.th': 'The mission is on {{0}}.',
+      'evq.new': 'Start afresh',
+      'evq.new2': 'The mission’s title and theatre are filled in.',
+      'evq.new2.noth': 'The mission’s title is filled in.',
+      'evq.note': 'If you replace it, the work in progress stays under “Open…”.',
+      'share.att': 'the mission you are preparing',
+      'share.att.off': 'the mission you are preparing; mark yourself present first',
       'ask.title': 'You already have work in progress',
       'ask.has': '“{{0}}” holds {{1}}, on {{2}}.',
       'ask.has.noth': '“{{0}}” holds {{1}}.',
@@ -2044,6 +2149,7 @@ select[data-tbm-src] {{ display: none !important; }}
     document.querySelectorAll('[data-i18n-aria]').forEach(function(el) {{
       el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
     }});
+    suiteEvPaint();       /* les lignes de l'étiquette de la mission préparée suivent la langue */
     /* Sync bigstamp via thème actuel */
     var cur = document.body.getAttribute('data-theme') || 'cw-nato';
     setTheme(cur);
@@ -3254,13 +3360,13 @@ def main():
     missing = [k for k in gs_keys if k not in suite_keys]
     if missing:
         raise SystemExit(f"[ERREUR] SUITE_KEYS ne contient pas toutes les clés de GS_CONTENT_KEYS (manque : {missing}) — build arrêté")
-    own_keys = ['briefing_state_v2', 'recon_state_v1', 'trame_mc_v1', 'trame_fl_v1']
+    own_keys = ['briefing_state_v2', 'recon_state_v1', 'trame_mc_v1', 'trame_fl_v1', 'mp_mission_v1']
     if suite_keys[:len(gs_keys)] != gs_keys or len(suite_keys) != len(gs_keys) + len(own_keys) + len(suite_libs) or suite_keys[len(gs_keys):len(gs_keys) + len(own_keys)] != own_keys or suite_keys[len(gs_keys) + len(own_keys):] != suite_libs:
-        raise SystemExit("[ERREUR] SUITE_KEYS n'est pas GS_CONTENT_KEYS (dans son ordre) suivi des clés du briefing, de Recon Station et des deux trames, puis de SUITE_LIBS — build arrêté")
+        raise SystemExit("[ERREUR] SUITE_KEYS n'est pas GS_CONTENT_KEYS (dans son ordre) suivi des clés du briefing, de Recon Station, des deux trames et du rattachement, puis de SUITE_LIBS — build arrêté")
     if not suite_libs or set(suite_libs) & set(gs_keys):
         raise SystemExit("[ERREUR] SUITE_LIBS est vide, ou l'une de ses clés est dans GS_CONTENT_KEYS — build arrêté")
-    print(f'  [OK] SUITE_KEYS = les {len(gs_keys)} clés de GS_CONTENT_KEYS (dans son ordre) + briefing + Recon Station + les deux trames + les {len(suite_libs)} de SUITE_LIBS')
-    # Les groupes de l'exemple : listes de clés disjointes, leur union avec les deux réglages est exactement SUITE_KEYS ; les outils des groupes sont ceux de EX_TOOLS
+    print(f'  [OK] SUITE_KEYS = les {len(gs_keys)} clés de GS_CONTENT_KEYS (dans son ordre) + briefing + Recon Station + les deux trames + le rattachement + les {len(suite_libs)} de SUITE_LIBS')
+    # Les groupes de l'exemple : listes de clés disjointes, leur union avec les deux réglages et le rattachement (d'aucun groupe) est exactement SUITE_KEYS ; les outils des groupes sont ceux de EX_TOOLS
     sg = re.search(r"const SUITE_GROUPS = \{(.*?)\n\};", shell_text, re.S)
     if not sg:
         raise SystemExit("[ERREUR] SUITE_GROUPS introuvable — build arrêté")
@@ -3274,13 +3380,13 @@ def main():
             raise SystemExit(f"[ERREUR] SUITE_GROUPS : les outils du groupe {g} ne sont pas ceux des boutons Exemple — build arrêté")
     if set(groups['mc']['keys']) & set(groups['fl']['keys']):
         raise SystemExit("[ERREUR] SUITE_GROUPS : les clés des deux groupes ne sont pas disjointes — build arrêté")
-    parts = groups['mc']['keys'] + groups['fl']['keys'] + suite_settings + suite_libs
+    parts = groups['mc']['keys'] + groups['fl']['keys'] + suite_settings + suite_libs + ['mp_mission_v1']       # le rattachement voyage dans le fichier, d'aucun groupe
     if len(parts) != len(set(parts)) or set(parts) != set(suite_keys) or len(parts) != len(suite_keys):
-        raise SystemExit("[ERREUR] SUITE_GROUPS : l'union des deux groupes, de SUITE_SETTINGS et de SUITE_LIBS n'est pas exactement SUITE_KEYS, sans recouvrement — build arrêté")
+        raise SystemExit("[ERREUR] SUITE_GROUPS : l'union des deux groupes, de SUITE_SETTINGS, de SUITE_LIBS et de mp_mission_v1 n'est pas exactement SUITE_KEYS, sans recouvrement — build arrêté")
     if 'trame_mc_v1' not in groups['mc']['keys'] or 'trame_fl_v1' not in groups['fl']['keys'] or 'trame_mc_v1' in groups['fl']['keys'] or 'trame_fl_v1' in groups['mc']['keys']:
         raise SystemExit("[ERREUR] SUITE_GROUPS : trame_mc_v1 doit être dans le groupe mc et trame_fl_v1 dans le groupe fl — build arrêté")
     check_suite_examples(suite_examples, {g: groups[g]['keys'] for g in groups})
-    print('  [OK] groupes de l\'exemple : clés disjointes, union avec SUITE_SETTINGS et SUITE_LIBS = SUITE_KEYS, sans recouvrement ; fichiers d\'exemple : format, Syria, mêmes clés FR et EN, chaque clé dans un groupe, valeurs JSON')
+    print('  [OK] groupes de l\'exemple : clés disjointes, union avec SUITE_SETTINGS, SUITE_LIBS et le rattachement = SUITE_KEYS, sans recouvrement ; fichiers d\'exemple : format, Syria, mêmes clés FR et EN, chaque clé dans un groupe, valeurs JSON')
     # Les presets d'emport (fc_presets_v1) sont une bibliothèque personnelle (SUITE_LIBS) : dans le fichier de travail et fusionnés à l'ouverture, mais ni dans GS_CONTENT_KEYS, ni dans un groupe, ni dans un fichier d'exemple ;
     # et chaque clé de SUITE_LIBS a sa fusion dans la table SUITE_LIB_MERGE
     ex_keys = {k for lang in suite_examples for k in suite_examples[lang]['keys']}

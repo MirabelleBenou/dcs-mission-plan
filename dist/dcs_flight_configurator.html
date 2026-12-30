@@ -771,6 +771,10 @@ details.fc-block:not([open]) > .fc-bh { border-bottom: 0; }
 .rr-what small { font-size: 12px; font-weight: 400; color: var(--mp-text-2); }
 .rr-mine, .rr-also { grid-column: 2; font-size: 12px; overflow-wrap: anywhere; }
 .rr-also { color: var(--mp-text-2); }
+.rr-att { grid-column: 2; font-size: 12px; color: #f0a35a; }
+body[data-theme="cartes-jour"] .rr-att, body[data-theme="archives-jour"] .rr-att { color: #7a3c02; }
+.rr-row.rr-off { cursor: default; }
+.rr-row.rr-off .rr-what { opacity: .75; }
 .rr-mine::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--mp-sig-orange); }
 /* « Remise… » posé sur le bouton de la barre : la largeur ne change pas ; réduit à l'icône (tb-st5), l'icône reste */
 #btn-export.tb-over-on { position: relative; }
@@ -25668,7 +25672,7 @@ async function rvLoad(br, tok) {
   try { res = await br.missions(); } catch (e) { console.warn('[FC] missions :', e); }
   if (tok !== RV.tok) return;
   RV.res = res || { msg: t('kb.fail') };
-  RV.sel = 0;
+  RV.sel = RV.res.rows && RV.res.rows[0] && RV.res.rows[0].off ? -1 : 0;       // la mission préparée où l'on n'est pas inscrit présent : rien n'est coché d'avance
   rvPaintMissions();
   const a = document.activeElement, idle = a === document.getElementById('fn-close') || a === document.body;
   if (!idle) return;
@@ -25742,19 +25746,22 @@ function rvPaintMissions() {
     rd.type = 'radio'; rd.name = 'rv-occ'; rd.checked = i === RV.sel;
     what.appendChild(rvEl('span', '', o.title));
     if (o.map !== '') { what.appendChild(document.createTextNode(' ')); what.appendChild(rvEl('small', '', '· ' + o.map)); }
-    rd.setAttribute('aria-label', o.when + ' — ' + what.textContent);
+    rd.setAttribute('aria-label', o.when + ' — ' + what.textContent + (o.attText ? ' — ' + o.attText : ''));
     li.appendChild(rd); li.appendChild(when); li.appendChild(what);
+    if (o.attText) li.appendChild(rvEl('span', 'rr-att', o.attText));       // la mission préparée : le texte vient du shell
     const same = o.mine.filter(d => d.nom === nom)[0], others = o.mine.filter(d => d !== same);
     if (same) li.appendChild(rvEl('span', 'rr-mine', tf('rv.mine', nom)));
     if (others.length) li.appendChild(rvEl('span', 'rr-also', tf('rv.also', others.map(d => d.nom).join(', '))));
-    li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; rvSync(); rd.focus({ preventScroll: true }); });
+    if (o.off) { rd.disabled = true; li.setAttribute('aria-disabled', 'true'); li.classList.add('rr-off'); }       // la ligne se lit, elle ne se choisit pas
+    else li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; rvSync(); rd.focus({ preventScroll: true }); });
     rd.addEventListener('change', rvSync);
     ul.appendChild(li);
   });
   body.appendChild(ul);
   body.appendChild(rvEl('p', 'rv-note', res.note));
   rvSync();
-  if (held) body.querySelector('input:checked').focus({ preventScroll: true });
+  const back = held && (body.querySelector('input:checked') || body.querySelector('input:not(:disabled)'));
+  if (back) back.focus({ preventScroll: true });
 }
 // « Remettre » : la fenêtre se ferme, les pages se fabriquent comme à l'export, le paquet part
 function rvGo() {

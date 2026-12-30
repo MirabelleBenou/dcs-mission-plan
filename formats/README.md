@@ -172,6 +172,7 @@ A key with nothing to keep is absent. Open removes from the browser the keys the
 | `trame_fl_v1` | progress in the Flight Leader steps of the home screen |
 | `bg_templates_v1` | briefing templates |
 | `fc_presets_v1` | the user's loadout presets |
+| `mp_mission_v1` | the Ready Room mission this work is prepared for: `event_id`, `occ_date` (`YYYY-MM-DD`), `titre`, `debut` (ISO 8601, UTC); absent otherwise |
 
 Only the five keys described below are meant for other tools.
 

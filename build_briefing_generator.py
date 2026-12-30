@@ -2590,6 +2590,10 @@ __TAB_SECTION_RULES__
 .rr-what { grid-column: 2; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
 .rr-what small { font-size: 12px; font-weight: 400; color: var(--mp-text-2); }
 .rr-mine { grid-column: 2; font-size: 12px; color: var(--amber); }
+.rr-att { grid-column: 2; font-size: 12px; color: #f0a35a; }
+body[data-theme="cartes-jour"] .rr-att, body[data-theme="archives-jour"] .rr-att { color: #7a3c02; }
+.rr-row.rr-off { cursor: default; }
+.rr-row.rr-off .rr-what { opacity: .75; }
 
 /* ============= CARTE DU ROUTE PLANNER (v2.5.0) : la fenêtre « Placer la carte » ============= */
 .rpmap-thumb {
@@ -10899,13 +10903,15 @@ function bgRrRows(rr, res) {
   rr.rows.forEach((o, i) => {
     const li = bgEl('li', 'rr-row'), rd = bgEl('input'), when = bgEl('span', 'rr-when', o.when), what = bgEl('span', 'rr-what'), title = bgEl('span', '', o.title);
     li.setAttribute('role', 'radio');
-    rd.type = 'radio'; rd.name = 'export-rr-occ'; rd.checked = i === 0;
+    rd.type = 'radio'; rd.name = 'export-rr-occ'; rd.checked = i === 0 && !o.off;
     what.appendChild(title);
     if (o.map !== '') { what.appendChild(document.createTextNode(' ')); what.appendChild(bgEl('small', '', '· ' + o.map)); }
-    rd.setAttribute('aria-label', when.textContent + ' — ' + what.textContent);
+    rd.setAttribute('aria-label', when.textContent + ' — ' + what.textContent + (o.attText ? ' — ' + o.attText : ''));
     li.appendChild(rd); li.appendChild(when); li.appendChild(what);
+    if (o.attText) li.appendChild(bgEl('span', 'rr-att', o.attText));       /* la mission préparée : le texte vient du shell */
     if (o.mine) li.appendChild(bgEl('span', 'rr-mine', res.mineText));
-    li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; sync(); rd.focus({ preventScroll: true }); });
+    if (o.off) { rd.disabled = true; li.setAttribute('aria-disabled', 'true'); li.classList.add('rr-off'); }       /* la ligne se lit, elle ne se choisit pas */
+    else li.addEventListener('click', e => { if (e.target !== rd) rd.checked = true; sync(); rd.focus({ preventScroll: true }); });
     rd.addEventListener('change', sync);
     ul.appendChild(li);
   });

@@ -32,8 +32,12 @@ Between two releases, the hosted version shows its build number at the bottom of
 **File formats**
 - The files the suite shares (work file, flight package, map layers) are described in `formats/`, with model files that other tools can test against.
 
+**Preparing a mission from its event**
+- Opened from an event of a Ready Room, the suite gets ready for that mission: its title and theatre are filled in, the home screen says which mission the work is for, and the mission is already picked when you share the work, hand over a flight or send the briefing.
+- With work in progress, it asks first: keep it for this mission, take back the work you shared with it, or start afresh. The work you leave stays under *Open…*.
+
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+4` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.6.0+5` for this one; a downloaded release shows none.
 
 ### Route Planner
 
