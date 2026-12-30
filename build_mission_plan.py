@@ -2611,7 +2611,7 @@ select[data-tbm-src] {{ display: none !important; }}
         if (btnLang) toolbar.appendChild(btnLang);
       }}
       try {{ mpFrameTheme(doc, document.body.getAttribute('data-theme') || 'cw-nato'); }} catch(e) {{}}
-      if (activeModule === id) {{ try {{ iframe.contentWindow.focus(); }} catch(e) {{}} }}       /* l'outil ouvert reçoit le clavier : Ctrl+S lui parvient sans clic ; un outil caché ne le prend pas */
+      if (activeModule === id && !suiteWinTop()) {{ try {{ iframe.contentWindow.focus(); }} catch(e) {{}} }}       /* l'outil ouvert reçoit le clavier : Ctrl+S lui parvient sans clic ; un outil caché ne le prend pas, et une fenêtre de la suite le garde */
     }});
 
     if (hidden) iframe.style.display = 'none';

@@ -10,7 +10,7 @@ from urllib.parse import unquote, urlparse
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from banc_attente import attendre, attendre_python, exemple  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_outil, attendre_python, attendre_suite_a_jour, exemple  # noqa: E402
 from banc_stockage import reopen  # noqa: E402
 from test_bg_ready_room import FAUSSES_PAGES, exporter, liste_prete  # noqa: E402
 from test_kneeboard import open_tool  # noqa: E402
@@ -45,7 +45,7 @@ def mission(eid=EA, date=JOUR, titre=TITRE, debut=None):
 
 
 def briefing_minimal(titre=TITRE):
-    return json.dumps({'meta': {}, 'cover': {'title': titre}, 'phases': []}, ensure_ascii=False, separators=(',', ':'))
+    return json.dumps({'meta': {'format': 'simple'}, 'cover': {'title': titre}, 'phases': []}, ensure_ascii=False, separators=(',', ':'))
 
 
 def theatre(t):
@@ -164,8 +164,8 @@ def test_travail_vide_titre_theatre_etiquette_et_adresse(browser):
     assert pg.evaluate('() => location.search') == '' and pg.evaluate(ETIQUETTE)['titre'] == TITRE
     # les outils lisent le briefing minimal, le titre et le théâtre posés, et les gardent
     bg = open_tool(pg, 'bg')
-    t, op, date, phases = bg.evaluate('() => [state.cover.title, state.meta.operation || "", state.meta.date || "", Array.isArray(state.phases)]')
-    assert t == TITRE and TITRE not in op and JOUR not in date and phases is True
+    t, op, date, phases, fmt = bg.evaluate('() => [state.cover.title, state.meta.operation || "", state.meta.date || "", Array.isArray(state.phases), state.meta.format]')
+    assert t == TITRE and TITRE not in op and JOUR not in date and phases is True and fmt == 'simple'
     rp = open_tool(pg, 'rp')
     assert rp.evaluate('() => S.theatre') == 'GermanyCW'
     pg.evaluate('() => suiteFlush()')
@@ -238,7 +238,9 @@ def test_travail_en_cours_la_question_annuler_puis_garder(browser):
     pg.evaluate("() => setLang('fr')")
     attendre(pg, "document.getElementById('mp-evq-has').textContent.startsWith('Vous')", 'la question en français')
     # Garder : le rattachement seul
+    open_tool(pg, 'bg')       # un outil ouvert derrière la fenêtre : « Garder » ne le recharge pas
     pg.evaluate("() => { window.__iframes = Object.assign({}, iframes); }")
+    assert pg.evaluate('() => Object.keys(window.__iframes)') == ['bg']
     avant, indic = cles(pg), pg.evaluate(INDIC)
     assert cliquer(pg, '#mp-evq-keep') == 'Travail rattaché à «%s%s%s»' % (NB, TITRE, NB)
     fermee(pg)
@@ -246,6 +248,7 @@ def test_travail_en_cours_la_question_annuler_puis_garder(browser):
     assert apres.pop(MISSION) == mission() and avant.pop(MISSION) is None and apres == avant
     assert pg.evaluate(INDIC)['st'] == indic['st'] and pg.evaluate('() => SUITE.restore') is None
     assert pg.evaluate("() => Object.keys(window.__iframes).every(k => iframes[k] === window.__iframes[k])")
+    accueil(pg)
     e = pg.evaluate(ETIQUETTE)
     assert e['titre'] == TITRE and e['alerte'] == '⚠ Votre travail est sur Syrie, la mission sur Allemagne (guerre froide).'
     assert pg.errs == []
@@ -287,6 +290,7 @@ def test_commencer_neuf_restaurer_revenir_outils_ouverts(browser):
     cliquer(pg, '#mp-evq-new')
     fermee(pg)
     assert lire_outils(pg) == [TITRE, 'GermanyCW']
+    assert open_tool(pg, 'bg').evaluate('() => [state.meta.format, state.cover.title]') == ['simple', TITRE]
     garde_ecrite(pg)
     pg.evaluate("() => { document.getElementById('toast').classList.remove('show'); SUITE.restore = null; MP_WORK_OPEN(); }")
     attendre(pg, "!document.getElementById('mp-prev-modal').hidden", 'la fenêtre « Ouvrir un travail »')
@@ -575,6 +579,92 @@ def test_le_nom_propose_nettoye(browser):
         else:
             assert propose and propose != titre
         pg.context.close()
+
+
+# ------------------------------------------------------------------------------------------------ ce qui est « vide » : exactement ce que l'arrivée a écrit
+def arrivee_et_briefing(br):
+    """Une arrivée sur un travail vide, puis le Briefing Generator ouvert."""
+    pg = arriver(br, RRContexte(reponse(), reponse(EB, JOUR_B, TITRE_B, 'Caucasus')))
+    nouveau_toast(pg, 0)
+    bg = open_tool(pg, 'bg')
+    attendre(bg, 'state.cover.title === arg', 'le titre dans le Briefing Generator', lu='state.cover.title', arg=TITRE)
+    return pg, bg
+
+
+def photo_sans_image(bg):
+    bg.click('#s-photo-add')
+    bg.fill('#s-photos-list .ph-title', 'Exemple de pont')
+    bg.fill('#s-photos-list .ph-caption', 'Légende saisie, sans image')
+    attendre(bg, "(localStorage.getItem('briefing_state_v2') || '').includes('Légende saisie, sans image')", 'la saisie écrite', delai=30000)
+
+
+def test_une_photo_sans_image_est_un_travail_croix_puis_tout_effacer(browser):
+    pg, bg = arrivee_et_briefing(browser)
+    photo_sans_image(bg)
+    accueil(pg)
+    avant = cles(pg)
+    assert pg.evaluate('() => suiteHasWork(suiteRead())') is True
+    assert cliquer(pg, '#mp-ev .ev-x') == 'Travail détaché de «%s%s%s»' % (NB, TITRE, NB)
+    apres = cles(pg)
+    assert apres.pop(MISSION) is None and avant.pop(MISSION) == mission() and apres == avant
+    assert pg.errs == []
+    pg.context.close()
+    # « Tout effacer » : le travail reste sous « Ouvrir… »
+    pg, bg = arrivee_et_briefing(browser)
+    photo_sans_image(bg)
+    accueil(pg)
+    avant = cles(pg)
+    pg.click('#btn-work-clear')
+    attendre(pg, "!document.getElementById('ui-confirm').hidden", 'la question')
+    cliquer(pg, '#ui-confirm-ok')
+    attendre(pg, "localStorage.getItem('mp_mission_v1') === null", 'le travail effacé')
+    garde_ecrite(pg)
+    entree = pg.evaluate(ENTREE)
+    assert entree['keys']['briefing_state_v2'] == avant['briefing_state_v2'] and entree['keys'][MISSION] == mission()
+    pg.evaluate("() => { document.getElementById('toast').classList.remove('show'); SUITE.restore = null; MP_WORK_OPEN(); }")
+    attendre(pg, "!document.getElementById('mp-prev-modal').hidden", 'la fenêtre « Ouvrir un travail »')
+    assert pg.errs == []
+
+
+def test_le_format_passe_en_complet_est_un_travail_sans_faire_l_etape_2(browser):
+    pg, bg = arrivee_et_briefing(browser)
+    bg.evaluate("() => setFormat('full')")
+    attendre(bg, "(localStorage.getItem('briefing_state_v2') || '').includes('\"format\":\"full\"')", 'le format écrit', delai=30000)
+    accueil(pg)
+    pg.evaluate('() => { suiteFlush(); trameRefresh(); }')
+    assert pg.evaluate('() => suiteHasWork(suiteRead())') is True and pg.evaluate(ETAPE2) != 'fait'
+    revenir(pg, EB, JOUR_B)
+    q = question(pg)
+    assert q['has'].endswith(' Il est préparé pour «%s%s%s».' % (NB, TITRE, NB)) and 'keep' in q['boutons'], q
+    assert pg.errs == []
+
+
+def test_les_six_outils_ouverts_sans_y_toucher_le_briefing_reste_vide(browser):
+    pg = arriver(browser, RRContexte(reponse()))
+    nouveau_toast(pg, 0)
+    for tid in ('rs', 'bg', 'hq', 'fc', 'rp', 'dg'):
+        open_tool(pg, tid)
+    pg.evaluate("(t) => setTheme(t)", 'cartes-jour')
+    for tid in ('rs', 'bg', 'hq', 'fc', 'rp', 'dg'):
+        open_tool(pg, tid)
+    accueil(pg)
+    pg.evaluate('() => suiteFlush()')
+    attendre_suite_a_jour(pg)
+    assert cles(pg)['briefing_state_v2'] == briefing_minimal()
+    assert pg.evaluate('() => suiteHasWork(suiteRead())') is False and pg.evaluate(INDIC)['st'] == 'vide' and pg.errs == []
+
+
+# ------------------------------------------------------------------------------------------------ le clavier reste à la fenêtre
+def test_un_outil_qui_finit_de_charger_ne_prend_pas_le_clavier_de_la_question(browser):
+    rr = RRContexte(reponse())
+    pg = rr_shell(browser, rr, query=adresse() + '#bg', seed=travail())
+    question(pg)
+    attendre_outil(pg, 'bg', delai=60000)
+    attendre_images(pg, 3)
+    assert pg.evaluate('() => document.activeElement.id') == 'mp-evq-cancel'
+    pg.keyboard.press('Escape')
+    fermee(pg)
+    assert pg.errs == []
 
 
 # ------------------------------------------------------------------------------------------------ 7 : les trois listes

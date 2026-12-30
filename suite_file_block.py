@@ -817,7 +817,7 @@ async function suiteShareGo() {
   if (r === null) { showToast(suiteShareNet(null), { type: 'err' }); return; }
   if (r.status === 200 || r.status === 201) {
     if (tok === SUITE.shareTok) suiteModalClose();
-    showToast(t('share.done').replace('{0}', o.title).replace('{1}', suiteShareSize(bytes)));
+    showToast(t('share.done').replace('{0}', () => o.title).replace('{1}', suiteShareSize(bytes)));
     return;
   }
   if (r.status === 401) err('share.err.auth');
@@ -1009,16 +1009,11 @@ async function suiteEvArrive(event, occ) {
   suiteWinShow('mp-evq-modal');
   document.querySelector('#mp-evq-modal .ui-panel').scrollTop = 0;
 }
-/* Le briefing avec le titre de la mission : le sien s'il en a un (seul un titre posé par une arrivée arrive ici), sinon le briefing minimal */
-function suiteEvBriefing(raw, title) {
-  const o = suiteJson(raw);
-  if (!suiteIsObj(o)) return JSON.stringify({ meta: {}, cover: { title: title }, phases: [] });
-  o.cover = Object.assign({}, o.cover, { title: title });
-  return JSON.stringify(o);
-}
+/* Le briefing que l'arrivée écrit : le titre de la mission, en brief simplifié (sans meta.format, le Briefing Generator lit « complet »). C'est, à l'octet, le seul briefing « vide » (SUITE_EMPTY) */
+function suiteEvBriefing(title) { return JSON.stringify({ meta: { format: 'simple' }, cover: { title: title }, phases: [] }); }
 /* Les clés que l'arrivée pose : le rattachement, le titre, et le théâtre s'il est des nôtres */
-function suiteEvKeys(mission, theatre, briefing) {
-  const next = { mp_mission_v1: JSON.stringify(mission), briefing_state_v2: suiteEvBriefing(briefing, mission.titre) };
+function suiteEvKeys(mission, theatre) {
+  const next = { mp_mission_v1: JSON.stringify(mission), briefing_state_v2: suiteEvBriefing(mission.titre) };
   if (theatre) next.mp_theatre_v1 = JSON.stringify({ theatre: theatre });
   return next;
 }
@@ -1027,7 +1022,7 @@ function suiteEvDone(mission, theatre) { return suiteFill(t(theatre ? 'ev.done' 
 function suiteRefForget() { try { localStorage.removeItem(SUITE_REF_KEY); } catch (e) { /* rien à faire */ } SUITE.sv.mem = null; }
 /* Ni travail en cours, ni travail partagé : un seul suiteDo ; l'indicateur de sauvegarde ne change pas d'état */
 function suiteEvFill(mission, ctx) {
-  const theatre = suiteEvTheatre(ctx), next = suiteEvKeys(mission, theatre, suiteGet(SUITE_BRIEFING_KEY)), st = suiteSaveState();
+  const theatre = suiteEvTheatre(ctx), next = suiteEvKeys(mission, theatre), st = suiteSaveState();
   if (st === 'vide') suiteRefForget();
   if (suiteDo(next, Object.keys(next), SUITE_DROP, suiteEvDone(mission, theatre), st === 's') && st !== 's') suiteSaveSoon();
 }
@@ -1103,7 +1098,7 @@ async function suiteEvqNew() {
   SUITE_CONTENT_KEYS.forEach(k => { next[k] = null; });
   const carried = suiteCarryMine(null);
   if (typeof carried === 'string') next.fc_state_v1 = carried;
-  Object.assign(next, suiteEvKeys(a.mission, theatre, null));
+  Object.assign(next, suiteEvKeys(a.mission, theatre));
   if (!suiteDo(next, Object.keys(next), SUITE_DROP, suiteEvDone(a.mission, theatre), true, 'replaced', pre) && pre.undo) suitePrevUndo(pre.undo);
 }
 /* « Reprendre mon travail partagé » : le dépôt est lu (mêmes refus que le lien d'un partage ; la fenêtre reste), puis le chemin de « Remplacer mon travail », le rattachement posé dans les clés du fichier avant l'ouverture */
@@ -1137,7 +1132,7 @@ async function suiteEvqMine() {
   if (!ok && pre.undo) suitePrevUndo(pre.undo);
   else if (ok && libs) suiteEvQuiet(() => localStorage.setItem(SUITE_MISSION_KEY, JSON.stringify(a.mission)));
 }
-/* La croix de l'étiquette. Un travail en cours : la clé est retirée, rien d'autre. Aucun : le titre posé par l'arrivée part avec le rattachement (le briefing ne dit rien d'autre, suiteTitleOnly l'a établi), par un seul suiteDo ;
+/* La croix de l'étiquette. Un travail en cours : la clé est retirée, rien d'autre. Aucun : le titre posé par l'arrivée part avec le rattachement (le briefing est à l'octet celui que l'arrivée a écrit), par un seul suiteDo ;
    le théâtre reste, et l'indicateur de sauvegarde garde son état */
 function suiteEvDetach() {
   if (!suiteMission()) return;
@@ -2033,7 +2028,7 @@ const SUITE_EMPTY = {
   datacard_state_v1: o => Array.isArray(o.cards) && o.cards.length <= 1 && o.cards.every(suiteDgCardEmpty),
   mp_theatre_v1: o => true,
   mp_mission_v1: o => true,
-  briefing_state_v2: (o, mission) => suiteTitleOnly(o, mission),       /* le titre posé par l'arrivée, seul, n'est pas un travail */
+  briefing_state_v2: (o, mission, txt) => { const m = suiteMissionRead(mission); return !!m && txt === suiteEvBriefing(m.titre); },       /* à l'octet ce que l'arrivée a écrit ; la moindre saisie en fait un travail */
   trame_mc_v1: o => !o.marks || typeof o.marks !== 'object' || Object.keys(o.marks).length === 0,       /* une trame sans geste ne dit rien */
   trame_fl_v1: o => !o.marks || typeof o.marks !== 'object' || Object.keys(o.marks).length === 0
 };
@@ -2042,7 +2037,7 @@ function suiteKeyEmptyText(k, txt, mission) {
   const f = SUITE_EMPTY[k];
   if (k === SUITE_MISSION_KEY) return true;
   if (!f) return false;
-  try { const o = JSON.parse(txt); return !!o && typeof o === 'object' && !Array.isArray(o) && !!f(o, mission === undefined ? suiteGet(SUITE_MISSION_KEY) : mission); } catch (e) { return false; }
+  try { const o = JSON.parse(txt); return !!o && typeof o === 'object' && !Array.isArray(o) && !!f(o, mission === undefined ? suiteGet(SUITE_MISSION_KEY) : mission, txt); } catch (e) { return false; }
 }
 /* Le briefing ne dit-il rien d'autre qu'un cover.title égal au titre du rattachement (au sens de trameBgText, et sans image) ? */
 function suiteHasImage(v) {
