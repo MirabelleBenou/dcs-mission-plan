@@ -9210,7 +9210,7 @@ function cfMerge(list) {
 function cfIsBg(l) { return l.source.kind === 'battleground'; }
 
 function persistLayers() {
-  try { localStorage.setItem(KEY_LAYERS, JSON.stringify({ format: LAYERS_FORMAT, layers: CF_LAYERS.filter(l => !cfIsBg(l)) })); return true; }
+  try { const raw = JSON.stringify({ format: LAYERS_FORMAT, layers: CF_LAYERS.filter(l => !cfIsBg(l)) }); localStorage.setItem(KEY_LAYERS, raw); RCU.layers = raw; return true; }
   catch (e) { showToast(t('err.layersQuota'), { type: 'err' }); return false; }     /* les calques restent en mémoire */
 }
 
@@ -17238,7 +17238,20 @@ async function clearEverything() {
   if (ok) showToast(t('ft.clear.toast'), { type: 'ok', ms: 4000 });
   return true;
 }
-/* Les calques ont été retirés par un autre onglet (son « Tout effacer ») : ils se relisent ; toute autre écriture des calques reste celle de l'onglet qui les change */
+/* Les calques changés par un autre onglet se relisent à la place de ceux-ci ; rien ne s'écrit ; la sélection reste si son objet existe encore. Retirés (son « Tout effacer ») : ceux du Battleground partent aussi */
+function rpLayersFollow() {
+  const lay = rcuRead(KEY_LAYERS);
+  if (lay === RCU.layers) return;
+  if (lay !== null) {       /* un texte illisible ne se prend pas : les calques à l'écran restent */
+    let o = null;
+    try { o = JSON.parse(lay); } catch (e) { return; }
+    if (!(o && typeof o === 'object' && o.format === LAYERS_FORMAT && Array.isArray(o.layers))) return;
+  }
+  RCU.layers = lay;
+  if (lay === null) { rpLayersWiped(); return; }
+  loadLayers(); renderLayers(); drawLayers(); drAfterLayers();
+  if (DR.sheet) drRenderSheet(true);       /* la fiche ouverte montre l'objet relu */
+}
 function rpLayersWiped() { CF_LAYERS = CF_LAYERS.filter(l => !cfIsBg(l)); loadLayers(); drDeselect(); renderLayers(); drawLayers(); drAfterLayers(); }
 
 function clrBind() {
@@ -22673,10 +22686,7 @@ function rpCatchUp() {
   mpUnitsFollow();
   mpNavFollow();
   rpFollowStore();
-  const lay = rcuRead(KEY_LAYERS);
-  const wiped = lay === null && RCU.layers !== null;
-  RCU.layers = lay;
-  if (wiped) rpLayersWiped();
+  rpLayersFollow();
   adoptNotice(gsAdoptRoutes({})); routesRender();
 }
 function setLang(lang) {
@@ -22770,13 +22780,12 @@ function bindEvents() {
   /* HQ charge une autre mission pendant que le Route Planner est ouvert : l'année se relit */
   window.addEventListener('storage', e => {
     if (e.key === 'mission_snapshot_v1' || e.key === null) RCU.snap = rcuRead('mission_snapshot_v1');
-    if (e.key === KEY_LAYERS || e.key === null) RCU.layers = rcuRead(KEY_LAYERS);
     if (e.key === 'mission_snapshot_v1' && navIsCalc()) { renderNav(); drawRoute(); syncControls(); }
     if (e.key === KEY_THEATRE) mpTheatreFollow();       /* le Datacard Generator a changé le théâtre */
     if (e.key === KEY_UNITS) mpUnitsFollow();           /* ... ou les unités */
     if (e.key === KEY_NAV) mpNavFollow();               /* ... ou les réglages de cap */
     if (e.key === KEY_SET || e.key === KEY_STATE || e.key === null) rpReloadSoon();       /* ... ou une route (son bloc d'écriture) */
-    if (e.key === KEY_LAYERS && e.newValue === null) rpLayersWiped();       /* ... ou « Tout effacer » */
+    if (e.key === KEY_LAYERS || e.key === null) rpLayersFollow();       /* ... ou les calques */
   });
   window.addEventListener('focus', rpCatchUp);
   document.addEventListener('focusout', () => { if (RLD.wait) setTimeout(() => { if (RLD.wait && !rpBusy()) rpReload(); }, 60); });

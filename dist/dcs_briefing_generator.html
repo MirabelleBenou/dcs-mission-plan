@@ -5708,9 +5708,12 @@ function stateFromParsed(parsed) {
   return s;
 }
 
+/* Le briefing tel que ce module l'a lu ou écrit en dernier (le texte stocké) : un texte différent vient d'un autre onglet */
+const BGS = { raw: null, timer: 0 };
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+    BGS.raw = raw;
     if (raw) {
       state = stateFromParsed(JSON.parse(raw));
       return;
@@ -5754,11 +5757,33 @@ function normalizePhotos(s) {
 
 function persistState() {
   bgImpFold();
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  try { const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); BGS.raw = raw; }       /* un stockage plein garde l'ancien texte, et BGS.raw avec lui : le briefing reste en mémoire */
   catch(e) {
     /* localStorage may be unavailable or full : seul le quota plein se dit (v2.5.0) */
     if (e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED')) showToast(t('toast.storageFull'), { type: 'err' });
   }
+}
+
+/* Un autre onglet a changé le briefing : il se relit à la place de celui-ci, comme au Route Planner et au Datacard Generator. Rien ne s'écrit. Une saisie sur place ouverte se ferme sans rien écrire. Vrai si le briefing a été relu */
+function bgFollow() {
+  clearTimeout(BGS.timer);
+  let raw, next;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return false; }
+  if (raw === BGS.raw) return false;
+  try { next = raw === null ? structuredClone(DEFAULTS) : stateFromParsed(JSON.parse(raw)); } catch (e) { return false; }
+  if (previewTimer) { cancelAnimationFrame(previewTimer); previewTimer = null; }
+  bgeClose(false);
+  BGS.raw = raw;
+  state = next;
+  currentPhaseIdx = Math.max(0, Math.min(currentPhaseIdx, (state.phases || []).length - 1));
+  renderEditorBindings();
+  renderPreview();
+  return true;
+}
+function bgFollowBind() {
+  window.addEventListener('storage', e => { if (e.key === STORAGE_KEY || e.key === null) { clearTimeout(BGS.timer); BGS.timer = setTimeout(bgFollow, 150); } });
+  window.addEventListener('focus', bgFollow);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bgFollow(); else bgeFlush(false); });       /* l'onglet se cache : un dessin en attente ne viendrait qu'au retour, et son écriture avec lui */
 }
 
 /* ============= WING CONFIG PERSISTENCE ============= */
@@ -12591,7 +12616,7 @@ function rejectNotBriefing(parsed) {
 function workSave() { try { parent.MP_WORK_SAVE(); } catch (e) { console.warn('[BG] sauvegarde du travail indisponible', e); } }
 function workOpen() { try { parent.MP_WORK_OPEN(); } catch (e) { console.warn('[BG] ouverture du travail indisponible', e); } }
 /* Le shell écrit le travail de toute la suite : il demande d'abord à chaque module d'écrire ce qu'il garde en attente (ici, le briefing dont l'écriture suit le prochain dessin de l'aperçu) */
-window.MP_FLUSH = function () { const open = !!BGE.ed; bgeCommit(); if (previewTimer) { cancelAnimationFrame(previewTimer); previewTimer = null; persistState(); if (open) schedulePreview(); } };       /* une saisie sur place ouverte est validée d'abord */
+window.MP_FLUSH = function () { if (bgFollow()) return; const open = !!BGE.ed; bgeCommit(); if (previewTimer) { cancelAnimationFrame(previewTimer); previewTimer = null; persistState(); if (open) schedulePreview(); } };       /* une saisie sur place ouverte est validée d'abord */
 
 function loadJsonFile(file) {
   const reader = new FileReader();
@@ -14731,6 +14756,7 @@ function init() {
   colsInit({ app: document.getElementById('app'), left: document.getElementById('editor'), right: document.getElementById('preview-wrap'), key: 'bg_cols_v1', def: 460, onWidth: bgColsWidth });       // la poignée entre l'éditeur et l'aperçu (bloc commun cols_block.py), avant le premier rendu : l'échelle de la page part de la bonne largeur
   bgFullBind();
   bgeBind();       // la saisie sur place de l'aperçu
+  bgFollowBind();       // le briefing changé par un autre onglet
   setActiveTab('header');
   renderPreview();
   initOverflowObserver();  // détection débordement via MutationObserver

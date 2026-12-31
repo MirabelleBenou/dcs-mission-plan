@@ -20,8 +20,11 @@ Between two releases, the hosted version shows its build number at the bottom of
 **A work file from another page**
 - Another page, such as Mission Generator, can open the suite and hand it a work file: the briefing opens ready filled. With work in progress, it asks first, as *Open…* does. How to do it is described in `formats/`.
 
+**Two tabs on the same work**
+- The Briefing Generator, Recon Station and the layers of the Route Planner follow a change made in another tab, as the other tools already did: a tab left open no longer writes its old version over the new one. Typing in two tabs at the same time is still not supported.
+
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.0+1` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.0+2` for this one; a downloaded release shows none.
 
 ## MP-V2.7.0 — 2026-12-30
 

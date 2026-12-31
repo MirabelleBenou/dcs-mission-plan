@@ -4392,13 +4392,17 @@ function collectState() {
   STATE.sensorMode  = document.getElementById('sensor-mode').value || 'eo';
 }
 
+/* La composition telle que ce module l'a lue ou écrite en dernier (le texte stocké) : un texte différent vient d'un autre onglet */
+const RSS = { raw: null, timer: 0 };
 function saveState() {
   collectState();
   rsWingKeep();       // le logo du Wing choisi est gardé par la composition, aucun autre
   if (rsSections().length) rsFoldRefresh();
   try {
     const toSave = Object.assign(uiCopy(STATE), { schema: 2 });
-    localStorage.setItem(KEY_STATE, JSON.stringify(toSave));
+    const raw = JSON.stringify(toSave);
+    localStorage.setItem(KEY_STATE, raw);
+    RSS.raw = raw;
   } catch(e) {}
 }
 
@@ -4422,6 +4426,7 @@ function rsDropWingDoubles() {
 
 function restoreState() {
   const raw = localStorage.getItem(KEY_STATE);
+  RSS.raw = raw;
   if (!raw) return false;
   try {
     const saved = JSON.parse(raw);
@@ -4620,7 +4625,7 @@ window.MP_IMG_GIVE = function (m) {
   img.src = m.src;
 };
 
-function rsBack(m) {
+function rsBack(m, read) {       // read : l'état vient d'être lu du stockage, rien ne s'écrit
   STATE = structuredClone(m.state);
   SOURCE_IMG = m.img; SOURCE_READY = m.ready;
   const dz = document.getElementById('drop-zone');
@@ -4639,8 +4644,24 @@ function rsBack(m) {
   rsdSetTool('select');
   rsdDeselect();
   rsdSyncUi();
-  saveState();
+  if (!read) saveState();
+  else if (rsSections().length) rsFoldRefresh();       // sans écriture, les résumés des sections repliées suivent quand même l'état
   schedulePreview();
+}
+/* Un autre onglet a changé la composition : elle se relit à la place de celle-ci. Rien ne s'écrit. La photo n'est jamais au stockage : celle que l'utilisateur a choisie ici reste ; celle de l'exemple suit l'état lu. Vrai si l'état a été relu */
+function rsFollow() {
+  clearTimeout(RSS.timer);
+  let raw, next;
+  try { raw = localStorage.getItem(KEY_STATE); } catch (e) { return false; }
+  if (raw === RSS.raw) return false;
+  try { next = raw === null ? {} : JSON.parse(raw); } catch (e) { return false; }
+  if (!next || typeof next !== 'object') return false;
+  const same = (next.exampleImage === true) === (STATE.exampleImage === true);
+  if (!same) { SOURCE_IMG = null; SOURCE_READY = false; }
+  STATE = rsFreshState();
+  restoreState();
+  rsBack({ state: STATE, img: SOURCE_IMG, ready: SOURCE_READY, dz: SOURCE_READY ? document.getElementById('drop-zone-text').textContent : t('editor.image.drop'), credit: SOURCE_READY && STATE.exampleImage === true }, true);
+  return true;
 }
 // Effacer : après confirmation, le contenu seul est vidé (l'image, les annotations, la légende et tous les champs du bloc d'informations) ; les logos importés au module,
 // le contraste, les effets, le mode capteur, les couleurs et la classification du bandeau restent. La seule clé écrite est recon_state_v1 ; le thème, la langue et la configuration Wing ne bougent pas.
@@ -6006,12 +6027,17 @@ function initEvents() {
 
   // Les logos du Wing suivent HQ : un changement de wing_config_v1 se voit sans recharger
   window.addEventListener('storage', e => {
+    if (e.key === KEY_STATE || e.key === null) { clearTimeout(RSS.timer); RSS.timer = setTimeout(rsFollow, 150); }
     if (e.key !== KEY_WING && e.key !== null) return;
+    rsFollow();       // l'état d'un autre onglet d'abord : le Wing l'écrirait par-dessus
     if (!rsWingLoad()) return;
     saveState();
     renderLogoGrid();
     schedulePreview();
   });
+
+  window.addEventListener('focus', rsFollow);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rsFollow(); });
 
   // Add cartouche row — B1 : entrée enrichie avec coordonnées en cascade
   document.getElementById('btn-add-cartouche').addEventListener('click', () => {
