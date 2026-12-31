@@ -19120,20 +19120,31 @@ function impMergeWorkUnit(st, target, fi, k, iu, chk) {
 }
 /* Avec la route d'un groupe d'une sauvegarde : son départ, comme le paquet le fait au Flight Configurator (fpCarryDepartures).
    Une base à la source : base, théâtre de la base ('' s'il n'est pas lisible), départ et places ; les places d'avant partent si la base ou son théâtre change.
-   Sans base, au sol : la cible perd sa base et ses places. Sans base, en vol : une cible qui a une base garde son départ, une cible sans base prend le départ de la source. */
+   Sans base, au sol : la cible perd sa base et ses places. Sans base, en vol : une cible qui a une base ou un navire garde son départ, une cible sans l'un ni l'autre prend le départ de la source.
+   Un navire à la source (ship, sans base) se reprend comme une base : le navire, le départ, la case du retour (shipBack) et les places de pont (spot) ; la base et les places d'aérodrome partent.
+   Un navire que la table ne connaît pas (le module qui a la table, SHIPS) laisse à la cible son départ. */
 function impCarryDeparture(target, row) {
   const f = row.flight, hasBase = Number.isInteger(f.base) && f.base >= 0, th = typeof f.baseTh === 'string' ? f.baseTh : '';
-  const clear = () => target.units.forEach(u => { delete u.stand; });
-  if (hasBase) {
+  const clear = () => target.units.forEach(u => { delete u.stand; }), noShip = () => { if (target.ship !== undefined) { delete target.ship; delete target.shipBack; target.units.forEach(u => { delete u.spot; }); } };
+  if (!hasBase && typeof f.ship === 'string' && f.ship !== '') {
+    if (typeof SHIPS !== 'undefined' && !impHas(SHIPS.types, f.ship)) return;
+    if (target.ship !== f.ship || Number.isInteger(target.base)) target.units.forEach(u => { delete u.spot; });
+    clear(); target.ship = f.ship; target.base = null; target.baseTh = ''; delete target.depFrom;
+    target.start = f.start === 'parkingHot' ? 'parkingHot' : 'parking';
+    if (f.shipBack === false) target.shipBack = false; else delete target.shipBack;
+    row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && typeof iu.spot === 'string') target.units[k].spot = iu.spot; });
+  } else if (hasBase) {
+    noShip();
     if (target.base !== f.base || (typeof target.baseTh === 'string' ? target.baseTh : '') !== th) clear();
     target.base = f.base; target.baseTh = th;
     delete target.depFrom;       // la base vient de la sauvegarde : la marque d'un départ bougé ne la défait pas
     if (typeof f.start === 'string') target.start = f.start;
     row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && Number.isInteger(iu.stand) && iu.stand >= 0) target.units[k].stand = iu.stand; });
   } else if (f.start === 'ground') {
+    noShip();
     target.base = null; target.baseTh = ''; clear(); target.start = 'ground';
     delete target.depFrom;
-  } else if (!(Number.isInteger(target.base) && target.base >= 0) && typeof f.start === 'string') target.start = f.start;
+  } else if (!(Number.isInteger(target.base) && target.base >= 0) && !target.ship && typeof f.start === 'string') target.start = f.start;
 }
 /* Les canaux à imprimer du groupe (radioPrint) : ceux de la sauvegarde s'ajoutent à ceux du groupe et l'emportent sur une entrée de même clé */
 function impMergePrint(target, f) {
@@ -19682,6 +19693,7 @@ function gsSyncRoutes() {
    le même message ne se redit pas tant que cet écran n'a pas relu une route changée ailleurs. */
 const DEP = { list: new Map(), timer: 0, toast: 0, said: '', on: false };       /* on : après l'ouverture, qui n'est pas un geste */
 function depNote(f, i, pts) {
+  if (typeof f.ship === 'string' && f.ship !== '') return;       /* un départ d'un navire ne suit pas la route : rien à en dire */
   const m = DEP.on ? gsDepMoved(f, pts) : null;
   if (!m) return;
   const was = DEP.list.get(f.fcId);

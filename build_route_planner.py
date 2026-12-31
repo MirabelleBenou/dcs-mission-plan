@@ -12648,6 +12648,7 @@ function gsSyncRoutes() {
    le même message ne se redit pas tant que cet écran n'a pas relu une route changée ailleurs. */
 const DEP = { list: new Map(), timer: 0, toast: 0, said: '', on: false };       /* on : après l'ouverture, qui n'est pas un geste */
 function depNote(f, i, pts) {
+  if (typeof f.ship === 'string' && f.ship !== '') return;       /* un départ d'un navire ne suit pas la route : rien à en dire */
   const m = DEP.on ? gsDepMoved(f, pts) : null;
   if (!m) return;
   const was = DEP.list.get(f.fcId);

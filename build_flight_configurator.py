@@ -370,7 +370,8 @@ function readNum(s) {
 # Les tables : (nom de la constante, fichier de data/)
 TABLES = [('WEAPON_NAMES', 'weapon_names.json'), ('AIRCRAFT_LIMITS', 'aircraft_limits.json'),
           ('AIRCRAFT_PYLONS', 'aircraft_pylons.json'), ('AIRCRAFT_VIEWS', 'aircraft_views.json'), ('LIVERIES_DEFAULT', 'liveries_default.json'),
-          ('AIRCRAFT_MASSES', 'aircraft_masses.json'), ('PAYLOAD_GAME_RULES', 'loadout_rules.json'), ('PARKINGS', 'parkings.json'), ('WEAPON_CATEGORIES', 'weapon_categories.json')]
+          ('AIRCRAFT_MASSES', 'aircraft_masses.json'), ('PAYLOAD_GAME_RULES', 'loadout_rules.json'), ('PARKINGS', 'parkings.json'), ('WEAPON_CATEGORIES', 'weapon_categories.json'),
+          ('SHIPS', 'ships.json')]
 
 # ---------- Textes (FR et EN : le build vérifie la parité et que chaque clé sert) ----------
 I18N_FR = {
@@ -430,7 +431,10 @@ I18N_FR = {
     'bar.nostand': '{0} : {1} sans place, HQ prendra une place libre',
     'fp.base': 'Base de départ',
     'fp.base.none': 'Aucune (1er point)',
-    'fp.base.near': 'Par distance du point 1 de la route',
+    'fp.base.fields': 'Aérodromes',
+    'fp.base.helos': 'Porte-hélicoptères',
+    'fp.base.carriers': 'Porte-avions',
+    'fp.base.pads': 'Plateformes',
     'fp.base.opt': '{0} · {1} km',
     'fp.base.nores': 'Aucune base de ce nom',
     'fp.follow.base': '{0} : base de départ {1}, comme sa route',
@@ -442,7 +446,34 @@ I18N_FR = {
     'fp.start.hot': 'Sur la place, moteurs en route',
     'fp.start.air': 'En vol, au 1er point',
     'fp.start.ground': 'Au sol, au 1er point',
+    'fp.start.deck': 'Sur le pont, à froid',
+    'fp.start.deckHot': 'Sur le pont, moteurs en route',
     'fp.places': 'Places',
+    'fp.deckBtn': 'Plan du pont ▸',
+    'fp.back': 'Retour sur le navire : la route finit par un appontage',
+    'fp.deck.one': '{0} place de pont {1}',
+    'fp.deck.many': '{0} places de pont {1}',
+    'fp.deck.for': 'pour {0}',
+    'fp.deck.group': 'pour ce groupe',
+    'fp.deck.dcs': 'DCS choisit la place.',
+    'fp.deck.chosen.none': ' · DCS choisit',
+    'fp.deck.chosen.one': ' · choisie : {0}',
+    'fp.deck.chosen.many': ' · choisies : {0}',
+    'fp.deck.wp1': 'Le 1er point de la route devient ce navire quand HQ met le vol dans la mission.',
+    'fp.deck.mi24.none': 'Pendant nos essais, DCS n’y a posé aucun Mi-24P.',
+    'fp.deck.mi24.one': 'Pendant nos essais, DCS n’y a posé qu’un Mi-24P.',
+    'fp.deck.notake': 'Ce pont ne prend pas le {0}.',
+    'fp.spot.pick': 'DCS choisit',
+    'fp.spot.fwd': '{0} m vers l’avant',
+    'fp.spot.aft': '{0} m vers l’arrière',
+    'fp.spot.mid': 'au milieu',
+    'fp.bow.right': 'ÉTRAVE →',
+    'fp.bow.up': 'ÉTRAVE ↑',
+    'fp.lg.plane': 'place d’avion',
+    'fp.lg.heli': 'place d’hélicoptère',
+    'fp.deck.hint': 'Touchez une place. Si elle est prise dans la mission, HQ proposera la suivante.',
+    'fp.deck.credit': 'Plan et places : DCS Airfield Charts, relevés en jeu avec le {0}. Un autre appareil peut être posé un peu ailleurs.',
+    'fp.deck.dots': 'Petits points : là où DCS met les suivants.',
     'fp.planBtn': 'Plan {0}{1} ▸',
     'fp.of.v': 'd’',
     'fp.of.c': 'de ',
@@ -927,7 +958,10 @@ I18N_EN = {
     'bar.nostand': '{0}: {1} has no stand, HQ will take a free one',
     'fp.base': 'Departure base',
     'fp.base.none': 'None (waypoint 1)',
-    'fp.base.near': 'By distance from waypoint 1',
+    'fp.base.fields': 'Airfields',
+    'fp.base.helos': 'Helicopter carriers',
+    'fp.base.carriers': 'Aircraft carriers',
+    'fp.base.pads': 'Pads',
     'fp.base.opt': '{0} · {1} km',
     'fp.base.nores': 'No base of that name',
     'fp.follow.base': '{0}: departure base {1}, as its route',
@@ -939,7 +973,34 @@ I18N_EN = {
     'fp.start.hot': 'On the stand, engines running',
     'fp.start.air': 'In the air, at waypoint 1',
     'fp.start.ground': 'On the ground, at waypoint 1',
+    'fp.start.deck': 'On deck, cold',
+    'fp.start.deckHot': 'On deck, engines running',
     'fp.places': 'Stands',
+    'fp.deckBtn': 'Deck plan ▸',
+    'fp.back': 'Back to the ship: the route ends with a deck landing',
+    'fp.deck.one': '{0} deck spot {1}',
+    'fp.deck.many': '{0} deck spots {1}',
+    'fp.deck.for': 'for {0}',
+    'fp.deck.group': 'for this group',
+    'fp.deck.dcs': 'DCS chooses the spot.',
+    'fp.deck.chosen.none': ' · DCS chooses',
+    'fp.deck.chosen.one': ' · chosen: {0}',
+    'fp.deck.chosen.many': ' · chosen: {0}',
+    'fp.deck.wp1': 'Waypoint 1 becomes this ship when HQ puts the flight in the mission.',
+    'fp.deck.mi24.none': 'In our tests, DCS put no Mi-24P on it.',
+    'fp.deck.mi24.one': 'In our tests, DCS put only one Mi-24P on it.',
+    'fp.deck.notake': 'This deck does not take the {0}.',
+    'fp.spot.pick': 'DCS chooses',
+    'fp.spot.fwd': '{0} m forward',
+    'fp.spot.aft': '{0} m aft',
+    'fp.spot.mid': 'amidships',
+    'fp.bow.right': 'BOW →',
+    'fp.bow.up': 'BOW ↑',
+    'fp.lg.plane': 'plane spot',
+    'fp.lg.heli': 'helicopter spot',
+    'fp.deck.hint': 'Tap a spot. If it is taken in the mission, HQ will offer the next one.',
+    'fp.deck.credit': 'Deck and spots: DCS Airfield Charts, read in the game with the {0}. Another aircraft may be placed slightly elsewhere.',
+    'fp.deck.dots': 'Small dots: where DCS puts the next ones.',
     'fp.planBtn': 'Map of {1} ▸',
     'fp.of.v': '',
     'fp.of.c': '',
@@ -2076,6 +2137,10 @@ body[data-theme="cartes-jour"] .rr-att, body[data-theme="archives-jour"] .rr-att
 .fp-gap .ui-note { flex: 1 1 220px; min-width: 0; }
 .fp-gap .fp-btn { max-width: 100%; white-space: normal; text-align: center; }
 .fp-unit { grid-column: 1 / -1; }
+.fp-btn[hidden] { display: none; }
+.fp-back { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 6px 0 0; cursor: pointer; }
+.fp-back[hidden] { display: none; }
+.fp-back input { flex: none; }
 .fp-pl { display: flex; gap: 6px; align-items: stretch; }
 .fp-pl-sel { flex: 1; min-width: 0; }
 .fp-zoom { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; margin-bottom: 6px; }
@@ -2812,6 +2877,7 @@ function restoreFlight(f) {       // un groupe sans fcId en reçoit un par resto
   nf.start = FP_STARTS.indexOf(f.start) >= 0 ? f.start : 'air';
   if (nf.base === null && (nf.start === 'parking' || nf.start === 'parkingHot')) nf.start = 'air';
   else if (nf.base !== null && (nf.start === 'air' || nf.start === 'ground')) nf.start = 'parking';
+  if (nf.ship !== undefined || nf.shipBack !== undefined) fpRestoreShip(nf, f.start);       // le navire de départ (ship, shipBack) : après la base, qui l'emporte
   nf.units = rawUnits.map((u, i) => {
     const nu = fcNewUnit(types[i]);
     nu.name = str(u.name); nu.callsign = str(u.callsign); nu.csRaw = u.csRaw; nu.onboard = str(u.onboard); nu.livery = str(u.livery);
@@ -2819,6 +2885,7 @@ function restoreFlight(f) {       // un groupe sans fcId en reçoit un par resto
     nu.folded = u.folded === true;          // carte repliée : un état d'écran, gardé avec le travail, jamais dans le paquet
     nu.radios = isObj(u.radios) ? u.radios : {};
     Object.keys(u).forEach(k => { if (uiKeyOk(k) && UNIT_KEYS.indexOf(k) < 0) nu[k] = u[k]; });       // une clé inconnue d'une unité est gardée telle quelle
+    if (nu.spot !== undefined && !(nf.ship !== undefined && (nu.spot === null || (typeof nu.spot === 'string' && /^[HA][1-9]\d*$/.test(nu.spot))))) delete nu.spot;       // la place de pont : le nom d'une place, ou null, et seulement avec un navire
     nu.props = fcPropsRead(nu.type, isObj(u.addPropIn) ? u.addPropIn : u.props);       // les options d'équipement : un import (addPropIn) remplace ; une valeur hors règle redevient le défaut, une clé hors table est gardée
     nu.loadout = (isObj(u.loadout) && isObj(u.loadout.pylons)) ? u.loadout : null;
     if (nu.loadout) loBring(nu.type, k => nu.loadout[k], (k, v) => { nu.loadout[k] = v; });       // un fichier de travail édité : jamais de valeur hors règle
@@ -4008,6 +4075,7 @@ function buildPackage() {
         const o = { name: unitLabel(f, fi, u, ui), type: u.type, callsign: csValue(u), liveryId: liveryShown(f, fi, u, ui) || null, radios: unitRadiosOut(f, u), payload: unitPayloadOut(f, u) };
         if (u.onboard.trim()) o.onboardNum = u.onboard.trim();
         o.stand = fpStandOut(f, u);
+        if (f.ship !== undefined && fpShipOf(f)) o.spot = fpSpotOut(f, u);
         const ap = unitPropsOut(u);
         if (ap) o.AddPropAircraft = ap;       // les options d'équipement de l'éditeur de DCS : toutes celles du type, valeur explicite, puis les clés hors table gardées
         return o;
@@ -4047,7 +4115,7 @@ function anyFlightOpen() { return S.flights.some((f, fi) => flightOpen(f, fi)); 
 // parkingHot) ; une unité porte stand (le parking d'une place de cette base, ou null). Tout reste dans le groupe : le stockage, la fiche des groupes et le fichier de travail les portent comme le reste.
 // Une valeur illisible redevient le défaut (restoreFlight), jamais une erreur ; une base ou une place que le théâtre n'a pas est lue comme « aucune » (fpBaseOf, fpStandOf).
 const FP_STARTS = ['air', 'ground', 'parking', 'parkingHot'];
-const FP = { th: {}, plan: null, idx: new Map(), svg: new Map(), seqN: 0 };
+const FP = { th: {}, ships: {}, plan: null, idx: new Map(), svg: new Map(), seqN: 0 };
 // Les bases d'un théâtre, rangées une fois : { list, byId } ; une base : { id, name, x, y, st: [place], byN } ; une place : { n (parking), id (parking_id), x, y, m (marques : 1 hélico, 2 avion), l, w, h (null si inconnue) }
 function fpTheatre(th) {
   if (has(FP.th, th)) return FP.th[th];
@@ -4063,7 +4131,7 @@ function fpTheatre(th) {
 // Une base ne vaut que dans le théâtre où elle a été choisie (baseTh) ; un groupe d'avant le lot (baseTh vide) se lit comme choisi dans le théâtre courant. Une base d'un autre théâtre : le groupe est lu sans base.
 function fpBaseOf(f) { return isObj(f) && Number.isInteger(f.base) && (!thOk(f.baseTh) || f.baseTh === rTh()) ? (fpTheatre(rTh()).byId[f.base] || null) : null; }
 function fpStartOf(f) {       // le départ qui vaut : avec une base, sur la place (à froid par défaut) ; sans base, en vol ou au sol
-  if (fpBaseOf(f)) return f.start === 'parkingHot' ? 'parkingHot' : 'parking';
+  if (fpBaseOf(f) || (f.ship !== undefined && fpShipOf(f))) return f.start === 'parkingHot' ? 'parkingHot' : 'parking';
   return f.start === 'ground' ? 'ground' : 'air';
 }
 function fpStandOf(f, u) { const b = fpBaseOf(f), s = b && Number.isInteger(u.stand) && has(b.byN, u.stand) ? b.byN[u.stand] : null; return s && fpFits(s, u.type) ? s : null; }       // une place que le type de l'unité ne prend pas ne compte pas : sans place
@@ -4103,18 +4171,20 @@ function fpTakenBy(b, u) {
 }
 function fpBaseOptions(f) {
   const T = fpTheatre(rTh()), p1 = fpP1(f), opts = [{ v: '', l: t('fp.base.none') }];
-  const list = T.list.filter(b => b.st.length);
+  const list = T.list.filter(b => b.st.length), g = t('fp.base.fields');
   if (p1) {
     list.map(b => ({ b: b, d: Math.hypot(b.x - p1.x, b.y - p1.y) / 1000 })).sort((a, c) => a.d - c.d || fpNat(a.b, c.b))
-      .forEach(x => opts.push({ g: t('fp.base.near'), v: String(x.b.id), l: tf('fp.base.opt', x.b.name, fmtNm(x.d)) }));
-  } else list.slice().sort((a, c) => a.name.localeCompare(c.name, 'en', { numeric: true }) || a.id - c.id).forEach(b => opts.push({ v: String(b.id), l: b.name }));
-  return opts;
+      .forEach(x => opts.push({ g: g, v: String(x.b.id), l: tf('fp.base.opt', x.b.name, fmtNm(x.d)) }));
+  } else list.slice().sort((a, c) => a.name.localeCompare(c.name, 'en', { numeric: true }) || a.id - c.id).forEach(b => opts.push({ g: g, v: String(b.id), l: b.name }));
+  return opts.concat(fpShipOptions(f));
 }
-function fpStartOptions(hasBase) {
+function fpStartOptions(hasBase, ship) {
+  if (ship) return [{ v: 'parking', l: t('fp.start.deck') }, { v: 'parkingHot', l: t('fp.start.deckHot') }];
   return hasBase ? [{ v: 'parking', l: t('fp.start.parking') }, { v: 'parkingHot', l: t('fp.start.hot') }] : [{ v: 'air', l: t('fp.start.air') }, { v: 'ground', l: t('fp.start.ground') }];
 }
 // Les options de « Place » d'une unité : À choisir, les places libres qui lui conviennent (celle qu'elle tient en tout cas), puis, inactives, celles que d'autres unités ont prises
 function fpPlaceOptions(f, fi, u, ui) {
+  if (fpShipOf(f)) return fpSpotOptions(f, fi, u, ui);
   const b = fpBaseOf(f), opts = [{ v: '', l: t('fp.place.pick') }];
   if (!b) return opts;
   const taken = fpTakenBy(b, u), cur = fpStandOf(f, u);
@@ -4127,6 +4197,7 @@ function fpPlaceOptions(f, fi, u, ui) {
 }
 // La ligne de compte sous le bouton du plan : « 32 places d'Akrotiri prennent un Mi-24P · 2 choisies : H1, H2 »
 function fpSummary(f) {
+  if (fpShipOf(f)) return fpShipSummary(f);
   const b = fpBaseOf(f), ty = flightTypes(f);
   if (!b || !ty.length) return '';
   const n = fpGroupStands(f, b).length, one = fpOne(n);
@@ -4134,18 +4205,26 @@ function fpSummary(f) {
   const ids = f.units.map(u => fpStandOf(f, u)).filter(Boolean).map(s => s.id);
   return head + (ids.length ? tf(ids.length === 1 ? 'fp.sum.chosen.one' : 'fp.sum.chosen.many', ids.length, ids.join(', ')) : t('fp.sum.none'));
 }
+// La valeur choisie de « Base de départ » : l'airdromeId d'un aérodrome, « ship:<type> » d'un navire, '' pour aucune
+function fpBaseValue(f) { const b = fpBaseOf(f), s = fpShipOf(f); return b ? String(b.id) : (s ? 'ship:' + s.id : ''); }
+// Le texte du bouton du plan d'un groupe ; '' : pas de bouton (ni base, ni navire qui a un plan)
+function fpPlanBtnText(f) {
+  const b = fpBaseOf(f), s = fpShipOf(f);
+  return b ? tf('fp.planBtn', fpPre(b.name), b.name) : (s && s.plan ? t('fp.deckBtn') : '');
+}
 function fpGroupHtml(f, fi) {
-  const b = fpBaseOf(f), sum = fpSummary(f);
-  return `<div class="fc-row3 fp-row">${fieldHtml(t('fp.base'), selectHtml(`data-k="fbase" data-search data-search-empty="${esc(t('fp.base.nores'))}"`, t('fp.base'), fpBaseOptions(f), b ? String(b.id) : ''))}
-    ${fieldHtml(t('fp.start'), selectHtml('data-k="fstart"', t('fp.start'), fpStartOptions(!!b), fpStartOf(f)))}
-    <div class="ed-field fp-places"${b ? '' : ' hidden'}><label>${esc(t('fp.places'))}</label><button type="button" class="ui-btn fp-btn fp-planbtn" data-act="fp-plan-g">${esc(b ? tf('fp.planBtn', fpPre(b.name), b.name) : '')}</button></div></div>
-    ${fpGapHtml(f)}<p class="ui-note fp-sum"${b && sum ? '' : ' hidden'}>${esc(sum)}</p>`;
+  const b = fpBaseOf(f), s = fpShipOf(f), sum = fpSummary(f), btn = fpPlanBtnText(f);
+  return `<div class="fc-row3 fp-row">${fieldHtml(t('fp.base'), selectHtml(`data-k="fbase" data-search data-tbm-cats="${esc(t('cmp.cat.all'))}" data-search-empty="${esc(t('fp.base.nores'))}"`, t('fp.base'), fpBaseOptions(f), fpBaseValue(f)))}
+    ${fieldHtml(t('fp.start'), selectHtml('data-k="fstart"', t('fp.start'), fpStartOptions(!!b, !!s), fpStartOf(f)))}
+    <div class="ed-field fp-places"${btn ? '' : ' hidden'}><label>${esc(t('fp.places'))}</label><button type="button" class="ui-btn fp-btn fp-planbtn" data-act="fp-plan-g">${esc(btn)}</button></div></div>
+    <label class="fp-back"${s ? '' : ' hidden'}><input type="checkbox" data-k="fback"${f.shipBack === false ? '' : ' checked'}><span>${esc(t('fp.back'))}</span></label>
+    ${fpGapHtml(f)}<p class="ui-note fp-sum"${(b || s) && sum ? '' : ' hidden'}>${esc(sum)}</p>`;
 }
 function fpUnitHtml(f, fi, u, ui) {
   if (u.type === '') return '';
-  const b = fpBaseOf(f), cur = fpStandOf(f, u);
-  return `<div class="ed-field fp-unit"${b ? '' : ' hidden'}><label>${esc(t('fp.place'))}</label><div class="fp-pl"><div class="fp-pl-sel">${selectHtml(`data-u="${ui}" data-k="fstand"`, t('fp.place'), fpPlaceOptions(f, fi, u, ui), cur ? String(cur.n) : '')}</div>`
-    + `<button type="button" class="ui-btn fp-btn" data-act="fp-plan-u" data-u="${ui}">${esc(t('fp.plan'))}</button></div></div>`;
+  const b = fpBaseOf(f), s = fpShipOf(f), cur = s ? fpSpotOf(f, u) : fpStandOf(f, u);
+  return `<div class="ed-field fp-unit"${b || s ? '' : ' hidden'}><label>${esc(t('fp.place'))}</label><div class="fp-pl"><div class="fp-pl-sel">${selectHtml(`data-u="${ui}" data-k="fstand"`, t('fp.place'), fpPlaceOptions(f, fi, u, ui), cur ? String(cur.n) : '')}</div>`
+    + `<button type="button" class="ui-btn fp-btn" data-act="fp-plan-u" data-u="${ui}"${s && !s.plan ? ' hidden' : ''}>${esc(t('fp.plan'))}</button></div></div>`;
 }
 // Une liste dont les options changent : réécrite seulement si son texte a changé (le bouton thémé et son focus restent en place)
 function fpSetOptions(sel, opts, value) {
@@ -4158,24 +4237,27 @@ function fpSync() {
   S.flights.forEach((f, fi) => {
     const el = flightEl(fi);
     if (!el) return;
-    const b = fpBaseOf(f), sum = fpSummary(f);
+    const b = fpBaseOf(f), s = fpShipOf(f), sum = fpSummary(f), btn = fpPlanBtnText(f);
     const bs = el.querySelector('select[data-k="fbase"]'), ss = el.querySelector('select[data-k="fstart"]');
-    if (bs) fpSetOptions(bs, fpBaseOptions(f), b ? String(b.id) : '');
-    if (ss) fpSetOptions(ss, fpStartOptions(!!b), fpStartOf(f));
+    if (bs) fpSetOptions(bs, fpBaseOptions(f), fpBaseValue(f));
+    if (ss) fpSetOptions(ss, fpStartOptions(!!b, !!s), fpStartOf(f));
     const pf = el.querySelector('.fp-places'), pb = pf && pf.querySelector('button');
-    if (pf) pf.hidden = !b;
-    if (pb && b) { const txt = tf('fp.planBtn', fpPre(b.name), b.name); if (pb.textContent !== txt) pb.textContent = txt; }
+    if (pf) pf.hidden = !btn;
+    if (pb && btn && pb.textContent !== btn) pb.textContent = btn;
+    const back = el.querySelector('.fp-back');
+    if (back) { back.hidden = !s; back.querySelector('input').checked = f.shipBack !== false; }
     const sm = el.querySelector('.fp-sum');
-    if (sm) { sm.hidden = !(b && sum); if (sm.textContent !== sum) sm.textContent = sum; }
+    if (sm) { sm.hidden = !((b || s) && sum); if (sm.textContent !== sum) sm.textContent = sum; }
     const gp = el.querySelector('.fp-gap'), gap = fpGapOf(f);
     if (gp) gp.hidden = !gap;
     if (gp && gap) { const p = gp.querySelector('p'), go = gp.querySelector('button'); if (p.textContent !== gap.text) p.textContent = gap.text; if (go.textContent !== gap.go) go.textContent = gap.go; }
     f.units.forEach((u, ui) => {
       const ue = unitEl(fi, ui), fld = ue && ue.querySelector('.fp-unit'), sel = fld && fld.querySelector('select[data-k="fstand"]');
       if (!fld) return;
-      fld.hidden = !b;
-      const cur = fpStandOf(f, u);
-      if (sel && b) fpSetOptions(sel, fpPlaceOptions(f, fi, u, ui), cur ? String(cur.n) : '');
+      fld.hidden = !(b || s);
+      const cur = s ? fpSpotOf(f, u) : fpStandOf(f, u), plan = fld.querySelector('button[data-act="fp-plan-u"]');
+      if (plan) plan.hidden = !!(s && !s.plan);
+      if (sel && (b || s)) fpSetOptions(sel, fpPlaceOptions(f, fi, u, ui), cur ? String(cur.n) : '');
     });
   });
 }
@@ -4183,7 +4265,8 @@ function fpSync() {
 function fpSetBase(f, v) {
   const id = v === '' ? null : Number(v);
   if (id !== null && !Number.isInteger(id)) return;
-  if (id === (Number.isInteger(f.base) ? f.base : null)) return;
+  if (id === (Number.isInteger(f.base) ? f.base : null) && f.ship === undefined) return;
+  if (f.ship !== undefined) fpDropShip(f);       // un aérodrome, ou « Aucune » : le navire, ses places de pont et la case s'en vont
   f.base = id;
   f.baseTh = id === null ? '' : rTh();
   f.units.forEach(u => { u.stand = null; });
@@ -4193,17 +4276,18 @@ function fpSetBase(f, v) {
   if (id !== null && f.route) fpRouteToBase(f);
 }
 function fpSetStart(f, v) {
-  const ok = fpBaseOf(f) ? ['parking', 'parkingHot'] : ['air', 'ground'];
+  const ok = fpBaseOf(f) || (f.ship !== undefined && fpShipOf(f)) ? ['parking', 'parkingHot'] : ['air', 'ground'];
   if (ok.indexOf(v) < 0) return;
   f.start = v;
   refreshAll();
 }
 function fpSetStand(f, u, v) {
+  if (f.ship !== undefined) { fpSetSpot(f, u, v); return; }
   if (/^\d+$/.test(v)) { const b = fpBaseOf(f), n = Number(v); if (b && has(b.byN, n)) u.stand = n; } else if (v === '') u.stand = null;
   refreshAll();
 }
 // Une unité dont l'appareil change garde sa place seulement si elle prend encore ce type
-function fpKeepStand(f, u) { const b = fpBaseOf(f), s = b && Number.isInteger(u.stand) && has(b.byN, u.stand) ? b.byN[u.stand] : null; if (s && !fpFits(s, u.type)) u.stand = null; }
+function fpKeepStand(f, u) { if (f.ship !== undefined) { fpKeepSpot(f, u); return; } const b = fpBaseOf(f), s = b && Number.isInteger(u.stand) && has(b.byN, u.stand) ? b.byN[u.stand] : null; if (s && !fpFits(s, u.type)) u.stand = null; }
 // Un groupe d'avant le lot porte une base sans théâtre : avant que le théâtre où se lisent les bases change, la base prend celui d'aujourd'hui (elle sera alors lue pour ce qu'elle est, d'un autre théâtre)
 function fpStampBases() { S.flights.forEach(f => { if (f.base !== null && !thOk(f.baseTh)) f.baseTh = rTh(); }); }
 // Les groupes dont la base a été choisie dans un autre théâtre que celui où l'on lit les bases (rTh) perdent base et places (celles d'un théâtre ne valent pas pour un autre) ; rend vrai si un groupe a changé
@@ -4221,6 +4305,7 @@ function fpDropStale(th) {       // th : le théâtre contre lequel on juge (rTh
 }
 // Ce que le paquet porte du départ : { start, airdromeId, airdrome, x, y, stands } ; sans base les quatre autres clés à null et stands []
 function fpDepartureOut(f) {
+  if (f.ship !== undefined && fpShipOf(f)) return fpShipDeparture(f);
   const b = fpBaseOf(f), start = fpStartOf(f);
   if (!b) return { start: start, airdromeId: null, airdrome: null, x: null, y: null, stands: [] };
   return { start: start, airdromeId: b.id, airdrome: b.name, x: b.x, y: b.y, stands: fpGroupStands(f, b).map(s => ({ parking: s.n, parking_id: s.id, x: s.x, y: s.y })) };
@@ -4238,21 +4323,142 @@ function fpRouteOut(f) {
   return pts;
 }
 function fpStandOut(f, u) { const s = fpStandOf(f, u); return s ? { parking: s.n, parking_id: s.id, x: s.x, y: s.y } : null; }
+
+// ----- Partir d'un navire -----
+// SHIPS (data/ships.json, écrit par tools/gen_ships.py d'après DCS Airfield Charts et dcs-mission-generator) : les navires de DCS qui ont un pont, leur sorte de pont, les avions qu'il admet et, pour
+// dix plans, le pont et ses places. Un groupe porte ship (le type DCS du navire de départ ; base est alors null) et shipBack (false seulement quand la case « Retour sur le navire » est décochée) ;
+// une unité porte spot (le nom d'une place du plan du pont : H1, A2) ou null. Aucun théâtre n'y compte. La route ne bouge pas : c'est HQ qui posera le navire sur son point 1.
+function fpShip(ty) {       // { id, fr, en, kind, plan (le dessin, ou null), st: [place], byN } ; une place : { n, id (son nom), a (mètres vers l'avant), s (vers tribord), num (numéro de mission, ou null), h (hélicoptère) }
+  if (typeof ty !== 'string' || !has(SHIPS.types, ty)) return null;
+  if (!has(FP.ships, ty)) {
+    const d = SHIPS.types[ty], plan = d.plan && has(SHIPS.plans, d.plan) ? SHIPS.plans[d.plan] : null, s = { id: ty, fr: d.fr, en: d.en, kind: d.kind, plan: plan, st: [], byN: {} };
+    if (plan) [['heli', true], ['plane', false]].forEach(k => plan[k[0]].forEach(p => { const sp = { n: p[0], id: p[0], a: p[1], s: p[2], num: p[3], h: k[1] }; s.st.push(sp); s.byN[sp.n] = sp; }));
+    FP.ships[ty] = s;
+  }
+  return FP.ships[ty];
+}
+// Le navire de départ d'un groupe (une base l'emporte), ou null
+function fpShipOf(f) { return isObj(f) && !Number.isInteger(f.base) && typeof f.ship === 'string' ? fpShip(f.ship) : null; }
+function fpShipName(s) { return CURRENT_LANG === 'fr' ? s.fr : s.en; }
+// Un hélicoptère va sur tous les ponts ; un avion sur les ponts de sa sorte
+function fpShipTakes(s, type) { return fpIsHeli(type) || (has(SHIPS.planes, s.kind) && SHIPS.planes[s.kind].indexOf(type) >= 0); }
+// Une place qu'une unité peut choisir : elle a un numéro de mission, elle est de sa sorte (H ou A) et le pont prend son type
+function fpSpotFits(s, sp, type) { return sp.num !== null && typeof type === 'string' && type !== '' && sp.h === fpIsHeli(type) && fpShipTakes(s, type); }
+function fpSpotOf(f, u) {
+  const s = fpShipOf(f), sp = s && typeof u.spot === 'string' && has(s.byN, u.spot) ? s.byN[u.spot] : null;
+  return sp && fpSpotFits(s, sp, u.type) ? sp : null;
+}
+// Les places de pont prises par une autre unité, de n'importe quel groupe parti du même type de navire : nom → { f, fi, ui }
+function fpSpotTaken(s, u) {
+  const m = new Map();
+  S.flights.forEach((g, gi) => {
+    if (fpShipOf(g) !== s) return;
+    g.units.forEach((v, vi) => { const sp = v === u ? null : fpSpotOf(g, v); if (sp && !m.has(sp.n)) m.set(sp.n, { f: g, fi: gi, ui: vi }); });
+  });
+  return m;
+}
+// Les navires offerts à un groupe (tous ses types doivent y aller ; sans type, tous), en trois groupes ; le navire choisi reste listé même si un type a changé et que le pont ne le prend plus
+function fpShipOptions(f) {
+  const ty = flightTypes(f), list = Object.keys(SHIPS.types).map(fpShip).filter(s => f.ship === s.id || ty.every(x => fpShipTakes(s, x)));
+  list.sort((a, c) => fpShipName(a).localeCompare(fpShipName(c), CURRENT_LANG, { numeric: true }));
+  const out = [];
+  [['fp.base.helos', ['flat']], ['fp.base.carriers', ['catapult', 'arrested', 'ramp']], ['fp.base.pads', ['pad']]].forEach(x => {
+    list.filter(s => x[1].indexOf(s.kind) >= 0).forEach(s => out.push({ g: t(x[0]), v: 'ship:' + s.id, l: fpShipName(s) }));
+  });
+  return out;
+}
+// Ce que dit la liste « Place » d'un pont : « H1 · 102 m vers l'avant », d'après la distance au point du navire
+function fpSpotLabel(sp) { return sp.id + ' · ' + (Math.abs(sp.a) < 5 ? t('fp.spot.mid') : tf(sp.a > 0 ? 'fp.spot.fwd' : 'fp.spot.aft', Math.round(Math.abs(sp.a)))); }
+// Les options de « Place » sur un navire : DCS choisit, les places numérotées libres de sa sorte (celle qu'elle tient en tout cas), puis, inactives, celles que d'autres unités ont prises
+function fpSpotOptions(f, fi, u, ui) {
+  const s = fpShipOf(f), opts = [{ v: '', l: t('fp.spot.pick') }], taken = fpSpotTaken(s, u), cur = fpSpotOf(f, u), mine = [], other = [];
+  const fit = s.st.filter(sp => fpSpotFits(s, sp, u.type)).sort(fpNat);
+  fit.filter(sp => !taken.has(sp.n) || sp === cur).forEach(sp => opts.push({ g: t('fp.place.free'), v: sp.n, l: fpSpotLabel(sp) }));
+  fit.filter(sp => taken.has(sp.n) && sp !== cur).forEach(sp => { const o = taken.get(sp.n); (o.f === f ? mine : other).push({ sp: sp, o: o }); });
+  mine.forEach(x => opts.push({ g: t('fp.place.mine'), v: '~' + x.sp.n, off: true, l: tf('fp.place.by', x.sp.id, x.o.ui + 1) }));
+  other.forEach(x => opts.push({ g: t('fp.place.other'), v: '~' + x.sp.n, off: true, l: tf('fp.place.byg', x.sp.id, flightLabel(x.o.f, x.o.fi), x.o.ui + 1) }));
+  return opts;
+}
+// La ligne sous la case : les places de pont du groupe, celles qu'il a choisies, le point 1, puis ce qui vaut d'être su de ce pont
+function fpShipSummary(f) {
+  const s = fpShipOf(f), ty = flightTypes(f);
+  if (!s || !ty.length) return '';
+  const n = s.st.filter(sp => ty.some(x => fpSpotFits(s, sp, x))).length, ids = f.units.map(u => fpSpotOf(f, u)).filter(Boolean).map(sp => sp.id);
+  const who = ty.length === 1 ? tf('fp.deck.for', fpArt(ty[0]) + gameAircraftName(ty[0])) : t('fp.deck.group');
+  const out = [n ? tf(fpOne(n) ? 'fp.deck.one' : 'fp.deck.many', n, who) + (ids.length ? tf(ids.length === 1 ? 'fp.deck.chosen.one' : 'fp.deck.chosen.many', ids.join(', ')) : t('fp.deck.chosen.none')) + '.' : t('fp.deck.dcs'), t('fp.deck.wp1')];
+  if (ty.indexOf('Mi-24P') >= 0) {
+    if (SHIPS.mi24.none.indexOf(s.id) >= 0) out.push(t('fp.deck.mi24.none'));
+    else if (SHIPS.mi24.one.indexOf(s.id) >= 0 && S.flights.filter(g => fpShipOf(g) === s).reduce((c, g) => c + g.units.filter(u => u.type === 'Mi-24P').length, 0) > 1) out.push(t('fp.deck.mi24.one'));
+  }
+  ty.filter(x => !fpShipTakes(s, x)).forEach(x => out.push(tf('fp.deck.notake', gameAircraftName(x))));
+  return out.join(' ');
+}
+// Le navire s'en va (un aérodrome, « Aucune », un départ au sol repris) : ses places de pont et la case aussi
+function fpDropShip(f) { delete f.ship; delete f.shipBack; f.units.forEach(u => { delete u.spot; }); }
+// Choisir un navire : la base et les places s'en vont, le départ passe sur le pont (à froid depuis l'air ou le sol), changer de navire vide les places de pont. La route ne bouge pas, ni au Route Planner.
+function fpSetShip(f, id) {
+  const s = fpShip(id);
+  if (!s || fpShipOf(f) === s) return;
+  if (f.ship === undefined) delete f.shipBack;
+  f.ship = s.id; f.base = null; f.baseTh = '';
+  f.units.forEach(u => { u.stand = null; u.spot = null; });
+  if (f.start !== 'parkingHot' && f.start !== 'parking') f.start = 'parking';
+  delete f.depFrom;
+  if (f.route) routeChanged(); else refreshAll();
+}
+// « Base de départ » : un navire (« ship:<type> »), ou une base, ou « Aucune »
+function fpChooseBase(f, v) { if (v.indexOf('ship:') === 0) fpSetShip(f, v.slice(5)); else fpSetBase(f, v); }
+function fpSetSpot(f, u, v) {
+  const s = fpShipOf(f);
+  if (v === '') u.spot = null; else if (s && has(s.byN, v) && fpSpotFits(s, s.byN[v], u.type)) u.spot = v;
+  refreshAll();
+}
+// Une unité dont l'appareil change garde sa place de pont seulement si elle lui va encore
+function fpKeepSpot(f, u) { const s = fpShipOf(f), sp = s && typeof u.spot === 'string' && has(s.byN, u.spot) ? s.byN[u.spot] : null; if (sp && !fpSpotFits(s, sp, u.type)) u.spot = null; }
+function fpSetBack(f, on) { if (on) delete f.shipBack; else f.shipBack = false; refreshAll(); }
+// Un groupe lu : ship et shipBack ne valent que sans base et pour un navire connu ; illisible, inconnu ou sans navire, c'est comme absent. start : le départ lu (« à froid » par défaut)
+function fpRestoreShip(nf, start) {
+  if (nf.base !== null || !fpShip(nf.ship)) { delete nf.ship; delete nf.shipBack; return; }
+  nf.start = start === 'parkingHot' ? 'parkingHot' : 'parking';
+  if (nf.shipBack !== false) delete nf.shipBack;
+}
+// Ce que le paquet porte d'un départ d'un navire : pas d'aérodrome, pas de places d'aérodrome, et ship { type, name (en anglais), back }
+function fpShipDeparture(f) {
+  const s = fpShipOf(f);
+  return { start: fpStartOf(f), airdromeId: null, airdrome: null, x: null, y: null, stands: [], ship: { type: s.id, name: s.en, back: f.shipBack !== false } };
+}
+// La place de pont d'une unité dans le paquet : { spot, kind, parking (le numéro de mission) } ou null
+function fpSpotOut(f, u) { const sp = fpSpotOf(f, u); return sp ? { spot: sp.id, kind: sp.h ? 'helicopter' : 'plane', parking: sp.num } : null; }
+// Reprendre le navire d'un vol d'un paquet : un navire inconnu, ou un départ qui n'est pas sur le pont, laisse au groupe son départ
+function fpCarryShip(g, row, d) {
+  const s = fpShip(d.ship.type);
+  if (!s || (d.start !== 'parking' && d.start !== 'parkingHot')) return;
+  if (fpShipOf(g) !== s) g.units.forEach(u => { u.spot = null; });
+  g.units.forEach(u => { u.stand = null; });
+  g.ship = s.id; g.base = null; g.baseTh = ''; g.start = d.start; delete g.depFrom;
+  if (d.ship.back === false) g.shipBack = false; else delete g.shipBack;
+  row.units.forEach((ru, k) => { const sp = isObj(ru) && isObj(ru.spot) ? ru.spot : null; if (g.units[k] && sp && has(s.byN, sp.spot) && s.byN[sp.spot].num !== null) g.units[k].spot = sp.spot; });
+}
+
 // Importer un paquet : le départ et les places que ses vols portent passent aux groupes que l'import commun vient d'écrire (lus d'après le théâtre du paquet ; ce qui ne s'y trouve pas est laissé aux défauts)
 function fpCarryDepartures(flights, src, pkg) {
-  if (!has(PARKINGS.theatres, src.theatre) || !Array.isArray(pkg.flights)) return;
-  const T = fpTheatre(src.theatre), raws = pkg.flights.filter(isObj), used = new Set(), side = c => (c === 'red' || c === 'blue' ? c : '');
+  if (!Array.isArray(pkg.flights)) return;
+  const known = has(PARKINGS.theatres, src.theatre), T = known ? fpTheatre(src.theatre) : null, raws = pkg.flights.filter(isObj), used = new Set(), side = c => (c === 'red' || c === 'blue' ? c : '');
   src.rows.filter(r => r.managed).forEach(row => {
     const raw = raws.find(r => r.groupName === row.name && (!row.units.length || (Array.isArray(r.units) && r.units.indexOf(row.units[0]) >= 0)));
     const g = flights.find(x => x.name === row.name.trim() && side(x.coalition) === side(row.coalition) && !used.has(x.fcId));       // le nom et le camp : deux groupes de même nom et de camps différents ne s'échangent pas leur départ
     if (!raw || !g || !isObj(raw.departure)) return;
+    if (isObj(raw.departure.ship)) { used.add(g.fcId); fpCarryShip(g, row, raw.departure); return; }       // un navire ne dépend d'aucun théâtre
+    if (!known) return;
     used.add(g.fcId);
     const d = raw.departure, b = Number.isInteger(d.airdromeId) && has(T.byId, d.airdromeId) && (d.start === 'parking' || d.start === 'parkingHot') ? T.byId[d.airdromeId] : null;
     if (b) {
       if (g.base !== b.id || g.baseTh !== src.theatre) g.units.forEach(u => { u.stand = null; });       // un groupe complété qui change de base laisse ses places d'avant
+      if (g.ship !== undefined) fpDropShip(g);
       g.base = b.id; g.baseTh = src.theatre; g.start = d.start; delete g.depFrom;
       row.units.forEach((ru, k) => { const st = isObj(ru) && isObj(ru.stand) ? ru.stand : null; if (g.units[k] && st && Number.isInteger(st.parking) && has(b.byN, st.parking)) g.units[k].stand = st.parking; });
     } else if (d.start === 'ground') {       // au sol : sans base ni places (sinon restoreFlight rendrait le groupe « sur la place »)
+      if (g.ship !== undefined) fpDropShip(g);
       g.base = null; g.baseTh = ''; g.units.forEach(u => { u.stand = null; }); g.start = 'ground'; delete g.depFrom;
     }       // « en vol » ou sans départ : le groupe garde le sien
   });
@@ -4268,6 +4474,7 @@ function fpFollow(f, fi) {
   if (!has(f, 'depFrom')) return null;
   const from = f.depFrom, p = fpP1(f), was = fpBaseId(f);
   delete f.depFrom;
+  if (f.ship !== undefined) return null;       // un départ d'un navire ne suit pas la route : la marque part, rien ne se dit
   if (!p) return null;
   const b = fpBaseOf(f), list = fpFields();
   // d'où vient le départ : de la base du groupe s'il en était à 3 000 m au plus, sinon de l'aérodrome le plus proche de lui
@@ -4431,8 +4638,16 @@ function fpPlanClamp(PL) {
 function fpPlanView(PL, mode) {
   const b = PL.b, cur = PL.cur;
   PL.mode = mode;
-  if (mode === 'mine' && cur) fpPlanFit(PL, b.st.filter(s => Math.hypot(s.x - cur.x, s.y - cur.y) < FP_NEAR));
-  else { PL.mode = 'all'; fpPlanFit(PL, b.st); }
+  if (mode === 'mine' && cur) fpPlanFit(PL, b.st.filter(s => Math.hypot(s.x - cur.x, s.y - cur.y) < (PL.deck ? FP_DECK_NEAR : FP_NEAR)));
+  else { PL.mode = 'all'; fpPlanFit(PL, PL.deck ? PL.frame : b.st); }
+}
+// Le cadre de ce qui est à voir (« Tout ») : les places d'une base, le contour du pont d'un navire ; il borne aussi le zoom et le déplacement
+function fpPlanFrame0(PL) {
+  const pts = PL.deck ? PL.frame : PL.b.st, es = pts.map(p => p.y), ds = pts.map(p => -p.x);
+  PL.bb = [Math.min.apply(null, es), Math.max.apply(null, es), Math.min.apply(null, ds), Math.max.apply(null, ds)];
+  PL.kMin = 0.1; PL.kAll = 1;
+  fpPlanFit(PL, pts);
+  PL.kAll = PL.k; PL.kMin = PL.k * 0.6;
 }
 function fpPlanZoomAt(PL, sx, sy, ratio) {
   const E = PL.cE + (sx - PL.mx) / PL.k, D = PL.cD + (sy - PL.my) / PL.k;
@@ -4447,11 +4662,22 @@ function fpPlanSize(PL) {
   PL.H = Math.max(260, Math.min(PL.W < 600 ? 470 : 500, window.innerHeight - 380));
   PL.pad = PL.W < 600 ? 24 : 40;
   PL.mx = 30 + (PL.W - 30) / 2; PL.my = 40 + (PL.H - 40) / 2;
+  if (PL.deck) fpDeckSize(PL);
 }
 const fpNum = (v, d) => String(Math.round(v * Math.pow(10, d)) / Math.pow(10, d));
+// Les boutons du plan : la vue courante est appuyée, « Ma place » demande une place, « Prendre » une place touchée
+function fpPlanBtns(PL) {
+  PL.el.querySelectorAll('.fp-zoom [data-z="all"], .fp-zoom [data-z="mine"]').forEach(b => b.setAttribute('aria-pressed', String(PL.mode === b.getAttribute('data-z'))));
+  const mine = PL.el.querySelector('.fp-zoom [data-z="mine"]');
+  if (mine) mine.disabled = !PL.cur;
+  const sel = PL.pick !== null ? PL.b.byN[PL.pick] : PL.cur, take = PL.el.querySelector('.fp-take');
+  take.textContent = sel ? tf('fp.take', sel.id) : t('fp.take.none');
+  take.disabled = PL.pick === null;
+}
 function fpPlanDraw() {
   const PL = FP.plan;
   if (!PL) return;
+  if (PL.deck) { fpDeckPlanDraw(PL); return; }
   const { W, H, k } = PL, sx = s => PL.mx + (s.y - PL.cE) * k, sy = s => PL.my + (-s.x - PL.cD) * k;
   const svg = PL.svg;
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', String(H));
@@ -4505,27 +4731,29 @@ function fpPlanDraw() {
     + '<text x="14" y="24" font-size="13" fill="' + FP_INK + '">' + esc(head) + '</text>'
     + '<g transform="translate(26,44)"><line x1="0" y1="34" x2="0" y2="2" stroke="' + FP_INK + '" stroke-width="1.5"/><path d="M-5,10 L0,0 L5,10" fill="none" stroke="' + FP_INK + '" stroke-width="1.5"/><text x="0" y="52" font-size="13" text-anchor="middle" fill="' + FP_INK + '">N</text></g>'
     + marks + labels
-    + '<g class="fp-scale" transform="translate(14,' + (H - 16) + ')"><line x1="0" y1="0" x2="' + fpNum(msc, 1) + '" y2="0" stroke="' + FP_INK + '" stroke-width="2"/><line x1="0" y1="-5" x2="0" y2="0" stroke="' + FP_INK + '"/><line x1="' + fpNum(msc, 1) + '" y1="-5" x2="' + fpNum(msc, 1) + '" y2="0" stroke="' + FP_INK + '"/><text x="' + fpNum(msc + 8, 1) + '" y="4" font-size="12" fill="' + FP_INK + '">' + sc + ' m</text></g>';
-  // les boutons : la vue courante est appuyée ; « Ma place » demande une place
-  PL.el.querySelectorAll('.fp-zoom [data-z="all"], .fp-zoom [data-z="mine"]').forEach(b => b.setAttribute('aria-pressed', String(PL.mode === b.getAttribute('data-z'))));
-  const mine = PL.el.querySelector('.fp-zoom [data-z="mine"]');
-  if (mine) mine.disabled = !PL.cur;
-  const sel = PL.pick !== null ? PL.b.byN[PL.pick] : PL.cur, take = PL.el.querySelector('.fp-take');
-  take.textContent = sel ? tf('fp.take', sel.id) : t('fp.take.none');
-  take.disabled = PL.pick === null;
+    + fpScaleSvg(H, sc, msc);
+  fpPlanBtns(PL);
+}
+// La barre d'échelle, en bas à gauche : sc mètres, msc pixels
+function fpScaleSvg(H, sc, msc) {
+  return '<g class="fp-scale" transform="translate(14,' + (H - 16) + ')"><line x1="0" y1="0" x2="' + fpNum(msc, 1) + '" y2="0" stroke="' + FP_INK + '" stroke-width="2"/><line x1="0" y1="-5" x2="0" y2="0" stroke="' + FP_INK + '"/><line x1="' + fpNum(msc, 1) + '" y1="-5" x2="' + fpNum(msc, 1) + '" y2="0" stroke="' + FP_INK + '"/><text x="' + fpNum(msc + 8, 1) + '" y="4" font-size="12" fill="' + FP_INK + '">' + sc + ' m</text></g>';
 }
 function fpPlanFrame() { const PL = FP.plan; if (!PL || PL.raf) return; PL.raf = requestAnimationFrame(() => { if (FP.plan === PL) { PL.raf = 0; fpPlanDraw(); } }); }
 function fpPlanOpen(fi, ui) {
-  const f = S.flights[fi], u = f && f.units[ui], b = f && fpBaseOf(f);
+  const f = S.flights[fi], u = f && f.units[ui], deck = f ? fpShipOf(f) : null, b = deck ? (deck.plan ? fpDeckBase(deck) : null) : (f && fpBaseOf(f));
   if (!u || !b || u.type === '' || !b.st.length) return;
   fpPlanClose();
-  const cur = fpStandOf(f, u), opener = document.activeElement;
+  const sp = deck && fpSpotOf(f, u), cur = deck ? (sp ? b.byN[sp.n] : null) : fpStandOf(f, u), opener = document.activeElement;
   const el = document.createElement('div');
   el.className = 'ui-modal'; el.id = 'fp-plan'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fp-plan-title');
   const heliU = fpIsHeli(u.type), title = tf('fp.plan.title', b.name, ui + 1, gameAircraftName(u.type));
   const dot = inner => '<svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">' + inner + '</svg>';
-  const anyOther = S.flights.some(g => g !== f && fpBaseOf(g) === b && g.units.some(v => fpStandOf(g, v)));
+  const anyOther = S.flights.some(g => g !== f && (deck ? fpShipOf(g) === deck && g.units.some(v => fpSpotOf(g, v)) : fpBaseOf(g) === b && g.units.some(v => fpStandOf(g, v))));
   const lg = (d, txt) => '<span>' + dot(d) + esc(txt) + '</span>';
+  const taken = '<circle r="4" fill="none" stroke="' + FP_DIM + '" stroke-width="1.2"/><path d="M-3,-3 L3,3 M3,-3 L-3,3" stroke="' + FP_DIM + '" stroke-width="1.2"/>';
+  // un pont : les places de l'autre sorte en ronds gris ; une base : les places que l'appareil ne prend pas
+  const grey = deck ? (b.st.some(s => s.h !== heliU) ? lg('<circle r="4" fill="none" stroke="' + FP_DIM + '" stroke-width="1.2"/>', t(heliU ? 'fp.lg.plane' : 'fp.lg.heli')) : '')
+    : lg('<circle r="4" fill="none" stroke="' + FP_DIM + '" stroke-width="1.2"/>', t(heliU ? 'fp.lg.no' : 'fp.lg.no.p'));
   el.innerHTML = '<div class="ui-backdrop"></div><div class="ui-panel ui-wide" role="document"><button type="button" class="ui-close" aria-label="' + esc(t('ui.close')) + '">×</button><h2 class="ui-title" id="fp-plan-title">' + esc(title) + '</h2>'
     + '<div class="fp-zoom"><button type="button" class="ui-btn" data-z="out" aria-label="' + esc(t('fp.plan.out')) + '">−</button><button type="button" class="ui-btn" data-z="in" aria-label="' + esc(t('fp.plan.in')) + '">+</button>'
     + '<button type="button" class="ui-btn" data-z="all" aria-pressed="false">' + esc(t('fp.plan.all')) + '</button><button type="button" class="ui-btn" data-z="mine" aria-pressed="false">' + esc(t('fp.plan.mine')) + '</button></div>'
@@ -4534,22 +4762,26 @@ function fpPlanOpen(fi, ui) {
     + lg('<circle r="5.5" fill="' + FP_PAPER + '" stroke="' + FP_INK + '" stroke-width="2"/>', t('fp.lg.free'))
     + lg('<circle r="9" fill="' + FP_RED + '" fill-opacity=".25" stroke="' + FP_RED + '" stroke-width="2"/><circle r="4.5" fill="' + FP_RED + '"/>', t('fp.lg.cur'))
     + lg('<circle r="8" fill="' + FP_INK + '"/><text y="4" font-size="10" fill="' + FP_PAPER + '" text-anchor="middle">2</text>', t('fp.lg.other'))
-    + lg('<circle r="4" fill="none" stroke="' + FP_DIM + '" stroke-width="1.2"/>', t(heliU ? 'fp.lg.no' : 'fp.lg.no.p'))
-    + (anyOther ? lg('<circle r="4" fill="none" stroke="' + FP_DIM + '" stroke-width="1.2"/><path d="M-3,-3 L3,3 M3,-3 L-3,3" stroke="' + FP_DIM + '" stroke-width="1.2"/>', t('fp.lg.taken')) : '')
-    + '</div><p class="ui-note fp-help">' + esc(t('fp.plan.hint')) + '</p><p class="ui-note fp-credit" hidden></p>'
+    + grey
+    + (anyOther ? lg(taken, t('fp.lg.taken')) : '')
+    + '</div><p class="ui-note fp-help">' + esc(t(deck ? 'fp.deck.hint' : 'fp.plan.hint')) + '</p><p class="ui-note fp-credit" hidden></p>'
     + '<div class="ui-actions"><button type="button" class="ui-btn fp-cancel">' + esc(t('ui.cancel')) + '</button><button type="button" class="ui-btn primary fp-take" disabled></button></div></div>';
   document.body.appendChild(el);
-  const PL = FP.plan = { el: el, f: f, u: u, ui: ui, b: b, cur: cur, pick: null, taken: fpTakenBy(b, u), opener: opener, seq: 0, raf: 0, chart: null, chartG: el.querySelector('.fp-chart'), over: el.querySelector('.fp-over'), svg: el.querySelector('.fp-svg'),
-    ptrs: new Map(), g: null, mode: 'all', k: 1, cE: 0, cD: 0, kAll: 1, kMin: 0.1, bb: [0, 0, 0, 0], hits: [] };
+  const PL = FP.plan = { el: el, f: f, u: u, ui: ui, b: b, deck: deck, cur: cur, pick: null, taken: deck ? fpSpotTaken(deck, u) : fpTakenBy(b, u), opener: opener, seq: 0, raf: 0, chart: null, chartG: el.querySelector('.fp-chart'), over: el.querySelector('.fp-over'), svg: el.querySelector('.fp-svg'),
+    ptrs: new Map(), g: null, mode: 'all', k: 1, cE: 0, cD: 0, kAll: 1, kMin: 0.1, bb: [0, 0, 0, 0], hits: [], land: false, frame: [] };
+  if (deck) PL.chartG.appendChild(fpDeckDraw(deck.plan));       // le pont vient de la table : rien à demander au réseau
   fpPlanSize(PL);
-  const es = b.st.map(s => s.y), ds = b.st.map(s => -s.x);
-  PL.bb = [Math.min.apply(null, es), Math.max.apply(null, es), Math.min.apply(null, ds), Math.max.apply(null, ds)];
-  fpPlanFit(PL, b.st);
-  PL.kAll = PL.k; PL.kMin = PL.k * 0.6;
-  fpPlanView(PL, cur ? 'mine' : 'all');
+  fpPlanFrame0(PL);
+  fpPlanView(PL, cur && !deck ? 'mine' : 'all');       // le plan d'un pont s'ouvre toujours en entier
   fpPlanDraw();
   fpPlanBind(PL);
   el.querySelector('.fp-cancel').focus({ preventScroll: true });
+  if (deck) {
+    const credit = el.querySelector('.fp-credit');
+    credit.textContent = tf('fp.deck.credit', heliU || !fpShipTakes(deck, u.type) ? 'Mi-24P' : (deck.plan.aircraft || 'Mi-24P')) + (fpDeckDots(deck, u.type).length ? ' ' + t('fp.deck.dots') : '');
+    credit.hidden = false;
+    return;
+  }
   // le plan de Charts : demandé à l'ouverture ; les places seules tant qu'il n'est pas là, ou s'il ne vient pas
   const seq = ++FP.seqN;
   PL.seq = seq;
@@ -4573,10 +4805,10 @@ function fpPlanClose() {
 function fpPlanTake() {
   const PL = FP.plan;
   if (!PL || PL.pick === null) return;
-  const f = PL.f, u = PL.u, b = PL.b, n = PL.pick;
-  if (S.flights.indexOf(f) < 0 || f.units.indexOf(u) < 0 || fpBaseOf(f) !== b || fpTakenBy(b, u).has(n)) { fpPlanClose(); return; }
+  const f = PL.f, u = PL.u, b = PL.b, deck = PL.deck, n = PL.pick;
+  if (S.flights.indexOf(f) < 0 || f.units.indexOf(u) < 0 || (deck ? fpShipOf(f) !== deck || fpSpotTaken(deck, u).has(n) : fpBaseOf(f) !== b || fpTakenBy(b, u).has(n))) { fpPlanClose(); return; }
   fpPlanClose();
-  u.stand = n;
+  if (deck) u.spot = n; else u.stand = n;
   refreshAll();
 }
 function fpPlanBind(PL) {
@@ -4640,8 +4872,133 @@ function fpPlanBind(PL) {
   };
   svg.addEventListener('pointerup', up);
   svg.addEventListener('pointercancel', up);
-  PL.onResize = () => { if (FP.plan !== PL) return; const k0 = PL.k, e0 = PL.cE, d0 = PL.cD, m0 = PL.mode; fpPlanSize(PL); if (m0 === 'free') { PL.k = k0; PL.cE = e0; PL.cD = d0; } else fpPlanView(PL, m0); fpPlanDraw(); };
+  PL.onResize = () => {
+    if (FP.plan !== PL) return;
+    const k0 = PL.k, e0 = PL.cE, d0 = PL.cD, m0 = PL.mode, land = PL.land;
+    fpPlanSize(PL);
+    if (PL.deck) fpPlanFrame0(PL);       // l'étrave tourne avec la largeur : le cadre est à refaire
+    if (m0 === 'free' && land === PL.land) { PL.k = k0; PL.cE = e0; PL.cD = d0; } else fpPlanView(PL, m0);
+    fpPlanDraw();
+  };
   window.addEventListener('resize', PL.onResize);
+}
+
+
+// ----- Le plan d'un pont -----
+// La même fenêtre, les mêmes gestes, boutons et marques que le plan d'une base. Le pont est dessiné d'après la table (mètres depuis le point du navire : avant, tribord), sans rien demander au réseau.
+// Étrave à droite quand le plan a au moins 600 px de large, vers le haut sinon : les places et le dessin tournent ensemble.
+const FP_DECK_NEAR = 50, FP_DECK_LAND = 600;
+function fpDeckBase(s) { const st = s.st.map(p => ({ n: p.n, id: p.id, a: p.a, s: p.s, num: p.num, h: p.h, x: 0, y: 0 })), byN = {}; st.forEach(p => { byN[p.n] = p; }); return { name: fpShipName(s), st: st, byN: byN }; }
+// Un point du navire (avant a, tribord s) dans le repère du plan d'une base : x vers le haut, y vers la droite
+function fpDeckXY(land, a, s) { return land ? { x: -s, y: a } : { x: a, y: s }; }
+function fpDeckSize(PL) {
+  const plan = PL.deck.plan, pts = plan.outline.concat(plan.runway ? plan.runway.polygon : [], ...plan.island);
+  PL.land = PL.W >= FP_DECK_LAND;
+  PL.pad = PL.land ? 16 : 12;
+  PL.frame = pts.map(p => fpDeckXY(PL.land, p[0], p[1]));
+  PL.b.st.forEach(p => Object.assign(p, fpDeckXY(PL.land, p.a, p.s)));
+  if (PL.land) {       // étrave à droite : la hauteur suit le pont, 340 px au moins
+    const es = PL.frame.map(p => p.y), ds = PL.frame.map(p => -p.x), k = Math.min((PL.W - 30 - 2 * PL.pad) / (Math.max.apply(null, es) - Math.min.apply(null, es)), FP_FIT_MAX);
+    PL.H = Math.max(260, Math.min(500, window.innerHeight - 380, Math.max(340, Math.ceil((Math.max.apply(null, ds) - Math.min.apply(null, ds)) * k) + 66 + 2 * PL.pad)));
+  }
+  PL.mx = PL.W / 2; PL.my = 40 + (PL.H - 40) / 2;
+}
+// Le dessin du pont, en (avant, tribord) : contour, piste oblique et son axe, ascenseurs, cercles peints, catapultes, brins et tremplin, îlot
+function fpDeckDraw(plan) {
+  const g = document.createElementNS(FP_NS, 'g');
+  const el = (tag, at) => { const e = document.createElementNS(FP_NS, tag); Object.keys(at).forEach(k => e.setAttribute(k, at[k])); e.setAttribute('vector-effect', 'non-scaling-stroke'); g.appendChild(e); };
+  const pts = l => l.map(p => p[0] + ',' + p[1]).join(' '), poly = (l, fill, stroke, w) => el('polygon', { points: pts(l), fill: fill, stroke: stroke, 'stroke-width': w, 'stroke-linejoin': 'round' });
+  poly(plan.outline, '#d3c7ab', FP_INK, 1.5);
+  if (plan.runway) {
+    poly(plan.runway.polygon, '#ded3b9', FP_DIM, 1);
+    el('polyline', { points: pts(plan.runway.centerline), fill: 'none', stroke: FP_DIM, 'stroke-width': 1, 'stroke-dasharray': '8 6' });
+  }
+  plan.lifts.forEach(l => poly(l, '#c5ba9f', FP_DIM, 1));
+  plan.pads.forEach(c => el('circle', { cx: c[0], cy: c[1], r: c[2], fill: 'none', stroke: FP_DIM, 'stroke-width': 1.2 }));
+  plan.lines.forEach(l => el('polyline', { points: pts(l[1]), fill: 'none', stroke: FP_DIM, 'stroke-width': l[0] === 'wire' ? 1 : 1.5 }));
+  plan.island.forEach(l => poly(l, '#958d76', FP_INK, 1));
+  return g;
+}
+// Les petits points d'un appareil : les places sans numéro de sa sorte, là où DCS met les suivants (aucun pour un avion que le pont ne prend pas)
+function fpDeckDots(deck, type) {
+  const heli = fpIsHeli(type);
+  if (!fpShipTakes(deck, type)) return [];
+  return deck.st.filter(p => p.h === heli && p.num === null).map(p => [p.a, p.s]).concat(heli ? [] : deck.plan.other);
+}
+// Un nom ne couvre ni une marque ni un autre nom : huit côtés autour de sa marque, de plus en plus loin (un trait le relie quand il s'en écarte). Rend le texte posé, ou '' s'il n'y a pas de place
+function fpDeckLabel(boxes, W, H, m, txt, fs, col, far) {
+  const w = txt.length * fs * 0.62, up = fs * 1.05, down = fs * 0.27, steps = far ? [2, 8, 16, 28, 44, 64, 90, 130, 180] : [2, 8];
+  for (let i = 0; i < steps.length; i++) {
+    const d = m.r + steps[i], dg = d * 0.7;
+    const tries = [[d, fs * 0.35], [-d - w, fs * 0.35], [-w / 2, -d - down], [-w / 2, d + up], [dg, -dg - down], [dg, dg + up], [-dg - w, -dg - down], [-dg - w, dg + up]];
+    for (let j = 0; j < tries.length; j++) {
+      const x = m.x + tries[j][0], y = m.y + tries[j][1], b = [x, y - up, x + w, y + down];
+      if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2 || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+      boxes.push(b);
+      let lead = '';
+      if (steps[i] > 8) {
+        const tx = Math.max(b[0], Math.min(b[2], m.x)), ty = Math.max(b[1], Math.min(b[3], m.y)), l = Math.hypot(tx - m.x, ty - m.y) || 1;
+        lead = '<line x1="' + fpNum(m.x + (tx - m.x) * m.r / l, 1) + '" y1="' + fpNum(m.y + (ty - m.y) * m.r / l, 1) + '" x2="' + fpNum(tx, 1) + '" y2="' + fpNum(ty, 1) + '" stroke="' + col + '" stroke-width="1"/>';
+      }
+      return lead + '<text class="fp-name" x="' + fpNum(x, 1) + '" y="' + fpNum(y, 1) + '" font-size="' + fs + '" fill="' + col + '">' + esc(txt) + '</text>';
+    }
+  }
+  return '';
+}
+function fpDeckPlanDraw(PL) {
+  const { W, H, k } = PL, deck = PL.deck, heli = fpIsHeli(PL.u.type), takes = fpShipTakes(deck, PL.u.type);
+  const sx = p => PL.mx + (p.y - PL.cE) * k, sy = p => PL.my + (-p.x - PL.cD) * k;
+  PL.svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); PL.svg.setAttribute('height', String(H));
+  const e = fpNum(PL.mx - PL.cE * k, 4), f = fpNum(PL.my - PL.cD * k, 4), kk = fpNum(k, 6);
+  PL.chartG.setAttribute('transform', 'matrix(' + (PL.land ? [kk, 0, 0, kk] : [0, '-' + kk, kk, 0]).concat([e, f]).join(',') + ')');
+  const inView = (x, y) => x > 4 && x < W - 4 && y > 34 && y < H - 4;
+  const others = {};
+  PL.f.units.forEach((v, vi) => { const sp = v === PL.u ? null : fpSpotOf(PL.f, v); if (sp) others[sp.n] = vi + 1; });
+  const mark = PL.pick !== null ? PL.pick : (PL.cur ? PL.cur.n : null);
+  // les marques grossissent avec la vue, tant que deux places voisines ne se touchent pas
+  let near = Infinity;
+  PL.b.st.forEach((p, i) => PL.b.st.slice(i + 1).forEach(q => { near = Math.min(near, Math.hypot(p.a - q.a, p.s - q.s)); }));
+  const R = Math.max(1, Math.min(1.6, near * k / 14)), RAD = { cur: 13 * R, unit: 9 * R, free: 5.5 * R, taken: 4 * R, no: 4 * R };
+  const view = [];
+  PL.b.st.forEach(p => {
+    const own = p.h === heli;
+    let kind = 'no';
+    if (own) {
+      if (!takes || p.num === null) return;       // les places sans numéro : les petits points
+      if (p.n === mark) kind = 'cur'; else if (has(others, p.n)) kind = 'unit'; else kind = PL.taken.has(p.n) ? 'taken' : 'free';
+    }
+    const x = sx(p), y = sy(p);
+    if (inView(x, y)) view.push({ s: p, x: x, y: y, r: RAD[kind], kind: kind });
+  });
+  const dots = fpDeckDots(deck, PL.u.type).map(p => { const q = fpDeckXY(PL.land, p[0], p[1]); return { x: sx(q), y: sy(q), r: 2.5 }; }).filter(d => inView(d.x, d.y));
+  const steps = [5, 10, 20, 50, 100, 200, 500], sc = steps.filter(m => m * k >= 50).concat([500])[0], msc = sc * k;
+  const head = PL.b.name.toUpperCase(), bow = t(PL.land ? 'fp.bow.right' : 'fp.bow.up'), headW = Math.min(W - 12, head.length * 8.4 + 16), bowW = bow.length * 8.4;
+  const bowX = PL.land ? W - 14 : 14, bowY = PL.land ? 24 : 48;
+  const boxes = [[6, 8, 6 + headW, 32], PL.land ? [bowX - bowW - 4, 8, W - 6, 32] : [6, 34, bowX + bowW + 4, 54], [10, H - 34, 10 + msc + 64, H - 8]];
+  view.forEach(v => boxes.push([v.x - v.r - 1, v.y - v.r - 1, v.x + v.r + 1, v.y + v.r + 1]));
+  dots.forEach(d => boxes.push([d.x - d.r - 1, d.y - d.r - 1, d.x + d.r + 1, d.y + d.r + 1]));
+  let marks = '', labels = '';
+  dots.forEach(d => { marks += '<circle class="fp-dot" cx="' + fpNum(d.x, 2) + '" cy="' + fpNum(d.y, 2) + '" r="' + d.r + '" fill="' + FP_DIM + '" opacity=".6"/>'; });
+  ['cur', 'unit', 'free', 'taken', 'no'].forEach(kd => view.filter(v => v.kind === kd).forEach(v => {
+    if (kd === 'cur') labels += fpDeckLabel(boxes, W, H, v, tf('fp.place.by', v.s.id, PL.ui + 1), 16, FP_RED, true);
+    else if (kd === 'unit' || kd === 'free') labels += fpDeckLabel(boxes, W, H, v, v.s.id, 13, FP_INK, true);
+    else labels += fpDeckLabel(boxes, W, H, v, v.s.id, 12, FP_DIM, false);
+  }));
+  const pts = [];
+  ['no', 'taken', 'free', 'unit', 'cur'].forEach(kd => view.filter(v => v.kind === kd).forEach(v => {
+    const a = 'data-n="' + v.s.n + '" data-id="' + esc(v.s.id) + '" data-kind="' + kd + '"', cx = fpNum(v.x, 2), cy = fpNum(v.y, 2), r = fpNum(v.r, 2);
+    if (kd === 'no') marks += '<g class="fp-st" ' + a + '><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + FP_DIM + '" stroke-width="1.2"/></g>';
+    else if (kd === 'taken') marks += '<g class="fp-st" ' + a + '><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + FP_DIM + '" stroke-width="1.2"/><path d="M' + fpNum(v.x - v.r * .7, 2) + ',' + fpNum(v.y - v.r * .7, 2) + ' L' + fpNum(v.x + v.r * .7, 2) + ',' + fpNum(v.y + v.r * .7, 2) + ' M' + fpNum(v.x + v.r * .7, 2) + ',' + fpNum(v.y - v.r * .7, 2) + ' L' + fpNum(v.x - v.r * .7, 2) + ',' + fpNum(v.y + v.r * .7, 2) + '" stroke="' + FP_DIM + '" stroke-width="1.2"/></g>';
+    else if (kd === 'free') { marks += '<g class="fp-st" ' + a + ' style="cursor:pointer"><circle class="fp-hit" cx="' + cx + '" cy="' + cy + '" r="' + FP_HIT + '" fill="transparent"/><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + FP_PAPER + '" stroke="' + FP_INK + '" stroke-width="2"/></g>'; pts.push({ n: v.s.n, x: v.x, y: v.y }); }
+    else if (kd === 'unit') marks += '<g class="fp-st" ' + a + '><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + FP_INK + '"/><text x="' + cx + '" y="' + fpNum(v.y + 4 * R, 1) + '" font-size="' + fpNum(11 * R, 1) + '" fill="' + FP_PAPER + '" text-anchor="middle">' + others[v.s.n] + '</text></g>';
+    else marks += '<g class="fp-st" ' + a + '><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + FP_RED + '" fill-opacity=".18" stroke="' + FP_RED + '" stroke-width="2.4"/><circle cx="' + cx + '" cy="' + cy + '" r="' + fpNum(6.5 * R, 2) + '" fill="' + FP_RED + '"/></g>';
+  }));
+  PL.hits = pts;
+  PL.over.innerHTML = '<rect x="6" y="8" width="' + fpNum(headW, 1) + '" height="24" fill="' + FP_PAPER + '" opacity=".92"/><rect x="10" y="' + (H - 34) + '" width="' + fpNum(msc + 64, 1) + '" height="26" fill="' + FP_PAPER + '" opacity=".92"/>'
+    + marks + labels
+    + '<text x="14" y="24" font-size="13" fill="' + FP_INK + '">' + esc(head) + '</text><text class="fp-bow" x="' + bowX + '" y="' + bowY + '" font-size="13" fill="' + FP_INK + '"' + (PL.land ? ' text-anchor="end"' : '') + '>' + esc(bow) + '</text>'
+    + fpScaleSvg(H, sc, msc);
+  fpPlanBtns(PL);
 }
 
 // ---------- 3. Colonne des vols ----------
@@ -4878,7 +5235,7 @@ function refreshBar() {
     : (kc.n ? tf(kc.n === 1 ? 'bar.ok.kb.one' : 'bar.ok.kb.many', packageFileName() + (kz ? '.zip' : '.json'), kc.n) + kbMissingText(kc.k) : tf('bar.ok', packageFileName() + '.json'));
   if (UI.clamped > 0) msg += ' · ' + tf('bar.clamped', UI.clamped);
   // Un vol sans route (le paquet porterait route: null) : HQ ne pourra pas le créer s'il manque à la mission ; l'export n'est pas bloqué. Le message n'est dit que quand l'export est possible, à la suite du message « Prêt à exporter » : jamais à côté d'un message qui le bloque
-  if (issues.length === 0) S.flights.forEach((f, fi) => { if (!fpBaseOf(f) && (!f.route || !f.route.points || !f.route.points['1'])) msg += ' · ' + tf('bar.noroute', flightLabel(f, fi)); });
+  if (issues.length === 0) S.flights.forEach((f, fi) => { if (!fpBaseOf(f) && !fpShipOf(f) && (!f.route || !f.route.points || !f.route.points['1'])) msg += ' · ' + tf('bar.noroute', flightLabel(f, fi)); });
   if (issues.length === 0) S.flights.forEach((f, fi) => { if (fpBaseOf(f)) f.units.forEach((u, ui) => { if (u.type !== '' && !fpStandOf(f, u)) msg += ' · ' + tf('bar.nostand', flightLabel(f, fi), unitLabel(f, fi, u, ui)); }); });       // une unité sans place sur un groupe à base : l'export passe, HQ prendra une place libre
   bar.textContent = msg;
   tcPaint();
@@ -6793,7 +7150,7 @@ function onInput(e) {
   if (!k) return;
   if (k === 'cmp-name') { UI.cmp.name = el.value; return; }
   if (k === 'prn') return;       // la case s'écrit au « change » (onChange)
-  if (k === 'fbase' || k === 'fstart' || k === 'fstand') return;       // une liste de la base et des places : au « change »
+  if (k === 'fbase' || k === 'fstart' || k === 'fstand' || k === 'fback') return;       // une liste de la base et des places, la case du retour : au « change »
   const fe = el.closest('.fc-flight'), fi = fe ? Number(fe.getAttribute('data-f')) : -1, f = S.flights[fi];
   const u = f && el.hasAttribute('data-u') ? f.units[Number(el.getAttribute('data-u'))] : null;
   if (k === 'name') { f.name = el.value; paintFlightName(f, fi, fe); paintCmpNames(); if (fi === S.sel.f) renderRouteBlock(); refreshLiveryLists(fe); }
@@ -6923,7 +7280,8 @@ function onChange(e) {
     const pu = f && f.units[Number(el.getAttribute('data-u'))];
     if (pu) { printSet(f, printKey(pu.type, Number(el.getAttribute('data-r')), Number(el.getAttribute('data-c'))), el.checked); paintPrintBoxes(); refreshAll(); }
   }
-  else if (k === 'fbase') fpSetBase(f, el.value);
+  else if (k === 'fbase') fpChooseBase(f, el.value);
+  else if (k === 'fback') fpSetBack(f, el.checked);
   else if (k === 'fstart') fpSetStart(f, el.value);
   else if (k === 'fstand') { const fu = f.units[Number(el.getAttribute('data-u'))]; if (fu) fpSetStand(f, fu, el.value); }
   else if (k === 'utype') changeUnitType(f, Number(fe.getAttribute('data-f')), Number(el.getAttribute('data-u')), el);
