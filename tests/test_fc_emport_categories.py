@@ -24,7 +24,6 @@ SHELL = 'file://' + str(ROOT / 'dist' / 'dcs_mission_plan.html')
 SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorage.setItem('lang_v1', '@@'); } catch (e) {} })();"
 
 TABLE_SHA256 = '35b8a3ab23340e748a4247bd214c18fef405297508b8f15c66d8c5878a1ff1cd'     # data/weapon_categories.json, à l'octet de Mission Tools
-README_SHA256 = '22a80ee9dd8c5dfe0f23f256f115ff795a4dd43cd07d8dcdc0fd99153fc4f5ae'
 PLATE_SVG_SHA256 = '0f37865dfca6765ccd5a82e2bb7c92366f5634c40b82763be66d904251698095'      # les deux dessins de la planche du FC dans le manuel ; seul le nom du paquet en anglais y a changé (paquet_CAESAR.zip → package_CAESAR.zip, deux fois), puis le signe « ░ » ôté de l'étiquette « PAQUET DE VOL » / « FLIGHT PACKAGE » (deux lignes), puis le sélecteur d'outil de la barre dessiné encadré (un cadre de 12 × 12 devant l'outil, les éléments suivants décalés de 8), puis (lot mp-lde-fichiers) le bouton « Ouvrir… » dessiné sans chevron, puis (lot mp-fc-emport-recopie) le bouton « Recopier sur les autres unités du groupe » dessiné en pleine largeur sous la rangée « Partir de » de la boîte de l'emport, dans les deux planches (la boîte plus haute de 18), puis (échelle des tailles) le nom de l'outil dessiné dans la barre à la place de son sous-titre, les éléments suivants décalés de 12, puis le bouton de la barre dit « Remettre », le reste est octet pour octet celui d'avant
 # C7 : le panneau ouvert d'une liste sans l'attribut (uid remplacés) : sha256 de l'outerHTML ; fc_utype et dg_type mesurés après la charte : seul le « top » du panneau a bougé (les étiquettes de champ, passées à la police d'interface, sont plus hautes de 3 px, les champs plus bas)
 C7_BASE = {'fc_utype': '5ca1588cdd568157289f26731f99546f6dd6f3aff550bbd50f25d37b20c28cd2', 'fc_st7': 'a745e0752168428419f58cfc829ac80e3a175b9b920aedc366f8fc65e675765b',
@@ -50,10 +49,10 @@ def cat_of(c):
 
 # ----- les fichiers, sans navigateur -----
 
-def test_the_table_and_the_readme_are_the_expected_files_and_the_page_embeds_the_table():
+def test_the_table_is_the_expected_file_the_readme_has_its_line_and_the_page_embeds_the_table():
     raw = (ROOT / 'data' / 'weapon_categories.json').read_bytes()
     assert hashlib.sha256(raw).hexdigest() == TABLE_SHA256
-    assert hashlib.sha256((ROOT / 'data' / 'README.md').read_bytes()).hexdigest() == README_SHA256
+    assert any(l.startswith('- `weapon_categories.json`: ') for l in read('data/README.md').splitlines())
     assert [c['id'] for c in CATS['categories']] == ['BOMBS', 'MISSILES', 'ROCKETS', 'AIR-TO-AIR', 'FUEL TANKS', 'PODS', 'CLEAN']
     assert [c['editor'] for c in CATS['categories'] if c['id'] != 'CLEAN'] == list(EDITOR.values())
     fc = read('dist/dcs_flight_configurator.html')

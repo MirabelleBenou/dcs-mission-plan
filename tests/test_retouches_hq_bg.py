@@ -6,7 +6,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 import banc_outil
-from banc_attente import attendre
+from banc_attente import attendre, attendre_images
 from _navigateur import CHROMIUM
 import test_hq_depart_paquet as DP
 
@@ -55,9 +55,11 @@ def test_la_date_et_l_heure_se_reprennent_quand_elles_sont_connues():
         try:
             pg, bg = banc_outil.ouvrir(br, 'bg', 1280, 900, None)
             attendre(bg, "document.getElementById('bg-when-hq') !== null", 'le BG ouvert')
+            attendre_images(bg)                                                       # le bouton se règle au rendu de l'aperçu, une image après le geste
             assert bg.evaluate(VU) is None                                             # aucune mission dans HQ
             pg, bg = banc_outil.ouvrir(br, 'bg', 1280, 900, None, graine={'mission_snapshot_v1': snap(None, None)})
             attendre(bg, "document.body.classList.contains('mp-ml-on')", 'la ligne de la mission')
+            attendre_images(bg)
             assert bg.evaluate(VU) is None                                             # une mission sans date ni heure
             pg, bg = banc_outil.ouvrir(br, 'bg', 1280, 900, None, graine={'mission_snapshot_v1': snap()})
             attendre(bg, VU + " !== null", 'le bouton')
@@ -74,6 +76,7 @@ def test_la_date_et_l_heure_se_reprennent_quand_elles_sont_connues():
             assert bg.evaluate(FOCUS_AU_TITRE)                                          # aussi quand la valeur est remplacée
             bg.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Restaurer').click()")
             attendre(bg, "document.querySelector('[data-bind=\"meta.time\"]').value === '09:30'", 'Restaurer')
+            attendre(bg, VU + " !== null", 'le bouton revenu après Restaurer')          # le champ est rendu tout de suite, le bouton au rendu de l'aperçu
             assert bg.evaluate(CHAMPS) == ['1985-06-15', '09:30'] and bg.evaluate(VU) is not None and pg.errs == []
         finally:
             br.close()
