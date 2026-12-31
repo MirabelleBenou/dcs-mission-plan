@@ -226,7 +226,7 @@ def test_the_note_says_what_is_worth_knowing_of_the_deck(browser):
     # un type que le pont ne prend pas : le navire reste listé et choisi
     fr.evaluate("() => { S.flights[0].units[1].type = 'F-16C_50'; renderAll(); }")
     v = fr.evaluate(VIEW, 0)
-    assert v['sum'].endswith(' Ce pont ne prend pas le F-16CM bl.50.') or re.search(r' Ce pont ne prend pas le F-16[^.]*(\.\d+)?\.$', v['sum']), v['sum']
+    assert v['sum'].endswith(' Ce pont ne prend pas le %s.' % fr.evaluate("() => gameAircraftName('F-16C_50')")), v['sum']
     assert fr.evaluate("() => document.querySelector('select[data-k=fbase]').value") == 'ship:atconveyor'
     # un seul appareil, une seule place : le singulier
     seed(fr, G('A', 'AV8BNA'))
@@ -472,7 +472,7 @@ def test_the_category_filter_of_the_list(browser, w, h):
     fr.evaluate(CAT, 3)
     fr.evaluate("() => { const q = document.querySelector('.tbm-panel .tbm-q'); q.value = 'stennis'; q.dispatchEvent(new Event('input', { bubbles: true })); }")
     p = fr.evaluate(PANEL)
-    assert p['opts'] == ['Aucune (1er point)', 'CVN-74 John C. Stennis'] or p['opts'] == ['CVN-74 John C. Stennis'], p['opts']
+    assert p['opts'] == ['CVN-74 John C. Stennis'], p['opts']                                    # la recherche cherche dans la sorte montrée
     # le filtre n'est pas gardé d'une ouverture à l'autre
     fr.evaluate("() => document.querySelector('.tbm-panel .tbm-q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
     attendre(fr, "!document.querySelector('.tbm-panel')", 'la liste fermée')
