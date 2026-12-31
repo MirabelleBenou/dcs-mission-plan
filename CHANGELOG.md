@@ -13,7 +13,9 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
-## Unreleased
+## MP-V2.7.1 — 2026-12-31
+
+3 updates since v2.7.0: the mission time is printed as the local time it is, a tab left open no longer writes old work over new, and Mission Generator can open the briefing ready filled.
 
 ### All tools
 
@@ -27,7 +29,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - A mission time such as 08:00 is now printed 08:00L, local time, instead of 08:00Z: on the briefing, on the datacard and in the line of the HQ mission. The start time of a DCS mission is the local time of its theatre. For a Zulu time, type 08:00Z: it is printed as typed.
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.0+3` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number; a downloaded release shows none.
 
 ### Briefing Generator
 

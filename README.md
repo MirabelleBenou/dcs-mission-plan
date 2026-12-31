@@ -2,7 +2,7 @@
 
 # DCS Mission Plan
 
-**v2.7.0** — one version for the whole suite; see the [CHANGELOG](./CHANGELOG.md).
+**v2.7.1** — one version for the whole suite; see the [CHANGELOG](./CHANGELOG.md).
 
 ![Intro-image](docs/screenshots/landing.jpg)
 > Prepare your DCS World missions end to end — a suite of tools behind one operational landing page. **Use it online, or download a single offline file.**
@@ -85,6 +85,7 @@ Briefing Generator builds a **complete, shareable mission briefing** as a multi-
 
 - **Sections** — cover, situation map (SITAC), charts, annexes, and mission phases
 - **Radio & weather** — radio plan, METAR assistant, and **METAR import from a `.miz`**; a button takes the date and time from the mission open in HQ
+- **From another page** — a page such as Mission Generator can open the suite and hand it a briefing, ready filled; with work in progress, it asks first (see [`formats/`](formats/))
 - **Airfields** — structured airfield information
 - **Wing branding** — pulled automatically from HQ (name, logo, squadrons)
 - **Images** — drop in your own maps/charts; oversized images are auto-recompressed
