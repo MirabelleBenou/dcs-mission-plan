@@ -1149,6 +1149,14 @@ body[data-theme] {{
 .pk-stt {{ flex: 1 1 200px; min-width: 0; font-family: var(--f-typewriter); font-size: 12px; color: var(--paper); overflow-wrap: anywhere; }}
 .pk-stt.pk-why {{ color: var(--mp-warn); }}
 .pk-stl .pk-flt-f.pk-stsel {{ flex: 1 1 190px; max-width: 260px; }}
+.pk-stl.pk-dk .pk-stt {{ flex-basis: 100%; }}
+.pk-stl .pk-flt-f.pk-dksel {{ flex: 1 1 100%; max-width: 520px; flex-wrap: wrap; }}
+.pk-flt-f.pk-dksel > span {{ flex: 0 1 auto; min-width: 0; max-width: 100%; }}
+.pk-flt-f.pk-dksel select, .pk-flt-f.pk-dksel .tbm-trigger.tbm-field {{ flex: 1 1 200px; min-width: 0; }}
+@media (max-width: 719.98px) {{       /* au téléphone, le libellé passe au-dessus de sa liste, et la liste tient dans la carte */
+  .pk-stl .pk-flt-f.pk-dksel {{ flex-direction: column; align-items: stretch; gap: 2px; }}
+  .pk-flt-f.pk-dksel select, .pk-flt-f.pk-dksel .tbm-trigger.tbm-field {{ flex: none; width: 100%; }}
+}}
 .pk-chint {{ margin: 0 0 4px 32px; font-family: var(--f-typewriter); font-size: 12px; color: var(--mp-text-2); }}
 .pk-parts.pk-in {{ margin-left: 32px; }}
 .pk-why, .pk-chint.pk-why {{ font-family: var(--f-typewriter); font-size: 12px; letter-spacing: 0; color: var(--mp-warn); }}
@@ -1860,6 +1868,31 @@ const I18N = {{
     'pk.cf.dep': 'Départ (Flight Configurator) : {{0}}',
     'pk.dep.cold': '{{0}}, sur la place, à froid',
     'pk.dep.hot': '{{0}}, sur la place, moteurs en route',
+    'pk.dk.cold': '{{0}}, sur le pont, à froid',
+    'pk.dk.hot': '{{0}}, sur le pont, moteurs en route',
+    'pk.dk.only': 'Navire : « {{0}} », le seul {{1}} du camp {{2}}, à {{3}} km du 1er point de la route',
+    'pk.dk.onlyNo': 'Navire : « {{0}} », le seul {{1}} du camp {{2}}',
+    'pk.dk.pick': 'Navire de la mission ({{0}} du même type)',
+    'pk.dk.opt': '« {{0}} » · à {{1}} km du 1er point',
+    'pk.dk.none': 'Aucun {{0}} du camp {{1}} dans la mission.',
+    'pk.dk.other': 'Partir d’un autre navire',
+    'pk.dk.optOther': '{{0}} « {{1}} » · à {{2}} km',
+    'pk.dk.optOtherNo': '{{0}} « {{1}} »',
+    'pk.dk.noOther': 'Aucun autre navire du camp {{0}} ne prend ce vol.',
+    'pk.dk.quote': '« {{0}} »',
+    'pk.dk.lt1': 'moins de 1',
+    'pk.dk.dcs': 'DCS choisit',
+    'pk.dk.held': '{{0}} : {{1}} prise par « {{2}} »',
+    'pk.dk.free': 'Places libres',
+    'pk.dk.fwd': '{{0}} · {{1}} m vers l’avant',
+    'pk.dk.aft': '{{0}} · {{1}} m vers l’arrière',
+    'pk.dk.mid': '{{0}} · au milieu',
+    'pk.dk.back': 'Retour : appontage sur « {{0}} », au point {{1}}',
+    'pk.dk.backAf': 'Retour : la route finit déjà sur un aérodrome, elle est gardée',
+    'pk.why.noShip': 'absent de la mission · aucun {{0}} du camp {{1}} : vol non créé ; choisissez un autre navire, ou posez-en un dans la mission',
+    'pk.w.noShipDep': '{{0}} : aucun {{1}} du camp {{2}} dans la mission. Départ de la mission gardé (point 1 et places inchangés) ; choisissez un autre navire, ou posez-en un dans la mission.',
+    'pk.rep.createdDeck': '+ {{0}} ({{1}}) : créé — {{2}}, sur le pont de « {{3}} » ({{4}}), {{5}}, {{6}}',
+    'pk.rep.back': 'appontage au point {{0}}',
     'pk.st.ok': '{{0}} : {{1}}',
     'pk.st.taken': '{{0}} : {{1}} prise dans la mission',
     'pk.st.held': '{{0}} : {{1}} retenue par {{2}}',
@@ -2392,6 +2425,31 @@ const I18N = {{
     'pk.cf.dep': 'Start (Flight Configurator): {{0}}',
     'pk.dep.cold': '{{0}}, on the stand, cold',
     'pk.dep.hot': '{{0}}, on the stand, engines running',
+    'pk.dk.cold': '{{0}}, on deck, cold',
+    'pk.dk.hot': '{{0}}, on deck, engines running',
+    'pk.dk.only': 'Ship: “{{0}}”, the only {{1}} of the {{2}} side, {{3}} km from waypoint 1 of the route',
+    'pk.dk.onlyNo': 'Ship: “{{0}}”, the only {{1}} of the {{2}} side',
+    'pk.dk.pick': 'Ship of the mission ({{0}} of the same type)',
+    'pk.dk.opt': '“{{0}}” · {{1}} km from waypoint 1',
+    'pk.dk.none': 'No {{0}} of the {{1}} side in the mission.',
+    'pk.dk.other': 'Start from another ship',
+    'pk.dk.optOther': '{{0}} “{{1}}” · {{2}} km',
+    'pk.dk.optOtherNo': '{{0}} “{{1}}”',
+    'pk.dk.noOther': 'No other ship of the {{0}} side takes this flight.',
+    'pk.dk.quote': '“{{0}}”',
+    'pk.dk.lt1': 'less than 1',
+    'pk.dk.dcs': 'DCS chooses',
+    'pk.dk.held': '{{0}}: {{1}} taken by “{{2}}”',
+    'pk.dk.free': 'Free spots',
+    'pk.dk.fwd': '{{0}} · {{1}} m forward',
+    'pk.dk.aft': '{{0}} · {{1}} m aft',
+    'pk.dk.mid': '{{0}} · amidships',
+    'pk.dk.back': 'Return: deck landing on “{{0}}”, at waypoint {{1}}',
+    'pk.dk.backAf': 'Return: the route already ends at an airfield and is kept',
+    'pk.why.noShip': 'not in the mission · no {{0}} of the {{1}} side: flight not created; choose another ship, or place one in the mission',
+    'pk.w.noShipDep': '{{0}}: no {{1}} of the {{2}} side in the mission. Mission departure kept (waypoint 1 and stands unchanged); choose another ship, or place one in the mission.',
+    'pk.rep.createdDeck': '+ {{0}} ({{1}}): created — {{2}}, on the deck of “{{3}}” ({{4}}), {{5}}, {{6}}',
+    'pk.rep.back': 'deck landing at waypoint {{0}}',
     'pk.st.ok': '{{0}}: {{1}}',
     'pk.st.taken': '{{0}}: {{1}} taken in the mission',
     'pk.st.held': '{{0}}: {{1}} taken by {{2}}',
@@ -4363,7 +4421,7 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
     }};
   }});
   // Le départ de chaque groupe : le premier point de la route (clé 1) ; les noms des unités (FARP, navire) ne sont relevés qu'au premier besoin, en un seul passage
-  let _unitNames = null;
+  let _unitNames = null, _shipIds = null;
   const _depStr = (v) => (typeof v === 'string' && v.trim() !== '') ? v.trim() : null;
   const _depId = (v) => (typeof v === 'number' && isFinite(v)) ? v : null;
   const _depHow = {{ TakeOffParking: 'cold', TakeOffParkingHot: 'hot', TakeOff: 'runway', TakeOffGround: 'ground', TakeOffGroundHot: 'groundHot' }};
@@ -4386,6 +4444,8 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
         if (ids.length) {{
           if (!_unitNames) _unitNames = dsxUnitNames(ast);
           for (const id of ids) {{ if (_depStr(_unitNames[id])) {{ name = _unitNames[id]; break; }} }}
+          if (!_shipIds) _shipIds = pkShipIds(ast);
+          if (ids.some(id => _shipIds[id])) dep.deck = true;       // un navire : « sur le pont »
           if (name === null) dep.fallback = 'pad';
         }} else if (how !== 'ground' && how !== 'groundHot') dep.fallback = 'pad';       // sur une place ou une piste sans aérodrome : « FARP ou navire »
       }}
@@ -4432,7 +4492,7 @@ function snapDepartText(d) {{
   if (d.how === 'air') return t('snap.dep.air');
   let name = (typeof d.name === 'string' && d.name !== '') ? d.name : null;
   if (name === null && typeof d.fallback === 'string') name = d.fallback === 'pad' ? t('snap.dep.pad') : tf('snap.dep.ad', d.fallback.replace(/^ad:/, ''));
-  const base = d.how === 'cold' ? 'pk.dep.cold' : d.how === 'hot' ? 'pk.dep.hot' : 'snap.dep.' + d.how;
+  const base = d.how === 'cold' ? (d.deck ? 'pk.dk.cold' : 'pk.dep.cold') : d.how === 'hot' ? (d.deck ? 'pk.dk.hot' : 'pk.dep.hot') : 'snap.dep.' + d.how;
   if (name === null) return (d.how === 'ground' || d.how === 'groundHot') ? t(base + '.none') : t('snap.dep.pad');
   return tf(base, name);
 }}
@@ -4840,6 +4900,8 @@ function buildPatchesFromPackage(pkg, ctx) {{
       const ln = rpTarget && rpTarget.unitAddProps ? rpTarget.unitAddProps[uo.unitId] : null;
       if (!ln || !ln.unitNode) {{ warnings.push({{ key: 'pk.w.unitGone', args: [uo.unitId] }}); continue; }}
       setKeys(ln.unitNode, uo.vals);
+      // « DCS choisit » : les clés que l'unité portait sortent de sa table
+      if (uo.drop) for (const en of ln.unitNode.entries) if (en.key && uo.drop.indexOf(String(en.key.value)) >= 0) patches.push(pkDropEntry(ctx.missionText, en));
     }}
   }}
 
@@ -4892,6 +4954,12 @@ function buildPatchesFromPackage(pkg, ctx) {{
     }}
     mine[0].addPropUnitId = aOv.unitId; mine[0].addPropWritten = merged;
     mine.forEach(function(pt) {{ patches.push(pt); }});
+  }}
+
+  // Une clé retirée en fin de table, sans virgule : la virgule qu'une insertion ajoutait après elle part avec elle
+  for (const d of patches.filter(p => p.dropped)) for (const p of patches) {{
+    const at = p.pos.start.offset;
+    if (p !== d && at === p.pos.end.offset && at > d.pos.start.offset && at <= d.pos.end.offset && p.newValueStr.charAt(0) === ',') p.newValueStr = p.newValueStr.slice(1);
   }}
 
   // Plusieurs clés créées dans la même table demandent chacune la virgule qui manque après la dernière entrée : une seule suffit
@@ -4973,7 +5041,7 @@ function verifyPatch(patchedSrc, pkg, patches) {{
     if (!rpCheck || !chk(rpCheck.groupNode, repl.depart.group)) errors.push({{ key: 'pk.e.route', args: [] }});
     for (const uo of repl.depart.units) {{
       const ln = rpCheck && rpCheck.unitAddProps ? rpCheck.unitAddProps[uo.unitId] : null;
-      if (!ln || !chk(ln.unitNode, uo.vals)) errors.push({{ key: 'pk.e.route', args: [] }});
+      if (!ln || !chk(ln.unitNode, uo.vals) || (uo.drop || []).some(k => !!_astGetKey(ln.unitNode, k))) errors.push({{ key: 'pk.e.route', args: [] }});
     }}
   }}
 
@@ -5026,6 +5094,7 @@ const _PK_EXPORT_SEL = new Set();   // groupId des vols cochés pour l'export
 function pkRadioLabel(type, n) {{ return radioPostLabel(type, n) || tf('snap.radio.name', n); }}
 function pkArgText(a) {{
   if (a && typeof a === 'object' && typeof a.pkKey === 'string') return t(a.pkKey);
+  if (a && typeof a === 'object' && a.pkShip) return pkShipTypeName(a.pkShip);
   if (a && typeof a === 'object' && Array.isArray(a.pkRadio)) return pkRadioLabel(a.pkRadio[0], a.pkRadio[1]);
   if (a && typeof a === 'object' && Array.isArray(a.pkChan)) return radioCockpitChannel(a.pkChan[0], a.pkChan[1], a.pkChan[2]);
   return String(a);
@@ -5228,11 +5297,14 @@ function pkStandOf(v) {{
   if (!Number.isInteger(v.parking) || v.parking < 0 || typeof v.parking_id !== 'string' || v.parking_id === '' || pkNum(v.x) === null || pkNum(v.y) === null) return null;
   return {{ n: v.parking, id: v.parking_id, x: v.x, y: v.y }};
 }}
-// Le départ d'un vol du paquet : {{ start, airdromeId, airdrome, x, y, stands }} pour un départ sur la place (parking, parkingHot) ; {{ start }} pour air et ground ; null (le lot A) si absent ou illisible
+// Le départ d'un vol du paquet : {{ start, airdromeId, airdrome, x, y, stands }} pour un départ sur la place (parking, parkingHot) ; {{ start, ship: {{ type, name, back }} }} pour un départ d'un navire ;
+// {{ start }} pour air et ground ; null (le lot A) si absent ou illisible
 function pkDepartureOf(d) {{
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
   if (d.start === 'air' || d.start === 'ground') return {{ start: d.start }};
   if (d.start !== 'parking' && d.start !== 'parkingHot') return null;
+  const sh = d.ship;
+  if (sh && typeof sh === 'object' && typeof sh.type === 'string' && sh.type !== '') return {{ start: d.start, ship: {{ type: sh.type, name: typeof sh.name === 'string' ? sh.name : '', back: sh.back !== false }} }};
   if (!Number.isInteger(d.airdromeId) || pkNum(d.x) === null || pkNum(d.y) === null) return null;
   const seen = new Set(), stands = [];
   (Array.isArray(d.stands) ? d.stands : []).forEach(v => {{ const s = pkStandOf(v); if (s && !seen.has(s.n)) {{ seen.add(s.n); stands.push(s); }} }});
@@ -5274,6 +5346,8 @@ function pkNormalize(obj, filename) {{
       payload:  (u.payload && typeof u.payload === 'object') ? u.payload : null,
       stand:    pkStandOf(u.stand),      // la place demandée par le Flight Configurator, ou null
       pick:     null,                    // la place choisie dans la liste des places libres (lot vol-parking), le temps que le paquet est chargé
+      spot:     pkSpotOf(u.spot),        // la place de pont demandée (départ d'un navire), ou null
+      deckPick: null,                    // la place de pont choisie dans la liste, pour un navire, le temps que le paquet est chargé
     }}));
     const types = [];
     units.forEach(u => {{ if (u.type !== '' && types.indexOf(u.type) < 0) types.push(u.type); }});
@@ -5829,7 +5903,10 @@ function pkBuildGroup(work, fl) {{
   const warns = [];
   const label = pkNameKey(fl.groupName);
   const onStand = fl.start === 'parking' || fl.start === 'parkingHot';      // départ du Flight Configurator sur la place : fl.sp (pkStandPlan) donne la place de chaque unité
-  if (onStand && (!fl.dep || !fl.sp || fl.sp.length !== fl.units.length || fl.sp.some(e => !e.chosen))) throw Object.assign(new Error('stands'), {{ pkErrors: [{{ key: 'pk.e.created', args: [] }}] }});
+  const onDeck = onStand && !!(fl.dep && fl.dep.ship);      // départ d'un navire : fl.deck donne le navire, fl.sp la place de pont de chaque unité (pkDeckPlan)
+  const ship = onDeck && fl.deck ? fl.deck.ship : null;
+  if (onDeck && (!ship || !fl.sp || fl.sp.length !== fl.units.length)) throw Object.assign(new Error('ship'), {{ pkErrors: [{{ key: 'pk.e.created', args: [] }}] }});
+  if (onStand && !onDeck && (!fl.dep || !fl.sp || fl.sp.length !== fl.units.length || fl.sp.some(e => !e.chosen))) throw Object.assign(new Error('stands'), {{ pkErrors: [{{ key: 'pk.e.created', args: [] }}] }});
   const air = fl.start === 'air';
   const first = pkTpl(fl.units[0].type);
   const sc = pkMissionScan(work);
@@ -5845,8 +5922,13 @@ function pkBuildGroup(work, fl) {{
   let nPts = 0;
   // Sur la place, le point 1 est celui de la place (TakeOffParking) ; le point 1 du paquet est remplacé s'il est à moins de 3 000 m de la base, sinon gardé en point 2
   const pk1 = keys.find(k => pkIsNum(route[k].x) && pkIsNum(route[k].y));
-  const replaceFirst = onStand && pk1 !== undefined && pkReplaceFirst(route[pk1], fl.dep);
-  if (onStand) {{
+  const replaceFirst = onStand && !onDeck && pk1 !== undefined && pkReplaceFirst(route[pk1], fl.dep);
+  // Sur un navire, le point 1 du paquet disparaît toujours ; le retour (pkDeckBack) peut faire de son dernier point l'appontage
+  const back = onDeck ? pkDeckBack(fl) : null;
+  const landKey = back && back.how === 'conv' ? back.key : undefined;
+  if (onDeck) {{
+    pts[++nPts] = pkDeckStart(Object.assign(pkDeckNewPoint(), {{ ETA_locked: true }}), ship, fl.start === 'parkingHot');
+  }} else if (onStand) {{
     const hot = fl.start === 'parkingHot', s1 = fl.sp[0].chosen;
     pts[++nPts] = {{ type: hot ? 'TakeOffParkingHot' : 'TakeOffParking', action: hot ? 'From Parking Area Hot' : 'From Parking Area', airdromeId: fl.dep.airdromeId, x: s1.x, y: s1.y,
       alt: 0, alt_type: 'BARO', speed: 0, task: {{ id: 'ComboTask', params: {{ tasks: {{}} }} }}, ETA: 0, ETA_locked: true, speed_locked: true, formation_template: '', name: '' }};
@@ -5861,11 +5943,11 @@ function pkBuildGroup(work, fl) {{
     }}
     const isFirst = !firstSeen;      // le premier point lisible du paquet
     firstSeen = true;
-    if (isFirst && replaceFirst) return;
+    if (isFirst && (replaceFirst || onDeck)) return;
     const i = nPts++;
     const pt = {{}};
     for (const [kk, v] of Object.entries(raw)) {{
-      if (kk === 'linkUnit' || kk === 'helipadId') {{ warns.push({{ key: 'pk.w.pointRefDropped', args: [label, k, kk, v] }}); continue; }}      // ils désignent des unités de la mission du paquet
+      if (kk === 'linkUnit' || kk === 'helipadId') {{ if (k !== landKey) warns.push({{ key: 'pk.w.pointRefDropped', args: [label, k, kk, v] }}); continue; }}      // ils désignent des unités de la mission du paquet ; l'appontage prend le navire
       if (isFirst && kk === 'airdromeId') continue;      // le point 1 ne part plus d'un terrain
       if (uiKeyOk(kk)) pt[kk] = v;
     }}
@@ -5886,6 +5968,12 @@ function pkBuildGroup(work, fl) {{
     if (typeof pt.name !== 'string') pt.name = '';
     pts[i + 1] = pt;
   }});
+  let landAt = null;
+  if (back && back.how !== 'af') {{
+    if (back.how === 'add') pts[++nPts] = pkDeckNewPoint();
+    pkDeckLand(pts[nPts], ship, back.speed, fl.heli);
+    landAt = nPts;
+  }}
   const p1 = pts[1], p2 = pts[2] || null;
   if (!p1) throw Object.assign(new Error('point 1'), {{ pkErrors: [{{ key: 'pk.e.created', args: [] }}] }});
   const heading = p2 && isFinite(p2.x) && isFinite(p2.y) ? Math.atan2(p2.y - p1.y, p2.x - p1.x) : 0;      // comme l'éditeur de DCS (fixUnitsPos) : le cap de toutes les unités est celui du segment point 1 → point 2, sur la place comme ailleurs ; 0 sans point 2
@@ -5907,7 +5995,12 @@ function pkBuildGroup(work, fl) {{
     else {{ const lv = pkWingLivery(u.type); if (lv !== '') unit.livery_id = lv; }}
     unit.onboard_num = (typeof u.onboardNum === 'string' && u.onboardNum !== '') ? u.onboardNum : String(unitId).padStart(3, '0').slice(-3);
     unit.callsign = csList[i];
-    if (onStand) {{      // la place de l'unité, au sol, à l'arrêt, le cap du groupe
+    if (onDeck) {{      // au point du navire, à l'arrêt, le cap du groupe ; la place de pont, ou aucune clé : DCS choisit
+      const e = fl.sp[i];
+      unit.x = ship.x; unit.y = ship.y; unit.heading = heading; unit.psi = -heading;
+      unit.alt = 0; unit.alt_type = 'BARO'; unit.speed = 0;
+      if (e && e.chosen) {{ unit.parking = String(e.chosen.n); unit.parking_id = String(e.chosen.n); }}
+    }} else if (onStand) {{      // la place de l'unité, au sol, à l'arrêt, le cap du groupe
       const st = fl.sp[i].chosen;
       unit.x = st.x; unit.y = st.y; unit.heading = heading; unit.psi = -heading;
       unit.alt = 0; unit.alt_type = 'BARO'; unit.speed = 0;
@@ -5947,7 +6040,8 @@ function pkBuildGroup(work, fl) {{
     frequency: (typeof fl.groupFrequency === 'number' && isFinite(fl.groupFrequency)) ? fl.groupFrequency : (first.radio_frequency || 251),
     modulation: 0, x: p1.x, y: p1.y, route: {{ points: pts }}, units: units
   }});
-  return {{ group: group, warns: warns, country: cn.name, nUnits: fl.units.length, stands: onStand ? fl.sp.map(e => e.chosen.id) : null }};
+  return {{ group: group, warns: warns, country: cn.name, nUnits: fl.units.length, stands: onStand && !onDeck ? fl.sp.map(e => e.chosen.id) : null,
+    deck: onDeck ? {{ ship: ship.name, spots: fl.sp.map(e => e && e.chosen ? e.chosen.n : null), back: landAt }} : null }};
 }}
 
 // Insère une entrée à la suite de celles d'une table (nœud de l'arbre), indentée comme ses voisines ; rend les écritures (applyPatches)
@@ -6022,7 +6116,7 @@ function pkCreateFlight(work, fl) {{
   if (found.length !== 1 || found[0].group.groupId !== g.groupId || ids !== want || !node || !deepEqValues(g, astToValue(node))) {{
     throw Object.assign(new Error('created group not read back'), {{ pkErrors: [{{ key: 'pk.e.created', args: [] }}] }});
   }}
-  return {{ next: next, nPatches: patches.length, warns: built.warns, country: built.country, nUnits: built.nUnits, stands: built.stands }};
+  return {{ next: next, nPatches: patches.length, warns: built.warns, country: built.country, nUnits: built.nUnits, stands: built.stands, deck: built.deck }};
 }}
 
 // ---------- Les places des vols créés sur une base (lot vol-parking) ----------
@@ -6038,7 +6132,7 @@ function pkStandNat(a, b) {{ return a.s.id.localeCompare(b.s.id, 'en', {{ numeri
 // à une unité de la mission (fl.inMiz) comptent, et sans place libre il garde le départ de la mission (fl.depNoStand), sans why : il n'est pas à créer.
 function pkStandPlan(seq, sc) {{
   const later = new Map();      // clé de place → le nombre d'unités, pas encore passées, qui la demandent
-  const eligible = fl => fl.found ? !!fl.depOn : (fl.create && fl.canCreate && !fl.supBy && pkOnStand(fl));
+  const eligible = fl => !(fl.dep && fl.dep.ship) && (fl.found ? !!fl.depOn : (fl.create && fl.canCreate && !fl.supBy && pkOnStand(fl)));
   const live = (fl, i) => !fl.found || !!fl.inMiz[i];
   // Seuls les vols que l'application créera ou réécrira retiennent des places et pèsent sur les autres (real) : un vol coché sans coalition (fl.side vide) n'est pas créé, son plan n'est que montré.
   // Une place demandée que le paquet ne donne pas dans departure.stands compte pour « sans place ».
@@ -6087,6 +6181,7 @@ function pkStandPlan(seq, sc) {{
   }});
 }}
 
+@@HQ_DECK_BLOCK@@
 // ---------- ÉTAT : recherche des vols, conflits, parties disponibles ----------
 function pkComputeState() {{
   const ctx = _HQ_MIZ_CONTEXT;
@@ -6099,6 +6194,7 @@ function pkComputeState() {{
       const tg = ms.length === 1 ? ms[0] : null;
       if (tg) tgOf.set(fl, tg);
       fl.depOn = false; fl.depNoStand = false; fl.inMiz = [];      // le départ du paquet s'applique-t-il à ce vol existant (voir plus bas) ; sa place par unité : fl.sp (pkStandPlan)
+      fl.deck = null;      // départ d'un navire : le navire de la mission (pkDeckPlan)
       fl.multi = ms.length > 1 ? ms.length : 0;      // plusieurs groupes de même nom : rien n'est appliqué
       fl.found = !!tg;
       fl.gid = tg ? tg.group.groupId : null;
@@ -6147,6 +6243,7 @@ function pkComputeState() {{
     if (scan === null) scan = pkMissionScan(ctx);
   }}
   if (ctx && scan !== null) pkStandPlan(seq, scan);
+  if (ctx && seq.some(s => s.fl.dep && s.fl.dep.ship)) pkDeckPlan(ctx, seq, tgOf);
   return seq;
 }}
 
@@ -6155,6 +6252,7 @@ function pkComputeState() {{
 function pkDepText(fl) {{
   if (fl.dep.start === 'air') return t('pk.cf.air');
   if (fl.dep.start === 'ground') return t('pk.cf.ground');
+  if (fl.dep.ship) return tf(fl.dep.start === 'parkingHot' ? 'pk.dk.hot' : 'pk.dk.cold', pkShipTypeName(fl.dep.ship));
   return tf(fl.dep.start === 'parkingHot' ? 'pk.dep.hot' : 'pk.dep.cold', fl.dep.airdrome);
 }}
 // Une ligne par unité d'un vol sur la place : « CAESAR-2 : H2 » ; une place prise, ou aucune : la raison et la liste des places libres (la plus proche en tête, choisie)
@@ -6226,12 +6324,15 @@ function pkRender() {{
             if (!fl.dep) html += sel('start', t('pk.cf.start'), [['air', t('pk.cf.air')], ['ground', t('pk.cf.ground')]], fl.start, false, 'pk-cstart');
             html += '</div>';
             if (fl.dep) html += '<div class="pk-dep">' + h(tf('pk.cf.dep', pkDepText(fl))) + '</div>';      // le départ vient du Flight Configurator : une ligne, pas de liste
-            if (fl.why) html += '<div class="pk-chint pk-why">' + h(pkWhyText(fl.why, fl.whyArgs)) + '</div>';
+            if (fl.why && fl.why !== 'noShip') html += '<div class="pk-chint pk-why">' + h(pkWhyText(fl.why, fl.whyArgs)) + '</div>';      // sans navire : la ligne et la liste du départ le disent
             else if (!pkOnStand(fl)) html += '<div class="pk-chint">' + h(pkStartHint(fl)) + '</div>';
-            if (pkOnStand(fl) && fl.sp) html += pkStandLinesHtml(fl, mk, busy);
+            if (fl.deck) html += pkDeckHtml(fl, mk, busy);
+            else if (pkOnStand(fl) && fl.sp) html += pkStandLinesHtml(fl, mk, busy);
           }}
         }}
-        if (ctx && fl.found && fl.depOn && fl.sp) {{      // un vol déjà dans la mission dont le départ du paquet s'applique (case Route) : la même ligne et les mêmes listes de places qu'un vol créé
+        if (ctx && fl.found && fl.depOn && fl.deck) {{      // le même, pour un départ d'un navire
+          html += '<div class="pk-dep">' + h(tf('pk.cf.dep', pkDepText(fl))) + '</div>' + pkDeckHtml(fl, mk, busy);
+        }} else if (ctx && fl.found && fl.depOn && fl.sp) {{      // un vol déjà dans la mission dont le départ du paquet s'applique (case Route) : la même ligne et les mêmes listes de places qu'un vol créé
           html += '<div class="pk-dep">' + h(tf('pk.cf.dep', pkDepText(fl))) + '</div>';
           if (fl.depNoStand) html += '<div class="pk-chint pk-why">' + h(tf('pk.w.noStandDep', fl.groupName, fl.dep.airdrome)) + '</div>';
           html += pkStandLinesHtml(fl, mk, busy);
@@ -6339,10 +6440,37 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
         const p1 = astToValue(e1.value);
         const pts = {{ 1: p1 }};
         // Le départ du paquet sur la place (fl.depOn) : le point 1 de la mission devient le point de la place de la 1re unité ; le point 1 du paquet suit la règle des 3 000 m (disparaît, ou devient le point 2 et décale les suivants)
-        const standOn = fl.depOn && fl.sp && !fl.depNoStand;
+        const deck = fl.depOn && fl.deck && fl.deck.ship ? fl.deck : null;      // départ d'un navire, et un navire retenu
+        const standOn = !(fl.dep && fl.dep.ship) && fl.depOn && fl.sp && !fl.depNoStand;
+        let landKey = null;      // le point du paquet que l'appontage réécrit
         const first = standOn ? fl.units.findIndex((u, i) => map[i]) : -1;
         const st1 = first >= 0 && fl.sp[first] ? fl.sp[first].chosen : null;
-        if (standOn && st1) {{
+        if (deck) {{
+          // Le point 1 de la mission devient le départ sur le pont (ses autres clés restent) ; le point 1 du paquet disparaît toujours
+          const ship = deck.ship, hot = fl.dep.start === 'parkingHot', back = pkDeckBack(fl);
+          pkDeckStart(p1, ship, hot);
+          for (const [k, v] of Object.entries(pkgPts)) if (k !== '1' && uiKeyOk(k)) pts[k] = v;
+          if (back && back.how !== 'af') {{
+            const conv = back.how === 'conv';
+            const at = conv ? Number(back.key) : Math.max(...Object.keys(pts).filter(k => /^\\d+$/.test(k)).map(Number)) + 1;
+            if (conv) landKey = back.key;
+            pts[at] = pkDeckLand(conv ? pkClean(pts[back.key]) : pkDeckNewPoint(), ship, back.speed, tg.group.category === 'helicopter');
+            done.back = at;
+          }}
+          const p2 = pts[2];
+          const hd = p2 && pkIsNum(p2.x) && pkIsNum(p2.y) ? Math.atan2(p2.y - p1.y, p2.x - p1.x) : 0;
+          const units = [], spots = [];
+          fl.units.forEach((u, i) => {{
+            const tu = map[i], e = fl.sp[i];
+            if (!tu || !e) return;
+            const vals = {{ x: ship.x, y: ship.y, heading: hd, psi: -hd, alt: 0, alt_type: 'BARO', speed: 0 }};
+            spots.push(e.chosen ? e.chosen.n : null);
+            if (e.chosen) {{ vals.parking = String(e.chosen.n); vals.parking_id = String(e.chosen.n); units.push({{ unitId: tu.unitId, vals: vals }}); }}
+            else units.push({{ unitId: tu.unitId, vals: vals, drop: ['parking', 'parking_id'] }});
+          }});
+          plan.replacements.depart = {{ group: {{ x: p1.x, y: p1.y }}, units: units }};
+          done.dep = {{ ship: ship.name, spots: spots, how: hot ? 'pk.rep.hot' : 'pk.rep.cold' }};
+        }} else if (standOn && st1) {{
           const hot = fl.dep.start === 'parkingHot';
           p1.type = hot ? 'TakeOffParkingHot' : 'TakeOffParking'; p1.action = hot ? 'From Parking Area Hot' : 'From Parking Area';
           p1.airdromeId = fl.dep.airdromeId; p1.x = st1.x; p1.y = st1.y; p1.alt = 0; p1.alt_type = 'BARO'; p1.speed = 0;
@@ -6371,10 +6499,11 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
         }} else {{
           for (const [k, v] of Object.entries(pkgPts)) if (k !== '1' && uiKeyOk(k)) pts[k] = v;
           if (fl.depOn && fl.depNoStand) warns.push({{ key: 'pk.w.noStandDep', args: [name, fl.dep.airdrome] }});
+          else if (fl.depOn && fl.dep.ship) warns.push({{ key: 'pk.w.noShipDep', args: [name, {{ pkShip: fl.dep.ship }}, {{ pkKey: 'pk.camp.' + tg.group.coalition }}] }});
           else if (!pkOnStand(fl) && pkgPts['1'] && typeof pkgPts['1'] === 'object' && pkStartsElsewhere(pkgPts['1'], p1)) warns.push({{ key: 'pk.w.noBase', args: [name] }});
         }}
         for (const [k, v] of Object.entries(pkgPts)) {{
-          if (k === '1' || !v || typeof v !== 'object') continue;
+          if (k === '1' || k === landKey || !v || typeof v !== 'object') continue;
           for (const f of ['linkUnit', 'helipadId']) {{
             if (v[f] !== undefined && v[f] !== null) warns.push({{ key: 'pk.w.pointRef', args: [name, k, f, v[f]] }});
           }}
@@ -6438,6 +6567,9 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
   return {{ plan, warns, done }};
 }}
 
+// Les places de pont d'un compte rendu : les numéros écrits ; « DCS choisit » tient lieu de numéro
+function pkSpotsText(spots) {{ return spots.map(n => n === null ? t('pk.dk.dcs') : n).join(', '); }}
+
 function pkDoneText(done) {{
   const parts = [];
   if (done.route) parts.push(tn('pk.rep.route', done.route));
@@ -6447,7 +6579,9 @@ function pkDoneText(done) {{
     if (done.chan) bits.push(tn('pk.rep.chan', done.chan));
     parts.push(tf('pk.rep.radios', bits.join(' ; ')));
   }}
-  if (done.dep) parts.push(tf('pk.rep.dep', done.dep.base, done.dep.ids, t(done.dep.how)));
+  if (done.dep && done.dep.ship !== undefined) parts.push(tf('pk.rep.dep', tf('pk.dk.quote', done.dep.ship), pkSpotsText(done.dep.spots), t(done.dep.how)));
+  else if (done.dep) parts.push(tf('pk.rep.dep', done.dep.base, done.dep.ids, t(done.dep.how)));
+  if (done.back) parts.push(tf('pk.rep.back', done.back));
   if (done.payload) parts.push(tn('pk.rep.loadout', done.payload));
   if (done.livery) parts.push(tn('pk.rep.livery', done.livery));
   if (done.kb) parts.push(pkKbText(done.kb, done.kbTypes));
@@ -6588,7 +6722,11 @@ async function pkApply() {{
               else {{ work = Object.assign({{}}, work, {{ otherFilesMap: kr.files }}); kbN++; kbTail = () => ' · ' + pkKbText(kr.n, kr.types); }}
             }}
             const country = made.country, startKey = fl.start === 'ground' ? 'pk.rep.startGround' : 'pk.rep.startAir', nU = made.nUnits;
-            if (made.stands) {{      // sur la place : « Russia, sur la place à Akrotiri (H4, H2), à froid, 2 unités »
+            if (made.deck) {{      // sur le pont : « USA, sur le pont de « Tarawa-1 » (1, 2), à froid, 2 unités · appontage au point 5 »
+              const dk = made.deck, how = fl.start === 'parkingHot' ? 'pk.rep.hot' : 'pk.rep.cold';
+              lines.push({{ cls: 'ok', text: () => tf('pk.rep.createdDeck', label, pk.filename, country, dk.ship, pkSpotsText(dk.spots), t(how), tn('pk.rep.units', nU)) +
+                (dk.back ? ' · ' + tf('pk.rep.back', dk.back) : '') + kbTail() }});
+            }} else if (made.stands) {{      // sur la place : « Russia, sur la place à Akrotiri (H4, H2), à froid, 2 unités »
               const ids = made.stands.join(', '), baseName = fl.dep.airdrome, how = fl.start === 'parkingHot' ? 'pk.rep.hot' : 'pk.rep.cold';
               lines.push({{ cls: 'ok', text: () => tf('pk.rep.createdStand', label, pk.filename, country, baseName, ids, t(how), tn('pk.rep.units', nU)) + kbTail() }});
             }} else lines.push({{ cls: 'ok', text: () => tf('pk.rep.created', label, pk.filename, country, t(startKey), tn('pk.rep.units', nU)) + kbTail() }});
@@ -8047,10 +8185,12 @@ function initPackagesUI() {{
         const fl0 = pk0 && pk0.flights[Number(cb.getAttribute('data-fi'))];
         if (!fl0) return;
         if (kind === 'create') fl0.create = cb.checked;
-        else if (kind === 'side') {{ fl0.side = pkSideOf(cb.value); fl0.country = ''; }}
+        else if (kind === 'side') {{ fl0.side = pkSideOf(cb.value); fl0.country = ''; fl0.shipPick = null; }}
         else if (kind === 'country') fl0.country = cb.value;
         else if (kind === 'start') fl0.start = cb.value === 'ground' ? 'ground' : 'air';
         else if (kind === 'stand') {{ const u0 = fl0.units[Number(cb.getAttribute('data-u'))]; if (u0) u0.pick = Number(cb.value); }}
+        else if (kind === 'ship') pkPickShip(fl0, cb.value);
+        else if (kind === 'deck') {{ const u0 = fl0.units[Number(cb.getAttribute('data-u'))]; if (u0 && fl0.deck && fl0.deck.ship) u0.deckPick = {{ ship: fl0.deck.ship.id, n: cb.value === 'dcs' ? null : Number(cb.value) }}; }}
         pkRender();
         if (kind === 'create') {{ const again = listEl.querySelector('input[data-pkc="create"][data-pk="' + cb.getAttribute('data-pk') + '"][data-fi="' + cb.getAttribute('data-fi') + '"]'); if (again) again.focus(); }}
         return;
@@ -8522,6 +8662,249 @@ assert '</' not in _DYN_AIRDROMES_JS
 _HQ_AIRFIELD_ICAO_JS = json.dumps(airfield_icao(airfield_facts()), ensure_ascii=True, separators=(',', ':'))
 assert '</' not in _HQ_AIRFIELD_ICAO_JS
 
+# Départ d'un navire : data/ships.json réduit à ce qu'HQ en lit (par type, noms, sorte de pont, places numérotées [nom, numéro, avant, tribord] ; avions admis par sorte) ; ni contours ni dessin
+with open(os.path.join(HERE, 'data', 'ships.json'), encoding='utf-8') as _f:
+    _SHIPS = json.load(_f)
+def _hq_spots(plan, kind):
+    return [[s[0], s[3], s[1], s[2]] for s in plan.get(kind, []) if s[3] is not None]
+_HQ_SHIPS_TXT = json.dumps({'types': {ty: {'fr': d['fr'], 'en': d['en'], 'kind': d['kind'], 'heli': _hq_spots(_SHIPS['plans'].get(d.get('plan'), {}), 'heli'),
+                                           'plane': _hq_spots(_SHIPS['plans'].get(d.get('plan'), {}), 'plane')} for ty, d in _SHIPS['types'].items()},
+                            'planes': _SHIPS['planes']}, ensure_ascii=False, separators=(',', ':'))
+assert '</' not in _HQ_SHIPS_TXT
+_HQ_DECK_BLOCK = r"""// ---------- DÉPART D'UN NAVIRE ----------
+// Le paquet porte le type du navire demandé, une place de pont par unité et le retour (departure.ship, units[].spot) ; le navire et les places libres viennent de la mission ouverte.
+/* HQ_SHIPS:BEGIN */
+// data/ships.json réduit par le build : par type, nom FR et EN, sorte de pont et places numérotées [nom, numéro, mètres vers l'avant, mètres à tribord] ; avions admis par sorte de pont (un hélicoptère va partout).
+const HQ_SHIPS = @@HQ_SHIPS@@;
+/* HQ_SHIPS:END */
+const PK_DECK_STATIC_R = 10;      // un objet statique avion ou hélicoptère à moins de 10 m d'une place de pont la prend
+
+function pkShipDef(type) { return Object.prototype.hasOwnProperty.call(HQ_SHIPS.types, type) ? HQ_SHIPS.types[type] : null; }
+// Le nom d'un type de navire dans la langue de l'interface ; un type hors table : le nom du paquet, sinon le type DCS
+function pkShipTypeName(ship) { const d = pkShipDef(ship.type); return d ? (CURRENT_LANG === 'en' ? d.en : d.fr) : (ship.name || ship.type); }
+function pkShipSpots(type, kind) { const d = pkShipDef(type); return d ? (kind === 'helicopter' ? d.heli : d.plane).map(s => ({ name: s[0], n: s[1], fwd: s[2], stbd: s[3] })) : []; }
+function pkShipTakes(type, u) { const d = pkShipDef(type); return !!d && (u.kind === 'helicopter' || (HQ_SHIPS.planes[d.kind] || []).indexOf(u.type) >= 0); }
+// La place posée dans le monde : x vers le nord, y vers l'est, le cap du navire en radians depuis le nord
+function pkSpotWorld(ship, s) { const c = Math.cos(ship.heading), e = Math.sin(ship.heading); return { x: ship.x + s.fwd * c - s.stbd * e, y: ship.y + s.fwd * e + s.stbd * c }; }
+// La place de pont demandée par le Flight Configurator : { kind, n (le numéro de mission) } ou null
+function pkSpotOf(v) {
+  if (!v || typeof v !== 'object' || (v.kind !== 'helicopter' && v.kind !== 'plane') || !Number.isInteger(v.parking) || v.parking < 1) return null;
+  return { kind: v.kind, n: v.parking };
+}
+
+// Les points de la route du paquet qui ont un x et un y, dans l'ordre des clés
+function pkRouteList(route) {
+  return Object.keys(route || {}).filter(k => /^\d+$/.test(k)).sort((a, b) => Number(a) - Number(b))
+    .map(k => ({ k: k, p: route[k] })).filter(e => e.p && typeof e.p === 'object' && pkIsNum(e.p.x) && pkIsNum(e.p.y));
+}
+// Le retour sur le navire (departure.ship.back) : null sans appontage (back faux, pas de route ou un seul point) ; { how: 'af' } quand la route finit sur un aérodrome, gardée ;
+// { how: 'conv' (le dernier point devient l'appontage) | 'add' (l'appontage s'ajoute), key (le dernier point du paquet), at (le numéro du point d'appontage), speed (celle du point d'avant) }
+function pkDeckBack(fl) {
+  if (!fl.dep.ship.back) return null;
+  const R = pkRouteList(fl.route);
+  if (R.length < 2) return null;
+  const first = R[0].p, last = R[R.length - 1].p;
+  const land = last.type === 'Land' || last.type === 'LandingReFuAr';
+  if (land && pkIsNum(last.airdromeId)) return { how: 'af' };
+  const conv = land || Math.hypot(last.x - first.x, last.y - first.y) <= PK_REPLACE_FIRST_M;
+  return { how: conv ? 'conv' : 'add', key: R[R.length - 1].k, at: conv ? R.length : R.length + 1, speed: (conv ? R[R.length - 2].p : last).speed };
+}
+// Le point de départ sur le pont et le point d'appontage : liés au navire (helipadId, linkUnit), à sa position ; les autres clés du point restent
+function pkDeckTie(pt, ship, speed) {
+  delete pt.airdromeId;
+  pt.helipadId = ship.id; pt.linkUnit = ship.id; pt.x = ship.x; pt.y = ship.y; pt.alt = 0; pt.alt_type = 'BARO'; pt.speed = speed;
+  return pt;
+}
+function pkDeckStart(pt, ship, hot) {
+  pt.type = hot ? 'TakeOffParkingHot' : 'TakeOffParking'; pt.action = hot ? 'From Parking Area Hot' : 'From Parking Area';
+  return pkDeckTie(pt, ship, 0);
+}
+function pkDeckLand(pt, ship, speed, heli) {
+  pt.type = 'Land'; pt.action = 'Landing';
+  return pkDeckTie(pt, ship, pkIsNum(speed) && speed > 0 ? speed : (heli ? PK_SPEED_HELI : PK_SPEED_PLANE));
+}
+function pkDeckNewPoint() { return { task: { id: 'ComboTask', params: { tasks: {} } }, ETA: 0, ETA_locked: false, speed_locked: true, formation_template: '', name: '' }; }
+
+// unitId -> vrai pour les unités de la catégorie ship (le départ d'un vol de la mission dit « sur le pont »)
+function pkShipIds(ast) {
+  const out = {};
+  delEachList(ast, ['ship'], L => {
+    for (const ge of L.list.entries) {
+      const us = _astGetKey(ge.value, 'units');
+      if (us && us.kind === 'table') for (const ue of us.entries) { const id = dynNum(_astGetKey(ue.value, 'unitId')); if (id !== null) out[id] = true; }
+    }
+  });
+  return out;
+}
+// Les navires de la mission (unités de la catégorie ship, tous pays et tous groupes) et ce qui occupe leurs ponts : la place des unités dont le point 1 du groupe est lié à un navire, les statiques avion et hélicoptère.
+// Jamais la position des unités embarquées : dans le .miz, elles sont toutes au point du navire.
+function pkShipScan(ctx) {
+  const sc = { ships: [], used: [], statics: [], from: new Map() };      // from : groupId → les unités auxquelles son point 1 est lié
+  const num = (n, k) => dynNum(_astGetKey(n, k)), str = (n, k) => dynStr(_astGetKey(n, k));
+  delEachList(ctx.ast, DEL_ALL_CATS, L => {
+    for (const ge of L.list.entries) {
+      const us = _astGetKey(ge.value, 'units'), units = us && us.kind === 'table' ? us.entries.map(e => e.value) : [];
+      const group = pkNameKey(str(ge.value, 'name'));
+      if (L.cat === 'ship') units.forEach(u => {
+        const id = num(u, 'unitId'), x = num(u, 'x'), y = num(u, 'y'), type = str(u, 'type');
+        if (id !== null && x !== null && y !== null && type !== null) sc.ships.push({ id: id, side: L.side, type: type, name: str(u, 'name') || group, x: x, y: y, heading: num(u, 'heading') || 0 });
+      });
+      else if (L.cat === 'static') units.forEach(u => {
+        const c = str(u, 'category'), x = num(u, 'x'), y = num(u, 'y');
+        if ((c === 'Planes' || c === 'Helicopters') && x !== null && y !== null) sc.statics.push({ x: x, y: y, name: group });
+      });
+      else if (L.cat === 'plane' || L.cat === 'helicopter') {
+        const route = _astGetKey(ge.value, 'route'), p1 = _astGetKey(route ? _astGetKey(route, 'points') : null, 1);
+        const ids = [num(p1, 'helipadId'), num(p1, 'linkUnit')].filter(x => x !== null);
+        if (!ids.length) continue;
+        const gid = num(ge.value, 'groupId');
+        sc.from.set(gid, ids);
+        units.forEach(u => {
+          const p = _astGetKey(u, 'parking'), v = p && (p.kind === 'string' || p.kind === 'number') ? String(p.value).trim() : '';      // un numéro, en texte ou en nombre
+          if (/^\d+$/.test(v)) sc.used.push({ ids: ids, kind: L.cat, n: Number(v), gid: gid, name: group });
+        });
+      }
+    }
+  });
+  return sc;
+}
+function pkShipDist(ship, from) { return Math.hypot(ship.x - from.x, ship.y - from.y); }
+// Le navire d'où le vol part déjà, puis la distance au 1er point de la route du paquet ; sans route, le nom
+function pkShipOrder(list, cur, from) {
+  const mine = s => (cur.indexOf(s.id) >= 0 ? 1 : 0);
+  return list.slice().sort((a, b) => mine(b) - mine(a) || (from ? pkShipDist(a, from) - pkShipDist(b, from) : 0) || a.name.localeCompare(b.name, 'en', { numeric: true }));
+}
+// Les appareils que le départ pose : la sorte (avion ou hélicoptère) et le type de chacun ; pour un vol de la mission, ceux de la mission (null : une unité du paquet sans unité dans la mission)
+function pkDeckUnits(fl, tg) {
+  if (!tg) return fl.units.map(u => ({ kind: pkTpl(u.type) && pkTpl(u.type).heli ? 'helicopter' : 'plane', type: u.type }));
+  return pkUnitMap(fl, tg).map.map(tu => tu ? { kind: tg.group.category, type: tu.type || '' } : null);
+}
+// Le navire d'un vol : les candidats du type demandé dans sa coalition ; sans candidat, les autres navires de la coalition que la table connaît et dont le pont prend tout le vol, et rien de choisi.
+// Le choix (fl.shipPick) se garde tant que ce navire est dans la mission ; il tombe si la coalition change.
+function pkDeckResolve(fl, tg, sc) {
+  const side = tg ? tg.group.coalition : fl.side;
+  if (fl.shipPick && fl.shipPick.side !== side) fl.shipPick = null;
+  if (!side) return null;
+  const req = fl.dep.ship.type, first = pkRouteList(fl.route)[0], from = first ? first.p : null;
+  const cur = tg ? (sc.from.get(tg.group.groupId) || []) : [];
+  const units = pkDeckUnits(fl, tg);
+  const mine = sc.ships.filter(s => s.side === side && pkShipDef(s.type));
+  const cands = pkShipOrder(mine.filter(s => s.type === req), cur, from);
+  const others = cands.length ? [] : pkShipOrder(mine.filter(s => units.every(u => !u || pkShipTakes(s.type, u))), cur, from);
+  const p = fl.shipPick;
+  let ship = p ? (cands.length ? cands : others).find(s => s.id === p.id && s.type === p.type && s.name === p.name) || null : null;
+  if (p && !ship) fl.shipPick = null;
+  if (!ship && cands.length) ship = cands[0];
+  return { side: side, from: from, req: req, cands: cands, others: others, ship: ship, units: units };
+}
+function pkPickShip(fl, value) {
+  const d = fl.deck, s = d ? (d.cands.length ? d.cands : d.others).find(x => String(x.id) === value) : null;
+  fl.shipPick = s ? { id: s.id, type: s.type, name: s.name, side: d.side } : null;
+}
+// Le plan des ponts, dans l'ordre du paquet : fl.deck (le navire) et fl.sp, par unité { req (la place demandée), heldBy (qui la prend, ou null), chosen (la place retenue ; null : DCS choisit), cands (les places libres de la liste ; null : pas de liste) }.
+// Une place demandée vaut si le navire retenu est du type demandé. Prise : par un appareil d'un autre groupe de la mission, un statique, ou une unité d'un paquet passée avant ; une place qu'une unité suivante demande n'est pas offerte.
+function pkDeckPlan(ctx, seq, tgOf) {
+  const sc = pkShipScan(ctx), todo = [];
+  seq.forEach(x => {
+    const fl = x.fl;
+    if (!(fl.dep && fl.dep.ship) || !(fl.found ? fl.depOn : (fl.create && fl.canCreate && !fl.supBy))) return;
+    const d = pkDeckResolve(fl, fl.found ? tgOf.get(fl) : null, sc);
+    if (!d) return;
+    fl.deck = d;
+    if (d.ship) todo.push(fl);
+    else if (!fl.found) { fl.why = 'noShip'; fl.whyArgs = [{ pkShip: fl.dep.ship }, { pkKey: 'pk.camp.' + d.side }]; fl.canCreate = false; fl.offer = true; }
+  });
+  const key = (ship, kind, n) => ship.id + ':' + kind + ':' + n;
+  const reqOf = (fl, i) => {
+    const u = fl.units[i], d = fl.deck, du = d.units[i];
+    if (!du || !u.spot || d.ship.type !== d.req || u.spot.kind !== du.kind) return null;
+    return pkShipSpots(d.ship.type, du.kind).find(s => s.n === u.spot.n) || null;
+  };
+  const later = new Map(), retained = new Map();      // clé de place → les unités pas encore passées qui la demandent ; le groupe qui la retient
+  todo.forEach(fl => fl.units.forEach((u, i) => { const r = reqOf(fl, i); if (r) { const k = key(fl.deck.ship, fl.deck.units[i].kind, r.n); later.set(k, (later.get(k) || 0) + 1); } }));
+  todo.forEach(fl => {
+    const d = fl.deck, ship = d.ship, own = fl.found ? fl.gid : undefined;      // les appareils d'un vol de la mission ne se gênent pas eux-mêmes
+    fl.sp = fl.units.map((u, i) => {
+      const du = d.units[i];
+      if (!du) return null;
+      const req = reqOf(fl, i);
+      if (req) { const k = key(ship, du.kind, req.n); later.set(k, later.get(k) - 1); }
+      const holder = s => {
+        const o = sc.used.find(o => o.gid !== own && o.kind === du.kind && o.n === s.n && o.ids.indexOf(ship.id) >= 0);
+        if (o) return o.name;
+        const w = pkSpotWorld(ship, s), st = sc.statics.find(a => Math.hypot(a.x - w.x, a.y - w.y) < PK_DECK_STATIC_R);
+        if (st) return st.name;
+        const r = retained.get(key(ship, du.kind, s.n));
+        return r === undefined ? null : r;
+      };
+      const e = { req: req, heldBy: req ? holder(req) : null, chosen: null, cands: null };
+      if (req && e.heldBy === null) e.chosen = req;
+      else if (req || ship.type !== d.req) {
+        const far = s => req ? Math.hypot(s.fwd - req.fwd, s.stbd - req.stbd) : 0;
+        e.cands = pkShipSpots(ship.type, du.kind).filter(s => holder(s) === null && !(later.get(key(ship, du.kind, s.n)) > 0))
+          .sort((a, b) => far(a) - far(b) || a.n - b.n);
+        const pick = u.deckPick && u.deckPick.ship === ship.id ? u.deckPick.n : undefined;      // null : « DCS choisit »
+        // sans choix : la plus proche d'une place prise ; sur un navire d'un autre type, DCS choisit
+        if (pick !== null) e.chosen = e.cands.find(s => s.n === pick) || (req ? e.cands[0] || null : null);
+      }
+      if (e.chosen) retained.set(key(ship, du.kind, e.chosen.n), pkNameKey(fl.groupName));
+      return e;
+    });
+  });
+}
+
+// Les lignes d'un départ d'un navire : le navire (une ligne, ou une liste), les places, le retour
+function pkKmText(m) { return m < 1000 ? t('pk.dk.lt1') : String(Math.round(m / 1000)); }
+function pkSpotText(s) { const m = Math.round(Math.abs(s.fwd)); return m === 0 ? tf('pk.dk.mid', s.name) : tf(s.fwd > 0 ? 'pk.dk.fwd' : 'pk.dk.aft', s.name, m); }
+function pkDeckHtml(fl, mk, busy) {
+  const h = escapeHtml, d = fl.deck, camp = t('pk.camp.' + d.side), typeName = pkShipTypeName(fl.dep.ship);
+  const km = s => pkKmText(pkShipDist(s, d.from));
+  // opts : [valeur, texte, choisie]
+  const list = (label, kind, attrs, opts) => '<label class="pk-flt-f pk-stsel pk-dksel"><span>' + h(label) + '</span><select data-pkc="' + kind + '"' + attrs + mk + (busy ? ' disabled' : '') + '>' +
+    opts.map(o => '<option value="' + h(String(o[0])) + '"' + (o[2] ? ' selected' : '') + '>' + h(o[1]) + '</option>').join('') + '</select></label>';
+  const why = text => '<div class="pk-chint pk-why">' + h(text) + '</div>';
+  let html = '';
+  if (d.cands.length === 1) {
+    const s = d.cands[0];
+    html += '<div class="pk-dep">' + h(d.from ? tf('pk.dk.only', s.name, typeName, camp, km(s)) : tf('pk.dk.onlyNo', s.name, typeName, camp)) + '</div>';
+  } else if (d.cands.length) {
+    html += '<div class="pk-stl">' + list(tf('pk.dk.pick', d.cands.length), 'ship', '', d.cands.map(s => [s.id, d.from ? tf('pk.dk.opt', s.name, km(s)) : tf('pk.dk.quote', s.name), s === d.ship])) + '</div>';
+  } else {
+    html += why(tf('pk.dk.none', typeName, camp));
+    if (!d.others.length) html += why(tf('pk.dk.noOther', camp));
+    else html += '<div class="pk-stl">' + list(t('pk.dk.other'), 'ship', '', [['', t('pk.cf.pick'), !d.ship]].concat(d.others.map(s => {
+      const ty = pkShipTypeName(s);
+      return [s.id, d.from ? tf('pk.dk.optOther', ty, s.name, km(s)) : tf('pk.dk.optOtherNo', ty, s.name), s === d.ship];
+    }))) + '</div>';
+  }
+  if (d.ship && fl.sp) {
+    fl.sp.forEach((e, ui) => {
+      if (!e) return;
+      const name = pkUnitName(fl, fl.units[ui], ui), taken = e.heldBy !== null;
+      const txt = taken ? tf('pk.dk.held', name, e.req.name, e.heldBy) : tf('pk.st.ok', name, e.chosen ? e.chosen.name : t('pk.dk.dcs'));
+      html += '<div class="pk-stl pk-dk"><span class="pk-stt' + (taken ? ' pk-why' : '') + '">' + h(txt) + '</span>';
+      if (e.cands) html += list(t('pk.dk.free'), 'deck', ' data-u="' + ui + '"', e.cands.map(s => [s.n, pkSpotText(s), e.chosen === s]).concat([['dcs', t('pk.dk.dcs'), !e.chosen]]));
+      html += '</div>';
+    });
+    const back = pkDeckBack(fl);
+    if (back) html += '<div class="pk-dep">' + h(back.how === 'af' ? t('pk.dk.backAf') : tf('pk.dk.back', d.ship.name, back.at)) + '</div>';
+  }
+  return html;
+}
+// Une clé retirée d'une table de la mission : sa ligne entière quand elle y est seule, sinon son texte et sa virgule
+function pkDropEntry(text, entry) {
+  let a = entry.keyPos.start.offset, b = entry.valuePos.end.offset;
+  const sep = /^[ \t]*[,;]/.exec(text.slice(b, b + 200));
+  if (sep) b += sep[0].length;
+  const ls = text.lastIndexOf('\n', a - 1) + 1;
+  const rest = /^[ \t]*(--(?!\[)[^\n\r]*)?\r?\n/.exec(text.slice(b, b + 2000));
+  if (rest && /^[ \t]*$/.test(text.slice(ls, a))) { a = ls; b += rest[0].length; }
+  else if (sep) b += /^[ \t]*/.exec(text.slice(b, b + 200))[0].length;
+  return { pos: { start: { offset: a }, end: { offset: b } }, newValueStr: '', dropped: true };
+}
+
+"""
+
 HTML_FINAL = (HTML
     .replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     .replace('__DCS_ENGINE__', _DCS_ENGINE_HQ)
@@ -8541,6 +8924,7 @@ HTML_FINAL = (HTML
     .replace('@@DYN_AIRDROMES@@', _DYN_AIRDROMES_JS)
     .replace('@@HQ_AIRFIELD_ICAO@@', _HQ_AIRFIELD_ICAO_JS)
     .replace('@@DYN_SPAWN_TYPES@@', _DYN_SPAWN_TYPES_TXT)
+    .replace('@@HQ_DECK_BLOCK@@\n', _HQ_DECK_BLOCK.replace('@@HQ_SHIPS@@', _HQ_SHIPS_TXT))
 )
 
 HTML_FINAL = brand_tab_icons(HTML_FINAL)
@@ -8617,6 +9001,9 @@ must(src.find('id="wing-liv-fieldset"') < src.find('id="wing-def-fieldset"') < s
 must('function sanitizeWingDefaultLiveries' in src and 'sanitizeWingDefaultLiveries(parsed);' in src, 'lecture de la configuration : un defaultLiveries mal form\u00e9 ne la fait pas perdre')
 must('validate.defaultLiveriesInvalid' in src and 'obj.defaultLiveries !== undefined' in src, 'validation du champ defaultLiveries pr\u00e9sente (l\u2019import reste strict)')
 must('function renderWingDefLiveries' in src and 'renderWingDefLiveries();       // la liste d\'un type suit les escadrons' in src, 'la section se refait avec renderWingLiveries')
+_m = _re.search(r'/\* HQ_SHIPS:BEGIN \*/\n(?://[^\n]*\n)*const HQ_SHIPS = (.*?);\n/\* HQ_SHIPS:END \*/', src, _re.S)
+must(bool(_m) and _m.group(1) == _HQ_SHIPS_TXT, 'table HQ_SHIPS : data/ships.json réduit (aux octets près)')
+must('@@HQ_DECK_BLOCK@@' not in src and '@@HQ_SHIPS@@' not in src, 'repères du départ d\u2019un navire remplacés')
 _I18N = src.split("const I18N = {", 1)[1]    # le dictionnaire de HQ (la garde du module seul porte aussi un « fr: { » avant lui)
 _fr = _I18N.split("fr: {")[1].split("en: {")[0]; _en = _I18N.split("en: {")[1].split("}};")[0]
 _kd = lambda txt: set(_re.findall(r"'(wing\.def\.[^']+|validate\.defaultLiveriesInvalid)':", txt))
@@ -8816,7 +9203,7 @@ grep_present("repl.payloads",       'replacements.payloads géré (P4.3)')
 # Appliquer un paquet ne change jamais la date ni l'heure de départ de la mission : aucune écriture de `date` ni de `start_time`
 # dans le chemin d'application (buildPatchesFromPackage, pkPlanFlight, pkApply) ; le contrôle arrête le build s'il en trouve une, ou s'il ne trouve pas l'une des trois fonctions
 _APPLY_PATH = ''
-for _fn in ('function buildPatchesFromPackage(', 'function pkPlanFlight(', 'async function pkApply(', 'function pkBuildGroup(', 'function pkInsertEntry(', 'function pkCreateFlight(', 'function pkUnitMap(', 'function pkRouteHead(', 'function pkReplaceFirst(', 'function pkPassPoint('):
+for _fn in ('function buildPatchesFromPackage(', 'function pkPlanFlight(', 'async function pkApply(', 'function pkBuildGroup(', 'function pkInsertEntry(', 'function pkCreateFlight(', 'function pkUnitMap(', 'function pkRouteHead(', 'function pkReplaceFirst(', 'function pkPassPoint(', 'function pkDeckBack(', 'function pkDeckStart(', 'function pkDeckLand(', 'function pkDeckPlan('):
     _a = src.find(_fn)
     if _a < 0:
         raise SystemExit("[ERREUR] contrôle : %s introuvable (le chemin d'application d'un paquet ne se contrôle plus)" % _fn)
