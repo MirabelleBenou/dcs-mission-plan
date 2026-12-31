@@ -291,7 +291,7 @@ For code contributions: fork, branch, study the build scripts to understand the 
 
 ## 📄 License
 
-[GNU AGPL-3.0-or-later](https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/LICENSE) — free to use, modify and share, commercial use included (a paid service too), **provided the source code of your version is published under the same licence**, hosted services included (section 13). Every interface must keep the credit line “Based on Mission Plan by MirabelleBenou and the 4th VEAW virtual wing” (an additional term under section 7(b), see `LICENSE`). Releases up to v1.24.0 remain under the MIT licence. Exceptions: the Flight Configurator's front-view drawings (by Goldwolf, `data/views/LICENSE.md`) and the pydcs-derived tables (LGPL-3.0-or-later, `data/COPYING.LESSER`).
+[GNU AGPL-3.0-or-later](https://github.com/MirabelleBenou/dcs-mission-plan/blob/main/LICENSE) — free to use, modify and share, commercial use included (a paid service too), **provided the source code of your version is published under the same licence**, hosted services included (section 13). Every interface must keep the credit line “Based on Mission Plan by MirabelleBenou and the 4th VEAW virtual wing” (an additional term under section 7(b), see `LICENSE`). Releases up to v1.24.0 remain under the MIT licence. Exceptions: the Flight Configurator's front-view drawings (by Goldwolf, `data/views/LICENSE.md`) and the pydcs-derived tables (LGPL-3.0-or-later, `data/COPYING.LESSER`), and the ship decks (`data/ships.json`, from DCS World, non-commercial use).
 
 ## 🙏 Acknowledgments
 

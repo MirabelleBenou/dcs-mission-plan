@@ -727,6 +727,8 @@ function impMergeWorkUnit(st, target, fi, k, iu, chk) {
     }
   }
 }
+/* Le départ de la source est-il un navire (sans base) ? */
+function impFromShip(f) { return !(Number.isInteger(f.base) && f.base >= 0) && typeof f.ship === 'string' && f.ship !== ''; }
 /* Avec la route d'un groupe d'une sauvegarde : son départ, comme le paquet le fait au Flight Configurator (fpCarryDepartures).
    Une base à la source : base, théâtre de la base ('' s'il n'est pas lisible), départ et places ; les places d'avant partent si la base ou son théâtre change.
    Sans base, au sol : la cible perd sa base et ses places. Sans base, en vol : une cible qui a une base ou un navire garde son départ, une cible sans l'un ni l'autre prend le départ de la source.
@@ -735,13 +737,13 @@ function impMergeWorkUnit(st, target, fi, k, iu, chk) {
 function impCarryDeparture(target, row) {
   const f = row.flight, hasBase = Number.isInteger(f.base) && f.base >= 0, th = typeof f.baseTh === 'string' ? f.baseTh : '';
   const clear = () => target.units.forEach(u => { delete u.stand; }), noShip = () => { if (target.ship !== undefined) { delete target.ship; delete target.shipBack; target.units.forEach(u => { delete u.spot; }); } };
-  if (!hasBase && typeof f.ship === 'string' && f.ship !== '') {
+  if (impFromShip(f)) {
     if (typeof SHIPS !== 'undefined' && !impHas(SHIPS.types, f.ship)) return;
-    if (target.ship !== f.ship || Number.isInteger(target.base)) target.units.forEach(u => { delete u.spot; });
-    clear(); target.ship = f.ship; target.base = null; target.baseTh = ''; delete target.depFrom;
+    target.units.forEach(u => { delete u.spot; }); clear(); target.ship = f.ship; target.base = null; target.baseTh = ''; delete target.depFrom;
     target.start = f.start === 'parkingHot' ? 'parkingHot' : 'parking';
     if (f.shipBack === false) target.shipBack = false; else delete target.shipBack;
-    row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && typeof iu.spot === 'string') target.units[k].spot = iu.spot; });
+    const taken = new Set();       // les places viennent toutes de la source, une par unité ; les autres : DCS choisit
+    row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && typeof iu.spot === 'string' && !taken.has(iu.spot)) { target.units[k].spot = iu.spot; taken.add(iu.spot); } });
   } else if (hasBase) {
     noShip();
     if (target.base !== f.base || (typeof target.baseTh === 'string' ? target.baseTh : '') !== th) clear();
@@ -793,7 +795,7 @@ function impBriefingUnits(st, target, fi, row, chk, src) {
 }
 /* Écrit les lignes cochées dans la fiche, une par une (relire, changer le seul groupe touché, gsPutFlight) ; rend le compte rendu pour le rappel du module */
 function impWrite(src, picks, side) {
-  const st = { created: new Set(), ids: [], warn: [], noTypeUnits: 0, noTypeGroups: [], ignored: 0, counted: {}, failed: false, convert: true, routed: [], rows: [] };
+  const st = { created: new Set(), ids: [], warn: [], noTypeUnits: 0, noTypeGroups: [], ignored: 0, counted: {}, failed: false, convert: true, routed: [], bare: new Map(), rows: [] };
   if (!gsEnsure()) { st.failed = true; return impResult(st, 0, src); }
   const g0 = gsRead();
   const routeOff = impRouteOff(src, g0);
@@ -824,8 +826,10 @@ function impWrite(src, picks, side) {
       if (!target.units.length) target.units.push(newUnit(IMP_TYPES.indexOf(row.types[0]) >= 0 ? row.types[0] : IMP_DEFAULT_TYPE));      // un vol sans unité : une unité, du type du vol
       if (work && chk.radios) impMergePrint(target, row.flight);
     }
-    if (work && routed) impCarryDeparture(target, row);
+    const bare = isNew && !row.points;       // la source n'a pas de route pour ce vol et l'import crée le groupe : un départ d'un navire le suit quand même (un aérodrome, non)
+    if (work && (routed || (bare && impFromShip(row.flight)))) impCarryDeparture(target, row);
     if (routed) st.routed.push(row);
+    else if (bare) st.bare.set(row, target.fcId);
     if (!gsPutFlight(target)) { st.failed = true; break; }
     if (isNew) st.created.add(target.fcId);
     st.ids.push(target.fcId);
@@ -838,7 +842,7 @@ function impResult(st, n, src) {
   const parts = [impTf('imp.done', n)].concat(st.warn);
   if (st.noTypeUnits) parts.push(impTf('imp.notype', st.noTypeUnits, st.noTypeGroups.join(', ')));
   if (st.ignored) parts.push(impTf('imp.skipchan', st.ignored));
-  return { fcIds: st.ids, created: st.created.size, warnings: st.warn.slice(), noTypeUnits: st.noTypeUnits, ignored: st.ignored, picked: n, failed: st.failed, kind: src ? src.kind : '', text: parts.join(' · '), src: src || null, rows: st.rows, routed: st.routed, ms: (st.warn.length || st.noTypeUnits || st.ignored) ? 7000 : undefined };
+  return { fcIds: st.ids, created: st.created.size, warnings: st.warn.slice(), noTypeUnits: st.noTypeUnits, ignored: st.ignored, picked: n, failed: st.failed, kind: src ? src.kind : '', text: parts.join(' · '), src: src || null, rows: st.rows, routed: st.routed, bare: st.bare, ms: (st.warn.length || st.noTypeUnits || st.ignored) ? 7000 : undefined };
 }
 /* ----- La fenêtre ----- */
 function impCur(I) { I = I || IMP.I; return I && (I.src === 'hq' || I.src === 'bg' || I.src === 'file') ? I[I.src] : null; }

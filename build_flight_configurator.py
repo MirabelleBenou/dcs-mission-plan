@@ -4440,11 +4440,11 @@ function fpSpotOut(f, u) { const sp = fpSpotOf(f, u); return sp ? { spot: sp.id,
 function fpCarryShip(g, row, d) {
   const s = fpShip(d.ship.type);
   if (!s || (d.start !== 'parking' && d.start !== 'parkingHot')) return;
-  if (fpShipOf(g) !== s) g.units.forEach(u => { u.spot = null; });
-  g.units.forEach(u => { u.stand = null; });
+  g.units.forEach(u => { u.spot = null; u.stand = null; });       // les places viennent toutes de la source
   g.ship = s.id; g.base = null; g.baseTh = ''; g.start = d.start; delete g.depFrom;
   if (d.ship.back === false) g.shipBack = false; else delete g.shipBack;
-  row.units.forEach((ru, k) => { const sp = isObj(ru) && isObj(ru.spot) ? ru.spot : null; if (g.units[k] && sp && has(s.byN, sp.spot) && s.byN[sp.spot].num !== null) g.units[k].spot = sp.spot; });
+  const taken = new Set();       // deux unités n'ont jamais la même place
+  row.units.forEach((ru, k) => { const sp = isObj(ru) && isObj(ru.spot) ? ru.spot.spot : null; if (g.units[k] && typeof sp === 'string' && has(s.byN, sp) && s.byN[sp].num !== null && !taken.has(sp)) { g.units[k].spot = sp; taken.add(sp); } });
 }
 
 // Importer un paquet : le départ et les places que ses vols portent passent aux groupes que l'import commun vient d'écrire (lus d'après le théâtre du paquet ; ce qui ne s'y trouve pas est laissé aux défauts)
@@ -4453,10 +4453,11 @@ function fpCarryDepartures(flights, src, pkg) {
   const known = has(PARKINGS.theatres, src.theatre), T = known ? fpTheatre(src.theatre) : null, raws = pkg.flights.filter(isObj), used = new Set(), side = c => (c === 'red' || c === 'blue' ? c : '');
   src.rows.filter(r => r.managed).forEach(row => {
     const raw = raws.find(r => r.groupName === row.name && (!row.units.length || (Array.isArray(r.units) && r.units.indexOf(row.units[0]) >= 0)));
-    const g = flights.find(x => x.name === row.name.trim() && side(x.coalition) === side(row.coalition) && !used.has(x.fcId));       // le nom et le camp : deux groupes de même nom et de camps différents ne s'échangent pas leur départ
+    const bare = src.bare ? src.bare.get(row) : undefined;       // un vol sans route : le groupe que l'import vient de créer pour lui, et lui seul
+    const g = flights.find(x => (bare !== undefined ? x.fcId === bare : x.name === row.name.trim() && side(x.coalition) === side(row.coalition)) && !used.has(x.fcId));       // le nom et le camp : deux groupes de même nom et de camps différents ne s'échangent pas leur départ
     if (!raw || !g || !isObj(raw.departure)) return;
     if (isObj(raw.departure.ship)) { used.add(g.fcId); fpCarryShip(g, row, raw.departure); return; }       // un navire ne dépend d'aucun théâtre
-    if (!known) return;
+    if (!known || bare !== undefined) return;       // sans route, un aérodrome ou le sol ne suivent pas
     used.add(g.fcId);
     const d = raw.departure, b = Number.isInteger(d.airdromeId) && has(T.byId, d.airdromeId) && (d.start === 'parking' || d.start === 'parkingHot') ? T.byId[d.airdromeId] : null;
     if (b) {
@@ -4932,21 +4933,43 @@ function fpDeckDots(deck, type) {
   if (!fpShipTakes(deck, type)) return [];
   return deck.st.filter(p => p.h === heli && p.num === null).map(p => [p.a, p.s]).concat(heli ? [] : deck.plan.other);
 }
-// Un nom ne couvre ni une marque ni un autre nom : huit côtés autour de sa marque, de plus en plus loin (un trait le relie quand il s'en écarte). Rend le texte posé, ou '' s'il n'y a pas de place
-function fpDeckLabel(boxes, W, H, m, txt, fs, col, far) {
-  const w = txt.length * fs * 0.62, up = fs * 1.1, down = fs * 0.32, steps = far ? [2, 8, 16, 28, 44, 64, 90, 130, 180] : [2, 8];
+// Un trait s = [x1, y1, x2, y2] traverse-t-il la boîte o = [x0, y0, x1, y1] (découpe par les quatre bords), ou la marque ronde c ?
+function fpSegBox(s, o) {
+  const dx = s[2] - s[0], dy = s[3] - s[1];
+  let t0 = 0, t1 = 1;
+  return [[-dx, s[0] - o[0]], [dx, o[2] - s[0]], [-dy, s[1] - o[1]], [dy, o[3] - s[1]]].every(([p, q]) => {
+    if (!p) return q >= 0;
+    if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p);
+    return t0 <= t1;
+  });
+}
+function fpSegDisc(s, c) {
+  const dx = s[2] - s[0], dy = s[3] - s[1], u = Math.max(0, Math.min(1, ((c.x - s[0]) * dx + (c.y - s[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(s[0] + u * dx - c.x, s[1] + u * dy - c.y) < c.r + 1;
+}
+// Un nom ne couvre ni une marque ni un autre nom : autour de sa marque, huit côtés puis les huit entre eux, de plus en plus loin (un trait le relie quand il s'en écarte). Rend le texte posé, ou '' s'il n'y a pas de place.
+// lay : { boxes (tout ce qui est posé), names (les seuls noms et cartouches), marks (les marques rondes), lines (les traits posés) }. Un nom ne se pose ni sur une boîte ni sur un trait ;
+// un trait ne traverse ni une autre marque ni un nom : sinon la position suivante
+function fpDeckLabel(lay, W, H, m, txt, fs, col, far) {
+  const w = txt.length * fs * 0.62, up = fs * 1.1, down = fs * 0.32, steps = far ? [2, 8, 16, 22, 28, 36, 44, 54, 64, 76, 90, 108, 130, 155, 180, 220, 260, 300] : [2, 8];
   for (let i = 0; i < steps.length; i++) {
     const d = m.r + steps[i], dg = d * 0.7;
     const tries = [[d, fs * 0.35], [-d - w, fs * 0.35], [-w / 2, -d - down], [-w / 2, d + up], [dg, -dg - down], [dg, dg + up], [-dg - w, -dg - down], [-dg - w, dg + up]];
+    for (let g = 0; g < 64; g++) { const c = Math.cos((g + 0.5) * Math.PI / 32), n = Math.sin((g + 0.5) * Math.PI / 32); tries.push([c * d - w * (1 - c) / 2, n * d - (up + down) * (1 - n) / 2 + up, c, n]); }
     for (let j = 0; j < tries.length; j++) {
       const x = m.x + tries[j][0], y = m.y + tries[j][1], b = [x, y - up, x + w, y + down];
-      if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2 || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
-      boxes.push(b);
+      if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2 || lay.boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) || lay.lines.some(l => fpSegBox(l, b))) continue;
       let lead = '';
-      if (steps[i] > 8) {
-        const tx = Math.max(b[0], Math.min(b[2], m.x)), ty = Math.max(b[1], Math.min(b[3], m.y)), l = Math.hypot(tx - m.x, ty - m.y) || 1;
-        lead = '<line x1="' + fpNum(m.x + (tx - m.x) * m.r / l, 1) + '" y1="' + fpNum(m.y + (ty - m.y) * m.r / l, 1) + '" x2="' + fpNum(tx, 1) + '" y2="' + fpNum(ty, 1) + '" stroke="' + col + '" stroke-width="1"/>';
+      if (steps[i] > 8) {       // le trait va au point du nom le plus proche, sinon le long de la direction essayée jusqu'au bord du nom
+        const c = tries[j][2], n = tries[j][3], ends = [[Math.max(b[0], Math.min(b[2], m.x)), Math.max(b[1], Math.min(b[3], m.y))]];
+        if (c !== undefined) { const t = Math.max(((c > 0 ? b[0] : b[2]) - m.x) / c, ((n > 0 ? b[1] : b[3]) - m.y) / n); ends.push([m.x + c * t, m.y + n * t]); }
+        const seg = ends.map(e => { const l = Math.hypot(e[0] - m.x, e[1] - m.y) || 1; return [m.x + (e[0] - m.x) * m.r / l, m.y + (e[1] - m.y) * m.r / l, e[0], e[1]]; })
+          .find(q => !lay.marks.some(o => o !== m && fpSegDisc(q, o)) && !lay.names.some(o => fpSegBox(q, o)));
+        if (!seg) continue;
+        lay.lines.push(seg);
+        lead = '<line data-id="' + esc(m.s.id) + '" x1="' + fpNum(seg[0], 1) + '" y1="' + fpNum(seg[1], 1) + '" x2="' + fpNum(seg[2], 1) + '" y2="' + fpNum(seg[3], 1) + '" stroke="' + col + '" stroke-width="1"/>';
       }
+      lay.boxes.push(b); lay.names.push(b);
       return lead + '<text class="fp-name" x="' + fpNum(x, 1) + '" y="' + fpNum(y, 1) + '" font-size="' + fs + '" fill="' + col + '">' + esc(txt) + '</text>';
     }
   }
@@ -4981,16 +5004,23 @@ function fpDeckPlanDraw(PL) {
   const steps = [5, 10, 20, 50, 100, 200, 500], sc = steps.filter(m => m * k >= 50).concat([500])[0], msc = sc * k;
   const head = PL.b.name.toUpperCase(), bow = t(PL.land ? 'fp.bow.right' : 'fp.bow.up'), headW = Math.min(W - 12, head.length * 8.4 + 16), bowW = bow.length * 8.4;
   const bowX = PL.land ? W - 14 : 14, bowY = PL.land ? 24 : 48;
-  const boxes = [[6, 8, 6 + headW, 32], PL.land ? [bowX - bowW - 4, 8, W - 6, 32] : [6, 34, bowX + bowW + 4, 54], [10, H - 34, 10 + msc + 64, H - 8]];
-  view.forEach(v => boxes.push([v.x - v.r - 1, v.y - v.r - 1, v.x + v.r + 1, v.y + v.r + 1]));
-  dots.forEach(d => boxes.push([d.x - d.r - 1, d.y - d.r - 1, d.x + d.r + 1, d.y + d.r + 1]));
-  let marks = '', labels = '';
+  const names = [[6, 8, 6 + headW, 32], PL.land ? [bowX - bowW - 4, 8, W - 6, 32] : [6, 34, bowX + bowW + 4, 54], [10, H - 34, 10 + msc + 64, H - 8]];
+  // les places à nommer (celle qu'on choisit d'abord) : si un nom ne trouve plus de place, on recommence en posant ceux-là avant les autres, et l'essai qui en perd le moins l'emporte
+  const want = v => v.kind === 'cur' ? [tf('fp.place.by', v.s.id, PL.ui + 1), 16, FP_RED] : [v.s.id, 13, FP_INK];
+  const first = view.filter(v => v.kind === 'cur');
+  const crowd = v => view.reduce((n, o) => n + (o !== v && Math.hypot(o.x - v.x, o.y - v.y) < 40 ? 1 : 0), 0);
+  let order = view.filter(v => v.kind === 'unit' || v.kind === 'free').sort((a, b) => crowd(b) - crowd(a)), best = null;
+  for (let tour = 0; tour < 12 && (!best || best.lost.length); tour++) {
+    const lay = { boxes: names.concat(view.concat(dots).map(v => [v.x - v.r - 1, v.y - v.r - 1, v.x + v.r + 1, v.y + v.r + 1])), names: names.slice(), marks: view.concat(dots), lines: [] };
+    let out = '';
+    const lost = [];
+    first.concat(order).forEach(v => { const x = fpDeckLabel(lay, W, H, v, ...want(v), true); if (!x) lost.push(v); out += x; });
+    if (!best || lost.length < best.lost.length) best = { lay: lay, out: out, lost: lost };
+    order = lost.filter(v => v.kind !== 'cur').concat(order.filter(v => lost.indexOf(v) < 0));
+  }
+  let marks = '', labels = best.out;
   dots.forEach(d => { marks += '<circle class="fp-dot" cx="' + fpNum(d.x, 2) + '" cy="' + fpNum(d.y, 2) + '" r="' + d.r + '" fill="' + FP_DIM + '" opacity=".6"/>'; });
-  ['cur', 'unit', 'free', 'taken', 'no'].forEach(kd => view.filter(v => v.kind === kd).forEach(v => {
-    if (kd === 'cur') labels += fpDeckLabel(boxes, W, H, v, tf('fp.place.by', v.s.id, PL.ui + 1), 16, FP_RED, true);
-    else if (kd === 'unit' || kd === 'free') labels += fpDeckLabel(boxes, W, H, v, v.s.id, 13, FP_INK, true);
-    else labels += fpDeckLabel(boxes, W, H, v, v.s.id, 12, FP_DIM, false);
-  }));
+  ['taken', 'no'].forEach(kd => view.filter(v => v.kind === kd).forEach(v => { labels += fpDeckLabel(best.lay, W, H, v, v.s.id, 12, FP_DIM, false); }));
   const pts = [];
   ['no', 'taken', 'free', 'unit', 'cur'].forEach(kd => view.filter(v => v.kind === kd).forEach(v => {
     const a = 'data-n="' + v.s.n + '" data-id="' + esc(v.s.id) + '" data-kind="' + kd + '"', cx = fpNum(v.x, 2), cy = fpNum(v.y, 2), r = fpNum(v.r, 2);
@@ -6640,8 +6670,9 @@ function fcImported(res) {
     if (gi && thOk(gi.theatre) && gi.theatre !== S.theatre) thSet(gi.theatre);
   }
   UI.impPre = false;
-  if (res.src && res.src.what === 'pkg' && res.src.pkg && res.routed && res.routed.length) {       // un paquet : sa base de départ, son départ et ses places suivent la route importée de chaque groupe (le groupe complété sans départ dans le paquet garde le sien)
-    fpCarryDepartures(S.flights.filter(f => res.fcIds.indexOf(f.fcId) >= 0), { theatre: res.src.theatre, rows: res.routed }, res.src.pkg);
+  if (res.src && res.src.what === 'pkg' && res.src.pkg) {       // un paquet : sa base de départ, son départ et ses places suivent la route importée de chaque groupe (le groupe complété sans départ dans le paquet garde le sien) ; un groupe créé sans route ne prend qu'un départ d'un navire
+    const rows = res.rows.filter(r => res.routed.indexOf(r) >= 0 || res.bare.has(r));
+    if (rows.length) fpCarryDepartures(S.flights.filter(f => res.fcIds.indexOf(f.fcId) >= 0), { theatre: res.src.theatre, rows: rows, bare: res.bare }, res.src.pkg);
   }
   const k = S.flights.findIndex(f => f.fcId === res.fcIds[0]);
   S.sel = { f: Math.max(0, k), u: 0 };       // la première unité du premier groupe importé

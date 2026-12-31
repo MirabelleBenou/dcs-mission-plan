@@ -385,6 +385,116 @@ def test_a_work_file_brings_the_ship_to_an_existing_group(browser, tmp_path):
     pg.context.close()
 
 
+def travail(tmp_path, nom, fiche):
+    f = tmp_path / nom
+    f.write_text(json.dumps({'format': 'dcs-mission-plan-work-v1', 'createdAt': '2026-12-21T00:00:00Z', 'version': 1, 'theatre': 'Syria', 'keys': {'flight_set_v1': fiche}}), encoding='utf-8')
+    return str(f)
+
+
+def parti_du_navire(fr, route=None):
+    """ALPHA, deux Mi-24P, sur le Tarawa : H2 pour le premier, à chaud, case décochée. Rend le paquet et la fiche écrite."""
+    seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P', route=route) if route else G('ALPHA', 'Mi-24P', 'Mi-24P'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate(SPOT, [0, 0, 'H2'])
+    fr.evaluate(CHOOSE, [0, 'fstart', 'parkingHot'])
+    fr.evaluate("() => document.querySelector('[data-k=fback]').click()")
+    attendre(fr, "(() => { const g = gsRead(); return !!g && g.flights.length === 1 && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].start === 'parkingHot' && g.flights[0].shipBack === false && g.flights[0].units[0].spot === 'H2'; })()", 'la fiche écrite')
+    return fr.evaluate("() => buildPackage()"), fr.evaluate("() => localStorage.getItem('flight_set_v1')")
+
+
+def vide(browser):
+    pg, fr = open_fc(browser)
+    fr.evaluate("() => { localStorage.removeItem('flight_set_v1'); S.flights = []; renderAll(); }")
+    return pg, fr
+
+
+PARTI = {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'spots': ['H2', None], 'stands': [None, None]}
+
+
+@needs_pw
+@pytest.mark.parametrize('sorte', ['paquet', 'travail'])
+def test_a_ship_flight_without_a_route_comes_back_into_a_new_group_only(browser, tmp_path, sorte):
+    pg, fr = open_fc(browser)
+    pkg, fiche = parti_du_navire(fr)
+    assert not pkg['flights'][0].get('route')
+    chemin = paquet(tmp_path, 'p.json', pkg['flights'], pkg['theatre']) if sorte == 'paquet' else travail(tmp_path, 't.json', fiche)
+    pg2, fr2 = vide(browser)
+    importer(fr2, chemin)
+    attendre(fr2, "S.flights.length === 1 && S.flights[0].ship === 'LHA_Tarawa'", 'le navire repris', lu='S.flights.map(f => [f.name, f.ship, f.base])')
+    assert fr2.evaluate(STATE, 0) == PARTI
+    attendre(fr2, "(() => { const g = gsRead(); return !!g && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].units[0].spot === 'H2'; })()", 'la fiche écrite avec le navire')
+    # le même, sur ce groupe qui existe et qu'on a mis sur un aérodrome : sans route, il garde son départ
+    base = fr2.evaluate("() => +document.querySelector('select[data-k=fbase] optgroup option[value]:not([value^=ship])').value")
+    fr2.evaluate(CHOOSE, [0, 'fbase', str(base)])
+    avant = fr2.evaluate(STATE, 0)
+    assert avant['base'] == base and avant['ship'] is None
+    importer(fr2, chemin)
+    assert fr2.evaluate("() => S.flights.length") == 1 and fr2.evaluate(STATE, 0) == avant
+    assert pg.errs == [] and pg2.errs == []
+    pg.context.close()
+    pg2.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('sorte', ['paquet', 'travail'])
+def test_an_airfield_flight_without_a_route_comes_back_as_before(browser, tmp_path, sorte):
+    pg, fr = open_fc(browser)
+    seed(fr, G('ALPHA', 'Mi-24P'))
+    base = fr.evaluate("() => +document.querySelector('select[data-k=fbase] optgroup option').value")
+    fr.evaluate(CHOOSE, [0, 'fbase', str(base)])
+    fr.evaluate(CHOOSE, [0, 'fstart', 'parkingHot'])
+    attendre(fr, "(() => { const g = gsRead(); return !!g && g.flights.length === 1 && g.flights[0].base === %d && g.flights[0].start === 'parkingHot'; })()" % base, 'la fiche écrite')
+    pkg = fr.evaluate("() => buildPackage()")
+    chemin = paquet(tmp_path, 'p.json', pkg['flights'], pkg['theatre']) if sorte == 'paquet' else travail(tmp_path, 't.json', fr.evaluate("() => localStorage.getItem('flight_set_v1')"))
+    pg2, fr2 = vide(browser)
+    importer(fr2, chemin)
+    attendre(fr2, "S.flights.length === 1", 'le groupe créé')
+    s = fr2.evaluate(STATE, 0)
+    assert s['base'] is None and s['ship'] is None and s['start'] == 'air', s       # sans route, un aérodrome ne suit pas
+    assert pg.errs == [] and pg2.errs == []
+    pg.context.close()
+    pg2.context.close()
+
+
+@needs_pw
+@pytest.mark.parametrize('sorte', ['paquet', 'travail'])
+def test_the_spots_all_come_from_the_source(browser, tmp_path, sorte):
+    pg, fr = open_fc(browser)
+    pkg, fiche = parti_du_navire(fr, ROUTE)
+    chemin = paquet(tmp_path, 'p.json', pkg['flights'], pkg['theatre']) if sorte == 'paquet' else travail(tmp_path, 't.json', fiche)
+    # le groupe d'ici, même navire, a d'autres places : la deuxième unité tient celle que la source donne à la première
+    fr.evaluate(SPOT, [0, 0, 'H1'])
+    fr.evaluate(SPOT, [0, 1, 'H2'])
+    assert fr.evaluate(STATE, 0)['spots'] == ['H1', 'H2']
+    attendre(fr, "gsRead().flights[0].units[1].spot === 'H2'", 'la fiche écrite')
+    importer(fr, chemin)
+    attendre(fr, "S.flights[0].units[0].spot === 'H2'", 'les places reprises', lu='S.flights[0].units.map(u => u.spot)')
+    assert fr.evaluate("() => S.flights.length") == 1 and fr.evaluate(STATE, 0) == PARTI
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_a_spot_that_is_not_text_or_is_given_twice_is_left_to_dcs(browser, tmp_path):
+    pg, fr = open_fc(browser)
+    pkg, fiche = parti_du_navire(fr, ROUTE)
+    fl = pkg['flights'][0]
+    for nom, spots, voulu in (('liste.json', [{'spot': ['H1']}, {'spot': 'H3'}], [None, 'H3']), ('double.json', [{'spot': 'H4'}, {'spot': 'H4'}], ['H4', None])):
+        f = json.loads(json.dumps(fl))
+        for u, sp in zip(f['units'], spots):
+            u['spot'] = sp
+        importer(fr, paquet(tmp_path, nom, [f], pkg['theatre']))
+        assert fr.evaluate(STATE, 0)['spots'] == voulu, nom
+    # le même doublon par un fichier de travail
+    d = json.loads(fiche)
+    for u in d['flights'][0]['units']:
+        u['spot'] = 'H3'
+    importer(fr, travail(tmp_path, 'd.json', json.dumps(d)))
+    assert fr.evaluate(STATE, 0)['spots'] == ['H3', None]
+    assert pg.errs == []
+    pg.context.close()
+
+
 @needs_pw
 def test_a_package_without_a_ship_has_no_new_key(browser):
     pg, fr = open_fc(browser)
@@ -494,9 +604,19 @@ COVER = """() => { const svg = document.querySelector('#fp-plan .fp-svg'), W = s
     texts.slice(i + 1).forEach(b => { if (a.x0 < b.x1 - .5 && a.x1 > b.x0 + .5 && a.y0 < b.y1 - .5 && a.y1 > b.y0 + .5) bad.push(a.t + ' sur ' + b.t); });
     marks.forEach(m => { const dx = Math.max(a.x0 - m.x, 0, m.x - a.x1), dy = Math.max(a.y0 - m.y, 0, m.y - a.y1); if (Math.hypot(dx, dy) < m.r) bad.push(a.t + ' sur la marque ' + m.id); });
   });
+  // les traits qui tirent un nom au loin : ni à travers une marque (sauf la leur, d'où ils partent), ni à travers un nom (sauf le leur, où ils finissent)
+  svg.querySelectorAll('.fp-over > line').forEach(l => { const x1 = +l.getAttribute('x1'), y1 = +l.getAttribute('y1'), x2 = +l.getAttribute('x2'), y2 = +l.getAttribute('y2'), own = l.nextElementSibling.textContent;
+    const pts = Array.from({ length: 201 }, (_, i) => ({ x: x1 + (x2 - x1) * i / 200, y: y1 + (y2 - y1) * i / 200 }));
+    marks.filter(m => m.id !== l.getAttribute('data-id')).forEach(m => { if (pts.some(p => Math.hypot(p.x - m.x, p.y - m.y) < m.r)) bad.push('trait de ' + own + ' à travers la marque ' + m.id); });
+    texts.filter(a => a.t !== own).forEach(a => { if (pts.some(p => p.x > a.x0 + .5 && p.x < a.x1 - .5 && p.y > a.y0 + .5 && p.y < a.y1 - .5)) bad.push('trait de ' + own + ' à travers ' + a.t); }); });
   const named = texts.map(t => t.t), need = [...svg.querySelectorAll('.fp-st')].filter(g => /cur|unit|free/.test(g.dataset.kind)).map(g => g.dataset.id);
-  need.forEach(id => { if (!named.some(t => t === id || t.indexOf(id + ' · ') === 0)) bad.push('sans nom : ' + id); });
+  // une place n'a pas de nom que si aucun trait droit ne peut sortir de sa marque sans en traverser une autre (marques serrées d'un pont, vue d'ensemble)
+  const near = (x1, y1, x2, y2, m) => { const dx = x2 - x1, dy = y2 - y1, u = Math.max(0, Math.min(1, ((m.x - x1) * dx + (m.y - y1) * dy) / (dx * dx + dy * dy))); return Math.hypot(x1 + u * dx - m.x, y1 + u * dy - m.y) < m.r + 1; };
+  const shut = id => { const o = marks.find(m => m.id === id); return Array.from({ length: 360 }, (_, a) => a * Math.PI / 180).every(a => marks.some(m => m.id !== id && near(o.x + o.r * Math.cos(a), o.y + o.r * Math.sin(a), o.x + (o.r + 20) * Math.cos(a), o.y + (o.r + 20) * Math.sin(a), m))); };
+  need.forEach(id => { if (!named.some(t => t === id || t.indexOf(id + ' · ') === 0) && (svg.querySelector('.fp-st[data-id="' + id + '"]').dataset.kind === 'cur' || !shut(id))) bad.push('sans nom : ' + id); });
   return bad.slice(0, 8); }"""
+# chaque place libre choisie à son tour (son nom s'allonge de « · unité n » et se place en premier) : aucun trait ne traverse rien, et la place choisie a son nom
+SWEEP = "() => { const PL = FP.plan, was = PL.pick, cover = " + COVER + ", out = []; PL.hits.map(h => h.n).forEach(n => { PL.pick = n; fpPlanDraw(); cover().filter(b => b.indexOf('trait') === 0 || b === 'sans nom : ' + n).forEach(b => out.push(n + ' : ' + b)); }); PL.pick = was; fpPlanDraw(); return out.slice(0, 8); }"
 PICK = """() => { const PL = FP.plan, free = PL.hits[PL.hits.length - 1]; if (!free) return false; PL.pick = free.n; fpPlanDraw(); return true; }"""
 
 
@@ -519,7 +639,7 @@ def test_no_name_covers_a_mark_or_another_name_on_the_ten_decks(browser, w, h):
                     if not picked:
                         continue
                     fr.evaluate("() => { const PL = FP.plan; PL.cur = PL.b.byN[PL.pick]; fpPlanView(PL, 'mine'); fpPlanDraw(); }")
-                bad = fr.evaluate(COVER)
+                bad = fr.evaluate(COVER) + fr.evaluate(SWEEP)
                 if bad:
                     fails.append((pid, ty, view, bad))
             fr.evaluate("() => fpPlanClose()")
