@@ -4933,7 +4933,7 @@ function fpDeckDots(deck, type) {
   if (!fpShipTakes(deck, type)) return [];
   return deck.st.filter(p => p.h === heli && p.num === null).map(p => [p.a, p.s]).concat(heli ? [] : deck.plan.other);
 }
-// Un trait s = [x1, y1, x2, y2] traverse-t-il la boîte o = [x0, y0, x1, y1] (découpe par les quatre bords), ou la marque ronde c ?
+// Le trait s = [x1, y1, x2, y2] traverse la boîte o = [x0, y0, x1, y1] (découpe par les quatre bords) ; fpSegDisc : la marque ronde c
 function fpSegBox(s, o) {
   const dx = s[2] - s[0], dy = s[3] - s[1];
   let t0 = 0, t1 = 1;
