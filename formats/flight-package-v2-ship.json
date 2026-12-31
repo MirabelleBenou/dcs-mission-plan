@@ -1,0 +1,331 @@
+{
+ "format": "dcs-flight-package-v2",
+ "createdAt": "2026-12-31T15:37:35.614Z",
+ "createdBy": "Flight Configurator",
+ "theatre": "Syria",
+ "flights": [
+  {
+   "groupName": "HAMMER",
+   "coalition": "blue",
+   "groupFrequency": null,
+   "route": {
+    "points": {
+     "1": {
+      "type": "Turning Point",
+      "action": "Turning Point",
+      "x": -35778.63,
+      "y": -268906.12,
+      "alt": 0,
+      "alt_type": "BARO",
+      "speed": 61.11111111111111,
+      "name": "DEP",
+      "ETA": 0,
+      "ETA_locked": false,
+      "speed_locked": true,
+      "formation_template": "",
+      "task": {
+       "id": "ComboTask",
+       "params": {
+        "tasks": {}
+       }
+      }
+     },
+     "2": {
+      "type": "Turning Point",
+      "action": "Turning Point",
+      "x": -22887.793349851854,
+      "y": -279902.3756040451,
+      "alt": 50,
+      "alt_type": "RADIO",
+      "speed": 61.11111111111111,
+      "name": "KILO",
+      "ETA": 0,
+      "ETA_locked": false,
+      "speed_locked": true,
+      "formation_template": "",
+      "task": {
+       "id": "ComboTask",
+       "params": {
+        "tasks": {}
+       }
+      }
+     },
+     "3": {
+      "type": "Turning Point",
+      "action": "Turning Point",
+      "x": -4541.49256341625,
+      "y": -287970.6294927129,
+      "alt": 50,
+      "alt_type": "RADIO",
+      "speed": 61.11111111111111,
+      "name": "LIMA",
+      "ETA": 0,
+      "ETA_locked": false,
+      "speed_locked": true,
+      "formation_template": "",
+      "task": {
+       "id": "ComboTask",
+       "params": {
+        "tasks": {}
+       }
+      }
+     },
+     "4": {
+      "type": "Turning Point",
+      "action": "Turning Point",
+      "x": 14050.256757693365,
+      "y": -299655.87113571283,
+      "alt": 50,
+      "alt_type": "RADIO",
+      "speed": 61.11111111111111,
+      "name": "IP NORTH",
+      "ETA": 0,
+      "ETA_locked": false,
+      "speed_locked": true,
+      "formation_template": "",
+      "task": {
+       "id": "ComboTask",
+       "params": {
+        "tasks": {}
+       }
+      }
+     },
+     "5": {
+      "type": "Turning Point",
+      "action": "Turning Point",
+      "x": 21362.748532653786,
+      "y": -291848.9274755409,
+      "alt": 50,
+      "alt_type": "RADIO",
+      "speed": 50,
+      "name": "DEPOT",
+      "ETA": 0,
+      "ETA_locked": false,
+      "speed_locked": true,
+      "formation_template": "",
+      "task": {
+       "id": "ComboTask",
+       "params": {
+        "tasks": {}
+       }
+      }
+     },
+     "6": {
+      "type": "Turning Point",
+      "action": "Turning Point",
+      "x": -35775.77632523654,
+      "y": -268903.87007263256,
+      "alt": 0,
+      "alt_type": "BARO",
+      "speed": 61.11111111111111,
+      "name": "AKROTIRI",
+      "ETA": 0,
+      "ETA_locked": false,
+      "speed_locked": true,
+      "formation_template": "",
+      "task": {
+       "id": "ComboTask",
+       "params": {
+        "tasks": {}
+       }
+      }
+     }
+    },
+    "times": {
+     "1": {
+      "t": "09:28:58"
+     },
+     "2": {
+      "t": "09:33:34"
+     },
+     "3": {
+      "t": "09:39:02"
+     },
+     "4": {
+      "t": "09:45:00",
+      "fixed": "locked",
+      "label": "IP"
+     },
+     "5": {
+      "t": "09:48:33",
+      "speed": "locked"
+     },
+     "6": {
+      "t": "10:05:19"
+     }
+    }
+   },
+   "departure": {
+    "start": "parking",
+    "airdromeId": null,
+    "airdrome": null,
+    "x": null,
+    "y": null,
+    "stands": [],
+    "ship": {
+     "type": "LHA_Tarawa",
+     "name": "LHA-1 Tarawa",
+     "back": true
+    }
+   },
+   "units": [
+    {
+     "name": "HAMMER-1",
+     "type": "Mi-24P",
+     "callsign": 101,
+     "liveryId": "AF USSR",
+     "radios": [
+      {
+       "radioIndex": 1,
+       "channels": {
+        "1": 127.5,
+        "2": 135,
+        "3": 136,
+        "4": 127,
+        "5": 125,
+        "6": 121,
+        "7": 141,
+        "8": 128,
+        "9": 126,
+        "10": 133,
+        "11": 130,
+        "12": 129,
+        "13": 123,
+        "14": 131,
+        "15": 134,
+        "16": 132,
+        "17": 138,
+        "18": 122,
+        "19": 124,
+        "20": 137
+       }
+      },
+      {
+       "radioIndex": 2,
+       "channels": {
+        "1": 21.5,
+        "2": 25.7,
+        "3": 27,
+        "4": 28,
+        "5": 30,
+        "6": 32,
+        "7": 40,
+        "8": 50,
+        "9": 55.5,
+        "10": 59.9
+       }
+      }
+     ],
+     "payload": {
+      "ammo_type": 1,
+      "chaff": 0,
+      "flare": 192,
+      "fuel": 1701,
+      "gun": 100,
+      "pylons": {
+       "1": {
+        "CLSID": "{B919B0F4-7C25-455E-9A02-CEA51DB895E3}"
+       },
+       "2": {
+        "CLSID": "B_8V20A_OFP2"
+       },
+       "5": {
+        "CLSID": "B_8V20A_OFP2"
+       },
+       "6": {
+        "CLSID": "{B919B0F4-7C25-455E-9A02-CEA51DB895E3}"
+       }
+      },
+      "restricted": {}
+     },
+     "onboardNum": "01",
+     "stand": null,
+     "spot": {
+      "spot": "H1",
+      "kind": "helicopter",
+      "parking": 1
+     },
+     "AddPropAircraft": {
+      "ExhaustScreen": true
+     }
+    },
+    {
+     "name": "HAMMER-2",
+     "type": "Mi-24P",
+     "callsign": 102,
+     "liveryId": "AF USSR",
+     "radios": [
+      {
+       "radioIndex": 1,
+       "channels": {
+        "1": 127.5,
+        "2": 135,
+        "3": 136,
+        "4": 127,
+        "5": 125,
+        "6": 121,
+        "7": 141,
+        "8": 128,
+        "9": 126,
+        "10": 133,
+        "11": 130,
+        "12": 129,
+        "13": 123,
+        "14": 131,
+        "15": 134,
+        "16": 132,
+        "17": 138,
+        "18": 122,
+        "19": 124,
+        "20": 137
+       }
+      },
+      {
+       "radioIndex": 2,
+       "channels": {
+        "1": 21.5,
+        "2": 25.7,
+        "3": 27,
+        "4": 28,
+        "5": 30,
+        "6": 32,
+        "7": 40,
+        "8": 50,
+        "9": 55.5,
+        "10": 59.9
+       }
+      }
+     ],
+     "payload": {
+      "ammo_type": 1,
+      "chaff": 0,
+      "flare": 192,
+      "fuel": 1701,
+      "gun": 100,
+      "pylons": {
+       "1": {
+        "CLSID": "{B919B0F4-7C25-455E-9A02-CEA51DB895E3}"
+       },
+       "2": {
+        "CLSID": "B_8V20A_OFP2"
+       },
+       "5": {
+        "CLSID": "B_8V20A_OFP2"
+       },
+       "6": {
+        "CLSID": "{B919B0F4-7C25-455E-9A02-CEA51DB895E3}"
+       }
+      },
+      "restricted": {}
+     },
+     "onboardNum": "02",
+     "stand": null,
+     "spot": null,
+     "AddPropAircraft": {
+      "ExhaustScreen": true
+     }
+    }
+   ]
+  }
+ ]
+}

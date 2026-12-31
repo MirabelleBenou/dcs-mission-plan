@@ -4406,6 +4406,13 @@ function fpSetShip(f, id) {
   delete f.depFrom;
   if (f.route) routeChanged(); else refreshAll();
 }
+// Le filtre par sorte de base de la liste n'est pas gardé d'une ouverture à l'autre : le geste qui l'ouvre le remet à « tout », avant que la liste au thème se dessine (écoute en capture)
+function fpFilterReset(e) {
+  if (e.type === 'keydown' && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].indexOf(e.key) < 0) return;
+  const tr = e.target && e.target.closest ? e.target.closest('.tbm-trigger') : null, sel = tr && tr.nextElementSibling;
+  const m = sel && sel.getAttribute('data-k') === 'fbase' ? TBM.map.get(sel) : null;
+  if (m && !m.panel) m.cat = '';
+}
 // « Base de départ » : un navire (« ship:<type> »), ou une base, ou « Aucune »
 function fpChooseBase(f, v) { if (v.indexOf('ship:') === 0) fpSetShip(f, v.slice(5)); else fpSetBase(f, v); }
 function fpSetSpot(f, u, v) {
@@ -4927,7 +4934,7 @@ function fpDeckDots(deck, type) {
 }
 // Un nom ne couvre ni une marque ni un autre nom : huit côtés autour de sa marque, de plus en plus loin (un trait le relie quand il s'en écarte). Rend le texte posé, ou '' s'il n'y a pas de place
 function fpDeckLabel(boxes, W, H, m, txt, fs, col, far) {
-  const w = txt.length * fs * 0.62, up = fs * 1.05, down = fs * 0.27, steps = far ? [2, 8, 16, 28, 44, 64, 90, 130, 180] : [2, 8];
+  const w = txt.length * fs * 0.62, up = fs * 1.1, down = fs * 0.32, steps = far ? [2, 8, 16, 28, 44, 64, 90, 130, 180] : [2, 8];
   for (let i = 0; i < steps.length; i++) {
     const d = m.r + steps[i], dg = d * 0.7;
     const tries = [[d, fs * 0.35], [-d - w, fs * 0.35], [-w / 2, -d - down], [-w / 2, d + up], [dg, -dg - down], [dg, dg + up], [-dg - w, -dg - down], [-dg - w, dg + up]];
@@ -7456,6 +7463,7 @@ function init() {
     if (e.key === KEY_WING || e.key === KEY_HQ_MISSION || e.key === null) { refreshLiveryLists(); refreshSummaries(); }
     if (e.key === KEY_RP_STATE || e.key === null) mlRefresh();       // l'année et « Forcer » du Route Planner : la ligne de la mission d'HQ les suit
   });
+  ['click', 'keydown'].forEach(k => document.addEventListener(k, fpFilterReset, true));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushWork(); else routeTakeover(); });       // routeTakeover relit la fiche d'abord
   PR.loud = true;
 }

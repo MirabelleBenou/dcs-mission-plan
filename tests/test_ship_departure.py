@@ -1,0 +1,572 @@
+"""Partir d'un navire (Flight Configurator) : tools/gen_ships.py, data/ships.json, la liste « Base de départ », le groupe et ses unités, le plan du pont, le paquet et le travail.
+Le générateur se joue sur des sources fabriquées ; le reste sur le Flight Configurator construit (dist/dcs_flight_configurator.html, chromium), sans réseau ; état seulement, jamais une durée."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tests'))
+sys.path.insert(0, str(ROOT))
+import banc_outil  # noqa: E402
+from banc_attente import attendre  # noqa: E402
+from test_rp_menaces import browser, needs_pw  # noqa: E402,F401
+
+RAW = (ROOT / 'data' / 'ships.json').read_text(encoding='utf-8')
+SHIPS = json.loads(RAW)
+FC = (ROOT / 'dist' / 'dcs_flight_configurator.html').read_text(encoding='utf-8')
+
+# un type de navire par plan (les cinq Nimitz se partagent le leur) et l'avion qu'il prend (None : aucun)
+PLANS = [('tarawa', 'LHA_Tarawa', 'AV8BNA'), ('invincible', 'hms_invincible', 'AV8BNA'), ('kuznetsov', 'KUZNECOW', 'Su-33'), ('kuznetsov_2017', 'CV_1143_5', 'Su-33'),
+         ('nimitz', 'Stennis', 'FA-18C_hornet'), ('forrestal', 'Forrestal', 'F-14B'), ('essex', 'Essex', 'F4U-1D'), ('veinticinco_de_mayo', 'ara_vdm', 'FA-18C_hornet'),
+         ('atlantic_conveyor', 'atconveyor', 'AV8BNA'), ('type_071', 'Type_071', 'AV8BNA')]
+
+
+# ---------- La table livrée ----------
+def inside(pt, poly, marge=3.0):
+    """Le point est dans le contour (lancer de rayon), ou à `marge` mètres au plus d'un de ses côtés (une place au bord)."""
+    x, y = pt
+    dans = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            dans = not dans
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / ((dx * dx + dy * dy) or 1)))
+        if ((x - x1 - t * dx) ** 2 + (y - y1 - t * dy) ** 2) ** 0.5 <= marge:
+            return True
+    return dans
+
+
+def test_delivered_table_is_complete_consistent_and_embedded():
+    assert RAW == json.dumps(SHIPS, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n'
+    assert json.dumps(SHIPS, ensure_ascii=False, sort_keys=True, separators=(',', ':')) in FC
+    assert re.search(r'non-commercial use.*dcs-airfield-charts [0-9a-f]{40} ; dcs-mission-generator [0-9a-f]{40}$', SHIPS['source'])
+    assert len(SHIPS['types']) == 34 and len(SHIPS['plans']) == 10
+    assert {d['plan'] for d in SHIPS['types'].values() if 'plan' in d} == set(SHIPS['plans'])
+    assert {t for t, d in SHIPS['types'].items() if d.get('plan') == 'nimitz'} == {'Stennis', 'CVN_71', 'CVN_72', 'CVN_73', 'CVN_75'}
+    for ty, d in SHIPS['types'].items():
+        assert d['fr'] and d['en'] and d['kind'] in ('catapult', 'arrested', 'ramp', 'flat', 'pad') and d['places'] >= 1, ty
+    for pid, ty, _ in PLANS:
+        assert SHIPS['types'][ty]['plan'] == pid
+    for pid, p in SHIPS['plans'].items():
+        for kind, letter in (('heli', 'H'), ('plane', 'A')):
+            names = [s[0] for s in p[kind]]
+            nums = [s[3] for s in p[kind] if s[3] is not None]
+            assert len(names) == len(set(names)) and len(nums) == len(set(nums)) and all(n[0] == letter for n in names), (pid, kind)
+            for s in p[kind]:
+                if s[3] is not None:
+                    assert inside((s[1], s[2]), p['outline']), (pid, s)
+    admitted = {t for v in SHIPS['planes'].values() for t in v}
+    types = json.loads((ROOT / 'data' / 'aircraft_types.json').read_text(encoding='utf-8'))
+    assert admitted <= set(types['planes']) | {t for t in admitted if t.startswith('F-14')}
+    assert SHIPS['planes']['pad'] == [] and 'Essex' in SHIPS['mi24']['none'] and 'Type_071' in SHIPS['mi24']['none'] and SHIPS['mi24']['one'] == ['atconveyor']
+    assert set(SHIPS['mi24']['none']) == {t for t, d in SHIPS['types'].items() if d['kind'] == 'pad'} | {'Essex'}
+
+
+# ---------- tools/gen_ships.py, sur des sources fabriquées ----------
+def sources(tmp_path, casse=None):
+    tried = ['Essex', 'Type_071', 'atconveyor'] + [t for t, d in SHIPS['types'].items() if d['kind'] == 'pad' and t != 'Type_071']
+    types = {t: {'name': {'fr': t + ' fr', 'en': t + ' en'}, 'deck': SHIPS['types'][t]['kind'], 'places': 1} for t in tried}
+    types['SansPont'] = {'name': {'fr': 'x', 'en': 'x'}}
+    gen = {'types': types, 'decks': {'catapult': ['F-14B'], 'arrested': ['F4U-1D'], 'ramp': [], 'flat': ['AV8BNA'], 'pad': []}}
+    deck = {'id': 'un', 'dcs_types': ['Essex'], 'code': 'U', 'title': 'Un', 'deck_height': 20, 'length': 100, 'outline': [[0, 0], [10, 0], [10, 5]], 'island': [], 'lines': [{'kind': 'wire', 'points': [[0, 0], [0, 5]]}],
+            'lifts': [], 'pads': [], 'labels': [], 'helicopter_spots': [{'spot': 'H1', 'ahead': 1.5, 'starboard': -2, 'mission_number': None}], 'aircraft': 'F4U-1D',
+            'aircraft_spots': [{'spot': 'A1', 'ahead': 3, 'starboard': 4, 'mission_number': 1, 'heading': 0}], 'other_aircraft_spots': [[5, 6]]}
+    if casse:
+        casse(deck)
+    d = tmp_path / 'ships'
+    d.mkdir(parents=True, exist_ok=True)
+    (d / 'decks.json').write_text(json.dumps({'format': 'dcs-decks-v1', 'source': 'DCS essai', 'decks': [deck]}), encoding='utf-8')
+    g = tmp_path / 'gen.json'
+    g.write_text(json.dumps(gen), encoding='utf-8')
+    return d, g
+
+
+def run_gen(d, g, out):
+    return subprocess.run([sys.executable, '-B', str(ROOT / 'tools' / 'gen_ships.py'), str(d), str(g), str(out), '--charts-commit', 'a' * 40, '--generator-commit', 'b' * 40], capture_output=True, text=True)
+
+
+def test_generator_shape_and_stability(tmp_path):
+    d, g = sources(tmp_path)
+    for n in ('un.json', 'deux.json'):
+        r = run_gen(d, g, tmp_path / n)
+        assert r.returncode == 0, r.stderr
+    raw = (tmp_path / 'un.json').read_bytes()
+    assert raw == (tmp_path / 'deux.json').read_bytes()
+    out = json.loads(raw)
+    assert out['source'] == 'DCS essai ; dcs-airfield-charts %s ; dcs-mission-generator %s' % ('a' * 40, 'b' * 40)
+    assert 'SansPont' not in out['types'] and out['types']['Essex']['plan'] == 'un' and 'plan' not in out['types']['Type_071']
+    assert out['plans']['un']['heli'] == [['H1', 1.5, -2, None]] and out['plans']['un']['plane'] == [['A1', 3, 4, 1]] and out['plans']['un']['other'] == [[5, 6]]
+    flyable = json.loads((ROOT / 'data' / 'aircraft_types.json').read_text(encoding='utf-8'))['planes']
+    assert out['planes']['catapult'] == sorted(t for t in flyable if t.startswith('F-14')) and out['planes']['pad'] == []
+
+
+@pytest.mark.parametrize('casse', [lambda d: d.update(nouveau=1), lambda d: d['lines'][0].update(kind='autre'), lambda d: d['helicopter_spots'][0].update(spot='P1'), lambda d: d.update(dcs_types=['Inconnu'])],
+                         ids=['champ', 'ligne', 'place', 'type'])
+def test_generator_refuses_what_it_cannot_read(tmp_path, casse):
+    d, g = sources(tmp_path, casse)
+    r = run_gen(d, g, tmp_path / 'non.json')
+    assert r.returncode != 0 and not (tmp_path / 'non.json').exists()
+
+
+# ---------- Le Flight Configurator construit ----------
+# un groupe par description { name, types }, sans route ; rien d'autre dans l'état
+SEED = """(groups) => { S.flights = groups.map(g => { const f = newFlight(); f.name = g.name; f.units = g.types.map(t => fcMadeUnit(t)); if (g.route) f.route = { points: g.route }; return f; });
+  S.sel = { f: 0, u: 0 }; renderAll(); }"""
+CHOOSE = """([fi, k, v]) => { const s = document.querySelector('.fc-flight[data-f="' + fi + '"] select[data-k="' + k + '"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }"""
+SPOT = """([fi, ui, v]) => { const f = S.flights[fi]; fpSetSpot(f, f.units[ui], v); }"""
+STATE = """(fi) => { const f = S.flights[fi]; return { base: f.base, ship: f.ship === undefined ? null : f.ship, back: f.shipBack === undefined ? null : f.shipBack, start: f.start,
+  spots: f.units.map(u => u.spot === undefined ? null : u.spot), stands: f.units.map(u => u.stand) }; }"""
+VIEW = """(fi) => { const el = flightEl(fi), sum = el.querySelector('.fp-sum'), v = e => !!e && !e.hidden && e.getClientRects().length > 0;
+  return { sum: v(sum) ? sum.textContent : null, plan: v(el.querySelector('.fp-places')) ? el.querySelector('.fp-places button').textContent : null, back: v(el.querySelector('.fp-back')),
+    start: [...el.querySelector('select[data-k="fstart"]').options].map(o => o.textContent),
+    units: S.flights[fi].units.map((u, ui) => { const ue = unitEl(fi, ui).querySelector('.fp-unit'), sel = ue && ue.querySelector('select');
+      return ue && !ue.hidden ? { opts: [...sel.options].map(o => (o.disabled ? '~' : '') + o.value + '|' + o.textContent), value: sel.value, plan: v(ue.querySelector('button[data-act="fp-plan-u"]')) } : null; }),
+    bar: document.getElementById('fc-status').textContent }; }"""
+BASES = """(fi) => { const out = []; let g = null; document.querySelector('.fc-flight[data-f="' + fi + '"] select[data-k="fbase"]').querySelectorAll('option').forEach(o => {
+  const l = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : ''; if (l !== g) { g = l; out.push([l, []]); } out[out.length - 1][1].push(o.value); }); return out; }"""
+
+
+def open_fc(br, w=1280, h=900, lang='fr', touch=False):
+    pg, fr = banc_outil.ouvert(br, 'fc', w, h, lang=lang, touch=touch)
+    fr.wait_for_function("typeof S !== 'undefined' && !!S && typeof fpSetShip === 'function'")
+    return pg, fr
+
+
+def seed(fr, *groups):
+    fr.evaluate(SEED, list(groups))
+
+
+def G(name, *types, **kw):
+    return dict(name=name, types=list(types), **kw)
+
+
+def names(ids, key):
+    return sorted(ids, key=lambda i: SHIPS['types'][i[5:]][key].casefold())
+
+
+@needs_pw
+def test_the_list_has_four_groups_and_offers_the_ships_the_group_can_use(browser):
+    pg, fr = open_fc(browser)
+    seed(fr, G('A', 'Mi-24P'), G('B', 'AV8BNA'), G('C', 'Su-33'), G('D', 'F-16C_50'), G('E'))
+    heli = fr.evaluate(BASES, 0)
+    assert [g[0] for g in heli] == ['', 'Aérodromes', 'Porte-hélicoptères', 'Porte-avions', 'Plateformes'] and heli[0][1] == ['']
+    by = {'flat': 'Porte-hélicoptères', 'catapult': 'Porte-avions', 'arrested': 'Porte-avions', 'ramp': 'Porte-avions', 'pad': 'Plateformes'}
+    for label in ('Porte-hélicoptères', 'Porte-avions', 'Plateformes'):
+        got = dict((g[0], g[1]) for g in heli)[label]
+        assert got == names(got, 'fr') and {v[5:] for v in got} == {t for t, d in SHIPS['types'].items() if by[d['kind']] == label}, label
+    av8 = {g[0]: [v[5:] for v in g[1]] for g in fr.evaluate(BASES, 1) if g[0] in by.values()}
+    assert 'Plateformes' not in av8 and 'LHA_Tarawa' in av8['Porte-hélicoptères'] and 'Essex' in av8['Porte-avions'] and 'KUZNECOW' in av8['Porte-avions']
+    su = {g[0]: sorted(v[5:] for v in g[1]) for g in fr.evaluate(BASES, 2) if g[0] in by.values()}
+    assert su == {'Porte-avions': ['CV_1143_5', 'KUZNECOW']}
+    assert [g[0] for g in fr.evaluate(BASES, 3)] == ['', 'Aérodromes']                       # un avion qu'aucun pont ne prend : aucun navire
+    assert [g[0] for g in fr.evaluate(BASES, 4)] == [g[0] for g in heli]                     # sans type : tout
+    # un groupe de deux sortes : tous ses types doivent y aller
+    seed(fr, G('A', 'Mi-24P', 'Su-33'))
+    assert sorted(v for g in fr.evaluate(BASES, 0) if g[0] in by.values() for v in g[1]) == ['ship:CV_1143_5', 'ship:KUZNECOW']
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_a_ship_group_its_note_and_its_units(browser):
+    pg, fr = open_fc(browser)
+    seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P'), G('BRAVO', 'Mi-24P'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    v = fr.evaluate(VIEW, 0)
+    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parking', 'spots': [None, None], 'stands': [None, None]}
+    assert v['start'] == ['Sur le pont, à froid', 'Sur le pont, moteurs en route'] and v['plan'] == 'Plan du pont ▸' and v['back']
+    assert v['sum'] == '4 places de pont pour un Mi-24P · DCS choisit. Le 1er point de la route devient ce navire quand HQ met le vol dans la mission.'
+    assert 'sans place' not in v['bar'] and 'ALPHA : sans' not in v['bar']                      # un navire : rien sur les places ni sur la route
+    opts = v['units'][0]['opts']
+    assert opts[0] == '|DCS choisit' and opts[1] == 'H1|H1 · 102 m vers l’avant' and [o.split('|')[0] for o in opts] == ['', 'H1', 'H2', 'H3', 'H4']
+    fr.evaluate(SPOT, [0, 0, 'H1'])
+    fr.evaluate(SPOT, [0, 1, 'H2'])
+    v = fr.evaluate(VIEW, 0)
+    assert v['sum'].startswith('4 places de pont pour un Mi-24P · choisies : H1, H2. ')
+    assert [o.split('|')[0] for o in v['units'][0]['opts']] == ['', 'H1', 'H3', 'H4', '~~H2']       # prise par le vol
+    # un autre groupe sur le même type de navire : ses places sont prises
+    fr.evaluate(CHOOSE, [1, 'fbase', 'ship:LHA_Tarawa'])
+    assert [o.split('|')[0] for o in fr.evaluate(VIEW, 1)['units'][0]['opts']] == ['', 'H3', 'H4', '~~H1', '~~H2']
+    # H1 et A1 portent le même numéro de mission et sont deux places
+    seed(fr, G('ALPHA', 'Mi-24P', 'AV8BNA'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate(SPOT, [0, 0, 'H1'])
+    fr.evaluate(SPOT, [0, 1, 'A1'])
+    v = fr.evaluate(VIEW, 0)
+    assert v['sum'].startswith('8 places de pont pour ce groupe · choisies : H1, A1. ')
+    assert v['units'][1]['opts'][1].startswith('A1|A1 · 70 m vers l’arrière') and 'H1' not in [o.split('|')[0].strip('~') for o in v['units'][1]['opts']]
+    units = fr.evaluate("() => buildPackage().flights[0].units.map(u => [u.stand, u.spot])")
+    assert units == [[None, {'spot': 'H1', 'kind': 'helicopter', 'parking': 1}], [None, {'spot': 'A1', 'kind': 'plane', 'parking': 1}]]
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_the_note_says_what_is_worth_knowing_of_the_deck(browser):
+    pg, fr = open_fc(browser)
+    wp = 'Le 1er point de la route devient ce navire quand HQ met le vol dans la mission.'
+    seed(fr, G('A', 'Mi-24P'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:Essex'])
+    v = fr.evaluate(VIEW, 0)
+    assert v['sum'] == 'DCS choisit la place. ' + wp + ' Pendant nos essais, DCS n’y a posé aucun Mi-24P.'
+    assert [o.split('|')[0] for o in v['units'][0]['opts']] == [''] and v['units'][0]['plan']
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:PERRY'])                                            # un navire sans plan : DCS choisit, sans bouton
+    v = fr.evaluate(VIEW, 0)
+    assert v['plan'] is None and not v['units'][0]['plan'] and 'aucun Mi-24P' in v['sum'] and v['back']
+    seed(fr, G('A', 'Mi-24P'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:atconveyor'])
+    assert 'qu’un' not in fr.evaluate(VIEW, 0)['sum']
+    seed(fr, G('A', 'Mi-24P', 'Mi-24P'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:atconveyor'])
+    assert fr.evaluate(VIEW, 0)['sum'].endswith(' Pendant nos essais, DCS n’y a posé qu’un Mi-24P.')
+    # un type que le pont ne prend pas : le navire reste listé et choisi
+    fr.evaluate("() => { S.flights[0].units[1].type = 'F-16C_50'; renderAll(); }")
+    v = fr.evaluate(VIEW, 0)
+    assert v['sum'].endswith(' Ce pont ne prend pas le F-16CM bl.50.') or re.search(r' Ce pont ne prend pas le F-16[^.]*(\.\d+)?\.$', v['sum']), v['sum']
+    assert fr.evaluate("() => document.querySelector('select[data-k=fbase]').value") == 'ship:atconveyor'
+    # un seul appareil, une seule place : le singulier
+    seed(fr, G('A', 'AV8BNA'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate(SPOT, [0, 0, 'A2'])
+    assert fr.evaluate(VIEW, 0)['sum'].startswith('4 places de pont pour un AV-8B')
+    assert ' · choisie : A2. ' in fr.evaluate(VIEW, 0)['sum']
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ---------- Des suites de gestes ----------
+@needs_pw
+def test_gestures_ship_airfield_ship_none(browser):
+    pg, fr = open_fc(browser)
+    seed(fr, G('A', 'Mi-24P'))
+    vide = {'base': None, 'ship': None, 'back': None, 'start': 'air', 'spots': [None], 'stands': [None]}
+    base = fr.evaluate("() => +document.querySelector('select[data-k=fbase] optgroup option').value")
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate(SPOT, [0, 0, 'H3'])
+    fr.evaluate(CHOOSE, [0, 'fstart', 'parkingHot'])
+    fr.evaluate("() => { const c = document.querySelector('[data-k=fback]'); c.click(); }")
+    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'spots': ['H3'], 'stands': [None]}
+    fr.evaluate(CHOOSE, [0, 'fbase', str(base)])                                              # aérodrome : le navire, sa place et la case s'en vont
+    assert fr.evaluate(STATE, 0) == {'base': base, 'ship': None, 'back': None, 'start': 'parkingHot', 'spots': [None], 'stands': [None]}
+    assert not fr.evaluate(VIEW, 0)['back']
+    fr.evaluate("() => { const f = S.flights[0], s = fpBaseOf(f).st.find(s => fpFits(s, 'Mi-24P')); fpSetStand(f, f.units[0], String(s.n)); }")
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])                                      # navire : la base et la place d'aérodrome s'en vont ; le départ à chaud reste ; la case est cochée
+    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parkingHot', 'spots': [None], 'stands': [None]}
+    assert fr.evaluate("() => document.querySelector('[data-k=fback]').checked")
+    fr.evaluate(SPOT, [0, 0, 'H4'])
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:hms_invincible'])                                  # changer de navire vide les places
+    assert fr.evaluate(STATE, 0)['spots'] == [None]
+    fr.evaluate(CHOOSE, [0, 'fbase', ''])                                                     # « Aucune »
+    assert fr.evaluate(STATE, 0) == vide
+    assert fr.evaluate("() => buildPackage().flights[0]")['departure'] == {'start': 'air', 'airdromeId': None, 'airdrome': None, 'x': None, 'y': None, 'stands': []}
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:PERRY'])                                           # depuis l'air : à froid
+    assert fr.evaluate(STATE, 0)['start'] == 'parking'
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_gestures_change_of_aircraft_type_and_back_and_of_theatre(browser):
+    pg, fr = open_fc(browser)
+    seed(fr, G('A', 'Mi-24P'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate(SPOT, [0, 0, 'H2'])
+    changer = "async (t) => { const f = S.flights[0]; u = f.units[0]; const el = unitEl(0, 0).querySelector('select[data-k=utype]'); el.value = t; u.radios = fcRadioDefaults(u.type); await changeUnitType(f, 0, 0, el); }"
+    fr.evaluate(changer, 'Mi-8MT')                                                            # un autre hélicoptère : la place reste
+    assert fr.evaluate(STATE, 0)['spots'] == ['H2']
+    fr.evaluate(changer, 'AV8BNA')                                                            # un avion : la place H ne lui va plus
+    s = fr.evaluate(STATE, 0)
+    assert s['ship'] == 'LHA_Tarawa' and s['spots'] == [None]
+    fr.evaluate(changer, 'F-16C_50')                                                          # que le pont ne prend pas : le navire reste
+    assert fr.evaluate(STATE, 0)['ship'] == 'LHA_Tarawa' and 'ship:LHA_Tarawa' in sum((g[1] for g in fr.evaluate(BASES, 0)), [])
+    fr.evaluate(changer, 'Mi-24P')
+    fr.evaluate(SPOT, [0, 0, 'H2'])
+    theatre = fr.evaluate("() => S.theatre")
+    autre = 'Syria' if theatre != 'Syria' else 'Caucasus'
+    fr.evaluate("(t) => { thSet(t); }", autre)                                                # les navires ne dépendent pas du théâtre
+    assert fr.evaluate("() => S.theatre") == autre
+    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parking', 'spots': ['H2'], 'stands': [None]}
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ---------- Le paquet, le travail, l'import ----------
+def paquet(tmp_path, nom, flights, theatre='Syria'):
+    f = tmp_path / nom
+    f.write_text(json.dumps({'format': 'dcs-flight-package-v2', 'createdAt': '2026-12-21T00:00:00Z', 'createdBy': 'essai', 'theatre': theatre, 'flights': flights}), encoding='utf-8')
+    return str(f)
+
+
+ROUTE = {'1': {'x': 1000, 'y': 2000, 'name': 'DEP', 'alt': 100, 'speed': 40, 'type': 'Turning Point', 'action': 'Turning Point'}, '2': {'x': 5000, 'y': 6000, 'name': 'WP2', 'alt': 100, 'speed': 40}}
+
+
+def importer(fr, chemin):
+    fr.evaluate("() => { document.getElementById('fc-imp').open = true; }")
+    fr.click('#fc-imp-groups')
+    attendre(fr, "!document.getElementById('imp-modal').hidden", 'la fenêtre d’import ouverte')
+    fr.set_input_files('#imp-file-in', chemin)
+    attendre(fr, "document.querySelectorAll('#imp-list .imp-flight').length >= 1 && !document.getElementById('imp-go').disabled", 'le fichier lu', delai=15000)
+    fr.click('#imp-go')
+    attendre(fr, "document.getElementById('imp-modal').hidden", 'la fenêtre fermée', delai=15000)
+
+
+@needs_pw
+def test_package_round_trip_work_file_and_junk(browser, tmp_path):
+    pg, fr = open_fc(browser)
+    seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P', route=ROUTE))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate(SPOT, [0, 0, 'H2'])
+    fr.evaluate(CHOOSE, [0, 'fstart', 'parkingHot'])
+    fr.evaluate("() => document.querySelector('[data-k=fback]').click()")
+    pkg = fr.evaluate("() => buildPackage()")
+    fl = pkg['flights'][0]
+    assert fl['departure'] == {'start': 'parkingHot', 'airdromeId': None, 'airdrome': None, 'x': None, 'y': None, 'stands': [], 'ship': {'type': 'LHA_Tarawa', 'name': 'LHA-1 Tarawa', 'back': False}}
+    assert [(u['stand'], u['spot']) for u in fl['units']] == [(None, {'spot': 'H2', 'kind': 'helicopter', 'parking': 2}), (None, None)]
+    assert fl['route']['points']['1'] == ROUTE['1']                                             # le point 1 part tel que la route le porte
+    voulu = {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'spots': ['H2', None], 'stands': [None, None]}
+    # le travail : la fiche et l'état gardent ship, shipBack et spot
+    attendre(fr, "(() => { const g = gsRead(); return !!g && g.flights.length === 1 && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].units[0].spot === 'H2'; })()", 'la fiche écrite')
+    travail = fr.evaluate("() => JSON.stringify(S.flights)")
+    fr.evaluate("(t) => { restoreState({ flights: JSON.parse(t), sel: { f: 0, u: 0 } }); renderAll(); }", travail)
+    assert fr.evaluate(STATE, 0) == voulu
+    # le paquet repris par la fenêtre d'import, sur un fiche vidée
+    chemin = tmp_path / 'p.json'
+    chemin.write_text(json.dumps(pkg), encoding='utf-8')
+    pg2, fr2 = open_fc(browser)
+    fr2.evaluate("() => { localStorage.removeItem('flight_set_v1'); S.flights = []; renderAll(); }")
+    importer(fr2, str(chemin))
+    attendre(fr2, "S.flights.length === 1 && S.flights[0].ship === 'LHA_Tarawa'", 'le navire repris', lu='S.flights.map(f => [f.name, f.ship, f.base])')
+    assert fr2.evaluate(STATE, 0) == voulu
+    assert fr2.evaluate("() => buildPackage().flights[0].departure") == fl['departure']
+    # un navire inconnu : le groupe garde son départ
+    inconnu = json.loads(json.dumps(fl))
+    inconnu['departure'] = dict(fl['departure'], ship={'type': 'NavireDeMod', 'name': 'x', 'back': True})
+    importer(fr2, paquet(tmp_path, 'i.json', [inconnu], pkg['theatre']))
+    assert fr2.evaluate(STATE, 0) == voulu
+    # un aérodrome : le navire s'en va
+    ad = json.loads(json.dumps(fl))
+    base = json.loads((ROOT / 'data' / 'parkings.json').read_text(encoding='utf-8'))['theatres'][pkg['theatre']][0][0]
+    ad['departure'] = {'start': 'parking', 'airdromeId': base, 'airdrome': 'x', 'x': 0, 'y': 0, 'stands': []}
+    for u in ad['units']:
+        u.pop('spot')
+    importer(fr2, paquet(tmp_path, 'a.json', [ad], pkg['theatre']))
+    attendre(fr2, "S.flights[0].base === %d" % base, 'la base reprise', lu='S.flights.map(f => [f.base, f.ship])')
+    s = fr2.evaluate(STATE, 0)
+    assert s['ship'] is None and s['back'] is None and s['spots'] == [None, None]
+    # illisible, inconnu ou sans navire : comme absent
+    junk = fr2.evaluate("""() => [ { ship: 'NavireDeMod', shipBack: false, units: [{ type: 'Mi-24P', spot: 'H1' }] }, { ship: 7, units: [{ type: 'Mi-24P', spot: 'H1' }] },
+      { shipBack: false, units: [{ type: 'Mi-24P', spot: 'H1' }] }, { ship: 'LHA_Tarawa', shipBack: 'non', start: 'air', units: [{ type: 'Mi-24P', spot: 12 }, { type: 'Mi-24P', spot: 'Z9' }] },
+      { ship: 'LHA_Tarawa', base: 3, start: 'parking', units: [{ type: 'Mi-24P', spot: 'H1' }] } ].map(x => { const f = restoreFlight(x);
+        return [f.ship === undefined ? null : f.ship, f.shipBack === undefined ? null : f.shipBack, f.start, f.units.map(u => u.spot === undefined ? null : u.spot)]; })""")
+    assert junk == [[None, None, 'air', [None]], [None, None, 'air', [None]], [None, None, 'air', [None]], ['LHA_Tarawa', None, 'parking', [None, None]], [None, None, 'parking', [None]]]
+    assert pg.errs == [] and pg2.errs == []
+
+
+@needs_pw
+def test_a_work_file_brings_the_ship_to_an_existing_group(browser, tmp_path):
+    pg, fr = open_fc(browser)
+    seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P', route=ROUTE))
+    fr.evaluate("() => { const f = S.flights[0]; f.coalition = 'red'; renderAll(); }")
+    base = fr.evaluate("() => +document.querySelector('select[data-k=fbase] optgroup option').value")
+    fr.evaluate(CHOOSE, [0, 'fbase', str(base)])
+    r = fr.evaluate("""(route) => { const source = { name: 'ALPHA', coalition: 'red', ship: 'Stennis', shipBack: false, base: null, baseTh: '', start: 'parkingHot', route: { points: route }, units: [{ type: 'Mi-24P', spot: 'H3' }, { type: 'Mi-24P', spot: null }] };
+      const t = JSON.parse(JSON.stringify(S.flights[0])); impCarryDeparture(t, { flight: source, units: source.units }); const apres = [t.ship, t.shipBack, t.base, t.start, t.units.map(u => u.spot), t.units.map(u => u.stand === undefined ? null : u.stand)];
+      const sol = JSON.parse(JSON.stringify(t)); impCarryDeparture(sol, { flight: { start: 'ground', base: null }, units: [] });
+      const air = JSON.parse(JSON.stringify(t)); impCarryDeparture(air, { flight: { start: 'air', base: null }, units: [] });
+      const inconnu = JSON.parse(JSON.stringify(t)); impCarryDeparture(inconnu, { flight: { ship: 'NavireDeMod', base: null, start: 'parking' }, units: [] });
+      return { apres: apres, sol: [sol.ship === undefined, sol.shipBack === undefined, sol.start, sol.units.every(u => u.spot === undefined)], air: [air.ship, air.start], inconnu: inconnu.ship }; }""", ROUTE)
+    assert r['apres'] == ['Stennis', False, None, 'parkingHot', ['H3', None], [None, None]]
+    assert r['sol'] == [True, True, 'ground', True] and r['air'] == ['Stennis', 'parkingHot'] and r['inconnu'] == 'Stennis'
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_a_package_without_a_ship_has_no_new_key(browser):
+    pg, fr = open_fc(browser)
+    seed(fr, G('ALPHA', 'Mi-24P', route=ROUTE), G('BRAVO', 'Mi-24P'))
+    base = fr.evaluate("() => +document.querySelector('select[data-k=fbase] optgroup option').value")
+    fr.evaluate(CHOOSE, [1, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate(CHOOSE, [1, 'fbase', str(base)])
+    for fl in fr.evaluate("() => buildPackage().flights"):
+        assert set(fl['departure']) == {'start', 'airdromeId', 'airdrome', 'x', 'y', 'stands'}
+        assert all('spot' not in u and 'stand' in u for u in fl['units'])
+    assert all('ship' not in f and 'shipBack' not in f for f in fr.evaluate("() => S.flights"))
+    assert all('spot' not in u for f in fr.evaluate("() => S.flights") for u in f['units'])
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ---------- La route ne bouge pas ; un départ déplacé au Route Planner ne change pas un navire ----------
+@needs_pw
+def test_the_route_does_not_move_and_a_moved_departure_does_not_change_a_ship(browser):
+    pg, fr = open_fc(browser)
+    seed(fr, G('ALPHA', 'Mi-24P', route=ROUTE))
+    avant = fr.evaluate("() => JSON.stringify(S.flights[0].route.points)")
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    assert fr.evaluate("() => JSON.stringify(S.flights[0].route.points)") == avant
+    assert fr.evaluate("() => fpGapOf(S.flights[0])") is None
+    said = fr.evaluate("() => { const f = S.flights[0]; f.depFrom = { x: 0, y: 0 }; const said = fpFollowAll(); return [said, 'depFrom' in f, f.ship, f.base, f.start]; }")
+    assert said == [[], False, 'LHA_Tarawa', None, 'parking']
+    pg2, rp = banc_outil.ouvert(browser, 'rp', 1280, 900, lang='fr')
+    n = rp.evaluate("""() => { DEP.on = true; window.gsDepMoved = () => ({ from: null, to: { name: 'X' } }); groupLabel = () => 'G';
+      depNote({ fcId: 'nav', ship: 'LHA_Tarawa', base: null }, 0, []); const a = DEP.list.size; depNote({ fcId: 'ad', base: null }, 0, []); const b = DEP.list.size; clearTimeout(DEP.timer); DEP.list.clear(); return [a, b]; }""")
+    assert n == [0, 1]
+    assert pg.errs == [] and pg2.errs == []
+
+
+# ---------- La case, au doigt ----------
+@needs_pw
+def test_the_return_box_by_finger_on_a_phone(browser):
+    pg, fr = open_fc(browser, 390, 844, touch=True)
+    seed(fr, G('ALPHA', 'Mi-24P'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    lab = fr.query_selector('.fc-flight .fp-back')
+    lab.scroll_into_view_if_needed()
+    box = lab.bounding_box()
+    check = fr.query_selector('.fc-flight [data-k=fback]').bounding_box()
+    assert box['height'] >= 44 and 23.5 <= check['width'] <= 24.5 and 23.5 <= check['height'] <= 24.5
+    lab.tap()
+    attendre(fr, "S.flights[0].shipBack === false", 'la case décochée')
+    fr.query_selector('.fc-flight .fp-back').tap()
+    attendre(fr, "S.flights[0].shipBack === undefined", 'la case recochée')
+    assert fr.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1")
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ---------- Le filtre de la liste ----------
+PANEL = """() => { const p = document.querySelector('.tbm-panel'); if (!p) return null;
+  const vis = e => e.getClientRects().length > 0;
+  return { cats: [...p.querySelectorAll('.tbm-cat')].map(b => [b.textContent.replace(/\\s+/g, ' ').trim(), b.getAttribute('aria-pressed') === 'true']),
+    opts: [...p.querySelectorAll('.tbm-opt')].filter(vis).map(l => l.querySelector('.tbm-txt').textContent),
+    heads: [...p.querySelectorAll('.tbm-group')].filter(vis).map(l => l.textContent) }; }"""
+OPEN = """() => { const b = document.querySelector('.fc-flight select[data-k="fbase"]').previousElementSibling; b.scrollIntoView({ block: 'center' }); b.click(); }"""
+CAT = """(i) => document.querySelectorAll('.tbm-panel .tbm-cat')[i].click()"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(390, 844), (1280, 900)])
+def test_the_category_filter_of_the_list(browser, w, h):
+    pg, fr = open_fc(browser, w, h, touch=w < 600)
+    seed(fr, G('ALPHA', 'Mi-24P'))
+    fr.evaluate(OPEN)
+    attendre(fr, "!!document.querySelector('.tbm-panel .tbm-cat')", 'la rangée de catégories')
+    p = fr.evaluate(PANEL)
+    assert p['opts'][0] == 'Aucune (1er point)' and len(p['cats']) == 5 and p['cats'][0] == ['ALL', True]
+    attendus = ['Aérodromes', 'Porte-hélicoptères', 'Porte-avions', 'Plateformes']
+    assert [c[0].rsplit(' ', 1)[0] for c in p['cats'][1:]] == attendus
+    assert [int(c[0].rsplit(' ', 1)[1]) for c in p['cats'][2:]] == [3, 11, 20]
+    kinds = [('flat',), ('catapult', 'arrested', 'ramp'), ('pad',)]
+    for i, label in enumerate(attendus, start=1):
+        fr.evaluate(CAT, i)
+        p = fr.evaluate(PANEL)
+        assert p['heads'] == [label] and p['opts'][0] == 'Aucune (1er point)', (label, p['heads'], p['opts'][:3])
+        if i > 1:
+            assert sorted(p['opts'][1:]) == sorted(d['fr'] for d in SHIPS['types'].values() if d['kind'] in kinds[i - 2])
+    # la recherche, avec le filtre
+    fr.evaluate(CAT, 3)
+    fr.evaluate("() => { const q = document.querySelector('.tbm-panel .tbm-q'); q.value = 'stennis'; q.dispatchEvent(new Event('input', { bubbles: true })); }")
+    p = fr.evaluate(PANEL)
+    assert p['opts'] == ['Aucune (1er point)', 'CVN-74 John C. Stennis'] or p['opts'] == ['CVN-74 John C. Stennis'], p['opts']
+    # le filtre n'est pas gardé d'une ouverture à l'autre
+    fr.evaluate("() => document.querySelector('.tbm-panel .tbm-q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+    attendre(fr, "!document.querySelector('.tbm-panel')", 'la liste fermée')
+    fr.evaluate(OPEN)
+    attendre(fr, "!!document.querySelector('.tbm-panel .tbm-cat')", 'la liste rouverte')
+    assert fr.evaluate(PANEL)['cats'][0] == ['ALL', True]
+    assert pg.errs == []
+    pg.context.close()
+
+
+# ---------- Le plan du pont ----------
+# Un nom (et l'étrave, le titre) ne couvre ni une marque ni un autre nom
+COVER = """() => { const svg = document.querySelector('#fp-plan .fp-svg'), W = svg.viewBox.baseVal.width, H = svg.viewBox.baseVal.height;
+  const texts = [...svg.querySelectorAll('.fp-over > text')].map(t => { const b = t.getBBox(); return { t: t.textContent, x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height }; });
+  const marks = [...svg.querySelectorAll('.fp-st > circle:not(.fp-hit), circle.fp-dot')].map(c => ({ x: +c.getAttribute('cx'), y: +c.getAttribute('cy'), r: +c.getAttribute('r'), id: c.parentNode.getAttribute('data-id') || 'point' }));
+  const bad = [];
+  texts.forEach((a, i) => {
+    if (a.x0 < 0 || a.x1 > W || a.y0 < 0 || a.y1 > H) bad.push(a.t + ' sort du plan');
+    texts.slice(i + 1).forEach(b => { if (a.x0 < b.x1 - .5 && a.x1 > b.x0 + .5 && a.y0 < b.y1 - .5 && a.y1 > b.y0 + .5) bad.push(a.t + ' sur ' + b.t); });
+    marks.forEach(m => { const dx = Math.max(a.x0 - m.x, 0, m.x - a.x1), dy = Math.max(a.y0 - m.y, 0, m.y - a.y1); if (Math.hypot(dx, dy) < m.r) bad.push(a.t + ' sur la marque ' + m.id); });
+  });
+  const named = texts.map(t => t.t), need = [...svg.querySelectorAll('.fp-st')].filter(g => /cur|unit|free/.test(g.dataset.kind)).map(g => g.dataset.id);
+  need.forEach(id => { if (!named.some(t => t === id || t.indexOf(id + ' · ') === 0)) bad.push('sans nom : ' + id); });
+  return bad.slice(0, 8); }"""
+PICK = """() => { const PL = FP.plan, free = PL.hits[PL.hits.length - 1]; if (!free) return false; PL.pick = free.n; fpPlanDraw(); return true; }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [(360, 740), (390, 844), (1280, 900)])
+def test_no_name_covers_a_mark_or_another_name_on_the_ten_decks(browser, w, h):
+    pg, fr = open_fc(browser, w, h, touch=w < 600)
+    fails = []
+    for pid, ship, plane in PLANS:
+        for ty in ('Mi-24P', plane):
+            seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P', 'Mi-24P'))
+            fr.evaluate(CHOOSE, [0, 'fbase', 'ship:' + ship])
+            fr.evaluate("(t) => { S.flights[0].units.forEach(u => { u.type = t; }); renderAll(); }", ty)       # un avion que le pont ne prend pas : le navire reste
+            fr.evaluate("() => { const f = S.flights[0], s = fpShipOf(f).st.filter(p => fpSpotFits(fpShipOf(f), p, f.units[0].type)); if (s[0]) fpSetSpot(f, f.units[0], s[0].n); fpPlanOpen(0, 1); }")
+            fr.wait_for_selector('#fp-plan .fp-svg .fp-over text')
+            assert fr.evaluate("() => FP.plan.mode") == 'all'
+            picked = fr.evaluate(PICK)
+            for view in ('all', 'mine'):
+                if view == 'mine':
+                    if not picked:
+                        continue
+                    fr.evaluate("() => { const PL = FP.plan; PL.cur = PL.b.byN[PL.pick]; fpPlanView(PL, 'mine'); fpPlanDraw(); }")
+                bad = fr.evaluate(COVER)
+                if bad:
+                    fails.append((pid, ty, view, bad))
+            fr.evaluate("() => fpPlanClose()")
+    assert fails == [], fails
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
+def test_the_deck_window_bow_legend_credit_tap_and_no_network(browser):
+    pg, fr = open_fc(browser)
+    asked = []
+    pg.context.on('request', lambda r: asked.append(r.url) if r.url.startswith('http') else None)
+    seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate(SPOT, [0, 0, 'H1'])
+    fr.click('.fc-flight .fp-planbtn')
+    attendre(fr, "!!document.querySelector('#fp-plan .fp-st')", 'le plan ouvert')
+    lire = """() => { const q = s => [...document.querySelectorAll('#fp-plan ' + s)];
+      return { title: q('#fp-plan-title')[0].textContent, bow: q('.fp-bow')[0].textContent, head: q('.fp-over > text').map(t => t.textContent).filter(t => t === 'LHA-1 TARAWA').length,
+        kinds: q('.fp-st').reduce((o, g) => { (o[g.dataset.kind] = o[g.dataset.kind] || []).push(g.dataset.id); return o; }, {}), dots: q('.fp-dot').length,
+        legend: q('.fp-legend span').map(s => s.textContent), help: q('.fp-help')[0].textContent, credit: q('.fp-credit')[0].textContent, take: q('.fp-take')[0].textContent, off: q('.fp-take')[0].disabled }; }"""
+    d = fr.evaluate(lire)
+    assert d['title'] == 'LHA-1 Tarawa — place de l’unité 1 (Mi-24P)' and d['bow'] == 'ÉTRAVE →' and d['head'] == 1
+    assert sorted(d['kinds']['cur']) == ['H1'] and sorted(d['kinds']['free']) == ['H2', 'H3', 'H4'] and sorted(d['kinds']['no']) == ['A1', 'A2', 'A3', 'A4'] and d['dots'] == 4
+    assert 'place d’avion' in d['legend'] and d['help'] == 'Touchez une place. Si elle est prise dans la mission, HQ proposera la suivante.'
+    assert d['credit'] == 'Plan et places : DCS Airfield Charts, relevés en jeu avec le Mi-24P. Un autre appareil peut être posé un peu ailleurs. Petits points : là où DCS met les suivants.'
+    # un toucher près d'une place libre la prend (la plus proche) ; « Prendre » la pose
+    h3 = fr.evaluate("() => { const h = FP.plan.hits.find(h => h.n === 'H3'), r = FP.plan.svg.getBoundingClientRect(); return { x: h.x + 9, y: h.y + 6 }; }")
+    fr.click('#fp-plan .fp-svg', position=h3)
+    assert fr.evaluate(lire)['take'] == 'Prendre H3'
+    fr.click('#fp-plan .fp-take')
+    assert fr.evaluate(STATE, 0)['spots'] == ['H3', None]
+    # le plan s'ouvre toujours en entier ; à l'étroit, l'étrave est en haut
+    pg.set_viewport_size({'width': 390, 'height': 844})
+    fr.evaluate("() => fpPlanOpen(0, 0)")
+    attendre(fr, "!!document.querySelector('#fp-plan .fp-bow')", 'le plan rouvert')
+    assert fr.evaluate(lire)['bow'] == 'ÉTRAVE ↑' and fr.evaluate("() => FP.plan.mode") == 'all'
+    # un avion : sa sorte en places, les hélicoptères en ronds gris, relevé avec l'avion du plan
+    fr.evaluate("() => { fpPlanClose(); }")
+    seed(fr, G('ALPHA', 'AV8BNA'))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    fr.evaluate("() => fpPlanOpen(0, 0)")
+    attendre(fr, "!!document.querySelector('#fp-plan .fp-st')", 'le plan de l’avion')
+    d = fr.evaluate(lire)
+    assert sorted(d['kinds']['free']) == ['A1', 'A2', 'A3', 'A4'] and sorted(d['kinds']['no']) == ['H%d' % i for i in range(1, 9)]
+    assert 'avec le AV-8B.' in d['credit'] and 'place d’hélicoptère' in d['legend']
+    assert asked == []                                                                          # aucune demande au réseau pour un navire
+    assert pg.errs == []
+    pg.context.close()

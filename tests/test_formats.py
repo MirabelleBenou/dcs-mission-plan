@@ -159,6 +159,21 @@ def test_the_route_planner_reads_the_model_layers_and_the_routes_of_the_model_wo
                {'name': 'ANVIL', 'theatre': 'Syria', 'dropped': 0, 'points': 4, 'timed': []}], 'routes de la sauvegarde')
 
 
+def test_the_flight_configurator_reads_and_rewrites_the_ship_model(pg, tmp_path):
+    fc = tool(pg, 'fc', "typeof S !== 'undefined' && !!document.getElementById('btn-export')")
+    fc.evaluate("() => { document.getElementById('fc-imp').open = true; }")
+    fc.click('#fc-imp-groups')
+    attendre(fc, "!document.getElementById('imp-modal').hidden", 'la fenêtre d’import ouverte')
+    fc.set_input_files('#imp-file-in', str(DIR / 'flight-package-v2-ship.json'))
+    attendre(fc, "document.querySelectorAll('#imp-list .imp-flight').length === 1 && !document.getElementById('imp-go').disabled", 'le modèle lu', delai=15000)
+    fc.click('#imp-go')
+    attendre(fc, "document.getElementById('imp-modal').hidden && S.flights.some(f => f.ship === 'LHA_Tarawa')", 'le navire repris', lu='S.flights.map(f => [f.name, f.ship])', delai=15000)
+    fc.click('#btn-export')
+    fc.wait_for_selector('#fn-go:not([disabled])')
+    got = downloaded(pg, lambda: fc.click('#fn-go'))
+    same(without(got, 'createdAt'), without(text('flight-package-v2-ship.json'), 'createdAt'), 'Exporter un départ d’un navire')
+
+
 def test_every_key_of_the_models_is_named_in_the_page(pg):
     page = text('README.md')
     named = set()
@@ -170,7 +185,7 @@ def test_every_key_of_the_models_is_named_in_the_page(pg):
         for k in obj or {}:
             keys.setdefault(k, where)
 
-    for name in ('flight-package-v2.json', 'flight-package-v1.json'):
+    for name in ('flight-package-v2.json', 'flight-package-v2-ship.json', 'flight-package-v1.json'):
         pkg = model(name)
         see(name + ' racine', pkg)
         for f in pkg['flights']:
@@ -181,8 +196,10 @@ def test_every_key_of_the_models_is_named_in_the_page(pg):
                 see(name + ' point', p)
             for e in f['route'].get('times', {}).values():
                 see(name + ' times', e)
+            see(name + ' navire', f.get('departure', {}).get('ship'))
             for u in f['units']:
                 see(name + ' unité', u)
+                see(name + ' place de pont', u.get('spot'))
     work = model('work-v1.json')
     see('sauvegarde racine', work)
     see('sauvegarde keys', work['keys'])
@@ -213,7 +230,7 @@ def test_every_key_of_the_models_is_named_in_the_page(pg):
             see('objet', item)
     missing = {k: w for k, w in keys.items() if k not in named}
     assert not missing, '%s (clés que formats/README.md ne nomme pas : %s)' % (MSG, missing)
-    for name in ('flight-package-v2.json', 'flight-package-v1.json', 'work-v1.json', 'layers-v1.json'):
+    for name in ('flight-package-v2.json', 'flight-package-v2-ship.json', 'flight-package-v1.json', 'work-v1.json', 'layers-v1.json'):
         assert model(name)['format'] in named and name in page, '%s (%s)' % (MSG, name)
     rows = set(re.findall(r'^\| `([a-z0-9_]+)` \|', page, flags=re.M))
     suite = set(pg.evaluate('() => SUITE_KEYS'))

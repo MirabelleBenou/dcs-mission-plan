@@ -5,6 +5,7 @@ The files DCS Mission Plan exchanges with other tools, with one model file each.
 | Model | Format | Written by |
 |---|---|---|
 | [`flight-package-v2.json`](flight-package-v2.json) | `dcs-flight-package-v2` | the suite itself: Flight Configurator, Export |
+| [`flight-package-v2-ship.json`](flight-package-v2-ship.json) | `dcs-flight-package-v2`, a flight starting from a ship | the suite itself: Flight Configurator, Export |
 | [`work-v1.json`](work-v1.json) | `dcs-mission-plan-work-v1` | the suite itself: Save |
 | [`flight-package-v1.json`](flight-package-v1.json) | `dcs-flight-package-v1` (read only) | by hand |
 | [`layers-v1.json`](layers-v1.json) | `dcs-layers-v1` | by hand |
@@ -33,7 +34,7 @@ In the tables, "yes" under Required means that the suite's reader needs the key,
 One or more flights to put into a mission: route, departure, radios, loadout, livery.
 
 - Written by: Flight Configurator (Export); HQ (export of the flights of a loaded mission).
-- Read by: HQ; the import window of the Flight Configurator, the Route Planner and the Datacard Generator.
+- Read by: HQ; the import window of the Flight Configurator, the Route Planner and the Datacard Generator; Squadron Ready Room, which reads the planned route there (`groupName`, `aircraftType`, `units.type`, `route.points`, `route.times`).
 - Ignore: unknown keys, at every level.
 
 With kneeboard pages the package file is a `.zip`: `package.json` at the root (this format) and `kneeboard/<name>.jpg`. A package handed over to a Ready Room mission stays one JSON file, which carries the same images in `kneeboardImages`. HQ and the import window read the JSON; only HQ takes the images.
@@ -106,6 +107,7 @@ Optional, beside `points` and with the same keys. A point with nothing to say ha
 | `airdrome` | text or null | no | airfield name | |
 | `x`, `y` | number or null | for `parking*` | airfield position | m |
 | `stands` | list | no | stands every type of the flight fits on: `parking` (integer), `parking_id` (text), `x`, `y` | m |
+| `ship` | object | no | the flight starts from a ship: `type` (DCS type of the ship), `name` (in English), `back` (true: the route ends with a deck landing). `start` is then `parking` or `parkingHot`, `airdromeId`, `airdrome`, `x`, `y` are null and `stands` is empty. HQ does not read it yet: it takes such a departure as none | |
 
 ### Unit
 
@@ -119,7 +121,8 @@ Optional, beside `points` and with the same keys. A point with nothing to say ha
 | `radios` | list or null | no | `{ radioIndex, channels }`; `channels` maps a channel number (as text) to a frequency in MHz |
 | `payload` | object or null | no | the `payload` table of a DCS unit: `pylons` (`{ CLSID, settings? }` by station), `fuel` (kg), `chaff`, `flare` (counts), `gun` (%), and keys proper to the type (`ammo_type`, `restricted`) |
 | `AddPropAircraft` | object | no | equipment options of the mission editor |
-| `stand` | object or null | no | stand asked for this aircraft: `parking`, `parking_id`, `x`, `y` (m) |
+| `stand` | object or null | no | stand asked for this aircraft: `parking`, `parking_id`, `x`, `y` (m); null when the flight starts from a ship |
+| `spot` | object or null | no | only when the flight starts from a ship: deck spot asked for this aircraft: `spot` (name, such as `H1` or `A2`), `kind` (`helicopter`, `plane`), `parking` (the mission number of the spot); null: DCS chooses |
 
 A part that is null or absent is not applied: HQ leaves what the mission has.
 
@@ -138,7 +141,7 @@ The model also has no `departure`, no `times` and no unit `type`.
 Everything the user has prepared, to keep it or move it to another browser.
 
 - Written by: Save.
-- Read by: Open (the suite replaces its work); the import windows (groups); the Route Planner (routes, layers); the Datacard Generator (datacards, routes, briefing); the Briefing Generator (briefing).
+- Read by: Open (the suite replaces its work); the import windows (groups); the Route Planner (routes, layers); the Datacard Generator (datacards, routes, briefing); the Briefing Generator (briefing); Squadron Ready Room, which reads the planned route there (`groupName`, `aircraftType`, `units.type`, `route.points`, `route.times`).
 - Refused if `format` differs, if `keys` is not an object, or if one of its values is not text.
 
 | Key | Type | Required | Meaning |
@@ -196,6 +199,8 @@ Flight:
 | `baseTh` | text | no | theatre of `base` |
 | `start` | text | no | `air`, `ground`, `parking`, `parkingHot` |
 | `depFrom` | object or null | no | `x`, `y` of the departure before it moved, until the Flight Configurator has taken it into account |
+| `ship` | text | no | DCS type of the ship the group starts from (`base` is then null); unknown or unreadable: as absent |
+| `shipBack` | false | no | only when the group starts from a ship and the route does not end with a deck landing |
 | `radioPrint` | object | no | channels to print: `"type\|radio\|channel"` to `{ on, label, mod }` |
 | `kneeboard` | list | no | pages: `id`, `src` (`bg`, `dg`, `ac`, `pdf`, `img`, `sent`), `title`, and keys proper to the source |
 
@@ -219,6 +224,7 @@ Unit:
 | `props` | object | no | equipment options; `{}`: game defaults |
 | `addPropIn` | object | no | raw imported `AddPropAircraft`, until the Flight Configurator converts it |
 | `stand` | integer or null | no | `parking` number at the departure base |
+| `spot` | text or null | no | only with a ship: name of the deck spot (`H1`, `A2`) |
 | `folded` | true or false | no | card folded on screen |
 
 Ignore unknown keys of a flight and of a unit; the suite keeps them.
