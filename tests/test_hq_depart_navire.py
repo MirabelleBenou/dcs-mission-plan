@@ -5,6 +5,7 @@ shell, sans réseau ; le .miz sauvegardé est relu en texte."""
 import hashlib
 import json
 import math
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -376,6 +377,75 @@ def test_statics_heading_and_places_taken_by_earlier_units(browser, tmp_path):
     assert stands(grp['ANTON']) == [None]
 
 
+def test_the_spots_of_a_ship_heading_east(browser, tmp_path):
+    """Le sens est écrit ici à la main, sans la formule de world() : au cap 90, l'avant du navire va vers l'est (+y) et tribord vers le sud (−x)."""
+    pg, hq = hq_frame(browser)
+    _, fwd, stbd = spot('nimitz', 'H1')
+    _, _, _, x, y, heading = FLEET[STENNIS]
+    assert heading == math.pi / 2
+    for tag, at, red in (('est', (x - stbd, y + fwd), ['ANTON-1 : H1 prise par « PARKED »']), ('nord', (x + fwd, y + stbd), [])):      # « nord » : le décalage d'un cap 0
+        open_miz(hq, tmp_path, tag, statics=[('PARKED', 'Helicopters', *at)])
+        load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1,))))
+        check_create(hq)
+        card = cards(hq)['ANTON']
+        assert card['red'] == red, (tag, card)
+
+
+def move_parking_keys(path, where, trailing, one_line):
+    """Donne à HIND-1 les clés parking et parking_id en tête de sa table (where='first') ou à la fin ('last'), avec ou sans virgule finale, sur une ligne ou une chacune."""
+    src = zipfile.ZipFile(path)
+    items = {n: src.read(n) for n in src.namelist()}
+    src.close()
+    text = items['mission'].decode('utf-8')
+    name = text.index('["name"] = "HIND-1"')
+    a = text.rfind('["unitId"]', 0, name)
+    brace = text.rfind('}', 0, text.index('-- end of [1]', name))
+    ind = ' ' * (a - text.rfind('\n', 0, a) - 1)
+    keys = '["parking"] = 9,%s["parking_id"] = "9"%s' % (' ' if one_line else '\n' + ind, ',' if trailing else '')
+    if where == 'first':
+        text = text[:a] + keys + '\n' + ind + text[a:]
+    else:
+        line = text.rfind('\n', 0, brace) + 1
+        text = text[:line] + ind + keys + '\n' + text[line:]
+    items['mission'] = text.encode('utf-8')
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        for n, d in items.items():
+            z.writestr(n, d)
+
+
+def strict_commas(text):
+    """Le texte de la mission est du Lua bien ponctué : dans une table, chaque entrée est suivie d'une virgule ou de la fin de la table (parse_lua, lui, tolère une virgule absente)."""
+    toks = [t for t in re.findall(r'--[^\n]*|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|[A-Za-z_]\w*|[{}\[\]=,;]', text) if not t.startswith('--')]
+    for i, t in enumerate(toks[:-1]):
+        end_of_value = t == '}' or (t not in '{[]=,;' and toks[i - 1] == '=')
+        if end_of_value and i + 1 < len(toks):
+            assert toks[i + 1] in (',', ';', '}'), ' '.join(toks[max(0, i - 6):i + 6])
+
+
+@pytest.mark.parametrize('where,trailing,one_line', [('first', True, False), ('first', True, True), ('last', True, False), ('last', True, True),
+                                                     ('last', False, False), ('last', False, True)])
+def test_dcs_chooses_removes_the_keys_wherever_they_are(browser, tmp_path, where, trailing, one_line):
+    pg, hq = hq_frame(browser)
+    hq.evaluate("() => { setLang('fr'); }")
+    miz = tmp_path / 'k.miz'
+    make_miz(miz)
+    move_parking_keys(miz, where, trailing, one_line)
+    before = zipfile.ZipFile(miz).read('mission').decode('utf-8')
+    assert before.count('["parking"]') == 1 and before.count('["parking_id"]') == 1
+    strict_commas(before)
+    hq.set_input_files('#miz-file-input', str(miz))
+    attendre(hq, '!!_HQ_MIZ_CONTEXT && !!HQ_SNAPSHOT && !_mizLoading', 'le .miz ouvert', lu='[!!_HQ_MIZ_CONTEXT, !!HQ_SNAPSHOT, _mizLoading]')
+    load_package(hq, tmp_path, 'p.json', package(flight('HIND', (None,), typ='LHA_Tarawa', utype='Mi-8MT')))
+    assert 'HIND-1 : DCS choisit' in cards(hq)['HIND']['lines']
+    report = apply(hq)
+    assert any(l.startswith('ok|') for l in report) and not any(l.startswith('w|') for l in report), report
+    text, grp = written(pg, hq, tmp_path, 'k')
+    strict_commas(text)
+    u = units(grp['HIND'])[0]
+    assert '"parking"' not in text and '"parking_id"' not in text and 'parking' not in u and 'parking_id' not in u, u
+    assert u['alt_type'] == 'BARO' and u['name'] == 'HIND-1' and u['unitId'] == 1 and u['onboard_num'] == '011' and 'AddPropAircraft' in u, u
+
+
 # ================= aucun navire du type demandé =================
 def test_no_ship_then_another_one_chosen(browser, tmp_path):
     pg, hq = hq_frame(browser)
@@ -525,6 +595,44 @@ def test_the_four_cases_of_the_deck_landing(browser, tmp_path):
         assert p[2]['speed'] == 50 and p[2]['action'] == 'Landing', p
     f = points(grp['FIELD'])
     assert len(f) == 3 and f[2]['airdromeId'] == 1 and f[2]['x'] == 120 and 'helipadId' not in f[2], f
+
+
+def test_the_deck_landing_of_a_flight_already_in_the_mission(browser, tmp_path):
+    pg, hq = hq_frame(browser)
+    routes = {
+        'far': {'1': ROUTE['1'], '2': ROUTE['2'], '3': ROUTE['3']},
+        'edge': {'1': ROUTE['1'], '2': ROUTE['2'], '3': wp(3100, 200, 'EDGE')},
+        'landed': {'1': ROUTE['1'], '2': ROUTE['2'], '3': wp(30000, 200, 'LAND', type='Land', action='Landing', helipadId=12, linkUnit=12)},
+        'airfield': {'1': ROUTE['1'], '2': ROUTE['2'], '3': wp(120, 200, 'FIELD', type='Land', action='Landing', airdromeId=1)},
+        'single': {'1': ROUTE['1']},
+    }
+    got = {}
+    for tag, route in routes.items():
+        open_miz(hq, tmp_path, tag, hind=True)
+        load_package(hq, tmp_path, 'p.json', package(flight('HIND', (None,), typ='LHA_Tarawa', utype='Mi-8MT', route=route)))
+        back = [l for l in cards(hq)['HIND']['lines'] if l.startswith('Retour')]
+        report = apply(hq)
+        assert any(l.startswith('ok|') for l in report) and not any(l.startswith('w|') for l in report), (tag, report)
+        _, grp = written(pg, hq, tmp_path, tag)
+        p = points(grp['HIND'])
+        on_ship(p[0], TARAWA1)
+        got[tag] = (back, any('appontage au point' in l for l in report), p)
+
+    back, said, p = got['far']                                     # l'appontage s'ajoute
+    assert back == ['Retour : appontage sur « Tarawa-1 », au point 4'] and said, back
+    assert [q['type'] for q in p] == ['TakeOffParking', 'Turning Point', 'Turning Point', 'Land'] and p[2]['name'] == 'WP3', p
+    on_ship(p[3], TARAWA1, 'Land')
+    assert p[3]['action'] == 'Landing' and p[3]['speed'] == 45, p[3]
+    for tag, name in (('edge', 'EDGE'), ('landed', 'LAND')):        # le dernier point devient l'appontage
+        back, said, p = got[tag]
+        assert back == ['Retour : appontage sur « Tarawa-1 », au point 3'] and said and len(p) == 3 and p[2]['name'] == name, (tag, back, p)
+        on_ship(p[2], TARAWA1, 'Land')
+        assert p[2]['action'] == 'Landing' and p[2]['speed'] == 50, p[2]
+    back, said, p = got['airfield']                                 # l'atterrissage sur un aérodrome est gardé
+    assert back == ['Retour : la route finit déjà sur un aérodrome, elle est gardée'] and not said, back
+    assert len(p) == 3 and p[2]['type'] == 'Land' and p[2]['airdromeId'] == 1 and p[2]['x'] == 120 and 'helipadId' not in p[2] and 'linkUnit' not in p[2], p
+    back, said, p = got['single']                                   # un seul point : pas d'appontage
+    assert back == [] and not said and len(p) == 1, (back, p)
 
 
 # ================= un paquet sans navire =================
