@@ -403,13 +403,34 @@ def test_no_ship_then_another_one_chosen(browser, tmp_path):
     assert card['red'] == ['Aucun CV-59 Forrestal du camp bleu dans la mission.'] and card['lists'][0][2].startswith('CVN-74 John C. Stennis « Stennis-1 » · à '), card
     assert card['lists'][1][2] == 'DCS choisit' and [o.split(' ')[0] for o in card['lists'][1][3]] == ['H1', 'H2', 'H3', 'H4', 'DCS'], card
     assert 'EMIL-1 : DCS choisit' in card['lines'] and 'route' in card['parts'], card
-    # le choix se garde ; il tombe quand le navire n'est plus dans la mission
+    # le choix se garde
     hq.evaluate('pkRender()')
     assert cards(hq)['EMIL']['lists'][0][2].startswith('CVN-74'), cards(hq)['EMIL']
     apply(hq)
     _, grp = written(pg, hq, tmp_path, 'n')
     on_ship(points(grp['EMIL'])[0], STENNIS)
     assert stands(grp['EMIL']) == [None] and 'XRAY' not in grp and 'JETS' not in grp
+
+
+def test_the_choice_drops_with_the_coalition_and_names_order_without_a_route(browser, tmp_path):
+    pg, hq = hq_frame(browser)
+    open_miz(hq, tmp_path, 'c')
+    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1,), typ='LHA_Tarawa', coalition=None, route=None)))
+    check_create(hq)
+
+    def side(value):
+        hq.evaluate("""v => { const s = document.querySelector('#pk-list select[data-pkc=side]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }""", value)
+
+    side('blue')
+    card = cards(hq)['ANTON']
+    assert card['lists'][0][2:] == ['« Tarawa-1 »', ['« Tarawa-1 »', '« Tarawa-2 »']], card       # sans route : par nom
+    choose(hq, 'ANTON', 'ship', TARAWA2)
+    assert cards(hq)['ANTON']['lists'][0][2] == '« Tarawa-2 »', cards(hq)['ANTON']
+    side('red')
+    card = cards(hq)['ANTON']
+    assert card['red'] == ['Aucun LHA-1 Tarawa du camp rouge dans la mission.'] and card['lists'][0][2] == '— à choisir —', card
+    side('blue')
+    assert cards(hq)['ANTON']['lists'][0][2] == '« Tarawa-1 »', cards(hq)['ANTON']                 # le choix est tombé avec la coalition
 
 
 # ================= le vol déjà dans la mission =================
