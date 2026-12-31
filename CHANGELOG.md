@@ -15,13 +15,14 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ## Unreleased
 
-The hosted version is `MP-V2.7.1+1`.
-
 ### Flight Configurator
 
 **Starting from a ship**
 - The list of departure bases also has the ships of DCS: helicopter carriers, aircraft carriers and the pads of other ships, with buttons to show one kind. Ten decks have a deck plan where you tap a spot for each aircraft; with no choice, DCS places it.
 - The flight package carries the ship, the spots and the “Back to the ship” box. HQ does not read them yet: for now it treats a departure from a ship as no departure.
+
+**Build number on the hosted version**
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.1+1` for this one; a downloaded release shows none.
 
 ## MP-V2.7.1 — 2026-12-31
 

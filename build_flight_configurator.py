@@ -370,8 +370,8 @@ function readNum(s) {
 # Les tables : (nom de la constante, fichier de data/)
 TABLES = [('WEAPON_NAMES', 'weapon_names.json'), ('AIRCRAFT_LIMITS', 'aircraft_limits.json'),
           ('AIRCRAFT_PYLONS', 'aircraft_pylons.json'), ('AIRCRAFT_VIEWS', 'aircraft_views.json'), ('LIVERIES_DEFAULT', 'liveries_default.json'),
-          ('AIRCRAFT_MASSES', 'aircraft_masses.json'), ('PAYLOAD_GAME_RULES', 'loadout_rules.json'), ('PARKINGS', 'parkings.json'), ('WEAPON_CATEGORIES', 'weapon_categories.json'),
-          ('SHIPS', 'ships.json')]
+          ('AIRCRAFT_MASSES', 'aircraft_masses.json'), ('PAYLOAD_GAME_RULES', 'loadout_rules.json'), ('PARKINGS', 'parkings.json'), ('SHIPS', 'ships.json'),
+          ('WEAPON_CATEGORIES', 'weapon_categories.json')]
 
 # ---------- Textes (FR et EN : le build vérifie la parité et que chaque clé sert) ----------
 I18N_FR = {
