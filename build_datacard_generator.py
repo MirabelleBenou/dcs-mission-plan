@@ -2156,7 +2156,7 @@ const I18N = {
     'f.operation': 'Opération',
     'f.mission': 'Mission',
     'f.date': 'Date',
-    'f.time': 'Heure (Z)',
+    'f.time': 'Heure (L)',
     'f.aircraft': 'Appareil',
     'f.group.deduced': 'Déduit des équipages',
     'f.count': 'Nombre',
@@ -2770,7 +2770,7 @@ const I18N = {
     'f.operation': 'Operation',
     'f.mission': 'Mission',
     'f.date': 'Date',
-    'f.time': 'Time (Z)',
+    'f.time': 'Time (L)',
     'f.aircraft': 'Aircraft',
     'f.group.deduced': 'Deduced from the crew list',
     'f.count': 'Count',
@@ -6812,8 +6812,8 @@ function groupText(c) {
   return n != null ? t('dc.flightOf', { n: n }) : '';
 }
 
-/* Une heure imprimée : la valeur rognée ; « h:mm » ou « hh:mm » valide (heures 0 à 23, minutes 0 à 59) reçoit un Z (08:00 → 08:00Z) ; toute autre valeur (08:00Z, 10:00 L, 0800, 24:00, 99:99) s'imprime telle quelle ; vide : rien (ni séparateur) */
-function fmtTimeZ(v) { const s = String(v === undefined || v === null ? '' : v).trim(); return /^([01]?\d|2[0-3]):[0-5]\d$/.test(s) ? s + 'Z' : s; }
+/* Une heure imprimée : la valeur rognée ; « h:mm » ou « hh:mm » valide (heures 0 à 23, minutes 0 à 59) reçoit un L, l'heure locale du théâtre (08:00 → 08:00L) ; toute autre valeur (08:00Z, 10:00 L, 0800, 24:00, 99:99) s'imprime telle quelle ; vide : rien (ni séparateur) */
+function fmtTimeL(v) { const s = String(v === undefined || v === null ? '' : v).trim(); return /^([01]?\d|2[0-3]):[0-5]\d$/.test(s) ? s + 'L' : s; }
 function headMain(c) {
   const f = c.flight, m = c.meta;
   const cartes = uiCartes();       /* Salle des cartes : la tâche telle que le dictionnaire la donne, l'opération et la mission en casse de titre si elles sont saisies toutes en capitales, sinon telles que tapées */
@@ -6827,7 +6827,7 @@ function headMain(c) {
     else opTxt = t('dc.operation', { op: m.operation.trim() });
   }
   const op = [opTxt, cartes ? uiUserCase(m.mission.trim()) : m.mission.trim()].filter(hasText).join(' · ');
-  const dt = [fmtDate(m.date).trim(), fmtTimeZ(m.time)].filter(hasText).join(' · ');
+  const dt = [fmtDate(m.date).trim(), fmtTimeL(m.time)].filter(hasText).join(' · ');
   let r = '<div class="dc-ttl">' + esc(t('dc.title')) + '</div>';
   if (op) r += '<div class="dc-op">' + esc(op) + '</div>';
   if (dt) r += '<div class="dc-dt">' + esc(dt) + '</div>';
@@ -8319,7 +8319,7 @@ function dgMaTake() {
 }
 
 const SECTION_BUILDERS = {
-  /* L'en-tête : le même qu'au Briefing Generator (Opération · Mission, puis Date · Heure (Z)) */
+  /* L'en-tête : le même qu'au Briefing Generator (Opération · Mission, puis Date · Heure (L)) */
   header: c =>
     '<div class="ed-field-row">' + fInput('f.operation', 'meta.operation', c.meta.operation) + fInput('f.mission', 'meta.mission', c.meta.mission) + '</div>' +
     '<div class="ed-field-row">' + fInput('f.date', 'meta.date', c.meta.date, dgDateAttr(c.meta.date)) + fInput('f.time', 'meta.time', c.meta.time) + '</div>',

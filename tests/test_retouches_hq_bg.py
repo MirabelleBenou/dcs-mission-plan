@@ -61,7 +61,7 @@ def test_la_date_et_l_heure_se_reprennent_quand_elles_sont_connues():
             assert bg.evaluate(VU) is None                                             # une mission sans date ni heure
             pg, bg = banc_outil.ouvrir(br, 'bg', 1280, 900, None, graine={'mission_snapshot_v1': snap()})
             attendre(bg, VU + " !== null", 'le bouton')
-            assert bg.evaluate(VU) == 'Reprendre de la mission d’HQ : 15.06.1985\u00a0·\u00a008:00Z'
+            assert bg.evaluate(VU) == 'Reprendre de la mission d’HQ : 15.06.1985\u00a0·\u00a008:00L'
             bg.evaluate("document.getElementById('bg-when-hq').click()")
             assert bg.evaluate(CHAMPS) == ['1985-06-15', '08:00']
             attendre(bg, VU + " === null", 'le bouton parti')
@@ -92,7 +92,7 @@ def test_le_bouton_ne_deborde_pas(w, lang):
         try:
             pg, bg = banc_outil.ouvrir(br, 'bg', w, 800, None, lang, graine={'mission_snapshot_v1': snap()})
             attendre(bg, VU + " !== null", 'le bouton')
-            assert bg.evaluate(VU) == ('Reprendre de la mission d’HQ : ' if lang == 'fr' else 'Take from HQ mission: ') + '15.06.1985\u00a0·\u00a008:00Z'
+            assert bg.evaluate(VU) == ('Reprendre de la mission d’HQ : ' if lang == 'fr' else 'Take from HQ mission: ') + '15.06.1985\u00a0·\u00a008:00L'
             bg.evaluate("document.getElementById('bg-when-hq').scrollIntoView({block: 'center'})")
             assert bg.evaluate(LARGEUR) == [True, True, True, True]
         finally:

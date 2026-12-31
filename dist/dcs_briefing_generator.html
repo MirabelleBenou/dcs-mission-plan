@@ -3853,7 +3853,7 @@ body[data-theme^="archives-"] :is(#preview .page, .page) .phase-block .phase-blo
 body[data-theme^="archives-"] :is(#preview .page, .page) .radio-block-name { background: none; border: 0; border-bottom: 1px solid var(--pi); color: var(--pi); font: 600 14px/1.2 var(--ar-form); letter-spacing: .06em; }
 body[data-theme^="archives-"] :is(#preview .page, .page) .rmt-group-name { color: var(--pi); }
 body[data-theme^="archives-"] :is(#preview .page, .page) .stamp-classif { display: none; }
-body[data-theme^="archives-"] :is(#preview .page, .page) :is(.sq-cs, .threat-chip) { font-size: 12px; }
+body[data-theme^="archives-"] :is(#preview .page, .page) :is(.sq-cs, .sq-ac, .threat-chip) { font-size: 12px; }
 body[data-theme^="archives-"] :is(#preview .page, .page) .stamp-receipt { display: block; position: absolute; right: 60px; bottom: 84px; width: max-content; margin: 0; padding: 8px 16px; background: none; border: 3px solid var(--pr); border-radius: 0; transform: rotate(-6deg); opacity: .82; text-align: center; font: 16px/1.25 var(--ar-sten); letter-spacing: .08em; color: var(--pr); }
 @media screen { body[data-theme^="archives-"] :is(#preview .page, .page) { box-shadow: 0 2px 0 rgba(0,0,0,.15), 0 14px 30px var(--ar-ombre); } }
 @media print { body[data-theme^="archives-"] :is(#preview .page, .page) { box-shadow: none; } body[data-theme^="archives-"] :is(#preview .page, .page) .p-header { position: static; } }       /* la classification reste en haut de la page, comme à l'écran */
@@ -4061,7 +4061,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         </div>
         <div class="ed-field-row">
           <div class="ed-field"><label data-i18n="editor.meta.date">Date</label><input data-bind="meta.date" type="text" autocomplete="off" spellcheck="false" placeholder="AAAA-MM-JJ" data-i18n-placeholder="placeholder.date"></div>
-          <div class="ed-field"><label data-i18n="editor.meta.time">Heure (Z)</label><input data-bind="meta.time" type="text" placeholder="hh:mm" data-i18n-placeholder="placeholder.time"></div>
+          <div class="ed-field"><label data-i18n="editor.meta.time">Heure (L)</label><input data-bind="meta.time" type="text" placeholder="hh:mm" data-i18n-placeholder="placeholder.time"></div>
         </div>
         <button type="button" class="ed-btn-add" id="bg-when-hq" hidden></button>
         <details class="ui-impbox" id="bg-imp"><summary class="ui-fold-head"><span data-i18n="fx.title">Importer</span></summary>
@@ -4875,7 +4875,7 @@ const I18N = {
     'toast.tplBad': 'Gabarit non enregistré : les gabarits de ce navigateur ne se lisent pas.',
     'toast.storageFull':  '⚠ Mémoire du navigateur pleine : le briefing n\'est plus enregistré.',
     'tab.simple.photos':          'Photos',
-    'editor.meta.time':           'Heure (Z)',
+    'editor.meta.time':           'Heure (L)',
     'editor.simple.situation.summary': '02 SITUATION',
     'editor.simple.mission.summary':   '03 MISSION',
     'editor.simple.coord.summary':     '04 COORDINATION',
@@ -5402,7 +5402,7 @@ const I18N = {
     'toast.tplBad': 'Template not saved: this browser’s templates cannot be read.',
     'toast.storageFull':  '⚠ Browser storage full: the briefing is no longer being saved.',
     'tab.simple.photos':          'Photos',
-    'editor.meta.time':           'Time (Z)',
+    'editor.meta.time':           'Time (L)',
     'editor.simple.situation.summary': '02 SITUATION',
     'editor.simple.mission.summary':   '03 MISSION',
     'editor.simple.coord.summary':     '04 COORDINATION',
@@ -8215,7 +8215,7 @@ function bgWhenSync() {
   b.hidden = !on;
   if (!on) return;
   const d = w.date === '' ? '' : w.date.slice(8, 10) + '.' + w.date.slice(5, 7) + '.' + w.date.slice(0, 4);
-  b.textContent = t('meta.hqWhen').replace('{when}', [d, w.time === '' ? '' : w.time + 'Z'].filter(Boolean).join('\u00a0·\u00a0'));
+  b.textContent = t('meta.hqWhen').replace('{when}', [d, w.time === '' ? '' : w.time + 'L'].filter(Boolean).join('\u00a0·\u00a0'));
 }
 function bgTakeWhen() {
   const w = bgHqWhen(mlSnap()), what = [];
@@ -8787,7 +8787,7 @@ function pageHeader(opts) {
   }
   if (bgCartes()) {
     /* Salle des cartes : l'écusson (celui de gauche seul), le titre en casse de titre et son sous-titre, le bloc Opération · Mission · Date · Heure, la classification en étiquette */
-    const op = state.meta.operation, mi = state.meta.mission, tz = fmtTimeZ(state.meta.time), dt = bgDateShort();
+    const op = state.meta.operation, mi = state.meta.mission, tz = fmtTimeL(state.meta.time), dt = bgDateShort();
     const word = k => escapeHtml(bgTitleCase(t(k)));
     const mval = (path, v) => v ? bgSpan(path, 't', escapeHtml(v)) : '';
     return `
@@ -8822,8 +8822,8 @@ function pageHeader(opts) {
 
 function pageFooter(pageNum, totalPages) {
   if (bgCartes()) {
-    /* Salle des cartes : le pied en une ligne, « DOC ‹réf› · ‹jj/mm/aaaa› · ‹hhmm›Z · page ‹i› sur ‹n› » */
-    const d = formatMissionDate(state.meta.date), tz = fmtTimeZ(state.meta.time);
+    /* Salle des cartes : le pied en une ligne, « DOC ‹réf› · ‹jj/mm/aaaa› · ‹hh:mm›L · page ‹i› sur ‹n› » */
+    const d = formatMissionDate(state.meta.date), tz = fmtTimeL(state.meta.time);
     const parts = ['DOC' + (state.meta.docRef ? ' ' + bgSpan('meta.docRef', 't', escapeHtml(state.meta.docRef)) : ''), d ? bgSpan('meta.date', 't', escapeHtml(d)) : '', tz ? bgSpan('meta.time', 't', escapeHtml(tz)) : '',
       escapeHtml(t('pg.page').replace('{i}', pageNum).replace('{n}', totalPages))].filter(Boolean);
     return `
@@ -8853,9 +8853,9 @@ function pageMeta() {
   if (bgCartes()) return '';       /* Salle des cartes : la ligne « DOC ▸ … » n'existe plus, l'en-tête et le pied portent la référence, la date et l'heure */
   const d = formatMissionDate(state.meta.date);
   // v2.3.0 : un élément vide est omis avec son séparateur (briefing vierge)
-  const tz = fmtTimeZ(state.meta.time);
+  const tz = fmtTimeL(state.meta.time);
   const dt = [d ? bgSpan('meta.date', 't', escapeHtml(d)) : '', tz ? bgSpan('meta.time', 't', escapeHtml(tz)) : ''].filter(Boolean).join(' · ');
-  const parts = [state.meta.docRef ? bgSpan('meta.docRef', 't', escapeHtml(state.meta.docRef)) : '', dt].filter(Boolean);       // la date et l'heure en un seul élément : « 22/03/1989 · 08:00Z »
+  const parts = [state.meta.docRef ? bgSpan('meta.docRef', 't', escapeHtml(state.meta.docRef)) : '', dt].filter(Boolean);       // la date et l'heure en un seul élément : « 22/03/1989 · 08:00L »
   return `<div class="doc-meta">DOC${parts.length ? ' ▸ ' + parts.join(' ▸ ') : ''}</div>`;
 }
 
@@ -8960,6 +8960,11 @@ function phaseBareSubgroup(ph) {
   const g = ph.squadron === '__guest__' ? (ph.guestSquadron || {}) : {};
   return String(ph.subgroup || g.subgroup || '').trim();
 }
+/* L'appareil imprimé d'une ligne sans escadre lisible : celui choisi (ph.aircraft) ; vide avec une escadre ou un invité, qui gardent le leur */
+function phaseBareAircraft(ph) {
+  if (getPhaseSquadronInfo(ph) || ph.squadron === '__guest__' || typeof ph.aircraft !== 'string') return '';
+  return gameAircraftName(ph.aircraft.trim());
+}
 function getPhaseSquadronInfo(ph) {
   if (!ph.squadron) return null;
   if (ph.squadron === '__guest__') {
@@ -8992,15 +8997,15 @@ function getPhaseSquadronInfo(ph) {
    Une page de mission (Situation, Mission + tableau des vols, Fréquences, Terrains, Météo),
    puis des pages de photos (deux par page) s'il y en a. Un bloc sans contenu n'est pas rendu.
    Pas de bloc Menaces dans ce mode. */
-/* Une heure imprimée : la valeur rognée ; « h:mm » ou « hh:mm » valide (heures 0 à 23, minutes 0 à 59) reçoit un Z (08:00 → 08:00Z) ; toute autre valeur (08:00Z, 10:00 L, 0800, 24:00, 99:99) s'imprime telle quelle ; vide : rien (ni séparateur) */
-function fmtTimeZ(v) { const s = String(v === undefined || v === null ? '' : v).trim(); return /^([01]?\d|2[0-3]):[0-5]\d$/.test(s) ? s + 'Z' : s; }
+/* Une heure imprimée : la valeur rognée ; « h:mm » ou « hh:mm » valide (heures 0 à 23, minutes 0 à 59) reçoit un L, l'heure locale du théâtre (08:00 → 08:00L) ; toute autre valeur (08:00Z, 10:00 L, 0800, 24:00, 99:99) s'imprime telle quelle ; vide : rien (ni séparateur) */
+function fmtTimeL(v) { const s = String(v === undefined || v === null ? '' : v).trim(); return /^([01]?\d|2[0-3]):[0-5]\d$/.test(s) ? s + 'L' : s; }
 function simpleBannerText() {
   const lead = !!state.meta.mission && bgLeads(state.meta.mission, 'mission');       /* un champ qui commence déjà par « mission » : pas de second « MISSION » */
   let s = lead ? '' : escapeHtml(t('simple.hdr.mission'));
   if (state.meta.mission) s += (lead ? '' : ' ') + bgSpan('meta.mission', 't', escapeHtml(state.meta.mission));
   const d = formatMissionDate(state.meta.date);
   if (d) s += ' · ' + bgSpan('meta.date', 't', escapeHtml(d));
-  const tz = fmtTimeZ(state.meta.time);
+  const tz = fmtTimeL(state.meta.time);
   if (tz) s += ' · ' + bgSpan('meta.time', 't', escapeHtml(tz));
   return s;
 }
@@ -9012,7 +9017,7 @@ function simpleFlightRows() {
     /* une ligne sans escadre lisible (sans escadre, escadre invitée sans nom ni appareil, escadre absente de la configuration Wing) mais avec un sous-groupe imprime ce sous-groupe seul ; sans rien, « — » */
     const vol = info ? getRosterLabelParts(info).shortLabel : phaseBareSubgroup(ph);
     /* un groupe sans escadron imprime l'appareil choisi (ph.aircraft) ; un groupe d'escadron ou invité garde le sien */
-    const acft = gameAircraftName((info && info.aircraft && info.aircraft !== '?') ? info.aircraft : ((!info && ph.squadron !== '__guest__' && typeof ph.aircraft === 'string') ? ph.aircraft.trim() : ''));
+    const acft = (info && info.aircraft && info.aircraft !== '?') ? gameAircraftName(info.aircraft) : phaseBareAircraft(ph);
     const n = parseInt(ph.count, 10);
     const app = (Number.isInteger(n) && n >= 1) ? (acft ? n + '× ' + acft : n + '×') : acft;
     return [vol, app, ph.title || '', ph.departure || ''];
@@ -9076,9 +9081,9 @@ function simplePhotoBlock(p, n, mk) {
    Format Standard : cinq paragraphes (un bloc chacun, Transmissions et Soutien côte à côte en un seul), numérotés sans trou, puis les annexes, une lettre par sujet dans l'ordre des pages ;
    les lettres sont posées avant la pagination, les renvois les citent. Les valeurs gardent leur casse et leur repère. */
 function bgArHead(keys) { return '<thead><tr>' + keys.map(k => '<th>' + escapeHtml(t(k)) + '</th>').join('') + '</tr></thead>'; }
-/* Le cartouche de la première page ; une valeur vide laisse sa case vide ; « 08:00 » s'écrit « 0800Z » */
+/* Le cartouche de la première page ; une valeur vide laisse sa case vide ; « 08:00 » s'écrit « 0800L » */
 function bgArCart() {
-  const raw = String(state.meta.time || '').trim(), tz = /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw) ? raw.replace(':', '').padStart(4, '0') + 'Z' : raw;
+  const raw = String(state.meta.time || '').trim(), tz = /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw) ? raw.replace(':', '').padStart(4, '0') + 'L' : raw;
   const box = (key, v) => `<div><span>${escapeHtml(t(key))}</span><em>${v}</em></div>`;
   const val = (path, kind, v) => bgSpan(path, kind, escapeHtml(v || ''));
   return `<div class="op-cart">${box('editor.meta.operation', val('meta.operation', 't', state.meta.operation))}${box('editor.meta.missionCode', val('meta.mission', 't', state.meta.mission))}${box('editor.meta.date', val('meta.date', 't', state.meta.date ? bgDateShort() : ''))}${box('pg.time', val('meta.time', 't', tz))}</div>`;
@@ -9546,11 +9551,13 @@ function buildPages() {
           <span class="sq-cs"${info.subgroup ? subMk(ph, i) : ''}>${escapeHtml(nameToShow)}</span>
           <span class="sq-ac">${escapeHtml(gameAircraftName(info.aircraft))}</span>
         </div>`;
-    } else if (phaseBareSubgroup(ph)) {
-      /* sans escadre lisible : la puce ne porte que le sous-groupe */
-      squadronChip = `
+    } else {
+      /* sans escadre lisible : la puce porte le sous-groupe et l'appareil choisi, comme la ligne du Standard ; sans l'un ni l'autre, pas de puce */
+      const bare = phaseBareSubgroup(ph), ac = phaseBareAircraft(ph);
+      if (bare || ac) squadronChip = `
         <div class="squadron-chip"${bgMk('phases.' + i + '.squadron', 'ed')}>
-          <span class="sq-cs"${subMk(ph, i)}>${escapeHtml(phaseBareSubgroup(ph))}</span>
+          ${bare ? `<span class="sq-cs"${subMk(ph, i)}>${escapeHtml(bare)}</span>` : ''}
+          ${ac ? `<span class="sq-ac">${escapeHtml(ac)}</span>` : ''}
         </div>`;
     }
 
@@ -12144,7 +12151,7 @@ function mlRefresh() {
   if (!h.takes) { try { name = h.theatreName(sn.theatre) || name; } catch (e) { /* le nom brut */ } }
   const dateWide = sn.date === '' ? '' : sn.date.slice(8, 10) + '.' + sn.date.slice(5, 7) + '.' + sn.date.slice(0, 4);
   const dateNarrow = sn.date === '' ? '' : sn.date.slice(8, 10) + '.' + sn.date.slice(5, 7) + '.' + sn.date.slice(2, 4);
-  const hhmm = sn.time < 0 ? '' : mlPad(Math.floor(sn.time / 3600) % 24) + ':' + mlPad(Math.floor(sn.time / 60) % 60) + 'Z';
+  const hhmm = sn.time < 0 ? '' : mlPad(Math.floor(sn.time / 3600) % 24) + ':' + mlPad(Math.floor(sn.time / 60) % 60) + 'L';
   const when = [wide ? dateWide : dateNarrow, hhmm].filter(x => x !== '').join(' · ');
   const file = h.takes ? sn.file : (sn.file === '' ? name : sn.file + ' (' + name + ')');       /* sans théâtre : le nom du fichier seul, rien s'il n'en a pas */
   /* le texte large complet, quelle que soit la largeur : l'étiquette, date · heure, fichier (théâtre), puis les éléments de droite ou « hors » */

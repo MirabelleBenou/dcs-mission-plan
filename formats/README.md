@@ -284,6 +284,8 @@ Point:
 
 The briefing of the Briefing Generator. It has no `format` key. Texts are plain text; images are data URLs, empty when there is none. A missing key takes its empty value.
 
+`meta.time` is the local time of the theatre: `05:40` is printed `05:40L`. Any other text is printed as it is, so write `05:40Z` for a Zulu time. A flight without a squadron takes its aircraft from `aircraft`.
+
 | Key | Type | Meaning |
 |---|---|---|
 | `meta` | object | `operation`, `mission`, `date`, `time`, `format` (`simple`, `full`; absent: `full`), `classification` (`unclassified`, `confidential`, `secret`, `top-secret`, `nato-restricted`, `nato-secret`), `docRef`, `mode` (`night`, `day`; optional) |
@@ -293,7 +295,7 @@ The briefing of the Briefing Generator. It has no `format` key. Texts are plain 
 | `mission.farp` | list | airfields: `icao`, `name`, `isFarp`, `rwy`, `atc` |
 | `mission.threats` | object | `tanks`, `apc`, `aaa`, `sam`, `note` |
 | `mission.targets` | list | `num`, `nature`, `position`, `remark` |
-| `radioPlan.items` | list | `id`, `label`, `frequency`, `modulation`, `showOnOverview` |
+| `radioPlan.items` | list | `id`, `label`, `frequency`, `modulation`, `showOnOverview`, and two optional texts: `radio`, the radio set, and `channel`, its channel (digits alone are printed as `CH 3`) |
 | `radioPlan.aircraftPlans` | list | `aircraft`, `image`, `radios`: each `name`, `channels` (`channel`, `mode` `item` or `custom`, `itemId`, and for `custom`: `label`, `frequency`, `modulation`) |
 | `phases` | list | flights or phases: `title`, `objective`, `execution` (`text`, `subtasks`), `flightPlan`, `threatLevel` (`low`, `moderate`, `high`), `notes`, `images` (`title`, `data`, `caption`), `squadron`, `aircraft`, `subgroup`, `guestSquadron` (`name`, `subgroup`, `aircraft`), `count`, `departure` |
 | `charts` | list | `name`, `img` |

@@ -2168,7 +2168,7 @@ def _bg_page(P, x, y, w, h):
     o.append(_bars(x + w / 2 - 34, cy + 38, 68, 1))
     cy += 50
     o.append(f'<rect class="sv-pill" x="{_n(ix)}" y="{_n(cy)}" width="{_n(iw)}" height="14" rx="1.5"/>')
-    o.append(P.text(x + w / 2, cy + 10, 8, L('bg', 'simple.hdr.mission'), D(' M3 · 22/03/1989 · 08:00Z'), cls='sv-pill-t'))
+    o.append(P.text(x + w / 2, cy + 10, 8, L('bg', 'simple.hdr.mission'), D(' M3 · 22/03/1989 · 08:00L'), cls='sv-pill-t'))
     cy += 22
     for key, n in (('simple.situation', 3), ('simple.mission', 2)):
         o.append(f'<rect x="{_n(ix)}" y="{_n(cy)}" width="{_n(iw)}" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>')

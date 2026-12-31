@@ -25,9 +25,10 @@ JETONS = {'cw-nato': ('#17140d', '#e6dcc4', '#b3a789'), 'cw-soviet': ('#14150f',
 # l'aperçu de la base (MP-V2.4.0+4), exemples « mc » et « fl », jour, 1 366 px, français : l'empreinte de #preview, celle de l'état écrit et le nombre de pages
 # 'bg_simple', 'bg_full' : refaites au lot mp-bg-saisie-comme-dg ; seuls les repères de la date et de l'heure ont changé (leur nature passe de ed à t : elles s'écrivent sur place)
 # 'dg' : refaite au lot mp-dg-point-comme-rp ; seul le tableau de navigation a changé (la colonne VIT entre l'altitude et le TOS, la colonne NOTE partie, le nom qui prend le reste)
-BASE_JOUR = {'bg_simple': 'b0a1ff0ff7b467eb73cd77fd7658ad027d3806a886bbc2eb7a39765c0e65d6a4', 'bg_simple_state': '61216240d34a9651df8f8709a6aa2cf99e85aff96e55817934016d6dce1d02ac', 'bg_simple_pages': 4,
-             'bg_full': '29cca98d925ec61390497ec6a81da6fa3b247ee220d68d579af2c7217ea7726b', 'bg_full_state': '2fcc1ee2aaf15cf09e8d341b29ee8b2ccbb4312605351d5d9aca7dfea800b458', 'bg_full_pages': 9,
-             'dg': '1c024e4e3dd151d236e4a34886044a1cf21ddb182ee032c5fd4745f43d167f26', 'dg_pages': 2}
+# les trois : refaites quand l'heure de la mission est devenue locale ; seuls ont changé « 08:00Z » en « 08:00L » et, au format Avancé, l'appareil d'un vol sans escadron dans sa puce
+BASE_JOUR = {'bg_simple': 'b75bb271e4c028d65fc129a4e52e5337b0fada9c44e777c39052242ba65a0631', 'bg_simple_state': '61216240d34a9651df8f8709a6aa2cf99e85aff96e55817934016d6dce1d02ac', 'bg_simple_pages': 4,
+             'bg_full': 'baf7e7c4e9bc932be01deb48a76d68e1449f3cbcbe92bab5b3c3187cd4441779', 'bg_full_state': '2fcc1ee2aaf15cf09e8d341b29ee8b2ccbb4312605351d5d9aca7dfea800b458', 'bg_full_pages': 9,
+             'dg': '76cfd4cea161ada1c379f3373de9955b0760d1fb2f3c1723da70edb6db469764', 'dg_pages': 2}
 MESURES = []                                            # { taille, outil, thème, quoi, ratio }
 PAGE_NUIT = 'rgb(28, 25, 18)'                            # #1c1912
 APERCU_PRET = "document.querySelectorAll('#preview .page').length >= 1 && !previewTimer"

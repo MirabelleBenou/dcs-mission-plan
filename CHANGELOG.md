@@ -23,8 +23,15 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Two tabs on the same work**
 - The Briefing Generator, Recon Station and the layers of the Route Planner follow a change made in another tab, as the other tools already did: a tab left open no longer writes its old version over the new one. Typing in two tabs at the same time is still not supported.
 
+**The mission time is local**
+- A mission time such as 08:00 is now printed 08:00L, local time, instead of 08:00Z: on the briefing, on the datacard and in the line of the HQ mission. The start time of a DCS mission is the local time of its theatre. For a Zulu time, type 08:00Z: it is printed as typed.
+
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.0+2` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.0+3` for this one; a downloaded release shows none.
+
+### Briefing Generator
+
+- Advanced format: a flight without a squadron now shows its aircraft beside its group, as the Standard format already did.
 
 ## MP-V2.7.0 — 2026-12-30
 

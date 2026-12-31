@@ -339,7 +339,7 @@ def test_l_ordre_d_operation(browser, lang):
     assert [x.upper() for x in d[0]['paras']] == ['%d. %s.' % (i + 1, n) for i, n in enumerate(noms)], d[0]
     subs = ['a. Généralités.', 'b. Forces ennemies. Voir annexe A.', 'c. Météo.'] if fr_ else ['a. General.', 'b. Enemy forces. See annex A.', 'c. Weather.']
     assert [s[:len(x)] for s, x in zip(d[0]['subs'], subs)] == subs, d[0]['subs']
-    assert d[0]['cart'] == ['STEPPE WIND', 'M3', '22 MAR 1989', '0800Z'], d[0]['cart']
+    assert d[0]['cart'] == ['STEPPE WIND', 'M3', '22 MAR 1989', '0800L'], d[0]['cart']
     assert d[0]['logos'] == 1 and d[0]['doc'] == 0 and d[0]['deux'] == 2 and '01 / 04' in d[0]['foot'], d[0]
     assert d[0]['note'] == ["Plans d'aérodrome : annexes B et C." if fr_ else 'Airfield charts: annexes B and C.'], d[0]['note']
     titres = [p['annexe'][0] for p in d[1:]]

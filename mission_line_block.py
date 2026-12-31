@@ -151,7 +151,7 @@ function mlRefresh() {
   if (!h.takes) { try { name = h.theatreName(sn.theatre) || name; } catch (e) { /* le nom brut */ } }
   const dateWide = sn.date === '' ? '' : sn.date.slice(8, 10) + '.' + sn.date.slice(5, 7) + '.' + sn.date.slice(0, 4);
   const dateNarrow = sn.date === '' ? '' : sn.date.slice(8, 10) + '.' + sn.date.slice(5, 7) + '.' + sn.date.slice(2, 4);
-  const hhmm = sn.time < 0 ? '' : mlPad(Math.floor(sn.time / 3600) % 24) + ':' + mlPad(Math.floor(sn.time / 60) % 60) + 'Z';
+  const hhmm = sn.time < 0 ? '' : mlPad(Math.floor(sn.time / 3600) % 24) + ':' + mlPad(Math.floor(sn.time / 60) % 60) + 'L';
   const when = [wide ? dateWide : dateNarrow, hhmm].filter(x => x !== '').join(' · ');
   const file = h.takes ? sn.file : (sn.file === '' ? name : sn.file + ' (' + name + ')');       /* sans théâtre : le nom du fichier seul, rien s'il n'en a pas */
   /* le texte large complet, quelle que soit la largeur : l'étiquette, date · heure, fichier (théâtre), puis les éléments de droite ou « hors » */

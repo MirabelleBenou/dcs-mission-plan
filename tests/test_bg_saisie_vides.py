@@ -13,7 +13,7 @@ BLANK = ("const m = state.meta; ['operation', 'mission', 'date', 'time', 'docRef
          "state.mission.objectives = []; state.radioPlan.items = []; state.mission.farp = [];")
 VIERGE = '() => { %s }' % BLANK
 LABELS = "() => Array.from(document.querySelectorAll('.bgv button'), b => b.textContent)"
-HEAD = {'fr': ['+ Opération', '+ Mission', '+ Date', '+ Heure (Z)', '+ Référence'], 'en': ['+ Operation', '+ Mission', '+ Date', '+ Time (Z)', '+ Reference']}
+HEAD = {'fr': ['+ Opération', '+ Mission', '+ Date', '+ Heure (L)', '+ Référence'], 'en': ['+ Operation', '+ Mission', '+ Date', '+ Time (L)', '+ Reference']}
 BODY = {'fr': ['+ Situation', '+ Objectif', '+ METAR', 'Fréquences ↗', 'Terrains ↗'], 'en': ['+ Situation', '+ Objective', '+ METAR', 'Frequencies ↗', 'Airfields ↗']}
 PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
