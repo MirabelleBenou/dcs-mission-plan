@@ -1,6 +1,6 @@
 """HQ pose le départ d'un paquet sur un navire de la mission : le navire (un seul, plusieurs, aucun puis un autre choisi), les places de pont (prises par un appareil, par un statique, par une unité
 d'un paquet passée avant, « DCS choisit »), le point 1 lié au navire, l'appontage, le vol créé et le vol déjà dans la mission, la carte à 390 et 1 280.
-Le .miz est fabriqué (tests/miz_fixture.py) puis complété ici : deux LHA_Tarawa bleus, un Stennis bleu au cap 90 et un Stennis rouge ; les paquets sont écrits ici, sans Ready Room ; HQ s'ouvre par le
+Le .miz est fabriqué (tests/miz_fixture.py) puis complété ici : deux LHA_Tarawa bleus, un Stennis bleu au cap 90 et un Stennis rouge ; les paquets sont écrits ici ; HQ s'ouvre par le
 shell, sans réseau ; le .miz sauvegardé est relu en texte."""
 import hashlib
 import json

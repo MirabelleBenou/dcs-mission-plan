@@ -114,7 +114,7 @@ def test_depart_de_chaque_groupe(tmp_path):
             assert d['GGROUND'] == ['ground', '%s, au sol, à froid' % FARP_NAME], d       # le nom de la mission, tel quel (du texte, pas du HTML)
             assert d['GGROUNDHOT'] == ['groundHot', 'Au sol, moteurs en route'], d
             assert d['GAIR'] == ['air', 'En vol'] and d['HIND'] == ['air', 'En vol'] and d['CAESAR'] == ['air', 'En vol'], d
-            assert d['GSHIP'] == ['cold', '%s, sur la place, à froid' % SHIP_NAME], d
+            assert d['GSHIP'] == ['cold', '%s, sur le pont, à froid' % SHIP_NAME], d       # un navire de la mission : « sur le pont »
             assert d['GPAD'] == ['cold', 'FARP ou navire, sur la place, à froid'], d
             assert d['GNOPOINT'] is None, d       # sans premier point : rien
             # l'étiquette vient après celle du nombre d'unités, même classe

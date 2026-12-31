@@ -107,7 +107,13 @@ Optional, beside `points` and with the same keys. A point with nothing to say ha
 | `airdrome` | text or null | no | airfield name | |
 | `x`, `y` | number or null | for `parking*` | airfield position | m |
 | `stands` | list | no | stands every type of the flight fits on: `parking` (integer), `parking_id` (text), `x`, `y` | m |
-| `ship` | object | no | the flight starts from a ship: `type` (DCS type of the ship), `name` (in English), `back` (true: the route ends with a deck landing). `start` is then `parking` or `parkingHot`, `airdromeId`, `airdrome`, `x`, `y` are null and `stands` is empty. HQ does not read it yet: it takes such a departure as none | |
+| `ship` | object | no | the flight starts from a ship: `type` (DCS type of the ship), `name` (in English), `back` (true: the route ends with a deck landing). `start` is then `parking` or `parkingHot`, `airdromeId`, `airdrome`, `x`, `y` are null and `stands` is empty | |
+
+What HQ does with a departure from a ship:
+
+- `ship`: HQ takes a ship of the mission of that `type`, in the flight’s coalition (the user chooses when there are several, or takes another ship when there is none), and waypoint 1 becomes that ship.
+- `spot`: each aircraft gets `spot.parking` as its spot number; on a taken spot, or on a ship of another type, the user picks a free one or leaves it to DCS.
+- `back`: true, the route ends with a deck landing on that ship, unless its last point is a landing on an airfield.
 
 ### Unit
 
