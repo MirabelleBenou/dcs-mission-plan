@@ -35,7 +35,7 @@ OTHER_BASE = 44                          # Akrotiri
 TARAWA, STENNIS, PERRY, MOD, FARP = 801, 802, 803, 804, 810
 SHIPS_IN = {TARAWA: ('Tarawa-1', 'LHA_Tarawa', 1000, 2000), STENNIS: ('Stennis-1', 'Stennis', 5000, 6000), PERRY: ('Perry-1', 'PERRY', 3000, 4000), MOD: ('Mod-1', 'NavireDeMod', 7000, 8000)}
 
-HOW = {'cold': ('TakeOffParking', 'From Parking Area'), 'hot': ('TakeOffParkingHot', 'From Parking Area Hot'), 'runway': ('TakeOff', 'From Runway'),
+HOW = {'air': ('Turning Point', 'Turning Point'), 'cold': ('TakeOffParking', 'From Parking Area'), 'hot': ('TakeOffParkingHot', 'From Parking Area Hot'), 'runway': ('TakeOff', 'From Runway'),
        'ground': ('TakeOffGround', 'From Ground Area'), 'groundHot': ('TakeOffGroundHot', 'From Ground Area Hot')}
 
 # nom -> (départ, lien du point 1, places (None : sans les clés), lien du dernier point)
@@ -72,8 +72,8 @@ def _point(typ, action, x, y, link=None, **kw):
     return dict({'type': typ, 'action': action, 'x': x, 'y': y, 'alt': 0, 'alt_type': 'BARO', 'speed': 50, 'task': {'id': 'ComboTask', 'params': {'tasks': {}}}}, **(link or {}), **kw)
 
 
-def _group(i, name, text):
-    how, link, places, land = GROUPS[name]
+def _group(i, name, text, spec):
+    how, link, places, land = spec
     sid = link.get('helipadId', link.get('linkUnit'))
     x, y = SHIPS_IN[sid][2:] if sid in SHIPS_IN else PLACE[places[0]][2:4] if link.get('airdromeId') == BASE_ID and places[0] is not None else (400 + i, 500 + i)
     route = {1: _point(*HOW[how], x, y, link), 2: _point('Turning Point', 'Turning Point', 9000, 9000 + i, name='WP2'),
@@ -90,15 +90,15 @@ def _group(i, name, text):
     return {'groupId': 10 + i, 'name': name, 'task': 'Transport', 'frequency': 251, 'modulation': 0, 'x': x, 'y': y, 'route': {'points': route}, 'units': units}
 
 
-def make_miz(path, text=True):
-    """text : les places d'aérodrome écrites en texte, sinon en nombre."""
+def make_miz(path, text=True, groups=GROUPS):
+    """text : les places d'aérodrome écrites en texte, sinon en nombre ; groups : les vols de la mission (comme GROUPS)."""
     miz_fixture.make(str(path))
     with zipfile.ZipFile(path) as src:
         items = {n: src.read(n) for n in src.namelist()}
     t = items['mission'].decode('utf-8')
     tail = '                        },\n                    },\n                },\n            },\n        },\n        ["red"] ='
     assert t.count(tail) == 1
-    add = ''.join('[%d] = %s,\n' % (3 + i, lua(_group(i, n, text))) for i, n in enumerate(GROUPS))
+    add = ''.join('[%d] = %s,\n' % (3 + i, lua(_group(i, n, text, spec))) for i, (n, spec) in enumerate(groups.items()))
     t = t.replace(tail, add + tail)
     ships = {'group': {1: {'groupId': 800, 'name': 'NAVY', 'units': {i + 1: {'unitId': u, 'name': s[0], 'type': s[1], 'x': s[2], 'y': s[3], 'heading': 0} for i, (u, s) in enumerate(SHIPS_IN.items())}}}}
     static = {'group': {1: {'groupId': 850, 'name': 'FARP', 'units': {1: {'unitId': FARP, 'name': 'FARP-1', 'type': 'FARP', 'category': 'Heliports', 'x': 450, 'y': 550}}}}}
@@ -131,6 +131,25 @@ def landing(g):
     return p['type'], p.get('helipadId'), p.get('linkUnit')
 
 
+def taken_off(g):
+    """Le départ écrit : la sorte du point 1, son aérodrome, les places des unités."""
+    p = g['route']['points'][1]
+    return p['type'], p.get('airdromeId'), [u.get('parking') for _, u in sorted(g['units'].items())]
+
+
+def other(name, why):
+    return '%s : départ de la mission non repris (%s)\u202f; HQ le garde' % (name, why)
+
+
+def own(name, why):
+    return '%s : départ de la mission non repris (%s)\u202f; le groupe garde le sien, et HQ l’appliquera' % (name, why)
+
+
+def notes(said):
+    """Les messages de fin d'import qui parlent d'un départ non repris."""
+    return sorted(s for s in said.split(' · ') if 'départ de la mission' in s)
+
+
 # --- le navigateur ---
 @pytest.fixture(scope='module')
 def browser():
@@ -143,16 +162,20 @@ def browser():
 
 class Bench:
     """Le shell, HQ une mission ouverte, le Flight Configurator."""
-    def __init__(self, browser, tmp_path, text=True):
+    def __init__(self, browser, tmp_path, text=True, groups=GROUPS):
         self.tmp = tmp_path
         self.miz = tmp_path / 'mission.miz'
-        make_miz(self.miz, text)
-        with zipfile.ZipFile(self.miz) as z:
-            self.mission = z.read('mission').decode('utf-8')
+        self.change_mission(groups, text)
         self.pg, self.hq = hq_frame(browser)
         self.errors = []
         self.pg.on('pageerror', lambda e: self.errors.append(str(e)))
         self.fc = None
+
+    def change_mission(self, groups, text=True):
+        """Le .miz sur le disque devient celui de ces vols ; open_mission l'ouvre."""
+        make_miz(self.miz, text, groups)
+        with zipfile.ZipFile(self.miz) as z:
+            self.mission = z.read('mission').decode('utf-8')
 
     def tool(self, tid):
         self.pg.evaluate('t => openModule(t)', tid)
@@ -210,7 +233,7 @@ class Bench:
         hq = self.open_mission()
         load_package(hq, self.tmp, tag + '.json', pkg)
         seen = cards(hq)
-        report = apply(hq)
+        report = self.report = apply(hq)
         assert not any(l.startswith('err') for l in report), report
         text, _ = save(self.pg, hq, self.tmp, tag)
         return text, flight_groups(text), seen
@@ -247,7 +270,7 @@ def test_the_departure_of_the_mission_is_taken_over(browser, tmp_path, text):
         assert view(n) == (None, None, 'air', [None] * len(got[n]['stands']), True), n
     for n in got:
         assert (got[n]['kept'], got[n]['line'], got[n]['mark'] is not None) == ((True, KEPT, True) if n in MARKED else (False, None, False)), (n, got[n])
-    assert got['FROID']['mark'] == 'base Syria %d · parking · units 2 · stands 4 3' % BASE_ID and got['PONT']['mark'] == 'ship LHA_Tarawa · parking · return · units 2'
+    assert got['FROID']['mark'] == 'FROID · blue · base Syria %d · parking · units 2 · stands 4 3' % BASE_ID and got['PONT']['mark'] == 'PONT · blue · ship LHA_Tarawa · parking · return · units 2'
     for n, why in SAID.items():
         assert '%s : départ de la mission non repris (%s)\u202f; HQ le garde' % (n, why) in said, (n, said)
     assert said.count('non repris') == len(SAID), said
@@ -369,8 +392,14 @@ def test_route_box_and_groups_already_there(browser, tmp_path):
     for n in ('HIND', 'PISTE'):
         g = b.group(n)
         assert (g['base'], g['mark']) == (OTHER_BASE, None), (n, g)
-    assert 'PISTE : départ de la mission non repris' in said and 'HIND :' not in said, said
+    assert own('PISTE', 'piste, Incirlik') in said and 'HIND :' not in said, said
+    # ce que le message dit est vrai du .miz : HQ applique le départ gardé, et garde celui de la mission pour le vol repris
+    _, grp, _ = b.apply_package(b.package(), 'there')
+    assert departure_keys(grp['FROID']) == departure_keys(flight_groups(b.mission)['FROID'])
+    for n in ('HIND', 'PISTE'):
+        assert taken_off(grp[n])[:2] == ('TakeOffParking', OTHER_BASE), (n, grp[n])
     # une route importée d'un paquet retire la marque
+    b.open_fc()
     pkg = b.package('FROID')
     del pkg['flights'][0]['departure']
     f = tmp_path / 'route.json'
@@ -401,3 +430,93 @@ def test_the_mark_follows_a_saved_work_file(browser, tmp_path):
     assert {n: other.group(n)['mark'] for n in MARKED} == marks and all(other.group(n)['line'] == KEPT for n in MARKED)
     assert {n for n, d in other.departures().items() if 'mission' in d} == set(MARKED)
     assert other.errors == [] and b.errors == []
+
+
+# ================= un départ repris suit la mission : l'état du groupe avant l'import, ce que la mission donne =================
+AIR = ('air', {}, [None], None)
+ON_BASE = ('cold', {'airdromeId': BASE_ID}, [4], None)
+NOW = {'PLACE': ('hot', {'airdromeId': BASE_ID}, [2], None), 'PISTE': ('runway', {'airdromeId': BASE_ID}, [None], None),
+       'FARP': ('cold', {'helipadId': FARP, 'linkUnit': FARP}, [1], None), 'VOL': AIR}
+FARP_WHY = 'FARP ou navire hors de la table'
+
+
+def test_the_state_before_the_import_decides(browser, tmp_path):
+    states = ('AUCUN', 'REPRIS', 'CHOISI')
+    cells = [(s, m) for s in states for m in NOW]
+    first = {s + m: AIR if s == 'AUCUN' else ON_BASE for s, m in cells}
+    first.update(REPRISPONT=('cold', {'helipadId': STENNIS, 'linkUnit': STENNIS}, [1], None), REPRISSOL=('ground', {}, [None], None))
+    second = {s + m: NOW[m] for s, m in cells}
+    second.update(REPRISPONT=NOW['PISTE'], REPRISSOL=AIR)
+    b = Bench(browser, tmp_path, groups=first)
+    b.open_mission()
+    b.import_mission()
+    for m in NOW:
+        assert b.group('AUCUN' + m)['mark'] is None and b.group('REPRIS' + m)['kept'] is True
+        # choisi (une autre base) ou retouché (une autre place de la base de la mission)
+        b.act('CHOISI' + m, "fpSetStand(f, f.units[0], '0')" if m == 'FARP' else 'fpSetBase(f, String(%d))' % OTHER_BASE)
+        assert b.group('CHOISI' + m)['kept'] is False
+    assert b.group('REPRISPONT')['ship'] == 'Stennis' and b.group('REPRISPONT')['back'] is False and b.group('REPRISSOL')['start'] == 'ground'
+
+    b.change_mission(second)
+    b.open_mission()
+    said = b.import_mission()
+    assert notes(said) == sorted([other('AUCUNPISTE', 'piste, Incirlik'), other('AUCUNFARP', FARP_WHY), other('REPRISPISTE', 'piste, Incirlik'), other('REPRISFARP', FARP_WHY),
+                                  other('REPRISPONT', 'piste, Incirlik'), own('CHOISIPISTE', 'piste, Incirlik'), own('CHOISIFARP', FARP_WHY)]), said
+    got = {n: b.group(n) for n in second}
+    view = lambda n: tuple(got[n][k] for k in ('base', 'ship', 'back', 'start', 'stands'))
+    nothing = (None, None, True, 'air', [None])
+    for s in states:
+        assert view(s + 'PLACE') == (BASE_ID, None, True, 'parkingHot', [2]) and got[s + 'PLACE']['kept'] is True, s
+    for n in [s + m for s in ('AUCUN', 'REPRIS') for m in ('PISTE', 'FARP', 'VOL')] + ['REPRISPONT', 'REPRISSOL']:
+        assert view(n) == nothing and got[n]['mark'] is None, (n, got[n])
+    assert view('CHOISIPISTE') == view('CHOISIVOL') == (OTHER_BASE, None, True, 'parking', [None]) and view('CHOISIFARP') == (BASE_ID, None, True, 'parking', [0])
+    assert all(got['CHOISI' + m]['mark'] is None for m in ('PISTE', 'FARP', 'VOL'))
+
+    _, grp, _ = b.apply_package(b.package(), 'second')
+    before = flight_groups(b.mission)
+    for n in second:
+        if n in ('CHOISIPISTE', 'CHOISIVOL'):
+            kind, field, places = taken_off(grp[n])
+            assert (kind, field) == ('TakeOffParking', OTHER_BASE) and None not in places, (n, grp[n])
+        elif n == 'CHOISIFARP':
+            assert taken_off(grp[n]) == ('TakeOffParking', BASE_ID, [0]), grp[n]
+        else:
+            assert departure_keys(grp[n]) == departure_keys(before[n]), n
+    assert b.errors == []
+
+
+def test_the_mark_follows_the_flight(browser, tmp_path):
+    """Le nom et le camp sont dans l'empreinte : un groupe renommé comme un autre vol de la mission donne son départ à cet autre vol."""
+    b, _ = ready(browser, tmp_path)
+    assert b.group('FROID')['mark'].startswith('FROID · blue · base Syria ')
+    rename = """([id, v]) => { const i = S.flights.findIndex(f => f.fcId === id), inp = flightEl(i).querySelector('input[data-k="name"]'); inp.value = v;
+        inp.dispatchEvent(new Event('input', { bubbles: true })); return [fpMissionKept(S.flights[i]), flightEl(i).querySelector('.fp-mis').hidden]; }"""
+    side = """([id, v]) => { const i = S.flights.findIndex(f => f.fcId === id), sel = flightEl(i).querySelector('select[data-k="coalition"]'); sel.value = v;
+        sel.dispatchEvent(new Event('change', { bubbles: true })); return [fpMissionKept(S.flights[i]), flightEl(i).querySelector('.fp-mis').hidden]; }"""
+    fid = b.fc.evaluate("() => S.flights.find(f => f.name === 'FROID').fcId")
+    assert b.fc.evaluate(side, [fid, 'red']) == [False, True]
+    assert b.fc.evaluate(side, [fid, 'blue']) == [True, False]
+    assert b.fc.evaluate(rename, [fid, ' FROID ']) == [True, False]      # comme HQ : le nom rogné
+    assert b.fc.evaluate(rename, [fid, 'CHAUD']) == [False, True]
+    pkg = b.package()
+    pkg['flights'] = [f for f in pkg['flights'] if f['groupName'] == 'CHAUD' and 'mission' not in f['departure']]
+    assert len(pkg['flights']) == 1
+    assert b.fc.evaluate(rename, [fid, 'FROID']) == [True, False]
+    assert b.departures()['FROID']['mission'] is True
+    _, grp, _ = b.apply_package(pkg, 'renamed')
+    # CHAUD partait moteurs en route des places 2 et 1 : il prend le départ de FROID, à froid ; la place 4, que FROID occupe toujours dans la mission, est remplacée par la libre la plus proche
+    assert taken_off(grp['CHAUD']) == ('TakeOffParking', BASE_ID, [2, 3]), grp['CHAUD']
+    assert b.errors == []
+
+
+def test_no_base_note_for_a_ground_departure_taken_from_the_mission(browser, tmp_path):
+    b, _ = ready(browser, tmp_path)
+    pkg = b.package('SOL')
+    assert pkg['flights'][0]['departure'] == {'start': 'ground', 'airdromeId': None, 'airdrome': None, 'x': None, 'y': None, 'stands': [], 'mission': True}
+    pkg['flights'][0]['route']['points']['1']['x'] += 5000      # le point 1 du paquet n'est plus celui de la mission ouverte
+    said = lambda: [l for l in b.report if 'pas de base de départ' in l]
+    b.apply_package(pkg, 'ground')
+    assert said() == [], b.report
+    del pkg['flights'][0]['departure']['mission']      # le même paquet sans la marque le dit
+    b.apply_package(pkg, 'plain')
+    assert len(said()) == 1, b.report

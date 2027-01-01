@@ -207,7 +207,7 @@ Flight:
 | `depFrom` | object or null | no | `x`, `y` of the departure before it moved, until the Flight Configurator has taken it into account |
 | `ship` | text | no | DCS type of the ship the group starts from (`base` is then null); unknown or unreadable: as absent |
 | `shipBack` | false | no | only when the group starts from a ship and the route does not end with a deck landing |
-| `depMission` | text | no | the departure as the Flight Configurator took it from HQ’s mission, in readable form; while the group’s departure still reads the same, the package carries `departure.mission` |
+| `depMission` | text | no | the group (name, side) and its departure as the Flight Configurator took it from HQ’s mission, in readable form; while the group still reads the same, the package carries `departure.mission` |
 | `radioPrint` | object | no | channels to print: `"type\|radio\|channel"` to `{ on, label, mod }` |
 | `kneeboard` | list | no | pages: `id`, `src` (`bg`, `dg`, `ac`, `pdf`, `img`, `sent`), `title`, and keys proper to the source |
 
