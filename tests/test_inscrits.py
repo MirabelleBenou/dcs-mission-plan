@@ -47,9 +47,10 @@ def carte_libre(*types):
     return {'meta': {}, 'flight': {'callsign': 'SOLO'}, 'crew': [{'callsign': 'SOLO%d' % (i + 1), 'pilot': '', 'type': ty, 'board': ''} for i, ty in enumerate(types)]}
 
 
-def travail(libre=None, rattache=True):
-    """Deux groupes (CAESAR : deux Mi-24P ; KAMOV : un Ka-50), donc deux cartes liées, et une carte libre ; le travail est préparé pour la mission."""
-    vols = [flight('fins', 'CAESAR', units=[unite('Mi-24P', 'CAESAR11', '41'), unite('Mi-24P', 'CAESAR12', '44')]),
+def travail(libre=None, rattache=True, de_plus=0):
+    """Deux groupes (CAESAR : deux Mi-24P, et `de_plus` autres ; KAMOV : un Ka-50), donc deux cartes liées, et une carte libre ; le travail est préparé pour la mission."""
+    caesar = [unite('Mi-24P', 'CAESAR11', '41'), unite('Mi-24P', 'CAESAR12', '44')] + [unite('Mi-24P', 'CAESAR1%d' % (3 + i), str(45 + i)) for i in range(de_plus)]
+    vols = [flight('fins', 'CAESAR', units=caesar),
             flight('fkam', 'KAMOV', units=[unite('Ka-50', 'KAMOV11', '7')])]
     k = {'flight_set_v1': j({'format': 'dcs-flight-set-v1', 'theatre': 'Syria', 'flights': vols}), 'mp_theatre_v1': j({'theatre': 'Syria'})}
     if libre:
@@ -241,7 +242,7 @@ def test_ce_qui_s_enregistre_est_ce_qu_aurait_ecrit_la_frappe_et_la_liste_nulle_
     assert toucher(fr, dg_champ(0), 'Husky') == 'Faucon / Husky'
     attendre(fr, "JSON.parse(localStorage.getItem('datacard_state_v1')).cards[0].crew[0].pilot === 'Faucon / Husky'", 'le pilote enregistré', lu=lire[6:])
     choisi = fr.evaluate(lire)
-    assert 'Faucon / Husky' in fr.evaluate("() => document.getElementById('preview').textContent")
+    assert 'Faucon\u00a0/ Husky' in fr.evaluate("() => document.getElementById('preview').textContent")       # à l'affichage, la barre tient à son nom
     fr.fill(dg_champ(0), '')
     fr.locator(dg_champ(0)).press_sequentially('Faucon / Husky')
     attendre(fr, "localStorage.getItem('datacard_state_v1') === arg", 'la frappe écrit le même document', arg=choisi)
@@ -470,6 +471,141 @@ def test_le_bouton_de_44_px_et_rien_ne_deborde(browser, w, h, touch, theme):
     bg = ouvre_bg(pg, [[('Faucon', 'CAESAR 1-1'), ('', 'CAESAR 1-2')]], 2)
     mesurer(bg, 2, touch, True)
     liste_dans_la_fenetre(bg, bg_champ(bg, 0))
+    assert pg.errs == []
+
+
+# Chaque nom de la liste : le nombre de lignes qu'il prend, et sa note
+LIGNES = """(s) => { const p = document.querySelector(s), r = p.getBoundingClientRect();
+  return { bords: [r.left, r.right, window.innerWidth, p.scrollWidth - p.clientWidth], noms: Array.from(p.querySelectorAll('.tbm-opt')).map(li => {
+    const g = document.createRange(); g.selectNodeContents(li.querySelector('.tbm-txt')); const n = li.querySelector('.tbm-note');
+    return [li.querySelector('.tbm-txt').textContent, new Set(Array.from(g.getClientRects()).map(q => Math.round(q.top))).size, n ? n.textContent : '']; }) }; }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w', [390, 360])
+def test_au_telephone_un_nom_n_est_pas_coupe(browser, w):
+    noms_longs = ['Sierra', 'Marmottine', 'Albatros Gris', 'Capitaine Tournesol', 'Albatros Gris des Marais', 'Marmottealpinedugrandparc']
+    assert (len(noms_longs[0]), len(noms_longs[-1])) == (6, 25)
+    pg = rr_shell(browser, faux([ins(n, types=['Mi-24P', 'Mi-8MT', 'UH-1H']) for n in noms_longs]), seed=travail(), w=w, h=844, touch=True)
+    for outil in ('dg', 'bg'):
+        cadre = ouvre_dg(pg, 2) if outil == 'dg' else ouvre_bg(pg, [[('', 'CAESAR 1-1')]], 1)
+        champ = dg_champ(0) if outil == 'dg' else bg_champ(cadre, 0)
+        cadre.locator(champ + ' + button.ins-b').scroll_into_view_if_needed()
+        ouvrir(cadre, champ)
+        m = cadre.evaluate(LIGNES, PANNEAU)
+        assert [(n, lignes) for n, lignes, _note in m['noms']] == [(n, 1) for n in noms_longs], m
+        assert all(note.endswith(' +1') and ' · ' in note for _n, _l, note in m['noms']), m
+        gauche, dr, largeur, deborde = m['bords']
+        assert gauche >= 0 and dr <= largeur + 0.5 and deborde <= 0, m
+        fermer(cadre)
+    assert pg.errs == []
+
+
+# La cellule du pilote de chaque rangée de la carte : son texte, ses lignes, ce qui en sort
+CELLULES = """() => Array.from(document.querySelectorAll('#preview section[data-block="crew"] tbody tr')).map(tr => {
+  const td = tr.children[1], r = td.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(td);
+  const q = Array.from(g.getClientRects());
+  return { texte: td.textContent, classe: td.className, html: tr.innerHTML, deborde: [td.scrollWidth - td.clientWidth, td.scrollHeight - td.clientHeight],
+    dehors: q.filter(x => x.left < r.left - 1 || x.right > r.right + 1 || x.top < r.top - 2 || x.bottom > r.bottom + 2).length, lignes: new Set(q.map(x => Math.round(x.top))).size }; })"""
+PAGES = """() => ({ avis: document.getElementById('dc-warn').hidden, pages: Array.from(document.querySelectorAll('#preview .dc-page .dc-body')).map(b => {
+  const rows = b.querySelectorAll(':scope > .dc-row'), last = rows[rows.length - 1];
+  return [b.scrollHeight - b.clientHeight, last ? last.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom : -99]; }) })"""
+
+
+def cellules(fr, i, valeur):
+    """La valeur tapée à la i-ième unité, la carte redessinée : ses cellules."""
+    fr.fill(dg_champ(i), valeur)
+    attendre(fr, "(document.querySelectorAll('#preview section[data-block=\\\"crew\\\"] tbody tr')[arg[0]] || {children: [0, {}]}).children[1].textContent.replace(/\\u00a0/g, ' ') === arg[1]",
+             'le pilote sur la carte', arg=[i, valeur])
+    return fr.evaluate(CELLULES)
+
+
+@needs_pw
+def test_la_carte_imprimee_montre_tous_les_noms(browser):
+    pg = rr_shell(browser, faux(), seed=travail())
+    fr = ouvre_dg(pg, 2)
+    type_ = fr.evaluate("() => gameAircraftName('Mi-24P')")
+    base = '<td class="nm">CAESAR11</td><td class="m">%s</td><td class="m">' + type_ + '</td><td class="m">41</td>'
+    # un seul nom, ou « / » sans espaces : le HTML de la base
+    for nom in ('Faucon', 'Faucon/Husky'):
+        c = cellules(fr, 0, nom)[0]
+        assert c['html'] == base % nom and c['classe'] == 'm', c
+    for valeur in ('Marmotte / Albatros', 'Marmotte / Albatros / Capitaine Tournesol / Sierra'):
+        c = cellules(fr, 0, valeur)[0]
+        assert c['classe'] == 'm dc-names' and c['texte'] == valeur.replace(' / ', '\u00a0/ '), c
+        assert max(c['deborde']) <= 0 and c['dehors'] == 0 and c['lignes'] > 1, c
+        attendre(fr, "JSON.parse(localStorage.getItem('datacard_state_v1')).cards[0].crew[0].pilot === arg", 'le pilote enregistré', arg=valeur)
+        assert fr.evaluate("() => Object.values(localStorage).join('').indexOf('\\u00a0/')") == -1
+        # la saisie sur la carte s'ouvre sur la valeur de l'éditeur, pas sur le texte affiché
+        fr.locator('#preview section[data-block="crew"] tbody tr td:nth-child(2)').first.click()
+        attendre(fr, '!!DGE.ed && !!document.activeElement.closest(".dge-ed")', 'la case ouverte sur la carte')
+        assert fr.evaluate("() => [DGE.ed.paths, document.querySelector('.dge-ed input').value]") == [['crew.0.pilot'], valeur]
+        pg.keyboard.press('Escape')
+        attendre(fr, '!DGE.ed', 'la saisie fermée')
+    assert pg.errs == []
+
+
+@needs_pw
+def test_quatre_unites_a_quatre_noms_aucune_page_ne_deborde(browser):
+    pg = rr_shell(browser, faux(), seed=travail(de_plus=2))
+    fr = ouvre_dg(pg, 4)
+    noms_ = 'Marmotte / Albatros / Pingouin / Hirondelle'       # quatre lignes par cellule ; des noms bien plus longs remplissent la page, et l'avis de débordement le dit
+    for i in range(4):
+        c = cellules(fr, i, noms_)
+    assert len(c) == 4 and all(max(x['deborde']) <= 0 and x['dehors'] == 0 and x['lignes'] > 1 for x in c), c
+    m = fr.evaluate(PAGES)
+    assert m['avis'] and m['pages'] and all(trop <= 1 and bas <= 0 for trop, bas in m['pages']), m
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('outil', ['dg', 'bg'])
+def test_un_evenement_storage_manque_se_rattrape_au_reaffichage(browser, outil):
+    rr = RRContexte(reponse(inscrits=LISTE), reponse(eid=EB, titre=TITRE_B, inscrits=[ins('Autre Pilote')]))
+    pg = rr_shell(browser, rr, seed=travail())
+    if outil == 'dg':
+        autre = ouvre_bg(pg, [[('', 'CAESAR 1-1')]], 1)
+        fr = ouvre_dg(pg, 2)
+        champ, n = dg_champ(0), 2
+    else:
+        ouvre_dg(pg, 2)
+        fr = ouvre_bg(pg, [[('', 'CAESAR 1-1')]], 1)
+        champ, n = bg_champ(fr, 0), 1
+    voisin = 'bg' if outil == 'dg' else 'dg'
+
+    def reafficher():
+        open_tool(pg, voisin)
+        open_tool(pg, outil)
+
+    # l'outil écrit lui-même la clé : son écouteur « storage » n'en reçoit rien
+    fr.evaluate("(m) => localStorage.setItem('mp_mission_v1', m)", mission(EB, titre=TITRE_B))
+    assert ouvrir(fr, champ)['titre'] == 'Inscrits · ' + TITRE
+    fermer(fr)
+    reafficher()
+    attendre(fr, "(() => { const s = document.querySelector('select[data-ins]'); return !!s && !!INS.data && INS.data.titre === arg; })()", 'la liste de la nouvelle mission', arg=TITRE_B)
+    liste = ouvrir(fr, champ)
+    assert liste['titre'] == 'Inscrits · ' + TITRE_B and noms(liste) == [('Présents', ['Autre Pilote'])]
+    fermer(fr)
+    # réaffiché sans changement : la liste est relue, le même bouton, aucune requête
+    pg.evaluate("() => { const l = MP_RR_INSCRITS.list; window.__lu = 0; MP_RR_INSCRITS.list = () => { window.__lu++; return l(); }; }")
+    fr.evaluate("() => { window.__bouton = document.querySelector('button.ins-b'); }")
+    demandes = len(pg.api)
+    reafficher()
+    attendre_python(pg, lambda: pg.evaluate('() => window.__lu') >= 1, 'la liste relue')
+    demandes_finies(pg)
+    assert fr.evaluate("() => window.__bouton === document.querySelector('button.ins-b')") and len(pg.api) == demandes, pg.api[demandes:]
+    # la liste ouverte reste ouverte
+    ouvrir(fr, champ)
+    fr.evaluate("(s) => { window.__liste = document.querySelector(s); window.__focus = document.activeElement; }", PANNEAU)
+    fr.evaluate('() => mpOnShow()')
+    demandes_finies(pg)
+    assert fr.evaluate("(s) => document.querySelector(s) === window.__liste && document.activeElement === window.__focus", PANNEAU)
+    fermer(fr)
+    # détachée sans évènement : le bouton part au réaffichage
+    fr.evaluate("() => localStorage.removeItem('mp_mission_v1')")
+    assert fr.locator('button.ins-b').count() == n
+    reafficher()
+    compte(fr, 0)
     assert pg.errs == []
 
 

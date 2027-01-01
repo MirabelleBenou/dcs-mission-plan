@@ -1185,6 +1185,7 @@ body {
 
 /* Équipages */
 .dc-crew td.nm { font-family: var(--dc-fo); font-weight: 500; letter-spacing: .05em; }
+.dc-tab td.dc-names { white-space: normal; overflow-wrap: anywhere; }
 
 /* Navigation */
 .dc-navc td.cc { font-size: 20px; letter-spacing: .02em; text-align: left; text-overflow: clip; }
@@ -6412,8 +6413,10 @@ function blkCrew(c) {
   if (!rows.length) return '';
   const withCrew = rows.some(r => hasText(r.type));
   const hd = crewHead(withCrew), cols = hd.cols, h = hd.h;
+  /* plusieurs noms dans un champ : la cellule passe à la ligne, la barre au bout de la ligne ; l'espace insécable est à l'affichage seulement, jamais dans la valeur */
+  const pilot = v => str(v).indexOf(' / ') < 0 ? '<td class="m">' + esc(v) + '</td>' : '<td class="m dc-names">' + esc(v.split(' / ').join('\u00a0/ ')) + '</td>';
   const body = rows.map(r =>
-    '<tr><td class="nm">' + esc(r.callsign || r.dflt || '') + '</td><td class="m">' + esc(r.pilot) + '</td>' +
+    '<tr><td class="nm">' + esc(r.callsign || r.dflt || '') + '</td>' + pilot(r.pilot) +
     (withCrew ? '<td class="m">' + esc(gameAircraftName(r.type)) + '</td>' : '') +
     '<td class="m">' + esc(r.board) + '</td></tr>').join('');
   return blockHtml('crew', dgBt('dc.b.crew'),
@@ -10350,7 +10353,7 @@ function dgCatchUp() {
   if (sc) { renderEditor(true); renderPreview(); }
   if (fc) dgStorage({ key: KEY_FLIGHT_SET });
 }
-function mpOnShow() { dgCatchUp(); }       /* le shell l'appelle à chaque réaffichage du cadre */
+function mpOnShow() { dgCatchUp(); insLoad(); }       /* le shell l'appelle à chaque réaffichage du cadre ; les inscrits sont relus : un évènement « storage » manqué se rattrape */
 
 function init() {
   initLang();

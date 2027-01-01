@@ -5194,6 +5194,7 @@ function bgInsPlaces(f) {
   state.roster.groups.forEach((g, gi) => g.pilots.forEach((p, pi) => { if (gi !== f.gi || pi !== f.pi) out.push({ value: p.name || '', place: insT('group', gi + 1) }); }));
   return out;
 }
+function mpOnShow() { insLoad(); }       // le shell l'appelle à chaque réaffichage du cadre : les inscrits sont relus, un évènement « storage » manqué se rattrape
 
 /* ============= RADIO PLAN EDITOR ============= */
 const RADIO_ITEMS_MAX = 6;

@@ -85,10 +85,11 @@ body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field {
 body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field::before, body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field::after { content: none !important; display: none !important; }
 button.ins-b > .tbm-lbl { display: none !important; }
 button.ins-b > svg { width: 18px; height: 18px; flex: none; pointer-events: none; }
-/* la liste : un titre de mission ou un nom de groupe long passe à la ligne */
-.tbm-panel.tbm-p-field[id^="tbm-panel-ins-"] { max-width: min(340px, calc(100vw - 16px)); }
+/* la liste : un titre de mission ou un nom de groupe long passe à la ligne ; un nom ne se coupe pas, c'est la note de droite qui passe à la ligne (!important : la liste commune écrit sa largeur minimale en ligne) */
+.tbm-panel.tbm-p-field[id^="tbm-panel-ins-"] { min-width: min(300px, calc(100vw - 16px)) !important; max-width: min(340px, calc(100vw - 16px)); }
 .tbm-panel[id^="tbm-panel-ins-"] .tbm-opt { white-space: normal; padding-top: 4px; padding-bottom: 4px; }
 .tbm-panel[id^="tbm-panel-ins-"] :is(.tbm-txt, .tbm-note, .tbm-head) { min-width: 0; overflow-wrap: anywhere; }
+.tbm-panel[id^="tbm-panel-ins-"] .tbm-txt { flex: 0 0 auto; max-width: 60%; }
 """
 
 _ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'
@@ -210,6 +211,7 @@ function insSet(data) {
 }
 /* La liste du shell ; une réponse arrivée après un changement de mission est ignorée */
 async function insLoad() {
+  if (!INS.cfg) return;       /* avant insSetup : sans effet */
   const tok = ++INS.tok;
   let data = null;
   try { if (window.parent !== window && window.parent.MP_RR_INSCRITS) data = await window.parent.MP_RR_INSCRITS.list(); } catch (e) { data = null; }

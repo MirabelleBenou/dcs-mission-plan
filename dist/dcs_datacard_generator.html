@@ -1624,6 +1624,7 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 
 /* Équipages */
 .dc-crew td.nm { font-family: var(--dc-fo); font-weight: 500; letter-spacing: .05em; }
+.dc-tab td.dc-names { white-space: normal; overflow-wrap: anywhere; }
 
 /* Navigation */
 .dc-navc td.cc { font-size: 20px; letter-spacing: .02em; text-align: left; text-overflow: clip; }
@@ -2683,10 +2684,11 @@ body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field {
 body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field::before, body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field::after { content: none !important; display: none !important; }
 button.ins-b > .tbm-lbl { display: none !important; }
 button.ins-b > svg { width: 18px; height: 18px; flex: none; pointer-events: none; }
-/* la liste : un titre de mission ou un nom de groupe long passe à la ligne */
-.tbm-panel.tbm-p-field[id^="tbm-panel-ins-"] { max-width: min(340px, calc(100vw - 16px)); }
+/* la liste : un titre de mission ou un nom de groupe long passe à la ligne ; un nom ne se coupe pas, c'est la note de droite qui passe à la ligne (!important : la liste commune écrit sa largeur minimale en ligne) */
+.tbm-panel.tbm-p-field[id^="tbm-panel-ins-"] { min-width: min(300px, calc(100vw - 16px)) !important; max-width: min(340px, calc(100vw - 16px)); }
 .tbm-panel[id^="tbm-panel-ins-"] .tbm-opt { white-space: normal; padding-top: 4px; padding-bottom: 4px; }
 .tbm-panel[id^="tbm-panel-ins-"] :is(.tbm-txt, .tbm-note, .tbm-head) { min-width: 0; overflow-wrap: anywhere; }
+.tbm-panel[id^="tbm-panel-ins-"] .tbm-txt { flex: 0 0 auto; max-width: 60%; }
 /* ===== FIN DE LA FEUILLE DES INSCRITS ===== */
 
 </style>
@@ -12550,8 +12552,10 @@ function blkCrew(c) {
   if (!rows.length) return '';
   const withCrew = rows.some(r => hasText(r.type));
   const hd = crewHead(withCrew), cols = hd.cols, h = hd.h;
+  /* plusieurs noms dans un champ : la cellule passe à la ligne, la barre au bout de la ligne ; l'espace insécable est à l'affichage seulement, jamais dans la valeur */
+  const pilot = v => str(v).indexOf(' / ') < 0 ? '<td class="m">' + esc(v) + '</td>' : '<td class="m dc-names">' + esc(v.split(' / ').join('\u00a0/ ')) + '</td>';
   const body = rows.map(r =>
-    '<tr><td class="nm">' + esc(r.callsign || r.dflt || '') + '</td><td class="m">' + esc(r.pilot) + '</td>' +
+    '<tr><td class="nm">' + esc(r.callsign || r.dflt || '') + '</td>' + pilot(r.pilot) +
     (withCrew ? '<td class="m">' + esc(gameAircraftName(r.type)) + '</td>' : '') +
     '<td class="m">' + esc(r.board) + '</td></tr>').join('');
   return blockHtml('crew', dgBt('dc.b.crew'),
@@ -17244,6 +17248,7 @@ function insSet(data) {
 }
 /* La liste du shell ; une réponse arrivée après un changement de mission est ignorée */
 async function insLoad() {
+  if (!INS.cfg) return;       /* avant insSetup : sans effet */
   const tok = ++INS.tok;
   let data = null;
   try { if (window.parent !== window && window.parent.MP_RR_INSCRITS) data = await window.parent.MP_RR_INSCRITS.list(); } catch (e) { data = null; }
@@ -17287,7 +17292,7 @@ function dgCatchUp() {
   if (sc) { renderEditor(true); renderPreview(); }
   if (fc) dgStorage({ key: KEY_FLIGHT_SET });
 }
-function mpOnShow() { dgCatchUp(); }       /* le shell l'appelle à chaque réaffichage du cadre */
+function mpOnShow() { dgCatchUp(); insLoad(); }       /* le shell l'appelle à chaque réaffichage du cadre ; les inscrits sont relus : un évènement « storage » manqué se rattrape */
 
 function init() {
   initLang();
