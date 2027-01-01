@@ -8933,18 +8933,16 @@ function impFromShip(f) { return !(Number.isInteger(f.base) && f.base >= 0) && t
 /* Avec la route d'un groupe d'une sauvegarde : son départ, comme le paquet le fait au Flight Configurator (fpCarryDepartures).
    Une base à la source : base, théâtre de la base ('' s'il n'est pas lisible), départ et places ; les places d'avant partent si la base ou son théâtre change.
    Sans base, au sol : la cible perd sa base et ses places. Sans base, en vol : une cible qui a une base ou un navire garde son départ, une cible sans l'un ni l'autre prend le départ de la source.
-   Un navire à la source (ship, sans base) se reprend comme une base : le navire, le départ, la case du retour (shipBack) et les places de pont (spot) ; la base et les places d'aérodrome partent.
+   Un navire à la source (ship, sans base) se reprend comme une base : le navire, le départ et la case du retour (shipBack) ; la base et les places d'aérodrome partent.
    Un navire que la table ne connaît pas (le module qui a la table, SHIPS) laisse à la cible son départ. */
 function impCarryDeparture(target, row) {
   const f = row.flight, hasBase = Number.isInteger(f.base) && f.base >= 0, th = typeof f.baseTh === 'string' ? f.baseTh : '';
-  const clear = () => target.units.forEach(u => { delete u.stand; }), noShip = () => { if (target.ship !== undefined) { delete target.ship; delete target.shipBack; target.units.forEach(u => { delete u.spot; }); } };
+  const clear = () => target.units.forEach(u => { delete u.stand; }), noShip = () => { if (target.ship !== undefined) { delete target.ship; delete target.shipBack; } };
   if (impFromShip(f)) {
     if (typeof SHIPS !== 'undefined' && !impHas(SHIPS.types, f.ship)) return;
-    target.units.forEach(u => { delete u.spot; }); clear(); target.ship = f.ship; target.base = null; target.baseTh = ''; delete target.depFrom;
+    clear(); target.ship = f.ship; target.base = null; target.baseTh = ''; delete target.depFrom;
     target.start = f.start === 'parkingHot' ? 'parkingHot' : 'parking';
     if (f.shipBack === false) target.shipBack = false; else delete target.shipBack;
-    const taken = new Set();       // les places viennent toutes de la source, une par unité ; les autres : DCS choisit
-    row.units.slice(0, IMP_MAX_UNITS).forEach((iu, k) => { if (target.units[k] && typeof iu.spot === 'string' && !taken.has(iu.spot)) { target.units[k].spot = iu.spot; taken.add(iu.spot); } });
   } else if (hasBase) {
     noShip();
     if (target.base !== f.base || (typeof target.baseTh === 'string' ? target.baseTh : '') !== th) clear();
