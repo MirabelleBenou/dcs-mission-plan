@@ -24,6 +24,7 @@ from radio_block import build_block as build_radio_block
 from projection_block import build_block as build_projection_block
 from diss_block import build_block as build_diss_block, verify as diss_verify
 from group_store_block import build_block as build_group_store_block
+from inscrits_block import build_block as build_inscrits_block, build_css as build_inscrits_css, verify as inscrits_verify
 from airfields_block import build_block as build_airfields_block
 from route_pack_block import build_block as build_route_pack_block
 from route_theatre_block import build_block as build_route_theatre_block
@@ -10304,8 +10305,25 @@ function dgCardMoreOpen(btn) {
   mnOpen(btn, 'pk-more-list', t('pack.more'), { items: items, choose: (k, b) => packAct(k, b) });
 }
 
+/* Les inscrits de la mission (bloc commun inscrits_block.py) : le champ du pilote de chaque unité de la carte à l'écran ; un nom placé ailleurs dit son unité, ou le nom du groupe de l'autre carte */
+function dgInsFields() {
+  const c = curCard();
+  if (!c) return [];
+  return Array.from(document.querySelectorAll('#ed-sections input[data-path^="crew."][data-path$=".pilot"]')).map(input => {
+    const i = parseInt(input.dataset.path.split('.')[1], 10);
+    return { input: input, index: i, label: t('cr.unit', { n: i + 1 }), place: insT('unit', i + 1), type: c.crew[i] ? str(c.crew[i].type) : '' };
+  });
+}
+function dgInsPlaces(f) {
+  const out = [];
+  curCard().crew.forEach((r, i) => { if (i !== f.index) out.push({ value: str(r.pilot), place: insT('unit', i + 1) }); });
+  doc.cards.forEach((x, k) => { if (k !== curIdx) x.crew.forEach(r => out.push({ value: str(r.pilot), place: dgCardName(x, k) })); });
+  return out;
+}
+
 /* ============= DÉMARRAGE ============= */
 @@TBM_JS@@
+@@INSCRITS_BLOCK@@
 
 /* Le toast se pose au-dessus de la barre d'onglets du bas : toastPlace() et initToastPlace(), dans le bloc d'interface commun (ui_block.py) */
 
@@ -10373,6 +10391,7 @@ function init() {
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', e => {
     if (uiArchives() && Array.from(e.fontfaces || []).some(f => /Courier Prime|Big Shoulders/.test(f.family))) { layoutCache.clear(); renderPreview(); }
   });
+  insSetup({ lang: () => CURRENT_LANG, root: document.getElementById('ed-sections'), fields: dgInsFields, places: dgInsPlaces });       /* les inscrits de la mission de la Ready Room, au champ du pilote */
   dcuMark(null); DCU.ready = true;
   mlSetup({ lang: () => CURRENT_LANG, read: dgMissionLine, theatreName: id => DG_THEATRES.indexOf(id) >= 0 ? t('th.' + id) : String(id), importDetail: true });       /* la ligne de la mission d'HQ (bloc commun) : ce que le module en prend */
   /* Les polices embarquées mesurent autrement que les polices de repli : refaire le découpage une fois chargées. */
@@ -10401,7 +10420,7 @@ else init();
 def build():
     _wn, _pyl, _lim, _mas = dg_tables()
     js = JS.replace('@@DG_TAB_SECTIONS@@', json.dumps(dict(TAB_SECTIONS), separators=(',', ':'))).replace('@@WEAPON_NAMES@@', _wn).replace('@@AIRCRAFT_PYLONS@@', _pyl).replace('@@AIRCRAFT_LIMITS@@', _lim).replace('@@AIRCRAFT_MASSES@@', _mas)
-    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_work_part_block() + build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
+    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_work_part_block() + build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@INSCRITS_BLOCK@@\n', build_inscrits_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
     _facts = airfield_facts()
     facts_js = json.dumps(_facts, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = js.replace('__AIRFIELD_FACTS__', facts_js)
@@ -10414,7 +10433,7 @@ def build():
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'dg')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS + archives_form_css('#editor', propre=ARCHIVES_DG_FORM_CSS, empilee=True))
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS + archives_form_css('#editor', propre=ARCHIVES_DG_FORM_CSS, empilee=True) + build_inscrits_css())
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])
@@ -10430,6 +10449,7 @@ def build():
         raise SystemExit("[ERREUR] Datacard Generator : l'affichage « Cap / distance + DISS » (mode, libellés FR et EN, colonnes) n'est pas complet")
     print("[OK] Datacard Generator : affichage « Cap / distance + DISS » (mode 'diss', libellés FR et EN, colonnes 50·nom (le reste)·72·80·136·120·84·90·100)")
     mission_line_verify(html, 'dgMissionLine', 'dgNavYear(', 1)
+    inscrits_verify(html)
     # Contrôles de construction
     pt, it = re.search(r"const PAYLOAD_TYPES = \[(.*?)\];", build_payload_block()), re.search(r"const IMP_TYPES = \[(.*?)\];", build_import_block())
     if not (pt and it and pt.group(1) == it.group(1)):

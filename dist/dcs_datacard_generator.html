@@ -2664,6 +2664,30 @@ body[data-theme^="archives-"] #editor .rc-row { background: none !important; bor
 body[data-theme^="archives-"] #editor .li-u > .li-ctl { grid-row: 1; }
 body[data-theme^="archives-"] #editor .li-u > .li-main > .li-grid { grid-column: 1 / -1; }
 body[data-theme^="archives-"] #editor :where(.ed-coord, .rc-msg, .frz-on, .metar-check-label, .metar-more > summary, .nav-route .nr-k, .nav-route .nr-sub, .rt-u, .rc-var, .lo-tab th, .grp-sub) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
+/* ===== INSCRITS DE LA MISSION : feuille ===== */
+/* le champ et son bouton : le champ n'est ni enveloppé ni déplacé, son parent devient une grille */
+.ed-field.ins-f { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 6px; align-content: start; }
+.ed-field.ins-f > label { grid-column: 1 / -1; }
+.ed-field.ins-f > input { width: 100%; min-width: 0; }
+.roster-pilot-row.ins-f { grid-template-columns: minmax(0, 2fr) 44px minmax(0, 1.5fr) 44px; align-items: center; }
+@media (max-width: 480px) {
+  .roster-pilot-row.ins-f { grid-template-columns: minmax(0, 1fr) 44px 44px; margin-bottom: 12px; }
+  .roster-pilot-row.ins-f > .rp-callsign { grid-column: 1 / -1; grid-row: 2; }
+  .roster-pilot-row.ins-f > [data-pilot-rm] { grid-column: 3; grid-row: 1; }
+}
+body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field {
+  box-sizing: border-box !important; display: inline-flex; align-items: center; justify-content: center; align-self: center; justify-self: center;
+  width: 44px !important; min-width: 44px !important; max-width: 44px; height: 44px !important; min-height: 44px !important;
+  margin: 0 !important; padding: 0 !important; background-image: none !important; cursor: pointer;
+}
+body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field::before, body #editor .ins-f.ins-f > button.ins-b.tbm-trigger.tbm-field::after { content: none !important; display: none !important; }
+button.ins-b > .tbm-lbl { display: none !important; }
+button.ins-b > svg { width: 18px; height: 18px; flex: none; pointer-events: none; }
+/* la liste : un titre de mission ou un nom de groupe long passe à la ligne */
+.tbm-panel.tbm-p-field[id^="tbm-panel-ins-"] { max-width: min(340px, calc(100vw - 16px)); }
+.tbm-panel[id^="tbm-panel-ins-"] .tbm-opt { white-space: normal; padding-top: 4px; padding-bottom: 4px; }
+.tbm-panel[id^="tbm-panel-ins-"] :is(.tbm-txt, .tbm-note, .tbm-head) { min-width: 0; overflow-wrap: anywhere; }
+/* ===== FIN DE LA FEUILLE DES INSCRITS ===== */
 
 </style>
 <!-- html2canvas v1.4.1 — embarqué pour l'export PNG -->
@@ -16419,6 +16443,22 @@ function dgCardMoreOpen(btn) {
   mnOpen(btn, 'pk-more-list', t('pack.more'), { items: items, choose: (k, b) => packAct(k, b) });
 }
 
+/* Les inscrits de la mission (bloc commun inscrits_block.py) : le champ du pilote de chaque unité de la carte à l'écran ; un nom placé ailleurs dit son unité, ou le nom du groupe de l'autre carte */
+function dgInsFields() {
+  const c = curCard();
+  if (!c) return [];
+  return Array.from(document.querySelectorAll('#ed-sections input[data-path^="crew."][data-path$=".pilot"]')).map(input => {
+    const i = parseInt(input.dataset.path.split('.')[1], 10);
+    return { input: input, index: i, label: t('cr.unit', { n: i + 1 }), place: insT('unit', i + 1), type: c.crew[i] ? str(c.crew[i].type) : '' };
+  });
+}
+function dgInsPlaces(f) {
+  const out = [];
+  curCard().crew.forEach((r, i) => { if (i !== f.index) out.push({ value: str(r.pilot), place: insT('unit', i + 1) }); });
+  doc.cards.forEach((x, k) => { if (k !== curIdx) x.crew.forEach(r => out.push({ value: str(r.pilot), place: dgCardName(x, k) })); });
+  return out;
+}
+
 /* ============= DÉMARRAGE ============= */
 /* ===== LISTES AU THÈME DE L'INTERFACE (tbm*) ===== */
 /* ============= LISTES AU THÈME DE L'INTERFACE (composant commun des six modules) =============
@@ -17085,6 +17125,142 @@ function tbmScrolled(e) {
   }
 }
 /* ===== FIN DES LISTES AU THÈME DE L'INTERFACE ===== */
+/* ===== INSCRITS DE LA MISSION ===== */
+const INS_TEXTS = {"fr":{"ins.btn":"Choisir parmi les inscrits","ins.title":"Inscrits · {0}","ins.mine":"Mon escadrille · {0}","ins.mine0":"Mon escadrille","ins.others":"Autres présents","ins.present":"Présents","ins.maybe":"Peut-être","ins.unit":"unité {0}","ins.group":"groupe {0}","ins.here":"✓ {0}"},"en":{"ins.btn":"Pick from the sign-ups","ins.title":"Sign-ups · {0}","ins.mine":"My squadron · {0}","ins.mine0":"My squadron","ins.others":"Others present","ins.present":"Present","ins.maybe":"Maybe","ins.unit":"unit {0}","ins.group":"group {0}","ins.here":"✓ {0}"}};
+const INS_MULTI = ["AH-64D_BLK_II","CH-47Fbl1","Mi-24P","Mi-8MT","OH58D","SA342L","SA342M","SA342Minigun","SA342Mistral","UH-1H","C-101CC","C-101EB","C-130J-30","Christen Eagle II","F-14A-135-GR","F-14A-135-GR-Early","F-14A-95-GR","F-14B","F-14BU","F-15ESE","F-4E-45MC","Hawk","L-39C","L-39ZA","MB-339A","MB-339APAN","Mirage-F1BE","MosquitoFBMkVI","TF-51D","Yak-52"];
+const INS_ICON = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.8a3.5 3.5 0 010 6.4M18 14.4c2.1.8 3.5 2.8 3.5 5.6\"/><\/svg>";
+const INS_KEY = 'mp_mission_v1';
+const INS_SEATS_MAX = 4;       /* les noms d'un champ d'appareil à plusieurs places, au plus : ensuite le nouveau remplace le dernier */
+const INS = { cfg: null, data: null, tok: 0, n: 0 };       /* data : { titre, inscrits } du shell, ou null (pas de bouton) */
+function insT(key, v) {
+  const s = INS_TEXTS[INS.cfg.lang() === 'en' ? 'en' : 'fr']['ins.' + key];
+  return s.replace('{0}', () => (v === undefined ? '' : String(v)));
+}
+/* Reconnaître un nom : espaces resserrés, sans la casse ; un champ se découpe sur « / » entouré d'espaces, seulement là */
+function insTight(s) { return String(s).replace(/\s+/g, ' ').trim(); }
+function insNorm(s) { return insTight(s).toLowerCase(); }
+function insParts(value) { return (' ' + insTight(value) + ' ').split(/ \/(?= )/).map(x => x.trim()).filter(x => x !== ''); }
+function insHas(value, nom) { const n = insNorm(nom); return insNorm(value) === n || insParts(value).some(p => insNorm(p) === n); }
+/* Ce que le champ devient quand un nom est touché */
+function insWrite(value, nom, multi) {
+  const n = insNorm(nom);
+  if (insNorm(value) === n) return '';
+  if (!multi) return nom;
+  const parts = insParts(value), rest = parts.filter(p => insNorm(p) !== n);
+  if (rest.length !== parts.length) return rest.join(' / ');
+  return (parts.length >= INS_SEATS_MAX ? parts.slice(0, -1) : parts).concat(nom).join(' / ');
+}
+/* Les groupes de la liste, dans l'ordre de la fiche ; un groupe vide ne paraît pas */
+function insGroups(list) {
+  const me = list.find(p => p.moi), sq = me && me.escadrille;
+  const present = list.filter(p => p.etat === 'present'), maybe = list.filter(p => p.etat === 'maybe');
+  let out;
+  if (!sq) out = [[insT('present'), present], [insT('maybe'), maybe]];
+  else {
+    const mine = p => !!p.escadrille && p.escadrille.callsign === sq.callsign && p.escadrille.designation === sq.designation, name = sq.callsign || sq.designation;
+    out = [[name ? insT('mine', name) : insT('mine0'), present.filter(mine)], [insT('others'), present.filter(p => !mine(p))], [insT('maybe'), maybe]];
+  }
+  return out.filter(g => g[1].length);
+}
+/* À droite d'un nom, le premier qui vaut : « ✓ » et la place (il est dans ce champ), la place (il est ailleurs), ses appareils, rien */
+function insRight(p, f) {
+  if (insHas(f.input.value, p.nom)) return insT('here', f.place);
+  const other = INS.cfg.places(f).find(x => insHas(x.value, p.nom));
+  if (other) return other.place;
+  return p.types.slice(0, 2).map(gameAircraftName).join(' · ') + (p.types.length > 2 ? ' +' + (p.types.length - 2) : '');
+}
+function insField(input) { return INS.cfg.fields().find(f => f.input === input) || null; }
+/* Les options du <select>, refaites à chaque ouverture : les textes de droite suivent ce qui est tapé */
+function insFill(sel) {
+  const f = insField(sel._insInput);
+  sel.textContent = '';
+  if (!f || !INS.data) return;
+  insGroups(INS.data.inscrits).forEach(g => {
+    const group = document.createElement('optgroup');
+    group.label = g[0];
+    g[1].forEach(p => {
+      const o = document.createElement('option'), right = insRight(p, f);
+      o.value = p.nom;
+      o.textContent = p.nom;
+      if (right) o.setAttribute('data-right', right);
+      group.appendChild(o);
+    });
+    sel.appendChild(group);
+  });
+  sel.selectedIndex = -1;       /* rien de choisi : le même nom se touche de nouveau */
+}
+/* Toucher un nom écrit dans le champ comme une frappe : l'enregistrement et l'aperçu suivent leur chemin */
+function insPick(sel) {
+  const k = sel.selectedIndex, nom = k >= 0 && sel.options[k] ? sel.options[k].value : '';
+  sel.selectedIndex = -1;
+  const input = sel._insInput, f = nom && input.isConnected ? insField(input) : null;
+  if (!f) return;
+  input.value = insWrite(input.value, nom, INS_MULTI.indexOf(f.type) >= 0);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function insAdd(f) {
+  const sel = document.createElement('select'), host = f.input.parentNode;
+  sel.id = 'ins-' + (++INS.n);
+  sel.className = 'ins-b';
+  sel.setAttribute('data-ins', '');
+  sel._insInput = f.input;
+  sel.addEventListener('input', e => e.stopPropagation());       /* les écouteurs de l'éditeur ne voient que le champ */
+  sel.addEventListener('change', e => { e.stopPropagation(); insPick(sel); });
+  host.classList.add('ins-f');
+  host.insertBefore(sel, f.input.nextSibling);
+  tbmAttach(sel, () => insT('title', INS.data ? INS.data.titre : ''), 'field');       /* le titre de la liste ; le nom du bouton est à part */
+  const btn = TBM.map.get(sel).btn, name = document.createElement('span');
+  name.id = sel.id + '-name';
+  name.hidden = true;
+  btn.insertAdjacentHTML('beforeend', INS_ICON);
+  btn.appendChild(name);
+  btn.setAttribute('aria-labelledby', name.id);
+  return sel;
+}
+function insDrop(sel) {
+  const m = TBM.map.get(sel), host = sel.parentNode;
+  if (m) tbmForget(m);
+  sel.remove();
+  if (host) host.classList.remove('ins-f');
+}
+/* Les boutons suivent les champs à l'écran et la liste : ils paraissent et partent sans toucher aux champs (la frappe, le focus et le curseur restent) */
+function insPaint() {
+  const kept = new Set();
+  (INS.data ? INS.cfg.fields() : []).forEach(f => {
+    let sel = Array.prototype.find.call(f.input.parentNode.children, x => x.hasAttribute('data-ins') && x._insInput === f.input);
+    if (!sel) sel = insAdd(f);
+    kept.add(sel);
+    const name = document.getElementById(sel.id + '-name'), text = insT('btn') + ' — ' + f.label;
+    if (name && name.textContent !== text) name.textContent = text;
+  });
+  INS.cfg.root.querySelectorAll('select[data-ins]').forEach(sel => { if (!kept.has(sel)) insDrop(sel); });
+}
+function insSet(data) {
+  if (JSON.stringify(data) === JSON.stringify(INS.data)) return;
+  if (TBM.cur && TBM.cur.sel.hasAttribute('data-ins')) tbmClose(false);
+  INS.data = data;
+  insPaint();
+}
+/* La liste du shell ; une réponse arrivée après un changement de mission est ignorée */
+async function insLoad() {
+  const tok = ++INS.tok;
+  let data = null;
+  try { if (window.parent !== window && window.parent.MP_RR_INSCRITS) data = await window.parent.MP_RR_INSCRITS.list(); } catch (e) { data = null; }
+  if (tok === INS.tok) insSet(data);
+}
+function insSetup(cfg) {
+  INS.cfg = cfg;
+  new MutationObserver(() => insPaint()).observe(cfg.root, { childList: true, subtree: true });
+  ['click', 'keydown'].forEach(ev => cfg.root.addEventListener(ev, e => {       /* en capture : les options sont là avant que la liste s'ouvre */
+    const btn = e.target.closest ? e.target.closest('button.ins-b') : null;
+    if (btn) insFill(btn.nextElementSibling);
+  }, true));
+  cfg.root.addEventListener('input', () => { if (INS.data) insPaint(); });       /* le nom d'un bouton suit l'indicatif de sa ligne */
+  window.addEventListener('storage', e => { if (e.key === INS_KEY || e.key === null) { insSet(null); insLoad(); } });
+  insLoad();
+}
+/* ===== FIN DES INSCRITS DE LA MISSION ===== */
 
 /* Le toast se pose au-dessus de la barre d'onglets du bas : toastPlace() et initToastPlace(), dans le bloc d'interface commun (ui_block.py) */
 
@@ -17152,6 +17328,7 @@ function init() {
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', e => {
     if (uiArchives() && Array.from(e.fontfaces || []).some(f => /Courier Prime|Big Shoulders/.test(f.family))) { layoutCache.clear(); renderPreview(); }
   });
+  insSetup({ lang: () => CURRENT_LANG, root: document.getElementById('ed-sections'), fields: dgInsFields, places: dgInsPlaces });       /* les inscrits de la mission de la Ready Room, au champ du pilote */
   dcuMark(null); DCU.ready = true;
   mlSetup({ lang: () => CURRENT_LANG, read: dgMissionLine, theatreName: id => DG_THEATRES.indexOf(id) >= 0 ? t('th.' + id) : String(id), importDetail: true });       /* la ligne de la mission d'HQ (bloc commun) : ce que le module en prend */
   /* Les polices embarquées mesurent autrement que les polices de repli : refaire le découpage une fois chargées. */

@@ -13,6 +13,14 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
+## Unreleased
+
+### Datacard Generator and Briefing Generator
+
+**Pilots signed up for the mission**
+- Opened from a Ready Room mission, a button at the end of the pilot field lists who signed up: your squadron first, then the others, then the “maybe”. Nothing is filled in on its own.
+- On an aircraft with several seats, the datacard takes several names, separated by “ / ”.
+
 ## MP-V2.8.0 — 2027-01-01
 
 3 updates since v2.7.1: a flight can now start from a ship. Pick an aircraft carrier or a helicopter carrier as its departure base, and HQ puts it on the deck of that ship in the mission.

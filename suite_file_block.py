@@ -974,7 +974,7 @@ window.MP_RR_PAQUET = {
 /* ---- la Ready Room : préparer depuis un évènement ----
    Une adresse avec « event » et « occ » (suiteSharePop) : une fois la Ready Room reconnue, le contexte de la mission est lu (GET …/contexte), puis le travail est rattaché à elle (mp_mission_v1 : { event_id, occ_date, titre, debut },
    les identifiants de l'adresse). Rien en cours : le titre et le théâtre sont posés ; sinon la fenêtre #mp-evq-modal demande (reprendre mon travail partagé, garder le travail en cours, en commencer un neuf).
-   L'étiquette #mp-ev de l'accueil dit la mission ; hors Ready Room, ni requête, ni message, ni étiquette. Aucun nom d'inscrit n'est montré : les inscrits sont comptés.
+   L'étiquette #mp-ev de l'accueil dit la mission ; hors Ready Room, ni requête, ni message, ni étiquette. L'étiquette ne montre aucun nom d'inscrit (ils sont comptés) ; les noms ne sont proposés qu'au champ du pilote (MP_RR_INSCRITS).
    SUITE.ev : le contexte lu une fois par rattachement et par chargement de page ; SUITE.evq : la question ouverte. */
 const SUITE_CTX_FORMAT = 'dcs-mission-context-v1', SUITE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 function suiteSpaces(s) { return typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : ''; }
@@ -1013,6 +1013,24 @@ function suiteEvEntry(event, occ) {
   }
   return e;
 }
+/* Les inscrits du contexte, pour le Datacard Generator et le Briefing Generator (inscrits_block.py) : window.parent.MP_RR_INSCRITS.list() rend { titre, inscrits: [{ nom, etat, moi, escadrille, types }] }, ou null
+   (hors Ready Room, sans mission rattachée, contexte illisible ou en erreur, aucun inscrit lisible). C'est le contexte de l'étiquette (suiteEvEntry) : ni message, ni requête de plus. La liste ne s'écrit nulle part. */
+function suiteSignUp(x) {
+  if (!suiteIsObj(x) || suiteSpaces(x.nom) === '' || (x.etat !== 'present' && x.etat !== 'maybe')) return null;
+  const sq = x.escadrille;
+  return { nom: suiteSpaces(x.nom), etat: x.etat, moi: x.moi === true, escadrille: suiteIsObj(sq) ? { designation: suiteSpaces(sq.designation), callsign: suiteSpaces(sq.callsign) } : null,
+           types: Array.isArray(x.types) ? x.types.filter(v => typeof v === 'string' && v !== '') : [] };
+}
+window.MP_RR_INSCRITS = {
+  list: async function () {
+    try { await SUITE.rrReady; } catch (e) { /* la détection ne rejette pas */ }
+    const m = SUITE.rr ? suiteMission() : null;
+    if (!m) return null;
+    const r = await suiteEvEntry(m.event_id, m.occ_date).p, ctx = r && r.ctx;
+    const list = ctx && Array.isArray(ctx.inscrits) ? ctx.inscrits.map(suiteSignUp).filter(Boolean) : [];
+    return list.length ? { titre: ctx.titre, inscrits: list } : null;
+  }
+};
 /* L'arrivée par l'adresse */
 async function suiteEvArrive(event, occ) {
   try { await SUITE.rrReady; } catch (e) { /* la détection ne rejette pas */ }

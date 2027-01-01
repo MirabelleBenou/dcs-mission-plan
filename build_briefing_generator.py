@@ -18,6 +18,7 @@ from shell_only_block import build_block as build_shell_only_block
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from mission_line_block import build_block as build_mission_line_block, build_css as build_mission_line_css, verify as mission_line_verify
 from public_host_block import build_block as build_public_host_block
+from inscrits_block import build_block as build_inscrits_block, build_css as build_inscrits_css, verify as inscrits_verify
 from work_part_block import build_block as build_work_part_block
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
 from metar_block import build_block as build_metar_block, build_css as build_metar_css, verify as metar_verify, I18N_FR as METAR_FR, I18N_EN as METAR_EN
@@ -5178,6 +5179,20 @@ function renderPilots(container, gi) {
       renderPilots(container, gi); schedulePreview();
     });
   });
+}
+
+/* Les inscrits de la mission (bloc commun inscrits_block.py) : le champ du nom de chaque ligne de « Équipage », une personne par ligne (aucun type d'appareil) ; un nom placé dit son groupe */
+function bgInsFields() {
+  return Array.from(document.querySelectorAll('#roster-groups-list .rp-name')).map(input => {
+    const m = /\.groups\.(\d+)\.pilots\.(\d+)\./.exec(input.dataset.bgf || ''), gi = m ? +m[1] : 0, pi = m ? +m[2] : 0;
+    const row = input.parentNode.querySelector('.rp-callsign'), callsign = row ? row.value.trim() : '';
+    return { input: input, gi: gi, pi: pi, label: callsign || insT('group', gi + 1) + ' · ' + (pi + 1), place: insT('group', gi + 1), type: '' };
+  });
+}
+function bgInsPlaces(f) {
+  const out = [];
+  state.roster.groups.forEach((g, gi) => g.pilots.forEach((p, pi) => { if (gi !== f.gi || pi !== f.pi) out.push({ value: p.name || '', place: insT('group', gi + 1) }); }));
+  return out;
 }
 
 /* ============= RADIO PLAN EDITOR ============= */
@@ -10528,6 +10543,7 @@ function bgDisplayOpen(btn) {
 }
 
 @@TBM_JS@@
+@@INSCRITS_BLOCK@@
 
 function formListLabel(sel) {
   if (sel.hasAttribute('data-ri-mod') || sel.hasAttribute('data-ch-mod')) return t('select.modulation');
@@ -10553,6 +10569,7 @@ function init() {
   initToolbarMenus([['theme-select', () => t('toolbar.theme.tooltip')]]);   // les listes de la barre au thème de l'interface
   mnBind();   // le menu « Affichage »
   initFormMenus(formListLabel);   // les listes des formulaires
+  insSetup({ lang: () => CURRENT_LANG, root: document.getElementById('roster-groups-list'), fields: bgInsFields, places: bgInsPlaces });   // les inscrits de la mission de la Ready Room, au champ du pilote
   renderEditorBindings();
   bindEditorEvents();
   bindSimpleEvents();    // v2.3.0 : sélecteur de mode, Exemple, éditeur simplifié
@@ -11462,7 +11479,7 @@ body[data-theme^="archives-"] :is(#preview[data-mode="night"] .page, .page[data-
 
 CARTES_BG_CSS = CARTES_BG_CSS.replace('@@PAGE_DAY@@', cartes_page_vars('day')).replace('@@PAGE_NIGHT@@', cartes_page_vars('night'))
 
-HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css(plus=False) + CARTES_BG_CSS + ARCHIVES_BG_CSS)
+HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css(plus=False) + CARTES_BG_CSS + ARCHIVES_BG_CSS + build_inscrits_css())
 HTML = HTML.replace('@@BG_TABS@@', json.dumps({k: [[t, ss] for t, ss in v] for k, v in BG_TABS.items()}, separators=(',', ':')))
 # ── ALIAS DES APPAREILS DU PLAN RADIO ──────────────────────
 # Les alias tapés (les surnoms) priment ; s'y ajoutent, pour chacun des 60 types non WWII, le nom que la suite affiche (data/aircraft_names.json)
@@ -11612,7 +11629,7 @@ def build_aircraft_radio_alias():
 
 
 HTML = HTML.replace('@@AIRCRAFT_RADIO_ALIAS@@', build_aircraft_radio_alias(), 1)
-HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@WORK_PART_BLOCK@@\n', build_work_part_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
+HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@WORK_PART_BLOCK@@\n', build_work_part_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@INSCRITS_BLOCK@@\n', build_inscrits_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
 HTML = HTML.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
 HTML = HTML.replace('__LIB_JSZIP__', A['lib_jszip'])
 
@@ -11684,6 +11701,7 @@ mission_line_verify(HTML, None, None, 1)
 # « + Charts… » : la fenêtre est le bloc commun (charts_pick_block.py) ; deux fetch dans la page, ceux du bloc (l'index, une page), et l'index ne se lit qu'à l'ouverture de la fenêtre
 charts_pick_verify(HTML)
 metar_verify(HTML)
+inscrits_verify(HTML)
 _own = HTML.replace(A['lib_html2canvas'], '').replace(A['lib_jszip'], '')
 _nf = len(re.findall(r'\bfetch\(', _own))
 _app = _own[_own.index('/* ============= « + CHARTS… »'):_own.index('function renderAnnexes()')]
