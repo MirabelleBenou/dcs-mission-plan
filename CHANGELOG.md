@@ -13,7 +13,9 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
-## Unreleased
+## MP-V2.9.0 — 2027-01-01
+
+2 updates since v2.8.0: a flight taken from the mission keeps its base, its stands or its ship, and the pilots who signed up are offered wherever a pilot is typed.
 
 ### Datacard Generator and Briefing Generator
 
@@ -22,7 +24,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - On an aircraft with several seats, the datacard takes several names, separated by “ / ”.
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.8.0+2` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number; a downloaded release shows none.
 
 ### Flight Configurator
 
