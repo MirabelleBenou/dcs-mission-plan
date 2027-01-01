@@ -199,7 +199,6 @@ def test_every_key_of_the_models_is_named_in_the_page(pg):
             see(name + ' navire', f.get('departure', {}).get('ship'))
             for u in f['units']:
                 see(name + ' unité', u)
-                see(name + ' place de pont', u.get('spot'))
     work = model('work-v1.json')
     see('sauvegarde racine', work)
     see('sauvegarde keys', work['keys'])

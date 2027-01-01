@@ -18,16 +18,16 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### Flight Configurator
 
 **Starting from a ship**
-- The list of departure bases also has the ships of DCS: helicopter carriers, aircraft carriers and the pads of other ships, with buttons to show one kind. Ten decks have a deck plan where you tap a spot for each aircraft; with no choice, DCS places it.
-- The flight package carries the ship, the spots and the “Back to the ship” box.
+- The list of departure bases also has the ships of DCS: helicopter carriers, aircraft carriers and the pads of other ships, with buttons to show one kind. Ten decks have a deck plan that shows the spot each aircraft should get: DCS fills a deck in the order of the aircraft in the mission, so a spot cannot be chosen.
+- The flight package carries the ship and the “Back to the ship” box.
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.1+2` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.1+3` for this one; a downloaded release shows none.
 
 ### HQ
 
 **Starting from a ship**
-- A flight that the Flight Configurator starts from a ship now starts from a ship of the mission of that type: HQ asks which one when there are several, and offers another ship when there is none. Waypoint 1 becomes the ship, and a spot already taken is replaced by a free one, the nearest first.
+- A flight that the Flight Configurator starts from a ship now starts from a ship of the mission of that type: HQ asks which one when there are several, and offers another ship when there is none. Waypoint 1 becomes the ship, and HQ shows the spot each aircraft should get, counting those of the mission that start from this ship before it.
 - With the “Back to the ship” box, the route ends with a deck landing. The list of the mission’s groups says “on deck” for a group that starts from a ship.
 
 ## MP-V2.7.1 — 2026-12-31

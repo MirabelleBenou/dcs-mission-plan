@@ -112,7 +112,7 @@ Optional, beside `points` and with the same keys. A point with nothing to say ha
 What HQ does with a departure from a ship:
 
 - `ship`: HQ takes a ship of the mission of that `type`, in the flight’s coalition (the user chooses when there are several, or takes another ship when there is none), and waypoint 1 becomes that ship.
-- `spot`: each aircraft gets `spot.parking` as its spot number; on a taken spot, or on a ship of another type, the user picks a free one or leaves it to DCS.
+- DCS chooses the deck spots, in the order of the aircraft in the mission: HQ writes no spot number and shows the spot each aircraft should get.
 - `back`: true, the route ends with a deck landing on that ship, unless its last point is a landing on an airfield.
 
 ### Unit
@@ -128,7 +128,6 @@ What HQ does with a departure from a ship:
 | `payload` | object or null | no | the `payload` table of a DCS unit: `pylons` (`{ CLSID, settings? }` by station), `fuel` (kg), `chaff`, `flare` (counts), `gun` (%), and keys proper to the type (`ammo_type`, `restricted`) |
 | `AddPropAircraft` | object | no | equipment options of the mission editor |
 | `stand` | object or null | no | stand asked for this aircraft: `parking`, `parking_id`, `x`, `y` (m); null when the flight starts from a ship |
-| `spot` | object or null | no | only when the flight starts from a ship: deck spot asked for this aircraft: `spot` (name, such as `H1` or `A2`), `kind` (`helicopter`, `plane`), `parking` (the mission number of the spot); null: DCS chooses |
 
 A part that is null or absent is not applied: HQ leaves what the mission has.
 
@@ -230,7 +229,6 @@ Unit:
 | `props` | object | no | equipment options; `{}`: game defaults |
 | `addPropIn` | object | no | raw imported `AddPropAircraft`, until the Flight Configurator converts it |
 | `stand` | integer or null | no | `parking` number at the departure base |
-| `spot` | text or null | no | only with a ship: name of the deck spot (`H1`, `A2`) |
 | `folded` | true or false | no | card folded on screen |
 
 Ignore unknown keys of a flight and of a unit; the suite keeps them.

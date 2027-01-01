@@ -1,5 +1,5 @@
-"""HQ pose le départ d'un paquet sur un navire de la mission : le navire (un seul, plusieurs, aucun puis un autre choisi), les places de pont (prises par un appareil, par un statique, par une unité
-d'un paquet passée avant, « DCS choisit »), le point 1 lié au navire, l'appontage, le vol créé et le vol déjà dans la mission, la carte à 390 et 1 280.
+"""HQ pose le départ d'un paquet sur un navire de la mission : le navire (un seul, plusieurs, aucun puis un autre choisi), la place prévue de chaque appareil (DCS remplit le pont dans l'ordre de la mission
+écrite ; HQ n'écrit aucune place), le point 1 lié au navire, l'appontage, le vol créé et le vol déjà dans la mission, la carte à 390 et 1 280.
 Le .miz est fabriqué (tests/miz_fixture.py) puis complété ici : deux LHA_Tarawa bleus, un Stennis bleu au cap 90 et un Stennis rouge ; les paquets sont écrits ici ; HQ s'ouvre par le
 shell, sans réseau ; le .miz sauvegardé est relu en texte."""
 import hashlib
@@ -26,26 +26,11 @@ except ImportError:
     HAS_PW = False
 pytestmark = pytest.mark.skipif(not HAS_PW, reason='playwright ou chromium absent')
 
-SHIPS = json.loads((ROOT / 'data' / 'ships.json').read_text(encoding='utf-8'))
-
-
-def spot(plan, name):
-    """La place de pont `name` d'un plan : (numéro de mission, mètres vers l'avant, mètres à tribord)."""
-    s = next(s for s in SHIPS['plans'][plan]['heli'] if s[0] == name)
-    return s[3], s[1], s[2]
-
-
 # --- les navires : unitId -> (nom, type, camp, x, y, cap) ---
-TARAWA1, TARAWA2, STENNIS, STENNIS_RED = 801, 802, 803, 901
+TARAWA1, TARAWA2, STENNIS, PERRY, STENNIS_RED = 801, 802, 803, 804, 901
 FLEET = {TARAWA1: ('Tarawa-1', 'LHA_Tarawa', 'blue', 1000, 2000, 0), TARAWA2: ('Tarawa-2', 'LHA_Tarawa', 'blue', 20000, 21000, 0),
-         STENNIS: ('Stennis-1', 'Stennis', 'blue', 5000, 6000, math.pi / 2), STENNIS_RED: ('Stennis-R', 'Stennis', 'red', 150, 250, 0)}
-
-
-def world(ship, plan, name, dx=0.0, dy=0.0):
-    """La place d'un pont posée dans le monde d'après la position et le cap du navire (x nord, y est), décalée de dx, dy."""
-    _, _, _, x, y, h = FLEET[ship]
-    _, fwd, stbd = spot(plan, name)
-    return x + fwd * math.cos(h) - stbd * math.sin(h) + dx, y + fwd * math.sin(h) + stbd * math.cos(h) + dy
+         STENNIS: ('Stennis-1', 'Stennis', 'blue', 5000, 6000, math.pi / 2), STENNIS_RED: ('Stennis-R', 'Stennis', 'red', 150, 250, 0),
+         PERRY: ('Perry-1', 'PERRY', 'blue', 3000, 4000, 0)}      # un navire sans plan de pont, posé à la demande
 
 
 # --- le .miz ---
@@ -55,18 +40,18 @@ def _ships(ids, gid):
     return '["ship"] = { ["group"] = { [1] = { ["groupId"] = %d, ["name"] = "NAVY %d", ["units"] = { %s}, }, }, },' % (gid, gid, units)
 
 
-def _on_deck(key, gid, name, ship, parkings, typ, link='helipadId'):
-    """Un groupe de la mission posé sur le pont : son point 1 lié au navire, ses unités au point du navire, avec leur place."""
+def _on_deck(key, gid, name, ship, parkings, typ, link='helipadId', extra='', skill='High'):
+    """Un groupe de la mission posé sur le pont : son point 1 lié au navire, ses unités au point du navire, avec leur place (None : sans les clés)."""
     x, y = FLEET[ship][3], FLEET[ship][4]
-    units = ''.join('[%d] = { ["unitId"] = %d, ["name"] = "%s-%d", ["type"] = "%s", ["skill"] = "High", ["x"] = %r, ["y"] = %r, ["parking"] = %s, ["parking_id"] = %s, }, ' % (
-        i + 1, gid * 10 + i, name, i + 1, typ, x, y, p, p) for i, p in enumerate(parkings))
-    return ('[%d] = { ["groupId"] = %d, ["name"] = "%s", ["x"] = %r, ["y"] = %r, ["route"] = { ["points"] = { [1] = { ["type"] = "TakeOffParking", ["action"] = "From Parking Area", ["%s"] = %d, '
-            '["x"] = %r, ["y"] = %r, }, }, }, ["units"] = { %s}, },' % (key, gid, name, x, y, link, ship, x, y, units))
+    units = ''.join('[%d] = { ["unitId"] = %d, ["name"] = "%s-%d", ["type"] = "%s", ["skill"] = "%s", ["x"] = %r, ["y"] = %r, %s}, ' % (
+        i + 1, gid * 10 + i, name, i + 1, typ, skill, x, y, '' if p is None else '["parking"] = %s, ["parking_id"] = %s, ' % (p, p)) for i, p in enumerate(parkings))
+    return ('[%d] = { ["groupId"] = %d, ["name"] = "%s", %s["x"] = %r, ["y"] = %r, ["route"] = { ["points"] = { [1] = { ["type"] = "TakeOffParking", ["action"] = "From Parking Area", ["%s"] = %d, '
+            '["x"] = %r, ["y"] = %r, }, }, }, ["units"] = { %s}, },' % (key, gid, name, extra, x, y, link, ship, x, y, units))
 
 
-def make_miz(path, sar=None, sar_link='helipadId', jag=None, statics=(), ships=True, hind=False):
-    """sar : les places d'un groupe d'hélicoptères sur Tarawa-1 (textes Lua : '"1"' ou '1') ; jag : celles d'un groupe d'avions ; statics : [(nom, catégorie, x, y)] ;
-    hind : HIND part d'un aérodrome, avec sa place (parking, parking_id) et un point 1 nommé."""
+def make_miz(path, sar=None, sar_link='helipadId', jag=None, ships=True, hind=False, sar_extra='', sar_skill='High', turkey=False, perry=False):
+    """sar : les places d'un groupe d'hélicoptères sur Tarawa-1 (textes Lua : '"1"' ou '1' ; None : sans numéro) ; jag : celles d'un groupe d'avions ; sar_extra : d'autres clés du groupe SAR ;
+    hind : HIND part d'un aérodrome, avec sa place (parking, parking_id) et un point 1 nommé ; turkey : un pays bleu de plus, écrit avant USA ; perry : un navire sans plan."""
     miz_fixture.make(str(path))
     src = zipfile.ZipFile(path)
     items = {n: src.read(n) for n in src.namelist()}
@@ -81,16 +66,12 @@ def make_miz(path, sar=None, sar_link='helipadId', jag=None, statics=(), ships=T
     if sar:
         tail = '                        },\n                    },\n                },\n            },\n        },\n        ["red"] ='
         assert text.count(tail) == 1
-        text = text.replace(tail, _on_deck(3, 50, 'SAR', TARAWA1, sar, 'Mi-8MT', sar_link) + '\n' + tail)
+        text = text.replace(tail, _on_deck(3, 50, 'SAR', TARAWA1, sar, 'Mi-8MT', sar_link, sar_extra, sar_skill) + '\n' + tail)
     add = ''
     if ships:
-        add += _ships([TARAWA1, TARAWA2, STENNIS], 800)
+        add += _ships([TARAWA1, TARAWA2, STENNIS] + ([PERRY] if perry else []), 800)
     if jag:
         add += ' ["plane"] = { ["group"] = { %s }, },' % _on_deck(1, 60, 'JAG', TARAWA1, jag, 'AV8BNA', 'linkUnit')
-    if statics:
-        add += ' ["static"] = { ["group"] = { %s }, },' % ''.join(
-            '[%d] = { ["groupId"] = %d, ["name"] = "%s", ["units"] = { [1] = { ["unitId"] = %d, ["name"] = "%s-1", ["type"] = "Mi-8MT", ["category"] = "%s", ["x"] = %r, ["y"] = %r, }, }, }, ' % (
-                i + 1, 700 + i, n, 7000 + i, n, c, x, y) for i, (n, c, x, y) in enumerate(statics))
     head = '["name"] = "USA",\n'
     assert text.count(head) == 1
     text = text.replace(head, head + add + '\n')
@@ -98,6 +79,10 @@ def make_miz(path, sar=None, sar_link='helipadId', jag=None, statics=(), ships=T
         old = '[1] = { ["id"] = 0, ["name"] = "Russia", },'
         assert text.count(old) == 1
         text = text.replace(old, '[1] = { ["id"] = 0, ["name"] = "Russia", %s },' % _ships([STENNIS_RED], 900))
+    if turkey:      # clé [2], mais écrit avant USA dans le fichier
+        old = '[1] =\n                {\n                    ["id"] = 2,\n'
+        assert text.count(old) == 1
+        text = text.replace(old, '[2] = { ["id"] = 3, ["name"] = "Turkey", },\n                ' + old)
     items['mission'] = text.encode('utf-8')
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
         for n, d in items.items():
@@ -118,10 +103,9 @@ def ship_dep(typ='Stennis', back=True, start='parking', name=None):
             'ship': {'type': typ, 'name': name or typ, 'back': back}}
 
 
-def flight(name, spots=(None,), typ='Stennis', utype='Mi-24P', route=ROUTE, back=True, start='parking', coalition='blue', unames=None, dep=None):
+def flight(name, n=1, typ='Stennis', utype='Mi-24P', route=ROUTE, back=True, start='parking', coalition='blue', unames=None, dep=None):
     units = [{'name': (unames or [])[i] if unames else '%s-%d' % (name, i + 1), 'type': utype, 'callsign': 'Enfield1%d' % (i + 1), 'liveryId': 'standard', 'radios': None,
-              'payload': {'chaff': 0, 'flare': 128, 'fuel': '1000', 'gun': 100, 'pylons': {}}, 'stand': None,
-              'spot': None if s is None else {'spot': 'H%d' % s, 'kind': 'helicopter', 'parking': s}, 'AddPropAircraft': {}} for i, s in enumerate(spots)]
+              'payload': {'chaff': 0, 'flare': 128, 'fuel': '1000', 'gun': 100, 'pylons': {}}, 'stand': None, 'AddPropAircraft': {}} for i in range(n)]
     f = {'groupName': name, 'coalition': coalition, 'groupFrequency': None, 'departure': dep or ship_dep(typ, back, start), 'units': units}
     if route is not None:
         f['route'] = {'points': route}
@@ -178,14 +162,14 @@ def cards(hq):
         c.querySelector('.pk-flight-head').firstChild.textContent.trim(),
         { lines: Array.from(c.querySelectorAll('.pk-dep, .pk-stt, .pk-chint')).map(e => e.textContent),
           red: Array.from(c.querySelectorAll('.pk-stt.pk-why, .pk-chint.pk-why')).map(e => e.textContent),
-          lists: Array.from(c.querySelectorAll('select[data-pkc=ship], select[data-pkc=deck]')).map(s => [s.getAttribute('data-pkc'), s.closest('label').querySelector('span').textContent,
+          lists: Array.from(c.querySelectorAll('select[data-pkc=ship]')).map(s => [s.getAttribute('data-pkc'), s.closest('label').querySelector('span').textContent,
             s.options[s.selectedIndex].textContent, Array.from(s.options).map(o => o.textContent)]),
           parts: Array.from(c.querySelectorAll('input[data-part]')).filter(i => !i.disabled || i.checked).map(i => i.getAttribute('data-part')),
           create: !!c.querySelector('input[data-pkc=create]:not(:disabled)') }]))""")
 
 
 def choose(hq, flight_name, kind, value, nth=0):
-    """Choisit dans la n-ième liste `kind` (ship, deck) du vol."""
+    """Choisit dans la n-ième liste `kind` (ship, country, side) du vol."""
     hq.evaluate("""([name, kind, value, nth]) => { const c = Array.from(document.querySelectorAll('#pk-list .pk-flight')).find(c => c.querySelector('.pk-flight-head').firstChild.textContent.trim() === name);
         const s = c.querySelectorAll('select[data-pkc=' + kind + ']')[nth]; s.value = String(value); s.dispatchEvent(new Event('change', { bubbles: true })); }""", [flight_name, kind, value, nth])
 
@@ -226,21 +210,39 @@ def stands(g):
     return out
 
 
+def expected(hq, name):
+    """La ligne des places prévues de la carte d'un vol."""
+    lines = [l for l in cards(hq)[name]['lines'] if l.startswith(('Places prévues', 'Places : ', 'Expected spots', 'Spots: '))]
+    assert len(lines) == 1, cards(hq)[name]
+    return lines[0]
+
+
+def group_text(text, name):
+    """Le texte d'un groupe posé ici sur le pont (_on_deck : une seule ligne)."""
+    found = [l for l in text.split('\n') if '["name"] = "%s", ' % name in l and '["units"]' in l]
+    assert len(found) == 1, (name, len(found))
+    return found[0]
+
+
 # ================= le navire unique, l'écriture d'un vol créé =================
 def test_one_ship_creates_the_flight_on_its_deck(browser, tmp_path):
     pg, hq = hq_frame(browser)
     open_miz(hq, tmp_path, 'a')
-    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1, 2))))
+    old = flight('ANTON', 2)      # un paquet qui porte encore une place par unité : il s'ouvre sans message, la clé ne se garde pas
+    for u in old['units']:
+        u['spot'] = {'spot': 'H4', 'kind': 'helicopter', 'parking': 4}
+    load_package(hq, tmp_path, 'p.json', package(old))
+    assert hq.evaluate("_PK_LIST[0].flights[0].units.map(u => 'spot' in u)") == [False, False]
     check_create(hq)
     card = cards(hq)['ANTON']
     ship = FLEET[STENNIS]
     km = round(math.hypot(ship[3] - 100, ship[4] - 200) / 1000)
     assert card['lines'] == ['Départ (Flight Configurator) : CVN-74 John C. Stennis, sur le pont, à froid',
                              'Navire : « Stennis-1 », le seul CVN-74 John C. Stennis du camp bleu, à %d km du 1er point de la route' % km,
-                             'ANTON-1 : H1', 'ANTON-2 : H2', 'Retour : appontage sur « Stennis-1 », au point 4'], card
+                             'Places prévues : ANTON-1 en H1, ANTON-2 en H2', 'Retour : appontage sur « Stennis-1 », au point 4'], card
     assert card['lists'] == [] and card['red'] == [] and 'route' in card['parts'], card       # le Stennis rouge, plus proche, n'est pas offert
     report = apply(hq)
-    assert any(l.startswith('ok|') and 'ANTON' in l and 'créé — USA, sur le pont de « Stennis-1 » (1, 2), à froid, 2 unités · appontage au point 4' in l for l in report), report
+    assert any(l.startswith('ok|') and 'ANTON' in l and 'créé — USA, sur le pont de « Stennis-1 », à froid, 2 unités · appontage au point 4' in l for l in report), report
     text, grp = written(pg, hq, tmp_path, 'a')
     g = grp['ANTON']
     pts = points(g)
@@ -249,7 +251,7 @@ def test_one_ship_creates_the_flight_on_its_deck(browser, tmp_path):
     assert [q.get('name') for q in pts] == ['', 'WP2', 'WP3', 'HOME']                        # le point 1 du paquet disparaît, à toute distance
     on_ship(pts[3], STENNIS, 'Land')
     assert pts[3]['action'] == 'Landing' and pts[3]['speed'] == 45                            # la vitesse du point d'avant
-    assert stands(g) == [('1', '1'), ('2', '2')]                                              # en texte
+    assert stands(g) == [None, None]                                                          # DCS choisit les places
     heading = math.atan2(9000 - ship[4], 9000 - ship[3])
     for u in units(g):
         assert (u['x'], u['y'], u['alt'], u['alt_type'], u['speed']) == (ship[3], ship[4], 0, 'BARO', 0), u
@@ -259,9 +261,9 @@ def test_one_ship_creates_the_flight_on_its_deck(browser, tmp_path):
     assert tag == 'Stennis-1, sur le pont, à froid', tag
     # le même paquet, une seconde fois : le vol existe, rien ne change
     before = hq.evaluate('_HQ_MIZ_CONTEXT.missionText')
-    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1, 2))))
+    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', 2)))
     card = cards(hq)['ANTON']
-    assert 'ANTON-1 : H1' in card['lines'] and card['lists'] == [], card                      # ses propres appareils ne le gênent pas
+    assert expected(hq, 'ANTON') == 'Places prévues : ANTON-1 en H1, ANTON-2 en H2' and card['lists'] == [], card      # ses propres appareils ne le décalent pas
     report = apply(hq)
     assert any('rien à écrire' in l.lower() or l.startswith('a|') for l in report) and not any(l.startswith(('ok|', 'w|')) for l in report), report
     assert hq.evaluate('_HQ_MIZ_CONTEXT.missionText') == before
@@ -271,15 +273,17 @@ def test_hot_start_in_english_and_no_route(browser, tmp_path):
     pg, hq = hq_frame(browser)
     open_miz(hq, tmp_path, 'h')
     hq.evaluate("setLang('en')")
-    load_package(hq, tmp_path, 'p.json', package(flight('NOROUTE', (None,), route=None, start='parkingHot'), flight('ONE', (None,), route={'1': ROUTE['1']}),
-                                                flight('AS-IS', (None,), back=False)))
+    load_package(hq, tmp_path, 'p.json', package(flight('NOROUTE', route=None, start='parkingHot'), flight('ONE', route={'1': ROUTE['1']}),
+                                                flight('AS-IS', back=False)))
     check_create(hq)
     c = cards(hq)
     assert c['NOROUTE']['lines'] == ['Start (Flight Configurator): CVN-74 John C. Stennis, on deck, engines running', 'Ship: “Stennis-1”, the only CVN-74 John C. Stennis of the blue side',
-                                     'NOROUTE-1: DCS chooses'], c['NOROUTE']
+                                     'Expected spots: NOROUTE-1 on H1'], c['NOROUTE']
+    assert [expected(hq, n) for n in ('ONE', 'AS-IS')] == ['Expected spots: ONE-1 on H2 · 1 aircraft starts from this ship before this flight',
+                                                           'Expected spots: AS-IS-1 on H3 · 2 aircraft start from this ship before this flight'], c
     assert not any('Return' in l for n in c for l in c[n]['lines']), c
     report = apply(hq)
-    assert any('created — USA, on the deck of “Stennis-1” (DCS chooses), engines running, 1 unit' in l for l in report), report
+    assert any('created — USA, on the deck of “Stennis-1”, engines running, 1 unit' in l for l in report), report
     assert not any('deck landing' in l for l in report), report
     _, grp = written(pg, hq, tmp_path, 'h')
     p = points(grp['NOROUTE'])
@@ -290,105 +294,150 @@ def test_hot_start_in_english_and_no_route(browser, tmp_path):
     assert stands(grp['NOROUTE']) == [None]
 
 
-# ================= plusieurs navires, les places prises =================
-def test_several_ships_and_taken_spots(browser, tmp_path):
+# ================= les places prévues : l'ordre de la mission écrite =================
+AHEAD = ' appareils partent de ce navire avant ce vol'
+
+
+@pytest.mark.parametrize('tag,kw', [('sans', {'sar': [None, None]}), ('nombre', {'sar': ['7', '3'], 'sar_link': 'linkUnit'}), ('texte', {'sar': ['"1"', '"2"']})])
+def test_helicopters_already_aboard_push_the_flight_along(browser, tmp_path, tag, kw):
+    """Deux hélicoptères à bord, avec ou sans numéro : le vol créé aura H3 et H4 ; leurs clés ne bougent pas."""
     pg, hq = hq_frame(browser)
-    n1, f1, s1 = spot('tarawa', 'H1')
-    free = sorted(('H3', 'H4'), key=lambda n: math.hypot(spot('tarawa', n)[1] - f1, spot('tarawa', n)[2] - s1))      # H2 : demandée par l'unité suivante
-    nearest = spot('tarawa', free[0])[0]
-    pack = package(flight('BERTA', (1, 2), typ='LHA_Tarawa'))
-    # H1 prise par un hélicoptère de la mission : numéro en texte (lié par helipadId), puis en nombre (lié par linkUnit)
-    for tag, kw in (('txt', {'sar': ['"1"']}), ('num', {'sar': ['1'], 'sar_link': 'linkUnit'})):
-        open_miz(hq, tmp_path, tag, **kw)
-        load_package(hq, tmp_path, 'p.json', pack)
-        check_create(hq)
-        card = cards(hq)['BERTA']
-        kind, label, chosen, options = card['lists'][0]
-        assert (kind, label) == ('ship', 'Navire de la mission (2 du même type)') and chosen.startswith('« Tarawa-1 » · à ') and chosen.endswith(' km du 1er point'), card
-        assert [o.split(' ·')[0] for o in options] == ['« Tarawa-1 »', '« Tarawa-2 »'], options       # le plus proche du 1er point de la route en tête
-        assert card['red'] == ['BERTA-1 : H1 prise par « SAR »'], card
-        kind, label, chosen, options = card['lists'][1]
-        assert (kind, label) == ('deck', 'Places libres') and chosen.startswith(free[0] + ' · '), (chosen, free)
-        assert [o.split(' ')[0] for o in options] == free + ['DCS'], options                          # ni H1 prise, ni H2 demandée ; « DCS choisit » à la fin
-        fwd = spot('tarawa', free[0])[1]
-        assert chosen == '%s · %d m vers %s' % (free[0], round(abs(fwd)), 'l’avant' if fwd > 0 else 'l’arrière'), chosen
-        assert card['lines'][-2] == 'BERTA-2 : H2', card
+    open_miz(hq, tmp_path, tag, **kw)
+    before = hq.evaluate('_HQ_MIZ_CONTEXT.missionText')
+    load_package(hq, tmp_path, 'p.json', package(flight('BERTA', 2, typ='LHA_Tarawa')))
+    check_create(hq)
+    card = cards(hq)['BERTA']
+    assert expected(hq, 'BERTA') == 'Places prévues : BERTA-1 en H3, BERTA-2 en H4 · 2' + AHEAD, card
+    assert card['red'] == [] and [x[:2] for x in card['lists']] == [['ship', 'Navire de la mission (2 du même type)']], card
+    assert [o.split(' ·')[0] for o in card['lists'][0][3]] == ['« Tarawa-1 »', '« Tarawa-2 »'], card       # le plus proche du 1er point de la route en tête
+    choose(hq, 'BERTA', 'ship', TARAWA2)                                                                  # la ligne suit le navire choisi
+    assert expected(hq, 'BERTA') == 'Places prévues : BERTA-1 en H1, BERTA-2 en H2', cards(hq)['BERTA']
+    choose(hq, 'BERTA', 'ship', TARAWA1)
+    assert expected(hq, 'BERTA').startswith('Places prévues : BERTA-1 en H3, '), cards(hq)['BERTA']
     report = apply(hq)
-    assert any('(%d, 2)' % nearest in l for l in report), report
-    _, grp = written(pg, hq, tmp_path, 'num')
-    assert stands(grp['BERTA']) == [(str(nearest), str(nearest)), ('2', '2')]
-    on_ship(points(grp['BERTA'])[0], TARAWA1)
-    # un avion au même numéro : une autre place, H1 est libre
-    open_miz(hq, tmp_path, 'jag', jag=['"1"'])
-    load_package(hq, tmp_path, 'p.json', pack)
+    assert any(l.startswith('ok|') and 'sur le pont de « Tarawa-1 », à froid, 2 unités' in l for l in report), report
+    text, grp = written(pg, hq, tmp_path, tag)
+    assert stands(grp['BERTA']) == [None, None]
+    assert group_text(text, 'SAR') == group_text(before, 'SAR')                                          # les autres groupes, à l'octet
+
+
+def test_a_plane_aboard_does_not_shift_a_helicopter(browser, tmp_path):
+    pg, hq = hq_frame(browser)
+    open_miz(hq, tmp_path, 'jag', jag=['"1"', None])
+    load_package(hq, tmp_path, 'p.json', package(flight('BERTA', 2, typ='LHA_Tarawa'), flight('JETS', 1, typ='LHA_Tarawa', utype='AV8BNA')))
     check_create(hq)
-    card = cards(hq)['BERTA']
-    assert card['red'] == [] and card['lines'][-3:-1] == ['BERTA-1 : H1', 'BERTA-2 : H2'] and [x[0] for x in card['lists']] == ['ship'], card
-    # « DCS choisit » dans la liste, puis l'autre Tarawa, où H1 est libre
-    open_miz(hq, tmp_path, 'dcs', sar=['"1"'])
-    load_package(hq, tmp_path, 'p.json', pack)
+    assert expected(hq, 'BERTA') == 'Places prévues : BERTA-1 en H1, BERTA-2 en H2', cards(hq)['BERTA']
+    assert expected(hq, 'JETS') == 'Places prévues : JETS-1 en A3 · 2' + AHEAD, cards(hq)['JETS']
+
+
+@pytest.mark.parametrize('tag,extra,ahead', [('retard', '["start_time"] = 600, ', False), ('tardif', '["lateActivation"] = true, ', False),
+                                             ('aucun', '["start_time"] = 0, ["lateActivation"] = false, ', True)])
+def test_a_delayed_or_late_group_goes_after_all_the_others(browser, tmp_path, tag, extra, ahead):
+    pg, hq = hq_frame(browser)
+    open_miz(hq, tmp_path, tag, sar=[None], sar_extra=extra)
+    load_package(hq, tmp_path, 'p.json', package(flight('BERTA', 1, typ='LHA_Tarawa')))
     check_create(hq)
-    choose(hq, 'BERTA', 'deck', 'dcs')
-    card = cards(hq)['BERTA']
-    assert card['lists'][1][2] == 'DCS choisit' and card['red'] == ['BERTA-1 : H1 prise par « SAR »'], card
-    choose(hq, 'BERTA', 'ship', TARAWA2)
-    card = cards(hq)['BERTA']
-    assert card['red'] == [] and card['lists'][0][2].startswith('« Tarawa-2 »') and 'BERTA-1 : H1' in card['lines'], card
+    want = 'Places prévues : BERTA-1 en H2 · 1 appareil part de ce navire avant ce vol' if ahead else 'Places prévues : BERTA-1 en H1'
+    assert expected(hq, 'BERTA') == want, cards(hq)['BERTA']
+
+
+def test_the_order_of_the_file_with_two_packages_and_three_flights(browser, tmp_path):
+    """HIND est avant SAR dans la mission : posé sur le navire, il passe devant lui. Les vols créés suivent, dans l'ordre de leur création. La ligne suit « Créer », la case Route et les paquets."""
+    pg, hq = hq_frame(browser)
+    open_miz(hq, tmp_path, 'o', hind=True, sar=['"1"'])
+    before = hq.evaluate('_HQ_MIZ_CONTEXT.missionText')
+    first = package(flight('HIND', 1, typ='LHA_Tarawa', utype='Mi-8MT'))
+    second = package(flight('BERTA', 1, typ='LHA_Tarawa'), flight('DORA', 1, typ='LHA_Tarawa'))
+    load_package(hq, tmp_path, 'p1.json', first)
+    load_package(hq, tmp_path, 'p2.json', second)
+    check_create(hq)
+    got = lambda: [expected(hq, n) for n in ('HIND', 'BERTA', 'DORA')]
+    full = ['Places prévues : HIND-1 en H1', 'Places prévues : BERTA-1 en H3 · 2' + AHEAD, 'Places prévues : DORA-1 en H4 · 3' + AHEAD]
+    assert got() == full, cards(hq)
+
+    def box(name, sel):
+        hq.evaluate("""([name, sel]) => Array.from(document.querySelectorAll('#pk-list .pk-flight')).find(c => c.querySelector('.pk-flight-head').firstChild.textContent.trim() === name).querySelector(sel).click()""", [name, sel])
+
+    box('HIND', 'input[data-part=route]')                         # HIND garde son aérodrome
+    assert [expected(hq, n) for n in ('BERTA', 'DORA')] == ['Places prévues : BERTA-1 en H2 · 1 appareil part de ce navire avant ce vol', 'Places prévues : DORA-1 en H3 · 2' + AHEAD], cards(hq)
+    box('HIND', 'input[data-part=route]')
+    assert got() == full, cards(hq)
+    box('BERTA', 'input[data-pkc=create]')                        # BERTA n'est pas créé
+    assert expected(hq, 'DORA') == 'Places prévues : DORA-1 en H3 · 2' + AHEAD, cards(hq)
+    box('BERTA', 'input[data-pkc=create]')
+    assert got() == full, cards(hq)
+    hq.evaluate("document.querySelectorAll('#pk-list [data-pk-remove]')[0].click()")      # le paquet de HIND retiré
+    assert [expected(hq, n) for n in ('BERTA', 'DORA')] == ['Places prévues : BERTA-1 en H2 · 1 appareil part de ce navire avant ce vol', 'Places prévues : DORA-1 en H3 · 2' + AHEAD], cards(hq)
+    load_package(hq, tmp_path, 'p1.json', first)
+    assert got() == full, cards(hq)
     report = apply(hq)
-    _, grp = written(pg, hq, tmp_path, 'dcs')
-    on_ship(points(grp['BERTA'])[0], TARAWA2)
-    assert stands(grp['BERTA']) == [('1', '1'), ('2', '2')]
+    assert not any(l.startswith('w|') for l in report), report
+    text, grp = written(pg, hq, tmp_path, 'o')
+    assert [stands(grp[n]) for n in ('HIND', 'BERTA', 'DORA')] == [[None]] * 3
+    assert group_text(text, 'SAR') == group_text(before, 'SAR')
+    for n in ('HIND', 'BERTA', 'DORA'):
+        on_ship(points(grp[n])[0], TARAWA1)
+    # les mêmes paquets, une seconde fois : la mission ne change plus, les places dites sont les mêmes
+    saved = hq.evaluate('_HQ_MIZ_CONTEXT.missionText')
+    load_package(hq, tmp_path, 'p1.json', first)
+    load_package(hq, tmp_path, 'p2.json', second)
+    assert got() == full, cards(hq)
+    report = apply(hq)
+    assert not any(l.startswith(('ok|', 'w|')) for l in report) and hq.evaluate('_HQ_MIZ_CONTEXT.missionText') == saved, report
 
 
-def test_statics_heading_and_places_taken_by_earlier_units(browser, tmp_path):
+def test_a_flight_created_in_a_country_written_before_goes_first(browser, tmp_path):
     pg, hq = hq_frame(browser)
-    near = world(STENNIS, 'nimitz', 'H1', dx=9)
-    far = world(STENNIS, 'nimitz', 'H2', dy=11)
-    fort = world(STENNIS, 'nimitz', 'H3')
-    open_miz(hq, tmp_path, 's', statics=[('PARKED', 'Helicopters', *near), ('LOIN', 'Planes', *far), ('CAISSE', 'Fortifications', *fort)])
-    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1, 2, 3))))
+    open_miz(hq, tmp_path, 'y', sar=[None], turkey=True)
+    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', 1, typ='LHA_Tarawa'), flight('BERTA', 1, typ='LHA_Tarawa')))
     check_create(hq)
-    card = cards(hq)['ANTON']
-    assert card['red'] == ['ANTON-1 : H1 prise par « PARKED »'], card                      # à 9 m : prise ; à 11 m : libre ; une fortification : rien
-    assert 'ANTON-2 : H2' in card['lines'] and 'ANTON-3 : H3' in card['lines'], card
-    assert [o.split(' ')[0] for o in card['lists'][0][3]] == ['H4', 'DCS'], card
-    # deux paquets, la même place : le second vol la trouve prise par le premier ; deux unités d'un vol ne se la partagent pas
-    open_miz(hq, tmp_path, 't')
-    load_package(hq, tmp_path, 'p1.json', package(flight('ANTON', (1,))))
-    load_package(hq, tmp_path, 'p2.json', package(flight('BERTA', (1, 1))))
-    check_create(hq)
-    c = cards(hq)
-    assert c['ANTON']['red'] == [] and 'ANTON-1 : H1' in c['ANTON']['lines'], c
-    assert c['BERTA']['red'] == ['BERTA-1 : H1 prise par « ANTON »', 'BERTA-2 : H1 prise par « ANTON »'], c
-    first, second = [x[2].split(' ')[0] for x in c['BERTA']['lists']]
-    assert len({'H1', first, second}) == 3, c
-    apply(hq)
-    _, grp = written(pg, hq, tmp_path, 't')
-    numbers = [s[0] for s in stands(grp['ANTON']) + stands(grp['BERTA'])]
-    assert numbers[0] == '1' and len(set(numbers)) == 3, numbers
-    # plus de place libre : DCS choisit, le vol est créé
-    open_miz(hq, tmp_path, 'u', statics=[('S%d' % i, 'Helicopters', *world(STENNIS, 'nimitz', 'H%d' % i)) for i in (1, 2, 3, 4)])
-    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1,))))
-    check_create(hq)
-    card = cards(hq)['ANTON']
-    assert card['red'] == ['ANTON-1 : H1 prise par « S1 »'] and card['lists'][0][2:] == ['DCS choisit', ['DCS choisit']] and 'route' in card['parts'], card
-    apply(hq)
-    _, grp = written(pg, hq, tmp_path, 'u')
-    assert stands(grp['ANTON']) == [None]
+    usa = ['Places prévues : ANTON-1 en H2 · 1 appareil part de ce navire avant ce vol', 'Places prévues : BERTA-1 en H3 · 2' + AHEAD]
+    assert [expected(hq, n) for n in ('ANTON', 'BERTA')] == usa, cards(hq)
+    choose(hq, 'ANTON', 'country', 'Turkey')                      # la ligne suit le pays
+    assert [expected(hq, n) for n in ('ANTON', 'BERTA')] == ['Places prévues : ANTON-1 en H1', 'Places prévues : BERTA-1 en H3 · 2' + AHEAD], cards(hq)
+    report = apply(hq)
+    assert any('créé — Turkey, sur le pont de « Tarawa-1 »' in l for l in report), report
+    text, _ = written(pg, hq, tmp_path, 'y')
+    assert text.index('"ANTON-1"') < text.index('"SAR-1"') < text.index('"BERTA-1"')
 
 
-def test_the_spots_of_a_ship_heading_east(browser, tmp_path):
-    """Le sens est écrit ici à la main, sans la formule de world() : au cap 90, l'avant du navire va vers l'est (+y) et tribord vers le sud (−x)."""
+def test_a_flight_a_package_takes_off_the_deck_no_longer_counts(browser, tmp_path):
     pg, hq = hq_frame(browser)
-    _, fwd, stbd = spot('nimitz', 'H1')
-    _, _, _, x, y, heading = FLEET[STENNIS]
-    assert heading == math.pi / 2
-    for tag, at, red in (('est', (x - stbd, y + fwd), ['ANTON-1 : H1 prise par « PARKED »']), ('nord', (x + fwd, y + stbd), [])):      # « nord » : le décalage d'un cap 0
-        open_miz(hq, tmp_path, tag, statics=[('PARKED', 'Helicopters', *at)])
-        load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1,))))
-        check_create(hq)
-        card = cards(hq)['ANTON']
-        assert card['red'] == red, (tag, card)
+    open_miz(hq, tmp_path, 'x', sar=[None], sar_skill='Client')
+    air = flight('SAR', 1, utype='Mi-8MT', dep=departure(), route={'1': ROUTE['1'], '2': ROUTE['2']})
+    air['units'][0]['stand'] = S26
+    load_package(hq, tmp_path, 'p.json', package(flight('BERTA', 1, typ='LHA_Tarawa'), air))
+    check_create(hq)
+    assert expected(hq, 'BERTA') == 'Places prévues : BERTA-1 en H1', cards(hq)
+    apply(hq)
+    _, grp = written(pg, hq, tmp_path, 'x')
+    assert 'helipadId' not in points(grp['SAR'])[0] and stands(grp['BERTA']) == [None] and units(grp['SAR'])[0]['parking_id'] == '26'
+
+
+def test_every_aircraft_of_a_group_put_on_a_deck_loses_its_keys(browser, tmp_path):
+    """Un groupe de la mission à deux appareils, un paquet qui n'en porte qu'un : aucun des deux ne garde de place."""
+    pg, hq = hq_frame(browser)
+    open_miz(hq, tmp_path, 'g', sar=['1', '2'], sar_skill='Client')
+    load_package(hq, tmp_path, 'p.json', package(flight('SAR', 1, typ='LHA_Tarawa', utype='Mi-8MT')))
+    assert expected(hq, 'SAR') == 'Places prévues : SAR-1 en H1', cards(hq)
+    apply(hq)
+    text, grp = written(pg, hq, tmp_path, 'g')
+    strict_commas(text)
+    assert stands(grp['SAR']) == [None, None]
+
+
+def test_a_ship_without_a_plan_and_the_rules_of_the_deck(browser, tmp_path):
+    pg, hq = hq_frame(browser)
+    open_miz(hq, tmp_path, 'v', perry=True)
+    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', 1, typ='PERRY', utype='Mi-8MT'), flight('BERTA', 2, typ='PERRY', utype='Mi-8MT')))
+    check_create(hq)
+    assert [expected(hq, n) for n in ('ANTON', 'BERTA')] == ['Places : DCS choisit', 'Places : DCS choisit · 1 appareil part de ce navire avant ce vol'], cards(hq)
+    seats = lambda ship, *types: hq.evaluate("""([ship, types]) => { const g = { units: types.map(t => ({ kind: t === 'AV8BNA' || t === 'F-16C_50' ? 'plane' : 'helicopter', type: t })) };
+        return pkDeckSeats(ship, [g]).get(g).spots; }""", [ship, list(types)])
+    assert seats('Essex', 'Mi-24P', 'Mi-8MT') == [None, 'H1']                                  # aucun Mi-24P : il ne compte pas
+    assert seats('atconveyor', 'Mi-24P', 'Mi-24P', 'Mi-8MT') == ['H1', None, 'H2']             # un seul Mi-24P
+    assert seats('hms_invincible', *['Mi-8MT'] * 8) == ['H%d' % i for i in range(1, 8)] + [None]
+    assert seats('LHA_Tarawa', 'AV8BNA', 'F-16C_50', '', 'Mi-8MT', 'AV8BNA') == ['A1', None, None, 'H1', 'A2']      # un type que le pont ne prend pas, ou sans type
 
 
 def move_parking_keys(path, where, trailing, one_line):
@@ -435,8 +484,8 @@ def test_dcs_chooses_removes_the_keys_wherever_they_are(browser, tmp_path, where
     strict_commas(before)
     hq.set_input_files('#miz-file-input', str(miz))
     attendre(hq, '!!_HQ_MIZ_CONTEXT && !!HQ_SNAPSHOT && !_mizLoading', 'le .miz ouvert', lu='[!!_HQ_MIZ_CONTEXT, !!HQ_SNAPSHOT, _mizLoading]')
-    load_package(hq, tmp_path, 'p.json', package(flight('HIND', (None,), typ='LHA_Tarawa', utype='Mi-8MT')))
-    assert 'HIND-1 : DCS choisit' in cards(hq)['HIND']['lines']
+    load_package(hq, tmp_path, 'p.json', package(flight('HIND', typ='LHA_Tarawa', utype='Mi-8MT')))
+    assert expected(hq, 'HIND') == 'Places prévues : HIND-1 en H1'
     report = apply(hq)
     assert any(l.startswith('ok|') for l in report) and not any(l.startswith('w|') for l in report), report
     text, grp = written(pg, hq, tmp_path, 'k')
@@ -451,8 +500,8 @@ def test_no_ship_then_another_one_chosen(browser, tmp_path):
     pg, hq = hq_frame(browser)
     open_miz(hq, tmp_path, 'n')
     start = hq.evaluate('_HQ_MIZ_CONTEXT.missionText')
-    pack = package(flight('EMIL', (1,), typ='Forrestal'), flight('XRAY', (1,), dep=ship_dep('NotInTable', name='Mystery ship')),
-                   flight('JETS', (None,), typ='Forrestal', utype='F-16C_50'))
+    pack = package(flight('EMIL', typ='Forrestal'), flight('XRAY', dep=ship_dep('NotInTable', name='Mystery ship')),
+                   flight('JETS', typ='Forrestal', utype='F-16C_50'))
     load_package(hq, tmp_path, 'p.json', pack)
     check_create(hq)
     c = cards(hq)
@@ -467,12 +516,11 @@ def test_no_ship_then_another_one_chosen(browser, tmp_path):
     why = 'absent de la mission · aucun CV-59 Forrestal du camp bleu : vol non créé ; choisissez un autre navire, ou posez-en un dans la mission'
     assert any(l.startswith('a|') and 'EMIL' in l and why in l for l in report), report
     assert hq.evaluate('_HQ_MIZ_CONTEXT.missionText') == start
-    # un autre navire : chaque unité a la liste des places libres, « DCS choisit » choisi
+    # un autre navire : la place prévue sur celui-là
     choose(hq, 'EMIL', 'ship', STENNIS)
     card = cards(hq)['EMIL']
     assert card['red'] == ['Aucun CV-59 Forrestal du camp bleu dans la mission.'] and card['lists'][0][2].startswith('CVN-74 John C. Stennis « Stennis-1 » · à '), card
-    assert card['lists'][1][2] == 'DCS choisit' and [o.split(' ')[0] for o in card['lists'][1][3]] == ['H1', 'H2', 'H3', 'H4', 'DCS'], card
-    assert 'EMIL-1 : DCS choisit' in card['lines'] and 'route' in card['parts'], card
+    assert len(card['lists']) == 1 and expected(hq, 'EMIL') == 'Places prévues : EMIL-1 en H1' and 'route' in card['parts'], card
     # le choix se garde
     hq.evaluate('pkRender()')
     assert cards(hq)['EMIL']['lists'][0][2].startswith('CVN-74'), cards(hq)['EMIL']
@@ -485,7 +533,7 @@ def test_no_ship_then_another_one_chosen(browser, tmp_path):
 def test_the_choice_drops_with_the_coalition_and_names_order_without_a_route(browser, tmp_path):
     pg, hq = hq_frame(browser)
     open_miz(hq, tmp_path, 'c')
-    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1,), typ='LHA_Tarawa', coalition=None, route=None)))
+    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', typ='LHA_Tarawa', coalition=None, route=None)))
     check_create(hq)
 
     def side(value):
@@ -506,13 +554,13 @@ def test_the_choice_drops_with_the_coalition_and_names_order_without_a_route(bro
 # ================= le vol déjà dans la mission =================
 def test_existing_flight_to_a_ship_and_back_to_an_airfield(browser, tmp_path):
     pg, hq = hq_frame(browser)
-    hind = lambda **kw: flight('HIND', (None,), typ='LHA_Tarawa', utype='Mi-8MT', **kw)
+    hind = lambda **kw: flight('HIND', typ='LHA_Tarawa', utype='Mi-8MT', **kw)
     open_miz(hq, tmp_path, 'e', hind=True)
     load_package(hq, tmp_path, 'p.json', package(hind()))
     card = cards(hq)['HIND']
-    assert card['lines'][0] == 'Départ (Flight Configurator) : LHA-1 Tarawa, sur le pont, à froid' and card['lines'][-2:] == ['HIND-1 : DCS choisit', 'Retour : appontage sur « Tarawa-1 », au point 4'], card
+    assert card['lines'][0] == 'Départ (Flight Configurator) : LHA-1 Tarawa, sur le pont, à froid' and card['lines'][-2:] == ['Places prévues : HIND-1 en H1', 'Retour : appontage sur « Tarawa-1 », au point 4'], card
     report = apply(hq)
-    assert any(l.startswith('ok|') and 'départ « Tarawa-1 », places DCS choisit, à froid · appontage au point 4' in l for l in report), report
+    assert any(l.startswith('ok|') and 'départ « Tarawa-1 », à froid · appontage au point 4' in l for l in report), report
     assert not any(l.startswith('w|') for l in report), report
     text, grp = written(pg, hq, tmp_path, 'e')
     g = grp['HIND']
@@ -523,13 +571,13 @@ def test_existing_flight_to_a_ship_and_back_to_an_airfield(browser, tmp_path):
     u = units(g)[0]
     assert (u['x'], u['y'], u['alt'], u['alt_type'], u['speed']) == (1000, 2000, 0, 'BARO', 0) and (g['x'], g['y']) == (1000, 2000)
     ut = unit_text(text, 'HIND-1')
-    assert '"parking"' not in ut and '"parking_id"' not in ut and ut.count('["onboard_num"]') == 1, ut      # « DCS choisit » : les deux clés sortent de la table
+    assert '"parking"' not in ut and '"parking_id"' not in ut and ut.count('["onboard_num"]') == 1, ut      # sur un navire, les deux clés sortent de la table
     before = hq.evaluate('_HQ_MIZ_CONTEXT.missionText')
     load_package(hq, tmp_path, 'p.json', package(hind()))
     report = apply(hq)
     assert not any(l.startswith(('ok|', 'w|')) for l in report) and hq.evaluate('_HQ_MIZ_CONTEXT.missionText') == before, report
-    # un paquet d'aérodrome sur le vol parti du navire : plus de lien au navire, les places sont écrites
-    air = flight('HIND', (None,), utype='Mi-8MT', dep=departure(), route={'1': ROUTE['1'], '2': ROUTE['2']})
+    # un paquet d'aérodrome sur le vol parti du navire : plus de lien au navire, la place de parking est écrite
+    air = flight('HIND', utype='Mi-8MT', dep=departure(), route={'1': ROUTE['1'], '2': ROUTE['2']})
     air['units'][0]['stand'] = S26
     load_package(hq, tmp_path, 'q.json', package(air))
     report = apply(hq)
@@ -543,7 +591,7 @@ def test_existing_flight_to_a_ship_and_back_to_an_airfield(browser, tmp_path):
 def test_existing_flight_keeps_the_mission_departure_without_a_ship(browser, tmp_path):
     pg, hq = hq_frame(browser)
     open_miz(hq, tmp_path, 'k', hind=True)
-    load_package(hq, tmp_path, 'p.json', package(flight('HIND', (None,), typ='Forrestal', utype='Mi-8MT')))
+    load_package(hq, tmp_path, 'p.json', package(flight('HIND', typ='Forrestal', utype='Mi-8MT')))
     card = cards(hq)['HIND']
     assert card['red'] == ['Aucun CV-59 Forrestal du camp bleu dans la mission.'] and card['lists'][0][2] == '— à choisir —', card
     report = apply(hq)
@@ -558,13 +606,13 @@ def test_existing_flight_keeps_the_mission_departure_without_a_ship(browser, tmp
 def test_the_ship_the_flight_already_starts_from_comes_first(browser, tmp_path):
     pg, hq = hq_frame(browser)
     open_miz(hq, tmp_path, 'm', hind=True)
-    pack = package(flight('HIND', (2,), typ='LHA_Tarawa', utype='Mi-8MT'))
+    pack = package(flight('HIND', typ='LHA_Tarawa', utype='Mi-8MT'))
     load_package(hq, tmp_path, 'p.json', pack)
     choose(hq, 'HIND', 'ship', TARAWA2)
     apply(hq)
     load_package(hq, tmp_path, 'p.json', pack)
     card = cards(hq)['HIND']
-    assert card['lists'][0][2].startswith('« Tarawa-2 »') and card['lists'][0][3][0].startswith('« Tarawa-2 »') and 'HIND-1 : H2' in card['lines'], card
+    assert card['lists'][0][2].startswith('« Tarawa-2 »') and card['lists'][0][3][0].startswith('« Tarawa-2 »') and 'Places prévues : HIND-1 en H1' in card['lines'], card
 
 
 # ================= l'appontage =================
@@ -609,7 +657,7 @@ def test_the_deck_landing_of_a_flight_already_in_the_mission(browser, tmp_path):
     got = {}
     for tag, route in routes.items():
         open_miz(hq, tmp_path, tag, hind=True)
-        load_package(hq, tmp_path, 'p.json', package(flight('HIND', (None,), typ='LHA_Tarawa', utype='Mi-8MT', route=route)))
+        load_package(hq, tmp_path, 'p.json', package(flight('HIND', typ='LHA_Tarawa', utype='Mi-8MT', route=route)))
         back = [l for l in cards(hq)['HIND']['lines'] if l.startswith('Retour')]
         report = apply(hq)
         assert any(l.startswith('ok|') for l in report) and not any(l.startswith('w|') for l in report), (tag, report)
@@ -642,8 +690,8 @@ BASE_SHA = '0b4ae08133e91ee299b30e97f406f7dc09641e5262618d72de25c75bd9107f4b'
 
 
 def plain_package():
-    a = flight('NEUF', (None, None), utype='Mi-8MT', dep=departure(), route={'1': ROUTE['1'], '2': ROUTE['2'], '3': ROUTE['4']})
-    b = flight('HIND', (None,), utype='Mi-8MT', dep=departure(), route={'1': ROUTE['1'], '2': ROUTE['3']})
+    a = flight('NEUF', 2, utype='Mi-8MT', dep=departure(), route={'1': ROUTE['1'], '2': ROUTE['2'], '3': ROUTE['4']})
+    b = flight('HIND', utype='Mi-8MT', dep=departure(), route={'1': ROUTE['1'], '2': ROUTE['3']})
     a['units'][0]['stand'] = S26
     return package(a, b)
 
@@ -673,14 +721,15 @@ BOXES = """() => { const out = [];
 def test_the_card_holds_in_its_width(browser, tmp_path, width, touch):
     pg, hq = hq_frame(browser, width=width, height=844, has_touch=touch, is_mobile=touch)
     open_miz(hq, tmp_path, 'w%d' % width, sar=['"1"'])
-    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', (1, 2), typ='LHA_Tarawa'), flight('EMIL', (1,), typ='Forrestal')))
+    load_package(hq, tmp_path, 'p.json', package(flight('ANTON', 4, typ='LHA_Tarawa'), flight('EMIL', typ='Forrestal')))
     check_create(hq)
     hq.evaluate("document.getElementById('btn-packages').click()")       # la fenêtre des paquets
-    attendre(hq, "!document.getElementById('pk-modal').hidden && document.querySelectorAll('#pk-list label.pk-dksel').length >= 3", 'la fenêtre des paquets et les listes du départ')
+    attendre(hq, "!document.getElementById('pk-modal').hidden && document.querySelectorAll('#pk-list label.pk-dksel').length >= 2", 'la fenêtre des paquets et les listes du départ')
+    assert expected(hq, 'ANTON') == 'Places prévues : ANTON-1 en H2, ANTON-2 en H3, ANTON-3 en H4, ANTON-4 en H5 · 1 appareil part de ce navire avant ce vol'      # la ligne la plus longue
     for theme in hq.evaluate("() => [document.body.getAttribute('data-theme'), 'modern-nato']"):
         hq.evaluate("t => document.body.setAttribute('data-theme', t)", theme)
         got = hq.evaluate(BOXES)
         assert got['out'] == [] and got['page'] <= 0, (theme, got)
-        assert len(got['lists']) >= 3 and all(x['width'] > 100 for x in got['lists']), (theme, got)
+        assert len(got['lists']) >= 2 and all(x['width'] > 100 for x in got['lists']), (theme, got)
         if width < 720:
             assert all(x['above'] and x['height'] >= 44 for x in got['lists']), (theme, got)      # le libellé au-dessus de sa liste, 44 px au doigt

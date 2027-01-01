@@ -240,11 +240,6 @@
      },
      "onboardNum": "01",
      "stand": null,
-     "spot": {
-      "spot": "H1",
-      "kind": "helicopter",
-      "parking": 1
-     },
      "AddPropAircraft": {
       "ExhaustScreen": true
      }
@@ -320,7 +315,6 @@
      },
      "onboardNum": "02",
      "stand": null,
-     "spot": null,
      "AddPropAircraft": {
       "ExhaustScreen": true
      }

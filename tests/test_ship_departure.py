@@ -1,4 +1,4 @@
-"""Partir d'un navire (Flight Configurator) : tools/gen_ships.py, data/ships.json, la liste « Base de départ », le groupe et ses unités, le plan du pont, le paquet et le travail.
+"""Partir d'un navire (Flight Configurator) : tools/gen_ships.py, data/ships.json, la liste « Base de départ », le groupe et les places prévues de ses unités, le plan du pont, le paquet et le travail.
 Le générateur se joue sur des sources fabriquées ; le reste sur le Flight Configurator construit (dist/dcs_flight_configurator.html, chromium), sans réseau ; état seulement, jamais une durée."""
 import json
 import re
@@ -117,14 +117,13 @@ def test_generator_refuses_what_it_cannot_read(tmp_path, casse):
 SEED = """(groups) => { S.flights = groups.map(g => { const f = newFlight(); f.name = g.name; f.units = g.types.map(t => fcMadeUnit(t)); if (g.route) f.route = { points: g.route }; return f; });
   S.sel = { f: 0, u: 0 }; renderAll(); }"""
 CHOOSE = """([fi, k, v]) => { const s = document.querySelector('.fc-flight[data-f="' + fi + '"] select[data-k="' + k + '"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }"""
-SPOT = """([fi, ui, v]) => { const f = S.flights[fi]; fpSetSpot(f, f.units[ui], v); }"""
 STATE = """(fi) => { const f = S.flights[fi]; return { base: f.base, ship: f.ship === undefined ? null : f.ship, back: f.shipBack === undefined ? null : f.shipBack, start: f.start,
-  spots: f.units.map(u => u.spot === undefined ? null : u.spot), stands: f.units.map(u => u.stand) }; }"""
+  stands: f.units.map(u => u.stand) }; }"""
 VIEW = """(fi) => { const el = flightEl(fi), sum = el.querySelector('.fp-sum'), v = e => !!e && !e.hidden && e.getClientRects().length > 0;
-  return { sum: v(sum) ? sum.textContent : null, plan: v(el.querySelector('.fp-places')) ? el.querySelector('.fp-places button').textContent : null, back: v(el.querySelector('.fp-back')),
+  return { sum: v(sum) ? sum.textContent : null, plan: v(el.querySelector('.fp-places')) ? el.querySelector('.fp-places button').textContent : null,
+    label: v(el.querySelector('.fp-places')) ? el.querySelector('.fp-places label').textContent : null, back: v(el.querySelector('.fp-back')),
     start: [...el.querySelector('select[data-k="fstart"]').options].map(o => o.textContent),
-    units: S.flights[fi].units.map((u, ui) => { const ue = unitEl(fi, ui).querySelector('.fp-unit'), sel = ue && ue.querySelector('select');
-      return ue && !ue.hidden ? { opts: [...sel.options].map(o => (o.disabled ? '~' : '') + o.value + '|' + o.textContent), value: sel.value, plan: v(ue.querySelector('button[data-act="fp-plan-u"]')) } : null; }),
+    units: S.flights[fi].units.map((u, ui) => v(unitEl(fi, ui).querySelector('.fp-unit'))),
     bar: document.getElementById('fc-status').textContent }; }"""
 BASES = """(fi) => { const out = []; let g = null; document.querySelector('.fc-flight[data-f="' + fi + '"] select[data-k="fbase"]').querySelectorAll('option').forEach(o => {
   const l = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : ''; if (l !== g) { g = l; out.push([l, []]); } out[out.length - 1][1].push(o.value); }); return out; }"""
@@ -142,6 +141,30 @@ def seed(fr, *groups):
 
 def G(name, *types, **kw):
     return dict(name=name, types=list(types), **kw)
+
+
+WP = 'Le 1er point de la route devient ce navire quand HQ met le vol dans la mission.'
+DCS = 'DCS choisit la place. ' + WP
+
+
+def order(*said):
+    """Le début de la note : la place prévue de chaque unité (un nom de place, ou None sans place connue)."""
+    txt = ', '.join('unité %d %s' % (i + 1, 'en ' + n if n else 'sans place connue') for i, n in enumerate(said))
+    return 'DCS place les appareils dans l’ordre : %s, si personne d’autre ne part de ce navire avant ce groupe. ' % txt
+
+
+def camp(fr, *camps):
+    fr.evaluate("(c) => { c.forEach((x, i) => { S.flights[i].coalition = x; }); renderAll(); }", list(camps))
+
+
+def marks(fr):
+    """Les marques du plan ouvert : {sorte: [noms des places]}."""
+    got = fr.evaluate("""() => [...document.querySelectorAll('#fp-plan .fp-st')].reduce((o, g) => { (o[g.dataset.kind] = o[g.dataset.kind] || []).push(g.dataset.id); return o; }, {})""")
+    return {k: sorted(v, key=lambda n: (n[0], int(n[1:]))) for k, v in got.items()}
+
+
+def places(letter, a, b):
+    return ['%s%d' % (letter, i) for i in range(a, b + 1)]
 
 
 def names(ids, key):
@@ -174,33 +197,42 @@ def test_the_list_has_four_groups_and_offers_the_ships_the_group_can_use(browser
 @needs_pw
 def test_a_ship_group_its_note_and_its_units(browser):
     pg, fr = open_fc(browser)
-    seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P'), G('BRAVO', 'Mi-24P'))
+    seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P'))
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
     v = fr.evaluate(VIEW, 0)
-    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parking', 'spots': [None, None], 'stands': [None, None]}
-    assert v['start'] == ['Sur le pont, à froid', 'Sur le pont, moteurs en route'] and v['plan'] == 'Plan du pont ▸' and v['back']
-    assert v['sum'] == '4 places de pont pour un Mi-24P · DCS choisit. Le 1er point de la route devient ce navire quand HQ met le vol dans la mission.'
+    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parking', 'stands': [None, None]}
+    assert v['start'] == ['Sur le pont, à froid', 'Sur le pont, moteurs en route'] and v['plan'] == 'Plan du pont ▸' and v['label'] == 'Pont' and v['back']
+    assert v['units'] == [False, False]                                                        # plus de champ « Place » sur un navire
+    assert v['sum'] == order('H1', 'H2') + WP
     assert 'sans place' not in v['bar'] and 'ALPHA : sans' not in v['bar']                      # un navire : rien sur les places ni sur la route
-    opts = v['units'][0]['opts']
-    assert opts[0] == '|DCS choisit' and opts[1] == 'H1|H1 · 102 m vers l’avant' and [o.split('|')[0] for o in opts] == ['', 'H1', 'H2', 'H3', 'H4']
-    fr.evaluate(SPOT, [0, 0, 'H1'])
-    fr.evaluate(SPOT, [0, 1, 'H2'])
-    v = fr.evaluate(VIEW, 0)
-    assert v['sum'].startswith('4 places de pont pour un Mi-24P · choisies : H1, H2. ')
-    assert [o.split('|')[0] for o in v['units'][0]['opts']] == ['', 'H1', 'H3', 'H4', '~~H2']       # prise par le vol
-    # un autre groupe sur le même type de navire : ses places sont prises
-    fr.evaluate(CHOOSE, [1, 'fbase', 'ship:LHA_Tarawa'])
-    assert [o.split('|')[0] for o in fr.evaluate(VIEW, 1)['units'][0]['opts']] == ['', 'H3', 'H4', '~~H1', '~~H2']
-    # H1 et A1 portent le même numéro de mission et sont deux places
+    # un hélicoptère et un avion : chaque sorte a ses places
     seed(fr, G('ALPHA', 'Mi-24P', 'AV8BNA'))
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
-    fr.evaluate(SPOT, [0, 0, 'H1'])
-    fr.evaluate(SPOT, [0, 1, 'A1'])
-    v = fr.evaluate(VIEW, 0)
-    assert v['sum'].startswith('8 places de pont pour ce groupe · choisies : H1, A1. ')
-    assert v['units'][1]['opts'][1].startswith('A1|A1 · 70 m vers l’arrière') and 'H1' not in [o.split('|')[0].strip('~') for o in v['units'][1]['opts']]
-    units = fr.evaluate("() => buildPackage().flights[0].units.map(u => [u.stand, u.spot])")
-    assert units == [[None, {'spot': 'H1', 'kind': 'helicopter', 'parking': 1}], [None, {'spot': 'A1', 'kind': 'plane', 'parking': 1}]]
+    assert fr.evaluate(VIEW, 0)['sum'] == order('H1', 'A1') + WP
+    assert fr.evaluate("() => buildPackage().flights[0].units.map(u => [u.stand, 'spot' in u])") == [[None, False], [None, False]]
+    # en anglais
+    pg2, en = open_fc(browser, lang='en')
+    seed(en, G('ALPHA', 'Mi-24P'))
+    en.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+    v = en.evaluate(VIEW, 0)
+    assert v['label'] == 'Deck' and v['plan'].startswith('Deck plan')
+    assert v['sum'].startswith('DCS places the aircraft in order: unit 1 on H1, if nobody else starts from this ship before this group. '), v['sum']
+    assert pg.errs == [] and pg2.errs == []
+    pg.context.close()
+    pg2.context.close()
+
+
+@needs_pw
+def test_the_groups_of_the_same_ship_and_camp_follow_each_other(browser):
+    pg, fr = open_fc(browser)
+    seed(fr, G('ROUGE', 'Mi-24P', 'Mi-24P'), G('ALPHA', 'Mi-24P', 'Mi-24P'), G('AUTRE', 'Mi-24P'), G('BRAVO', 'Mi-24P', 'Mi-24P'))
+    camp(fr, 'red', 'blue', 'blue', 'blue')
+    for fi, ship in enumerate(('LHA_Tarawa', 'LHA_Tarawa', 'hms_invincible', 'LHA_Tarawa')):
+        fr.evaluate(CHOOSE, [fi, 'fbase', 'ship:' + ship])
+    sums = lambda: fr.evaluate("() => S.flights.map((f, fi) => flightEl(fi).querySelector('.fp-sum').textContent)")      # aussi les groupes repliés
+    assert sums() == [order('H1', 'H2') + WP, order('H1', 'H2') + WP, order('H1') + WP, order('H3', 'H4') + WP]      # ni l'autre camp ni l'autre navire ne décalent
+    camp(fr, 'blue')                                                                           # le même camp : il passe devant
+    assert [x.split(',')[0].rsplit(' ', 1)[1] for x in sums()] == ['H1', 'H3', 'H1', 'H5'], sums()
     assert pg.errs == []
     pg.context.close()
 
@@ -208,32 +240,30 @@ def test_a_ship_group_its_note_and_its_units(browser):
 @needs_pw
 def test_the_note_says_what_is_worth_knowing_of_the_deck(browser):
     pg, fr = open_fc(browser)
-    wp = 'Le 1er point de la route devient ce navire quand HQ met le vol dans la mission.'
     seed(fr, G('A', 'Mi-24P'))
-    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:Essex'])
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:Essex'])                                            # aucun Mi-24P : aucune place
     v = fr.evaluate(VIEW, 0)
-    assert v['sum'] == 'DCS choisit la place. ' + wp + ' Pendant nos essais, DCS n’y a posé aucun Mi-24P.'
-    assert [o.split('|')[0] for o in v['units'][0]['opts']] == [''] and v['units'][0]['plan']
+    assert v['sum'] == DCS + ' Pendant nos essais, DCS n’y a posé aucun Mi-24P.'
+    assert v['plan'] and v['units'] == [False]
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:PERRY'])                                            # un navire sans plan : DCS choisit, sans bouton
     v = fr.evaluate(VIEW, 0)
-    assert v['plan'] is None and not v['units'][0]['plan'] and 'aucun Mi-24P' in v['sum'] and v['back']
+    assert v['plan'] is None and v['units'] == [False] and v['sum'].startswith(DCS) and 'aucun Mi-24P' in v['sum'] and v['back']
     seed(fr, G('A', 'Mi-24P'))
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:atconveyor'])
-    assert 'qu’un' not in fr.evaluate(VIEW, 0)['sum']
-    seed(fr, G('A', 'Mi-24P', 'Mi-24P'))
+    assert fr.evaluate(VIEW, 0)['sum'] == order('H1') + WP
+    seed(fr, G('A', 'Mi-24P', 'Mi-24P'))                                                       # deux : un seul a une place
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:atconveyor'])
-    assert fr.evaluate(VIEW, 0)['sum'].endswith(' Pendant nos essais, DCS n’y a posé qu’un Mi-24P.')
+    assert fr.evaluate(VIEW, 0)['sum'] == order('H1', None) + WP + ' Pendant nos essais, DCS n’y a posé qu’un Mi-24P.'
     # un type que le pont ne prend pas : le navire reste listé et choisi
     fr.evaluate("() => { S.flights[0].units[1].type = 'F-16C_50'; renderAll(); }")
     v = fr.evaluate(VIEW, 0)
-    assert v['sum'].endswith(' Ce pont ne prend pas le %s.' % fr.evaluate("() => gameAircraftName('F-16C_50')")), v['sum']
+    assert v['sum'] == order('H1', None) + WP + ' Ce pont ne prend pas le %s.' % fr.evaluate("() => gameAircraftName('F-16C_50')"), v['sum']
     assert fr.evaluate("() => document.querySelector('select[data-k=fbase]').value") == 'ship:atconveyor'
-    # un seul appareil, une seule place : le singulier
-    seed(fr, G('A', 'AV8BNA'))
-    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
-    fr.evaluate(SPOT, [0, 0, 'A2'])
-    assert fr.evaluate(VIEW, 0)['sum'].startswith('4 places de pont pour un AV-8B')
-    assert ' · choisie : A2. ' in fr.evaluate(VIEW, 0)['sum']
+    # plus d'appareils que de places : l'Invincible en a sept
+    assert len(SHIPS['plans']['invincible']['heli']) == 7
+    seed(fr, G('A', *['Mi-8MT'] * 8))
+    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:hms_invincible'])
+    assert fr.evaluate(VIEW, 0)['sum'] == order(*places('H', 1, 7), None) + WP
     assert pg.errs == []
     pg.context.close()
 
@@ -243,23 +273,26 @@ def test_the_note_says_what_is_worth_knowing_of_the_deck(browser):
 def test_gestures_ship_airfield_ship_none(browser):
     pg, fr = open_fc(browser)
     seed(fr, G('A', 'Mi-24P'))
-    vide = {'base': None, 'ship': None, 'back': None, 'start': 'air', 'spots': [None], 'stands': [None]}
+    vide = {'base': None, 'ship': None, 'back': None, 'start': 'air', 'stands': [None]}
     base = fr.evaluate("() => +document.querySelector('select[data-k=fbase] optgroup option').value")
+    terrain = lambda: (lambda v: (v['label'], v['units'], v['back']))(fr.evaluate(VIEW, 0))
+    fr.evaluate(CHOOSE, [0, 'fbase', str(base)])
+    assert terrain() == ('Places', [True], False)
+    fr.evaluate("() => { flightEl(0).querySelector('.fp-places').dataset.marque = '1'; }")
+    marque = lambda: fr.evaluate("() => flightEl(0).querySelector('.fp-places').dataset.marque")
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
-    fr.evaluate(SPOT, [0, 0, 'H3'])
+    assert terrain() == ('Pont', [False], True) and marque() == '1'                             # l'étiquette suit, sans redessiner la fiche
     fr.evaluate(CHOOSE, [0, 'fstart', 'parkingHot'])
     fr.evaluate("() => { const c = document.querySelector('[data-k=fback]'); c.click(); }")
-    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'spots': ['H3'], 'stands': [None]}
-    fr.evaluate(CHOOSE, [0, 'fbase', str(base)])                                              # aérodrome : le navire, sa place et la case s'en vont
-    assert fr.evaluate(STATE, 0) == {'base': base, 'ship': None, 'back': None, 'start': 'parkingHot', 'spots': [None], 'stands': [None]}
-    assert not fr.evaluate(VIEW, 0)['back']
+    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'stands': [None]}
+    fr.evaluate(CHOOSE, [0, 'fbase', str(base)])                                              # aérodrome : le navire et la case s'en vont, le champ « Place » revient
+    assert fr.evaluate(STATE, 0) == {'base': base, 'ship': None, 'back': None, 'start': 'parkingHot', 'stands': [None]}
+    assert terrain() == ('Places', [True], False) and marque() == '1'
     fr.evaluate("() => { const f = S.flights[0], s = fpBaseOf(f).st.find(s => fpFits(s, 'Mi-24P')); fpSetStand(f, f.units[0], String(s.n)); }")
+    assert fr.evaluate(STATE, 0)['stands'] != [None]
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])                                      # navire : la base et la place d'aérodrome s'en vont ; le départ à chaud reste ; la case est cochée
-    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parkingHot', 'spots': [None], 'stands': [None]}
-    assert fr.evaluate("() => document.querySelector('[data-k=fback]').checked")
-    fr.evaluate(SPOT, [0, 0, 'H4'])
-    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:hms_invincible'])                                  # changer de navire vide les places
-    assert fr.evaluate(STATE, 0)['spots'] == [None]
+    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parkingHot', 'stands': [None]}
+    assert terrain() == ('Pont', [False], True) and fr.evaluate("() => document.querySelector('[data-k=fback]').checked")
     fr.evaluate(CHOOSE, [0, 'fbase', ''])                                                     # « Aucune »
     assert fr.evaluate(STATE, 0) == vide
     assert fr.evaluate("() => buildPackage().flights[0]")['departure'] == {'start': 'air', 'airdromeId': None, 'airdrome': None, 'x': None, 'y': None, 'stands': []}
@@ -274,22 +307,22 @@ def test_gestures_change_of_aircraft_type_and_back_and_of_theatre(browser):
     pg, fr = open_fc(browser)
     seed(fr, G('A', 'Mi-24P'))
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
-    fr.evaluate(SPOT, [0, 0, 'H2'])
     changer = "async (t) => { const f = S.flights[0]; u = f.units[0]; const el = unitEl(0, 0).querySelector('select[data-k=utype]'); el.value = t; u.radios = fcRadioDefaults(u.type); await changeUnitType(f, 0, 0, el); }"
-    fr.evaluate(changer, 'Mi-8MT')                                                            # un autre hélicoptère : la place reste
-    assert fr.evaluate(STATE, 0)['spots'] == ['H2']
-    fr.evaluate(changer, 'AV8BNA')                                                            # un avion : la place H ne lui va plus
-    s = fr.evaluate(STATE, 0)
-    assert s['ship'] == 'LHA_Tarawa' and s['spots'] == [None]
+    sum_ = lambda: fr.evaluate(VIEW, 0)['sum']
+    fr.evaluate(changer, 'Mi-8MT')
+    assert sum_() == order('H1') + WP
+    fr.evaluate(changer, 'AV8BNA')                                                            # un avion : la place d'avion
+    assert sum_() == order('A1') + WP and fr.evaluate(STATE, 0)['ship'] == 'LHA_Tarawa'
     fr.evaluate(changer, 'F-16C_50')                                                          # que le pont ne prend pas : le navire reste
     assert fr.evaluate(STATE, 0)['ship'] == 'LHA_Tarawa' and 'ship:LHA_Tarawa' in sum((g[1] for g in fr.evaluate(BASES, 0)), [])
+    assert sum_().startswith(DCS) and fr.evaluate(VIEW, 0)['units'] == [False]
     fr.evaluate(changer, 'Mi-24P')
-    fr.evaluate(SPOT, [0, 0, 'H2'])
     theatre = fr.evaluate("() => S.theatre")
     autre = 'Syria' if theatre != 'Syria' else 'Caucasus'
     fr.evaluate("(t) => { thSet(t); }", autre)                                                # les navires ne dépendent pas du théâtre
     assert fr.evaluate("() => S.theatre") == autre
-    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parking', 'spots': ['H2'], 'stands': [None]}
+    assert fr.evaluate(STATE, 0) == {'base': None, 'ship': 'LHA_Tarawa', 'back': None, 'start': 'parking', 'stands': [None]}
+    assert sum_() == order('H1') + WP
     assert pg.errs == []
     pg.context.close()
 
@@ -314,22 +347,24 @@ def importer(fr, chemin):
     attendre(fr, "document.getElementById('imp-modal').hidden", 'la fenêtre fermée', delai=15000)
 
 
+NOSPOT = "() => S.flights.every(f => f.units.every(u => !('spot' in u)))"
+
+
 @needs_pw
 def test_package_round_trip_work_file_and_junk(browser, tmp_path):
     pg, fr = open_fc(browser)
     seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P', route=ROUTE))
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
-    fr.evaluate(SPOT, [0, 0, 'H2'])
     fr.evaluate(CHOOSE, [0, 'fstart', 'parkingHot'])
     fr.evaluate("() => document.querySelector('[data-k=fback]').click()")
     pkg = fr.evaluate("() => buildPackage()")
     fl = pkg['flights'][0]
     assert fl['departure'] == {'start': 'parkingHot', 'airdromeId': None, 'airdrome': None, 'x': None, 'y': None, 'stands': [], 'ship': {'type': 'LHA_Tarawa', 'name': 'LHA-1 Tarawa', 'back': False}}
-    assert [(u['stand'], u['spot']) for u in fl['units']] == [(None, {'spot': 'H2', 'kind': 'helicopter', 'parking': 2}), (None, None)]
+    assert [(u['stand'], 'spot' in u) for u in fl['units']] == [(None, False), (None, False)]
     assert fl['route']['points']['1'] == ROUTE['1']                                             # le point 1 part tel que la route le porte
-    voulu = {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'spots': ['H2', None], 'stands': [None, None]}
-    # le travail : la fiche et l'état gardent ship, shipBack et spot
-    attendre(fr, "(() => { const g = gsRead(); return !!g && g.flights.length === 1 && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].units[0].spot === 'H2'; })()", 'la fiche écrite')
+    voulu = {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'stands': [None, None]}
+    # le travail : la fiche et l'état gardent ship et shipBack
+    attendre(fr, "(() => { const g = gsRead(); return !!g && g.flights.length === 1 && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].shipBack === false; })()", 'la fiche écrite')
     travail = fr.evaluate("() => JSON.stringify(S.flights)")
     fr.evaluate("(t) => { restoreState({ flights: JSON.parse(t), sel: { f: 0, u: 0 } }); renderAll(); }", travail)
     assert fr.evaluate(STATE, 0) == voulu
@@ -351,18 +386,16 @@ def test_package_round_trip_work_file_and_junk(browser, tmp_path):
     ad = json.loads(json.dumps(fl))
     base = json.loads((ROOT / 'data' / 'parkings.json').read_text(encoding='utf-8'))['theatres'][pkg['theatre']][0][0]
     ad['departure'] = {'start': 'parking', 'airdromeId': base, 'airdrome': 'x', 'x': 0, 'y': 0, 'stands': []}
-    for u in ad['units']:
-        u.pop('spot')
     importer(fr2, paquet(tmp_path, 'a.json', [ad], pkg['theatre']))
     attendre(fr2, "S.flights[0].base === %d" % base, 'la base reprise', lu='S.flights.map(f => [f.base, f.ship])')
     s = fr2.evaluate(STATE, 0)
-    assert s['ship'] is None and s['back'] is None and s['spots'] == [None, None]
+    assert s['ship'] is None and s['back'] is None
     # illisible, inconnu ou sans navire : comme absent
-    junk = fr2.evaluate("""() => [ { ship: 'NavireDeMod', shipBack: false, units: [{ type: 'Mi-24P', spot: 'H1' }] }, { ship: 7, units: [{ type: 'Mi-24P', spot: 'H1' }] },
-      { shipBack: false, units: [{ type: 'Mi-24P', spot: 'H1' }] }, { ship: 'LHA_Tarawa', shipBack: 'non', start: 'air', units: [{ type: 'Mi-24P', spot: 12 }, { type: 'Mi-24P', spot: 'Z9' }] },
-      { ship: 'LHA_Tarawa', base: 3, start: 'parking', units: [{ type: 'Mi-24P', spot: 'H1' }] } ].map(x => { const f = restoreFlight(x);
-        return [f.ship === undefined ? null : f.ship, f.shipBack === undefined ? null : f.shipBack, f.start, f.units.map(u => u.spot === undefined ? null : u.spot)]; })""")
-    assert junk == [[None, None, 'air', [None]], [None, None, 'air', [None]], [None, None, 'air', [None]], ['LHA_Tarawa', None, 'parking', [None, None]], [None, None, 'parking', [None]]]
+    junk = fr2.evaluate("""() => [ { ship: 'NavireDeMod', shipBack: false, units: [{ type: 'Mi-24P' }] }, { ship: 7, units: [{ type: 'Mi-24P' }] },
+      { shipBack: false, units: [{ type: 'Mi-24P' }] }, { ship: 'LHA_Tarawa', shipBack: 'non', start: 'air', units: [{ type: 'Mi-24P' }, { type: 'Mi-24P' }] },
+      { ship: 'LHA_Tarawa', base: 3, start: 'parking', units: [{ type: 'Mi-24P' }] } ].map(x => { const f = restoreFlight(x);
+        return [f.ship === undefined ? null : f.ship, f.shipBack === undefined ? null : f.shipBack, f.start]; })""")
+    assert junk == [[None, None, 'air'], [None, None, 'air'], [None, None, 'air'], ['LHA_Tarawa', None, 'parking'], [None, None, 'parking']]
     assert pg.errs == [] and pg2.errs == []
 
 
@@ -373,14 +406,14 @@ def test_a_work_file_brings_the_ship_to_an_existing_group(browser, tmp_path):
     fr.evaluate("() => { const f = S.flights[0]; f.coalition = 'red'; renderAll(); }")
     base = fr.evaluate("() => +document.querySelector('select[data-k=fbase] optgroup option').value")
     fr.evaluate(CHOOSE, [0, 'fbase', str(base)])
-    r = fr.evaluate("""(route) => { const source = { name: 'ALPHA', coalition: 'red', ship: 'Stennis', shipBack: false, base: null, baseTh: '', start: 'parkingHot', route: { points: route }, units: [{ type: 'Mi-24P', spot: 'H3' }, { type: 'Mi-24P', spot: null }] };
-      const t = JSON.parse(JSON.stringify(S.flights[0])); impCarryDeparture(t, { flight: source, units: source.units }); const apres = [t.ship, t.shipBack, t.base, t.start, t.units.map(u => u.spot), t.units.map(u => u.stand === undefined ? null : u.stand)];
+    r = fr.evaluate("""(route) => { const source = { name: 'ALPHA', coalition: 'red', ship: 'Stennis', shipBack: false, base: null, baseTh: '', start: 'parkingHot', route: { points: route }, units: [{ type: 'Mi-24P' }, { type: 'Mi-24P' }] };
+      const t = JSON.parse(JSON.stringify(S.flights[0])); impCarryDeparture(t, { flight: source, units: source.units }); const apres = [t.ship, t.shipBack, t.base, t.start, t.units.map(u => 'spot' in u), t.units.map(u => u.stand === undefined ? null : u.stand)];
       const sol = JSON.parse(JSON.stringify(t)); impCarryDeparture(sol, { flight: { start: 'ground', base: null }, units: [] });
       const air = JSON.parse(JSON.stringify(t)); impCarryDeparture(air, { flight: { start: 'air', base: null }, units: [] });
       const inconnu = JSON.parse(JSON.stringify(t)); impCarryDeparture(inconnu, { flight: { ship: 'NavireDeMod', base: null, start: 'parking' }, units: [] });
-      return { apres: apres, sol: [sol.ship === undefined, sol.shipBack === undefined, sol.start, sol.units.every(u => u.spot === undefined)], air: [air.ship, air.start], inconnu: inconnu.ship }; }""", ROUTE)
-    assert r['apres'] == ['Stennis', False, None, 'parkingHot', ['H3', None], [None, None]]
-    assert r['sol'] == [True, True, 'ground', True] and r['air'] == ['Stennis', 'parkingHot'] and r['inconnu'] == 'Stennis'
+      return { apres: apres, sol: [sol.ship === undefined, sol.shipBack === undefined, sol.start], air: [air.ship, air.start], inconnu: inconnu.ship }; }""", ROUTE)
+    assert r['apres'] == ['Stennis', False, None, 'parkingHot', [False, False], [None, None]]
+    assert r['sol'] == [True, True, 'ground'] and r['air'] == ['Stennis', 'parkingHot'] and r['inconnu'] == 'Stennis'
     assert pg.errs == []
     pg.context.close()
 
@@ -392,13 +425,12 @@ def travail(tmp_path, nom, fiche):
 
 
 def parti_du_navire(fr, route=None):
-    """ALPHA, deux Mi-24P, sur le Tarawa : H2 pour le premier, à chaud, case décochée. Rend le paquet et la fiche écrite."""
+    """ALPHA, deux Mi-24P, sur le Tarawa, à chaud, case décochée. Rend le paquet et la fiche écrite."""
     seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P', route=route) if route else G('ALPHA', 'Mi-24P', 'Mi-24P'))
     fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
-    fr.evaluate(SPOT, [0, 0, 'H2'])
     fr.evaluate(CHOOSE, [0, 'fstart', 'parkingHot'])
     fr.evaluate("() => document.querySelector('[data-k=fback]').click()")
-    attendre(fr, "(() => { const g = gsRead(); return !!g && g.flights.length === 1 && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].start === 'parkingHot' && g.flights[0].shipBack === false && g.flights[0].units[0].spot === 'H2'; })()", 'la fiche écrite')
+    attendre(fr, "(() => { const g = gsRead(); return !!g && g.flights.length === 1 && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].start === 'parkingHot' && g.flights[0].shipBack === false; })()", 'la fiche écrite')
     return fr.evaluate("() => buildPackage()"), fr.evaluate("() => localStorage.getItem('flight_set_v1')")
 
 
@@ -408,7 +440,7 @@ def vide(browser):
     return pg, fr
 
 
-PARTI = {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'spots': ['H2', None], 'stands': [None, None]}
+PARTI = {'base': None, 'ship': 'LHA_Tarawa', 'back': False, 'start': 'parkingHot', 'stands': [None, None]}
 
 
 @needs_pw
@@ -422,7 +454,7 @@ def test_a_ship_flight_without_a_route_comes_back_into_a_new_group_only(browser,
     importer(fr2, chemin)
     attendre(fr2, "S.flights.length === 1 && S.flights[0].ship === 'LHA_Tarawa'", 'le navire repris', lu='S.flights.map(f => [f.name, f.ship, f.base])')
     assert fr2.evaluate(STATE, 0) == PARTI
-    attendre(fr2, "(() => { const g = gsRead(); return !!g && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].units[0].spot === 'H2'; })()", 'la fiche écrite avec le navire')
+    attendre(fr2, "(() => { const g = gsRead(); return !!g && g.flights[0].ship === 'LHA_Tarawa'; })()", 'la fiche écrite avec le navire')
     # le même, sur ce groupe qui existe et qu'on a mis sur un aérodrome : sans route, il garde son départ
     base = fr2.evaluate("() => +document.querySelector('select[data-k=fbase] optgroup option[value]:not([value^=ship])').value")
     fr2.evaluate(CHOOSE, [0, 'fbase', str(base)])
@@ -458,39 +490,32 @@ def test_an_airfield_flight_without_a_route_comes_back_as_before(browser, tmp_pa
 
 @needs_pw
 @pytest.mark.parametrize('sorte', ['paquet', 'travail'])
-def test_the_spots_all_come_from_the_source(browser, tmp_path, sorte):
+def test_a_package_or_work_with_spot_keys_opens_without_a_word_and_loses_them(browser, tmp_path, sorte):
+    """Un paquet ou un travail d'avant porte une place par unité : ouvert comme un autre, la clé ne se garde pas."""
     pg, fr = open_fc(browser)
     pkg, fiche = parti_du_navire(fr, ROUTE)
-    chemin = paquet(tmp_path, 'p.json', pkg['flights'], pkg['theatre']) if sorte == 'paquet' else travail(tmp_path, 't.json', fiche)
-    # le groupe d'ici, même navire, a d'autres places : la deuxième unité tient celle que la source donne à la première
-    fr.evaluate(SPOT, [0, 0, 'H1'])
-    fr.evaluate(SPOT, [0, 1, 'H2'])
-    assert fr.evaluate(STATE, 0)['spots'] == ['H1', 'H2']
-    attendre(fr, "gsRead().flights[0].units[1].spot === 'H2'", 'la fiche écrite')
-    importer(fr, chemin)
-    attendre(fr, "S.flights[0].units[0].spot === 'H2'", 'les places reprises', lu='S.flights[0].units.map(u => u.spot)')
-    assert fr.evaluate("() => S.flights.length") == 1 and fr.evaluate(STATE, 0) == PARTI
-    assert pg.errs == []
-    pg.context.close()
 
+    def ouvrir(nom, spots):
+        flights, work = json.loads(json.dumps(pkg['flights'])), json.loads(fiche)
+        if spots:
+            for fl in (flights[0], work['flights'][0]):
+                for u, sp in zip(fl['units'], spots):
+                    u['spot'] = sp
+        chemin = paquet(tmp_path, nom, flights, pkg['theatre']) if sorte == 'paquet' else travail(tmp_path, nom, json.dumps(work))
+        pg2, fr2 = vide(browser)
+        importer(fr2, chemin)
+        attendre(fr2, "S.flights.length === 1 && S.flights[0].ship === 'LHA_Tarawa'", 'le navire repris', lu='S.flights.map(f => [f.name, f.ship, f.base])')
+        attendre(fr2, "(() => { const g = gsRead(); return !!g && g.flights[0].ship === 'LHA_Tarawa' && g.flights[0].units.every(u => !('spot' in u)); })()", 'la fiche écrite sans place')
+        assert fr2.evaluate(NOSPOT) and fr2.evaluate("() => buildPackage().flights[0].units.every(u => !('spot' in u))")
+        got = (fr2.evaluate(STATE, 0), {k: re.sub(r'\d{8}-\d{6}', '', v) if k == 'bar' else v for k, v in fr2.evaluate(VIEW, 0).items()})      # la barre porte l'heure
+        assert pg2.errs == []
+        pg2.context.close()
+        return got
 
-@needs_pw
-def test_a_spot_that_is_not_text_or_is_given_twice_is_left_to_dcs(browser, tmp_path):
-    pg, fr = open_fc(browser)
-    pkg, fiche = parti_du_navire(fr, ROUTE)
-    fl = pkg['flights'][0]
-    for nom, spots, voulu in (('liste.json', [{'spot': ['H1']}, {'spot': 'H3'}], [None, 'H3']), ('double.json', [{'spot': 'H4'}, {'spot': 'H4'}], ['H4', None])):
-        f = json.loads(json.dumps(fl))
-        for u, sp in zip(f['units'], spots):
-            u['spot'] = sp
-        importer(fr, paquet(tmp_path, nom, [f], pkg['theatre']))
-        assert fr.evaluate(STATE, 0)['spots'] == voulu, nom
-    # le même doublon par un fichier de travail
-    d = json.loads(fiche)
-    for u in d['flights'][0]['units']:
-        u['spot'] = 'H3'
-    importer(fr, travail(tmp_path, 'd.json', json.dumps(d)))
-    assert fr.evaluate(STATE, 0)['spots'] == ['H3', None]
+    sans = ouvrir('sans.json', None)
+    assert sans[0] == PARTI
+    assert ouvrir('avec.json', [{'spot': 'H4', 'kind': 'helicopter', 'parking': 4}, None]) == sans
+    assert ouvrir('junk.json', ['H1', {'spot': ['H1']}]) == sans
     assert pg.errs == []
     pg.context.close()
 
@@ -609,41 +634,43 @@ COVER = """() => { const svg = document.querySelector('#fp-plan .fp-svg'), W = s
     const pts = Array.from({ length: 201 }, (_, i) => ({ x: x1 + (x2 - x1) * i / 200, y: y1 + (y2 - y1) * i / 200 }));
     marks.filter(m => m.id !== l.getAttribute('data-id')).forEach(m => { if (pts.some(p => Math.hypot(p.x - m.x, p.y - m.y) < m.r)) bad.push('trait de ' + own + ' à travers la marque ' + m.id); });
     texts.filter(a => a.t !== own).forEach(a => { if (pts.some(p => p.x > a.x0 + .5 && p.x < a.x1 - .5 && p.y > a.y0 + .5 && p.y < a.y1 - .5)) bad.push('trait de ' + own + ' à travers ' + a.t); }); });
-  const named = texts.map(t => t.t), need = [...svg.querySelectorAll('.fp-st')].filter(g => /cur|unit|free/.test(g.dataset.kind)).map(g => g.dataset.id);
+  const named = texts.map(t => t.t), need = [...svg.querySelectorAll('.fp-st')].filter(g => /unit|free/.test(g.dataset.kind)).map(g => g.dataset.id);
   // une place n'a pas de nom que si aucun trait droit ne peut sortir de sa marque sans en traverser une autre (marques serrées d'un pont, vue d'ensemble)
   const near = (x1, y1, x2, y2, m) => { const dx = x2 - x1, dy = y2 - y1, u = Math.max(0, Math.min(1, ((m.x - x1) * dx + (m.y - y1) * dy) / (dx * dx + dy * dy))); return Math.hypot(x1 + u * dx - m.x, y1 + u * dy - m.y) < m.r + 1; };
   const shut = id => { const o = marks.find(m => m.id === id); return Array.from({ length: 360 }, (_, a) => a * Math.PI / 180).every(a => marks.some(m => m.id !== id && near(o.x + o.r * Math.cos(a), o.y + o.r * Math.sin(a), o.x + (o.r + 20) * Math.cos(a), o.y + (o.r + 20) * Math.sin(a), m))); };
-  need.forEach(id => { if (!named.some(t => t === id || t.indexOf(id + ' · ') === 0) && (svg.querySelector('.fp-st[data-id="' + id + '"]').dataset.kind === 'cur' || !shut(id))) bad.push('sans nom : ' + id); });
+  need.forEach(id => { if (!named.some(t => t === id) && (svg.querySelector('.fp-st[data-id="' + id + '"]').dataset.kind === 'unit' || !shut(id))) bad.push('sans nom : ' + id); });
   return bad.slice(0, 8); }"""
-# chaque place libre choisie à son tour (son nom s'allonge de « · unité n » et se place en premier) : aucun trait ne traverse rien, et la place choisie a son nom
-SWEEP = "() => { const PL = FP.plan, was = PL.pick, cover = " + COVER + ", out = []; PL.hits.map(h => h.n).forEach(n => { PL.pick = n; fpPlanDraw(); cover().filter(b => b.indexOf('trait') === 0 || b === 'sans nom : ' + n).forEach(b => out.push(n + ' : ' + b)); }); PL.pick = was; fpPlanDraw(); return out.slice(0, 8); }"
-PICK = """() => { const PL = FP.plan, free = PL.hits[PL.hits.length - 1]; if (!free) return false; PL.pick = free.n; fpPlanDraw(); return true; }"""
+# la vue rapprochée sur la marque de la première unité
+ZOOM = """() => { const c = document.querySelector('#fp-plan .fp-st[data-kind="unit"] circle'); if (!c) return false; fpPlanZoomAt(FP.plan, +c.getAttribute('cx'), +c.getAttribute('cy'), 2.2); fpPlanDraw(); return true; }"""
 
 
 @needs_pw
 @pytest.mark.parametrize('w,h', [(360, 740), (390, 844), (1280, 900)])
 def test_no_name_covers_a_mark_or_another_name_on_the_ten_decks(browser, w, h):
     pg, fr = open_fc(browser, w, h, touch=w < 600)
-    fails = []
+    fails, zoomed = [], 0
     for pid, ship, plane in PLANS:
-        for ty in ('Mi-24P', plane):
-            seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P', 'Mi-24P'))
-            fr.evaluate(CHOOSE, [0, 'fbase', 'ship:' + ship])
-            fr.evaluate("(t) => { S.flights[0].units.forEach(u => { u.type = t; }); renderAll(); }", ty)       # un avion que le pont ne prend pas : le navire reste
-            fr.evaluate("() => { const f = S.flights[0], s = fpShipOf(f).st.filter(p => fpSpotFits(fpShipOf(f), p, f.units[0].type)); if (s[0]) fpSetSpot(f, f.units[0], s[0].n); fpPlanOpen(0, 1); }")
+        # un groupe avant (des places prises), puis celui dont on ouvre le plan : des hélicoptères, des avions, les deux
+        for tag, avant, ici in (('heli', ['Mi-8MT'], ['Mi-24P'] * 3), ('avion', [plane], [plane] * 3), ('deux', ['Mi-8MT', plane], ['Mi-8MT', 'Mi-8MT', plane, plane])):
+            seed(fr, G('BRAVO', *['Mi-8MT'] * len(avant)), G('ALPHA', *['Mi-8MT'] * len(ici)))
+            fr.evaluate("(s) => { S.flights.forEach(f => fpSetShip(f, s)); }", ship)
+            fr.evaluate("(t) => { t.forEach((types, i) => types.forEach((ty, j) => { S.flights[i].units[j].type = ty; })); renderAll(); }", [avant, ici])      # un avion que le pont ne prend pas : le navire reste
+            fr.evaluate("() => fpPlanOpen(1, 0)")
             fr.wait_for_selector('#fp-plan .fp-svg .fp-over text')
             assert fr.evaluate("() => FP.plan.mode") == 'all'
-            picked = fr.evaluate(PICK)
-            for view in ('all', 'mine'):
-                if view == 'mine':
-                    if not picked:
+            for view in ('all', 'zoom'):
+                if view == 'zoom':
+                    if not fr.evaluate(ZOOM):
                         continue
-                    fr.evaluate("() => { const PL = FP.plan; PL.cur = PL.b.byN[PL.pick]; fpPlanView(PL, 'mine'); fpPlanDraw(); }")
-                bad = fr.evaluate(COVER) + fr.evaluate(SWEEP)
+                    zoomed += 1
+                bad = fr.evaluate(COVER)
+                if view == 'zoom':       # à la vue rapprochée, une marque au bord ou sous le titre, l'étrave ou l'échelle peut rester sans nom : seuls comptent les noms posés
+                    bad = [b for b in bad if not b.startswith(('sans nom', 'ÉTRAVE'))]
                 if bad:
-                    fails.append((pid, ty, view, bad))
+                    fails.append((pid, tag, view, bad))
             fr.evaluate("() => fpPlanClose()")
     assert fails == [], fails
+    assert zoomed >= 2 * len(PLANS)
     assert pg.errs == []
     pg.context.close()
 
@@ -653,40 +680,57 @@ def test_the_deck_window_bow_legend_credit_tap_and_no_network(browser):
     pg, fr = open_fc(browser)
     asked = []
     pg.context.on('request', lambda r: asked.append(r.url) if r.url.startswith('http') else None)
-    seed(fr, G('ALPHA', 'Mi-24P', 'Mi-24P'))
-    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
-    fr.evaluate(SPOT, [0, 0, 'H1'])
-    fr.click('.fc-flight .fp-planbtn')
+    seed(fr, G('BRAVO', 'Mi-24P'), G('ALPHA', 'Mi-24P', 'Mi-24P'))
+    for fi in (0, 1):
+        fr.evaluate(CHOOSE, [fi, 'fbase', 'ship:LHA_Tarawa'])
+    ouvrir = '.fc-flight[data-f="1"] .fp-planbtn'
+    fr.click(ouvrir)
     attendre(fr, "!!document.querySelector('#fp-plan .fp-st')", 'le plan ouvert')
     lire = """() => { const q = s => [...document.querySelectorAll('#fp-plan ' + s)];
-      return { title: q('#fp-plan-title')[0].textContent, bow: q('.fp-bow')[0].textContent, head: q('.fp-over > text').map(t => t.textContent).filter(t => t === 'LHA-1 TARAWA').length,
-        kinds: q('.fp-st').reduce((o, g) => { (o[g.dataset.kind] = o[g.dataset.kind] || []).push(g.dataset.id); return o; }, {}), dots: q('.fp-dot').length,
-        legend: q('.fp-legend span').map(s => s.textContent), help: q('.fp-help')[0].textContent, credit: q('.fp-credit')[0].textContent, take: q('.fp-take')[0].textContent, off: q('.fp-take')[0].disabled }; }"""
+      return { title: q('#fp-plan-title')[0].textContent, svg: q('.fp-svg')[0].getAttribute('aria-label'), bow: q('.fp-bow')[0].textContent, head: q('.fp-over > text').map(t => t.textContent).filter(t => t === 'LHA-1 TARAWA').length,
+        dots: q('.fp-dot').length, legend: q('.fp-legend span').map(s => s.lastChild.textContent), help: q('.fp-help')[0].textContent, credit: q('.fp-credit')[0].textContent,
+        buttons: q('.ui-actions button').map(b => b.textContent), zoom: q('.fp-zoom button').map(b => b.getAttribute('data-z')), hand: q('.fp-st').filter(g => getComputedStyle(g).cursor === 'pointer').length,
+        numbers: q('.fp-st[data-kind="unit"] text').map(t => t.textContent).sort() }; }"""
     d = fr.evaluate(lire)
-    assert d['title'] == 'LHA-1 Tarawa — place de l’unité 1 (Mi-24P)' and d['bow'] == 'ÉTRAVE →' and d['head'] == 1
-    assert sorted(d['kinds']['cur']) == ['H1'] and sorted(d['kinds']['free']) == ['H2', 'H3', 'H4'] and sorted(d['kinds']['no']) == ['A1', 'A2', 'A3', 'A4'] and d['dots'] == 4
-    assert 'place d’avion' in d['legend'] and d['help'] == 'Touchez une place. Si elle est prise dans la mission, HQ proposera la suivante.'
-    assert d['credit'] == 'Plan et places : DCS Airfield Charts, relevés en jeu avec le Mi-24P. Un autre appareil peut être posé un peu ailleurs. Petits points : là où DCS met les suivants.'
-    # un toucher près d'une place libre la prend (la plus proche) ; « Prendre » la pose
-    h3 = fr.evaluate("() => { const h = FP.plan.hits.find(h => h.n === 'H3'), r = FP.plan.svg.getBoundingClientRect(); return { x: h.x + 9, y: h.y + 6 }; }")
-    fr.click('#fp-plan .fp-svg', position=h3)
-    assert fr.evaluate(lire)['take'] == 'Prendre H3'
-    fr.click('#fp-plan .fp-take')
-    assert fr.evaluate(STATE, 0)['spots'] == ['H3', None]
+    assert d['title'] == d['svg'] == 'Plan du pont : LHA-1 Tarawa' and d['bow'] == 'ÉTRAVE →' and d['head'] == 1
+    assert marks(fr) == {'unit': ['H2', 'H3'], 'taken': ['H1'], 'free': places('H', 4, 8), 'no': places('A', 1, 4)} and d['dots'] == 0
+    assert d['numbers'] == ['1', '2']
+    assert d['legend'] == ['place suivante', 'unité de ce groupe', fr.evaluate("t('fp.lg.plane')"), fr.evaluate("t('fp.lg.taken')")]
+    assert d['help'].startswith('Places prévues : DCS remplit le pont dans cet ordre.')
+    assert d['credit'] == 'Plan et places : DCS Airfield Charts, relevés en jeu avec le Mi-24P. Un autre appareil peut être posé un peu ailleurs.'
+    assert d['buttons'] == ['Fermer'] and d['zoom'] == ['out', 'in', 'all'] and d['hand'] == 0
+    # le plan se consulte : toucher une place, libre ou tenue, ne change rien
+    avant, drawn = fr.evaluate("() => JSON.stringify(S.flights)"), fr.evaluate("() => document.querySelector('#fp-plan .fp-over').innerHTML")
+    for name in ('H4', 'H1', 'H2'):
+        at = fr.evaluate("""n => { const c = document.querySelector('#fp-plan .fp-st[data-id="' + n + '"] circle'), s = FP.plan.svg.getBoundingClientRect(), r = c.getBoundingClientRect();
+            return { x: r.x + r.width / 2 - s.x, y: r.y + r.height / 2 - s.y }; }""", name)
+        fr.click('#fp-plan .fp-svg', position=at)
+    assert fr.evaluate("() => JSON.stringify(S.flights)") == avant and fr.evaluate("() => document.querySelector('#fp-plan .fp-over').innerHTML") == drawn
+    fr.click('#fp-plan .ui-actions .fp-cancel')
+    attendre(fr, "!document.getElementById('fp-plan')", 'le plan fermé')
     # le plan s'ouvre toujours en entier ; à l'étroit, l'étrave est en haut
     pg.set_viewport_size({'width': 390, 'height': 844})
-    fr.evaluate("() => fpPlanOpen(0, 0)")
+    fr.evaluate("() => fpPlanOpen(1, 0)")
     attendre(fr, "!!document.querySelector('#fp-plan .fp-bow')", 'le plan rouvert')
     assert fr.evaluate(lire)['bow'] == 'ÉTRAVE ↑' and fr.evaluate("() => FP.plan.mode") == 'all'
+
+    def plan_de(*types):
+        fr.evaluate("() => { fpPlanClose(); }")
+        seed(fr, G('ALPHA', *types))
+        fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
+        fr.evaluate("() => fpPlanOpen(0, 0)")
+        attendre(fr, "!!document.querySelector('#fp-plan .fp-st')", 'le plan')
+        return fr.evaluate(lire), marks(fr)
+
     # un avion : sa sorte en places, les hélicoptères en ronds gris, relevé avec l'avion du plan
-    fr.evaluate("() => { fpPlanClose(); }")
-    seed(fr, G('ALPHA', 'AV8BNA'))
-    fr.evaluate(CHOOSE, [0, 'fbase', 'ship:LHA_Tarawa'])
-    fr.evaluate("() => fpPlanOpen(0, 0)")
-    attendre(fr, "!!document.querySelector('#fp-plan .fp-st')", 'le plan de l’avion')
-    d = fr.evaluate(lire)
-    assert sorted(d['kinds']['free']) == ['A1', 'A2', 'A3', 'A4'] and sorted(d['kinds']['no']) == ['H%d' % i for i in range(1, 9)]
-    assert 'avec le AV-8B.' in d['credit'] and 'place d’hélicoptère' in d['legend']
+    d, m = plan_de('AV8BNA')
+    assert m == {'unit': ['A1'], 'free': places('A', 2, 4), 'no': places('H', 1, 8)} and d['dots'] == 4
+    assert 'avec le AV-8B.' in d['credit'] and d['credit'].endswith(' Petits points : là où DCS met les suivants.') and fr.evaluate("t('fp.lg.heli')") in d['legend']
+    # les deux sortes en plein ; un groupe sans type aussi, relevé avec le Mi-24P
+    d, m = plan_de('Mi-24P', 'AV8BNA')
+    assert m == {'unit': ['A1', 'H1'], 'free': places('A', 2, 4) + places('H', 2, 8)} and 'avec le Mi-24P.' in d['credit']
+    d, m = plan_de('')
+    assert m == {'free': places('A', 1, 4) + places('H', 1, 8)} and d['legend'] == ['place suivante'] and 'avec le Mi-24P.' in d['credit']
     assert asked == []                                                                          # aucune demande au réseau pour un navire
     assert pg.errs == []
     pg.context.close()
