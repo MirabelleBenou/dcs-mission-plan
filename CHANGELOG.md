@@ -15,6 +15,12 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ## Unreleased
 
+### Briefing Generator and Datacard Generator
+
+**Full screen you can read, on a phone**
+- On a phone, the full-screen preview opens at a readable size: drag the page, pinch, double-tap or use the − and + buttons; *Whole page* brings it back.
+- The button that leaves the full screen no longer covers the page.
+
 ### Route Planner
 
 **The map or the panel, on a phone**
@@ -27,7 +33,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+1` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+2` for this one; a downloaded release shows none.
 
 ## MP-V2.9.0 — 2027-01-01
 

@@ -22,6 +22,7 @@ from inscrits_block import build_block as build_inscrits_block, build_css as bui
 from work_part_block import build_block as build_work_part_block
 from charts_pick_block import build_block as build_charts_pick_block, build_css as build_charts_pick_css, verify as charts_pick_verify
 from metar_block import build_block as build_metar_block, build_css as build_metar_css, verify as metar_verify, I18N_FR as METAR_FR, I18N_EN as METAR_EN
+from apercu_zoom_block import build_block as build_az_block, build_css as build_az_css, verify as az_verify
 import magvar_block
 from tab_icons_block import add_tab_bar_icons
 from brand_block import add_tab_icons as brand_tab_icons, INSIGNE_RR, LEGACY_WG_LOGO_DATAURL
@@ -8282,6 +8283,7 @@ function renderPreview() {
   bgWhenSync();       /* tout changement de la date ou de l'heure passe par l'aperçu */
   bgeBeforeRedraw();       // une saisie sur place ouverte est validée d'abord
   ensureFonts();
+  azKeep();       // au téléphone, en plein écran : l'endroit regardé, avant de remplacer les pages
   const pages = (state.meta && state.meta.format === 'simple') ? buildSimplePages() : buildPages();
   const total = pages.length;
   const html = pages.map((p, i) => `
@@ -8335,32 +8337,33 @@ function applyPreviewScale() {
   const cs = getComputedStyle(wrap);
   const available = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const pageWidth = 794;
-  /* en plein écran la page grandit jusqu'à × 1,5 : s = max(0,2 ; min(1,5 ; place / 794)) ; hors plein écran, jamais au-dessus de 1 */
-  const grow = BG_FULL && available > pageWidth;
-  BG_SCALE = grow ? Math.max(0.2, Math.min(BG_FULL_MAX, available / pageWidth)) : Math.min(1, available / pageWidth);
+  /* au téléphone en plein écran : le niveau du zoom (apercu_zoom_block.py) ; sinon null, et la règle qui suit vaut :
+     en plein écran la page grandit jusqu'à × 1,5 : s = max(0,2 ; min(1,5 ; place / 794)) ; hors plein écran, jamais au-dessus de 1 */
+  const az = azScale(available);
+  const grow = !az && BG_FULL && available > pageWidth;
+  BG_SCALE = az || (grow ? Math.max(0.2, Math.min(BG_FULL_MAX, available / pageWidth)) : Math.min(1, available / pageWidth));
   const fb = document.getElementById('bg-full-btn');
-  wrap.classList.toggle('fb-clear', !!fb && parseFloat(cs.paddingLeft) + Math.max(0, (available - pageWidth * BG_SCALE) / 2) < 12 + fb.offsetWidth);      /* le bouton plein écran ne couvre jamais la page */
-  if (grow) {
+  wrap.classList.toggle('fb-clear', !az && !!fb && parseFloat(cs.paddingLeft) + Math.max(0, (available - pageWidth * BG_SCALE) / 2) < 12 + fb.offsetWidth);      /* le bouton plein écran ne couvre jamais la page */
+  if (az || grow) {
     const s = BG_SCALE;
     pages.forEach(p => {
       p.style.transform = `scale(${s})`;
-      p.style.transformOrigin = 'top center';      // la page grandit des deux côtés de son axe
+      p.style.transformOrigin = az ? 'top left' : 'top center';      // au zoom, la page part du bord gauche et se fait glisser ; sinon elle grandit des deux côtés de son axe
       p.style.marginBottom = `${30 + p.offsetHeight * (s - 1)}px`;      // la page suivante ne passe pas dessous
     });
-    return;
-  }
-  if (available >= pageWidth) {
+  } else if (available >= pageWidth) {
     pages.forEach(p => { p.style.transform = ''; p.style.marginBottom = ''; if (/center/.test(p.style.transformOrigin)) { p.style.removeProperty('transform-origin'); if (!p.getAttribute('style')) p.removeAttribute('style'); } });
-    return;
+  } else {
+    const scale = available / pageWidth;
+    pages.forEach(p => {
+      p.style.transform = `scale(${scale})`;
+      p.style.transformOrigin = 'top left';
+      // reserve scaled height
+      const naturalH = p.offsetHeight;
+      p.style.marginBottom = `${30 - (naturalH * (1 - scale))}px`;
+    });
   }
-  const scale = available / pageWidth;
-  pages.forEach(p => {
-    p.style.transform = `scale(${scale})`;
-    p.style.transformOrigin = 'top left';
-    // reserve scaled height
-    const naturalH = p.offsetHeight;
-    p.style.marginBottom = `${30 - (naturalH * (1 - scale))}px`;
-  });
+  azPlaced();
 }
 
 /* ============= LE BRIEFING SUR TOUTE LA FENÊTRE (lot mp-bg-plein-ecran) =============
@@ -8392,10 +8395,12 @@ function bgFullSet(on) {
   bgFullSync();
   applyPreviewScale();
   bgvPut();
-  if (BG_SCALE !== s0 && s0 > 0) w.scrollTop = top * BG_SCALE / s0;       // l'aperçu garde la même partie de la page en vue
+  if (!azOn() && BG_SCALE !== s0 && s0 > 0) w.scrollTop = top * BG_SCALE / s0;       // l'aperçu garde la même partie de la page en vue (au zoom du téléphone, apercu_zoom_block.py la place)
 }
 function bgFullBind() {
   document.getElementById('bg-full-btn').addEventListener('click', () => bgFullSet(!BG_FULL));
+  azInit({ wrap: document.getElementById('preview-wrap'), pages: '.page', pageW: 794, open: 0.8, full: () => BG_FULL, apply: applyPreviewScale, moved: bgeMarkPut,
+    exit: () => bgFullSet(false), exitKey: 'ui.fullOff', icon: BG_FULL_ICON.off });
   /* Échap rend l'éditeur quand rien d'autre ne prend la touche : un menu, une liste au thème, une fenêtre gardent la leur */
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || ev.defaultPrevented || !BG_FULL || BGE.ed || MN.cur || TBM.cur || uiModalsOpen().length) return;
@@ -8924,17 +8929,25 @@ function bgeSecName(sec) {
   if (d) Array.prototype.forEach.call(d.querySelectorAll(':scope > summary > span'), s => { if (!el && !s.classList.contains('ttl-long') && (!s.dataset.fmt || s.dataset.fmt === bgFmt())) el = s; });
   return el ? el.textContent.replace(/^\s*\d+\s+/, '').trim() : '';
 }
+/* Le cadre et le bouton à la place du bloc marqué : posés à la marque, reposés quand la page change d'échelle (apercu_zoom_block.py) ; le bouton reste dans la partie vue de la largeur */
+function bgeMarkPut() {
+  const m = BGE.mark;
+  if (!m) return;
+  const w = bgeWrap(), zr = bgeRect(bgeBlock(m.a)), left = w.scrollLeft;
+  bgePut(m.frame, zr.x - 3, zr.y - 3, zr.w + 6, zr.h + 6);
+  bgePut(m.btn, 0, zr.y + zr.h + 6);
+  m.btn.style.left = Math.max(left + 4, Math.min(zr.x + zr.w - m.btn.offsetWidth, left + w.clientWidth - m.btn.offsetWidth - 4)) + 'px';
+}
 function bgeMark(a) {
   bgeUnmark();
-  const w = bgeWrap(), z = bgeBlock(a), zr = bgeRect(z), frame = bgeBoxAt(zr, true, 3), btn = document.createElement('button'), name = bgeSecName(a.dataset.bgz);
+  const w = bgeWrap(), frame = bgeBoxAt(bgeRect(bgeBlock(a)), true, 3), btn = document.createElement('button'), name = bgeSecName(a.dataset.bgz);
   btn.type = 'button';
   btn.className = 'bge-go';
   btn.textContent = t('bg.edit.go').replace('{bloc}', name).replace('{block}', name);
   w.appendChild(btn);
-  bgePut(btn, 0, zr.y + zr.h + 6);
-  btn.style.left = Math.max(4, Math.min(zr.x + zr.w - btn.offsetWidth, w.clientWidth - btn.offsetWidth - 4)) + 'px';
   btn.addEventListener('click', e => { e.stopPropagation(); bgeGo(a); });
   BGE.mark = { a: a, frame: frame, btn: btn };
+  bgeMarkPut();
   const br = btn.getBoundingClientRect(), wr = w.getBoundingClientRect();
   if (br.bottom > wr.bottom - 8) w.scrollTop += br.bottom - wr.bottom + 16;
 }
@@ -9022,7 +9035,7 @@ function bgeBind() {
   w.addEventListener('click', onBgeClick);
   w.addEventListener('pointerdown', onBgeDown, true);
   w.addEventListener('pointerup', onBgeUp);
-  document.addEventListener('click', e => { if (BGE.mark && !w.contains(e.target)) bgeUnmark(); }, true);
+  document.addEventListener('click', e => { if (BGE.mark && !w.contains(e.target) && !azBarHas(e.target)) bgeUnmark(); }, true);
   BGE_TABS.addEventListener('change', () => { bgeClose(true); bgeRendered(); });
   uiFineWatch(() => { if (!uiFinePointer()) { bgeBeforeRedraw(); bgeRendered(); } });       /* plus de pointeur précis qui survole : une saisie sur place ouverte est validée, son calque et le survol retirés */
   window.addEventListener('pagehide', () => { window.MP_FLUSH(); });       /* la page se ferme : la saisie ouverte est validée et écrite */
@@ -11480,7 +11493,7 @@ body[data-theme^="archives-"] :is(#preview[data-mode="night"] .page, .page[data-
 
 CARTES_BG_CSS = CARTES_BG_CSS.replace('@@PAGE_DAY@@', cartes_page_vars('day')).replace('@@PAGE_NIGHT@@', cartes_page_vars('night'))
 
-HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css(plus=False) + CARTES_BG_CSS + ARCHIVES_BG_CSS + build_inscrits_css())
+HTML = HTML.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_mission_line_css() + build_cols_css() + build_charts_pick_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css(plus=False) + CARTES_BG_CSS + ARCHIVES_BG_CSS + build_inscrits_css() + build_az_css())
 HTML = HTML.replace('@@BG_TABS@@', json.dumps({k: [[t, ss] for t, ss in v] for k, v in BG_TABS.items()}, separators=(',', ':')))
 # ── ALIAS DES APPAREILS DU PLAN RADIO ──────────────────────
 # Les alias tapés (les surnoms) priment ; s'y ajoutent, pour chacun des 60 types non WWII, le nom que la suite affiche (data/aircraft_names.json)
@@ -11630,7 +11643,7 @@ def build_aircraft_radio_alias():
 
 
 HTML = HTML.replace('@@AIRCRAFT_RADIO_ALIAS@@', build_aircraft_radio_alias(), 1)
-HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@WORK_PART_BLOCK@@\n', build_work_part_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@INSCRITS_BLOCK@@\n', build_inscrits_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
+HTML = HTML.replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@WORK_PART_BLOCK@@\n', build_work_part_block()).replace('@@RADIO_BLOCK@@\n', build_radio_block()).replace('@@RADIO_BANDS_BLOCK@@\n', build_radio_bands_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_hq_date_block() + build_mission_line_block() + build_cols_block() + build_public_host_block() + build_charts_pick_block() + build_az_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@INSCRITS_BLOCK@@\n', build_inscrits_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
 HTML = HTML.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
 HTML = HTML.replace('__LIB_JSZIP__', A['lib_jszip'])
 
@@ -11703,6 +11716,7 @@ mission_line_verify(HTML, None, None, 1)
 charts_pick_verify(HTML)
 metar_verify(HTML)
 inscrits_verify(HTML)
+az_verify(HTML)
 _own = HTML.replace(A['lib_html2canvas'], '').replace(A['lib_jszip'], '')
 _nf = len(re.findall(r'\bfetch\(', _own))
 _app = _own[_own.index('/* ============= « + CHARTS… »'):_own.index('function renderAnnexes()')]

@@ -44,11 +44,11 @@ SPLIT = [(345, 590, 720, 86, 392, 203.8, 188.2), (360, 780, 720, 86, 582, 302.6,
 FM_FR = ('Sur grand écran, le panneau est à gauche et la carte à droite. À la tablette, la carte reste fixe au-dessus du panneau, qui passe en quatre onglets au bas de l’écran : '
          'Route, Réf., Calques et Nav. ; une poignée entre la carte et le panneau agrandit ou réduit la carte, et deux touchers la remettent à sa taille. '
          'Au téléphone, un cinquième onglet, Carte, donne tout l’écran à la carte ; les autres le donnent au panneau. '
-         'Quand le clavier de l’écran s’ouvre sur un champ du panneau, la carte se réduit le temps de la saisie.')
+         'À la tablette, quand le clavier de l’écran s’ouvre sur un champ du panneau, la carte se réduit le temps de la saisie.')
 FM_EN = ('On a big screen, the panel is on the left and the map on the right. On a tablet, the map stays fixed above the panel, which switches to four tabs at the bottom of the screen: '
          'Route, Ref., Layers and Nav.; a handle between map and panel enlarges or shrinks the map, and a double tap resets its size. '
          'On a phone, a fifth tab, Map, gives the whole screen to the map; the others give it to the panel. '
-         'When the on-screen keyboard opens on a panel field, the map shrinks for the time of the entry.')
+         'On a tablet, when the on-screen keyboard opens on a panel field, the map shrinks for the time of the entry.')
 LEG_FR = ' Au téléphone et à la tablette, chaque section a son onglet au bas de l’écran.'
 LEG_EN = ' On a phone or tablet, each section has its own tab at the bottom of the screen.'
 LOG_TABS = ('**Tabs at the bottom on a phone**\n'

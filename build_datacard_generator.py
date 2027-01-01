@@ -41,6 +41,7 @@ from ui_block import build_tbm_css, build_tbm_block, build_block as build_ui_blo
 from cols_block import build_block as build_cols_block, build_css as build_cols_css, verify as cols_verify
 from point_entry_block import build_block as build_pe_block, build_css as build_pe_css, verify as pe_verify
 from shell_only_block import build_block as build_shell_only_block
+from apercu_zoom_block import build_block as build_az_block, build_css as build_az_css, verify as az_verify
 from brand_block import add_tab_icons as brand_tab_icons
 from airfield_tables import airfield_facts, airfield_icao
 from tab_icons_block import add_tab_bar_icons
@@ -7013,6 +7014,7 @@ async function dgArReady() {
 /* ============= APERÇU ============= */
 function renderPreview() {
   dgeBeforeRedraw();
+  azKeep();       /* au téléphone, en plein écran : l'endroit regardé, avant de remplacer les pages */
   const c = curCard();
   const res = cardPages(c, dgMode());
   DG_UI.needLayout = !!res.plan.unmeasured;
@@ -7043,10 +7045,12 @@ function applyPreviewScale() {
   const cs = getComputedStyle(wrap);
   const avail = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   if (!(avail > 0)) return;
-  const s = Math.max(0.2, Math.min(DG_FULL ? DG_FULL_MAX : 1, avail / PAGE_W));       /* en plein écran la page grandit jusqu'à × 1,5 */
+  const az = azScale(avail);       /* au téléphone en plein écran : le niveau du zoom (apercu_zoom_block.py) ; sinon null, et la règle de l'outil vaut */
+  const s = az || Math.max(0.2, Math.min(DG_FULL ? DG_FULL_MAX : 1, avail / PAGE_W));       /* en plein écran la page grandit jusqu'à × 1,5 */
   prev.style.setProperty('--s', s.toFixed(4));
   const fb = document.getElementById('dg-full-btn');
-  wrap.classList.toggle('fb-clear', !!fb && parseFloat(cs.paddingLeft) + Math.max(0, (avail - PAGE_W * s) / 2) < 12 + fb.offsetWidth);      /* le bouton plein écran ne couvre jamais la page */
+  wrap.classList.toggle('fb-clear', !az && !!fb && parseFloat(cs.paddingLeft) + Math.max(0, (avail - PAGE_W * s) / 2) < 12 + fb.offsetWidth);      /* le bouton plein écran ne couvre jamais la page */
+  azPlaced();
 }
 
 /* ============= LA DATACARD SUR TOUTE LA FENÊTRE (lot mp-dg-saisie-listes) =============
@@ -7079,10 +7083,12 @@ function dgFullSet(on) {
   dgFullSync();
   applyPreviewScale();
   const s1 = dgeScale();
-  if (s1 !== s0) w.scrollTop = top * s1 / s0;       /* l'aperçu garde la même partie de la page en vue */
+  if (!azOn() && s1 !== s0) w.scrollTop = top * s1 / s0;       /* l'aperçu garde la même partie de la page en vue (au zoom du téléphone, apercu_zoom_block.py la place) */
 }
 function dgFullBind() {
   document.getElementById('dg-full-btn').addEventListener('click', () => dgFullSet(!DG_FULL));
+  azInit({ wrap: dgeWrap(), pages: '.dc-sheet', pageW: PAGE_W, open: 0.62, full: () => DG_FULL, apply: applyPreviewScale, moved: dgeMarkPut,
+    exit: () => dgFullSet(false), exitKey: 'dg.fullOff', icon: DG_FULL_ICON.off });
   /* Échap rend l'éditeur quand rien d'autre ne prend la touche : une case ouverte (elle l'annule), un menu, une liste au thème, une fenêtre gardent la leur */
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || ev.defaultPrevented || !DG_FULL || DGE.ed || MN.cur || TBM.cur || uiModalsOpen().length) return;
@@ -7888,17 +7894,25 @@ function dgeUnmark() {
   DGE.mark = null;
   [m.frame, m.btn].forEach(x => { if (x.parentNode) x.parentNode.removeChild(x); });
 }
+/* Le cadre et le bouton à la place de la boîte marquée : posés à la marque, reposés quand la page change d'échelle (apercu_zoom_block.py) ; le bouton reste dans la partie vue de la largeur */
+function dgeMarkPut() {
+  const m = DGE.mark;
+  if (!m) return;
+  const w = dgeWrap(), zr = dgeRect(m.g.zone), left = w.scrollLeft;
+  dgePut(m.frame, zr.x - 3, zr.y - 3, zr.w + 6, zr.h + 6);
+  dgePut(m.btn, 0, zr.y + zr.h + 6);
+  m.btn.style.left = Math.max(left + 4, Math.min(zr.x + zr.w - m.btn.offsetWidth, left + w.clientWidth - m.btn.offsetWidth - 4)) + 'px';
+}
 function dgeMark(g) {
   dgeUnmark();
-  const w = dgeWrap(), frame = dgeBox(g.zone, true), zr = dgeRect(g.zone), btn = document.createElement('button');
+  const w = dgeWrap(), frame = dgeBox(g.zone, true), btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'dge-go';
   btn.textContent = t('dg.edit.go', { 'boîte': g.title, box: g.title });
   w.appendChild(btn);
-  dgePut(btn, 0, zr.y + zr.h + 6);
-  btn.style.left = Math.max(4, Math.min(zr.x + zr.w - btn.offsetWidth, w.clientWidth - btn.offsetWidth - 4)) + 'px';
   btn.addEventListener('click', e => { e.stopPropagation(); dgeGo(g); });
   DGE.mark = { g: g, frame: frame, btn: btn };
+  dgeMarkPut();
   const br = btn.getBoundingClientRect(), wr = w.getBoundingClientRect();
   if (br.bottom > wr.bottom - 8) w.scrollTop += br.bottom - wr.bottom + 16;
 }
@@ -7959,7 +7973,7 @@ function dgeBind() {
   w.addEventListener('click', onDgeClick);
   w.addEventListener('pointerdown', onDgeDown, true);
   w.addEventListener('pointerup', onDgeUp);
-  document.addEventListener('click', e => { if (DGE.mark && !w.contains(e.target)) dgeUnmark(); if (DGE.calc && !(DGE.skip && performance.now() - DGE.skip < 1000)) dgeUncalc(); }, true);       /* le prochain clic retire l'infobulle d'une valeur calculée (celui qui l'a posée, au relâcher, non) */
+  document.addEventListener('click', e => { if (DGE.mark && !w.contains(e.target) && !azBarHas(e.target)) dgeUnmark(); if (DGE.calc && !(DGE.skip && performance.now() - DGE.skip < 1000)) dgeUncalc(); }, true);       /* le prochain clic retire l'infobulle d'une valeur calculée (celui qui l'a posée, au relâcher, non) */
   document.addEventListener('keydown', onDgeListKey, true);
   document.addEventListener('pointerdown', onDgeListDown, true);
   window.addEventListener('scroll', () => { if (DGE.ed && DGE.ed.m && TBM.cur !== DGE.ed.m) dgeClose(true); }, true);       /* le composant a fermé sa liste (défilement) : la saisie se valide, sans changement */
@@ -10423,7 +10437,7 @@ else init();
 def build():
     _wn, _pyl, _lim, _mas = dg_tables()
     js = JS.replace('@@DG_TAB_SECTIONS@@', json.dumps(dict(TAB_SECTIONS), separators=(',', ':'))).replace('@@WEAPON_NAMES@@', _wn).replace('@@AIRCRAFT_PYLONS@@', _pyl).replace('@@AIRCRAFT_LIMITS@@', _lim).replace('@@AIRCRAFT_MASSES@@', _mas)
-    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_work_part_block() + build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@INSCRITS_BLOCK@@\n', build_inscrits_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
+    js = js.replace('@@PAYLOAD_BLOCK@@\n', build_payload_block()).replace('@@AIRCRAFT_TYPES_BLOCK@@\n', build_aircraft_types_block()).replace('@@IMPORT_BLOCK@@\n', build_work_part_block() + build_import_block() + build_mission_line_block()).replace('@@MESSAGES_BLOCK@@\n', build_messages_block() + build_ui_block() + build_cols_block() + build_pe_block() + build_az_block()).replace('@@TBM_JS@@\n', build_tbm_block()).replace('@@INSCRITS_BLOCK@@\n', build_inscrits_block()).replace('@@METAR_BLOCK@@\n', build_metar_block())
     _facts = airfield_facts()
     facts_js = json.dumps(_facts, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = js.replace('__AIRFIELD_FACTS__', facts_js)
@@ -10436,7 +10450,7 @@ def build():
     html = HTML.replace('<body data-theme="cw-nato">\n', '<body data-theme="cw-nato">\n' + SHELL_ONLY_TAG, 1)
     html = brand_tab_icons(html)
     html = add_tab_bar_icons(html, 'dg')
-    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS + archives_form_css('#editor', propre=ARCHIVES_DG_FORM_CSS, empilee=True) + build_inscrits_css())
+    html = html.replace('__CSS__', CSS.replace('@@MESSAGES_CSS@@\n', build_messages_css() + build_ui_css()).replace('@@TBM_CSS@@\n', build_tbm_css()).replace('@@METAR_CSS@@\n', build_metar_css()) + build_import_css() + build_mission_line_css() + build_cols_css() + build_pe_css() + CONTRAST_CSS + build_charte_css() + cartes_panel_css() + CARTES_DG_CSS + ARCHIVES_DG_CSS + archives_form_css('#editor', propre=ARCHIVES_DG_FORM_CSS, empilee=True) + build_inscrits_css() + build_az_css())
     html = html.replace('@@IMPORT_HTML@@\n', build_import_html())
     html = html.replace('__LIB_HTML2CANVAS__', A['lib_html2canvas'])
     html = html.replace('__LIB_JSZIP__', A['lib_jszip'])
@@ -10453,6 +10467,7 @@ def build():
     print("[OK] Datacard Generator : affichage « Cap / distance + DISS » (mode 'diss', libellés FR et EN, colonnes 50·nom (le reste)·72·80·136·120·84·90·100)")
     mission_line_verify(html, 'dgMissionLine', 'dgNavYear(', 1)
     inscrits_verify(html)
+    az_verify(html)
     # Contrôles de construction
     pt, it = re.search(r"const PAYLOAD_TYPES = \[(.*?)\];", build_payload_block()), re.search(r"const IMP_TYPES = \[(.*?)\];", build_import_block())
     if not (pt and it and pt.group(1) == it.group(1)):

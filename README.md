@@ -241,6 +241,7 @@ The output `dist/dcs_mission_plan.html` is the distributable (and the file publi
 ├── assets.json                    # Embedded fonts, libraries, kraft texture (base64)
 ├── airfields.json                 # DCS airfield & helipad positions (from pydcs and the DCS mission editor)
 ├── airdromes.json                 # DCS airfield names and ids per theatre (from pydcs and the DCS mission editor, via DCS Airfield Charts)
+├── apercu_zoom_block.py           # Shared full-screen preview zoom on a phone (Briefing Generator, Datacard Generator): bottom bar, pinch, double tap
 ├── public_host_block.py           # Shared address of the suite's public files (Route Planner, Flight Configurator), no DOM
 ├── brand_block.py                 # Shared family insignia block (reads brand/): tab icons, insignia data URLs, no DOM
 ├── towns.json                     # DCS town names & positions (from the DCS World maps)

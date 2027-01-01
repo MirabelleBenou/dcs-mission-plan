@@ -48,7 +48,11 @@ def test_the_button_never_covers_the_first_page_and_print_keeps_its_margin(brows
         elif tool == 'bg':
             assert not hors['baissee'] and hors['marge'] < 54, hors       # à 1 366 px, la page du BG garde sa marge
         plein(fr, True)
-        degage(fr, tool, 'en plein écran')
+        if touch:       # sous 720 px la sortie est dans la barre du bas : ni bouton sur la page ni bande vide
+            m = fr.evaluate(MESURE, PAGE[tool])
+            assert m['bouton'] == 0 and not m['baissee'] and m['marge'] == 16, m
+        else:
+            degage(fr, tool, 'en plein écran')
         plein(fr, False)
         degage(fr, tool, 'au retour du plein écran')
         if not touch:

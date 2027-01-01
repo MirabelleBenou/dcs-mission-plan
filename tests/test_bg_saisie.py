@@ -731,13 +731,13 @@ def test_the_five_keys_and_the_field_manual_paragraph_are_the_words_of_the_brief
               'Entrée valide un texte court, Ctrl+Entrée un texte long, Échap annule, Tab passe à la valeur suivante d’une même ligne, et l’éditeur suit. Les images, les choix (modulation, ATC, poste radio), un canal relié au plan radio et les valeurs calculées '
               's’ouvrent dans l’éditeur, sur leur section ; on ajoute, retire ou déplace une ligne par le titre de son bloc. Le titre de l’opération, rempli, remplace le code dans le bandeau de la couverture. '
               'La saisie sur place demande une souris ou un pavé tactile : sur un écran tactile, toucher un texte de l’aperçu l’ouvre dans l’éditeur. '
-              'Au téléphone, on touche un bloc, puis <strong>Modifier</strong>.',
+              'Au téléphone, on touche un bloc, puis <strong>Modifier</strong>.' + ' En plein écran au téléphone, la page s’ouvre à une taille lisible : faites-la glisser, zoomez à deux doigts ou par la barre du bas.',
         'en': 'A click on a text of the preview — the document line, the date, the time, a title, the narrative, a SITAC point, an objective, a mission step, a threat, a table line (target, airfield, frequency, pilot, channel, flight), the title or caption of an image — opens it right there, also on the whole window. '
               'Beside a text, in the same line or the same block, the click opens the nearest value. A value still empty is offered on the page while the mouse is over it (<strong>+ Operation</strong>, <strong>+ Situation</strong>…); these labels are never printed. '
               'Enter confirms a short text, Ctrl+Enter a long one, Esc cancels, Tab moves to the next value of the same line, and the editor follows. Images, choices (modulation, ATC, radio set), a channel linked to the radio plan and computed values open in the editor, '
               'at their section; a line is added, removed or moved through the title of its block. The operation title, when filled in, replaces the code in the cover banner. '
               'Typing in place needs a mouse or a trackpad: on a touch screen, touching a text of the preview opens it in the editor. '
-              'On a phone, touch a block, then <strong>Edit</strong>.'}[lang]
+              'On a phone, touch a block, then <strong>Edit</strong>. In full screen on a phone, the page opens at a readable size: drag it, zoom with two fingers or with the bar at the bottom.'}[lang]
     para = para.replace(' ;', '\u202f;').replace(' :', '\u202f:') if lang == 'fr' else para          # le constructeur du manuel met une fine insécable avant « ; » et « : » (comme partout dans son texte français)
     h = '<h4 class="lang-block" data-lang="%s">%s</h4>' % (lang, head)
     p = '<div class="lang-block" data-lang="%s"><p>%s</p></div>' % (lang, para)

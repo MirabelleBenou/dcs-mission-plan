@@ -98,6 +98,7 @@ def set_full(fr, on):
 def test_the_whole_window_rules(browser, w, h, touch, fmt):
     pg, fr = open_bg(browser, w, h, touch, fmt=fmt)
     tabs = w <= 1100
+    phone = w < 720          # sous 720 px le plein écran a sa barre et son zoom (test_apercu_zoom.py) : pas de bouton sur la page, la page s'ouvre à 0,80
     store0 = fr.evaluate(STORE)
     m0 = metrics(fr)
     assert m0['btn'] and m0['pressed'] == 'false' and not m0['inPreview'] and not m0['cls']
@@ -108,18 +109,18 @@ def test_the_whole_window_rules(browser, w, h, touch, fmt):
     dom0 = fr.evaluate(DOM)
     set_full(fr, True)
     m = metrics(fr)
-    assert m['cls'] and m['pressed'] == 'true' and m['btn'] and not m['inPreview']
+    assert m['cls'] and m['pressed'] == 'true' and m['btn'] == (not phone) and not m['inPreview']
     assert fr.evaluate("() => document.getElementById('bg-full-btn').getAttribute('aria-label')") == FULL['fr'][1]
     assert (not m['tabbar']) if tabs else (not m['editor'])
     assert fr.evaluate("() => !document.querySelector('.ui-vsplit') || getComputedStyle(document.querySelector('.ui-vsplit')).display === 'none' || innerWidth <= 1100")
-    s = expected_scale(m['avail'])
+    s = max(0.8, m['avail'] / 794) if phone else expected_scale(m['avail'])
     pw = m['pages'][0]['w']
     assert abs(pw - 794 * s) < 1.5, (pw, 794 * s)
     if w >= 1900:
         assert abs(s - 1.5) < 1e-9
-    # la page entière dans la largeur de la zone
+    # la page entière dans la largeur de la zone ; au téléphone elle part du bord gauche et déborde à droite
     for p in m['pages']:
-        assert p['l'] >= m['wl'] - 1 and p['r'] <= m['wr'] + 1, (p, m['wl'], m['wr'])
+        assert (p['l'] >= m['wl'] - 1 and p['r'] > m['wr']) if phone else (p['l'] >= m['wl'] - 1 and p['r'] <= m['wr'] + 1), (p, m['wl'], m['wr'])
     # deux pages ne se chevauchent pas
     for a, b in zip(m['pages'], m['pages'][1:]):
         assert b['t'] >= a['b'] - 0.5, (a, b)
@@ -135,7 +136,7 @@ def test_the_whole_window_rules(browser, w, h, touch, fmt):
     # le bouton lui-même
     fr.locator('#bg-full-btn').click()
     attendre(fr, "BG_FULL === true", 'le bouton ouvre')
-    fr.locator('#bg-full-btn').click()
+    fr.locator('.az-bar [data-az="exit"]' if phone else '#bg-full-btn').click()
     attendre(fr, "BG_FULL === false", 'le bouton ferme')
     assert fr.evaluate(DOM) == dom0
 
