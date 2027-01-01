@@ -1555,13 +1555,13 @@ body[data-theme="modern-nato"] .tb-classif { color: #898989; border-color: #8989
 @media (max-width: 479.98px) {       /* sept ou huit outils de 41 px : « Crochet » tient à 12 px sans capitales */
   .dr-tool i, .rsd-ui .dr-tool i { text-transform: none; letter-spacing: 0; }
 }
-/* sous 1 024 px, la barre d'onglets (48 px, fixe) occupe le bas : la barre de dessin et la fiche se posent au-dessus */
+/* sous 1 024 px, la barre d'onglets commune (68 px et la marge du bas de l'écran, fixe) occupe le bas : la barre de dessin et la fiche se posent au-dessus ; le haut de la fiche ne monte pas plus */
 @media (max-width: 1023.98px) {
-  .rsd-ui { position: fixed; left: 10px; right: 10px; bottom: 60px; }
-  .rsd-sheet { position: fixed; bottom: 140px; }
-  .rsd-sheet.mq-draft { bottom: 196px; }
+  .rsd-ui { position: fixed; left: 10px; right: 10px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .rsd-sheet { position: fixed; bottom: calc(160px + env(safe-area-inset-bottom, 0px)); max-height: calc(100% - 150px - env(safe-area-inset-bottom, 0px)); }
+  .rsd-sheet.mq-draft { bottom: calc(216px + env(safe-area-inset-bottom, 0px)); }
 }
-@media (max-width: 719.98px) { .rsd-ui { left: 6px; right: 6px; } .rsd-sheet { bottom: 134px; } .rsd-sheet.mq-draft { bottom: 190px; } }
+@media (max-width: 719.98px) { .rsd-ui { left: 6px; right: 6px; } .rsd-sheet { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); max-height: calc(100% - 120px - env(safe-area-inset-bottom, 0px)); } .rsd-sheet.mq-draft { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); } }
 /* la bande réservée en bas de l'aperçu : l'image ne passe pas sous la barre ni sous le message (--rsd-band, mesurée en JS) */
 .preview-inner { padding-bottom: var(--rsd-band, 16px); }
 /* les boutons de la barre, du message et de la fiche : ceux du Route Planner (RS a son propre .tb-btn clair) */

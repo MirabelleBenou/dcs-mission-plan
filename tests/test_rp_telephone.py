@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_onglets_rp import BAR, browser, needs_pw, rp  # noqa: E402,F401
-from banc_attente import (attendre, attendre_fenetre, attendre_images, attendre_mise_en_page, quitter_rp, revenir_rp, viser)  # noqa: E402
+from banc_attente import (attendre, attendre_fenetre, attendre_images, attendre_mise_en_page, attendre_outil, quitter_rp, revenir_rp, viser)  # noqa: E402
 
 PHONE = (390, 844)
 PANEL_TABS = ('route', 'refs', 'layers', 'nav')
@@ -433,3 +433,32 @@ def test_a_profile_page_keeps_the_map_and_the_split_on_a_phone(browser, tmp_path
     assert h[0] > 200 and h[1] == 44 and h[2] > 100, h
     assert errs == []
     ctx.close()
+
+
+# ---------- Recon Station on the common bar ----------
+RS_BOXES = """() => { const R = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: b.height }; };
+  const b = document.getElementById('tab-bar'); return { cls: b.className, bar: R('#tab-bar'), editor: R('#editor-panel'), tools: R('#rsd-bar'), hint: R('#rsd-hint'), sheet: R('#rsd-sheet'),
+    tabs: [...b.querySelectorAll('[role=tab]')].map(t => [t.dataset.tab, t.getAttribute('aria-selected'), !!t.querySelector('.tab-ico svg')]) }; }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h', [PHONE, (915, 412)])
+def test_recon_station_keeps_its_editor_and_its_drawing_tools_above_the_common_bar(browser, w, h):
+    pg, _ = rp(browser, w, h)
+    pg.evaluate("() => openModule('rs')")
+    fr = attendre_outil(pg, 'rs')
+    attendre(fr, 'typeof SOURCE_READY !== "undefined" && SOURCE_READY === true', 'la photo d\'exemple chargée')
+    s = fr.evaluate(RS_BOXES)
+    assert s['cls'] == 'ui-tabbar' and s['bar']['h'] == 68 and s['tabs'] == [['editor', 'true', True], ['preview', 'false', True]], s
+    assert s['editor']['bottom'] <= s['bar']['top'] + 0.5, s
+    fr.locator('#tab-preview').click()
+    attendre(fr, "!!document.getElementById('rsd-bar').getClientRects().length", 'la barre de dessin')
+    fr.locator('#rsd-bar .dr-tool').nth(1).click()
+    fr.locator('#rsd-hint .mq-props').click()
+    attendre(fr, "!!document.getElementById('rsd-sheet').getClientRects().length", 'la fiche ouverte')
+    attendre_images(fr, 4)
+    s = fr.evaluate(RS_BOXES)
+    assert s['tabs'] == [['editor', 'false', True], ['preview', 'true', True]], s
+    assert s['tools']['bottom'] <= s['bar']['top'] - 8 and s['hint']['bottom'] <= s['tools']['top'] + 0.5 and s['sheet']['bottom'] <= s['hint']['top'] + 0.5, s
+    assert pg.errs == []
+    pg.context.close()
