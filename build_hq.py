@@ -5311,20 +5311,16 @@ function pkStandOf(v) {{
 // Le départ d'un vol du paquet : {{ start, airdromeId, airdrome, x, y, stands }} pour un départ sur la place (parking, parkingHot) ; {{ start, ship: {{ type, name, back }} }} pour un départ d'un navire ;
 // {{ start }} pour air et ground ; null (le lot A) si absent ou illisible. mission : true s'ajoute quand le départ est celui de la mission d'où vient le vol, inchangé
 function pkDepartureOf(d) {{
-  const r = pkDepartureKeys(d);
-  if (r && d.mission === true) r.mission = true;
-  return r;
-}}
-function pkDepartureKeys(d) {{
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
-  if (d.start === 'air' || d.start === 'ground') return {{ start: d.start }};
+  const kept = d.mission === true ? {{ mission: true }} : {{}};
+  if (d.start === 'air' || d.start === 'ground') return {{ start: d.start, ...kept }};
   if (d.start !== 'parking' && d.start !== 'parkingHot') return null;
   const sh = d.ship;
-  if (sh && typeof sh === 'object' && typeof sh.type === 'string' && sh.type !== '') return {{ start: d.start, ship: {{ type: sh.type, name: typeof sh.name === 'string' ? sh.name : '', back: sh.back !== false }} }};
+  if (sh && typeof sh === 'object' && typeof sh.type === 'string' && sh.type !== '') return {{ start: d.start, ship: {{ type: sh.type, name: typeof sh.name === 'string' ? sh.name : '', back: sh.back !== false }}, ...kept }};
   if (!Number.isInteger(d.airdromeId) || pkNum(d.x) === null || pkNum(d.y) === null) return null;
   const seen = new Set(), stands = [];
   (Array.isArray(d.stands) ? d.stands : []).forEach(v => {{ const s = pkStandOf(v); if (s && !seen.has(s.n)) {{ seen.add(s.n); stands.push(s); }} }});
-  return {{ start: d.start, airdromeId: d.airdromeId, airdrome: (typeof d.airdrome === 'string' && d.airdrome !== '') ? d.airdrome : String(d.airdromeId), x: d.x, y: d.y, stands: stands }};
+  return {{ start: d.start, airdromeId: d.airdromeId, airdrome: (typeof d.airdrome === 'string' && d.airdrome !== '') ? d.airdrome : String(d.airdromeId), x: d.x, y: d.y, stands: stands, ...kept }};
 }}
 function pkOnStand(fl) {{ return !!fl.dep && (fl.dep.start === 'parking' || fl.dep.start === 'parkingHot'); }}
 

@@ -4071,7 +4071,7 @@ function buildPackage() {
     flights: S.flights.map((f, fi) => ({
       groupName: f.name.trim(), coalition: f.coalition || null, groupFrequency: null,
       route: f.route ? fpRouteExport(f, rp) : null,
-      departure: fpDepartureOut(f),
+      departure: Object.assign(fpDepartureOut(f), fpMissionKept(f) ? { mission: true } : {}),       // mission : le départ repris de la mission d'HQ, inchangé ; HQ garde celui du vol
       units: f.units.map((u, ui) => {
         const o = { name: unitLabel(f, fi, u, ui), type: u.type, callsign: csValue(u), liveryId: liveryShown(f, fi, u, ui) || null, radios: unitRadiosOut(f, u), payload: unitPayloadOut(f, u) };
         if (u.onboard.trim()) o.onboardNum = u.onboard.trim();
@@ -4306,11 +4306,6 @@ function fpDropStale(th) {       // th : le théâtre contre lequel on juge (rTh
 }
 // Ce que le paquet porte du départ : { start, airdromeId, airdrome, x, y, stands } ; sans base les quatre autres clés à null et stands []
 function fpDepartureOut(f) {
-  const d = fpDepartureKeys(f);
-  if (fpMissionKept(f)) d.mission = true;       // le départ repris de la mission d'HQ, inchangé : HQ garde celui du vol
-  return d;
-}
-function fpDepartureKeys(f) {
   if (f.ship !== undefined && fpShipOf(f)) return fpShipDeparture(f);
   const b = fpBaseOf(f), start = fpStartOf(f);
   if (!b) return { start: start, airdromeId: null, airdrome: null, x: null, y: null, stands: [] };
