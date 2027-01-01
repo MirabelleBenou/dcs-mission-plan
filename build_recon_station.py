@@ -931,7 +931,7 @@ function rsdRenderSheet(force) {
 const RSD_TOAST_GAP = 12;
 function rsdToastPlace() {
   const root = document.documentElement;
-  const tops = ['rsd-hint', 'rsd-bar'].map(rsd$).concat(document.querySelector('.tab-bar')).filter(el => el && el.getClientRects().length).map(el => el.getBoundingClientRect().top);
+  const tops = ['rsd-hint', 'rsd-bar'].map(rsd$).concat(document.querySelector('.ui-tabbar')).filter(el => el && el.getClientRects().length).map(el => el.getBoundingClientRect().top);
   if (!tops.length) { root.style.removeProperty('--mp-toast-bottom'); return; }
   const px = Math.round(root.clientHeight - Math.min.apply(null, tops) + RSD_TOAST_GAP) + 'px';
   if (root.style.getPropertyValue('--mp-toast-bottom') !== px) root.style.setProperty('--mp-toast-bottom', px);
@@ -1614,10 +1614,10 @@ body[data-theme^="archives-"] #preview-panel .preview-placeholder { color: #efe9
 @E .btn-replace { border: 1px solid var(--ar-encre) !important; font: 600 14px/1 var(--ar-form) !important; min-height: 44px; }
 /* empilé, le panneau garde sa marge haute sans passer sous la barre du bas */
 @media (max-width: 1023.98px) {
-  body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 16px); }
+  body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 68px - env(safe-area-inset-bottom, 0px) - 16px); }
 }
 @media (max-width: 719.98px) {
-  body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 48px - 8px); }
+  body[data-theme^="archives-"] .app[data-active-tab="editor"] #editor-panel { max-height: calc(100vh - var(--mp-top, 60px) - 68px - env(safe-area-inset-bottom, 0px) - 8px); }
 }
 @E :where(.ed-select, .img-credit, .btn-add-row, .shape-badge, .shape-color-group button, .shape-poly-btn, .amorce-marker, .inset-num, .inset-color-group button, .logo-thumb-mark, .logo-thumb-none, .logo-mode button) { font-size: 12px !important; }       /* rien sous 12 px (I3) ; :where : une règle du formulaire qui donne une taille garde la main */
 """
@@ -2528,44 +2528,11 @@ body {{
     order: 1;
     min-height: 40vh;
   }}
-  /* Tab bar */
-  .tab-bar {{
-    display: flex;
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    height: 48px;
-    background: var(--olive-deep);
-    border-top: 1px solid var(--amber-dark);
-    z-index: 900;
-  }}
-  .tab-btn {{
-    flex: 1;
-    background: none;
-    border: none;
-    color: var(--mp-text-2);
-    font-family: var(--f-ui);
-    font-size: 12px;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    cursor: pointer;
-    padding: 6px 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    transition: all .15s;
-  }}
-  .tab-btn.active {{ color: var(--amber); }}
-  .tab-btn svg {{ width: 18px; height: 18px; }}
   /* En mode tablette, afficher uniquement la zone active */
   .app[data-active-tab="editor"] .preview {{ display: none; }}
-  .app[data-active-tab="editor"] .editor {{ max-height: calc(100vh - var(--mp-top, 60px) - 48px); order: 1; }}
+  .app[data-active-tab="editor"] .editor {{ max-height: calc(100vh - var(--mp-top, 60px) - 68px - env(safe-area-inset-bottom, 0px)); order: 1; }}
   .app[data-active-tab="preview"] .editor {{ display: none; }}
-  .app[data-active-tab="preview"] .preview {{ min-height: calc(100vh - var(--mp-top, 60px) - 48px); order: 1; }}
-}}
-@media (min-width: 1024px) {{
-  .tab-bar {{ display: none; }}
+  .app[data-active-tab="preview"] .preview {{ min-height: calc(100vh - var(--mp-top, 60px) - 68px - env(safe-area-inset-bottom, 0px)); order: 1; }}
 }}
 
 {RSD_CSS}
@@ -2837,21 +2804,21 @@ body {{
 
 </div><!-- /app -->
 
-<!-- TAB BAR (tablette) -->
-<nav class="tab-bar" role="tablist" aria-label="Navigation">
-  <button class="tab-btn active" id="tab-editor" role="tab" aria-selected="true" data-tab="editor" data-i18n-aria-label="tab.editor.aria">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+<!-- ONGLETS (sous 1 024 px) : la barre du bas est celle du bloc d’interface commun (ui_block.py, .ui-tabbar) -->
+<nav class="ui-tabbar" id="tab-bar" role="tablist" aria-label="Navigation">
+  <button type="button" class="current" id="tab-editor" role="tab" aria-selected="true" data-tab="editor" data-i18n-aria-label="tab.editor.aria">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-    </svg>
+    </svg></span>
     <span data-i18n="tab.editor">ÉDITEUR</span>
   </button>
-  <button class="tab-btn" id="tab-preview" role="tab" aria-selected="false" data-tab="preview" data-i18n-aria-label="tab.preview.aria">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <button type="button" id="tab-preview" role="tab" aria-selected="false" data-tab="preview" data-i18n-aria-label="tab.preview.aria">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <rect x="3" y="3" width="18" height="18" rx="2"/>
       <circle cx="8.5" cy="8.5" r="1.5"/>
       <polyline points="21 15 16 10 5 21"/>
-    </svg>
+    </svg></span>
     <span data-i18n="tab.preview">APERÇU</span>
   </button>
 </nav>
@@ -5154,18 +5121,17 @@ function initEvents() {{
 
   fnBind();
 
-  // Tabs (mobile)
-  document.querySelectorAll('.tab-btn').forEach(btn => {{
+  // Les onglets (sous 1 024 px) : la barre commune
+  document.querySelectorAll('#tab-bar [role="tab"]').forEach(btn => {{
     btn.addEventListener('click', () => {{
       const tab = btn.dataset.tab;
       document.getElementById('app').dataset.activeTab = tab;
       requestAnimationFrame(() => {{ rsdPlace(); rsdPlaceSheet(); }});     // au retour sur l'aperçu, les poignées se replacent
-      document.querySelectorAll('.tab-btn').forEach(b => {{
-        b.classList.toggle('active', b.dataset.tab === tab);
-        b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
-      }});
+      uiTabsMark(tab);
     }});
   }});
+  uiTabsWire({{ editor: [document.getElementById('editor-panel')], preview: [document.getElementById('preview-panel')] }});
+  uiTabsMark(document.getElementById('app').dataset.activeTab);
 
   // Le glisser des repères et des cibles, le toucher qui crée ou qui choisit : voir rsdInitCanvas() (« Annoter au doigt »)
 }}

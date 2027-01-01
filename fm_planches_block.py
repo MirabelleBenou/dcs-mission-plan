@@ -1992,31 +1992,14 @@ def _rp_tall(P):
     for n, key in ((1, 'open'), (2, 'export'), (3, 'display'), (4, 'more')):
         cx = bx[key][0] + bx[key][1] / 2
         o.append(P.bubble(n, cx, 48, cx, 66))
-    # ── la carte, fixe en haut ───────────────────────────────────────────────────
-    MT, MB = 98, 318
-    mp, anc = _rp_map(P, X0, MT, X1, MB, scale=.8, narrow=True)
+    # ── l'onglet Carte : la carte prend toute la place entre la barre du haut et les onglets, sans panneau ni poignée ──
+    MT = 98
+    TT = 456      # le bas de la carte touche le haut de la barre d'onglets
+    mp, anc = _rp_map(P, X0, MT, X1, TT, scale=.8, narrow=True)
     o += mp
-    # la poignée entre la carte et le panneau
-    o.append(f'<rect x="{X0}" y="{MB + 2}" width="{w}" height="12" fill="none" stroke="currentColor" stroke-width=".6" opacity=".35"/>')
-    o.append(f'<path d="M{_n(X0 + w / 2 - 14)},{MB + 6} h28 M{_n(X0 + w / 2 - 14)},{MB + 10} h28" stroke="currentColor" stroke-width="1.1" opacity=".7"/>')
-    # ── le panneau : l'onglet Route, une section seule (ni en-tête « 01 Route », ni icône « Tout replier »), qui seul défile ──
-    PT = MB + 20
-    a, aw = X0 + 8, w - 16
-    y1 = PT + 10
-    o += _rp_route_select(P, a, y1, aw)
-    o.append(P.text(a, y1 + 28, 8, L('rp', 'rs.count', args={'a': '1', 'n': '1'}), anchor='start', op=.65))
-    y2 = y1 + 36
-    o.append(P.lfield(a, y2, aw, [L('rp', 'f.name')], [D('STEPPE WIND M3')]))
-    y3 = y2 + 38
-    o.append(P.text(a, y3, 8, L('rp', 'rs.groups', up=True), anchor='start', op=.75))
-    o.append(P.text(a + 48, y3, 8.5, D('CAESAR'), anchor='start'))
-    y4 = y3 + 6
-    o.append(P.btn(a, y4, aw, 16, [L('rp', 'rs.assign')]))
-    TT = y4 + 28      # le bas du panneau touche le haut de la barre d'onglets
-    o.append(f'<path d="M{X0},{_n(TT)} V{PT} H{X1} V{_n(TT)}" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".8"/>')
-    # ── la barre d'onglets : quatre onglets de même largeur, pictogramme au-dessus, Route courant ──
+    # ── la barre d'onglets : cinq onglets de même largeur, pictogramme au-dessus, Carte courant ──
     o.append(sv_box(X0, TT, w, 40))
-    tabs = (('route', 'tab.route', True), ('losange', 'tab.refs', False), ('calques', 'tab.layers', False), ('compas', 'tab.nav', False))
+    tabs = (('carte', 'tab.map', True), ('route', 'tab.route', False), ('losange', 'tab.refs', False), ('calques', 'tab.layers', False), ('compas', 'tab.nav', False))
     tw, tx = w / len(tabs), X0
     for g, key, cur in tabs:
         cx = tx + tw / 2
@@ -2032,12 +2015,11 @@ def _rp_tall(P):
     o.append(P.bubble(14, 330, anc['box'][1], anc['box'][0], anc['box'][1]))
     o.append(P.bubble(13, 330, anc['route'][1], anc['route'][0], anc['route'][1]))
     o.append(P.bubble(16, 30, anc['full'][1], X0, anc['full'][1]))
-    o.append(P.bubble(6, 30, y1 + 8, a, y1 + 8))
-    o.append(P.bubble(7, 30, y4 + 8, a, y4 + 8))
-    o.append(P.bubble(10, 30, TT + 20, X0, TT + 20))
+    o.append(P.bubble(17, 30, TT + 20, X0, TT + 20))
+    o.append(P.bubble(10, 330, TT + 20, X1, TT + 20))
     o.append('</g>')
     o.append('</svg>')
-    o[0] = P.svg_open('pl-tall', W, PE + 12 + 12, 'L’écran du Route Planner au téléphone, une route ouverte', 'The Route Planner screen on a phone, with a route open', 'rpt')
+    o[0] = P.svg_open('pl-tall', W, PE + 12 + 12, 'L’écran du Route Planner au téléphone, une route ouverte, onglet Carte', 'The Route Planner screen on a phone, with a route open, Map tab', 'rpt')
     return '\n          '.join(o)
 
 
@@ -2091,6 +2073,9 @@ def _rp_legend_rows():
         (16, [L('rp', 'map.full')],
          'masque le panneau : la carte prend toute la fenêtre, sous la barre du haut, à toutes les tailles d’écran ; le même bouton ou Échap rend le panneau.',
          'hides the panel: the map takes the whole window, under the top bar, at every screen size; the same button or Esc brings the panel back.'),
+        (17, [L('rp', 'tab.map')],
+         'au téléphone, l’outil s’ouvre sur cet onglet, qui donne tout l’écran à la carte ; les autres le donnent au panneau, et toucher le numéro d’un point ou la lettre d’une référence y ramène, la carte centrée sur lui.',
+         'on a phone, the tool opens on this tab, which gives the whole screen to the map; the others give it to the panel, and tapping a waypoint’s number or a reference point’s letter brings you back to it, the map centred there.'),
     ]
 
 

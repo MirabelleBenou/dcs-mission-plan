@@ -114,18 +114,23 @@ def attendre(cible, expr, etat=None, lu=None, arg=None, delai=DELAI, polling='ra
 
 
 # --- l'état de mise en page du Route Planner : ce que l'application pose elle-même (SP) ---
+# au téléphone, un onglet du panneau cache la carte : sa vue reste de côté, c'est son repos
 # la carte en grand (cadre d'export, dessin) : jusqu'à 1 100 px, la classe rp-mapfull suit SP.full ; la dernière vue vue (SP.view) est rafraîchie à chaque moveend tant que la carte a une taille
-MISE_EN_PAGE = """!SP.mq.matches || (document.body.classList.contains('rp-mapfull') === !!(SP.full.exp || SP.full.dr) && !SP.away && SP.hold === null
+MISE_EN_PAGE = """!SP.mq.matches || (!!SP.ph && SP.ph.matches && document.body.dataset.activeTab !== 'map') || (document.body.classList.contains('rp-mapfull') === !!(SP.full.exp || SP.full.dr) && !SP.away && SP.hold === null
   && (!SP.view || (SP.view.z === __RP.map.getZoom() && __RP.map.project(SP.view.c, SP.view.z).distanceTo(__RP.map.project(__RP.map.getCenter(), SP.view.z)) < 2)))"""        # à moins de 2 px : le centre se relit au pixel près quand la carte est redimensionnée
 MISE_EN_PAGE_LU = """({ mq: SP.mq.matches, mapfull: document.body.classList.contains('rp-mapfull'), full: SP.full, away: SP.away, hold: SP.hold && { z: SP.hold.z }, view: SP.view && { z: SP.view.z, lat: SP.view.c.lat },
   carte: { z: __RP.map.getZoom(), lat: __RP.map.getCenter().lat } })"""
+
+
+CARTE_CACHEE = "() => !!SP.ph && SP.ph.matches && document.body.dataset.activeTab !== 'map'"
 
 
 def attendre_mise_en_page(fr, delai=DELAI):
     """Le Route Planner a fini de se mettre en page après un geste : des images de rendu sont passées, SP est au repos (pas d'absence en cours, la classe de la carte en grand suit SP.full, la dernière vue vue est celle de la carte) et la vue est stable."""
     attendre_images(fr, 3, delai)
     attendre(fr, MISE_EN_PAGE, "la mise en page du Route Planner au repos (SP : carte en grand, absence, dernière vue vue)", lu=MISE_EN_PAGE_LU, delai=delai)
-    attendre_vue_stable(fr, delai)
+    if not fr.evaluate(CARTE_CACHEE):       # au téléphone, un onglet du panneau : la carte n'a pas de taille, pas de vue à attendre
+        attendre_vue_stable(fr, delai)
 
 
 def viser(fr, lat, lon, zoom, delai=DELAI):

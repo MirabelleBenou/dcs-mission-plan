@@ -13,6 +13,22 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
+## Unreleased
+
+### Route Planner
+
+**The map or the panel, on a phone**
+- On a phone, a *Map* tab gives the whole screen to the map; the other tabs give it to the panel.
+- Tapping a point’s number in the panel opens the map on it.
+
+### Recon Station
+- The tabs at the bottom are those of the other tools.
+
+### All tools
+
+**Build number on the hosted version**
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+1` for this one; a downloaded release shows none.
+
 ## MP-V2.9.0 — 2027-01-01
 
 2 updates since v2.8.0: a flight taken from the mission keeps its base, its stands or its ship, and the pilots who signed up are offered wherever a pilot is typed.

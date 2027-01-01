@@ -25,7 +25,7 @@ MAP = {
     'bg': {'header': 'doc', 's-situation': 'carte', 'sitac': 'carte', 's-mission': 'cible', 'mission': 'cible', 's-coord': 'radio', 'radio': 'radio',
            's-photos': 'photo', 'annexes': 'trombone', 'meta': 'reglages', 'preview': 'oeil'},
     'dg': {'mission': 'doc', 'group': 'avion', 'nav': 'compas', 'radio': 'radio', 'weather': 'nuage', 'meta': 'reglages', 'preview': 'oeil'},
-    'rp': {'route': 'route', 'refs': 'losange', 'layers': 'calques', 'nav': 'compas'},
+    'rp': {'map': 'carte', 'route': 'route', 'refs': 'losange', 'layers': 'calques', 'nav': 'compas'},
 }
 
 _ATTRS = 'fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'

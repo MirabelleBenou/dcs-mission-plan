@@ -1471,6 +1471,15 @@ body[data-theme^="cartes-"] .dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-c
   body.rp-mapfull-exp .eb-hint { order: 0; padding: 0 8px; flex: 0 1 auto; }
   body.rp-mapfull-exp .eb-row { flex: 0 0 auto; }
 }
+/* ---------- téléphone (sous 720 px), les onglets une fois posés (data-active-tab) : la carte ou le panneau, jamais les deux, et pas de poignée. « Carte » n'existe qu'ici ;
+   la hauteur de la carte est toute la place (spSync), la carte cachée garde sa vue (SP.away, SP.hold, pendingView). Les pages de profil, sans barre d'onglets, gardent le partage ---------- */
+@media (max-width: 719.98px) {
+  body:not([data-profile])[data-active-tab] .app { grid-template-rows: minmax(0, 1fr) !important; }       /* une seule rangée : le partage (auto, poignée, reste) ne vaut pas ici */
+  body:not([data-profile])[data-active-tab] #rp-split { display: none; }
+  body:not([data-profile])[data-active-tab="map"] #panel { display: none; }
+  body:not([data-profile])[data-active-tab]:not([data-active-tab="map"]) .mapwrap { display: none; }
+}
+@media (min-width: 720px) { #tab-bar > [data-tab="map"] { display: none; } }
 /* « Calques » sans calque : la note qui dit comment en avoir, et pas de « Retirer tous les calques » */
 #layers-empty[hidden], #btn-layers-clear[hidden] { display: none; }
 @media (max-width: 719.98px) {
@@ -1751,6 +1760,7 @@ __CSS__
 
 <!-- ===== ONGLETS DU PANNEAU (sous 1 024 px) : la barre du bas est celle du bloc d'interface commun (ui_block.py, .ui-tabbar) ===== -->
 <nav class="ui-tabbar" id="tab-bar" role="tablist" data-i18n-aria-label="tab.bar.aria" aria-label="Panneau du Route Planner">
+  <button type="button" data-tab="map" role="tab" aria-selected="false"><span class="tab-ico">▦</span><span data-i18n="tab.map">Carte</span></button>
   <button type="button" data-tab="route" role="tab" aria-selected="false"><span class="tab-ico">⟿</span><span data-i18n="tab.route">Route</span></button>
   <button type="button" data-tab="refs" role="tab" aria-selected="false"><span class="tab-ico">◆</span><span data-i18n="tab.refs">Réf.</span></button>
   <button type="button" data-tab="layers" role="tab" aria-selected="false"><span class="tab-ico">▧</span><span data-i18n="tab.layers">Calques</span></button>
@@ -3064,6 +3074,7 @@ const I18N = {
     'layers.removeAll': 'Retirer tous les calques',
     'layers.empty': 'Aucun calque. Importez un fichier CombatFlite, ou créez les vôtres en mode Dessin.',
     'tab.bar.aria': 'Panneau du Route Planner',
+    'tab.map': 'Carte',
     'tab.route': 'Route',
     'tab.refs': 'Réf.',
     'tab.layers': 'Calques',
@@ -3815,6 +3826,7 @@ const I18N = {
     'layers.removeAll': 'Remove all layers',
     'layers.empty': 'No layers. Import a CombatFlite file, or create your own in Draw mode.',
     'tab.bar.aria': 'Route Planner panel',
+    'tab.map': 'Map',
     'tab.route': 'Route',
     'tab.refs': 'Ref.',
     'tab.layers': 'Layers',
@@ -5056,15 +5068,21 @@ function displayLayer() { return inFallback ? 'grid' : S.ui.layer; }
 
 function mapSized() { const s = map.getSize(); return s.x > 0 && s.y > 0; }
 
-/* Une vue à appliquer ; différée tant que le conteneur n'a pas de taille (module caché par le shell) */
-function applyView(fn) {
-  if (mapSized()) { pendingView = null; fn(); }
-  else pendingView = fn;
+/* Une vue à appliquer ; différée tant que le conteneur n'a pas de taille (module caché par le shell, ou, au téléphone, un onglet du panneau ouvert) ; at : le centre qu'elle donnera (rpCentre) */
+function applyView(fn, at) {
+  if (rpPhone() ? spSized() : mapSized()) { pendingView = null; fn(); }
+  else { fn.at = at; pendingView = fn; }
+}
+/* Le centre de la carte ; carte cachée par un onglet du panneau, celui qu'elle montrera à son retour */
+function rpCentre() {
+  if (!rpPhone() || spSized()) return map.getCenter();
+  const c = pendingView ? pendingView.at : (SP.hold || SP.view || {}).c;
+  return c ? L.latLng(c) : map.getCenter();
 }
 
 function setTheatreView() {
   const th = theatreOf(S.theatre);
-  applyView(() => map.setView(th.c, th.z, { animate: false }));
+  applyView(() => map.setView(th.c, th.z, { animate: false }), th.c);
 }
 
 function frameRoute() {
@@ -5073,7 +5091,7 @@ function frameRoute() {
   applyView(() => {
     if (pts.length === 1) { map.setView([pts[0].lat, pts[0].lon], 11, { animate: false }); return; }
     map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lon])).pad(0.25), { animate: false, maxZoom: 15 });
-  });
+  }, L.latLngBounds(pts.map(p => [p.lat, p.lon])).getCenter());
 }
 
 function ownTilesOf(id) { const o = Object.prototype.hasOwnProperty.call(THEATRE_TILES, S.theatre) ? THEATRE_TILES[S.theatre] : null; return o && (id === 'dcs' || id === 'sat') ? o[id === 'dcs' ? 'alt' : 'sat'] : null; }
@@ -7350,11 +7368,13 @@ function createMap() {
     if (hid) spSync();       /* l'outil revient : la hauteur du partage d'abord (la carte réapparaît au plancher posé pendant l'absence), avant que la vue ne soit rendue */
     map.invalidateSize({ animate: false });
     if (pendingView) { const f = pendingView; pendingView = null; f(); }       /* une vue demandée pendant que l'outil était caché est plus récente : elle gagne */
-    else if (hid && seen) map.setView(seen.c, seen.z, { animate: false });     /* sinon, la carte a changé caché (départ vers un autre outil, carte en grand) : la dernière vue vue revient */
+    else if (hid && seen) spView(seen.c, seen.z);     /* sinon, la carte a changé caché (départ vers un autre outil, carte en grand, onglet du panneau) : la dernière vue vue revient */
     scheduleGrid();
     syncTowns();
     expLayout();
+    if (SP.stale) { SP.stale = false; drawLayers(); drawRoute(); drawRefs(); }       /* redessiné caché : les étiquettes se mesurent et se placent sur la carte revenue */
   };
+  SP.onSize = onSize;
   if (window.ResizeObserver) new ResizeObserver(onSize).observe(wrap);
   window.addEventListener('resize', onSize);
 }
@@ -7993,6 +8013,7 @@ function drawDecorNow() {
 }
 
 function drawDecor() {
+  spStale();
   drawDecorNow();
   syncTowns();       /* les boîtes de branche sont des obstacles pour les villes */
   zoneTrimSoon();
@@ -8007,6 +8028,7 @@ function rfIcon(p, i) {
 }
 
 function drawRefs() {
+  spStale();
   if (!refGroup) return;
   refGroup.clearLayers();
   (DISP.refs ? S.refs : []).forEach((p, i) => {
@@ -8482,6 +8504,7 @@ function cfItemShown(l, it) {
 
 /* Les calques visibles, dans l'ordre de la section (le premier dessous) */
 function drawLayers() {
+  spStale();
   if (!cfGroup) return;
   cfGroup.clearLayers();
   cfPointMarks = [];
@@ -10346,7 +10369,16 @@ const KEY_SPLIT_LAND = 'rp_split_land_v1';
 const SP_MIN = 220, SP_MIN_LAND = 140, SP_MIN_F = 0.25, SP_MAX_F = 0.85, SP_DEF_F = 0.52, SP_STEP = 40, SP_DBL_MS = 350, SP_KB_PANEL = 100, SP_KB_MIN = 60;
 function spTopbar() { const a = document.getElementById('app'); return (a && a.getBoundingClientRect().top) || 60; }   /* le haut du contenu, lu sur le contenu : la barre (60 px) et, quand elle est là, la ligne de la mission d'HQ (--mp-top) */
 const SP_PORTRAIT_MQ = '(max-width: 1023.98px) and ((min-height: 600px) or (orientation: portrait))';
-const SP = { view: null, hold: null, away: false, el: null, wrap: null, mq: null, port: null, h: null, hl: null, drag: null, raf: 0, want: 0, last: 0, full: {}, in: false, iw: 0 };
+const SP = { view: null, hold: null, away: false, el: null, wrap: null, mq: null, port: null, h: null, hl: null, drag: null, raf: 0, want: 0, last: 0, full: {}, in: false, iw: 0, ph: null, tab: 'route', stale: false, onSize: null };
+const RP_PHONE_MQ = '(max-width: 719.98px)';
+/* Au téléphone, les onglets une fois posés : la carte ou le panneau, jamais les deux */
+function rpPhone() { return !!SP.ph && SP.ph.matches && !!document.body.dataset.activeTab; }
+function spStale() { if (rpPhone() && !$('map').clientWidth) SP.stale = true; }
+/* La vue rendue ; au téléphone, à 0,5 px près : sans reset, Leaflet tronque le décalage au pixel */
+function spView(c, z) {
+  map.setView(c, z, { animate: false });
+  if (rpPhone() && map.project(map.getCenter(), z).distanceTo(map.project(c, z)) > 0.5) map.setView(c, z, { animate: false, reset: true });
+}
 
 function spLand() { return !SP.port.matches; }
 function spGet() { return spLand() ? SP.hl : SP.h; }
@@ -10411,7 +10443,8 @@ function spSync() {
   document.body.classList.toggle('rp-mapfull', full);
   document.body.classList.toggle('rp-mapfull-exp', full && SP.mq.matches && !!SP.full.exp);       /* sous 1 024 px seulement : au-delà, l'export ouvert pendant la carte pleine se place comme sans elle */
   document.body.classList.toggle('rp-kbmap', kb === 'map');         /* champ de la carte : le panneau est à 0 (sa marge intérieure ne le laisserait pas à moins de 20 px) */
-  if (kb === 'map') spApply(spPlace());
+  if (rpPhone()) { if (document.body.dataset.activeTab === 'map' && spPlace() > 0) spApply(spPlace()); }       /* toute la place sur la Carte ; cachée, Leaflet n'est pas touché */
+  else if (kb === 'map') spApply(spPlace());
   else if (kb === 'panel') spApply(Math.max(SP_KB_MIN, Math.min(spBounds()[0], spPlace() - SP_KB_PANEL)));
   else if (full && SP.mq.matches) spApply(spPlace());                /* toute la hauteur : la poignée et la barre d'onglets sont cachées, rien n'est écrit (ni rp_split_v1 ni rp_split_land_v1) ; à la fermeture, la hauteur gardée revient */
   else if (SP.mq.matches) spApply(spClamp(h != null ? h : SP_DEF_F * spPlace()));
@@ -10478,6 +10511,7 @@ function spInit() {
   SP.mq = window.matchMedia('(max-width: 1023.98px)');
   SP.in = SP.mq.matches;
   SP.port = window.matchMedia(SP_PORTRAIT_MQ);
+  SP.ph = rpProfileMM() ? null : window.matchMedia(RP_PHONE_MQ);       /* une page de profil n'a pas de barre d'onglets : pas de Carte */
   SP.iw = window.innerWidth;
   SP.h = spLoad(KEY_SPLIT);
   SP.hl = spLoad(KEY_SPLIT_LAND);
@@ -10534,23 +10568,32 @@ function spInit() {
 }
 
 /* ============= LES ONGLETS DU PANNEAU (sous 1 024 px) =============
-   La barre du bas est celle du bloc commun (ui_block.py) ; un onglet montre sa section, seule (les règles sont dans le CSS, sur body[data-active-tab]). L'onglet ouvert vit en mémoire, rien n'est écrit :
-   l'outil reste chargé dans le shell, on le retrouve au retour ; au chargement, Route. Un mode de toucher de la carte ne change jamais l'onglet, et l'inverse. */
-const RP_TABS = ['route', 'refs', 'layers', 'nav'];
+   La barre du bas est celle du bloc commun (ui_block.py) ; un onglet montre sa section, seule (les règles sont dans le CSS, sur body[data-active-tab]). Sous 720 px, un onglet de plus, « Carte » :
+   la carte ou le panneau, et l'outil s'ouvre sur la Carte ; à partir de 720 px il n'existe pas et l'outil s'ouvre sur Route. La fenêtre passe 720 px : vers l'étroit, Carte ; vers le large,
+   depuis la Carte, le dernier onglet du panneau (SP.tab). L'onglet ouvert vit en mémoire, rien n'est écrit : l'outil reste chargé dans le shell, on le retrouve au retour.
+   Un mode de toucher de la carte ne change jamais l'onglet, et l'inverse. */
+const RP_TABS = ['map', 'route', 'refs', 'layers', 'nav'];
 function rpSetTab(id) {
-  if (RP_TABS.indexOf(id) < 0) id = RP_TABS[0];
-  const changed = document.body.dataset.activeTab !== id;
+  if (RP_TABS.indexOf(id) < 0) id = 'route';
+  const phone = !!SP.ph && SP.ph.matches;
+  if (id === 'map' && !phone) id = SP.tab;
+  const was = document.body.dataset.activeTab, changed = was !== id;
+  if (changed && phone && was === 'map' && spSized() && !pendingView) SP.view = { c: map.getCenter(), z: map.getZoom() };       /* la vue qu'on quitte */
   document.body.dataset.activeTab = id;
+  if (id !== 'map') SP.tab = id;
   uiTabsMark(id);
+  if (changed && phone) { spSync(); if (SP.onSize) SP.onSize(); }       /* tout de suite : la vue est mise de côté, ou rendue */
   const p = document.getElementById('panel');
   if (changed && p) p.scrollTop = 0;
 }
 function rpTabsInit() {
   document.querySelectorAll('#tab-bar [role="tab"]').forEach(b => b.addEventListener('click', () => rpSetTab(b.dataset.tab)));
-  const pn = {};
-  RP_TABS.forEach(id => { pn[id] = [document.querySelector('#panel > .ed-section[data-section="' + id + '"]')]; });
+  const pn = { map: [document.querySelector('.mapwrap')] };
+  RP_TABS.forEach(id => { if (id !== 'map') pn[id] = [document.querySelector('#panel > .ed-section[data-section="' + id + '"]')]; });
   uiTabsWire(pn);
-  rpSetTab('route');
+  rpSetTab(SP.ph && SP.ph.matches ? 'map' : 'route');
+  const cross = () => { if (SP.ph.matches) rpSetTab('map'); else if (document.body.dataset.activeTab === 'map') rpSetTab(SP.tab); };
+  if (SP.ph && SP.ph.addEventListener) SP.ph.addEventListener('change', cross); else if (SP.ph && SP.ph.addListener) SP.ph.addListener(cross);
   initToastPlace();      /* le toast se pose 12 px au-dessus de la barre (C6) */
   uiSvHold(true);        /* clavier de l'écran levé : la ligne d'état de la sauvegarde se cache (la recherche de la carte et les champs du panneau ont besoin de toute la hauteur), elle revient avec la fermeture du clavier */
 }
@@ -10823,7 +10866,7 @@ function redNames(tm) { const out = []; tm.h.red.forEach((r, i) => { if (r) out.
 
 /* Ouvrir le champ d'heure du point i (au toucher du temps, au tableau ou sous le point de la carte) : l'onglet Route, la section dépliée, le bloc du point en vue, le champ sélectionné */
 function openTimeEdit(i) {
-  if (!S.points[i]) return;
+  if (!S.points[i] || (rpPhone() && document.body.classList.contains('rp-mapfull'))) return;       /* au téléphone, carte en grand : on reste sur la Carte */
   const sec = document.querySelector('#panel > .ed-section[data-section="route"]');
   if (sec && sec.dataset.open !== 'true') sec.dataset.open = 'true';
   rpSetTab('route');
@@ -11187,7 +11230,7 @@ function onPosChange(ev, kind) {
     syncRows();
     syncNames();
     renderNav();
-    map.setView([p.lat, p.lon], map.getZoom(), { animate: false });
+    applyView(() => spView([p.lat, p.lon], map.getZoom()), [p.lat, p.lon]);
     syncPos(el);       /* le champ validé montre la valeur du point */
   }
 }
@@ -11208,7 +11251,7 @@ function addPointFromButton() {
     at = sel + 1;
     insertPoint(at, a.lat + (b.lat - a.lat) * INSERT_AT, a.lon + (b.lon - a.lon) * INSERT_AT);
   } else {
-    const last = n ? S.points[n - 1] : null, c = last ? null : map.getCenter();
+    const last = n ? S.points[n - 1] : null, c = last ? null : rpCentre();
     if (addPoint(last ? last.lat : c.lat, last ? last.lon : c.lng, '', true)) at = S.points.length - 1;
   }
   if (S.points.length > n && at >= 0) focusPosCoord('wp', at);
@@ -11216,7 +11259,7 @@ function addPointFromButton() {
 
 /* « + Réf. » : au centre de la carte, à la fin des références */
 function addRefFromButton() {
-  const c = map.getCenter();
+  const c = rpCentre();
   if (addRef(c.lat, c.lng)) focusPosCoord('ref', S.refs.length - 1);
 }
 
@@ -11510,7 +11553,8 @@ function onRowClick(ev, kind) {
   if (btn.dataset.act === 'delete') { if (kind === 'ref') deleteRef(i); else deletePoint(i); }
   else if (btn.dataset.act === 'gslock' && kind !== 'ref') toggleSpeedLock(i);
   else if (btn.dataset.act === 'select' && list[i]) {
-    map.setView([list[i].lat, list[i].lon], map.getZoom(), { animate: false });
+    if (rpPhone()) rpSetTab('map');       /* au téléphone, le numéro ou la lettre touché mène à la carte */
+    applyView(() => spView([list[i].lat, list[i].lon], map.getZoom()), [list[i].lat, list[i].lon]);
     if (kind === 'ref') selectRef(i); else selectPoint(i);
   }
 }
@@ -12512,7 +12556,7 @@ function frameRoutes(list) {
   applyView(() => {
     if (pts.length === 1) { map.setView([pts[0].lat, pts[0].lon], 11, { animate: false }); return; }
     map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lon])).pad(0.25), { animate: false, maxZoom: 15 });
-  });
+  }, L.latLngBounds(pts.map(p => [p.lat, p.lon])).getCenter());
 }
 
 /* ============= IMPORT COMMUN : ce que le Route Planner donne à la fenêtre (import_block.py) =============
@@ -14484,6 +14528,7 @@ function expLayout() {
 
 function expOpen() {
   if (EXP.on) return;
+  if (rpPhone()) rpSetTab('map');       /* le cadre se pose sur la carte */
   EXP.on = true;
   EXP.prevTap = tapMode;
   reliefMouseHide(); reliefTouchHide();       /* le cartouche d'altitude et l'anneau n'entrent jamais dans l'image */
@@ -14882,6 +14927,7 @@ function bndPieces(den) {
 /* ---------- la fenêtre ---------- */
 function bndOpen(opener) {
   if (S.points.length < 2 || BND.busy) return;
+  if (rpPhone()) rpSetTab('map');       /* les bandes se rendent sur la carte : elle doit être affichée */
   BND.den = BND_SCALES.indexOf(DISP.bandScale) !== -1 ? DISP.bandScale : 100000;
   BND.checked = S.points.map((p, i) => i > 0);       /* toutes les branches cochées à chaque ouverture */
   BND.stop = false;
