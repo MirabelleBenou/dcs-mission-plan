@@ -1,0 +1,12 @@
+{
+  "tag": "MP-V2.9.0",
+  "title": "Mission Plan v2.9.0",
+  "commit": "a818fc438d2c53a2e7105af8c13d0049e8676ca4",
+  "assets": [
+    {
+      "name": "dcs_mission_plan.html",
+      "size": 8051011,
+      "sha256": "b3b02902361e83ebc82f275dd0714934c16a2d3e0813ecd2c1568222d674e82d"
+    }
+  ]
+}
