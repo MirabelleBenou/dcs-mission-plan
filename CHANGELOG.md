@@ -13,7 +13,9 @@ Each release is a GitHub release tagged `MP-V<major>.<minor>.<patch>`; the whole
 
 Between two releases, the hosted version shows its build number at the bottom of the home screen — `MP-V2.1.0+3` is the third update since 2.1.0. A released file shows none.
 
-## Unreleased
+## MP-V2.8.0 — 2027-01-01
+
+3 updates since v2.7.1: a flight can now start from a ship. Pick an aircraft carrier or a helicopter carrier as its departure base, and HQ puts it on the deck of that ship in the mission.
 
 ### Flight Configurator
 
@@ -22,7 +24,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - The flight package carries the ship and the “Back to the ship” box.
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.7.1+3` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number; a downloaded release shows none.
 
 ### HQ
 

@@ -2,7 +2,7 @@
 
 # DCS Mission Plan
 
-**v2.7.1** — one version for the whole suite; see the [CHANGELOG](./CHANGELOG.md).
+**v2.8.0** — one version for the whole suite; see the [CHANGELOG](./CHANGELOG.md).
 
 ![Intro-image](docs/screenshots/landing.jpg)
 > Prepare your DCS World missions end to end — a suite of tools behind one operational landing page. **Use it online, or download a single offline file.**
@@ -46,7 +46,7 @@ The landing page presents each tool as a **pinned print** on the board. Active t
 | Tool | What it does | Status |
 |------|--------------|--------|
 | **HQ** | Opens the mission's `.miz`, applies the flight packages, sets up Dynamic Spawn and saves the final `.miz`; also where the wing is set up once (branding, squadrons) for the other tools | ✅ |
-| **Flight Configurator** | Prepare a flight for the Mission Commander — identity, radios, loadout built on the aircraft's front view or started from your presets, livery — and hand it over as a flight package that HQ applies to a mission; the departure airfield and the stand of each aircraft, on the airfield map; every flyable aircraft of the game (75 types) | ✅ |
+| **Flight Configurator** | Prepare a flight for the Mission Commander — identity, radios, loadout built on the aircraft's front view or started from your presets, livery — and hand it over as a flight package that HQ applies to a mission; the departure airfield and the stand of each aircraft, on the airfield map, or a ship and its deck plan; every flyable aircraft of the game (75 types) | ✅ |
 | **Briefing Generator** | Mission briefings, full or quick — SITAC, radio plan, airfields, charts, recon photos, map from the Route Planner — PDF & PNG export | ✅ |
 | **Recon Station** | Turn a screenshot into a reconnaissance analysis photo — sensor looks, annotations drawn by touch, lossless PNG | ✅ |
 | **Field Manual** | In-app documentation for the suite — one illustrated chapter per tool, diagrams, FR/EN, offline | ✅ |
