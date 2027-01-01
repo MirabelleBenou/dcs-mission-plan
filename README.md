@@ -74,7 +74,7 @@ The Flight Configurator is the **Flight Lead's** tool: it prepares one or more f
 - **Equipment** — the options that the mission editor gives each aircraft type (IR exhaust suppressors, extra armour, cargo door, water or MW-50 tanks, solo flight…): a box per option, a list when it has several values, each with its mass. The package carries them for each unit as `AddPropAircraft` (every option of the type with its value, plus any key of the mission that the table does not know); HQ writes them to the aircraft, in found and created flights, and the mission's own options come back to the Flight Configurator with the loadout
 - **Livery** — free text, with suggestions from the liveries already seen for that aircraft type
 - **Departure** — the base (listed by distance from the route's first waypoint) or a ship, with its deck plan and the spot each aircraft should get, the start (on the stand, cold or engines running; or in the air or on the ground at the first waypoint) and a stand for each aircraft, from a list of the stands that fit it or on the airfield map drawn by DCS Airfield Charts; a stand taken by another aircraft of the flight is not offered; picking a base moves the route's first waypoint onto it, and putting that waypoint on another airfield changes the base
-- **Import** — *Import groups…*, in the Groups section, reads HQ's mission, the current briefing, a flight package (`.json` or `.zip`) or a work file (`.json`), with four boxes per flight: Route, Radios, Loadout, Livery; a flight package brings its departure base and stands with its route; the route is carried as is, never drawn
+- **Import** — *Import groups…*, in the Groups section, reads HQ's mission, the current briefing, a flight package (`.json` or `.zip`) or a work file (`.json`), with four boxes per flight: Route, Radios, Loadout, Livery; with its route, a flight package or HQ's mission also brings the flight's departure: its base and stands, or its ship; the route is carried as is, never drawn
 - **Open / Save** — **Save** writes all the Mission Plan work, your flights, loadout presets and kneeboard page images included, into the suite's work file, and **Open…** brings it back (its presets are added to yours); **Hand over** writes the package, or sends it to a Ready Room mission (parts left empty stay untouched in HQ)
 - **Reusable loadout engine** — `payload_block.py` reads preset files and builds a `.miz` `payload`, with no DOM and no network; other modules can take it as is
 - **6 themes, FR/EN**, touch-first, works offline
@@ -89,7 +89,7 @@ Briefing Generator builds a **complete, shareable mission briefing** as a multi-
 - **Airfields** — structured airfield information
 - **Wing branding** — pulled automatically from HQ (name, logo, squadrons)
 - **Images** — drop in your own maps/charts; oversized images are auto-recompressed
-- **Squadron Ready Room** — a plus, not needed: opened from one, the Export window sends the chosen pages, as a single PDF, to one of your upcoming missions; opened from an event, the suite starts with its title and theatre, and sends everything back to it
+- **Squadron Ready Room** — a plus, not needed: opened from one, the Export window sends the chosen pages, as a single PDF, to one of your upcoming missions; opened from an event, the suite starts with its title and theatre, offers its sign-ups in the crew fields here and in the Datacard Generator, and sends everything back to it
 - **6 themes, FR/EN**, multi-wing
 
 ### 🛰️ Recon Station — in detail
@@ -141,6 +141,10 @@ The Field Manual is the suite's **built-in documentation**, opened from the boar
 **Flight Configurator, loadout** — each station set on the aircraft's front view, with its weight
 
 ![flight-configurator-loadout](docs/screenshots/flight_configurator_loadout.jpg)
+
+**Flight Configurator, deck plan** — a departure from a ship, with the spot each aircraft should get
+
+![flight-configurator-deck](docs/screenshots/flight_configurator_deck.jpg)
 
 **Briefing Generator** — the editor on the left, the printed briefing on the right
 
