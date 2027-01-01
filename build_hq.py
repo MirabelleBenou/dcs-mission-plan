@@ -6456,8 +6456,10 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
           }}
           const p2 = pts[2];
           const hd = p2 && pkIsNum(p2.x) && pkIsNum(p2.y) ? Math.atan2(p2.y - p1.y, p2.x - p1.x) : 0;
-          // Tout appareil du groupe part de ce pont : aucun ne garde de place (DCS les choisit), ceux que le paquet apparie sont posés au point du navire
-          const units = tg.units.map(tu => ({{ unitId: tu.unitId, vals: map.indexOf(tu) >= 0 ? {{ x: ship.x, y: ship.y, heading: hd, psi: -hd, alt: 0, alt_type: 'BARO', speed: 0 }} : {{}}, drop: ['parking', 'parking_id'] }}));
+          // Tout appareil du groupe part de ce pont : aucun ne garde de place (DCS les choisit), l'IA comprise (tg.units ne porte que les Client et Player : tous sont lus dans la mission) ;
+          // ceux que le paquet apparie sont posés au point du navire
+          const paired = new Set(map.filter(Boolean).map(tu => String(tu.unitId)));
+          const units = Object.keys(_extractRouteAndPayloads(ctx.ast, tg.group.groupId).unitAddProps).map(id => ({{ unitId: Number(id), vals: paired.has(id) ? {{ x: ship.x, y: ship.y, heading: hd, psi: -hd, alt: 0, alt_type: 'BARO', speed: 0 }} : {{}}, drop: ['parking', 'parking_id'] }}));
           plan.replacements.depart = {{ group: {{ x: p1.x, y: p1.y }}, units: units }};
           done.dep = {{ ship: ship.name, how: hot ? 'pk.rep.hot' : 'pk.rep.cold' }};
         }} else if (standOn && st1) {{

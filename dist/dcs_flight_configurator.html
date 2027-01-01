@@ -23633,12 +23633,8 @@ function fpShipSummary(f) {
   fpDeckOrder(f).forEach((h, id) => { if (h.f === f) mine.set(h.ui, id); });
   f.units.forEach((u, ui) => { if (u.type !== '') said.push(mine.has(ui) ? tf('fp.deck.at', ui + 1, mine.get(ui)) : tf('fp.deck.noSpot', ui + 1)); });
   const out = [mine.size ? tf('fp.deck.order', said.join(', ')) : t('fp.deck.dcs'), t('fp.deck.wp1')];
-  if (ty.indexOf('Mi-24P') >= 0) {
-    if (SHIPS.mi24.none.indexOf(s.id) >= 0) out.push(t('fp.deck.mi24.none'));
-    else if (SHIPS.mi24.one.indexOf(s.id) >= 0 && S.flights.filter(g => fpShipOf(g) === s).reduce((c, g) => c + g.units.filter(u => u.type === 'Mi-24P').length, 0) > 1) out.push(t('fp.deck.mi24.one'));
-  }
-  ty.filter(x => !fpShipTakes(s, x)).forEach(x => out.push(tf('fp.deck.notake', gameAircraftName(x))));
-  return out.join(' ');
+  if (ty.indexOf('Mi-24P') >= 0 && SHIPS.mi24.one.indexOf(s.id) >= 0 && S.flights.filter(g => fpShipOf(g) === s).reduce((c, g) => c + g.units.filter(u => u.type === 'Mi-24P').length, 0) > 1) out.push(t('fp.deck.mi24.one'));
+  return out.concat(fpDeckWhy(s, ty)).join(' ');
 }
 // Le navire s'en va (un aérodrome, « Aucune », un départ au sol repris) : la case aussi
 function fpDropShip(f) { delete f.ship; delete f.shipBack; }
@@ -23998,9 +23994,11 @@ function fpPlanOpen(fi, ui) {       // un aérodrome : la place de l'unité ui ;
   const grey = '<circle r="4" fill="none" stroke="' + FP_DIM + '" stroke-width="1.2"/>';
   const free = '<circle r="5.5" fill="' + FP_PAPER + '" stroke="' + FP_INK + '" stroke-width="2"/>';
   const num = n => '<circle r="8" fill="' + FP_INK + '"/><text y="4" font-size="10" fill="' + FP_PAPER + '" text-anchor="middle">' + n + '</text>';
-  let legend = '';
+  let legend = '', help = t(deck ? 'fp.deck.hint' : 'fp.plan.hint');
   if (deck) {       // la légende ne dit que ce qui est sur le plan
-    const marks = fpDeckMarks(f, deck).marks, any = (kind, heli) => marks.some(m => m.kind === kind && (heli === undefined || m.p.h === heli));
+    const shown = fpDeckMarks(f, deck);
+    if (shown.none) help = fpDeckWhy(deck, flightTypes(f)).join(' ');       // aucune sorte en plein : la phrase d'aide dit pourquoi
+    const marks = shown.marks, any = (kind, heli) => marks.some(m => m.kind === kind && (heli === undefined || m.p.h === heli));
     legend = (any('free') ? lg(free, t('fp.lg.next')) : '') + (any('unit') ? lg(num(1), t('fp.lg.units')) : '') + (any('no', false) ? lg(grey, t('fp.lg.plane')) : '') + (any('no', true) ? lg(grey, t('fp.lg.heli')) : '')
       + (any('taken') ? lg(taken, t('fp.lg.taken')) : '');
   } else {
@@ -24016,7 +24014,7 @@ function fpPlanOpen(fi, ui) {       // un aérodrome : la place de l'unité ui ;
     + '<button type="button" class="ui-btn" data-z="all" aria-pressed="false">' + esc(t('fp.plan.all')) + '</button>' + (deck ? '' : '<button type="button" class="ui-btn" data-z="mine" aria-pressed="false">' + esc(t('fp.plan.mine')) + '</button>') + '</div>'
     + '<div class="fp-map"><svg class="fp-svg" width="100%" role="img" aria-label="' + esc(title) + '" font-family="\'Roboto Mono\', monospace"><g class="fp-chart" opacity=".9"></g><g class="fp-over"></g></svg></div>'
     + '<div class="fp-legend">' + legend
-    + '</div><p class="ui-note fp-help">' + esc(t(deck ? 'fp.deck.hint' : 'fp.plan.hint')) + '</p><p class="ui-note fp-credit" hidden></p>'
+    + '</div><p class="ui-note fp-help">' + esc(help) + '</p><p class="ui-note fp-credit" hidden></p>'
     + '<div class="ui-actions">' + (deck ? '<button type="button" class="ui-btn fp-cancel">' + esc(t('ui.close')) + '</button>'
       : '<button type="button" class="ui-btn fp-cancel">' + esc(t('ui.cancel')) + '</button><button type="button" class="ui-btn primary fp-take" disabled></button>') + '</div></div>';
   document.body.appendChild(el);
@@ -24173,17 +24171,24 @@ function fpDeckDraw(plan) {
   plan.island.forEach(l => poly(l, '#958d76', FP_INK, 1));
   return g;
 }
-// Ce que le plan montre du pont pour le groupe f. marks : par place { p, kind, ui } ; kind : 'unit' (une unité du groupe, ui son rang) | 'taken' (tenue par un autre groupe) | 'free' (suivante, libre, d'une sorte du groupe) |
-// 'no' (d'une sorte que le groupe n'a pas). Un groupe sans type a les deux sortes. dots : les petits points, là où DCS met les avions suivants.
+// Ce que le plan montre du pont pour le groupe f. marks : par place { p, kind, ui } ; kind : 'unit' (une unité du groupe, ui son rang) | 'taken' (tenue par un autre groupe) | 'free' (suivante, libre, d'une sorte que le groupe
+// peut y mettre) | 'no' (des autres sortes). Un groupe peut mettre une sorte quand le pont prend un de ses types (un Mi-24P : pas là où DCS n'en a posé aucun) ; sans type, les deux. none : aucune des deux.
+// dots : les petits points, là où DCS met les avions suivants.
 function fpDeckMarks(f, deck) {
   const held = fpDeckOrder(f), ty = f.units.map(u => u.type).filter(x => x !== '');
-  const has_ = heli => !ty.length || ty.some(x => fpIsHeli(x) === heli && fpShipTakes(deck, x)), helis = has_(true), planes = has_(false);
+  const fits = x => fpShipTakes(deck, x) && !(x === 'Mi-24P' && SHIPS.mi24.none.indexOf(deck.id) >= 0);
+  const has_ = heli => !ty.length || ty.some(x => fpIsHeli(x) === heli && fits(x)), helis = has_(true), planes = has_(false);
   const marks = deck.st.map(p => {
     const h = held.get(p.id);
     if (h) return { p: p, kind: h.f === f ? 'unit' : 'taken', ui: h.ui };
     return { p: p, kind: (p.h ? helis : planes) ? 'free' : 'no' };
   });
-  return { marks: marks, dots: planes ? deck.plan.other : [] };
+  return { marks: marks, dots: planes ? deck.plan.other : [], none: !helis && !planes };
+}
+// Pourquoi ce pont ne prend rien du groupe : le Mi-24P que DCS n'y pose pas, puis chaque type que le pont ne prend pas
+function fpDeckWhy(s, ty) {
+  const out = ty.indexOf('Mi-24P') >= 0 && SHIPS.mi24.none.indexOf(s.id) >= 0 ? [t('fp.deck.mi24.none')] : [];
+  return out.concat(ty.filter(x => !fpShipTakes(s, x)).map(x => tf('fp.deck.notake', gameAircraftName(x))));
 }
 // Le trait s = [x1, y1, x2, y2] traverse la boîte o = [x0, y0, x1, y1] (découpe par les quatre bords) ; fpSegDisc : la marque ronde c
 function fpSegBox(s, o) {

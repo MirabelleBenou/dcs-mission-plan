@@ -676,6 +676,41 @@ def test_no_name_covers_a_mark_or_another_name_on_the_ten_decks(browser, w, h):
 
 
 @needs_pw
+def test_no_next_spot_where_dcs_puts_nobody_of_the_group(browser):
+    pg, fr = open_fc(browser)
+
+    def plan_de(*types):
+        """Le plan de l'Essex pour un groupe de ces types (le navire choisi d'abord : il reste, même pour un type qu'il ne prend pas)."""
+        fr.evaluate("() => { fpPlanClose(); }")
+        seed(fr, G('ALPHA', *['Mi-24P'] * len(types)))
+        fr.evaluate(CHOOSE, [0, 'fbase', 'ship:Essex'])
+        fr.evaluate("(t) => { t.forEach((ty, j) => { S.flights[0].units[j].type = ty; }); renderAll(); fpPlanOpen(0, 0); }", list(types))
+        attendre(fr, "!!document.querySelector('#fp-plan .fp-st')", 'le plan')
+        d = fr.evaluate("""() => { const q = s => [...document.querySelectorAll('#fp-plan ' + s)];
+          return { legend: q('.fp-legend span').map(s => s.lastChild.textContent), help: q('.fp-help')[0].textContent, credit: q('.fp-credit')[0].textContent, dots: q('.fp-dot').length }; }""")
+        return d, marks(fr)
+
+    plan = SHIPS['plans'][SHIPS['types']['Essex']['plan']]
+    heli, plane = sorted((p[0] for p in plan['heli']), key=lambda n: int(n[1:])), sorted((p[0] for p in plan['plane']), key=lambda n: int(n[1:]))
+    tr = lambda k: fr.evaluate("k => t(k)", k)
+    none = 'Pendant nos essais, DCS n’y a posé aucun Mi-24P.'
+    d, m = plan_de('Mi-24P', 'Mi-24P')                                                        # aucune sorte en plein
+    assert m == {'no': plane + heli} and d['dots'] == 0, m
+    assert d['legend'] == [tr('fp.lg.plane'), tr('fp.lg.heli')] and d['help'] == none, d
+    assert d['credit'] == 'Plan et places : DCS Airfield Charts, relevés en jeu avec le Mi-24P. Un autre appareil peut être posé un peu ailleurs.'
+    d, m = plan_de('Mi-24P', 'F-16C_50')                                                      # une raison par type
+    assert m == {'no': plane + heli} and d['help'] == none + ' Ce pont ne prend pas le %s.' % fr.evaluate("() => gameAircraftName('F-16C_50')"), d
+    assert heli == ['H1']
+    d, m = plan_de('Mi-24P', 'Mi-8MT')                                                        # un Mi-8 : la sorte est en plein
+    assert m == {'unit': ['H1'], 'no': plane} and d['help'] == tr('fp.deck.hint'), m
+    d, m = plan_de('Mi-24P', 'F4U-1D')                                                        # une seule des deux sortes en plein
+    assert m == {'unit': ['A1'], 'free': plane[1:], 'no': ['H1']} and d['help'] == tr('fp.deck.hint'), m
+    assert d['legend'] == ['place suivante', 'unité de ce groupe', tr('fp.lg.heli')], d
+    assert pg.errs == []
+    pg.context.close()
+
+
+@needs_pw
 def test_the_deck_window_bow_legend_credit_tap_and_no_network(browser):
     pg, fr = open_fc(browser)
     asked = []

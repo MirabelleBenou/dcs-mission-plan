@@ -41,17 +41,18 @@ def _ships(ids, gid):
 
 
 def _on_deck(key, gid, name, ship, parkings, typ, link='helipadId', extra='', skill='High'):
-    """Un groupe de la mission posé sur le pont : son point 1 lié au navire, ses unités au point du navire, avec leur place (None : sans les clés)."""
+    """Un groupe de la mission posé sur le pont : son point 1 lié au navire, ses unités au point du navire, avec leur place (None : sans les clés). skill : le même pour toutes, ou un par unité."""
     x, y = FLEET[ship][3], FLEET[ship][4]
     units = ''.join('[%d] = { ["unitId"] = %d, ["name"] = "%s-%d", ["type"] = "%s", ["skill"] = "%s", ["x"] = %r, ["y"] = %r, %s}, ' % (
-        i + 1, gid * 10 + i, name, i + 1, typ, skill, x, y, '' if p is None else '["parking"] = %s, ["parking_id"] = %s, ' % (p, p)) for i, p in enumerate(parkings))
+        i + 1, gid * 10 + i, name, i + 1, typ, skill if isinstance(skill, str) else skill[i], x, y, '' if p is None else '["parking"] = %s, ["parking_id"] = %s, ' % (p, p)) for i, p in enumerate(parkings))
     return ('[%d] = { ["groupId"] = %d, ["name"] = "%s", %s["x"] = %r, ["y"] = %r, ["route"] = { ["points"] = { [1] = { ["type"] = "TakeOffParking", ["action"] = "From Parking Area", ["%s"] = %d, '
             '["x"] = %r, ["y"] = %r, }, }, }, ["units"] = { %s}, },' % (key, gid, name, extra, x, y, link, ship, x, y, units))
 
 
-def make_miz(path, sar=None, sar_link='helipadId', jag=None, ships=True, hind=False, sar_extra='', sar_skill='High', turkey=False, perry=False):
+def make_miz(path, sar=None, sar_link='helipadId', jag=None, ships=True, hind=False, sar_extra='', sar_skill='High', turkey=False, perry=False, hind_wing=False):
     """sar : les places d'un groupe d'hélicoptères sur Tarawa-1 (textes Lua : '"1"' ou '1' ; None : sans numéro) ; jag : celles d'un groupe d'avions ; sar_extra : d'autres clés du groupe SAR ;
-    hind : HIND part d'un aérodrome, avec sa place (parking, parking_id) et un point 1 nommé ; turkey : un pays bleu de plus, écrit avant USA ; perry : un navire sans plan."""
+    hind : HIND part d'un aérodrome, avec sa place (parking, parking_id) et un point 1 nommé ; turkey : un pays bleu de plus, écrit avant USA ; perry : un navire sans plan ;
+    hind_wing : HIND (avec hind) a un second appareil, HIND-2, de l'IA, avec sa place."""
     miz_fixture.make(str(path))
     src = zipfile.ZipFile(path)
     items = {n: src.read(n) for n in src.namelist()}
@@ -63,6 +64,10 @@ def make_miz(path, sar=None, sar_link='helipadId', jag=None, ships=True, hind=Fa
         text = text.replace(old, old + ' ' * 44 + '["airdromeId"] = 1, ["name"] = "MARQUE_P1",\n', 1)
         k = text.index('["onboard_num"]', text.index('["name"] = "HIND-1"'))
         text = text[:k] + '["parking"] = 9,\n' + ' ' * 40 + '["parking_id"] = "9",\n' + ' ' * 40 + text[k:]
+        if hind_wing:
+            k = text.index('\n', text.index('-- end of [1]', k)) + 1
+            text = text[:k] + ('[2] = { ["unitId"] = 77, ["name"] = "HIND-2", ["type"] = "Mi-8MT", ["skill"] = "High", ["x"] = 110, ["y"] = 210, ["alt"] = 500, '
+                               '["parking"] = 10, ["parking_id"] = "10", },\n') + text[k:]
     if sar:
         tail = '                        },\n                    },\n                },\n            },\n        },\n        ["red"] ='
         assert text.count(tail) == 1
@@ -424,6 +429,34 @@ def test_every_aircraft_of_a_group_put_on_a_deck_loses_its_keys(browser, tmp_pat
     text, grp = written(pg, hq, tmp_path, 'g')
     strict_commas(text)
     assert stands(grp['SAR']) == [None, None]
+
+
+@pytest.mark.parametrize('tag,kw,name,unit,spot', [
+    ('ailier', {'sar': ['1', '2'], 'sar_skill': ['Client', 'High']}, 'SAR', 'SAR-1', 'H1'),            # l'ailier est de l'IA
+    ('premier', {'sar': ['1', '2'], 'sar_skill': ['High', 'Client']}, 'SAR', 'SAR-2', 'H2'),           # le premier est de l'IA : le Client est le deuxième du pont
+    ('aerodrome', {'hind': True, 'hind_wing': True}, 'HIND', 'HIND-1', 'H1')])                          # le groupe vient d'un aérodrome
+def test_the_ai_aircraft_of_a_group_put_on_a_deck_lose_their_keys(browser, tmp_path, tag, kw, name, unit, spot):
+    pg, hq = hq_frame(browser)
+    open_miz(hq, tmp_path, tag, **kw)
+    _, old = all_groups(tmp_path / ('%s.miz' % tag))
+    before = {u['name']: u for u in units(old[name])}
+    assert len(before) == 2 and all('parking' in u and 'parking_id' in u for u in before.values()), before
+    pack = package(flight(name, 1, typ='LHA_Tarawa', utype='Mi-8MT', unames=[unit]))
+    pack['flights'][0]['units'][0]['payload'] = None                      # les unités posées ici sur le pont n'ont pas d'emport dans le .miz
+    load_package(hq, tmp_path, 'p.json', pack)
+    assert expected(hq, name) == 'Places prévues : %s en %s' % (unit, spot), cards(hq)
+    report = apply(hq)
+    assert any(l.startswith('ok|') for l in report) and not any(l.startswith('w|') for l in report), report
+    text, grp = written(pg, hq, tmp_path, 'o' + tag)
+    strict_commas(text)
+    assert stands(grp[name]) == [None, None]
+    for u in units(grp[name]):
+        if before[u['name']]['skill'] == 'High':                          # l'IA : ses autres clés ne changent pas
+            assert u == {k: v for k, v in before[u['name']].items() if k not in ('parking', 'parking_id')}, u
+    saved = hq.evaluate('_HQ_MIZ_CONTEXT.missionText')
+    load_package(hq, tmp_path, 'p.json', pack)
+    report = apply(hq)
+    assert not any(l.startswith(('ok|', 'w|')) for l in report) and hq.evaluate('_HQ_MIZ_CONTEXT.missionText') == saved, report
 
 
 def test_a_ship_without_a_plan_and_the_rules_of_the_deck(browser, tmp_path):
