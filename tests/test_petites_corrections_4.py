@@ -272,14 +272,15 @@ def assert_full(fr, L, before, inner_h, label):
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h', [(345, 590), (915, 412)])
+@pytest.mark.parametrize('w,h', [(345, 590), (720, 590), (915, 412)])
 def test_the_frame_of_the_export_takes_the_whole_map_and_everything_comes_back(browser, w, h):
     pg, fr = outil_seul(browser, 'rp', w, h, touch=True, graine=SPLIT_GRAINE, groupes=('mc', 'fl'))
     hide_toasts(pg, fr)
     ls0 = fr.evaluate(LS_JS)
     assert ls0 == ['263', '151']
     B = layout(fr)
-    assert B['panel'] and B['split'] and B['tabs'] and B['tapmode'], B
+    part = ('panel', 'split') if w >= 720 else ()                          # sous 720 px, l'onglet Carte : ni panneau ni poignée
+    assert all(B[k] for k in part + ('tabs', 'tapmode')) and all(B[k] is None for k in ('panel', 'split') if k not in part), B
     inner_h = fr.evaluate('() => innerHeight')
     cadre_export(fr, True); attendre_layout(fr)
     for orient in ('landscape', 'portrait'):
@@ -311,14 +312,15 @@ def test_the_frame_of_the_export_takes_the_whole_map_and_everything_comes_back(b
     A = layout(fr)
     assert A['frame'] is None and A['bar'] is None
     assert abs(A['map']['h'] - B['map']['h']) <= 1, ('la carte ne retrouve pas sa hauteur', A['map'], B['map'])
-    for k in ('panel', 'split', 'tabs', 'tapmode'):
+    for k in part + ('tabs', 'tapmode'):
         assert A[k] and abs(A[k]['t'] - B[k]['t']) <= 1 and abs(A[k]['h'] - B[k]['h']) <= 1, (k, A[k], B[k])
+    assert all(A[k] is None for k in ('panel', 'split') if k not in part), A
     assert fr.evaluate(LS_JS) == ls0
     assert pg.errs == []
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h', [(345, 590), (915, 412)])
+@pytest.mark.parametrize('w,h', [(345, 590), (720, 590), (915, 412)])
 def test_drawing_takes_the_whole_map_and_leaves_it_back(browser, w, h):
     pg, fr = outil_seul(browser, 'rp', w, h, touch=True, graine=SPLIT_GRAINE, groupes=('mc', 'fl'))
     hide_toasts(pg, fr)
@@ -336,8 +338,10 @@ def test_drawing_takes_the_whole_map_and_leaves_it_back(browser, w, h):
     attendre(fr, "tapMode === 'read'", 'le mode Lire posé', lu='tapMode'); attendre_layout(fr)
     A = layout(fr)
     assert abs(A['map']['h'] - B['map']['h']) <= 1
-    for k in ('panel', 'split', 'tabs'):
+    part = ('panel', 'split') if w >= 720 else ()                          # sous 720 px, l'onglet Carte : ni panneau ni poignée
+    for k in part + ('tabs',):
         assert A[k] and abs(A[k]['t'] - B[k]['t']) <= 1, (k, A[k], B[k])
+    assert all(A[k] is None for k in ('panel', 'split') if k not in part), A
     assert fr.evaluate(LS_JS) == ls0
     # le dessin ouvert puis l'export : l'export sort du dessin (la carte reste en grand, pour l'export) ; l'annuler rend le dessin, donc la carte en grand ; en sortir rend la hauteur gardée
     tap(pg, fr, '#tapmode [data-tap="draw"]')

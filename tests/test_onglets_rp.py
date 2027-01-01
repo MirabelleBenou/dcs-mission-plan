@@ -29,21 +29,25 @@ SEED = "(() => { try { if (localStorage.getItem('lang_v1') === null) localStorag
 
 TABS = {'fr': [('route', IC['route'], 'Route'), ('refs', IC['losange'], 'Réf.'), ('layers', IC['calques'], 'Calques'), ('nav', IC['compas'], 'Nav.')],
         'en': [('route', IC['route'], 'Route'), ('refs', IC['losange'], 'Ref.'), ('layers', IC['calques'], 'Layers'), ('nav', IC['compas'], 'Nav.')]}
+# sous 720 px, un cinquième onglet en tête : Carte (masqué au-dessus)
+MAP_TAB = {'fr': ('map', IC['carte'], 'Carte'), 'en': ('map', IC['carte'], 'Map')}
 EMPTY = {'fr': 'Aucun calque. Importez un fichier CombatFlite, ou créez les vôtres en mode Dessin.',
          'en': 'No layers. Import a CombatFlite file, or create your own in Draw mode.'}
 HELP = {'fr': 'En mode Lire, touchez un objet pour lire sa fiche.', 'en': 'In Read mode, tap an item to read it.'}
 ARIA = {'fr': 'Panneau du Route Planner', 'en': 'Route Planner panel'}
 
-# fenêtre (au doigt) : largeur, hauteur, haut du contenu, H, carte, panneau (barre de 68, poignée de 44). Le haut du contenu se lit : 60 px sans la ligne d'état de la sauvegarde, 86 px avec (la ligne de 26 px sous la barre,
+# fenêtre (au doigt) : largeur, hauteur, largeur où se lit le partage (720 px sous 720 px : la poignée et le partage n'existent qu'à partir de là), haut du contenu, H, carte, panneau (barre de 68, poignée de 44). Le haut du contenu se lit : 60 px sans la ligne d'état de la sauvegarde, 86 px avec (la ligne de 26 px sous la barre,
 # dès que la phrase n'est plus sous le nom de « Sauvegarder » : ici toutes les fenêtres jusqu'à 915 px de large en français, où l'exemple chargé n'est pas sauvegardé ; à 1 023 px, et à 915 px en anglais, elle tient dans le bouton) ; H = hauteur - haut - 68 - 44, la carte en prend 52 % (220 px au plus bas, 140 en paysage), le panneau le reste
-SPLIT = [(345, 590, 86, 392, 220, 172), (360, 780, 86, 582, 302.6, 279.4), (412, 915, 86, 717, 372.8, 344.2), (716, 646, 86, 448, 233.0, 215.0),
-         (780, 582, 86, 384, 199.7, 184.3), (820, 1180, 86, 982, 510.6, 471.4), (915, 412, 86, 214, 140, 74), (1023, 800, 60, 628, 326.6, 301.4)]
+SPLIT = [(345, 590, 720, 86, 392, 203.8, 188.2), (360, 780, 720, 86, 582, 302.6, 279.4), (412, 915, 720, 86, 717, 372.8, 344.2), (716, 646, 720, 86, 448, 233.0, 215.0),
+         (780, 582, 780, 86, 384, 199.7, 184.3), (820, 1180, 820, 86, 982, 510.6, 471.4), (915, 412, 915, 86, 214, 140, 74), (1023, 800, 1023, 60, 628, 326.6, 301.4)]
 
-FM_FR = ('Sur grand écran, le panneau est à gauche et la carte à droite. Au téléphone ou à la tablette, la carte reste fixe au-dessus du panneau, qui passe en quatre onglets au bas de l’écran : '
+FM_FR = ('Sur grand écran, le panneau est à gauche et la carte à droite. À la tablette, la carte reste fixe au-dessus du panneau, qui passe en quatre onglets au bas de l’écran : '
          'Route, Réf., Calques et Nav. ; une poignée entre la carte et le panneau agrandit ou réduit la carte, et deux touchers la remettent à sa taille. '
+         'Au téléphone, un cinquième onglet, Carte, donne tout l’écran à la carte ; les autres le donnent au panneau. '
          'Quand le clavier de l’écran s’ouvre sur un champ du panneau, la carte se réduit le temps de la saisie.')
-FM_EN = ('On a big screen, the panel is on the left and the map on the right. On a phone or tablet, the map stays fixed above the panel, which switches to four tabs at the bottom of the screen: '
+FM_EN = ('On a big screen, the panel is on the left and the map on the right. On a tablet, the map stays fixed above the panel, which switches to four tabs at the bottom of the screen: '
          'Route, Ref., Layers and Nav.; a handle between map and panel enlarges or shrinks the map, and a double tap resets its size. '
+         'On a phone, a fifth tab, Map, gives the whole screen to the map; the others give it to the panel. '
          'When the on-screen keyboard opens on a panel field, the map shrinks for the time of the entry.')
 LEG_FR = ' Au téléphone et à la tablette, chaque section a son onglet au bas de l’écran.'
 LEG_EN = ' On a phone or tablet, each section has its own tab at the bottom of the screen.'
@@ -149,15 +153,15 @@ def tab(fr, tid):
 GEOM = """() => { const r = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { top: b.top, h: b.height, w: b.width, bottom: b.bottom }; };
   return { map: r('.mapwrap'), split: r('#rp-split'), panel: r('#panel'), bar: r('#tab-bar'), app: r('#app'), vh: innerHeight, doc: document.documentElement.scrollHeight, body: document.body.scrollHeight }; }"""
 BAR = """() => { const bar = document.getElementById('tab-bar'), br = bar.getBoundingClientRect(), W = document.documentElement.clientWidth;
-  const bs = [...bar.querySelectorAll('[role=tab]')];
+  const bs = [...bar.querySelectorAll('[role=tab]')].filter(b => getComputedStyle(b).display !== 'none');
   return { shown: getComputedStyle(bar).display !== 'none', role: bar.getAttribute('role'), aria: bar.getAttribute('aria-label'), h: br.height, scrolls: bar.scrollWidth > bar.clientWidth + 0.5,
     tabs: bs.map(b => { const r = b.getBoundingClientRect(), l = b.lastElementChild.getBoundingClientRect(); return { id: b.dataset.tab, ico: b.querySelector('.tab-ico svg').innerHTML.replace(/><\/(path|circle|rect)>/g, '/>'), label: b.lastElementChild.textContent, w: r.width,
       fits: l.left >= r.left - 0.01 && l.right <= r.right + 0.01 && r.left >= -0.01 && r.right <= W + 0.01 && b.lastElementChild.scrollWidth <= b.lastElementChild.clientWidth + 0.5, sel: b.getAttribute('aria-selected'), cur: b.classList.contains('current') }; }) }; }"""
 
 
-def check_bar(b, lang):
+def check_bar(b, lang, phone=False):
     assert b['shown'] and b['role'] == 'tablist' and abs(b['h'] - 68) < 0.01 and not b['scrolls'] and b['aria'] == ARIA[lang]
-    assert [(t['id'], t['ico'], t['label']) for t in b['tabs']] == TABS[lang]
+    assert [(t['id'], t['ico'], t['label']) for t in b['tabs']] == ([MAP_TAB[lang]] if phone else []) + TABS[lang]
     ws = [t['w'] for t in b['tabs']]
     assert max(ws) - min(ws) <= 0.5 and all(t['fits'] for t in b['tabs'])
     assert [t['sel'] for t in b['tabs']].count('true') == 1 and b['tabs'][0]['sel'] == 'true' and all((t['sel'] == 'true') == t['cur'] for t in b['tabs'])
@@ -171,19 +175,23 @@ def check_split(g, top, em, ep, H):
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,top,H,em,ep', SPLIT)
-def test_the_bar_and_the_split_at_the_eight_windows(browser, w, h, top, H, em, ep):
+@pytest.mark.parametrize('w,h,sw,top,H,em,ep', SPLIT)
+def test_the_bar_and_the_split_at_the_eight_windows(browser, w, h, sw, top, H, em, ep):
     pg, fr = rp(browser, w, h)
-    check_bar(fr.evaluate(BAR), 'fr')
+    check_bar(fr.evaluate(BAR), 'fr', w < 720)
+    if sw != w:
+        pg, fr = rp(browser, sw, h)
     check_split(fr.evaluate(GEOM), top, em, ep, H)
     assert pg.errs == []
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,top,H,em,ep', [SPLIT[0], SPLIT[2], (915, 412, 60, 240, 140, 100)])
-def test_the_english_bar_and_split(browser, w, h, top, H, em, ep):
+@pytest.mark.parametrize('w,h,sw,top,H,em,ep', [SPLIT[0], SPLIT[2], (915, 412, 915, 60, 240, 140, 100)])
+def test_the_english_bar_and_split(browser, w, h, sw, top, H, em, ep):
     pg, fr = rp(browser, w, h, True, 'en')
-    check_bar(fr.evaluate(BAR), 'en')
+    check_bar(fr.evaluate(BAR), 'en', w < 720)
+    if sw != w:
+        pg, fr = rp(browser, sw, h, True, 'en')
     check_split(fr.evaluate(GEOM), top, em, ep, H)
     assert pg.errs == []
 
@@ -247,7 +255,7 @@ def test_a_tab_shows_its_section_alone_and_writes_nothing(browser):
 
 @needs_pw
 def test_the_open_tab_is_kept_when_leaving_the_tool_and_coming_back(browser):
-    pg, fr = rp(browser, 412, 915)
+    pg, fr = rp(browser, 720, 915)
     assert fr.evaluate("() => document.body.dataset.activeTab") == 'route'              # au chargement, Route
     tab(fr, 'nav')
     pick(pg, fr, 'Datacard Generator')
@@ -298,7 +306,7 @@ def test_the_layers_tab_without_a_layer_and_with_one(browser, lang):
 
 @needs_pw
 def test_a_touch_mode_never_changes_the_tab(browser):
-    pg, fr = rp(browser, 412, 915)
+    pg, fr = rp(browser, 720, 915)                          # la carte et le panneau ensemble : à partir de 720 px
     n0 = fr.evaluate("() => __RP.S.refs.length")
     tab(fr, 'nav')
     assert fr.evaluate("() => document.body.dataset.activeTab") == 'nav'
@@ -342,7 +350,7 @@ KEYS = "() => [localStorage.getItem('rp_split_v1'), localStorage.getItem('rp_spl
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,H,em,ep,key', [(412, 915, 717, 372.8, 344.2, 0), (915, 412, 214, 140, 74, 1)])
+@pytest.mark.parametrize('w,h,H,em,ep,key', [(720, 915, 717, 372.8, 344.2, 0), (915, 412, 214, 140, 74, 1)])
 def test_the_handle_drags_remembers_clamps_and_resets(browser, w, h, H, em, ep, key):
     pg, fr = rp(browser, w, h)
     m0 = fr.evaluate(GEOM)['map']['h']
@@ -380,7 +388,7 @@ KBM = """() => { const r = s => { const e = document.querySelector(s); if (!e ||
   return { vh: innerHeight, app: r('#app'), map: r('.mapwrap'), split: r('#rp-split'), panel: r('#panel'), bar: bar && bar.getClientRects().length ? r('#tab-bar') : null,
     barDisplay: bar ? getComputedStyle(bar).display : null, field: f && f.id ? r('#' + f.id) : null, kb: document.documentElement.classList.contains('ui-kb'),
     toast: getComputedStyle(document.documentElement).getPropertyValue('--mp-toast-bottom').trim() }; }"""
-KB_WINDOWS = [(345, 590, 200), (360, 640, 260), (412, 915, 330), (915, 412, 200)]
+KB_WINDOWS = [(720, 590, 200), (720, 900, 260), (720, 1180, 330), (915, 412, 200)]     # le partage et la poignée : à partir de 720 px ; le clavier ouvert ne change pas l'orientation lue par l'outil
 
 
 BAR_DISPLAY = "getComputedStyle(document.getElementById('tab-bar')).display"
@@ -446,7 +454,7 @@ def test_the_keyboard_on_a_panel_field_hides_the_bar_keeps_the_field_in_view_and
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,d', [(345, 590, 200), (360, 640, 260)])
+@pytest.mark.parametrize('w,h,d', [(345, 590, 200), (360, 640, 260), (720, 590, 200), (720, 640, 260)])
 def test_the_map_search_gets_the_whole_height_with_at_least_three_whole_results(browser, w, h, d):
     pg, fr = rp(browser, w, h)
     before, keys = fr.evaluate(KBM), fr.evaluate(KEYS)
@@ -460,15 +468,17 @@ def test_the_map_search_gets_the_whole_height_with_at_least_three_whole_results(
     attendre_images(fr, 3)
     attendre_lecture_stable(fr, KBM, 'la géométrie du Route Planner au repos')
     g = fr.evaluate(KBM)
-    hp = g['vh'] - g['app']['top'] - g['split']['h']
-    assert g['bar'] is None and abs(g['map']['h'] - hp) <= 1 and g['split'] and g['panel'] is None          # toute la hauteur H' à la carte, le panneau à 0, la poignée reste
+    split = w >= 720                                                              # sous 720 px, Carte : ni poignée ni panneau
+    hp = g['vh'] - g['app']['top'] - (g['split']['h'] if split else 0)
+    assert g['bar'] is None and abs(g['map']['h'] - hp) <= 1 and bool(g['split']) is split and g['panel'] is None          # toute la hauteur H' à la carte, le panneau à 0, la poignée reste
     rows = fr.evaluate("""() => { const l = document.getElementById('sr-list'), lr = l.getBoundingClientRect();
       return { rows: [...l.querySelectorAll('.sr-row[data-i]')].map(e => { const b = e.getBoundingClientRect(); return b.top >= lr.top - 0.5 && b.bottom <= lr.bottom + 0.5 && b.top >= 0 && b.bottom <= innerHeight; }), top: lr.top, bottom: lr.bottom, vh: innerHeight }; }""")
     assert rows['rows'].count(True) >= 3, rows
     assert fr.evaluate(KEYS) == keys                                              # rien n'est écrit pendant le clavier
     kb_close(pg, fr, w, h)
     a = fr.evaluate(KBM)
-    assert a['bar'] and abs(a['map']['h'] - before['map']['h']) <= 1 and abs(a['panel']['h'] - before['panel']['h']) <= 1 and abs(a['bar']['top'] - before['bar']['top']) <= 1
+    assert a['bar'] and abs(a['map']['h'] - before['map']['h']) <= 1 and abs(a['bar']['top'] - before['bar']['top']) <= 1
+    assert abs(a['panel']['h'] - before['panel']['h']) <= 1 if split else (a['panel'] is None and before['panel'] is None)
     assert pg.errs == []
 
 
@@ -522,6 +532,7 @@ ROW = """() => { const row = document.querySelector('#pts .pt-row.pts'), rr = ro
 @pytest.mark.parametrize('w,h', [(345, 590), (412, 915)])
 def test_the_waypoint_row_takes_two_lines_below_480_px_with_a_finger(browser, w, h):
     pg, fr = rp(browser, w, h)
+    tab(fr, 'route')
     m = fr.evaluate(ROW)
     n, nm, al, gs, rf, de = m['num'], m['name'], m['alt'], m['gs'], m['ref'], m['del']
     assert abs(n['w'] - 44) <= .5 and abs(de['w'] - 44) <= .5 and n['h'] >= 88 - 1 and abs(n['h'] - m['row']['h']) <= 1 and abs(de['h'] - m['row']['h']) <= 1       # n° et ✕ : 44 de large, les deux lignes
@@ -549,6 +560,7 @@ def test_the_waypoint_row_takes_two_lines_below_480_px_with_a_finger(browser, w,
 @needs_pw
 def test_the_waypoint_row_with_a_mouse_below_480_px_keeps_the_text_of_the_base(browser):
     pg, fr = rp(browser, 400, 800, False)
+    tab(fr, 'route')
     m = fr.evaluate(ROW)
     assert m['num']['t'] == 0 and m['name']['t'] < m['alt']['t'] and abs(m['alt']['t'] - m['ref']['t']) <= 1 and abs(m['num']['w'] - 44) <= .5
     assert m['fs'] == {'name': '13px', 'alt': '13px', 'gs': '13px', 'ref': '12px'}
@@ -559,6 +571,7 @@ def test_the_waypoint_row_with_a_mouse_below_480_px_keeps_the_text_of_the_base(b
 @pytest.mark.parametrize('w,h', [(480, 900), (716, 646)])
 def test_the_waypoint_row_keeps_one_line_from_480_px(browser, w, h):
     pg, fr = rp(browser, w, h)
+    tab(fr, 'route')
     m = fr.evaluate(ROW)
     assert abs(m['name']['t'] - m['alt']['t']) <= 1 and abs(m['alt']['t'] - m['ref']['t']) <= 1 and m['row']['h'] <= 46
     assert m['fs']['name'] == '13px' and m['fs']['ref'] == '12px'

@@ -734,7 +734,10 @@ def test_7_le_telephone(browser):
     fr.click('[data-act="reload"]')
     assert toast_apres(fr, n0) == 'Calque Battleground à jour ✓'                               # le toast du ⟳, pas un autre
     attendre_bg(fr, 2)
-    # la fiche du repérage s'ouvre entièrement dans la carte
+    # la fiche du repérage s'ouvre entièrement dans la carte : au téléphone, la carte se lit dans l'onglet Carte
+    fr.click('button[data-tab="map"]')
+    attendre(fr, "document.body.dataset.activeTab === 'map' && document.getElementById('map').getClientRects().length > 0", "l'onglet Carte ouvert")
+    attendre_images(fr, 2)
     fr.evaluate("() => __RP.map.setView([35.62, 36.15], 9, { animate: false })")
     fr.evaluate('() => __RP.map.closePopup()')
     assert fr.evaluate(OUVRIR_FICHE, 'bg-107') is True

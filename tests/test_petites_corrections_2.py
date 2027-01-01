@@ -383,7 +383,7 @@ def test_the_gesture_on_the_two_doors_is_unchanged(browser):
 
 # ----- la poignée du Route Planner, clavier ouvert -----
 
-W, H, D = 412, 915, 330
+W, H, D = 720, 1000, 330       # la poignée n'existe qu'à partir de 720 px ; clavier ouvert, la fenêtre reste en portrait (carte à 220)
 SPLIT_GEOM = "() => document.querySelector('.mapwrap').getBoundingClientRect().height"
 SPLIT_KEY = "() => localStorage.getItem('rp_split_v1')"
 

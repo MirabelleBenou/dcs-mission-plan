@@ -257,6 +257,7 @@ def test_position_line_of_every_point_and_reference_with_a_mouse(browser):
 def test_position_line_on_a_phone_in_english(browser):
     pg = shell(browser, 390, 844, touch=True, lang='en')
     fr = open_rp(pg)
+    fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"route\"]').click()")       # au téléphone, l'outil s'ouvre sur Carte : les points sont dans l'onglet Route
     m = fr.evaluate("""() => { const rows = [...document.querySelectorAll('#pts .pt-pos')];
       return rows.map(r => { const q = s => r.querySelector(s), box = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height }; };
         const words = [...r.querySelectorAll('.pt-tm-w')].map(w => w.innerText), co = q('[data-pk="coord"]'), ca = q('[data-pk="cap"]'), di = q('[data-pk="dist"]'), n = q('.pt-tm-n');

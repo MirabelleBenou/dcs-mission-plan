@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from _changelog import section_contenant  # noqa: E402
 from test_rp_menaces import (Bench, SHELL, browser, display, needs_pw, sym)  # noqa: E402,F401
 from test_rp_profil import east_route, pt, rects, route, tick, wait_prof  # noqa: E402,F401
-from banc_attente import (attendre, attendre_fenetre, attendre_profil_repos, attendre_repos, attendre_rp, attendre_shell, attendre_theatre,  # noqa: E402
+from banc_attente import (attendre, attendre_fenetre, attendre_profil_repos, attendre_repos, attendre_rp, attendre_shell, attendre_theatre, attendre_toast_parti,  # noqa: E402
                           exemple)
 
 NB = ' '                      # l'espace fine des milliers, en français
@@ -123,7 +123,7 @@ def test_auto_is_the_scale_of_the_base_and_pressing_auto_gives_it_back(browser, 
 @needs_pw
 @pytest.mark.parametrize('u', ['m', 'ft'])
 def test_without_the_column_the_drawing_is_the_base_drawing(browser, u):
-    pg, fr = start(browser, 345, 590)
+    pg, fr = start(browser, 345, 348)       # au téléphone la carte a toute la place : à 348 px de haut elle mesure les 220 px qu'elle avait à 590 (graphique bas, sans colonne)
     unit(fr, pg, u)
     assert col(fr)['shown'] is False and scale(fr)['mr'] == 8
     svg = fr.evaluate("document.querySelector('.prof-svg').innerHTML")
@@ -294,9 +294,9 @@ def test_the_column_is_absent_on_a_low_graph_and_when_folded_and_the_scale_is_au
     assert col(fr)['shown'] is True
     set_top(fr, pg, 2000)
     assert scale(fr)['top'] == 2000 and scale(fr)['set'] is True
-    # le téléphone plié : 345 × 590, un graphique de 60 px
-    pg.set_viewport_size({'width': 345, 'height': 590})
-    attendre_fenetre(pg, 345, 590)
+    # le téléphone plié : 345 × 348 (la carte a toute la place : les 220 px qu'elle avait à 345 × 590), un graphique de 60 px
+    pg.set_viewport_size({'width': 345, 'height': 348})
+    attendre_fenetre(pg, 345, 348)
     attendre_profil_repos(fr)
     c, sc = col(fr), scale(fr)
     assert rects(fr)['svg'][3] == 60 and c['shown'] is False and sc['set'] is False and sc['mr'] == 8 and sc['top'] in (800, 1000), (c, sc)
@@ -494,6 +494,7 @@ def test_back_to_auto_at_clear_at_the_opening_of_a_route_file_and_of_a_route_set
 def test_a_long_bubble_never_covers_the_column(browser):
     names = ['SA-6 NOM TRÈS LONG ALPHA', 'SA-8 NOM TRÈS LONG BRAVO', 'SA-10 NOM TRÈS LONG CHARLIE']
     pg, fr = start(browser, 412, 915, items=[sym(0, 'sa-6', name=names[0]), sym(1, 'sa-8', name=names[1]), sym(2, 'sa-10', name=names[2])])
+    attendre_toast_parti(pg, fr)       # le graphique est au bas de la carte, sous le toast « Restaurer » tant qu'il est affiché
     sv = col(fr)['svg']
     seen = 0
     for fx in (0.1, 0.3, 0.5, 0.7, 0.9):
@@ -657,6 +658,7 @@ def touch_drag(pg, x0, y0, x1, y1, steps=6):
 @needs_pw
 def test_touching_and_dragging_the_slider_with_a_finger_moves_neither_the_profile_cursor_nor_the_map(browser):
     pg, fr = start(browser, 412, 915)
+    attendre_toast_parti(pg, fr)       # le graphique est au bas de la carte, sous le toast « Restaurer » tant qu'il est affiché
     m0 = map_state(fr)
     c = col(fr)
     sv = c['svg']

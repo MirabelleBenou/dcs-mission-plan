@@ -183,7 +183,7 @@ def ouvre_rp(pg):
     fr = montre(pg, 'rp')
     fr.add_style_tag(content=CSS_FIGE)
     fr.evaluate(CONTRASTE_JS)
-    fr.evaluate("() => { const t = document.querySelector('.ui-tabbar [data-tab]'); if (t && t.offsetWidth) t.click(); }")
+    fr.evaluate("() => { const t = document.querySelector('.ui-tabbar [data-tab=\"route\"]'); if (t && t.offsetWidth) t.click(); }")
     fr.evaluate(OUVRIR_TOUT_JS)
     attendre_images(fr, 2)
     return fr

@@ -159,6 +159,8 @@ def test_la_ligne_d_un_point_tient_sur_une_rangee_des_480_px(browser):
     pg = shell(browser, 480, 900, touch=True)
     fr = ouvre(pg, ['rp'])['rp']
     attendre_mise_en_page(fr)
+    fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"route\"]').click()")      # au téléphone, l'outil s'ouvre sur Carte : la ligne d'un point se lit dans l'onglet Route
+    attendre_mise_en_page(fr)
     m = fr.evaluate(ROW)
     assert abs(m['name']['t'] - m['alt']['t']) <= 1 and abs(m['alt']['t'] - m['ref']['t']) <= 1 and abs(m['num']['t'] - m['del']['t']) <= 1 and m['row']['h'] <= 46, m
     assert fr.evaluate(ENTIERS) == []

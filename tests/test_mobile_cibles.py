@@ -240,13 +240,16 @@ def test_the_route_planner_map_controls_and_the_handle_are_44_px_with_a_finger(b
     pg, f = banc_outil.ouvert(browser, 'rp', 412, 915, touch=True)
     m = f.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; };
         const search = [...document.querySelectorAll('button, a, [role=button]')].find(e => /Rechercher sur la carte|Search the map/i.test(e.getAttribute('aria-label') || e.title || ''));
-        const sp = document.getElementById('rp-split'), g = sp.querySelector('.grip'), a = sp.getBoundingClientRect(), b = g.getBoundingClientRect();
         return { nozoom: document.querySelectorAll('#map .leaflet-control-zoom').length, search: R(search),
-          modes: [...document.querySelectorAll('#tapmode .tb-btn')].map(R), split: R(sp), centered: Math.abs((b.top + b.height / 2) - (a.top + a.height / 2)) <= 3 }; }""")
+          modes: [...document.querySelectorAll('#tapmode .tb-btn')].map(R) }; }""")
     assert m['nozoom'] == 0 and m['search'] == [44, 44]      # ni « + » ni « − » sur la carte (K15) ; la loupe à 44 px
     assert len(m['modes']) == 5 and all(h == 44 and w >= 43.5 for w, h in m['modes'])
-    assert m['split'][1] == 44 and m['centered']
-    assert pg.errs == []
+    # la poignée n'existe qu'à partir de 720 px
+    pg2, f2 = banc_outil.ouvert(browser, 'rp', 720, 915, touch=True)
+    m2 = f2.evaluate("""() => { const sp = document.getElementById('rp-split'), a = sp.getBoundingClientRect(), b = sp.querySelector('.grip').getBoundingClientRect();
+        return { h: Math.round(a.height * 10) / 10, centered: Math.abs((b.top + b.height / 2) - (a.top + a.height / 2)) <= 3 }; }""")
+    assert m2['h'] == 44 and m2['centered']
+    assert pg.errs == [] and pg2.errs == []
 
 
 @needs_pw

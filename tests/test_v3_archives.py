@@ -1037,6 +1037,8 @@ def test_les_tetes_des_formulaires(browser, tmp_path, lang, w, h, touch):
     pg, frs = cinq(browser, tmp_path, lang=lang, w=w, h=h, touch=touch)
     for tid in CINQ:
         fr = vue(pg, tid)
+        if tid == 'rp':       # au téléphone, la tête du formulaire est dans l'onglet Route (l'outil s'ouvre sur Carte)
+            fr.evaluate("() => { const t = document.querySelector('#tab-bar [data-tab=\"route\"]'); if (t && t.offsetWidth) t.click(); }")
         assert fr.evaluate(TETES_VUES) == TETES[lang][tid], tid
     # la colonne se redessine : la tête reste, une seule
     fr = vue(pg, 'fc')

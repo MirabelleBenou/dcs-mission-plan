@@ -296,8 +296,8 @@ def test_none_at_the_finger_the_blocks_are_placed_and_a_visible_time_still_reach
     pg = shell(browser, 390, 844, touch=True)
     fr = open_rp(pg)
     mode(fr, 'none')
-    fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"route\"]').click()")
-    attendre(fr, "document.body.dataset.activeTab === 'route'", "l'onglet Route")
+    fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"map\"]').click()")       # au téléphone, la carte a son onglet
+    attendre(fr, "document.body.dataset.activeTab === 'map'", "l'onglet Carte")
     attendre_mise_en_page(fr)
     r = fr.evaluate(OVER)
     assert fr.evaluate(UNJUSTIFIED) == [], r        # un recouvrement n'est permis que si aucune des seize places n'était libre

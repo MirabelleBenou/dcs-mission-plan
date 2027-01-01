@@ -528,9 +528,9 @@ def test_a3_the_graph_gives_way_so_that_the_map_keeps_its_room_on_a_small_phone(
     attendre_profil_repos(fr)
     on = rects(fr)
     assert on['svg'][3] == 130 and on['map'][3] >= 140 and abs(on["map"][3] - (base["map"][3] - 174)) < 0.1
-    # le téléphone rétréci : le graphique cède, jamais sous 60 px
-    pg.set_viewport_size({'width': 345, 'height': 590})
-    attendre_fenetre(pg, 345, 590)
+    # le téléphone rétréci : le graphique cède, jamais sous 60 px (la carte a toute la place : à 348 px de haut elle mesure les 220 px qu'elle avait à 590)
+    pg.set_viewport_size({'width': 345, 'height': 348})
+    attendre_fenetre(pg, 345, 348)
     attendre_profil_repos(fr)
     small = rects(fr)
     gh = max(60, min(130, small['wrap'][3] - 44 - 140))

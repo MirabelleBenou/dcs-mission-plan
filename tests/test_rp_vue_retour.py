@@ -114,7 +114,7 @@ def test_coming_back_with_the_ground_profile_open_keeps_the_view_and_the_strip(b
 
 # ---------- règle 2 : tourné pendant l'absence ----------
 @needs_pw
-@pytest.mark.parametrize('w,h,w2,h2', [(345, 590, 590, 345), (915, 412, 412, 915)])
+@pytest.mark.parametrize('w,h,w2,h2', [(345, 590, 590, 345), (915, 412, 412, 915), (720, 1000, 1000, 720), (915, 720, 720, 915)])
 def test_rotated_while_away_the_same_centre_and_zoom_come_back_at_the_new_orientation_height(browser, w, h, w2, h2):
     pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])
@@ -128,7 +128,8 @@ def test_rotated_while_away_the_same_centre_and_zoom_come_back_at_the_new_orient
         revenir_rp(pg, fr)
         v1 = fr.evaluate(VIEW)
         same(fr, v0, v1, (how, w2, h2))
-        want = fr.evaluate("Math.round(spClamp(spGet() != null ? spGet() : SP_DEF_F * spPlace()))")
+        # à partir de 720 px la hauteur du partage ; sous 720 px la carte (onglet Carte) a toute la place
+        want = fr.evaluate("Math.round(spClamp(spGet() != null ? spGet() : SP_DEF_F * spPlace()))" if w2 >= 720 else "Math.round(document.getElementById('app').getBoundingClientRect().height)")
         assert abs(v1['h'] - want) <= 1 and abs(v1['w'] - w2) <= 1, (v1, want)          # la hauteur de la nouvelle orientation
         pg.set_viewport_size({'width': w, 'height': h})                                  # et on remet l'appareil dans l'autre sens pour le tour suivant
         attendre_fenetre(pg, w, h)
@@ -191,7 +192,7 @@ def test_above_1100_px_leaving_and_coming_back_calls_nothing_more_on_the_map(bro
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h', [(345, 590), (412, 860)])
+@pytest.mark.parametrize('w,h', [(720, 900), (820, 1180)])
 def test_dragging_the_handle_after_coming_back_keeps_the_top_left_corner_as_before(browser, w, h):
     pg, fr = open_rp(browser, w=w, h=h, shell=True)
     setup(fr, [sym(0, 'sa-8')])

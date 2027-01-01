@@ -177,6 +177,8 @@ def test_aux_deux_largeurs_la_boite_ne_deborde_pas(browser, outil):
         pg, fr = ouvrir(browser, outil, w, h, touch=touch)
         boite = BOITE[outil][0]
         attendre(fr, "!!document.querySelector('%s')" % boite, 'la boîte posée')
+        if outil == 'rp' and w < 720:      # au téléphone, le Route Planner s'ouvre sur Carte : la boîte est dans l'onglet Route
+            fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"route\"]').click()")
         fr.evaluate("(s) => { document.querySelector(s).open = true; }", boite)
         r = fr.evaluate("""(s) => { const b = document.querySelector(s), q = b.getBoundingClientRect(), p = b.parentElement.getBoundingClientRect();
           return { gauche: q.left - p.left, droite: p.right - q.right, deborde: [...b.querySelectorAll('.ui-impbtn')].some(x => x.scrollWidth > x.clientWidth + 1), h: [...b.querySelectorAll('.ui-impbtn')].map(x => x.getBoundingClientRect().height) }; }""", boite)

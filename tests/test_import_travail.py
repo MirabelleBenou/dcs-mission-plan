@@ -530,6 +530,7 @@ def test_open_still_opens_everything_and_no_import_reaches_the_shell_any_more(br
 @needs_pw
 def test_the_pick_window_fits_a_phone(browser, tmp_path):
     pg, fr = ouvrir(browser, 'rp', w=390, h=844, touch=True)
+    fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"route\"]').click()")      # au téléphone, l'outil s'ouvre sur Carte : l'import est dans l'onglet Route
     donner(pg, fr, '#imp-route-file', ecrire(tmp_path, 'tel.json', travail()))
     attendre(fr, ATTENTE_PICK, 'la liste ouverte', delai=15000)
     m = fr.evaluate("""() => {

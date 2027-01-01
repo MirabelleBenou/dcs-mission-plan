@@ -14,7 +14,9 @@ OUTIL = """(tid) => { const f = document.getElementById('iframe-' + tid), ld = d
 OUTIL_LU = """(tid) => { const f = document.getElementById('iframe-' + tid), ld = document.getElementById('module-loading'), d = f && f.contentDocument;
   return { iframe: !!f, display: f ? f.style.display : null, actif: activeModule, charge: ld ? ld.className : null, ready: d ? d.readyState : null,
     toolbar: d ? !!d.querySelector('.toolbar') : null, retour: d ? !!d.querySelector('.toolbar .mp-back-injected') : null }; }"""
-RP_PRET = """() => typeof window.__RP !== 'undefined' && typeof mapCreated !== 'undefined' && mapCreated === true && __RP.map.getSize().x > 0 && __RP.map.getSize().y > 0"""
+# au téléphone, un onglet du panneau cache la carte : créée, elle n'a pas de taille
+RP_PRET = """() => typeof window.__RP !== 'undefined' && typeof mapCreated !== 'undefined' && mapCreated === true
+  && ((!!SP.ph && SP.ph.matches && document.body.dataset.activeTab !== 'map') || (__RP.map.getSize().x > 0 && __RP.map.getSize().y > 0))"""
 RP_PRET_LU = """() => ({ rp: typeof window.__RP !== 'undefined', creee: typeof mapCreated !== 'undefined' ? mapCreated : null, taille: typeof window.__RP !== 'undefined' ? __RP.map.getSize() : null })"""
 THEATRE = "(n) => typeof S !== 'undefined' && !!S && S.theatre === n"
 THEATRE_LU = "() => typeof S !== 'undefined' && S ? S.theatre : '(S absent)'"

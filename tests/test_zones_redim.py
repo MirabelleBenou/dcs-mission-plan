@@ -78,7 +78,7 @@ def test_the_texts_are_where_the_lot_says():
     assert pl.count("M('La poignée', 'The handle')") == 4
     fm = (ROOT / 'build_field_manual.py').read_text(encoding='utf-8')
     assert fm.count(FM_RP_FR) == 1 and fm.count(FM_RP_EN) == 1
-    assert 'Sur grand écran, le panneau est à gauche et la carte à droite. Au téléphone' in fm      # le début du paragraphe est celui d'avant le lot
+    assert 'Sur grand écran, le panneau est à gauche et la carte à droite. À la tablette' in fm      # le début du paragraphe est celui d'avant le lot
     # le texte du bloc des colonnes : le même, à l'octet, dans les trois dist
     for f in ('dcs_briefing_generator.html', 'dcs_datacard_generator.html', 'dcs_route_planner.html', 'dcs_recon_station.html'):
         d = (ROOT / 'dist' / f).read_text(encoding='utf-8')
@@ -300,7 +300,7 @@ def test_the_displayed_width_is_clamped_to_the_room_and_the_key_is_left_alone(br
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h,touch', [(1023, 800, False), (390, 844, True)])
+@pytest.mark.parametrize('w,h,touch', [(1023, 800, False), (720, 844, True), (390, 844, True)])
 def test_nothing_changes_at_1023_and_below(browser, w, h, touch):
     pg = shell(browser, w, h, touch=touch, keys={k: '700' for k in KEYS})
     for tid in ('bg', 'dg', 'rp', 'rs'):
@@ -311,10 +311,13 @@ def test_nothing_changes_at_1023_and_below(browser, w, h, touch):
         assert s['keys'] == ['700'] * len(KEYS)
         if tid == 'rp':
             sp = fr.evaluate("() => { const e = document.getElementById('rp-split'), c = getComputedStyle(e); return { d: c.display, h: e.getBoundingClientRect().height, tab: !!document.getElementById('tab-bar') && getComputedStyle(document.getElementById('tab-bar')).display !== 'none' }; }")
-            assert sp['d'] == 'flex' and sp['tab'] and abs(sp['h'] - (44 if touch else 26)) < 0.01
+            if w >= 720:
+                assert sp['d'] == 'flex' and sp['tab'] and abs(sp['h'] - (44 if touch else 26)) < 0.01
+            else:                                                                                      # sous 720 px : la carte ou le panneau, sans poignée
+                assert sp['d'] == 'none' and sp['tab']
         elif tid == 'rs':
             DISP = "(id) => getComputedStyle(document.getElementById(id)).display"
-            assert fr.evaluate("() => getComputedStyle(document.querySelector('.tab-bar')).display") != 'none'                                # les onglets d'aujourd'hui : l'onglet Éditeur masque l'aperçu, l'onglet Aperçu masque l'éditeur
+            assert fr.evaluate("() => getComputedStyle(document.querySelector('.ui-tabbar')).display") != 'none'                                # les onglets d'aujourd'hui : l'onglet Éditeur masque l'aperçu, l'onglet Aperçu masque l'éditeur
             assert fr.evaluate(DISP, 'preview-panel') == 'none' and fr.evaluate(DISP, 'editor-panel') != 'none'
             fr.evaluate("() => document.getElementById('tab-preview').click()")
             attendre(fr, "getComputedStyle(document.getElementById('editor-panel')).display === 'none' && getComputedStyle(document.getElementById('preview-panel')).display !== 'none'", "l'onglet Aperçu masque l'éditeur", lu="[getComputedStyle(document.getElementById('editor-panel')).display, getComputedStyle(document.getElementById('preview-panel')).display]")
@@ -444,14 +447,16 @@ def test_the_map_on_the_whole_window_at_1440(browser, lang):
 
 
 @needs_pw
-def test_the_map_on_the_whole_window_at_390(browser):
-    pg = shell(browser, 390, 844, touch=True)
+@pytest.mark.parametrize('w', [390, 720])
+def test_the_map_on_the_whole_window_at_390(browser, w):
+    pg = shell(browser, w, 844, touch=True)
+    split, panel = ('flex', True) if w >= 720 else ('none', False)                    # sous 720 px, l'onglet Carte : ni poignée ni panneau
     fr = open_tool(pg, 'rp')
     b = fr.evaluate(BTN)
     assert abs(b['a'][0] - 44) < 0.01 and abs(b['a'][1] - 44) < 0.01 and b['pressed'] == 'false' and b['below'] and b['sameColumn']
     viser(fr, 34.75, 32.45, 10)
     s0 = fr.evaluate(STATE)
-    assert not s0['full'] and s0['split'] == 'flex' and s0['tabbar'] != 'none' and s0['vsplit'] == 'none'
+    assert not s0['full'] and s0['split'] == split and s0['tabbar'] != 'none' and s0['vsplit'] == 'none'
     keys0 = s0['keys']
     click_full(pg, fr, True)
     wait_full(fr, True)
@@ -461,7 +466,7 @@ def test_the_map_on_the_whole_window_at_390(browser):
     click_full(pg, fr, True)                                                                      # le retour par le bouton
     wait_full(fr, False)
     s2 = fr.evaluate(STATE)
-    assert not s2['full'] and s2['split'] == 'flex' and s2['tabbar'] != 'none' and s2['panel'] != 'none' and s2['keys'] == keys0 and s2['zoom'] == s0['zoom'] and px(fr, s0, s2) <= 1
+    assert not s2['full'] and s2['split'] == split and s2['tabbar'] != 'none' and (s2['panel'] != 'none') is panel and s2['keys'] == keys0 and s2['zoom'] == s0['zoom'] and px(fr, s0, s2) <= 1
     assert abs(s2['mapwrap'][1] - s0['mapwrap'][1]) <= 1
     assert pg.errs == []
 

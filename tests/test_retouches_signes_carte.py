@@ -48,13 +48,13 @@ def test_les_sources_ne_portent_plus_le_signe_et_les_icones_sont_un_seul_jeu():
             s = s.replace(a, '')
         assert '░' not in s and '\\u2591' not in s.lower() and '\\2591' not in s, n                 # commentaires compris ; l'ancien tampon par défaut, reconnu à la lecture, est la seule trace
     assert len(ICONS) == 14 and set(v for t in MAP.values() for v in t.values()) <= set(ICONS)
-    for outil, nb in (('bg', 11), ('dg', 7), ('rp', 4)):
+    for outil, nb in (('bg', 11), ('dg', 7), ('rp', 5)):
         assert len(MAP[outil]) == nb
     for n in ('build_briefing_generator.py', 'build_hq.py'):
         s = (ROOT / n).read_text(encoding='utf-8').replace('\\u00b7', '·')
         assert '"hqStamp": "HQ · MY WING"' in s, n
     # les trois outils : un SVG dans chaque pictogramme de la barre du bas, plus aucun signe ni emoji
-    for n, nb in (('dcs_briefing_generator', 11), ('dcs_datacard_generator', 7), ('dcs_route_planner', 4)):
+    for n, nb in (('dcs_briefing_generator', 11), ('dcs_datacard_generator', 7), ('dcs_route_planner', 5)):
         h = (ROOT / 'dist' / (n + '.html')).read_text(encoding='utf-8')
         ico = re.findall(r'class="tab-ico"[^>]*>(.{0,5})', h)
         assert len(ico) == nb and all(x.startswith('<svg') for x in ico), (n, ico)
@@ -343,7 +343,7 @@ def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
         note(echecs, not r['courtes'] and not r['chev'] and not r['debord'], 'bg avancé %s : %s' % (onglet, r))
     # les repères du RP
     rp = rp_ouvert(pg)
-    rp.evaluate("() => { document.querySelector('.ui-tabbar [data-tab=\"refs\"]').click(); }")
+    rp.evaluate("() => { document.querySelector('.ui-tabbar [data-tab=\"map\"]').click(); }")       # les repères se lisent sur la carte : au téléphone, son onglet
     rp.evaluate("() => { S.refs.length = 0; S.refs.push({ lat: S.points.length ? S.points[0].lat : 41.9, lon: S.points.length ? S.points[0].lon + 0.2 : 42.2, name: 'REF1' }); __RP.map.fitBounds(L.latLngBounds(S.points.map(p => [p.lat, p.lon]).concat([[S.refs[0].lat, S.refs[0].lon]])).pad(0.3), { animate: false }); }")
     attendre(rp, "!!document.querySelector('.wp-icon') && !!document.querySelector('.rf-icon')", 'les repères et les références dessinés sur la carte', lu="[document.querySelectorAll('.wp-icon').length, document.querySelectorAll('.rf-icon').length]"); attendre_vue_stable(rp)
     m = rp.evaluate("""() => { const o = {}; document.querySelectorAll('.leaflet-marker-icon').forEach(m => { const k = ['wp-icon', 'rf-icon', 'af-icon'].find(c => m.classList.contains(c)); if (!k) return; const r = m.getBoundingClientRect(); if (!r.width) return;
@@ -365,12 +365,12 @@ def test_toucher_les_cases_et_les_reperes_repondent_sur_44_px(browser):
 
 @needs_pw
 def test_toucher_la_barre_du_bas_porte_un_trace_par_onglet_et_sa_hauteur_ne_bouge_pas(browser):
-    """un SVG au trait dans chaque .tab-ico du BG (11), du DG (7) et du RP (4), les tracés de la table, rien d'autre dans le pictogramme ; la barre fait 68 px, chaque onglet au moins 44 px,
+    """un SVG au trait dans chaque .tab-ico du BG (11), du DG (7) et du RP (5), les tracés de la table, rien d'autre dans le pictogramme ; la barre fait 68 px, chaque onglet au moins 44 px,
     le pictogramme 20 px de haut ; la couleur suit l'onglet."""
     pg = shell(browser, 390, 844, touch=True)
     echecs = []
     mesures = {}
-    for tid, nb in (('bg', 11), ('dg', 7), ('rp', 4)):
+    for tid, nb in (('bg', 11), ('dg', 7), ('rp', 5)):
         fr = montre(pg, tid) if tid != 'rp' else rp_ouvert(pg)
         r = fr.evaluate("""() => { const bar = document.querySelector('.ui-tabbar'), bs = [...bar.querySelectorAll('[role=tab]')].filter(b => b.offsetWidth);
           return { h: bar.getBoundingClientRect().height, tabs: bs.map(b => { const i = b.querySelector('.tab-ico'), s = i.querySelector('svg'), cs = getComputedStyle(s), ci = getComputedStyle(i);
@@ -405,8 +405,8 @@ def test_toucher_les_onglets_du_bas_et_ceux_de_recon_station_tiennent_4_5(browse
         mesure(echecs, fr, tid, th, 'onglet inactif', '.ui-tabbar > [role=tab]:not(.current)', attendu='#b3a789')
         mesure(echecs, fr, tid, th, 'libellé inactif', '.ui-tabbar > [role=tab]:not(.current) > span:last-child', attendu='#b3a789')
     fr = montre(pg, 'rs')
-    mesure(echecs, fr, 'rs', th, 'onglet inactif', '.tab-btn:not(.active)', attendu='#b3a789')
-    mesure(echecs, fr, 'rs', th, 'onglet actif', '.tab-btn.active', attendu=None)
+    mesure(echecs, fr, 'rs', th, 'onglet inactif', '.ui-tabbar > [role=tab]:not(.current)', attendu='#b3a789')
+    mesure(echecs, fr, 'rs', th, 'onglet actif', '.ui-tabbar > [role=tab].current', attendu=None)
     assert not echecs, '\n'.join(echecs)
     assert pg.errs == []
 
@@ -476,6 +476,8 @@ def test_toucher_aucune_zone_de_case_ne_recouvre_un_autre_controle(browser):
     assert vus.get('bg') and vus.get('dg') and vus.get('fc') and vus.get('rs'), vus                         # chaque outil a montré au moins une case (HQ : %s, RP : %s)
     # Recon Station : la ligne du cartouche
     fr = montre(pg, 'rs')
+    fr.evaluate("() => document.querySelector('.ui-tabbar [data-tab=\"editor\"]').click()")       # la ligne du cartouche est dans l'onglet Éditeur
+    attendre_onglet(fr, 'editor')
     ligne = fr.evaluate("""() => { const row = document.querySelector('.cartouche-row'); if (!row) return null; row.scrollIntoView({ block: 'center' }); const l = row.querySelector('.cartouche-point-toggle'), b = row.querySelector('.btn-remove-row'), m = row.querySelector('.point-marker');
       const a = l.getBoundingClientRect(), c = b.getBoundingClientRect(), mk = m.getBoundingClientRect(), rr = row.getBoundingClientRect();
       const e = document.elementFromPoint(a.right - 2, a.top + a.height / 2), f = document.elementFromPoint(c.left + 2, c.top + c.height / 2);
@@ -494,8 +496,8 @@ def test_toucher_la_zone_d_un_repere_passe_sous_l_heure_des_autres_et_reste_de_4
     et le dessin (point de 30 px, 24 px pour une référence) ne change pas."""
     pg = shell(browser, 412, 915, touch=True)
     rp = rp_ouvert(pg)
-    rp.evaluate("() => { document.querySelector('.ui-tabbar [data-tab=\"route\"]').click(); }")
-    attendre_onglet(rp, 'route')
+    rp.evaluate("() => { document.querySelector('.ui-tabbar [data-tab=\"map\"]').click(); }")       # au téléphone, la carte a son onglet
+    attendre_onglet(rp, 'map')
     # quelques références, serrées contre les points : de quoi rogner d'autres zones
     rp.evaluate("""() => { const p = S.points; S.refs.length = 0; for (let k = 0; k < Math.min(3, p.length); k++) S.refs.push({ lat: p[k].lat + 0.01, lon: p[k].lon + 0.012, name: 'R' + k });
       if (typeof drawRefs === 'function') drawRefs(); }""")

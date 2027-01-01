@@ -412,8 +412,9 @@ def test_route_planner_at_the_finger_on_a_phone_field_and_padlock_are_44_px_and_
     assert fr.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#pts .pt-t')).fontSize)") == 16
     pg.keyboard.press('Escape')
     # toucher l'heure sous un point de la carte : l'onglet Nav. et le champ
-    fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"route\"]').click()")
-    attendre(fr, "document.body.dataset.activeTab === 'route'", "l'onglet Route")
+    fr.evaluate("() => document.querySelector('#tab-bar [data-tab=\"map\"]').click()")       # au téléphone, la carte a son onglet
+    attendre(fr, "document.body.dataset.activeTab === 'map'", "l'onglet Carte")
+    attendre_mise_en_page(fr)
     k = free_wp_time(fr)
     x, y = wp_center(fr, k)
     pg.touchscreen.tap(x, y)                                              # un vrai toucher sur l'heure de la carte

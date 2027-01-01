@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_rp_menaces import browser, needs_pw, open_rp, setup, sym  # noqa: E402,F401
 import banc_stockage  # noqa: E402
-from banc_attente import attendre, attendre_images, attendre_outil, attendre_rp, attendre_shell, poser_mode  # noqa: E402
+from banc_attente import attendre, attendre_images, attendre_outil, attendre_rp, attendre_shell, attendre_toast_parti, poser_mode  # noqa: E402
 
 INK = 'rgb(26, 26, 26)'
 COLS = ['#7f5000', '#1f6b45', '#7a2f5a', '#4f5a10', '#5a4632', '#2f5f5f', '#9a3d00', '#6b2f8f']
@@ -281,6 +281,7 @@ def test_the_legend_and_the_i_with_a_finger_at_390(browser):
     assert fr.evaluate("document.querySelector('.rp-leg-tab').getBoundingClientRect().height") == 44
     assert fr.evaluate("document.querySelectorAll('.rp-leg-sq').length") == 4
     # un toucher l'ouvre (pour la séance) ; chaque ligne répond sur 44 px
+    attendre_toast_parti(pg, fr)       # la carte a toute la hauteur : le toast du shell passe sur la légende repliée tant qu'il est affiché
     box = fr.evaluate("(() => { const r = document.querySelector('.rp-leg-tab').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
     off = pg.evaluate("(() => { const f = document.getElementById('iframe-rp').getBoundingClientRect(); return [f.left, f.top]; })()")
     pg.touchscreen.tap(off[0] + box[0], off[1] + box[1])

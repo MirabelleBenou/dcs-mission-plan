@@ -469,7 +469,7 @@ def test_the_bottom_tabs_follow_the_tabs_pattern_at_412(browser, tool, fmt):
         fr.evaluate("(f) => { state.meta.format = f; applyFormatUi(); }", fmt)
         attendre_images(fr, 3)       # applyFormatUi est synchrone : la barre d'onglets du format est posée
     names = walk_tabs(pg, fr, True)
-    want = {'dg': ['mission', 'group', 'nav', 'radio', 'weather', 'meta', 'preview'], 'rp': ['route', 'refs', 'layers', 'nav'],
+    want = {'dg': ['mission', 'group', 'nav', 'radio', 'weather', 'meta', 'preview'], 'rp': ['map', 'route', 'refs', 'layers', 'nav'],
             'bg': ['header', 'sitac', 'mission', 'radio', 'annexes', 'meta', 'preview'] if fmt == 'full' else ['header', 's-situation', 's-mission', 's-coord', 's-photos', 'meta', 'preview']}[tool]
     assert names == want, names                                    # un onglet masqué par le format est sauté
     tabs = fr.evaluate(TABS_JS)

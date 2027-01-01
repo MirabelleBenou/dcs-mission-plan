@@ -100,7 +100,7 @@ def test_unticked_the_box_is_not_shown_pill_included(browser, w, h):
 
 # ---------- règle 2 : 6 px au-dessus du « i » des crédits, la mesure suit ----------
 @needs_pw
-@pytest.mark.parametrize('w,h', [(345, 590), (360, 780), (412, 860)])
+@pytest.mark.parametrize('w,h', [(345, 348), (360, 780), (412, 860)])       # 345 x 348 : au téléphone la carte a toute la place ; à 348 px de haut elle mesure les 220 px qu'elle avait à 590
 def test_the_pill_sits_6px_above_the_map_credits_i_in_both_languages_with_and_without_relief(browser, w, h):
     pg, fr = open_rp(browser, w=w, h=h, lang='fr')
     setup(fr, [sym(0, 'sa-8')])
@@ -122,7 +122,7 @@ def test_the_pill_sits_6px_above_the_map_credits_i_in_both_languages_with_and_wi
     fr.evaluate("__RP.map.attributionControl.addAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(8))")
     settle(pg)
     g = gap(fr)
-    assert g['ah'] > h0 + 5 and gap_ok(g, line=(w, h) == (345, 590)) and g['over'] == 0, (h0, g)       # la mention ouverte monte : sur la carte de 345 × 590 la place manque, la pastille passe sur la ligne du « i »
+    assert g['ah'] > h0 + 5 and gap_ok(g, line=(w, h) == (345, 348)) and g['over'] == 0, (h0, g)       # la mention ouverte monte : sur la carte de 345 × 220 la place manque, la pastille passe sur la ligne du « i »
     fr.evaluate("__RP.map.attributionControl.removeAttribution('Données de test, ' + 'une très longue mention de carte, '.repeat(8))")
     settle(pg)
     g = gap(fr)
@@ -425,7 +425,7 @@ def test_the_big_map_keeps_its_centre_and_zoom_in_and_out_for_the_export_and_the
 
 @needs_pw
 def test_dragging_the_handle_keeps_the_top_left_corner_as_before(browser):
-    pg, fr = open_rp(browser, w=345, h=590)
+    pg, fr = open_rp(browser, w=720, h=900)       # la poignée n'existe qu'à partir de 720 px
     setup(fr, [sym(0, 'sa-8')])
     aim(fr, pg)
     tl0 = fr.evaluate("(() => { const p = __RP.map.containerPointToLatLng([0, 0]); return [p.lat, p.lng]; })()")
@@ -471,7 +471,7 @@ NEAR = """() => { const q = s => document.querySelector(s), b = q('#rp-thr').get
 
 
 @needs_pw
-@pytest.mark.parametrize('w,h', [(345, 590), (360, 640), (360, 780), (412, 732), (740, 360), (600, 360)])
+@pytest.mark.parametrize('w,h', [(345, 590), (360, 640), (360, 780), (412, 732), (740, 360), (600, 268)])       # 600 x 268 : la carte de 140 px qu'avait la fenêtre de 600 x 360
 def test_the_pill_sits_at_the_right_and_covers_no_map_control_folded_or_unfolded(browser, w, h):
     pg, fr = open_rp(browser, w=w, h=h)
     setup(fr, [sym(0, 'sa-8')])
@@ -482,7 +482,7 @@ def test_the_pill_sits_at_the_right_and_covers_no_map_control_folded_or_unfolded
             settle(pg)
             n = fr.evaluate(NEAR)
             g = gap(fr)
-            line = (w, h) == (600, 360)       # carte basse : la pastille est sur la ligne du « i », à 8 px à sa gauche (le « i » à 10 px du bord, 28 px de large : 46 px du bord)
+            line = (w, h) == (600, 268)       # carte basse : la pastille est sur la ligne du « i », à 8 px à sa gauche (le « i » à 10 px du bord, 28 px de large : 46 px du bord)
             assert fr.evaluate(BOX)['pill'] is True and abs(n['right'] - (46 if line else 8)) <= 1 and n['over'] == [] and g['inside'] is True and gap_ok(g, line=line), (w, h, lang, open_, n, g)
     assert pg.errs == []
     pg.context.close()

@@ -165,6 +165,8 @@ def passe_champs(br, w, h, touch, taille, tmp_path):
         theme(pg, frs, th)
         for tid in ('bg', 'dg', 'rp', 'fc', 'rs', 'hq'):
             fr = montre(pg, tid)
+            if tid == 'rp':                                   # au téléphone, les champs du panneau sont dans ses onglets (l'outil s'ouvre sur Carte)
+                fr.evaluate("() => { const t = document.querySelector('#tab-bar [data-tab=\"route\"]'); if (t && t.offsetWidth) t.click(); }")
             vus[tid] = max(vus.get(tid, 0), verifie_champs(fr.evaluate(CHAMPS_JS), tid, th, taille, echecs))
         # les fenêtres et les listes : la fenêtre d'export du BG (.ui-in), la liste des types d'appareil du BG (recherche .tbm-q), la fenêtre du Wing d'HQ
         fr = montre(pg, 'bg')
@@ -208,6 +210,7 @@ def passe_champs(br, w, h, touch, taille, tmp_path):
             attendre(fr, "!document.querySelector('.tbm-trigger-open')", 'la liste fermée', delai=15000)
             fr.evaluate("() => impClose()")
         rp = montre(pg, 'rp')                                 # la recherche de la carte : dans le conteneur de la carte, donc hors du balayage général
+        rp.evaluate("() => { const t = document.querySelector('#tab-bar [data-tab=\"map\"]'); if (t && t.offsetWidth) t.click(); }")       # au téléphone, la carte a son onglet
         rp.locator('.rp-search-btn').click()
         attendre(rp, "!!document.querySelector('#sr-in') && document.querySelector('#sr-in').checkVisibility()", 'la recherche de la carte', delai=15000)
         m = rp.evaluate("""() => { const e = document.querySelector('#sr-in'); e.focus({ preventScroll: true }); const cs = getComputedStyle(e), ph = getComputedStyle(e, '::placeholder');
@@ -221,6 +224,7 @@ def passe_champs(br, w, h, touch, taille, tmp_path):
     assert vus['tbm-q'] > 0, 'aucune recherche de liste vue'
     assert vus.get('imp', 0) > 0 and vus.get('sr') == 1, 'ni fenêtre d\'import ni recherche de la carte vues : %s' % vus
     rp = montre(pg, 'rp')                                  # une liste du Route Planner ouverte (référence d'altitude) : son bouton garde le fond du jeton, et son chevron est en #b3a789
+    rp.evaluate("() => { const t = document.querySelector('#tab-bar [data-tab=\"route\"]'); if (t && t.offsetWidth) t.click(); }")       # au téléphone, la liste est dans l'onglet Route
     for th in ('cw-nato', 'modern-nato'):
         theme(pg, frs, th)
         rp.locator('.in.tbm-trigger:visible').first.click()
