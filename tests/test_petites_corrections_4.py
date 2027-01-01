@@ -114,7 +114,7 @@ def test_the_guard_is_in_ui_block_once_and_every_copy_passes_it():
     sites['build_datacard_generator.py'] += ['Object.assign(uiCopy(d), { cards: d.cards.map(dgCanonCard) })', 'Object.assign(uiCopy(l), { after: a })', 'Object.assign(uiCopy(o), { format: ROUTE_FORMAT, theatre: C })',
                                              'Object.assign(uiCopy(st), { theatre: C })', 'routeFromObject(Object.assign(uiCopy(base), uiCopy(o)))']
     sites['group_store_block.py'] += ['Object.assign(uiCopy(fc), { gsMigrateFailed: true })']
-    sites['build_hq.py'] += ['? uiCopy(wingConfig) : wingConfig', 'Object.assign(uiCopy(cur), uiCopy(aOv.addProp))', "name !== 'mission' && uiKeyOk(name)", 'otherFilesMap = uiCopy(base.otherFilesMap);', 'return Object.assign(uiCopy(u), {{']
+    sites['build_hq.py'] += ['? uiCopy(wingConfig) : wingConfig', 'Object.assign(uiCopy(cur), uiCopy(aOv.addProp))', "name !== 'mission' && uiKeyOk(name)", 'otherFilesMap = uiCopy(base.otherFilesMap);', 'const out = Object.assign(uiCopy(u), {{']
     sites['build_recon_station.py'] = ['Object.assign(uiCopy(STATE.fields), uiCopy(saved.fields))', 'Object.assign(uiCopy(STATE), {{ schema: 2 }})']
     for f, lines in sites.items():
         src = (ROOT / f).read_text(encoding='utf-8')

@@ -4509,7 +4509,8 @@ function fpCarryMission(th, routed, kept) {
     const m = fpMissionDeparture(row, T);
     if (!m.dep) {
       if (kept.has(id)) fpClearDeparture(g);       // il suit la mission, qui n'en donne plus
-      if (m.why) said.push(tf(fpDepPrint(g) !== '' ? 'fp.mis.own' : 'fp.mis.other', flightLabel(g, fi), m.why));
+      // « HQ l'appliquera » seulement pour une base ou un navire : HQ n'applique jamais « au sol » à un vol déjà dans la mission, il y garde le sien
+      if (m.why) said.push(tf(fpShipOf(g) || fpBaseOf(g) ? 'fp.mis.own' : 'fp.mis.other', flightLabel(g, fi), m.why));
       return;
     }
     if (m.dep.airdromeId !== undefined) g.units.forEach(u => { u.stand = null; });       // les places sont celles de la mission, aucune d'avant

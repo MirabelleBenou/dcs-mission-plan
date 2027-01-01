@@ -28,7 +28,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Flights taken from the mission keep their departure**
 - A flight imported from HQ’s mission brings its base and its spots, or its ship, and its start.
-- Left alone, the mission keeps its own departure when the package comes back to HQ; change it, and the new one applies.
+- Left alone, the mission keeps its own departure when the package comes back to HQ; pick another base, another ship or another spot, and the new one applies.
 
 ### HQ
 - A flight whose departure comes unchanged from the mission says so, and its waypoint 1 and spots stay as they are.

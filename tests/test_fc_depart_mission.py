@@ -447,6 +447,8 @@ def test_the_state_before_the_import_decides(browser, tmp_path):
     first.update(REPRISPONT=('cold', {'helipadId': STENNIS, 'linkUnit': STENNIS}, [1], None), REPRISSOL=('ground', {}, [None], None))
     second = {s + m: NOW[m] for s, m in cells}
     second.update(REPRISPONT=NOW['PISTE'], REPRISSOL=AIR)
+    # « au sol » choisi au Flight Configurator sur un vol en l'air, puis la mission le fait partir de la piste
+    first['CHOISIAUSOL'], second['CHOISIAUSOL'] = AIR, NOW['PISTE']
     b = Bench(browser, tmp_path, groups=first)
     b.open_mission()
     b.import_mission()
@@ -455,13 +457,15 @@ def test_the_state_before_the_import_decides(browser, tmp_path):
         # choisi (une autre base) ou retouché (une autre place de la base de la mission)
         b.act('CHOISI' + m, "fpSetStand(f, f.units[0], '0')" if m == 'FARP' else 'fpSetBase(f, String(%d))' % OTHER_BASE)
         assert b.group('CHOISI' + m)['kept'] is False
+    b.act('CHOISIAUSOL', "fpSetStart(f, 'ground')")
+    assert b.group('CHOISIAUSOL')['start'] == 'ground' and b.group('CHOISIAUSOL')['kept'] is False
     assert b.group('REPRISPONT')['ship'] == 'Stennis' and b.group('REPRISPONT')['back'] is False and b.group('REPRISSOL')['start'] == 'ground'
 
     b.change_mission(second)
     b.open_mission()
     said = b.import_mission()
     assert notes(said) == sorted([other('AUCUNPISTE', 'piste, Incirlik'), other('AUCUNFARP', FARP_WHY), other('REPRISPISTE', 'piste, Incirlik'), other('REPRISFARP', FARP_WHY),
-                                  other('REPRISPONT', 'piste, Incirlik'), own('CHOISIPISTE', 'piste, Incirlik'), own('CHOISIFARP', FARP_WHY)]), said
+                                  other('REPRISPONT', 'piste, Incirlik'), other('CHOISIAUSOL', 'piste, Incirlik'), own('CHOISIPISTE', 'piste, Incirlik'), own('CHOISIFARP', FARP_WHY)]), said
     got = {n: b.group(n) for n in second}
     view = lambda n: tuple(got[n][k] for k in ('base', 'ship', 'back', 'start', 'stands'))
     nothing = (None, None, True, 'air', [None])
@@ -471,6 +475,8 @@ def test_the_state_before_the_import_decides(browser, tmp_path):
         assert view(n) == nothing and got[n]['mark'] is None, (n, got[n])
     assert view('CHOISIPISTE') == view('CHOISIVOL') == (OTHER_BASE, None, True, 'parking', [None]) and view('CHOISIFARP') == (BASE_ID, None, True, 'parking', [0])
     assert all(got['CHOISI' + m]['mark'] is None for m in ('PISTE', 'FARP', 'VOL'))
+    assert view('CHOISIAUSOL') == (None, None, True, 'ground', [None]) and got['CHOISIAUSOL']['mark'] is None
+    assert b.departures()['CHOISIAUSOL']['start'] == 'ground' and 'mission' not in b.departures()['CHOISIAUSOL']
 
     _, grp, _ = b.apply_package(b.package(), 'second')
     before = flight_groups(b.mission)
