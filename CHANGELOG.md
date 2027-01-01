@@ -22,7 +22,16 @@ Between two releases, the hosted version shows its build number at the bottom of
 - On an aircraft with several seats, the datacard takes several names, separated by “ / ”.
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.8.0+1` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.8.0+2` for this one; a downloaded release shows none.
+
+### Flight Configurator
+
+**Flights taken from the mission keep their departure**
+- A flight imported from HQ’s mission brings its base and its spots, or its ship, and its start.
+- Left alone, the mission keeps its own departure when the package comes back to HQ; change it, and the new one applies.
+
+### HQ
+- A flight whose departure comes unchanged from the mission says so, and its waypoint 1 and spots stay as they are.
 
 ## MP-V2.8.0 — 2027-01-01
 

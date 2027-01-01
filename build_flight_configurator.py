@@ -452,6 +452,11 @@ I18N_FR = {
     'fp.deck': 'Pont',
     'fp.deckBtn': 'Plan du pont ▸',
     'fp.back': 'Retour sur le navire : la route finit par un appontage',
+    'fp.mis.kept': 'Départ repris de la mission d’HQ. Tant que vous n’y touchez pas, HQ le garde tel quel.',
+    'fp.mis.other': '{0} : départ de la mission non repris ({1})\u202f; HQ le garde',
+    'fp.mis.runway': 'piste, {0}',
+    'fp.mis.pad': 'FARP ou navire hors de la table',
+    'fp.mis.field': 'aérodrome hors de la table',
     'fp.deck.title': 'Plan du pont : {0}',
     'fp.deck.order': 'DCS place les appareils dans l’ordre : {0}, si personne d’autre ne part de ce navire avant ce groupe.',
     'fp.deck.at': 'unité {0} en {1}',
@@ -975,6 +980,11 @@ I18N_EN = {
     'fp.deck': 'Deck',
     'fp.deckBtn': 'Deck plan ▸',
     'fp.back': 'Back to the ship: the route ends with a deck landing',
+    'fp.mis.kept': 'Departure taken from HQ’s mission. As long as you leave it alone, HQ keeps it as it is.',
+    'fp.mis.other': '{0}: mission departure not taken over ({1}); HQ keeps it',
+    'fp.mis.runway': 'runway, {0}',
+    'fp.mis.pad': 'FARP or ship not in the table',
+    'fp.mis.field': 'airfield not in the table',
     'fp.deck.title': 'Deck plan: {0}',
     'fp.deck.order': 'DCS places the aircraft in order: {0}, if nobody else starts from this ship before this group.',
     'fp.deck.at': 'unit {0} on {1}',
@@ -2121,7 +2131,7 @@ body[data-theme="cartes-jour"] .rr-att, body[data-theme="archives-jour"] .rr-att
 /* ---------- Base de départ et places (lot mp-hq-vol-parking) ---------- */
 .ed-field[hidden] { display: none; }
 .fp-row { margin-top: 10px; }
-.fp-sum { margin: 6px 0 0; }
+.fp-sum, .fp-mis { margin: 6px 0 0; }
 .fp-btn { min-height: 44px; margin: 0; flex: none; justify-content: center; }
 .fp-places .fp-btn { width: 100%; text-align: center; }
 .fp-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 0; }
@@ -4207,7 +4217,7 @@ function fpGroupHtml(f, fi) {
     ${fieldHtml(t('fp.start'), selectHtml('data-k="fstart"', t('fp.start'), fpStartOptions(!!b, !!s), fpStartOf(f)))}
     <div class="ed-field fp-places"${btn ? '' : ' hidden'}><label>${esc(t(s ? 'fp.deck' : 'fp.places'))}</label><button type="button" class="ui-btn fp-btn fp-planbtn" data-act="fp-plan-g">${esc(btn)}</button></div></div>
     <label class="fp-back"${s ? '' : ' hidden'}><input type="checkbox" data-k="fback"${f.shipBack === false ? '' : ' checked'}><span>${esc(t('fp.back'))}</span></label>
-    ${fpGapHtml(f)}<p class="ui-note fp-sum"${(b || s) && sum ? '' : ' hidden'}>${esc(sum)}</p>`;
+    ${fpGapHtml(f)}<p class="ui-note fp-sum"${(b || s) && sum ? '' : ' hidden'}>${esc(sum)}</p><p class="ui-note fp-mis"${fpMissionKept(f) ? '' : ' hidden'}>${esc(t('fp.mis.kept'))}</p>`;
 }
 function fpUnitHtml(f, fi, u, ui) {
   if (u.type === '') return '';
@@ -4239,6 +4249,8 @@ function fpSync() {
     if (back) { back.hidden = !s; back.querySelector('input').checked = f.shipBack !== false; }
     const sm = el.querySelector('.fp-sum');
     if (sm) { sm.hidden = !((b || s) && sum); if (sm.textContent !== sum) sm.textContent = sum; }
+    const mis = el.querySelector('.fp-mis');
+    if (mis) mis.hidden = !fpMissionKept(f);
     const gp = el.querySelector('.fp-gap'), gap = fpGapOf(f);
     if (gp) gp.hidden = !gap;
     if (gp && gap) { const p = gp.querySelector('p'), go = gp.querySelector('button'); if (p.textContent !== gap.text) p.textContent = gap.text; if (go.textContent !== gap.go) go.textContent = gap.go; }
@@ -4294,6 +4306,11 @@ function fpDropStale(th) {       // th : le théâtre contre lequel on juge (rTh
 }
 // Ce que le paquet porte du départ : { start, airdromeId, airdrome, x, y, stands } ; sans base les quatre autres clés à null et stands []
 function fpDepartureOut(f) {
+  const d = fpDepartureKeys(f);
+  if (fpMissionKept(f)) d.mission = true;       // le départ repris de la mission d'HQ, inchangé : HQ garde celui du vol
+  return d;
+}
+function fpDepartureKeys(f) {
   if (f.ship !== undefined && fpShipOf(f)) return fpShipDeparture(f);
   const b = fpBaseOf(f), start = fpStartOf(f);
   if (!b) return { start: start, airdromeId: null, airdrome: null, x: null, y: null, stands: [] };
@@ -4421,7 +4438,8 @@ function fpCarryDepartures(flights, src, pkg) {
   src.rows.filter(r => r.managed).forEach(row => {
     const raw = raws.find(r => r.groupName === row.name && (!row.units.length || (Array.isArray(r.units) && r.units.indexOf(row.units[0]) >= 0)));
     const bare = src.bare ? src.bare.get(row) : undefined;       // un vol sans route : le groupe que l'import vient de créer pour lui, et lui seul
-    const g = flights.find(x => (bare !== undefined ? x.fcId === bare : x.name === row.name.trim() && side(x.coalition) === side(row.coalition)) && !used.has(x.fcId));       // le nom et le camp : deux groupes de même nom et de camps différents ne s'échangent pas leur départ
+    const id = src.ids ? src.ids.get(row) : bare;       // src.ids (la mission d'HQ) : le groupe que l'import vient d'écrire pour ce vol
+    const g = flights.find(x => (id !== undefined ? x.fcId === id : x.name === row.name.trim() && side(x.coalition) === side(row.coalition)) && !used.has(x.fcId));       // le nom et le camp : deux groupes de même nom et de camps différents ne s'échangent pas leur départ
     if (!raw || !g || !isObj(raw.departure)) return;
     if (isObj(raw.departure.ship)) { used.add(g.fcId); fpCarryShip(g, raw.departure); return; }       // un navire ne dépend d'aucun théâtre
     if (!known || bare !== undefined) return;       // sans route, un aérodrome ou le sol ne suivent pas
@@ -4437,6 +4455,57 @@ function fpCarryDepartures(flights, src, pkg) {
       g.base = null; g.baseTh = ''; g.units.forEach(u => { u.stand = null; }); g.start = 'ground'; delete g.depFrom;
     }       // « en vol » ou sans départ : le groupe garde le sien
   });
+}
+
+// ----- Le départ d'un vol de la mission d'HQ -----
+// L'empreinte lisible du départ d'un groupe : base ou navire, départ, case du retour, nombre d'unités et, sur un aérodrome, la place de chaque unité dans l'ordre ; '' : en vol
+function fpDepPrint(f) {
+  const s = fpShipOf(f), b = fpBaseOf(f), start = fpStartOf(f), n = 'units ' + f.units.length;
+  if (s) return ['ship ' + s.id, start, f.shipBack === false ? 'no return' : 'return', n].join(' · ');
+  if (b) return ['base ' + rTh() + ' ' + b.id, start, n, 'stands ' + f.units.map(u => { const p = fpStandOf(f, u); return p ? p.n : '-'; }).join(' ')].join(' · ');
+  return start === 'ground' ? start + ' · ' + n : '';
+}
+// depMission (l'empreinte du départ repris de la mission) vaut tant que le départ du groupe la redonne : y revenir la rend
+function fpMissionKept(f) { return typeof f.depMission === 'string' && f.depMission !== '' && fpDepPrint(f) === f.depMission; }
+// Le départ d'un vol de la mission (depart, le point 1 de sa route), tel que fpCarryDepartures le lit d'un paquet : { dep } ; { why } : non repris, à dire ; {} : en vol
+function fpMissionDeparture(row, T) {
+  const d = isObj(row.depart) ? row.depart : {}, how = d.how;
+  if (how === 'ground' || how === 'groundHot') return { dep: { start: 'ground' } };
+  if (how !== 'cold' && how !== 'hot' && how !== 'runway') return {};
+  const keys = routeKeys(row.points), p1 = row.points[keys[0]] || {}, last = row.points[keys[keys.length - 1]] || {};
+  const field = Number.isInteger(p1.airdromeId), b = field && T && has(T.byId, p1.airdromeId) ? T.byId[p1.airdromeId] : null;
+  const why = { why: t(field ? 'fp.mis.field' : 'fp.mis.pad') };
+  if (how === 'runway') {
+    const name = typeof d.name === 'string' && d.name !== '' ? d.name : (b ? b.name : '');
+    return name ? { why: tf('fp.mis.runway', name) } : why;
+  }
+  const start = how === 'hot' ? 'parkingHot' : 'parking';
+  if (d.deck) {
+    const s = fpShip(d.ship);
+    if (!s) return { why: t('fp.mis.pad') };
+    // « Retour sur le navire » : le dernier point est un atterrissage lié au même navire que le point 1
+    const ids = [p1.helipadId, p1.linkUnit].filter(x => x !== undefined && x !== null);
+    const back = keys.length > 1 && (last.type === 'Land' || last.type === 'LandingReFuAr') && [last.helipadId, last.linkUnit].some(x => ids.indexOf(x) >= 0);
+    return { dep: { start: start, ship: { type: s.id, back: back } } };
+  }
+  return b ? { dep: { start: start, airdromeId: b.id } } : why;
+}
+// Les groupes dont la route vient de la mission d'HQ (routed : fcId → son vol) prennent le départ de ce vol et en gardent l'empreinte ; rend ce qu'il y a à dire
+function fpCarryMission(th, routed) {
+  const T = has(PARKINGS.theatres, th) ? fpTheatre(th) : null, said = [];
+  routed.forEach((row, id) => {
+    const fi = S.flights.findIndex(x => x.fcId === id), g = S.flights[fi];
+    if (!g || !row.managed) return;
+    const m = fpMissionDeparture(row, T);
+    if (m.why) said.push(tf('fp.mis.other', flightLabel(g, fi), m.why));
+    if (!m.dep) return;
+    if (m.dep.airdromeId !== undefined) g.units.forEach(u => { u.stand = null; });       // les places sont celles de la mission, aucune d'avant
+    const units = row.units.map(u => ({ stand: Number.isInteger(u.parking) ? { parking: u.parking } : null }));
+    const one = { name: row.name, coalition: row.coalition, managed: true, units: units };
+    fpCarryDepartures([g], { theatre: th, rows: [one], ids: new Map([[one, id]]) }, { flights: [{ groupName: one.name, units: units, departure: m.dep }] });
+    g.depMission = fpDepPrint(g);
+  });
+  return said;
 }
 
 // ----- La base de départ et le premier point de la route vont ensemble -----
@@ -6651,6 +6720,11 @@ function fcImported(res) {
     if (gi && thOk(gi.theatre) && gi.theatre !== S.theatre) thSet(gi.theatre);
   }
   UI.impPre = false;
+  const routed = new Map();       // fcId → le dernier vol dont la route est passée au groupe
+  res.rows.forEach((row, i) => { if (res.routed.indexOf(row) >= 0) routed.set(res.fcIds[i], row); });
+  S.flights.forEach(f => { if (routed.has(f.fcId)) delete f.depMission; });       // une route importée remplace ou retire la marque du départ de la mission
+  let said = [];
+  if (res.src && res.src.kind === 'hq') said = fpCarryMission(res.src.theatre, routed);       // la mission d'HQ : le départ de chaque vol dont la route est importée
   if (res.src && res.src.what === 'pkg' && res.src.pkg) {       // un paquet : sa base de départ, son départ et ses places suivent la route importée de chaque groupe (le groupe complété sans départ dans le paquet garde le sien) ; un groupe créé sans route ne prend qu'un départ d'un navire
     const rows = res.rows.filter(r => res.routed.indexOf(r) >= 0 || res.bare.has(r));
     if (rows.length) fpCarryDepartures(S.flights.filter(f => res.fcIds.indexOf(f.fcId) >= 0), { theatre: res.src.theatre, rows: rows, bare: res.bare }, res.src.pkg);
@@ -6660,7 +6734,8 @@ function fcImported(res) {
   Object.assign(UI.cmp, { saving: false, err: '', st: null });
   renderAll();
   commitNow();
-  showToast(res.failed ? '\u26a0 ' + res.text + ' · ' + t('toast.gsFull').replace(/^\u26a0\s*/, '') : res.text, { type: res.failed ? 'err' : 'ok', ms: res.failed ? 6000 : res.ms });
+  const text = [res.text].concat(said).join(' · ');
+  showToast(res.failed ? '\u26a0 ' + text + ' · ' + t('toast.gsFull').replace(/^\u26a0\s*/, '') : text, { type: res.failed ? 'err' : 'ok', ms: res.failed ? 6000 : (said.length ? 7000 : res.ms) });
 }
 
 

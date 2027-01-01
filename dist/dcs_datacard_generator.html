@@ -8579,6 +8579,7 @@ function impFlightRow(f, v1) {
     managed: managed, noUnit: eff.length === 0, points: points, times: points ? f.route.times : undefined, units: units, avail: avail, ok: true
   };
   row.count = managed ? Math.min(units.length || 1, IMP_MAX_UNITS) : 0;
+  if (gsIsObj(f.depart)) row.depart = f.depart;       // la mission d'HQ : le départ du vol (le Flight Configurator le reprend)
   return row;
 }
 /* Une source : ses lignes lisibles ; la mission de HQ n'a rien de coché à l'ouverture (on y choisit parmi beaucoup), un paquet : tous les vols. */

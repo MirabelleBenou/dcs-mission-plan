@@ -108,6 +108,7 @@ Optional, beside `points` and with the same keys. A point with nothing to say ha
 | `x`, `y` | number or null | for `parking*` | airfield position | m |
 | `stands` | list | no | stands every type of the flight fits on: `parking` (integer), `parking_id` (text), `x`, `y` | m |
 | `ship` | object | no | the flight starts from a ship: `type` (DCS type of the ship), `name` (in English), `back` (true: the route ends with a deck landing). `start` is then `parking` or `parkingHot`, `airdromeId`, `airdrome`, `x`, `y` are null and `stands` is empty | |
+| `mission` | true | no | only when the departure is that of the mission the flight comes from, unchanged: HQ keeps the departure of the flight already in the mission (waypoint 1 and stands); for a flight the mission lacks, the departure applies as usual | |
 
 What HQ does with a departure from a ship:
 
@@ -206,6 +207,7 @@ Flight:
 | `depFrom` | object or null | no | `x`, `y` of the departure before it moved, until the Flight Configurator has taken it into account |
 | `ship` | text | no | DCS type of the ship the group starts from (`base` is then null); unknown or unreadable: as absent |
 | `shipBack` | false | no | only when the group starts from a ship and the route does not end with a deck landing |
+| `depMission` | text | no | the departure as the Flight Configurator took it from HQ’s mission, in readable form; while the group’s departure still reads the same, the package carries `departure.mission` |
 | `radioPrint` | object | no | channels to print: `"type\|radio\|channel"` to `{ on, label, mod }` |
 | `kneeboard` | list | no | pages: `id`, `src` (`bg`, `dg`, `ac`, `pdf`, `img`, `sent`), `title`, and keys proper to the source |
 

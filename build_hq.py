@@ -1865,6 +1865,7 @@ const I18N = {{
     'pk.cf.country': 'Pays',
     'pk.cf.start': 'Départ',
     'pk.cf.dep': 'Départ (Flight Configurator) : {{0}}',
+    'pk.dep.kept': 'Départ : celui de la mission, inchangé',
     'pk.dep.cold': '{{0}}, sur la place, à froid',
     'pk.dep.hot': '{{0}}, sur la place, moteurs en route',
     'pk.dk.cold': '{{0}}, sur le pont, à froid',
@@ -2423,6 +2424,7 @@ const I18N = {{
     'pk.cf.country': 'Country',
     'pk.cf.start': 'Start',
     'pk.cf.dep': 'Start (Flight Configurator): {{0}}',
+    'pk.dep.kept': 'Departure: the mission’s own, unchanged',
     'pk.dep.cold': '{{0}}, on the stand, cold',
     'pk.dep.hot': '{{0}}, on the stand, engines running',
     'pk.dk.cold': '{{0}}, on deck, cold',
@@ -4356,6 +4358,7 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
     return counts;
   }}
   const routeCounts = _routeCounts(ast);
+  const _parkOf = new Map();     // unité de la mission partagée → le numéro de sa place (parking), que la mission l'écrive en nombre ou en texte
 
   // Regroupement des slots par groupId (1 slot = 1 unité cliente)
   const groupMap = {{}};
@@ -4407,9 +4410,12 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
       // Les options d'équipement de l'appareil (AddPropAircraft), telles que la mission les porte ; la clé est absente quand la mission n'en a pas
       const apData = rpData && rpData.unitAddProps && rpData.unitAddProps[u.unitId];
       const apFull = apData && apData.addPropNode ? astToValue(apData.addPropNode) : undefined;
-      return Object.assign(uiCopy(u), {{
+      const out = Object.assign(uiCopy(u), {{
         payload: payloadFull || {{ summary: '' }},
       }}, (apFull && typeof apFull === 'object' && !Array.isArray(apFull)) ? {{ addProp: apFull }} : {{}});
+      const park = String(_astScalar(_astGet(apData && apData.unitNode, 'parking')));
+      if (/^\d+$/.test(park)) _parkOf.set(out, Number(park));
+      return out;
     }});
     return {{
       groupId:        g.groupId,
@@ -4437,6 +4443,8 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
       const adId = _depId(p1.airdromeId);
       let name = null;
       if (adId !== null) {{
+        // sur une place d'un aérodrome, la place de chaque appareil (sur un pont, DCS la choisit : aucune n'est lue)
+        if (how === 'cold' || how === 'hot') for (const u of f.units) if (_parkOf.has(u)) u.parking = _parkOf.get(u);
         name = _depStr(_afNames[String(adId)]);
         if (name !== null && Object.prototype.hasOwnProperty.call(_afNames, String(adId))) _stations.push(name);
         if (name === null) dep.fallback = 'ad:' + adId;      // le texte « Aérodrome n » se dit au dessin : la langue peut changer
@@ -4447,6 +4455,8 @@ async function buildMissionSnapshot(ast, model, missionText, filename, theatre) 
           for (const id of ids) {{ if (_depStr(_unitNames[id])) {{ name = _unitNames[id]; break; }} }}
           if (!_shipIds) _shipIds = pkShipIds(ast);
           if (ids.some(id => _shipIds[id])) dep.deck = true;       // un navire : « sur le pont »
+          const ship = ids.map(id => _shipIds[id]).find(x => typeof x === 'string');
+          if (ship !== undefined) dep.ship = ship;       // son type DCS
           if (name === null) dep.fallback = 'pad';
         }} else if (how !== 'ground' && how !== 'groundHot') dep.fallback = 'pad';       // sur une place ou une piste sans aérodrome : « FARP ou navire »
       }}
@@ -5299,8 +5309,13 @@ function pkStandOf(v) {{
   return {{ n: v.parking, id: v.parking_id, x: v.x, y: v.y }};
 }}
 // Le départ d'un vol du paquet : {{ start, airdromeId, airdrome, x, y, stands }} pour un départ sur la place (parking, parkingHot) ; {{ start, ship: {{ type, name, back }} }} pour un départ d'un navire ;
-// {{ start }} pour air et ground ; null (le lot A) si absent ou illisible
+// {{ start }} pour air et ground ; null (le lot A) si absent ou illisible. mission : true s'ajoute quand le départ est celui de la mission d'où vient le vol, inchangé
 function pkDepartureOf(d) {{
+  const r = pkDepartureKeys(d);
+  if (r && d.mission === true) r.mission = true;
+  return r;
+}}
+function pkDepartureKeys(d) {{
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
   if (d.start === 'air' || d.start === 'ground') return {{ start: d.start }};
   if (d.start !== 'parking' && d.start !== 'parkingHot') return null;
@@ -6231,7 +6246,7 @@ function pkComputeState() {{
     const fl = s.fl;
     if (!fl.found) continue;
     fl.sp = null;
-    if (fl.supBy || !fl.chk.route || !fl.avail.route || !pkOnStand(fl) || s.pk.theatre !== pkTheatreOf(ctx)) continue;
+    if (fl.supBy || !fl.chk.route || !fl.avail.route || !pkOnStand(fl) || fl.dep.mission || s.pk.theatre !== pkTheatreOf(ctx)) continue;      // dep.mission : le départ de la mission est gardé
     const tg = tgOf.get(fl);
     fl.inMiz = pkUnitMap(fl, tg).map.map(x => !!x);
     const h = pkRouteHead(ctx, tg);
@@ -6333,6 +6348,8 @@ function pkRender() {{
           html += '<div class="pk-dep">' + h(tf('pk.cf.dep', pkDepText(fl))) + '</div>';
           if (fl.depNoStand) html += '<div class="pk-chint pk-why">' + h(tf('pk.w.noStandDep', fl.groupName, fl.dep.airdrome)) + '</div>';
           html += pkStandLinesHtml(fl, mk, busy);
+        }} else if (ctx && fl.found && fl.dep && fl.dep.mission && !fl.supBy) {{      // un départ repris de la mission et inchangé
+          html += '<div class="pk-dep">' + h(t('pk.dep.kept')) + '</div>';
         }}
         if (fl.multi) html += '<div class="ui-avert">⚠ ' + h(tf('pk.w.multi', fl.groupName, fl.multi)) + '</div>';
         if (fl.supBy) html += '<div class="ui-avert">' + h(tf('pk.replacedBy', fl.supBy.filename)) + '</div>';
@@ -6492,7 +6509,7 @@ function pkPlanFlight(ctx, pk, fl, tg) {{
           for (const [k, v] of Object.entries(pkgPts)) if (k !== '1' && uiKeyOk(k)) pts[k] = v;
           if (fl.depOn && fl.depNoStand) warns.push({{ key: 'pk.w.noStandDep', args: [name, fl.dep.airdrome] }});
           else if (fl.depOn && fl.dep.ship) warns.push({{ key: 'pk.w.noShipDep', args: [name, {{ pkShip: fl.dep.ship }}, {{ pkKey: 'pk.camp.' + tg.group.coalition }}] }});
-          else if (!pkOnStand(fl) && pkgPts['1'] && typeof pkgPts['1'] === 'object' && pkStartsElsewhere(pkgPts['1'], p1)) warns.push({{ key: 'pk.w.noBase', args: [name] }});
+          else if (!pkOnStand(fl) && !(fl.dep && fl.dep.mission) && pkgPts['1'] && typeof pkgPts['1'] === 'object' && pkStartsElsewhere(pkgPts['1'], p1)) warns.push({{ key: 'pk.w.noBase', args: [name] }});
         }}
         for (const [k, v] of Object.entries(pkgPts)) {{
           if (k === '1' || k === landKey || !v || typeof v !== 'object') continue;
@@ -8705,13 +8722,13 @@ function pkDeckLand(pt, ship, speed, heli) {
 }
 function pkDeckNewPoint() { return { task: { id: 'ComboTask', params: { tasks: {} } }, ETA: 0, ETA_locked: false, speed_locked: true, formation_template: '', name: '' }; }
 
-// unitId -> vrai pour les unités de la catégorie ship (le départ d'un vol de la mission dit « sur le pont »)
+// unitId -> type (à défaut vrai) pour les unités de la catégorie ship (le départ d'un vol de la mission dit « sur le pont », et de quel navire)
 function pkShipIds(ast) {
   const out = {};
   delEachList(ast, ['ship'], L => {
     for (const ge of L.list.entries) {
       const us = _astGetKey(ge.value, 'units');
-      if (us && us.kind === 'table') for (const ue of us.entries) { const id = dynNum(_astGetKey(ue.value, 'unitId')); if (id !== null) out[id] = true; }
+      if (us && us.kind === 'table') for (const ue of us.entries) { const id = dynNum(_astGetKey(ue.value, 'unitId')); if (id !== null) out[id] = dynStr(_astGetKey(ue.value, 'type')) || true; }
     }
   });
   return out;
