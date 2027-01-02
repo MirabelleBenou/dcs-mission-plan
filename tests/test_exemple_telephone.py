@@ -112,7 +112,8 @@ def test_load_then_clear_all(browser):
     pg.evaluate("() => document.getElementById('btn-work-clear').click()")
     attendre(pg, "!document.getElementById('ui-confirm').hidden", 'la confirmation ouverte')
     pg.click('#ui-confirm-ok')
-    attendre(pg, VISIBLE, 'le bouton revenu après « Tout effacer »')
+    attendre(pg, "SUITE.sv.st === 's' && !SUITE.restore.pending", 'le travail vidé pris comme référence, l’indicateur retombé', lu="[SUITE.sv.st, !!(SUITE.restore && SUITE.restore.pending)]", delai=30000, polling=100)
+    attendre(pg, VISIBLE, 'le bouton toujours là après « Tout effacer »')
 
 
 def test_work_arriving_closes_the_home_menu(browser):
