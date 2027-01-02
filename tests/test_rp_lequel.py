@@ -259,9 +259,15 @@ def test_the_symbol_row_opens_its_sheet_in_read_mode_and_acts_like_an_airfield_e
     attendre(fr, "!!document.querySelector('.cf-popup .cf-f-nm') && document.querySelector('.cf-popup .cf-f-nm').textContent === 'ALPHA'", 'la fiche du symbole ouverte en mode Lire')
     assert fr.evaluate('() => S.points.length') == n
     # la liste ferme la fiche ouverte
+    # la fiche ouverte se ferme d'elle-même quand la liste s'ouvre
     fr.evaluate("() => { map.closePopup(); cfGroup.getLayers().find(m => m.lqObj && m.lqObj.ref.id === 'lq-s').openPopup(); }")
     attendre(fr, "!!document.querySelector('.cf-popup')", 'la fiche ouverte')
-    fr.evaluate("() => map.closePopup()")
+    attendre_mise_en_page(fr)
+    press(pg, fr, touch, at(pg, fr, DOT % 3))
+    opened(fr)
+    attendre(fr, "!document.querySelector('.cf-popup')", 'la fiche fermée par la liste')
+    pg.keyboard.press('Escape')
+    closed(fr)
     mode(fr, 'wp')
     press(pg, fr, touch, at(pg, fr, DOT % 3))
     p = opened(fr)
@@ -488,6 +494,121 @@ def test_no_list_after_a_drag_or_a_pinch(browser, w, h, touch):
     mode(fr, 'read')
     press(pg, fr, touch, at(pg, fr, DOT % 2))
     assert len(opened(fr)['rows']) >= 2
+    end(pg)
+
+
+@needs_pw
+def test_a_short_mouse_drag_that_leaves_two_objects_under_the_pointer_opens_no_list(browser):
+    pg, fr = open_rp(browser, 1366, 800, False)
+    x, y = at(pg, fr, DOT % 4, 6, 0)
+    centre = "() => JSON.stringify(map.getCenter())"
+    before = fr.evaluate(centre)
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    for k in range(1, 7):
+        pg.mouse.move(x + 2 * k, y)
+    pg.mouse.up()
+    attendre(fr, 'JSON.stringify(map.getCenter()) !== arg', 'le glissé a déplacé la carte', arg=before, lu='map.getCenter()')
+    attendre_mise_en_page(fr)
+    off = pg.query_selector('#iframe-rp').bounding_box()
+    assert fr.evaluate("([x, y]) => lqMarkers().filter(m => lqHit(m, x, y, false)).length", [x - off['x'], y - off['y']]) >= 2, 'il reste deux objets sous le point pressé'
+    assert panel(fr) is None
+    end(pg)
+
+
+# ---------- l'objet touché, le symbole touché hors de son dessin, l'hélistation, les calques relus ----------
+
+# un point de la zone du point 4 à plus de 22 px de son centre, avec au moins deux références à 22 px ou moins
+CORNER = """() => {
+  const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const icon = ptMarkers[4].getElement(), c = mid(icon.querySelector('.wp-dot')), refs = refGroup.getLayers().map(m => mid(m.getElement().querySelector('.rf-dot')));
+  for (let dy = -30; dy <= 30; dy++) for (let dx = -30; dx <= 30; dx++) {
+    const x = c[0] + dx, y = c[1] + dy, e = document.elementFromPoint(x, y);
+    if (Math.hypot(dx, dy) > 23 && e && icon.contains(e) && !e.closest('.wp-lbl, .wp-name') && refs.filter(q => Math.hypot(x - q[0], y - q[1]) <= 21).length >= 2) return [x, y];
+  }
+  return null;
+}"""
+
+
+@needs_pw
+def test_the_touched_object_is_always_in_the_list(browser):
+    pg, fr = open_rp(browser, 390, 844, True)
+    c = fr.evaluate(CORNER)
+    assert c, 'aucun coin de la zone du point 4 à plus de 22 px de son centre'
+    off = pg.query_selector('#iframe-rp').bounding_box()
+    press(pg, fr, True, (off['x'] + c[0], off['y'] + c[1]))
+    p = opened(fr)
+    marks = [r['mark'] for r in p['rows']]
+    assert marks[0] == '4' and len(marks) >= 3 and p['title'].startswith('%d ' % len(marks)), p
+    end(pg)
+
+
+# un petit symbole seul au milieu de la carte, et une cible à côté de lui, là où s'écrit sa désignation : le point à toucher
+BESIDE = """() => {
+  const box = map.getContainer().getBoundingClientRect();
+  const bare = (x, y) => { for (let dx = -72; dx <= 40; dx += 8) for (let dy = -40; dy <= 40; dy += 8) if (document.elementFromPoint(x + dx, y + dy) !== map.getContainer()) return false; return true; };       /* au doigt, le navigateur prend un nom voisin */
+  let spot = null;
+  for (let y = box.top + box.height * 0.3; !spot && y < box.bottom - 90; y += 11) for (let x = box.left + 90; !spot && x < box.right - 60; x += 13) if (bare(x, y)) spot = [x - box.left, y - box.top];
+  const ll = map.containerPointToLatLng(spot);
+  const sym = { id: 'lq-d', type: 'symbol', name: 'BRAVO', sidc: symSidc('H', 'GPUCI---', '-'), style: 'fill', size: 's', formation: '', lat: ll.lat, lon: ll.lng };
+  const r = symRender(sym, symPx(sym.size)), d = lqBare(sym).ax + 1.5, q = map.latLngToContainerPoint(ll), t = map.containerPointToLatLng([q.x - d, q.y]);
+  CF_LAYERS.push({ id: 'lq-essai', name: 'Essai', visible: true, source: { kind: 'drawn', file: '' }, items: [
+    { id: 'lq-c', type: 'point', name: '', kind: 'target', note: '', color: '#c8102e', lat: t.lat, lon: t.lng }, sym] });
+  persistLayers(); drawLayers();
+  const c = map.getContainer().getBoundingClientRect();
+  return { x: c.left + q.x - d, y: c.top + q.y, d: d, left: r.ax };
+}"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', SIZES)
+def test_a_symbol_touched_on_its_designation_acts_at_once(browser, w, h, touch):
+    pg, fr = open_rp(browser, w, h, touch)
+    mode(fr, 'wp')
+    n = fr.evaluate('() => S.points.length')
+    b = fr.evaluate(BESIDE)
+    attendre_mise_en_page(fr)
+    assert b['d'] <= 22 and b['d'] < b['left'], b       # à moins de 22 px du centre, hors du dessin, dans l'icône
+    assert fr.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); return cfGroup.getLayers().find(m => m.lqObj && m.lqObj.ref.id === 'lq-d').getElement().contains(e); }", [b['x'], b['y']])
+    off = pg.query_selector('#iframe-rp').bounding_box()
+    press(pg, fr, touch, (off['x'] + b['x'], off['y'] + b['y']))
+    attendre(fr, "S.points.length === arg && S.points[S.points.length - 1].name === 'BRAVO'", 'un point au nom du symbole, d’un geste', arg=n + 1, lu='S.points.map(p => p.name)')
+    assert panel(fr) is None
+    end(pg)
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', SIZES)
+def test_a_heliport_row_says_heliport(browser, w, h, touch):
+    pg, fr = open_rp(browser, w, h, touch)
+    name = fr.evaluate("""() => { const a = airfieldsOf(S.theatre).find(a => a[3] === 'h');
+        S.points[3].lat = a[1]; S.points[3].lon = a[2]; drawRoute(); drawRefs(); map.setView([a[1], a[2]], 12, { animate: false }); return a[0]; }""")
+    attendre_mise_en_page(fr)
+    for lang, kind in (('fr', 'Hélistation'), ('en', 'Heliport')):
+        fr.evaluate('(l) => setLang(l)', lang)
+        attendre_mise_en_page(fr)
+        press(pg, fr, touch, at(pg, fr, DOT % 3))
+        p = opened(fr)
+        assert [r['right'] for r in p['rows'] if r['name'] == name] == [kind], p
+        pg.keyboard.press('Escape')
+        closed(fr)
+    end(pg)
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', SIZES)
+def test_layers_changed_in_another_tab_close_the_list(browser, w, h, touch):
+    pg, fr = open_rp(browser, w, h, touch)
+    fr.evaluate(LAYER)
+    attendre_mise_en_page(fr)
+    press(pg, fr, touch, at(pg, fr, DOT % 3))
+    assert 'ALPHA' in [r['name'] for r in opened(fr)['rows']]
+    # ce qu'un autre onglet écrit, puis son évènement « storage »
+    fr.evaluate("""() => { const o = JSON.parse(localStorage.getItem('route_layers_v1'));
+        o.layers.find(l => l.id === 'lq-essai').items.splice(0, 1); localStorage.setItem('route_layers_v1', JSON.stringify(o));
+        window.dispatchEvent(new StorageEvent('storage', { key: 'route_layers_v1' })); }""")
+    closed(fr)
+    assert fr.evaluate("() => !cfGroup.getLayers().some(m => m.lqObj && m.lqObj.ref.id === 'lq-s')")
     end(pg)
 
 

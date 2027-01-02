@@ -1673,6 +1673,7 @@ body[data-theme^="cartes-"] .dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-c
 .lq-panel.lq-below::before { top: -11px; background: var(--amber); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .lq-panel.lq-above::before { bottom: -9px; background: var(--amber-dark); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .lq-ring { position: absolute; z-index: 900; box-sizing: border-box; border: 3px solid var(--amber); border-radius: 50%; box-shadow: 0 0 0 1px rgba(31,28,22,.6), inset 0 0 0 1px rgba(31,28,22,.6); pointer-events: none; }
+body[data-theme="archives-nuit"] .lq-ring { border-color: #1b1a17; }       /* la carte reste claire : l'encre de la carte, comme en « archives-jour » */
 @media print { .lq-ring { display: none; } }
 
 /* ---------- la ligne de sélection des routes : « 1 · NOM ▾ » pleine largeur, « + » et « … » (44 × 44), puis le rang et le total ---------- */
@@ -4683,7 +4684,6 @@ const I18N = {
     'lq.title': '{n} au même endroit. Lequel\u202f?',
     'lq.pt': 'Point {n}',
     'lq.ref': 'Référence',
-    'lq.af': 'Aérodrome',
     'err.coord': '⚠ Coordonnées non reconnues. Exemple : {ex}',
     'err.cap': '⚠ Cap de 0 à 360.',
     'err.dist': '⚠ Distance supérieure à 0.',
@@ -5439,7 +5439,6 @@ const I18N = {
     'lq.title': '{n} in the same place. Which one?',
     'lq.pt': 'Waypoint {n}',
     'lq.ref': 'Reference',
-    'lq.af': 'Airfield',
     'err.coord': '⚠ Coordinates not recognised. Example: {ex}',
     'err.cap': '⚠ Heading from 0 to 360.',
     'err.dist': '⚠ Distance above 0.',
@@ -13489,6 +13488,12 @@ function lqMarkers() {
 /* Un symbole seul : sans les textes que son icône porte à côté de lui (désignation, formation) */
 function lqBare(it) { return symRender(Object.assign({}, it, { name: '', formation: '' }), symPx(it.size)); }
 
+/* Le rectangle (px de la fenêtre) du dessin d'un symbole, sans les textes de son icône */
+function lqSymRect(m) {
+  const q = map.latLngToContainerPoint(m.getLatLng()), c = map.getContainer().getBoundingClientRect(), b = lqBare(m.lqObj.ref);
+  return { left: c.left + q.x - b.ax, top: c.top + q.y - b.ay, width: b.w, height: b.h };
+}
+
 /* Le point (px de la fenêtre) est-il sur le symbole du marqueur : au doigt, près de son centre ; à la souris, dans sa forme (disque, losange, icône) */
 function lqHit(m, x, y, finger) {
   const el = m.getElement && m.getElement();
@@ -13499,8 +13504,7 @@ function lqHit(m, x, y, finger) {
   if (o.kind === 'cf' && o.ref.type === 'symbol') {
     const q = map.latLngToContainerPoint(m.getLatLng()), c = map.getContainer().getBoundingClientRect();
     if (Math.hypot(x - c.left - q.x, y - c.top - q.y) > LQ_FAR) return false;
-    const b = lqBare(o.ref);
-    r = { left: c.left + q.x - b.ax, top: c.top + q.y - b.ay, width: b.w, height: b.h };
+    r = lqSymRect(m);
   }
   const hw = r.width / 2, hh = r.height / 2;
   const dx = Math.abs(x - (r.left + hw)), dy = Math.abs(y - (r.top + hh));
@@ -13524,8 +13528,11 @@ function lqClick(ev) {
   if (drag && drag.moved()) return;       /* la fin d'un glisser : Leaflet n'en fait pas un clic non plus */
   const type = ev.pointerType || (fresh ? LQ_GEST.type : ''), finger = type === 'touch' || type === 'pen';
   const x = fresh ? LQ_GEST.x : ev.clientX, y = fresh ? LQ_GEST.y : ev.clientY;
-  const here = all.filter(m => lqHit(m, x, y, finger));
-  if (own.lqObj.kind === 'cf' && own.lqObj.ref.type === 'symbol' && here.indexOf(own) < 0) return;       /* touché à côté du symbole, dans son icône : c'est son nom */
+  if (own.lqObj.kind === 'cf' && own.lqObj.ref.type === 'symbol') {       /* touché hors de son dessin, dans son icône : sa désignation ou sa formation, c'est son nom */
+    const r = lqSymRect(own);
+    if (x < r.left || x > r.left + r.width || y < r.top || y > r.top + r.height) return;
+  }
+  const here = all.filter(m => m === own || lqHit(m, x, y, finger));       /* l'objet touché en est toujours (au doigt, sa zone de 44 px dépasse les LQ_NEAR px) */
   if (here.length < 2) return;
   ev.stopPropagation();
   ev.preventDefault();
@@ -13554,7 +13561,7 @@ function lqFill(row, m, tm) {
     if (heli) dot.appendChild(el('b', '', 'H'));
     ico.appendChild(dot);
     nm.textContent = p[0];
-    right.textContent = t('lq.af');
+    right.textContent = t(heli ? 'fiche.type.h' : 'fiche.type.a');
   } else {
     const kind = p.type === 'symbol' ? symLabel(p.sidc) : drKindLabel(p.kind);
     if (p.type === 'symbol') ico.innerHTML = lqBare(p).svg;
@@ -17720,11 +17727,12 @@ function rpLayersFollow() {
     if (!(o && typeof o === 'object' && o.format === LAYERS_FORMAT && Array.isArray(o.layers))) return;
   }
   RCU.layers = lay;
+  lqClose();       /* ses lignes disent des objets d'avant la relecture */
   if (lay === null) { rpLayersWiped(); return; }
   loadLayers(); renderLayers(); drawLayers(); drAfterLayers();
   if (DR.sheet) drRenderSheet(true);       /* la fiche ouverte montre l'objet relu */
 }
-function rpLayersWiped() { CF_LAYERS = CF_LAYERS.filter(l => !cfIsBg(l)); loadLayers(); drDeselect(); renderLayers(); drawLayers(); drAfterLayers(); }
+function rpLayersWiped() { CF_LAYERS = CF_LAYERS.filter(l => !cfIsBg(l)); lqClose(); loadLayers(); drDeselect(); renderLayers(); drawLayers(); drAfterLayers(); }
 
 function clrBind() {
   ['clr-backdrop', 'clr-close', 'clr-cancel'].forEach(id => $(id).addEventListener('click', () => rtHide('clr-modal')));
