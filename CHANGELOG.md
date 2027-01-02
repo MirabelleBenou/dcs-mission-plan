@@ -34,13 +34,16 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Several objects in the same place**
 - Route Planner: touching several objects in the same place opens a short list to pick from.
 
+**Dropping an object on another one**
+- With the mouse, dropping a point or a reference on another object no longer adds a point to the route.
+
 ### Recon Station
 - The tabs at the bottom are those of the other tools.
 
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+4` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+5` for this one; a downloaded release shows none.
 
 ## MP-V2.9.0 — 2027-01-01
 

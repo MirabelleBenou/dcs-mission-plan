@@ -12068,7 +12068,13 @@ const twLists = {};            /* par théâtre : les villes dans l'ordre stable
 
 let twHoldT = 0;
 function twDragStart() { twHold = true; clearTimeout(twHoldT); twHoldT = setTimeout(() => { twHold = false; }, 60000); }
-function twDragEnd() { twHold = false; clearTimeout(twHoldT); }
+/* Le clic qui suit le lâcher d'un glisser n'agit sur rien : armé ici, remis à faux à la tâche suivante (un clic venu plus tard, ou du clavier, passe) ; lqBind le lit */
+let twDropClick = false;
+function twDragEnd() {
+  twHold = false; clearTimeout(twHoldT);
+  twDropClick = true;
+  setTimeout(() => { twDropClick = false; }, 0);
+}
 
 function townsOf(theatre) { return Object.prototype.hasOwnProperty.call(TOWNS, theatre) ? TOWNS[theatre] : null; }
 
@@ -13698,6 +13704,13 @@ function lqBind() {
     else LQ_GEST.multi = true;       /* un second doigt : un pincement */
   }, true);
   mc.addEventListener('pointerup', ev => { if (ev.isPrimary && Math.hypot(ev.clientX - LQ_GEST.x, ev.clientY - LQ_GEST.y) > LQ_SLOP) LQ_GEST.moved = true; }, true);
+  /* Lâché sur un autre élément que celui pressé, le bouton donne un clic à leur parent commun : Leaflet n'y voit pas la fin d'un glisser et y poserait un point */
+  mc.addEventListener('click', ev => {
+    if (!twDropClick) return;
+    twDropClick = false;
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+  }, true);
   mc.addEventListener('click', lqClick, true);
   document.addEventListener('pointerdown', lqOutside, true);
   /* Échap ferme la liste avant tout le reste : elle prend la touche (en capture) */
