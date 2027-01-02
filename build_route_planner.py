@@ -7611,39 +7611,62 @@ function wpTimeInner(tm, i) {
 function wpTimeCls(tm, i) { return 'wp-time' + (timeRed(tm, i) ? ' red' : timeAmb(tm, i) ? ' amb' : ''); }
 
 /* ---- Les étiquettes de la carte ----
-   Le nom (16 caractères au plus) et l'heure d'un point forment un bloc (.wp-lbl), posé hors du tracé et sans chevauchement ; le nom d'une référence se pose de même,
-   après les points. Les boîtes de branche que personne n'a déplacées choisissent leur place avant les noms (boxPose) ; en « Aucune », les « cap · distance » des
-   branches s'écartent aussi. Tout est calculé en pixels de la carte, sans hasard et sans itération, sans les bords ni les boutons de la carte : mêmes points, même zoom, même pose. */
+   Le nom (16 caractères au plus) et l'heure d'un point forment un bloc (.wp-lbl), posé hors du tracé et sans chevauchement ; le nom d'une référence se pose de même.
+   Un bloc ne doit pas non plus se lire comme celui d'un autre repère (nlAmbiguities). Chaque bloc se pose après les précédents, donc l'ordre compte : la pose est
+   essayée à trois sévérités et dans les deux ordres (points puis références, et l'inverse), celle de la note la plus basse est gardée (nlBest). Les boîtes de branche que personne
+   n'a déplacées choisissent leur place avant les noms (boxPose) ; en « Aucune », les « cap · distance » des branches s'écartent aussi. Tout est calculé en pixels
+   de la carte, sans hasard, sans les bords ni les boutons de la carte : mêmes points, même zoom, même pose. */
 const LBL_MAX_CHARS = 16;
-const NL_GAPS = [4, 34, 70];    /* l'écart du bloc au bord du point : la place d'origine, puis le second et le troisième anneau */
+const NL_GAPS = [4, 20, 34, 52, 70, 100];    /* l'écart du bloc au bord du point, anneau par anneau ; dès le deuxième, un trait de rappel */
 const NL_MARGIN = 2;            /* la marge autour d'un bloc ; le tracé compte pour 8 px d'épaisseur */
 const NL_FREE = 0.01;           /* en dessous (px²), la place est libre : les décimales d'une même vue ne départagent pas deux places */
-let nlLeads = null;             /* les traits de rappel des blocs du second et du troisième anneau */
+const NL_MARK_R = 15;           /* le rayon d'un repère (point ou référence) quand on cherche auquel un texte paraît appartenir */
+const NL_SAME = 16;             /* deux repères à moins de cette distance sont au même endroit : la liste « Lequel ? » les départage */
+const NL_NEAR = 14;             /* un autre repère à moins de cette distance du bloc, */
+const NL_TIE = 2;               /* et aussi près que le sien (à cette tolérance) : le texte est ambigu */
+const NL_LEAD_NEAR = 17;        /* de même pour un trait de rappel qui passe à moins de cette distance du centre d'un autre repère */
+/* Le coût d'une place : l'aire qu'elle recouvre (px²), plus covered si elle couvre un texte, un repère ou une boîte (une fois), plus amb par ambiguïté.
+   Trois sévérités pour poser les blocs : l'ambiguïté sans supplément pour la couverture, avec supplément, l'aire seule. NL_NOTE pèse les poses entre elles */
+const NL_SEVERITIES = [{ covered: 0, amb: 200 }, { covered: 1000, amb: 200 }, { covered: 0, amb: 0 }];
+const NL_NOTE = { covered: 500, amb: 200 };
+let nlLeads = null;             /* les traits de rappel des blocs du deuxième anneau et au-delà */
 let nlChoice = {};              /* la place retenue pour chaque bloc, reprise telle quelle pour l'image du briefing */
 let boxAuto = {};               /* la place choisie par le calcul pour la boîte de la branche i ({along, side}) : jamais écrite dans la route */
 let boxFeet = [];               /* l'emprise des boîtes dessinées, obstacles pour les noms */
 
-function nlArea(c, O) {       /* l'aire d'obstacles que recouvre le rectangle c (marge comprise) : 0 = libre */
+function nlRectsCover(g, rects, out) {       /* ajoute à out ce que g recouvre des rectangles : leur nombre (n) et l'aire */
+  rects.forEach(o => {
+    const w = Math.min(g.r, o.r) - Math.max(g.l, o.l), h = Math.min(g.b, o.b) - Math.max(g.t, o.t);
+    if (w > 0 && h > 0) { out.area += w * h; if (w * h > NL_FREE) out.n++; }
+  });
+  return out;
+}
+/* Ce que recouvre le rectangle c (marge comprise) : n, le nombre de textes, de repères et de boîtes ; area, l'aire de tous les obstacles, tracé et cercles compris */
+function nlCover(c, O) {
   const g = twGrow(c, NL_MARGIN), gs = twGrow(c, NL_MARGIN + 4);
-  let a = 0;
-  O.rects.forEach(o => { const w = Math.min(g.r, o.r) - Math.max(g.l, o.l), h = Math.min(g.b, o.b) - Math.max(g.t, o.t); if (w > 0 && h > 0) a += w * h; });
+  const out = nlRectsCover(g, O.rects, { n: 0, area: 0 });
   O.segs.forEach(s => {       /* le tracé : le segment coupé par le rectangle agrandi de la moitié de son épaisseur */
     const dx = s.bx - s.ax, dy = s.by - s.ay;
     let t0 = 0, t1 = 1;
     const cl = (p, q) => { if (p === 0) return q >= 0; const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
-    if (cl(-dx, s.ax - gs.l) && cl(dx, gs.r - s.ax) && cl(-dy, s.ay - gs.t) && cl(dy, gs.b - s.ay) && t1 > t0) a += (t1 - t0) * Math.hypot(dx, dy) * 8;
+    if (cl(-dx, s.ax - gs.l) && cl(dx, gs.r - s.ax) && cl(-dy, s.ay - gs.t) && cl(dy, gs.b - s.ay) && t1 > t0) out.area += (t1 - t0) * Math.hypot(dx, dy) * 8;
   });
   O.rings.forEach(o => {        /* le cercle d'une menace : le rectangle le coupe */
     const near = Math.hypot(Math.max(g.l - o.x, 0, o.x - g.r), Math.max(g.t - o.y, 0, o.y - g.b));
     const far = Math.hypot(Math.max(Math.abs(g.l - o.x), Math.abs(g.r - o.x)), Math.max(Math.abs(g.t - o.y), Math.abs(g.b - o.y)));
-    if (near <= o.r + 1 && far >= o.r - 1) a += 3 * Math.min(g.r - g.l, g.b - g.t);
+    if (near <= o.r + 1 && far >= o.r - 1) out.area += 3 * Math.min(g.r - g.l, g.b - g.t);
   });
   if (O.polys && O.polys.length) {       /* les boîtes de branche : des rectangles tournés ; les lointaines sont écartées par leur cercle */
     const q = nlRectPoly(g);
-    O.polys.forEach(o => { if (Math.hypot(o.x - q.x, o.y - q.y) < o.rad + q.rad) a += nlClipArea(q.p, o.p); });
+    O.polys.forEach(o => {
+      if (Math.hypot(o.x - q.x, o.y - q.y) >= o.rad + q.rad) return;
+      const a = nlClipArea(q.p, o.p);
+      out.area += a; if (a > NL_FREE) out.n++;
+    });
   }
-  return a;
+  return out;
 }
+function nlArea(c, O) { return nlCover(c, O).area; }       /* 0 = libre */
 
 /* Un polygone convexe : ses sommets (p, dans le sens de nlRectPoly), son centre et le rayon du cercle qui le contient */
 function nlRectPoly(r) {
@@ -7738,8 +7761,72 @@ function nlSpots(cx, cy, w, h, g) {
     .map(q => ({ l: q[0], t: q[1], r: q[0] + w, b: q[1] + h }));
 }
 
-/* Les noms en place pour la vue, les points puis les références : un seul passage, lectures puis écritures. Pendant l'image du briefing (TMX.plain), chaque bloc
-   reprend la place retenue à l'écran. */
+/* Le trait de rappel d'un bloc posé en r : du bord du repère en c (le disque d'un point, anchor 15, ou le losange) au bord du bloc */
+function nlLeadEnds(c, r, anchor) {
+  const q = { x: Math.min(Math.max(c.x, r.l), r.r), y: Math.min(Math.max(c.y, r.t), r.b) }, d = Math.hypot(q.x - c.x, q.y - c.y) || 1;
+  const ux = (q.x - c.x) / d, uy = (q.y - c.y) / d, edge = anchor === 15 ? 15 : 17 / (Math.abs(ux) + Math.abs(uy) || 1);
+  return [{ x: c.x + ux * edge, y: c.y + uy * edge }, q];
+}
+/* Ce qui fait lire un bloc posé en r comme celui d'un autre repère que le sien, en c : le nombre d'autres repères trop près de lui, plus le nombre de ceux sous son
+   trait de rappel. others : les centres des autres, sans ceux au même endroit ; ends : le trait de rappel, ou null */
+function nlAmbiguities(c, r, ends, others) {
+  const edge = p => Math.hypot(Math.max(r.l - p.x, 0, p.x - r.r), Math.max(r.t - p.y, 0, p.y - r.b)) - NL_MARK_R;
+  const own = edge(c);
+  let count = others.filter(p => { const d = edge(p); return d < NL_NEAR && d <= own + NL_TIE; }).length;
+  if (!ends) return count;
+  const a = ends[0], dx = ends[1].x - a.x, dy = ends[1].y - a.y, l = dx * dx + dy * dy;
+  count += others.filter(p => {
+    const t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
+    return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy) < NL_LEAD_NEAR;
+  }).length;
+  return count;
+}
+
+/* Une pose des blocs : un à un dans l'ordre donné, chacun à sa première place qui ne coûte rien, sinon à la moins coûteuse (la première à égalité).
+   spot(k, n) : la place n du bloc k. note : la somme de ce que valent les places prises, selon NL_NOTE quelle que soit la sévérité */
+function nlLayout(items, spot, order, sev) {
+  const placed = [], out = { places: [], note: 0 };
+  order.forEach(k => {
+    let best = null, ba = Infinity;
+    for (let n = 0; n < items[k].rects.length; n++) {
+      const s = spot(k, n), on = nlRectsCover(s.g, placed, { n: s.n, area: s.area });
+      const cost = on.area + (on.n ? sev.covered : 0) + sev.amb * s.amb;
+      if (cost < ba - NL_FREE) { ba = cost; best = { n: n, note: on.area + (on.n ? NL_NOTE.covered : 0) + NL_NOTE.amb * s.amb }; }
+      if (cost < NL_FREE) break;
+    }
+    out.places[k] = best.n;
+    out.note += best.note;
+    placed.push(items[k].rects[best.n]);
+  });
+  return out;
+}
+
+/* La place de chaque bloc (son rang dans rects) : la pose de la note la plus basse, la première à égalité ; une note nulle arrête la recherche.
+   Ce qu'une place doit aux obstacles fixes et aux autres repères ne se calcule qu'une fois */
+function nlBest(items, O) {
+  items.forEach(o => {
+    o.others = items.filter(p => p !== o && Math.hypot(p.c.x - o.c.x, p.c.y - o.c.y) >= NL_SAME).map(p => p.c);
+    o.spots = [];
+  });
+  const spot = (k, n) => {
+    const o = items[k];
+    if (!o.spots[n]) {
+      const r = o.rects[n], cv = nlCover(r, O);
+      o.spots[n] = { g: twGrow(r, NL_MARGIN), n: cv.n, area: cv.area, amb: nlAmbiguities(o.c, r, n >= 8 ? nlLeadEnds(o.c, r, o.anchor) : null, o.others) };
+    }
+    return o.spots[n];
+  };
+  const forward = items.map((o, k) => k), orders = [forward, forward.slice().reverse()];
+  let best = null;
+  NL_SEVERITIES.some(sev => orders.some(order => {
+    const got = nlLayout(items, spot, order, sev);
+    if (!best || got.note < best.note - NL_FREE) best = got;
+    return best.note < NL_FREE;
+  }));
+  return best.places;
+}
+
+/* Les noms en place pour la vue : les lectures, le calcul (nlBest), puis les écritures. Pendant l'image du briefing (TMX.plain), chaque bloc reprend la place retenue à l'écran. */
 function placeNoneLabels() {
   if (twHold || !mapCreated) return;
   if (nlLeads) nlLeads.clearLayers();
@@ -7758,20 +7845,21 @@ function placeNoneLabels() {
   if (!items.length) return;
   items.forEach(o => { o.w = o.el.offsetWidth; o.h = o.el.offsetHeight; });
   const O = TMX.plain ? null : nlObstacles(true, 'none');
-  if (O) nlChoice = {};
   if (!nlLeads) nlLeads = L.layerGroup().addTo(map);
   items.forEach(o => {
-    const c = map.latLngToContainerPoint(o.ll);
-    const cands = NL_GAPS.reduce((all, g) => all.concat(nlSpots(c.x, c.y, o.w, o.h, g)), []);
-    const n = O ? nlPick(cands.map(r => [r]), O) : nlChoice[o.key] || 0, r = cands[n];
-    if (O) { nlChoice[o.key] = n; O.rects.push(r); }
-    o.left = r.l - (c.x - o.anchor); o.top = r.t - (c.y - o.anchor);
+    o.c = map.latLngToContainerPoint(o.ll);
+    o.rects = NL_GAPS.reduce((all, g) => all.concat(nlSpots(o.c.x, o.c.y, o.w, o.h, g)), []);
+  });
+  const places = O ? nlBest(items, O) : items.map(o => nlChoice[o.key] || 0);
+  if (O) nlChoice = {};
+  items.forEach((o, k) => {
+    const n = places[k], r = o.rects[n];
+    if (O) nlChoice[o.key] = n;
+    o.left = r.l - (o.c.x - o.anchor); o.top = r.t - (o.c.y - o.anchor);
     o.mk._nlLead = null;
-    if (n >= 8) {       /* au-delà du premier anneau : un trait fin du bord du repère (le disque, ou le losange) au bord du bloc */
-      const q = { x: Math.min(Math.max(c.x, r.l), r.r), y: Math.min(Math.max(c.y, r.t), r.b) }, d = Math.hypot(q.x - c.x, q.y - c.y) || 1;
-      const ux = (q.x - c.x) / d, uy = (q.y - c.y) / d, edge = o.anchor === 15 ? 15 : 17 / (Math.abs(ux) + Math.abs(uy) || 1);
-      const a = { x: c.x + ux * edge, y: c.y + uy * edge };
-      o.mk._nlLead = L.polyline([map.containerPointToLatLng([a.x, a.y]), map.containerPointToLatLng([q.x, q.y])], { pane: 'wpleads', color: ROUTE_INK, weight: 1, opacity: 0.7, interactive: false, className: 'rp-lead' }).addTo(nlLeads);
+    if (n >= 8) {       /* au-delà du premier anneau : un trait fin du bord du repère au bord du bloc */
+      const ends = nlLeadEnds(o.c, r, o.anchor).map(q => map.containerPointToLatLng([q.x, q.y]));
+      o.mk._nlLead = L.polyline(ends, { pane: 'wpleads', color: ROUTE_INK, weight: 1, opacity: 0.7, interactive: false, className: 'rp-lead' }).addTo(nlLeads);
     }
   });
   items.forEach(o => { o.el.style.left = o.left + 'px'; o.el.style.top = o.top + 'px'; });

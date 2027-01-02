@@ -26,6 +26,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 **Labels that do not cover each other**
 - Route Planner: point names, reference names and leg boxes no longer cover each other; a box moved by hand stays in place.
+- Names and times stay away from the other points when there is room.
 
 **The map or the panel, on a phone**
 - On a phone, a *Map* tab gives the whole screen to the map; the other tabs give it to the panel.
@@ -35,7 +36,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 - Route Planner: touching several objects in the same place opens a short list to pick from.
 
 **Dropping an object on another one**
-- With the mouse, dropping a point or a reference on another object no longer adds a point to the route.
+- With the mouse, dropping a point or a reference on another object no longer adds a point or a reference.
 
 ### Recon Station
 - The tabs at the bottom are those of the other tools.
@@ -43,7 +44,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+5` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+6` for this one; a downloaded release shows none.
 
 ## MP-V2.9.0 — 2027-01-01
 
