@@ -7,13 +7,13 @@ Deux textes, identiques à l'octet dans les deux dist/ :
   verify(html)  — le garde-fou de build
 
 La règle : en plein écran, sous 720 px, la page s'ouvre à la taille d'ouverture de l'outil, en haut à gauche de la page regardée, et se fait glisser ; le zoom va de « page entière » (la largeur de l'aperçu)
-à 1,5. À partir de 720 px, et hors plein écran, le bloc ne change rien : azScale rend null, la règle de l'outil vaut. Rien n'est écrit.
+à 1,5. Le niveau voulu se garde, seule l'échelle posée se borne ; « page entière » choisie le reste jusqu'au prochain zoom. À partir de 720 px, et hors plein écran, le bloc ne change rien : azScale rend null, la règle de l'outil vaut. Rien n'est écrit.
 
 Ce que l'outil apporte :
-  azInit({ wrap, pages, pageW, open, full, apply, moved, exit, exitKey, icon })
+  azInit({ wrap, pages, pageW, open, full, apply, moved, exit, exitKey, icon, btn })
     wrap     la zone défilante de l'aperçu ; pages : le sélecteur d'une page dans wrap ; pageW : sa largeur à l'échelle 1 ; open : la taille d'ouverture
     full     () => le plein écran est-il ouvert ; apply : applyPreviewScale, la seule fonction qui pose l'échelle ; moved : () => reposer les repères de la saisie
-    exit     () => quitter le plein écran ; exitKey, icon : le nom et l'icône du bouton de l'outil, repris par la sortie de la barre
+    exit     () => quitter le plein écran ; exitKey, icon : le nom et l'icône du bouton de l'outil, repris par la sortie de la barre ; btn : ce bouton, posé sur la page (le focus passe de lui à la sortie, et retour)
   azScale(largeur utile)  appelée par applyPreviewScale AVANT de poser l'échelle : le niveau à poser, ou null
   azPlaced()              appelée par applyPreviewScale, l'échelle posée : rend l'endroit, met la barre à jour
   azKeep()                appelée AVANT de remplacer les pages : retient l'endroit
@@ -60,8 +60,9 @@ const AZ_TEXTS = {
 Object.assign(I18N.fr, AZ_TEXTS.fr); Object.assign(I18N.en, AZ_TEXTS.en);
 const AZ_MQ = window.matchMedia('(max-width: 719.98px)');
 const AZ_MAX = 1.5, AZ_STEP = 1.25, AZ_TAP_MS = 300, AZ_TAP_PX = 30, AZ_MOVE_PX = 10, AZ_PRESS_MS = 500;
-/* z : le niveau (null : pas en service, la taille d'ouverture à venir) ; s, fit : l'échelle posée et celle de la page entière ; keep : l'endroit à rendre une fois l'échelle posée */
-const AZ = { o: null, bar: null, z: null, s: 0, fit: 0, keep: null, was: false, pinch: null, down: null, tap: null };
+/* z : le niveau voulu, jamais borné (null : pas en service, la taille d'ouverture à venir ; 0 : page entière) ; s, fit : l'échelle posée, bornée, et celle de la page entière ;
+   keep : l'endroit à rendre une fois l'échelle posée ; last : le dernier endroit lu, pour un redessin pendant que l'outil est caché */
+const AZ = { o: null, bar: null, z: null, s: 0, fit: 0, keep: null, last: null, was: false, pinch: null, down: null, tap: null };
 
 function azOn() { return !!AZ.o && AZ.o.full() && AZ_MQ.matches; }
 /* l'impression met la page à la largeur du papier le temps de sa mise en page (720 px passés) : ce n'est pas la fenêtre, le niveau et l'endroit restent */
@@ -90,10 +91,15 @@ function azSeen() {
   return best;
 }
 /* L'endroit : le point en haut à gauche de la zone */
+function azHere() {
+  const wr = AZ.o.wrap.getBoundingClientRect();
+  return azAt(wr.left, wr.top);
+}
+function azShown() { return AZ.o.wrap.clientWidth > 0; }       /* faux : l'outil est masqué par le shell, rien n'y est mesurable */
+function azSeeLast() { if (azOn() && AZ.z != null && !AZ.keep && azShown()) AZ.last = azHere(); }
 function azKeep() {
   if (!azOn() || AZ.z == null || AZ.keep) return;
-  const wr = AZ.o.wrap.getBoundingClientRect();
-  AZ.keep = azAt(wr.left, wr.top);
+  AZ.keep = azShown() ? azHere() : AZ.last;
 }
 function azRestore(k) {
   const w = AZ.o.wrap, all = azPages(), p = all[Math.min(k.i, all.length - 1)];
@@ -108,39 +114,48 @@ function azScale(width) {
   if (azPrinting()) return null;
   if (!azOn()) {
     AZ.was = AZ.z != null;
-    AZ.z = AZ.keep = AZ.pinch = AZ.down = AZ.tap = null;
+    AZ.z = AZ.keep = AZ.last = AZ.pinch = AZ.down = AZ.tap = null;
     return null;
   }
   if (AZ.z == null) { AZ.z = AZ.o.open; AZ.keep = { i: azSeen(), open: true }; }
   else azKeep();
   AZ.fit = width / AZ.o.pageW;
-  AZ.s = AZ.z = Math.max(AZ.fit, Math.min(AZ_MAX, AZ.z));
+  AZ.s = Math.max(AZ.fit, Math.min(AZ_MAX, AZ.z));
   return AZ.s;
 }
 function azPlaced() {
   if (!AZ.o || azPrinting()) return;
-  const on = AZ.z != null;
+  const on = AZ.z != null, focus = document.activeElement;
   document.body.classList.toggle('az-on', on);
   if (!on && !AZ.was) return;
   AZ.was = false;
+  /* le focus ne se perd pas : de l'élément qui disparaît ou se désactive à celui qui le remplace, et seulement s'il l'avait */
+  const give = el => el.focus({ preventScroll: true });
+  if (!on && azBarHas(focus)) give(AZ.o.btn);
   if (on) {
+    const out = AZ.bar.querySelector('[data-az="out"]'), inn = AZ.bar.querySelector('[data-az="in"]');
+    if (focus === AZ.o.btn) give(AZ.bar.querySelector('[data-az="exit"]'));
     if (AZ.keep) azRestore(AZ.keep);
     AZ.keep = null;
     AZ.bar.querySelector('.az-lvl').textContent = Math.round(AZ.s * 100) + (CURRENT_LANG === 'en' ? '%' : '\u00a0%');
-    AZ.bar.querySelector('[data-az="out"]').disabled = AZ.s <= AZ.fit + 0.001;
-    AZ.bar.querySelector('[data-az="in"]').disabled = AZ.s >= AZ_MAX - 0.001;
+    out.disabled = AZ.s <= AZ.fit + 0.001;
+    inn.disabled = AZ.s >= AZ_MAX - 0.001;
+    if (focus === out && out.disabled) give(inn);
+    if (focus === inn && inn.disabled) give(out);
+    AZ.last = azHere();
   }
   AZ.o.moved();
 }
 
-/* Le niveau z, le point (cx, cy) de l'écran restant en place (sans point : le centre de la zone) ; at : le point de page à y amener (deux doigts) */
-function azZoom(z, cx, cy, at) {
+/* Le niveau z (0 : page entière), le point (cx, cy) de l'écran restant en place (sans point : le centre de la zone) ; at : le point de page à y amener (deux doigts) ;
+   tel : z se garde même sous la page entière (la taille d'ouverture) ; sinon, descendre jusqu'à la borne basse choisit « page entière » */
+function azZoom(z, cx, cy, at, tel) {
   if (!azOn() || AZ.z == null) return;
   const w = AZ.o.wrap, wr = w.getBoundingClientRect();
   if (cx == null) { cx = wr.left + w.clientWidth / 2; cy = wr.top + w.clientHeight / 2; }
   const k = at || azAt(cx, cy);
   AZ.keep = k && { i: k.i, x: k.x, y: k.y, dx: cx - wr.left, dy: cy - wr.top };
-  AZ.z = Math.max(AZ.fit, Math.min(AZ_MAX, z));
+  AZ.z = !tel && z <= AZ.fit + 0.001 ? 0 : Math.min(AZ_MAX, z);
   AZ.o.apply();
 }
 
@@ -171,7 +186,8 @@ function azTouchEnd(e) {
   if (f && d.t - f.t < AZ_TAP_MS && Math.hypot(d.x - f.x, d.y - f.y) < AZ_TAP_PX) {
     AZ.tap = null;
     if (e.cancelable) e.preventDefault();
-    azZoom(AZ.s > AZ.fit + 0.001 ? AZ.fit : AZ.o.open, d.x, d.y);
+    const plus = AZ.s <= AZ.fit + 0.001;
+    azZoom(plus ? AZ.o.open : 0, d.x, d.y, null, plus);
   } else AZ.tap = { x: d.x, y: d.y, t: e.timeStamp };
 }
 
@@ -201,6 +217,7 @@ function azInit(o) {
   o.wrap.addEventListener('touchmove', azTouchMove, { passive: false });
   o.wrap.addEventListener('touchend', azTouchEnd, { passive: false });
   o.wrap.addEventListener('touchcancel', azTouchEnd, { passive: true });
+  o.wrap.addEventListener('scroll', azSeeLast, { passive: true });
   AZ_MQ.addEventListener('change', () => o.apply());
   window.addEventListener('beforeprint', azKeep);
   window.addEventListener('afterprint', () => { if (AZ.z != null) o.apply(); });

@@ -8397,10 +8397,21 @@ function bgFullSet(on) {
   bgvPut();
   if (!azOn() && BG_SCALE !== s0 && s0 > 0) w.scrollTop = top * BG_SCALE / s0;       // l'aperçu garde la même partie de la page en vue (au zoom du téléphone, apercu_zoom_block.py la place)
 }
+/* L'aperçu redessiné pendant que l'outil est caché n'a pas d'échelle (la place ne se lit pas) : elle se repose quand la zone retrouve une taille, à toutes les largeurs */
+function bgPreviewSizeWatch() {
+  if (!window.ResizeObserver) return;
+  let had = true;
+  new ResizeObserver(es => {
+    const r = es[es.length - 1].contentRect, has = r.width > 0 && r.height > 0;
+    if (has && !had) { applyPreviewScale(); bgvPut(); }
+    had = has;
+  }).observe(document.getElementById('preview-wrap'));
+}
 function bgFullBind() {
   document.getElementById('bg-full-btn').addEventListener('click', () => bgFullSet(!BG_FULL));
   azInit({ wrap: document.getElementById('preview-wrap'), pages: '.page', pageW: 794, open: 0.8, full: () => BG_FULL, apply: applyPreviewScale, moved: bgeMarkPut,
-    exit: () => bgFullSet(false), exitKey: 'ui.fullOff', icon: BG_FULL_ICON.off });
+    exit: () => bgFullSet(false), exitKey: 'ui.fullOff', icon: BG_FULL_ICON.off, btn: document.getElementById('bg-full-btn') });
+  bgPreviewSizeWatch();
   /* Échap rend l'éditeur quand rien d'autre ne prend la touche : un menu, une liste au thème, une fenêtre gardent la leur */
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || ev.defaultPrevented || !BG_FULL || BGE.ed || MN.cur || TBM.cur || uiModalsOpen().length) return;

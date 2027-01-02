@@ -7088,7 +7088,7 @@ function dgFullSet(on) {
 function dgFullBind() {
   document.getElementById('dg-full-btn').addEventListener('click', () => dgFullSet(!DG_FULL));
   azInit({ wrap: dgeWrap(), pages: '.dc-sheet', pageW: PAGE_W, open: 0.62, full: () => DG_FULL, apply: applyPreviewScale, moved: dgeMarkPut,
-    exit: () => dgFullSet(false), exitKey: 'dg.fullOff', icon: DG_FULL_ICON.off });
+    exit: () => dgFullSet(false), exitKey: 'dg.fullOff', icon: DG_FULL_ICON.off, btn: document.getElementById('dg-full-btn') });
   /* Échap rend l'éditeur quand rien d'autre ne prend la touche : une case ouverte (elle l'annule), un menu, une liste au thème, une fenêtre gardent la leur */
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || ev.defaultPrevented || !DG_FULL || DGE.ed || MN.cur || TBM.cur || uiModalsOpen().length) return;

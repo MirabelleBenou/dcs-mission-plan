@@ -20,6 +20,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 **Full screen you can read, on a phone**
 - On a phone, the full-screen preview opens at a readable size: drag the page, pinch, double-tap or use the − and + buttons; *Whole page* brings it back.
 - The button that leaves the full screen no longer covers the page.
+- The briefing preview keeps its size when it was redrawn while another tool was open.
 
 ### Route Planner
 
