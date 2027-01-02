@@ -899,7 +899,7 @@ def leave_full(fr):
 
 @pytest.mark.parametrize('w,h,touch,cap', [(1280, 800, False, None), (1920, 1080, False, 1.5), (412, 915, True, None)])
 def test_full_window(browser, w, h, touch, cap):
-    """C5 : l'échelle (1 920 : 1,5 ; sinon la place sur 1 000), les zones cachées, aria-pressed, rien d'écrit, le bouton (34 ou 44 px, à 12 px des bords), Échap rend l'éditeur"""
+    """C5 : l'échelle (1 920 : 1,5 ; au doigt sous 720 px : 0,62, la taille d'ouverture ; sinon la place sur 1 000), les zones cachées, aria-pressed, rien d'écrit, le bouton (34 ou 44 px, à 12 px des bords ; au doigt sous 720 px, en plein écran, la sortie de la barre le remplace), Échap rend l'éditeur"""
     pg, fr = open_dg(browser, w, h, touch)
     if touch:
         assert fr.evaluate("() => DG_TABS.matches")
@@ -912,14 +912,17 @@ def test_full_window(browser, w, h, touch, cap):
     go_full(fr, touch)
     s1 = state(fr)
     assert s1['pressed'] == 'true' and s1['title'] == s1['label'] == 'Revenir à l’éditeur (Échap)'
-    want = round(max(0.2, min(1.5, s1['avail'] / 1000)), 4)
+    want = 0.62 if touch else round(max(0.2, min(1.5, s1['avail'] / 1000)), 4)
     assert abs(s1['s'] - want) < 0.0006 and (cap is None or s1['s'] == cap), (s1, want)
     if touch:
         assert s1['tabs'] == 'none'
     else:
         assert s1['editor'] == 'none' and s1['split'] == 'none' and s1['wrapW'] >= w - 2
     assert s1['cols'] == s0['cols'] and s1['keys'] == s0['keys'], 'rien n’est écrit'
-    assert abs(s1['bx'] - 12) <= 1 and abs(s1['by'] - 12) <= 1, 'le bouton ne bouge pas'
+    if touch:
+        assert not fr.locator('#dg-full-btn').is_visible() and fr.locator('.az-bar [data-az="exit"]').is_visible(), 'la sortie de la barre remplace le bouton de la page'
+    else:
+        assert abs(s1['bx'] - 12) <= 1 and abs(s1['by'] - 12) <= 1, 'le bouton ne bouge pas'
     assert fr.evaluate(NOB) == ref, 'l’aperçu est le même (règle 9)'
     pg.keyboard.press('Escape')
     leave_full(fr)
