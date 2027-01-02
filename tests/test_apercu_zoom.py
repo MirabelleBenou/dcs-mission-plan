@@ -639,8 +639,10 @@ def test_the_focus_goes_to_what_replaces_the_focused_button(browser, tool):
 
 
 CLE = {'bg': 'briefing_state_v2', 'dg': 'datacard_state_v1'}
-AILLEURS = """(cle) => { const d = JSON.parse(localStorage.getItem(cle)), voit = o => { if (o && typeof o === 'object') for (const k in o) { if (k === 'docRef') o[k] = 'AILLEURS'; else voit(o[k]); } };
-  voit(d); localStorage.setItem(cle, JSON.stringify(d)); }"""
+# tant que l'outil masqué n'a pas redessiné, « un autre » écrit de nouveau le document (une écriture de l'outil arrivée après la première la recouvrirait)
+AILLEURS = """([cle, tool]) => { const w = document.getElementById('iframe-' + tool).contentWindow; if (!w.__page.isConnected) return true;
+  const d = JSON.parse(localStorage.getItem(cle)), ref = 'AILLEURS-' + Date.now(), voit = o => { if (o && typeof o === 'object') for (const k in o) { if (k === 'docRef') o[k] = ref; else voit(o[k]); } };
+  voit(d); localStorage.setItem(cle, JSON.stringify(d)); return false; }"""
 
 
 @needs_pw
@@ -661,8 +663,7 @@ def test_a_preview_redrawn_while_the_tool_is_hidden_keeps_its_size_and_place(bro
     pg.evaluate("() => goHub()")
     attendre(fr, "document.getElementById('preview-wrap').clientWidth === 0", "l'outil masqué", polling=100)
     pg.evaluate("() => setTheme('modern-nato')")
-    pg.evaluate(AILLEURS, CLE[tool])
-    attendre(fr, "!window.__page.isConnected", "l'aperçu redessiné, outil masqué", polling=100)
+    attendre(pg, AILLEURS, "l'aperçu redessiné, outil masqué", arg=[CLE[tool], tool], polling=1000)
     pg.evaluate("(m) => openModule(m)", tool)
     attendre(fr, "document.getElementById('preview-wrap').clientWidth > 0", "l'outil revenu", polling=100)
     attendre_images(fr, 4)
