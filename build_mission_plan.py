@@ -87,6 +87,17 @@ LANDING_CSS = r"""
 .tbm-panel.mp-ex-panel{max-width:min(560px, calc(100vw - 16px)); outline:none;}
 .mp-ex-panel .tbm-opt{white-space:normal; line-height:1.3; padding-top:8px; padding-bottom:8px;}
 .mp-ex-panel .tbm-opt:focus-visible{background:rgba(255,255,255,.06); color:color-mix(in srgb, var(--mp-action) 55%, #fff);}
+.mp-ex-title{padding:10px 18px 9px; font-family:var(--f-ui); font-weight:600; font-size:13px; line-height:1.3; color:var(--paper); border-bottom:1px solid var(--line);}
+/* « Charger un exemple » de l'accueil : sous 720 px, tant que le travail est vide (homeExSync) */
+.mp-homeex{display:none; position:relative; z-index:2;}
+@media(max-width: 719.98px){
+  .mp-homeex:not([hidden]){display:flex; width:max-content; max-width:100%; margin:0 auto 28px;}
+  .mp-railbtn.mp-homeex{padding:7px 18px;}
+  .mp-railbtn.mp-homeex span{display:inline;}
+}
+.mp-homeex .mp-chev{width:10px; height:6px;}
+.mp-homeex[aria-expanded="true"]{border-color:var(--mp-action);}
+.mp-homeex[aria-expanded="true"] .mp-chev{transform:rotate(180deg);}
 .rail .theme-sel{min-height:44px;}
 .rail .flag{width:44px; height:44px;}
 /* La barre se réduit comme celle des outils : la séquence de ui_block.py (uiBarFit, build_bar_js) pose tb-st1 à tb-st9 sur .ctrl quand il manque de place ;
@@ -328,6 +339,9 @@ ARCHIVES_CSS = r"""
 @A .ar-bande { display: block; position: relative; z-index: 6; text-align: center; font: 600 13px/24px var(--ar-form); letter-spacing: .32em; color: var(--ar-rouge); background: var(--ar-bond); border-bottom: 1px solid var(--ar-regle2); }
 @A .tbm-panel { background: var(--ar-bond); border: 1px solid var(--ar-encre); border-top-width: 3px; }
 @A .tbm-head { font-size: 12px; color: var(--ar-encre2); }
+@A .mp-ex-title { color: var(--ar-encre); border-bottom-color: var(--ar-regle2); }
+@A .mp-railbtn.mp-homeex { color: var(--ar-encre); border: 1px solid var(--ar-encre); border-radius: 0; background: var(--ar-bond); font: 600 14px var(--ar-form); letter-spacing: .02em; text-transform: none; }
+@A .mp-homeex svg { color: var(--ar-encre2); }
 @A .tbm-opt { color: var(--ar-encre); text-transform: none; letter-spacing: .02em; font-size: 14px; }
 @A .tbm-opt:is(.active, :hover, :focus-visible, [aria-selected="true"]) { color: var(--ar-encre) !important; }
 @A .tbm-opt:is(.active, :hover, :focus-visible) { background: var(--ar-kraft) !important; }
@@ -1458,6 +1472,8 @@ select[data-tbm-src] {{ display: none !important; }}
       </div>
     </div>
 
+    <button type="button" class="mp-railbtn mp-homeex" id="btn-example-home" aria-haspopup="menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span data-i18n="ex.load">Charger un exemple</span><svg class="mp-chev" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
+
     <div class="wall-stage">
       <div class="ar-only ar-titre"><span data-i18n="ar.bordereau">Bordereau des pièces</span> <small data-i18n="ar.ordre">dans l’ordre du travail</small></div>
 
@@ -1684,6 +1700,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'miz.loading': 'Chargement de la mission…',
       'miz.busy': 'Une mission est déjà en cours d’ouverture.',
       'ex.btn': 'Exemple',
+      'ex.load': 'Charger un exemple',
       'ex.tip': "Charger l’exemple STEPPE WIND",
       'ex.mc': 'Mission Commander — Recon Station, Briefing Generator',
       'ex.fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator',
@@ -1916,6 +1933,7 @@ select[data-tbm-src] {{ display: none !important; }}
       'miz.loading': 'Loading the mission…',
       'miz.busy': 'A mission is already opening.',
       'ex.btn': 'Example',
+      'ex.load': 'Load an example',
       'ex.tip': 'Load the STEPPE WIND example',
       'ex.mc': 'Mission Commander — Recon Station, Briefing Generator',
       'ex.fl': 'Flight Leader — Flight Configurator, Route Planner, Datacard Generator',
@@ -3060,8 +3078,13 @@ function exampleMenuOpen(btn) {{
   ul.className = 'tbm-panel mp-ex-panel';
   ul.id = 'ex-panel';
   ul.setAttribute('role', 'menu');
-  ul.setAttribute('aria-label', t('ex.btn'));
+  ul.setAttribute('aria-label', t('ex.load'));
   ul.tabIndex = -1;
+  const head = document.createElement('div');       /* un titre, pas une ligne : ni rôle de ligne, ni focus, ni flèche */
+  head.className = 'mp-ex-title';
+  head.setAttribute('role', 'presentation');
+  head.textContent = t('ex.load');
+  ul.appendChild(head);
   ['mc', 'fl'].forEach(function(g) {{
     const row = document.createElement('div');
     row.className = 'tbm-opt';
@@ -3265,6 +3288,15 @@ function tbmScrolled(e) {{
     try {{ if (document.fonts) {{ document.fonts.ready.then(function() {{ railFitLater(true); }}); document.fonts.addEventListener('loadingdone', function() {{ railFitLater(true); }}); }} }} catch (e) {{ /* sans polices : les mesures suivent */ }}
     railFit();
   }}
+  /* « Charger un exemple » de l'accueil : là tant que l'indicateur de sauvegarde dit « vide » (la largeur est à la feuille) ; à son départ, son menu se ferme et le focus qu'il avait va au bouton de la barre */
+  function homeExSync() {{
+    var hb = document.getElementById('btn-example-home'), hide = SUITE.sv.st !== 'vide';
+    if (hb.hidden === hide) return;
+    var menu = hide && TBM.cur && TBM.cur.btn === hb, had = hide && (menu || document.activeElement === hb);
+    if (menu) tbmClose(false);
+    hb.hidden = hide;
+    if (had) document.getElementById('btn-example').focus({{ preventScroll: true }});
+  }}
   /* ── Init ───────────────────────────────────────────────────── */
   function init() {{
     /* La mission d'HQ ne vit que tant que son .miz est ouvert : à son démarrage le shell efface la clé, avant toute lecture et avant qu'un module s'ouvre */
@@ -3312,6 +3344,11 @@ function tbmScrolled(e) {{
     var exb = document.getElementById('btn-example');
     exb.addEventListener('click', function() {{ if (TBM.cur && TBM.cur.btn === exb) tbmClose(false); else exampleMenuOpen(exb); }});
     exb.addEventListener('keydown', function(e) {{ if (e.key === 'ArrowDown' && !TBM.cur) {{ e.preventDefault(); exampleMenuOpen(exb); }} }});
+    var exh = document.getElementById('btn-example-home');
+    exh.addEventListener('click', function() {{ if (TBM.cur && TBM.cur.btn === exh) tbmClose(false); else exampleMenuOpen(exh); }});
+    exh.addEventListener('keydown', function(e) {{ if (e.key === 'ArrowDown' && !TBM.cur) {{ e.preventDefault(); exampleMenuOpen(exh); }} }});
+    new MutationObserver(homeExSync).observe(document.getElementById('mp-sv-hub'), {{ attributes: true, attributeFilter: ['data-st'] }});       /* redessiné avec l'indicateur de sauvegarde (suiteSaveLine) */
+    homeExSync();
     /* Check-list : la liste des étapes de chaque rôle, avec leur état */
     var clb = document.getElementById('btn-checklist');
     clb.addEventListener('click', function() {{ if (TBM.cur && TBM.cur.btn === clb) tbmClose(false); else checklistMenuOpen(clb); }});
