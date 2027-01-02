@@ -314,9 +314,14 @@ def test_a_touch_mode_never_changes_the_tab(browser):
     fr.evaluate("() => { const b = [...document.querySelectorAll('.tapmode .tb-btn')].find(x => /^(Réf\\.|Ref\\.)$/.test(x.textContent.trim())); b.click(); }")
     attendre(fr, "__RP.tapMode === 'ref'", 'le mode Réf. posé (tapMode)', lu='__RP.tapMode')
     assert fr.evaluate("() => __RP.tapMode") == 'ref' and fr.evaluate("() => document.body.dataset.activeTab") == 'nav'      # le mode posé depuis Nav. : l'onglet ne change pas
-    box = fr.evaluate("() => { const r = document.getElementById('map').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+    # un endroit libre de la carte (ni repère, ni nom, ni boîte, ni contrôle, sur 44 px), en bas à gauche du centre
+    free = fr.evaluate("""() => { const map = document.getElementById('map'), r = map.getBoundingClientRect();
+      for (let y = r.top + r.height / 2 + 60; y < r.bottom - 30; y += 20) for (let x = r.left + r.width / 2 - 60; x > r.left + 30; x -= 20)
+        if ([[0, 0], [-22, -22], [22, -22], [-22, 22], [22, 22]].every(([a, b]) => { const t = document.elementFromPoint(x + a, y + b);
+          return !!t && map.contains(t) && !t.closest('.leaflet-marker-icon, .leaflet-control, .lb'); })) return [x, y];
+      return null; }""")
     off = pg.evaluate("() => { const r = document.getElementById('iframe-rp').getBoundingClientRect(); return [r.left, r.top]; }")
-    pg.touchscreen.tap(box[0] + off[0] - 60, box[1] + off[1] + 60)
+    pg.touchscreen.tap(free[0] + off[0], free[1] + off[1])
     attendre(fr, '__RP.S.refs.length === arg', 'la référence posée par le toucher (S.refs)', lu='__RP.S.refs.length', arg=n0 + 1)
     assert fr.evaluate("() => __RP.S.refs.length") == n0 + 1 and fr.evaluate("() => document.body.dataset.activeTab") == 'nav'
     tab(fr, 'refs')

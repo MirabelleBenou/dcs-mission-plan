@@ -1,9 +1,8 @@
-"""Les étiquettes de la carte du Route Planner en mode « Aucune » (boîtes de branche), et le garde des deux autres modes.
+"""Les étiquettes de la carte du Route Planner : la pose des noms en mode « Aucune » (boîtes de branche), et le garde des deux autres modes.
 Au navigateur (le shell construit, chromium, aucun réseau ; 1 280 × 800 à la souris, 390 × 844 au doigt). Les contrôles passent par le DOM, jamais par une capture.
-Le garde : en « Complète » et en « Minimale », le panneau des boîtes de branche et les icônes des points sont, à l'octet, ceux du commit de base ; leur référence est
-tests/data/etiquettes_base.json, produite une fois par ce test au commit de base (MP_ETIQUETTES_BASE=ecrire) et jamais régénérée ensuite."""
+Le garde : en « Complète » et en « Minimale », le contenu et l'angle des boîtes de branche, le numéro, le nom et l'heure des points sont ceux de la référence
+tests/data/etiquettes_base.json, jamais régénérée ; une boîte déplacée à la main garde sa place au pixel, et un passage par « Aucune » rend la même pose. La pose elle-même : test_rp_etiquettes_pose.py."""
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -65,35 +64,53 @@ def mode(fr, m):
     attendre_mise_en_page(fr)
 
 
-PRISE = """() => ({ legboxes: map.getPane('legboxes').outerHTML, points: [...document.querySelectorAll('.wp-icon')].map(e => e.outerHTML) })"""
+# ce qu'une boîte dit et comment elle est tournée, ce qu'un point dit : de la carte, ou (src) du HTML de la référence
+PRISE = """(src) => { let boxes = map.getPane('legboxes'), icons = [...document.querySelectorAll('.wp-icon')];
+  if (src) { const d = document.createElement('div'); d.innerHTML = src.legboxes; boxes = d; const e = document.createElement('div'); e.innerHTML = src.points.join(''); icons = [...e.children]; }
+  return { boxes: [...boxes.querySelectorAll('.lb')].map(b => [b.dataset.leg, b.dataset.rot, b.className, b.style.width, b.style.height, [...b.querySelectorAll('.lb-r, .lb-nm')].map(x => x.outerHTML)]),
+    points: icons.map(i => [...i.querySelectorAll('.wp-dot, .wp-name, .wp-time')].map(x => [x.className, x.innerHTML])) }; }"""
+# la place de chaque boîte (son centre) par rapport au milieu de sa branche, et de chaque bloc par rapport à son point
+PLACE = """() => { const base = map.getContainer().getBoundingClientRect(), px = S.points.map(p => map.latLngToContainerPoint([p.lat, p.lon]));
+  const boxes = [...document.querySelectorAll('.lb')].map(b => { const i = +b.dataset.leg, r = b.getBoundingClientRect(); return [i, Math.round((r.left + r.right) / 2 - base.left - (px[i - 1].x + px[i].x) / 2), Math.round((r.top + r.bottom) / 2 - base.top - (px[i - 1].y + px[i].y) / 2)]; });
+  return { boxes: boxes, blocks: [...document.querySelectorAll('.wp-lbl')].map(e => [e.style.left, e.style.top]) }; }"""
 
 
 @needs_pw
-def test_guard_full_and_minimal_leg_boxes_and_waypoint_icons_are_the_base_ones(browser):
+def test_guard_full_and_minimal_keep_what_the_boxes_and_the_points_say_and_a_box_moved_by_hand(browser):
     pg = shell(browser, 1280, 800)
     fr = open_rp(pg)
-    got = {}
+    ref = json.loads(BASE.read_text(encoding='utf-8'))
     for m in ('full', 'min'):
         mode(fr, m)
-        got[m] = fr.evaluate(PRISE)
-        assert len(got[m]['points']) >= 2 and got[m]['legboxes'].count('lb-icon') >= 1
-    if os.environ.get('MP_ETIQUETTES_BASE') == 'ecrire':
-        BASE.write_text(json.dumps(got, ensure_ascii=False, indent=1, sort_keys=True), encoding='utf-8')
-    ref = json.loads(BASE.read_text(encoding='utf-8'))
-    assert got == ref
+        got = fr.evaluate(PRISE, None)
+        assert len(got['points']) >= 2 and len(got['boxes']) >= 1
+        assert got == fr.evaluate(PRISE, ref[m])
+    fr.evaluate("() => { S.points[2].box = { along: 40, side: 150 }; persistState(); drawDecor(); }")
+    at = "() => { const b = document.querySelector('.lb[data-leg=\"2\"]').getBoundingClientRect(), c = map.latLngToContainerPoint([S.points[2].lat, S.points[2].lon]), base = map.getContainer().getBoundingClientRect(); return [b.left - base.left - c.x, b.top - base.top - c.y]; }"
+    place = fr.evaluate(at)
+    for m in ('full', 'min'):
+        mode(fr, m)
+        now = fr.evaluate("() => [S.points[2].box.along, S.points[2].box.side]")
+        assert now == [40, 150]
+    assert fr.evaluate(at) == pytest.approx(place, abs=0.5)
+    fr.evaluate("() => { map.setZoom(map.getZoom() + 1, { animate: false }); map.setZoom(map.getZoom() - 1, { animate: false }); }")
+    attendre_mise_en_page(fr)
+    assert fr.evaluate(at) == pytest.approx(place, abs=0.5)
     assert pg.errs == []
 
 
-def test_guard_full_and_minimal_come_back_to_the_base_after_a_visit_to_none(browser):
+def test_guard_full_and_minimal_come_back_to_the_same_places_after_a_visit_to_none(browser):
     pg = shell(browser, 1280, 800)
     fr = open_rp(pg)
-    ref = json.loads(BASE.read_text(encoding='utf-8'))
-    mode(fr, 'none')
-    assert fr.evaluate("() => document.querySelectorAll('.wp-lbl').length") == len(ref['full']['points'])
+    ref = {}
     for m in ('full', 'min'):
         mode(fr, m)
-        assert fr.evaluate(PRISE) == ref[m]
-        assert fr.evaluate("() => [document.querySelectorAll('.wp-lbl').length, document.querySelectorAll('path.rp-lead').length]") == [0, 0]
+        ref[m] = (fr.evaluate(PRISE, None), fr.evaluate(PLACE))
+    mode(fr, 'none')
+    assert fr.evaluate("() => [document.querySelectorAll('.wp-lbl').length, document.querySelectorAll('.lb').length]") == [len(ref['full'][0]['points']), 0]
+    for m in ('full', 'min'):
+        mode(fr, m)
+        assert (fr.evaluate(PRISE, None), fr.evaluate(PLACE)) == ref[m]
     assert pg.errs == []
 
 
@@ -184,7 +201,7 @@ def test_none_a_threat_circle_through_the_usual_place_is_avoided(browser):
 
 
 @needs_pw
-def test_none_a_long_name_is_cut_at_16_characters_and_whole_in_the_tooltip_the_other_modes_keep_it(browser):
+def test_a_long_name_is_cut_at_16_characters_and_whole_in_the_tooltip_in_the_three_settings(browser):
     pg = shell(browser, 1280, 800)
     fr = open_rp(pg)
     long = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -195,7 +212,7 @@ def test_none_a_long_name_is_cut_at_16_characters_and_whole_in_the_tooltip_the_o
     assert fr.evaluate("() => LBL_MAX_CHARS") == 16
     for m in ('min', 'full'):
         mode(fr, m)
-        assert fr.evaluate("() => [...document.querySelectorAll('.wp-icon .wp-name')][1].textContent") == long
+        assert fr.evaluate("() => [1, 3, 4].map(k => { const l = document.querySelectorAll('.wp-lbl')[k]; return [l.querySelector('.wp-name').textContent, l.getAttribute('title')]; })") == got
     assert pg.errs == []
 
 

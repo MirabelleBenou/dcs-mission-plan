@@ -24,6 +24,9 @@ Between two releases, the hosted version shows its build number at the bottom of
 
 ### Route Planner
 
+**Labels that do not cover each other**
+- Route Planner: point names, reference names and leg boxes no longer cover each other; a box moved by hand stays in place.
+
 **The map or the panel, on a phone**
 - On a phone, a *Map* tab gives the whole screen to the map; the other tabs give it to the panel.
 - Tapping a point’s number in the panel opens the map on it.
@@ -34,7 +37,7 @@ Between two releases, the hosted version shows its build number at the bottom of
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+2` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+3` for this one; a downloaded release shows none.
 
 ## MP-V2.9.0 — 2027-01-01
 

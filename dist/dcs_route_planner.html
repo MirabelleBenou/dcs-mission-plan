@@ -1207,7 +1207,7 @@ body[data-theme="cartes-jour"] .pt-pos input.in[aria-invalid="true"]:not(#_):not
   font-family: var(--f-stencil); font-weight: 700; color: var(--route); display: flex; align-items: center; justify-content: center;
   font-size: 13px; box-shadow: 0 0 0 2px rgba(31,28,22,.55); }
 .wp-dot.sel { background: var(--route); color: #f0e8d6; }
-.wp-lbl { position: absolute; left: 34px; top: 2px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }      /* « Aucune » : le nom et l'heure d'un seul tenant */
+.wp-lbl { position: absolute; left: 34px; top: 2px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }      /* le nom et l'heure d'un seul tenant, posés par placeNoneLabels */
 .wp-lbl .wp-name, .wp-lbl .wp-time { position: static; }
 .wp-name { position: absolute; left: 34px; top: 2px; white-space: nowrap; font-family: var(--f-ui); font-weight: 700; font-size: 12px;
   letter-spacing: 1px; color: #1f1c16; background: rgba(240,232,214,.88); padding: 1px 6px; border-left: 3px solid var(--route); }
@@ -12697,13 +12697,18 @@ function wpTimeInner(tm, i) {
 }
 function wpTimeCls(tm, i) { return 'wp-time' + (timeRed(tm, i) ? ' red' : timeAmb(tm, i) ? ' amb' : ''); }
 
-/* ---- Les étiquettes de la carte quand les boîtes de branche valent « Aucune » ----
-   Le nom (16 caractères au plus) et l'heure d'un point forment un bloc (.wp-lbl), posé hors du tracé et sans chevauchement ; les « cap · distance » des branches
-   s'écartent de même. Tout est calculé en pixels de la carte, sans hasard et sans itération : mêmes points, même vue, même pose. */
+/* ---- Les étiquettes de la carte ----
+   Le nom (16 caractères au plus) et l'heure d'un point forment un bloc (.wp-lbl), posé hors du tracé et sans chevauchement ; le nom d'une référence se pose de même,
+   après les points. Les boîtes de branche que personne n'a déplacées choisissent leur place avant les noms (boxPose) ; en « Aucune », les « cap · distance » des
+   branches s'écartent aussi. Tout est calculé en pixels de la carte, sans hasard et sans itération, sans les bords ni les boutons de la carte : mêmes points, même zoom, même pose. */
 const LBL_MAX_CHARS = 16;
-const NL_GAPS = [4, 34];        /* l'écart du bloc au bord du point : la place d'aujourd'hui, puis le second anneau */
+const NL_GAPS = [4, 34, 70];    /* l'écart du bloc au bord du point : la place d'origine, puis le second et le troisième anneau */
 const NL_MARGIN = 2;            /* la marge autour d'un bloc ; le tracé compte pour 8 px d'épaisseur */
-let nlLeads = null;             /* les traits de rappel des blocs du second anneau */
+const NL_FREE = 0.01;           /* en dessous (px²), la place est libre : les décimales d'une même vue ne départagent pas deux places */
+let nlLeads = null;             /* les traits de rappel des blocs du second et du troisième anneau */
+let nlChoice = {};              /* la place retenue pour chaque bloc, reprise telle quelle pour l'image du briefing */
+let boxAuto = {};               /* la place choisie par le calcul pour la boîte de la branche i ({along, side}) : jamais écrite dans la route */
+let boxFeet = [];               /* l'emprise des boîtes dessinées, obstacles pour les noms */
 
 function nlArea(c, O) {       /* l'aire d'obstacles que recouvre le rectangle c (marge comprise) : 0 = libre */
   const g = twGrow(c, NL_MARGIN), gs = twGrow(c, NL_MARGIN + 4);
@@ -12720,20 +12725,76 @@ function nlArea(c, O) {       /* l'aire d'obstacles que recouvre le rectangle c 
     const far = Math.hypot(Math.max(Math.abs(g.l - o.x), Math.abs(g.r - o.x)), Math.max(Math.abs(g.t - o.y), Math.abs(g.b - o.y)));
     if (near <= o.r + 1 && far >= o.r - 1) a += 3 * Math.min(g.r - g.l, g.b - g.t);
   });
+  if (O.polys && O.polys.length) {       /* les boîtes de branche : des rectangles tournés ; les lointaines sont écartées par leur cercle */
+    const q = nlRectPoly(g);
+    O.polys.forEach(o => { if (Math.hypot(o.x - q.x, o.y - q.y) < o.rad + q.rad) a += nlClipArea(q.p, o.p); });
+  }
   return a;
 }
 
-/* Les obstacles : mon tracé (en segments), les points de ma route, les références (point et nom), les menaces (leurs cercles) ; avec les étiquettes « cap · distance » déjà posées si legs */
-function nlObstacles(legs) {
+/* Un polygone convexe : ses sommets (p, dans le sens de nlRectPoly), son centre et le rayon du cercle qui le contient */
+function nlRectPoly(r) {
+  return { p: [[r.l, r.t], [r.r, r.t], [r.r, r.b], [r.l, r.b]], x: (r.l + r.r) / 2, y: (r.t + r.b) / 2, rad: Math.hypot(r.r - r.l, r.b - r.t) / 2 };
+}
+/* Le rectangle tourné d'une boîte : centre (cx, cy), demi-largeur en travers de la branche, demi-hauteur le long de (ux, uy), marge m */
+function boxPoly(cx, cy, ux, uy, hw, hh, m) {
+  const w = hw + m, h = hh + m, ax = -uy, ay = ux;
+  const at = (i, j) => [cx + ax * w * i + ux * h * j, cy + ay * w * i + uy * h * j];
+  return { p: [at(-1, -1), at(-1, 1), at(1, 1), at(1, -1)], x: cx, y: cy, rad: Math.hypot(w, h) };
+}
+const nlSide = (a, b, q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);       /* positif : q est du côté intérieur de l'arête a → b */
+/* L'aire commune à deux polygones convexes (le premier découpé par les arêtes du second) */
+function nlClipArea(subject, clip) {
+  let out = subject;
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const a = clip[i], b = clip[(i + 1) % clip.length], inp = out;
+    out = [];
+    for (let j = 0; j < inp.length; j++) {
+      const u = inp[j], v = inp[(j + 1) % inp.length], su = nlSide(a, b, u), sv = nlSide(a, b, v);
+      if (su >= 0) out.push(u);
+      if ((su >= 0) !== (sv >= 0)) { const t = su / (su - sv); out.push([u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t]); }
+    }
+  }
+  let s = 0;
+  for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length]; s += a[0] * b[1] - b[0] * a[1]; }
+  return Math.abs(s) / 2;
+}
+/* La longueur du segment s prise dans un polygone convexe */
+function nlSegLen(s, poly) {
+  const a = [s.ax, s.ay], b = [s.bx, s.by];
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length], sa = nlSide(p, q, a), sb = nlSide(p, q, b);
+    if (sa < 0 && sb < 0) return 0;
+    if (sa < 0) t0 = Math.max(t0, sa / (sa - sb));
+    else if (sb < 0) t1 = Math.min(t1, sa / (sa - sb));
+  }
+  return t1 > t0 ? (t1 - t0) * Math.hypot(s.bx - s.ax, s.by - s.ay) : 0;
+}
+
+/* Les obstacles : mon tracé (en segments), les points de ma route, les références (losange et nom), les boîtes de branche, les menaces (leurs cercles) ; avec les étiquettes « cap · distance » déjà posées si legs.
+   names : le nom des références tel qu'il est posé (absent), à sa place d'origine ('home', pour les « cap · distance », posées avant lui), ou pas du tout ('none', avant sa pose) */
+function nlObstacles(legs, names) {
+  /* « moveend » précède « viewreset » : les marqueurs sont replacés avant d'être lus */
+  const fresh = m => { if (m.update && m._icon) m.update(); };
+  [routeGroup, othersGroup, decorGroup].forEach(g => { if (g) g.eachLayer(fresh); });
   const base = map.getContainer().getBoundingClientRect();
-  const O = { rects: [], segs: [], rings: [] };
+  const O = { rects: [], segs: [], rings: [], polys: [] };
   const px = S.points.map(p => map.latLngToContainerPoint([p.lat, p.lon]));
   px.forEach((q, i) => {
     O.rects.push({ l: q.x - 15, t: q.y - 15, r: q.x + 15, b: q.y + 15 });
     if (i) O.segs.push({ ax: px[i - 1].x, ay: px[i - 1].y, bx: q.x, by: q.y });
   });
   const push = e => { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) O.rects.push({ l: r.left - base.left, t: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top }); };
-  if (refGroup) refGroup.eachLayer(m => { if (m.update && m._icon) m.update(); const el = m.getElement && m.getElement(); if (el) el.querySelectorAll('.rf-dot, .wp-name').forEach(push); });
+  if (refGroup) refGroup.eachLayer(m => {
+    fresh(m);
+    const el = m.getElement && m.getElement();
+    if (!el) return;
+    el.querySelectorAll(names ? '.rf-dot' : '.rf-dot, .wp-name').forEach(push);
+    const n = names === 'home' && el.querySelector('.wp-name');
+    if (n && n.offsetWidth) { const c = map.latLngToContainerPoint(m.getLatLng()); O.rects.push({ l: c.x + 22, t: c.y - 10, r: c.x + 22 + n.offsetWidth, b: c.y - 10 + n.offsetHeight }); }       /* la place de la feuille de style : left 34, top 2 dans le repère de 24 px */
+  });
+  boxFeet.forEach(f => { const c = map.latLngToContainerPoint(f.ll); O.polys.push(boxPoly(c.x, c.y, f.ux, f.uy, f.hw, f.hh, 0)); });
   if (THR.circ) THR.circ.eachLayer(l => {
     if (!l.getLatLng) return;
     const c = l.getLatLng(), p = map.latLngToContainerPoint(c);
@@ -12751,8 +12812,8 @@ function nlPick(cands, O) {
   for (let k = 0; k < cands.length; k++) {
     let a = 0;
     cands[k].forEach(r => { a += nlArea(r, O); });
-    if (a === 0) return k;
-    if (a < ba) { ba = a; best = k; }
+    if (a < NL_FREE) return k;
+    if (a < ba - NL_FREE) { ba = a; best = k; }
   }
   return best;
 }
@@ -12764,33 +12825,46 @@ function nlSpots(cx, cy, w, h, g) {
     .map(q => ({ l: q[0], t: q[1], r: q[0] + w, b: q[1] + h }));
 }
 
-/* Les blocs en place pour la vue : un seul passage, lectures puis écritures */
+/* Les noms en place pour la vue, les points puis les références : un seul passage, lectures puis écritures. Pendant l'image du briefing (TMX.plain), chaque bloc
+   reprend la place retenue à l'écran. */
 function placeNoneLabels() {
-  if (S.legBoxes !== 'none') { if (nlLeads) nlLeads.clearLayers(); return; }
   if (twHold || !mapCreated) return;
   if (nlLeads) nlLeads.clearLayers();
-  if (!ptMarkers.length || !mapSized()) return;
-  if (nlIcons()) return;
-  const lbls = ptMarkers.map(m => { const e = m.getElement && m.getElement(); return e && e.querySelector('.wp-lbl'); });
-  if (lbls.some(e => !e)) return;
-  const size = lbls.map(e => ({ w: e.offsetWidth, h: e.offsetHeight }));
-  const O = nlObstacles(true);
+  const refs = [];
+  if (refGroup) refGroup.eachLayer(m => refs.push(m));
+  if (ptMarkers.length !== S.points.length) {       /* route masquée, ou marqueurs pas encore refaits : aucun calcul, les références à leur place d'origine */
+    refs.forEach(m => { const e = m.getElement && m.getElement(), n = e && e.querySelector('.wp-name'); if (n) n.style.left = n.style.top = ''; });
+    return;
+  }
+  if (!mapSized()) return;
+  const items = [];
+  const add = (key, mk, sel, ll, anchor) => { const e = mk.getElement && mk.getElement(), el = e && e.querySelector(sel); if (el) items.push({ key: key, mk: mk, el: el, ll: ll, anchor: anchor }); };
+  ptMarkers.forEach((m, k) => add('wp' + k, m, '.wp-lbl', [S.points[k].lat, S.points[k].lon], 15));
+  refs.forEach((m, k) => add('rf' + k, m, '.wp-name', m.getLatLng(), 12));
+  if (!items.length) return;
+  items.forEach(o => { o.w = o.el.offsetWidth; o.h = o.el.offsetHeight; });
+  const O = TMX.plain ? null : nlObstacles(true, 'none');
+  if (O) nlChoice = {};
   if (!nlLeads) nlLeads = L.layerGroup().addTo(map);
-  const put = [];
-  S.points.forEach((p, k) => {
-    const c = map.latLngToContainerPoint([p.lat, p.lon]), w = size[k].w, h = size[k].h;
-    const cands = nlSpots(c.x, c.y, w, h, NL_GAPS[0]).concat(nlSpots(c.x, c.y, w, h, NL_GAPS[1])).map(r => [r]);
-    const n = nlPick(cands, O), r = cands[n][0];
-    O.rects.push(r);
-    put.push({ k: k, left: r.l - (c.x - 15), top: r.t - (c.y - 15) });
-    if (n >= 8) {       /* le second anneau : un trait fin du bord du point au bord du bloc */
+  items.forEach(o => {
+    const c = map.latLngToContainerPoint(o.ll);
+    const cands = NL_GAPS.reduce((all, g) => all.concat(nlSpots(c.x, c.y, o.w, o.h, g)), []);
+    const n = O ? nlPick(cands.map(r => [r]), O) : nlChoice[o.key] || 0, r = cands[n];
+    if (O) { nlChoice[o.key] = n; O.rects.push(r); }
+    o.left = r.l - (c.x - o.anchor); o.top = r.t - (c.y - o.anchor);
+    o.mk._nlLead = null;
+    if (n >= 8) {       /* au-delà du premier anneau : un trait fin du bord du repère (le disque, ou le losange) au bord du bloc */
       const q = { x: Math.min(Math.max(c.x, r.l), r.r), y: Math.min(Math.max(c.y, r.t), r.b) }, d = Math.hypot(q.x - c.x, q.y - c.y) || 1;
-      const a = { x: c.x + (q.x - c.x) / d * 15, y: c.y + (q.y - c.y) / d * 15 };
-      L.polyline([map.containerPointToLatLng([a.x, a.y]), map.containerPointToLatLng([q.x, q.y])], { pane: 'wpleads', color: ROUTE_INK, weight: 1, opacity: 0.7, interactive: false, className: 'rp-lead' }).addTo(nlLeads);
+      const ux = (q.x - c.x) / d, uy = (q.y - c.y) / d, edge = o.anchor === 15 ? 15 : 17 / (Math.abs(ux) + Math.abs(uy) || 1);
+      const a = { x: c.x + ux * edge, y: c.y + uy * edge };
+      o.mk._nlLead = L.polyline([map.containerPointToLatLng([a.x, a.y]), map.containerPointToLatLng([q.x, q.y])], { pane: 'wpleads', color: ROUTE_INK, weight: 1, opacity: 0.7, interactive: false, className: 'rp-lead' }).addTo(nlLeads);
     }
   });
-  put.forEach(o => { lbls[o.k].style.left = o.left + 'px'; lbls[o.k].style.top = o.top + 'px'; });
+  items.forEach(o => { o.el.style.left = o.left + 'px'; o.el.style.top = o.top + 'px'; });
 }
+
+/* Le trait de rappel d'un repère qu'on glisse se cache ; la pose refaite au lâcher le rend */
+function nlHideLead(mk) { if (mk._nlLead && nlLeads) nlLeads.removeLayer(mk._nlLead); }
 
 /* L'étiquette « cap · distance » (lab, ou null) et l'étiquette orange (amb, ou vide), au milieu de la branche puis à ses tiers, de chaque côté du tracé, d'abord à droite dans le sens de la route */
 function nlLegLabels(a, b, pa, pb, len, lab, amb, O) {
@@ -12818,28 +12892,18 @@ function nlLegLabels(a, b, pa, pb, len, lab, amb, O) {
   items.forEach(x => x.m.setLatLng(ll));
 }
 
-/* Les icônes des points suivent le réglage : le bloc en « Aucune », les deux éléments d'avant ailleurs ; un écart (le réglage vient de changer) redessine la route */
-function nlIcons() {
-  const want = S.legBoxes === 'none';
-  const bad = ptMarkers.some(m => { const e = m.getElement && m.getElement(); return !!e && !!e.querySelector('.wp-lbl') !== want; });
-  if (!bad) return false;
-  drawRoute();
-  return true;
+/* Le nom sur la carte : 16 caractères au plus, « … » compris ; le nom entier se lit en infobulle */
+function nlName(name) {
+  const cs = Array.from(String(name == null ? '' : name)), cut = cs.length > LBL_MAX_CHARS;
+  return { title: cut ? ' title="' + esc(name) + '"' : '', html: esc(cut ? cs.slice(0, LBL_MAX_CHARS - 1).join('') + '\u2026' : cs.join('')) };
 }
 
-function wpIcon(p, i, tm) {
-  if (S.legBoxes === 'none') {       /* « Aucune » : le nom (16 caractères au plus) et l'heure forment un bloc, posé par placeNoneLabels */
-    const cs = Array.from(String(p.name == null ? '' : p.name)), cut = cs.length > LBL_MAX_CHARS;
-    return L.divIcon({
-      className: 'wp-icon', iconSize: [30, 30], iconAnchor: [15, 15],
-      html: '<div class="wp-dot' + (i === sel ? ' sel' : '') + '">' + i + '</div><div class="wp-lbl"' + (cut ? ' title="' + esc(p.name) + '"' : '') + '><div class="wp-name">' +
-        esc(cut ? cs.slice(0, LBL_MAX_CHARS - 1).join('') + '\u2026' : cs.join('')) + '</div><div class="' + wpTimeCls(tm, i) + '">' + wpTimeInner(tm, i) + '</div></div>'
-    });
-  }
+function wpIcon(p, i, tm) {       /* le nom et l'heure forment un bloc, posé par placeNoneLabels */
+  const nm = nlName(p.name);
   return L.divIcon({
     className: 'wp-icon', iconSize: [30, 30], iconAnchor: [15, 15],
-    html: '<div class="wp-dot' + (i === sel ? ' sel' : '') + '">' + i + '</div><div class="wp-name">' + esc(p.name) + '</div>' +
-      '<div class="' + wpTimeCls(tm, i) + '">' + wpTimeInner(tm, i) + '</div>'
+    html: '<div class="wp-dot' + (i === sel ? ' sel' : '') + '">' + i + '</div><div class="wp-lbl"' + nm.title + '><div class="wp-name">' + nm.html +
+      '</div><div class="' + wpTimeCls(tm, i) + '">' + wpTimeInner(tm, i) + '</div></div>'
   });
 }
 
@@ -12955,7 +13019,7 @@ function drawRoute() {
     const mk = L.marker([p.lat, p.lon], { draggable: tapMode !== 'read', autoPan: true, zIndexOffset: i === sel ? 2000 : 1000, icon: wpIcon(p, i, tm), title: p.name });
     ptMarkers.push(mk);
     let was = null;       /* la position au début du glisser : le nom d'une extrémité se décide au lâcher */
-    mk.on('dragstart', () => { twDragStart(); was = { lat: p.lat, lon: p.lon }; });
+    mk.on('dragstart', () => { twDragStart(); nlHideLead(mk); was = { lat: p.lat, lon: p.lon }; });
     mk.on('drag', ev => {
       const q = ev.target.getLatLng();
       p.lat = r7(q.lat); p.lon = r7(q.lng);
@@ -13072,6 +13136,63 @@ function boxHtml(i, leg, mode, up, rot, fx, fy, amb) {
 function ambOpts() { return { t: t, speedText: speedText, fr: CURRENT_LANG === 'fr', name: k => S.points[k] ? S.points[k].name : '', margin: S.speedMargin }; }
 function ambLabel(tm, i) { return rtmLegLabel(tm.h, i, ambOpts()); }
 
+/* L'emprise d'une boîte : sa demi-largeur, sa demi-hauteur le long de la branche, et le décalage de son centre le long de la branche quand
+   l'étiquette orange dépasse du bas de la boîte (le bas va vers l'arrière de la branche quand le toit est en haut, vers l'avant sinon) */
+const BOX_AMB_H = 21;
+function boxShape(mode, ux, uy, amb) {
+  const D = BOX_DIMS[mode], H = D.roof + D.rows * BOX_ROW_H, up = Math.abs(Math.atan2(ux, -uy) * 180 / Math.PI) <= 90;
+  return { hw: D.w / 2, hh: (H + (amb ? BOX_AMB_H : 0)) / 2, off: amb ? (up ? -1 : 1) * BOX_AMB_H / 2 : 0 };
+}
+
+/* Les places des boîtes que personne n'a déplacées : d'abord les boîtes déplacées à la main (obstacles dès le départ), puis les autres dans l'ordre de la route.
+   Pour chacune, la première place libre : au milieu de la branche à droite puis à gauche, le long de la branche (0, ±18 %, ±34 % de sa longueur), puis plus loin
+   (+34 puis +80 px) ; aucune libre : celle qui couvre le moins. Les cercles de menace ne comptent pas. */
+const BOX_ALONG = [0, 0.18, -0.18, 0.34, -0.34];
+const BOX_FAR = [0, 34, 80];
+const BOX_FREE = 0.5;
+/* Les obstacles d'une boîte, en polygones, aux formes dessinées : le disque d'un point (rayon 15), le losange d'une référence (17 du centre à ses pointes),
+   les carrés de lettre des routes ; et le tracé. Aucun texte, aucun cercle de menace */
+function boxObstacles(px) {
+  const round = (q, r, n) => ({ p: Array.from({ length: n }, (x, k) => [q.x + r * Math.cos(2 * Math.PI * k / n), q.y + r * Math.sin(2 * Math.PI * k / n)]), x: q.x, y: q.y, rad: r });
+  const O = { polys: px.map(q => round(q, 15, 16)), segs: [] };
+  if (DISP.refs) S.refs.forEach(p => O.polys.push(round(map.latLngToContainerPoint([p.lat, p.lon]), 17, 4)));
+  const base = map.getContainer().getBoundingClientRect(), lts = map.getPane('letters');
+  if (lts) lts.querySelectorAll('.rp-letter').forEach(e => { const r = e.getBoundingClientRect(); if (r.width > 0) O.polys.push(nlRectPoly({ l: r.left - base.left, t: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top })); });
+  for (let i = 1; i < px.length; i++) O.segs.push({ ax: px[i - 1].x, ay: px[i - 1].y, bx: px[i].x, by: px[i].y });
+  return O;
+}
+/* Ce que couvre une boîte candidate : poly, avec la marge des noms, pour les repères et les boîtes ; segPoly, plus large, pour le tracé */
+function boxOverlap(poly, segPoly, O) {
+  let a = 0;
+  O.polys.forEach(o => { if (Math.hypot(o.x - poly.x, o.y - poly.y) < o.rad + poly.rad) a += nlClipArea(o.p, poly.p); });
+  O.segs.forEach(s => { a += nlSegLen(s, segPoly.p) * 8; });
+  return a;
+}
+function boxPose(px, tm) {
+  boxAuto = {};
+  const mode = S.legBoxes, D = BOX_DIMS[mode], O = boxObstacles(px), legs = [];
+  for (let i = 1; i < px.length; i++) {
+    const pa = px[i - 1], pb = px[i], len = pa.distanceTo(pb);
+    if (len < BOX_MIN_PX) continue;
+    const ux = (pb.x - pa.x) / len, uy = (pb.y - pa.y) / len;
+    legs.push({ i: i, len: len, ux: ux, uy: uy, mx: (pa.x + pb.x) / 2, my: (pa.y + pb.y) / 2, shape: boxShape(mode, ux, uy, ambLabel(tm, i)) });
+  }
+  const at = (g, along, side, m) => boxPoly(g.mx + (along + g.shape.off) * g.ux - side * g.uy, g.my + (along + g.shape.off) * g.uy + side * g.ux, g.ux, g.uy, g.shape.hw, g.shape.hh, m);
+  legs.forEach(g => { const b = S.points[g.i].box; if (b) O.polys.push(at(g, b.along, b.side, 0)); });
+  legs.forEach(g => {
+    if (S.points[g.i].box) return;
+    let best = null, ba = Infinity;
+    BOX_FAR.some(far => BOX_ALONG.some(k => [1, -1].some(sd => {
+      const along = Math.round(k * g.len), side = sd * (D.w / 2 + BOX_GAP + far);
+      const a = boxOverlap(at(g, along, side, NL_MARGIN), at(g, along, side, NL_MARGIN + 4), O);
+      if (a < ba - NL_FREE) { ba = a; best = { along: along, side: side }; }
+      return ba < BOX_FREE;
+    })));
+    boxAuto[g.i] = best;
+    O.polys.push(at(g, best.along, best.side, 0));
+  });
+}
+
 /* La boîte de la branche (i-1 → i) : parallèle à sa branche, la pointe du toit dans le sens du tracé ; sa place est gardée en pixels
    (along le long du tracé, side à sa droite) depuis le milieu de la branche à l'écran */
 function drawBox(i, pa, pb, len, leg, amb) {
@@ -13080,7 +13201,8 @@ function drawBox(i, pa, pb, len, leg, amb) {
   const ux = (pb.x - pa.x) / len, uy = (pb.y - pa.y) / len;
   const rx = -uy, ry = ux;
   const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
-  const along = p.box ? p.box.along : 0, side = p.box ? p.box.side : D.w / 2 + BOX_GAP;
+  const place = p.box || boxAuto[i];       /* déplacée à la main, sinon choisie par le calcul */
+  const along = place ? place.along : 0, side = place ? place.side : D.w / 2 + BOX_GAP;
   const cx = mx + along * ux + side * rx, cy = my + along * uy + side * ry;
   const h = Math.atan2(pb.x - pa.x, -(pb.y - pa.y)) * 180 / Math.PI;      /* cap à l'écran : 0 vers le haut, sens horaire */
   const up = Math.abs(h) <= 90;
@@ -13088,9 +13210,12 @@ function drawBox(i, pa, pb, len, leg, amb) {
   const ll = map.containerPointToLatLng([cx, cy]);
   const ab = map.project(ll);
   const fx = Math.round((ab.x - Math.round(ab.x)) * 100) / 100, fy = Math.round((ab.y - Math.round(ab.y)) * 100) / 100;
+  const foot = boxShape(mode, ux, uy, amb);
+  boxFeet.push({ ll: map.containerPointToLatLng([cx + foot.off * ux, cy + foot.off * uy]), ux: ux, uy: uy, hw: foot.hw, hh: foot.hh });
   /* le trait de rappel : sous la boîte, du milieu de la branche à son centre */
+  let recall = null;
   if (Math.abs(along) > 40 || Math.abs(side) > D.w / 2 + 36) {
-    L.polyline([map.containerPointToLatLng([mx, my]), ll], { color: routeColor(), weight: 1.4, opacity: 1, dashArray: '4 4', lineCap: 'butt', interactive: false, className: 'rp-recall rp-leg' + i }).addTo(decorGroup);
+    recall = L.polyline([map.containerPointToLatLng([mx, my]), ll], { color: routeColor(), weight: 1.4, opacity: 1, dashArray: '4 4', lineCap: 'butt', interactive: false, className: 'rp-recall rp-leg' + i }).addTo(decorGroup);
   }
   const mk = L.marker(ll, {
     pane: 'legboxes', draggable: true, autoPan: false, keyboard: false, title: t('lb.tip'),
@@ -13098,7 +13223,7 @@ function drawBox(i, pa, pb, len, leg, amb) {
   }).addTo(decorGroup);
   const sp = map.latLngToContainerPoint(ll);
   mk.on('click', ev => { L.DomEvent.stop(ev); });
-  mk.on('dragstart', twDragStart);
+  mk.on('dragstart', () => { twDragStart(); if (recall) decorGroup.removeLayer(recall); });
   mk.on('dragend', () => {
     twDragEnd();
     const q = map.latLngToContainerPoint(mk.getLatLng());
@@ -13112,14 +13237,16 @@ function drawBox(i, pa, pb, len, leg, amb) {
 
 /* Tout ce qui se dessine le long des branches ; redessiné au zoom, à chaque changement de la route ou des réglages */
 function drawDecorNow() {
-  if (!decorGroup || nlIcons()) return;
+  if (!decorGroup) return;
   decorGroup.clearLayers();
+  boxFeet = [];
   if (!routeShown()) return;
   const pts = S.points;
   if (pts.length < 2) return;
   const tm = timing();
   const px = pts.map(p => map.latLngToContainerPoint([p.lat, p.lon]));
-  const none = S.legBoxes === 'none', O = none && mapSized() ? nlObstacles(false) : null;
+  const none = S.legBoxes === 'none', O = none && mapSized() ? nlObstacles(false, 'home') : null;
+  if (!none && !twHold && !TMX.plain) boxPose(px, tm);       /* pendant un glisser, et pour l'image du briefing, les places choisies restent */
   for (let i = 1; i < pts.length; i++) {
     const pa = px[i - 1], pb = px[i];
     const len = pa.distanceTo(pb);
@@ -13151,9 +13278,10 @@ function drawDecor() {
 
 /* Les points de référence : un losange et sa lettre, sans ligne qui les relie ; sous les points de la route */
 function rfIcon(p, i) {
+  const nm = nlName(p.name);
   return L.divIcon({
     className: 'rf-icon', iconSize: [24, 24], iconAnchor: [12, 12],
-    html: '<div class="rf-dot' + (i === selR ? ' sel' : '') + '"><span>' + refLetter(i) + '</span></div><div class="wp-name">' + esc(p.name) + '</div>'
+    html: '<div class="rf-dot' + (i === selR ? ' sel' : '') + '"><span>' + refLetter(i) + '</span></div><div class="wp-name"' + nm.title + '>' + nm.html + '</div>'
   });
 }
 
@@ -13163,7 +13291,7 @@ function drawRefs() {
   refGroup.clearLayers();
   (DISP.refs ? S.refs : []).forEach((p, i) => {
     const mk = L.marker([p.lat, p.lon], { pane: 'refs', draggable: tapMode !== 'read', autoPan: true, zIndexOffset: i === selR ? 1000 : 0, icon: rfIcon(p, i), title: p.name });
-    mk.on('dragstart', twDragStart);
+    mk.on('dragstart', () => { twDragStart(); nlHideLead(mk); });
     mk.on('drag', ev => {
       const q = ev.target.getLatLng();
       p.lat = r7(q.lat); p.lon = r7(q.lng);
@@ -13178,8 +13306,7 @@ function drawRefs() {
     mk.on('click', ev => { L.DomEvent.stop(ev); selectRef(i); });
     mk.addTo(refGroup);
   });
-  syncTowns();
-  zoneTrimSoon();
+  drawDecor();       /* les références sont des obstacles pour les boîtes et les noms ; drawDecor repose les villes et les zones de toucher */
 }
 
 function selectPoint(i) {
@@ -21611,7 +21738,7 @@ function expSetOrient(o) {
 }
 
 /* Les groupes qui possèdent des tracés : après le rendu, un tracé que son groupe a détruit entre-temps ne revient pas */
-function expOwners() { return [routeGroup, decorGroup, cfGroup, refGroup, twLayer, othersGroup, THR.circ, THR.halo].filter(g => !!g); }
+function expOwners() { return [routeGroup, decorGroup, cfGroup, refGroup, twLayer, othersGroup, nlLeads, THR.circ, THR.halo].filter(g => !!g); }
 
 /* Chaque tracé de la carte (hors panes d'édition et de recherche) passe au rendu canevas, un rendu par pane, par retrait puis ajout ;
    l'ordre de création est gardé, donc l'ordre de superposition aussi */
@@ -21879,7 +22006,7 @@ async function expRun() {
     out = null;
   } finally {
     if (sw) { try { expRestorePaths(sw); } catch (e) { console.warn('[export carte] retour au SVG', e); } }
-    TMX.plain = false; updateTimes(); drawDecorNow(); drawTurns();
+    TMX.plain = false; drawDecorNow(); updateTimes(); drawTurns();       /* les boîtes d'abord : les noms les évitent */
     EXP.busy = false;
     $('export-layer').classList.remove('busy');
     $('exp-go').disabled = false;
@@ -23659,7 +23786,8 @@ function init() {
     Promise.all([
       document.fonts.load("700 15px 'Stardos Stencil'"),
       document.fonts.load("700 11px 'Oswald'"),
-      document.fonts.load("500 11px 'Oswald'")
+      document.fonts.load("500 11px 'Oswald'"),
+      document.fonts.load("400 11px 'Roboto Mono'")       /* l'heure sous un point : la pose des noms la mesure */
     ]).then(() => document.fonts.ready).then(() => { scheduleGrid(); twWidths.clear(); syncTowns(); }).catch(() => {});
   }
   window.__RP = { map: map, get decorGroup() { return decorGroup; }, timing: timing, get S() { return S; }, drawGrid: drawGrid, setBase: setBase, get baseLayers() { return baseLayers; }, get inFallback() { return inFallback; },
