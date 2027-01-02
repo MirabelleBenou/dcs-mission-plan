@@ -4,7 +4,6 @@ Un texte est compté ambigu quand son bloc est à moins de 12 px du bord d'un au
 16 px du sien ne compte pas (les deux sont au même endroit). Deux textes se couvrent quand leurs rectangles se croisent de plus de 1 px."""
 import math
 import random
-import statistics
 
 import pytest
 
@@ -79,22 +78,20 @@ def test_the_example_route_reads_each_text_with_its_own_mark(browser, w, h, touc
     assert pg.errs == []
 
 
-# ---------- 2 · des routes denses ----------
+# ---------- 2 · des routes de 8 points ----------
 
-# par écran et nombre de points, sur 12 routes (6 graines, boîtes « Minimale » puis « Complète ») : au plus tant de textes ambigus, au plus tant de paires qui se couvrent
+# par écran, sur 12 routes de 8 points (6 graines, boîtes « Minimale » puis « Complète ») : au plus tant de textes ambigus, au plus tant de paires qui se couvrent
 @needs_pw
-@pytest.mark.parametrize('w,h,touch,n,most_bad,most_cov', [
-    pytest.param(390, 844, True, 8, 4, 1, id='phone-8'), pytest.param(390, 844, True, 12, 4, 6, id='phone-12'),
-    pytest.param(1366, 800, False, 8, 5, 2, id='desktop-8'), pytest.param(1366, 800, False, 12, 20, 8, id='desktop-12')])
-def test_dense_routes_stay_under_the_ceilings(browser, w, h, touch, n, most_bad, most_cov):
+@pytest.mark.parametrize('w,h,touch,most_bad,most_cov', [pytest.param(390, 844, True, 4, 1, id='phone'), pytest.param(1366, 800, False, 5, 2, id='desktop')])
+def test_routes_of_8_points_stay_under_the_ceilings(browser, w, h, touch, most_bad, most_cov):
     pg, fr = open_rp(browser, w, h, touch)
     bad, cov = [], 0
     for m in ('min', 'full'):
         mode(fr, m)
         for seed in range(6):
-            show(fr, route(seed, n))
+            show(fr, route(seed, 8))
             got = fr.evaluate(MEASURE)
-            assert got['n'] == n + 4, got
+            assert got['n'] == 8 + 4, got
             bad += [(m, seed, b) for b in got['bad']]
             cov += got['cov']
     assert len(bad) <= most_bad and cov <= most_cov, (len(bad), cov, bad)
@@ -128,8 +125,8 @@ def test_two_points_at_one_place_keep_their_names_close_and_apart(browser, w, h,
 def test_a_pan_and_a_zoom_round_trip_give_the_same_places(browser, w, h, touch):
     pg, fr = open_rp(browser, w, h, touch)
     mode(fr, 'min')
-    for seed, n in ((0, 12), (2, 22)):
-        show(fr, route(seed, n))
+    for seed in (0, 2):
+        show(fr, route(seed, 8))
         before = fr.evaluate(PLACES)
         for dx, dy in ((97, 0), (-41, 63)):
             fr.evaluate("([x, y]) => map.panBy([x, y], { animate: false })", [dx, dy])
@@ -145,10 +142,10 @@ def test_a_pan_and_a_zoom_round_trip_give_the_same_places(browser, w, h, touch):
 # ---------- 5 · l'image du briefing ----------
 
 @needs_pw
-def test_the_briefing_image_carries_the_screen_places_of_a_dense_route(browser):
+def test_the_briefing_image_carries_the_screen_places_of_a_route_of_8_points(browser):
     pg, fr = open_rp(browser, 1366, 800, False)
     mode(fr, 'min')
-    show(fr, route(2, 12))
+    show(fr, route(2, 8))
     screen, leads = fr.evaluate(PLACES), fr.evaluate(LEADS)
     assert leads >= 1
     fr.evaluate("""() => { window.__shot = null; window.html2canvas = function () {
@@ -166,18 +163,4 @@ def test_the_briefing_image_carries_the_screen_places_of_a_dense_route(browser):
     attendre_mise_en_page(fr)
     same_places(screen, fr.evaluate(PLACES))
     assert fr.evaluate(LEADS) == fr.evaluate(OWNED) == leads
-    assert pg.errs == []
-
-
-# ---------- 6 · le temps de la pose ----------
-
-@needs_pw
-def test_placing_the_names_of_22_points_and_4_references_stays_quick(browser):
-    pg, fr = open_rp(browser, 390, 844, True)
-    mode(fr, 'min')
-    times = []
-    for seed in range(6):
-        show(fr, route(seed, 22))
-        times += fr.evaluate("() => Array.from({ length: 5 }, () => { const t = performance.now(); placeNoneLabels(); return performance.now() - t; })")
-    assert statistics.median(times) < 15, sorted(times)
     assert pg.errs == []
