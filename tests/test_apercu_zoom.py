@@ -424,6 +424,7 @@ def test_leaving_forgets_the_zoom_and_nothing_is_written(browser, tool):
     plein(fr, tool)
     barre(pg, fr, d, 'in')
     d.glisser(fr, 300, 400, 100, 300)
+    stable(fr)
     barre(pg, fr, d, 'exit')
     attendre(fr, '%s === false' % IS_FULL[tool], 'la sortie de la barre')
     attendre_images(fr, 3)
