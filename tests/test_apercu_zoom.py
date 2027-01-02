@@ -526,6 +526,179 @@ def test_the_png_and_the_print_do_not_move_by_a_byte(browser, tool, tmp_path):
     assert apres['on'] and apres['lvl'] == avant['lvl'] and abs(apres['sl'] - avant['sl']) <= 2 and abs(apres['st'] - avant['st']) <= 2, (avant, apres)
 
 
+def taille(pg, fr, tool, w, h):
+    """Change la fenêtre et attend que l'aperçu se soit reposé."""
+    pg.set_viewport_size({'width': w, 'height': h})
+    attendre(fr, "innerWidth === arg", 'la largeur %d' % w, arg=w, polling=100)
+    attendre_images(fr, 4)
+    stable(fr)
+    return vue(fr, tool)
+
+
+def entiere(v, tool):
+    return abs(v['s'] - v['avail'] / PW[tool]) < 0.001 and v['out'] and v['sl'] == 0
+
+
+@needs_pw
+@pytest.mark.parametrize('tool', TOOLS)
+@pytest.mark.parametrize('geste', ['bouton', 'deux touchers', 'moins', 'deux doigts'])
+def test_the_whole_page_stays_whole_through_rotation_and_redraw(browser, tool, geste):
+    pg, fr = ouvrir(browser, tool)
+    plein(fr, tool)
+    d = Doigts(pg)
+    if geste == 'bouton':
+        barre(pg, fr, d, 'fit')
+    elif geste == 'deux touchers':
+        d.deux_touchers(30, fr.evaluate(DEUX_BLOCS[tool], 30))
+    elif geste == 'moins':
+        for _ in range(8):
+            if vue(fr, tool)['out']:
+                break
+            barre(pg, fr, d, 'out')
+    else:
+        d.pincer(180, 400, 300, 40)
+    attendre_images(fr, 3)
+    assert entiere(vue(fr, tool), tool), vue(fr, tool)
+    for w, h in ((667, 375), (360, 740)):
+        v = taille(pg, fr, tool, w, h)
+        assert entiere(v, tool), (w, v)
+    fr.evaluate("() => { window.__page = document.querySelector('#preview > *'); }")
+    fr.evaluate(REDESSINE[tool])
+    attendre(fr, "!window.__page.isConnected", 'une saisie validée redessine')
+    attendre_images(fr, 3)
+    assert entiere(vue(fr, tool), tool), vue(fr, tool)
+    barre(pg, fr, d, 'in')                                            # le zoom suivant part de l'échelle affichée, et « page entière » n'est plus
+    v = vue(fr, tool)
+    niveau = v['avail'] / PW[tool] * 1.25
+    assert abs(v['s'] - niveau) < 0.001, v
+    v = taille(pg, fr, tool, 667, 375)
+    assert abs(v['s'] - max(niveau, v['avail'] / PW[tool])) < 0.001, v
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('tool', TOOLS)
+def test_the_wanted_level_comes_back_with_the_width(browser, tool):
+    pg, fr = ouvrir(browser, tool)
+    plein(fr, tool)
+    for w in (700, 360):
+        v = taille(pg, fr, tool, w, 740)
+        assert abs(v['s'] - max(OPEN[tool], v['avail'] / PW[tool])) < 0.001, (w, v)
+    assert abs(v['s'] - OPEN[tool]) < 0.001 and v['lvl'] == pct(OPEN[tool]), v
+    assert pg.errs == []
+
+
+ACTIF = """() => { const a = document.activeElement; return [a.id || a.dataset.az || a.tagName, a.matches(':focus-visible'), getComputedStyle(a).outlineStyle]; }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('tool', TOOLS)
+def test_the_focus_goes_to_what_replaces_the_focused_button(browser, tool):
+    pg, fr = ouvrir(browser, tool)
+    page = '%s-full-btn' % tool
+    d = Doigts(pg)
+    # au doigt : le focus suit, sans contour
+    b = fr.locator('#' + page).bounding_box()
+    d.toucher(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+    attendre(fr, '%s === true' % IS_FULL[tool], 'le plein écran')
+    attendre_images(fr, 3)
+    assert fr.evaluate(ACTIF) == ['exit', False, 'none'], fr.evaluate(ACTIF)
+    barre(pg, fr, d, 'exit')
+    attendre(fr, '%s === false' % IS_FULL[tool], 'la sortie')
+    attendre_images(fr, 3)
+    assert fr.evaluate(ACTIF) == [page, False, 'none'], fr.evaluate(ACTIF)
+    # au clavier : entrée, bornes, sortie par le bouton puis par Échap
+    for sortie in ('bouton', 'Échap'):
+        fr.locator('#' + page).focus()
+        pg.keyboard.press('Enter')
+        attendre(fr, '%s === true' % IS_FULL[tool], 'le plein écran au clavier')
+        attendre_images(fr, 3)
+        assert fr.evaluate(ACTIF)[0] == 'exit'
+        if sortie == 'bouton':
+            for act, autre in (('in', 'out'), ('out', 'in')):
+                fr.locator('.az-bar [data-az="%s"]' % act).focus()
+                for _ in range(10):
+                    if fr.evaluate(ACTIF)[0] != act:
+                        break
+                    pg.keyboard.press('Enter')
+                    attendre_images(fr, 2)
+                assert fr.evaluate(ACTIF)[0] == autre and fr.locator('.az-bar [data-az="%s"]' % act).is_disabled(), (act, fr.evaluate(ACTIF))
+            fr.locator('.az-bar [data-az="exit"]').focus()
+            pg.keyboard.press('Enter')
+        else:
+            pg.keyboard.press('Escape')
+        attendre(fr, '%s === false' % IS_FULL[tool], 'la sortie par %s' % sortie)
+        attendre_images(fr, 3)
+        assert fr.evaluate(ACTIF)[0] == page, (sortie, fr.evaluate(ACTIF))
+    # sans le focus, rien ne le prend
+    fr.evaluate("() => document.activeElement.blur()")
+    plein(fr, tool)
+    assert fr.evaluate(ACTIF)[0] == 'BODY'
+    plein(fr, tool, False)
+    assert fr.evaluate(ACTIF)[0] == 'BODY' and pg.errs == []
+
+
+CLE = {'bg': 'briefing_state_v2', 'dg': 'datacard_state_v1'}
+AILLEURS = """(cle) => { const d = JSON.parse(localStorage.getItem(cle)), voit = o => { if (o && typeof o === 'object') for (const k in o) { if (k === 'docRef') o[k] = 'AILLEURS'; else voit(o[k]); } };
+  voit(d); localStorage.setItem(cle, JSON.stringify(d)); }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('tool,w,h,full', [('bg', 360, 740, True), ('dg', 360, 740, True), ('bg', 360, 740, False), ('bg', 1280, 800, False)])
+def test_a_preview_redrawn_while_the_tool_is_hidden_keeps_its_size_and_place(browser, tool, w, h, full):
+    """Par le shell : retour à l'accueil, thème changé, et le document écrit par un autre (ce que fait HQ ou un autre onglet) : l'outil masqué redessine son aperçu."""
+    pg, fr = ouvrir(browser, tool, w, h, touch=w < 720)
+    fr.evaluate(REDESSINE[tool])                                      # le document est enregistré
+    attendre(fr, "(localStorage.getItem(arg) || '').indexOf('ZOOM-REF') >= 0", 'le document enregistré', arg=CLE[tool])
+    if full:
+        plein(fr, tool)
+        barre(pg, fr, Doigts(pg), 'out')                              # 0,64 : surtout pas 1,0, la largeur d'un aperçu sans échelle
+    fr.evaluate("(full) => { const w = document.getElementById('preview-wrap'); w.scrollTop = 300; if (full) w.scrollLeft = 80; }", full)
+    stable(fr)
+    etat = "(sel) => { const w = document.getElementById('preview-wrap'), r = document.querySelector(sel).getBoundingClientRect(); return [r.width, r.left, r.top, w.scrollLeft, w.scrollTop]; }"
+    avant = fr.evaluate(etat, PAGE[tool])
+    fr.evaluate("() => { window.__page = document.querySelector('#preview > *'); }")
+    pg.evaluate("() => goHub()")
+    attendre(fr, "document.getElementById('preview-wrap').clientWidth === 0", "l'outil masqué", polling=100)
+    pg.evaluate("() => setTheme('modern-nato')")
+    pg.evaluate(AILLEURS, CLE[tool])
+    attendre(fr, "!window.__page.isConnected", "l'aperçu redessiné, outil masqué", polling=100)
+    pg.evaluate("(m) => openModule(m)", tool)
+    attendre(fr, "document.getElementById('preview-wrap').clientWidth > 0", "l'outil revenu", polling=100)
+    attendre_images(fr, 4)
+    stable(fr)
+    apres = fr.evaluate(etat, PAGE[tool])
+    assert abs(apres[0] - avant[0]) < 1, (avant, apres)
+    if full:
+        assert all(abs(a - b) <= 3 for a, b in zip(avant, apres)), (avant, apres)
+        v = vue(fr, tool)
+        assert v['on'] and v['lvl'] == pct(OPEN[tool] / 1.25), v
+    assert pg.errs == []
+
+
+@needs_pw
+@pytest.mark.parametrize('tool', TOOLS)
+def test_whole_page_with_a_block_chosen_on_the_right_keeps_edit_in_view(browser, tool):
+    pg, fr = ouvrir(browser, tool)
+    plein(fr, tool)
+    d = Doigts(pg)
+    barre(pg, fr, d, 'in')
+    barre(pg, fr, d, 'in')
+    el = fr.locator(CASE[tool]).first
+    el.evaluate("e => { const w = document.getElementById('preview-wrap'), r = e.getBoundingClientRect(), wr = w.getBoundingClientRect(); w.scrollLeft += r.right - wr.right + 20; w.scrollTop += r.top - wr.top - 120; }")
+    stable(fr)
+    assert vue(fr, tool)['sl'] > 0
+    b = el.bounding_box()
+    d.toucher(min(b['x'] + b['width'] - 10, 340), b['y'] + b['height'] / 2)
+    attendre(fr, "document.querySelectorAll(arg).length === 1", 'le bouton paru', arg=MARK[tool])
+    barre(pg, fr, d, 'fit')
+    v = vue(fr, tool)
+    assert v['sl'] == 0, v
+    entoure(fr, tool)
+    bouton_dans_la_largeur(fr, tool)
+    assert pg.errs == []
+
+
 def test_one_text_for_both_tools():
     blk, css = apercu_zoom_block.build_block(), apercu_zoom_block.build_css()
     for f in SOLO.values():
