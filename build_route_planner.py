@@ -8211,7 +8211,8 @@ function drawRefs() {
   if (!refGroup) return;
   refGroup.clearLayers();
   (DISP.refs ? S.refs : []).forEach((p, i) => {
-    const mk = L.marker([p.lat, p.lon], { pane: 'refs', draggable: tapMode !== 'read', autoPan: true, zIndexOffset: i === selR ? 1000 : 0, icon: rfIcon(p, i), title: p.name });
+    /* la référence choisie passe devant les points (leur volet, au-dessus du point choisi) : c'est elle que le glisser prend ; les autres restent sous les points */
+    const mk = L.marker([p.lat, p.lon], { pane: i === selR ? 'markerPane' : 'refs', draggable: tapMode !== 'read', autoPan: true, zIndexOffset: i === selR ? 3000 : 0, icon: rfIcon(p, i), title: p.name });
     mk.on('dragstart', () => { twDragStart(); nlHideLead(mk); });
     mk.on('drag', ev => {
       const q = ev.target.getLatLng();
@@ -15310,7 +15311,7 @@ const BND_BG = '#e6dcc2';        /* sous la carte : le fond de l'export en image
 const BND_INK = '#1f1c16', BND_PAPER = '#f0e8d6', BND_LIGHT = '#f4f1e4', BND_DARK = '#11120c', BND_GOLD = '#f2c14e';
 /* ce que le rendu n'emporte pas : les volets que le module redessine ou qui ne vont pas sur une planche, les marqueurs des calques, les commandes */
 const BND_SKIP_PANES = ['towns', 'airfields', 'refs', 'places', 'legticks', 'legnums', 'legboxes', 'drawedit', 'ring', 'ruler', 'popup'];
-const BND_SKIP_CLS = ['leaflet-control-container', 'ins-icon', 'sr-panel', 'ms-ic', 'cf-pt-icon', 'cf-name-icon', 'cf-tx-icon'].concat(BND_SKIP_PANES.map(p => 'leaflet-' + p + '-pane'));
+const BND_SKIP_CLS = ['leaflet-control-container', 'ins-icon', 'sr-panel', 'ms-ic', 'cf-pt-icon', 'cf-name-icon', 'cf-tx-icon', 'rf-icon'].concat(BND_SKIP_PANES.map(p => 'leaflet-' + p + '-pane'));
 const BND = { busy: false, stop: false, den: 100000, checked: [], act: '', prog: null, info: [] };
 
 /* px de planche par mètre au sol, à l'échelle 1:den (l'A4 : 1 414 px pour 210 mm) */

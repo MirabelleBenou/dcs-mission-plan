@@ -1,6 +1,7 @@
 """Plusieurs objets au même endroit de la carte du Route Planner : la liste « n au même endroit. Lequel ? ».
 Au navigateur (le shell construit, chromium, aucun réseau ; 390 × 844 au doigt et 1 366 × 800 à la souris), sur la route d'exemple (à son ouverture : le point 4 sur les références A, B et C,
 les points 2 et 5 au même lieu, le point 0 sur l'aérodrome d'Akrotiri). Les contrôles passent par le DOM, jamais par une capture."""
+import json
 import sys
 from pathlib import Path
 
@@ -9,7 +10,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from banc_attente import attendre, attendre_mise_en_page, cadre_export  # noqa: E402
-from test_rp_etiquettes_pose import browser, needs_pw, open_rp  # noqa: E402,F401
+from test_rp_etiquettes_pose import browser, needs_pw  # noqa: E402,F401
+from test_rp_etiquettes_pose import open_rp as open_rp_commun  # noqa: E402
 
 SIZES = [pytest.param(390, 844, True, id='phone'), pytest.param(1366, 800, False, id='desktop')]
 NNBSP = '\u202f'
@@ -33,6 +35,13 @@ NAME = "ptMarkers[%d].getElement().querySelector('.wp-name')"
 TIME = "ptMarkers[%d].getElement().querySelector('.wp-time')"
 REF = "refGroup.getLayers()[%d].getElement().querySelector('.rf-dot')"
 REFNAME = "refGroup.getLayers()[%d].getElement().querySelector('.wp-name')"
+
+
+def open_rp(br, w, h, touch):
+    """Le banc commun, sans le bandeau « fond de carte indisponible » : les tuiles sont bloquées, il finit par s'afficher en haut de la carte et prendrait un toucher."""
+    pg, fr = open_rp_commun(br, w, h, touch)
+    fr.add_style_tag(content='#fallback { display: none !important; }')
+    return pg, fr
 
 
 def at(pg, fr, js, dx=0, dy=0):
@@ -609,6 +618,75 @@ def test_layers_changed_in_another_tab_close_the_list(browser, w, h, touch):
         window.dispatchEvent(new StorageEvent('storage', { key: 'route_layers_v1' })); }""")
     closed(fr)
     assert fr.evaluate("() => !cfGroup.getLayers().some(m => m.lqObj && m.lqObj.ref.id === 'lq-s')")
+    end(pg)
+
+
+# ---------- la référence choisie passe devant les points ----------
+
+PLACES = "() => JSON.stringify([S.points.map(p => [p.lat, p.lon]), S.refs.map(p => [p.lat, p.lon])])"
+ON_TOP = "([x, y]) => { const e = document.elementFromPoint(x, y), i = e && e.closest('.leaflet-marker-icon'); return !i ? '' : i.classList.contains('rf-icon') ? i.querySelector('.rf-dot').textContent : i.querySelector('.wp-dot').textContent; }"
+
+
+def choose(pg, fr, touch, mark):
+    """Toucher l'amas du point 4 et choisir la ligne `mark`."""
+    press(pg, fr, touch, at(pg, fr, DOT % 4))
+    pick(pg, fr, touch, [r['mark'] for r in opened(fr)['rows']].index(mark))
+    attendre_mise_en_page(fr)
+
+
+def drag(pg, touch, x, y):
+    if not touch:
+        pg.mouse.move(x, y)
+        pg.mouse.down()
+        for k in range(1, 9):
+            pg.mouse.move(x + 8 * k, y + 6 * k)
+        pg.mouse.up()
+        return
+    cdp = pg.context.new_cdp_session(pg)
+    send = lambda kind, pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': b, 'id': 0} for a, b in pts]})
+    send('touchStart', [(x, y)])
+    for k in range(1, 9):
+        send('touchMove', [(x + 8 * k, y + 6 * k)])
+    send('touchEnd', [])
+
+
+@needs_pw
+@pytest.mark.parametrize('m', ['ref', 'wp'])
+@pytest.mark.parametrize('w,h,touch', SIZES)
+def test_the_chosen_reference_is_the_one_a_drag_takes(browser, w, h, touch, m):
+    pg, fr = open_rp(browser, w, h, touch)
+    mode(fr, m)
+    points, refs = json.loads(fr.evaluate(PLACES))
+    x, y = at(pg, fr, DOT % 4)
+    choose(pg, fr, touch, 'B')
+    attendre(fr, 'selR === 1', 'la référence B choisie', lu='[sel, selR]')
+    pg.wait_for_timeout(600)       # délai voulu : le glisser est un geste distinct du toucher qui a choisi
+    drag(pg, touch, x, y)
+    attendre(fr, 'S.refs[1].lat !== arg', 'la référence B déplacée', arg=refs[1][0], lu='[S.refs[1].lat, S.points[4].lat, sel, selR]')
+    attendre_mise_en_page(fr)
+    points2, refs2 = json.loads(fr.evaluate(PLACES))
+    assert points2 == points and len(refs2) == len(refs) and [r for i, r in enumerate(refs2) if i != 1] == [r for i, r in enumerate(refs) if i != 1]
+    assert sel(fr) == [-1, 1]
+    end(pg)
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', SIZES)
+def test_a_point_chosen_after_a_reference_comes_back_in_front(browser, w, h, touch):
+    pg, fr = open_rp(browser, w, h, touch)
+    mode(fr, 'ref')
+    off = pg.query_selector('#iframe-rp').bounding_box()
+    x, y = at(pg, fr, DOT % 4)
+    inner = [x - off['x'], y - off['y']]
+    assert fr.evaluate(ON_TOP, inner) == '4'
+    choose(pg, fr, touch, 'B')
+    assert fr.evaluate(ON_TOP, inner) == 'B', 'la référence choisie devant le point'
+    # l'image pour le briefing redessine les références : le repère passé devant n'y entre pas
+    assert fr.evaluate("() => bndSkip(refGroup.getLayers()[1].getElement(), { bad: new Set() })")
+    choose(pg, fr, touch, '4')
+    attendre(fr, 'sel === 4', 'le point 4 choisi par la liste', lu='[sel, selR]')
+    assert fr.evaluate(ON_TOP, inner) == '4'
+    assert fr.evaluate("() => refGroup.getLayers().every(m => m.options.pane === 'refs')")
     end(pg)
 
 
