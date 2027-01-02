@@ -12780,7 +12780,7 @@ function nlObstacles(legs, names) {
   [routeGroup, othersGroup, decorGroup].forEach(g => { if (g) g.eachLayer(fresh); });
   const base = map.getContainer().getBoundingClientRect();
   const O = { rects: [], segs: [], rings: [], polys: [] };
-  const px = S.points.map(p => map.latLngToContainerPoint([p.lat, p.lon]));
+  const px = routeShown() ? S.points.map(p => map.latLngToContainerPoint([p.lat, p.lon])) : [];       /* route masquée : ni points ni tracé */
   px.forEach((q, i) => {
     O.rects.push({ l: q.x - 15, t: q.y - 15, r: q.x + 15, b: q.y + 15 });
     if (i) O.segs.push({ ax: px[i - 1].x, ay: px[i - 1].y, bx: q.x, by: q.y });
@@ -12832,14 +12832,15 @@ function placeNoneLabels() {
   if (nlLeads) nlLeads.clearLayers();
   const refs = [];
   if (refGroup) refGroup.eachLayer(m => refs.push(m));
-  if (ptMarkers.length !== S.points.length) {       /* route masquée, ou marqueurs pas encore refaits : aucun calcul, les références à leur place d'origine */
+  const route = routeShown();       /* Routes sur « Aucune » : les références restent affichées, leurs noms se posent entre eux */
+  if (route && ptMarkers.length !== S.points.length) {       /* marqueurs pas encore refaits : aucun calcul, les références à leur place d'origine */
     refs.forEach(m => { const e = m.getElement && m.getElement(), n = e && e.querySelector('.wp-name'); if (n) n.style.left = n.style.top = ''; });
     return;
   }
   if (!mapSized()) return;
   const items = [];
   const add = (key, mk, sel, ll, anchor) => { const e = mk.getElement && mk.getElement(), el = e && e.querySelector(sel); if (el) items.push({ key: key, mk: mk, el: el, ll: ll, anchor: anchor }); };
-  ptMarkers.forEach((m, k) => add('wp' + k, m, '.wp-lbl', [S.points[k].lat, S.points[k].lon], 15));
+  if (route) ptMarkers.forEach((m, k) => add('wp' + k, m, '.wp-lbl', [S.points[k].lat, S.points[k].lon], 15));
   refs.forEach((m, k) => add('rf' + k, m, '.wp-name', m.getLatLng(), 12));
   if (!items.length) return;
   items.forEach(o => { o.w = o.el.offsetWidth; o.h = o.el.offsetHeight; });
@@ -13136,17 +13137,30 @@ function boxHtml(i, leg, mode, up, rot, fx, fy, amb) {
 function ambOpts() { return { t: t, speedText: speedText, fr: CURRENT_LANG === 'fr', name: k => S.points[k] ? S.points[k].name : '', margin: S.speedMargin }; }
 function ambLabel(tm, i) { return rtmLegLabel(tm.h, i, ambOpts()); }
 
-/* L'emprise d'une boîte : sa demi-largeur, sa demi-hauteur le long de la branche, et le décalage de son centre le long de la branche quand
-   l'étiquette orange dépasse du bas de la boîte (le bas va vers l'arrière de la branche quand le toit est en haut, vers l'avant sinon) */
-const BOX_AMB_H = 21;
-function boxShape(mode, ux, uy, amb) {
-  const D = BOX_DIMS[mode], H = D.roof + D.rows * BOX_ROW_H, up = Math.abs(Math.atan2(ux, -uy) * 180 / Math.PI) <= 90;
-  return { hw: D.w / 2, hh: (H + (amb ? BOX_AMB_H : 0)) / 2, off: amb ? (up ? -1 : 1) * BOX_AMB_H / 2 : 0 };
+/* L'emprise d'une boîte : la boîte, et sous son bas l'étiquette orange quand elle en porte une, à sa taille mesurée. Chaque partie : ses demi-dimensions et le décalage
+   de son centre le long de la branche (le bas va vers l'arrière de la branche quand le toit est en haut, vers l'avant sinon) */
+function ambSize(text) {
+  const e = document.createElement('div');
+  e.className = 'amb-lab';
+  e.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden';
+  e.textContent = text;
+  map.getContainer().appendChild(e);
+  const size = { w: e.offsetWidth, h: e.offsetHeight };
+  e.remove();
+  return size;
+}
+function boxParts(mode, ux, uy, amb) {
+  const D = BOX_DIMS[mode], H = D.roof + D.rows * BOX_ROW_H, parts = [{ off: 0, hw: D.w / 2, hh: H / 2 }];
+  if (amb) {
+    const s = ambSize(amb), up = Math.abs(Math.atan2(ux, -uy) * 180 / Math.PI) <= 90;
+    parts.push({ off: (up ? -1 : 1) * (H / 2 + 3 + s.h / 2), hw: s.w / 2, hh: s.h / 2 });       /* .amb-box : à 3 px sous la boîte */
+  }
+  return parts;
 }
 
 /* Les places des boîtes que personne n'a déplacées : d'abord les boîtes déplacées à la main (obstacles dès le départ), puis les autres dans l'ordre de la route.
-   Pour chacune, la première place libre : au milieu de la branche à droite puis à gauche, le long de la branche (0, ±18 %, ±34 % de sa longueur), puis plus loin
-   (+34 puis +80 px) ; aucune libre : celle qui couvre le moins. Les cercles de menace ne comptent pas. */
+   Pour chacune, la première place libre, à partir du milieu de la branche : à droite puis à gauche, à la distance d'origine, puis plus loin (+34 puis +80 px) ;
+   puis de même en glissant le long de la branche (±18 %, ±34 % de sa longueur). Aucune libre : celle qui couvre le moins. Les cercles de menace ne comptent pas. */
 const BOX_ALONG = [0, 0.18, -0.18, 0.34, -0.34];
 const BOX_FAR = [0, 34, 80];
 const BOX_FREE = 0.5;
@@ -13161,11 +13175,11 @@ function boxObstacles(px) {
   for (let i = 1; i < px.length; i++) O.segs.push({ ax: px[i - 1].x, ay: px[i - 1].y, bx: px[i].x, by: px[i].y });
   return O;
 }
-/* Ce que couvre une boîte candidate : poly, avec la marge des noms, pour les repères et les boîtes ; segPoly, plus large, pour le tracé */
-function boxOverlap(poly, segPoly, O) {
+/* Ce que couvre une boîte candidate : polys, avec la marge des noms, pour les repères et les boîtes ; segPolys, plus larges, pour le tracé */
+function boxOverlap(polys, segPolys, O) {
   let a = 0;
-  O.polys.forEach(o => { if (Math.hypot(o.x - poly.x, o.y - poly.y) < o.rad + poly.rad) a += nlClipArea(o.p, poly.p); });
-  O.segs.forEach(s => { a += nlSegLen(s, segPoly.p) * 8; });
+  polys.forEach(poly => O.polys.forEach(o => { if (Math.hypot(o.x - poly.x, o.y - poly.y) < o.rad + poly.rad) a += nlClipArea(o.p, poly.p); }));
+  segPolys.forEach(poly => O.segs.forEach(s => { a += nlSegLen(s, poly.p) * 8; }));
   return a;
 }
 function boxPose(px, tm) {
@@ -13175,21 +13189,21 @@ function boxPose(px, tm) {
     const pa = px[i - 1], pb = px[i], len = pa.distanceTo(pb);
     if (len < BOX_MIN_PX) continue;
     const ux = (pb.x - pa.x) / len, uy = (pb.y - pa.y) / len;
-    legs.push({ i: i, len: len, ux: ux, uy: uy, mx: (pa.x + pb.x) / 2, my: (pa.y + pb.y) / 2, shape: boxShape(mode, ux, uy, ambLabel(tm, i)) });
+    legs.push({ i: i, len: len, ux: ux, uy: uy, mx: (pa.x + pb.x) / 2, my: (pa.y + pb.y) / 2, parts: boxParts(mode, ux, uy, ambLabel(tm, i)) });
   }
-  const at = (g, along, side, m) => boxPoly(g.mx + (along + g.shape.off) * g.ux - side * g.uy, g.my + (along + g.shape.off) * g.uy + side * g.ux, g.ux, g.uy, g.shape.hw, g.shape.hh, m);
-  legs.forEach(g => { const b = S.points[g.i].box; if (b) O.polys.push(at(g, b.along, b.side, 0)); });
+  const at = (g, along, side, m) => g.parts.map(c => boxPoly(g.mx + (along + c.off) * g.ux - side * g.uy, g.my + (along + c.off) * g.uy + side * g.ux, g.ux, g.uy, c.hw, c.hh, m));
+  legs.forEach(g => { const b = S.points[g.i].box; if (b) O.polys.push(...at(g, b.along, b.side, 0)); });
   legs.forEach(g => {
     if (S.points[g.i].box) return;
     let best = null, ba = Infinity;
-    BOX_FAR.some(far => BOX_ALONG.some(k => [1, -1].some(sd => {
+    BOX_ALONG.some(k => BOX_FAR.some(far => [1, -1].some(sd => {
       const along = Math.round(k * g.len), side = sd * (D.w / 2 + BOX_GAP + far);
       const a = boxOverlap(at(g, along, side, NL_MARGIN), at(g, along, side, NL_MARGIN + 4), O);
       if (a < ba - NL_FREE) { ba = a; best = { along: along, side: side }; }
       return ba < BOX_FREE;
     })));
     boxAuto[g.i] = best;
-    O.polys.push(at(g, best.along, best.side, 0));
+    O.polys.push(...at(g, best.along, best.side, 0));
   });
 }
 
@@ -13210,8 +13224,7 @@ function drawBox(i, pa, pb, len, leg, amb) {
   const ll = map.containerPointToLatLng([cx, cy]);
   const ab = map.project(ll);
   const fx = Math.round((ab.x - Math.round(ab.x)) * 100) / 100, fy = Math.round((ab.y - Math.round(ab.y)) * 100) / 100;
-  const foot = boxShape(mode, ux, uy, amb);
-  boxFeet.push({ ll: map.containerPointToLatLng([cx + foot.off * ux, cy + foot.off * uy]), ux: ux, uy: uy, hw: foot.hw, hh: foot.hh });
+  boxParts(mode, ux, uy, amb).forEach(c => boxFeet.push({ ll: map.containerPointToLatLng([cx + c.off * ux, cy + c.off * uy]), ux: ux, uy: uy, hw: c.hw, hh: c.hh }));
   /* le trait de rappel : sous la boîte, du milieu de la branche à son centre */
   let recall = null;
   if (Math.abs(along) > 40 || Math.abs(side) > D.w / 2 + 36) {

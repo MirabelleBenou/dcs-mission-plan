@@ -166,6 +166,52 @@ def test_a_pan_a_resize_and_a_zoom_round_trip_keep_the_places(browser, w, h, tou
     assert pg.errs == []
 
 
+REFS_ONLY = """() => { const names = [...document.querySelectorAll('#map .rf-icon .wp-name')], dots = [...document.querySelectorAll('#map .rf-dot')], on = [];
+  names.forEach((e, i) => dots.forEach((d, j) => { const a = e.getBoundingClientRect(), b = d.getBoundingClientRect();
+    if (i !== j && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) on.push([e.textContent, j]); }));
+  return [document.querySelectorAll('#map .wp-lbl').length, document.querySelectorAll('#map .lb').length, names.length, on]; }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', SIZES)
+def test_with_the_route_hidden_the_reference_names_still_place_themselves(browser, w, h, touch):
+    pg, fr = open_rp(browser, w, h, touch)
+    for m in MODES:
+        mode(fr, m)
+        before, shown = fr.evaluate(PLACES), fr.evaluate("() => DISP.routes")
+        fr.evaluate("() => dspSetRoutes('none')")                  # Afficher : Routes sur « Aucune »
+        attendre_mise_en_page(fr)
+        assert fr.evaluate(REFS_ONLY) == [0, 0, 3, []], m          # ni points ni boîtes ; aucun nom sur le losange d'une autre référence
+        r = fr.evaluate(COVER)
+        assert r['n'] == 3 and r['pairs'] == [], (m, r)
+        assert fr.evaluate(LEADS) == fr.evaluate(OWNED)
+        fr.evaluate("(v) => dspSetRoutes(v)", shown)
+        attendre_mise_en_page(fr)
+        same_places(before, fr.evaluate(PLACES))                   # la route revenue, la pose d'avant
+    assert pg.errs == []
+
+
+# les textes sous une étiquette orange (sous sa boîte, ou seule au milieu de sa branche)
+UNDER_ORANGE = """() => { const texts = [...document.querySelectorAll('#map .wp-icon .wp-name, #map .wp-icon .wp-time, #map .rf-icon .wp-name')];
+  return [...document.querySelectorAll('#map .amb-box, #map .amb-solo')].flatMap(a => { const b = a.closest('.lb'), r = a.getBoundingClientRect(), t = b ? +b.dataset.rot * Math.PI / 180 : 0;
+    const label = boxPoly((r.left + r.right) / 2, (r.top + r.bottom) / 2, Math.sin(t), -Math.cos(t), a.offsetWidth / 2, a.offsetHeight / 2, -0.5).p;
+    return texts.filter(e => { const q = e.getBoundingClientRect(); return nlClipArea(nlRectPoly({ l: q.left, t: q.top, r: q.right, b: q.bottom }).p, label) > 1; }).map(e => e.textContent); }); }"""
+
+
+@needs_pw
+@pytest.mark.parametrize('w,h,touch', SIZES)
+def test_an_orange_leg_covers_no_text_with_its_box_or_its_label(browser, w, h, touch):
+    pg, fr = open_rp(browser, w, h, touch)
+    # deux heures gardées aux bouts de la branche 1, à 9 % de sa vitesse : elle seule passe à l'orange
+    fr.evaluate("() => { S.points[0].t = '09:45:00'; S.points[0].tLock = true; S.points[1].t = '09:54:00'; S.points[1].tLock = true; timesChanged(); }")
+    for m in MODES:
+        mode(fr, m)
+        assert fr.evaluate("() => document.querySelectorAll('#map .amb-lab').length") == 1
+        clear_of_each_other(fr, m)
+        assert fr.evaluate(UNDER_ORANGE) == [], m
+    assert pg.errs == []
+
+
 def box_centre(pg, fr, leg):
     off = pg.evaluate("() => { const r = document.getElementById('iframe-rp').getBoundingClientRect(); return [r.left, r.top]; }")
     b = fr.evaluate("(i) => { const r = document.querySelector('#map .lb[data-leg=\"' + i + '\"]').getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; }", leg)
