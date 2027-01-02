@@ -1102,6 +1102,33 @@ body[data-theme^="cartes-"] .dsp-base .dsp-seg:has(> .tb-btn:nth-child(7):last-c
 .tbm-opt.mn-danger:hover, .tbm-opt.mn-danger:focus-visible, .tbm-opt.mn-danger.active { background: var(--mp-warn); color: #14110a; }
 .tbm-opt.mn-danger:hover .tbm-mark, .tbm-opt.mn-danger:focus-visible .tbm-mark, .tbm-opt.mn-danger.active .tbm-mark { border-color: #14110a; }
 
+/* ---------- plusieurs objets au même endroit : la liste près du doigt (le panneau des menus), sa pointe, ses lignes, l'anneau sur la carte ---------- */
+.tbm-panel.lq-panel { display: flex; flex-direction: column; box-sizing: border-box; max-width: calc(100vw - 8px); max-height: none; overflow: visible; padding: 0; animation: none; }
+.lq-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-left: 14px; border-bottom: 1px solid rgba(168,154,114,.35);
+  font-family: var(--f-ui); font-weight: 700; font-size: 13px; letter-spacing: .5px; line-height: 1.3; color: var(--paper); }
+.lq-title { flex: 1 1 auto; min-width: 0; padding: 4px 0; }
+.lq-x { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--paper); font: 400 24px/44px var(--f-ui); cursor: pointer; }
+.lq-x:hover, .lq-x:focus-visible { background: var(--olive); color: color-mix(in srgb, var(--amber) 55%, #fff); }
+.lq-rows { overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--amber-dark) transparent; }
+.tbm-opt.lq-opt { flex: none; box-sizing: border-box; min-height: 48px; padding: 0 12px; outline: none; }
+.lq-ico { flex: none; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; }
+.lq-ico > svg { display: block; max-width: 34px; max-height: 34px; }
+.lq-ico > .af-icon { position: relative; display: block; }
+.lq-ico > .af-icon.af-h { display: flex; }
+.lq-ico > .af-icon::before { content: none; }
+.lq-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lq-r { flex: none; display: flex; align-items: center; gap: 4px; font-size: 12px; letter-spacing: .4px; text-transform: none; color: var(--mp-text-2); }
+.lq-r.lq-kind { display: block; flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+.lq-r.lq-time { font-family: var(--f-mono); font-weight: 400; }
+.lq-r.lq-time .tm-ico { flex: none; width: 11px; height: 11px; }
+.lq-r.lq-time.red { padding: 1px 4px; background: var(--mp-sig-red); color: #fff; }
+.lq-r.lq-time.amb { padding: 1px 4px; background: var(--mp-sig-orange); color: var(--ink); }
+.lq-panel.lq-below::before, .lq-panel.lq-above::before { content: ''; position: absolute; left: var(--lq-tip); width: 16px; height: 8px; margin-left: -8px; }
+.lq-panel.lq-below::before { top: -11px; background: var(--amber); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.lq-panel.lq-above::before { bottom: -9px; background: var(--amber-dark); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.lq-ring { position: absolute; z-index: 900; box-sizing: border-box; border: 3px solid var(--amber); border-radius: 50%; box-shadow: 0 0 0 1px rgba(31,28,22,.6), inset 0 0 0 1px rgba(31,28,22,.6); pointer-events: none; }
+@media print { .lq-ring { display: none; } }
+
 /* ---------- la ligne de sélection des routes : « 1 · NOM ▾ » pleine largeur, « + » et « … » (44 × 44), puis le rang et le total ---------- */
 .rs-pick { display: flex; align-items: stretch; gap: 8px; }
 .rs-pick .tbm-trigger {
@@ -3031,6 +3058,10 @@ const I18N = {
     'toast.refsDropped': '{n} points de référence écartés (12 au plus)',
     'toast.pointAdded': 'Point ajouté\u202f: {name}',
     'toast.refAdded': 'Référence ajoutée\u202f: {name}',
+    'lq.title': '{n} au même endroit. Lequel\u202f?',
+    'lq.pt': 'Point {n}',
+    'lq.ref': 'Référence',
+    'lq.af': 'Aérodrome',
     'err.coord': '⚠ Coordonnées non reconnues. Exemple : {ex}',
     'err.cap': '⚠ Cap de 0 à 360.',
     'err.dist': '⚠ Distance supérieure à 0.',
@@ -3783,6 +3814,10 @@ const I18N = {
     'toast.refsDropped': '{n} reference points dropped (12 at most)',
     'toast.pointAdded': 'Waypoint added: {name}',
     'toast.refAdded': 'Reference added: {name}',
+    'lq.title': '{n} in the same place. Which one?',
+    'lq.pt': 'Waypoint {n}',
+    'lq.ref': 'Reference',
+    'lq.af': 'Airfield',
     'err.coord': '⚠ Coordinates not recognised. Example: {ex}',
     'err.cap': '⚠ Heading from 0 to 360.',
     'err.dist': '⚠ Distance above 0.',
@@ -4625,6 +4660,7 @@ function rpReload() {
   if (rpBusy()) { RLD.wait = true; return; }
   RLD.wait = false;
   RLD.stale = false;
+  lqClose();       /* ses lignes disent des objets d'avant la relecture */
   DEP.said = '';
   const kp = sel >= 0 && S.points[sel] ? S.points[sel].pid : null, kr = selR >= 0 && S.refs[selR] ? S.refs[selR].pid : null, ui = S.ui;
   loadState();
@@ -6859,6 +6895,7 @@ function syncAirfieldsNow() {
         html: (heli ? '<b>H</b>' : '') + '<span class="af-name">' + esc(a[0]) + '</span>'
       })
     });
+    mk.lqObj = { kind: 'af', ref: a };
     mk.on('click', ev => {
       L.DomEvent.stop(ev);
       if (tapMode === 'read') ficheOpen(a[0], heli);      /* en mode Lire, le terrain ouvre sa fiche et ne pose rien */
@@ -7358,6 +7395,7 @@ function createMap() {
   map.on('click', onMapClick);
   coBind();
   reliefBind();
+  lqBind();
   /* Le conteneur change de taille (fenêtre, rotation, iframe rendue visible par le shell) */
   const wrap = $('map');
   map.on('moveend', () => { if (spSized()) SP.view = { c: map.getCenter(), z: map.getZoom() }; });       /* la dernière vue vue : rafraîchie tant que la carte a une taille */
@@ -7888,6 +7926,7 @@ function drawRoute() {
   }
   pts.forEach((p, i) => {
     const mk = L.marker([p.lat, p.lon], { draggable: tapMode !== 'read', autoPan: true, zIndexOffset: i === sel ? 2000 : 1000, icon: wpIcon(p, i, tm), title: p.name });
+    mk.lqObj = { kind: 'wp', ref: p };
     ptMarkers.push(mk);
     let was = null;       /* la position au début du glisser : le nom d'une extrémité se décide au lâcher */
     mk.on('dragstart', () => { twDragStart(); nlHideLead(mk); was = { lat: p.lat, lon: p.lon }; });
@@ -8186,6 +8225,7 @@ function drawRefs() {
       persistState();
       setTimeout(() => { drawRoute(); drawRefs(); syncRows(); renderNav(); }, 0);
     });
+    mk.lqObj = { kind: 'rf', ref: p };
     mk.on('click', ev => { L.DomEvent.stop(ev); selectRef(i); });
     mk.addTo(refGroup);
   });
@@ -8293,6 +8333,250 @@ function afterEdit(rebuildRows) {
   if (rebuildRows) { renderPts(); renderRefs(); } else syncRows();
   renderNav();
   syncControls();
+}
+
+/* ============= PLUSIEURS OBJETS AU MÊME ENDROIT : LEQUEL ? =============
+   Un toucher ou un clic sur un point de la route, une référence, un aérodrome ou un symbole (calques et dessins), et au moins deux de ces objets au même endroit : une liste près du doigt.
+   « Au même endroit » : au doigt ou au stylet, le centre du symbole à LQ_NEAR px au plus du point touché ; à la souris, le pointeur dans le symbole lui-même. Un nom, une heure, Entrée au clavier et
+   un glisser agissent tout de suite. Modes Point, Réf. et Lire. Le clic est pris en capture sur la carte, avant Leaflet ; choisir une ligne rejoue le clic du marqueur de l'objet : ses propres écouteurs.
+   La liste garde l'objet, jamais le marqueur (les marqueurs sont refaits à chaque choix). Rien n'est écrit. */
+const LQ_NEAR = 22;        /* au doigt : la distance du point touché au centre d'un symbole, en px */
+const LQ_SLOP = 10;        /* au-delà, le geste est un glissé */
+const LQ_ROWS = 6;         /* les lignes montrées sans défiler */
+const LQ_RING = 28;        /* le rayon de l'anneau autour du point touché */
+const LQ_FAR = 100;        /* un symbole dont le point est plus loin n'est pas mesuré */
+const LQ_TIP = 8;          /* la hauteur de la pointe */
+const LQ_GEST = { type: '', x: 0, y: 0, multi: false, moved: false, fresh: false };       /* le dernier geste de la carte */
+const LQ = { cur: null };  /* la liste ouverte : { panel, head, rows, ring, objs, x, y, at } */
+
+/* Les marqueurs des objets, dans l'ordre de la liste : les points par numéro, les références par lettre, les aérodromes, les symboles */
+function lqMarkers() {
+  const out = ptMarkers.slice();
+  [refGroup, afLayer, cfGroup].forEach(g => { if (g) g.eachLayer(m => { if (m.lqObj) out.push(m); }); });
+  return out;
+}
+
+/* Un symbole seul : sans les textes que son icône porte à côté de lui (désignation, formation) */
+function lqBare(it) { return symRender(Object.assign({}, it, { name: '', formation: '' }), symPx(it.size)); }
+
+/* Le point (px de la fenêtre) est-il sur le symbole du marqueur : au doigt, près de son centre ; à la souris, dans sa forme (disque, losange, icône) */
+function lqHit(m, x, y, finger) {
+  const el = m.getElement && m.getElement();
+  if (!el) return false;
+  const o = m.lqObj, sym = o.kind === 'wp' ? el.querySelector('.wp-dot') : o.kind === 'rf' ? el.querySelector('.rf-dot') : el;
+  if (!sym || !sym.getClientRects().length) return false;       /* non dessiné (un aérodrome à ce zoom) */
+  let r = sym.getBoundingClientRect();
+  if (o.kind === 'cf' && o.ref.type === 'symbol') {
+    const q = map.latLngToContainerPoint(m.getLatLng()), c = map.getContainer().getBoundingClientRect();
+    if (Math.hypot(x - c.left - q.x, y - c.top - q.y) > LQ_FAR) return false;
+    const b = lqBare(o.ref);
+    r = { left: c.left + q.x - b.ax, top: c.top + q.y - b.ay, width: b.w, height: b.h };
+  }
+  const hw = r.width / 2, hh = r.height / 2;
+  const dx = Math.abs(x - (r.left + hw)), dy = Math.abs(y - (r.top + hh));
+  if (finger) return Math.hypot(dx, dy) <= LQ_NEAR;
+  if (o.kind === 'rf') return dx / hw + dy / hh <= 1;
+  const square = (o.kind === 'af' && o.ref[3] === 'h') || (o.kind === 'cf' && o.ref.type === 'symbol');
+  return square ? dx <= hw && dy <= hh : Math.hypot(dx, dy) <= hw;
+}
+
+/* Le clic de la carte, en capture : il n'ouvre la liste que s'il tombe sur un objet et qu'un autre est au même endroit ; sinon il suit son chemin */
+function lqClick(ev) {
+  const fresh = LQ_GEST.fresh;
+  LQ_GEST.fresh = false;
+  if (!ev.detail || (tapMode !== 'wp' && tapMode !== 'ref' && tapMode !== 'read') || EXP.on || !coOnMap(ev)) return;       /* detail 0 : le clavier, ou un clic posé par le code */
+  if (ev.target.closest('.wp-lbl, .wp-name, .af-name')) return;       /* un nom ou une heure : sans ambiguïté */
+  if (fresh && (LQ_GEST.multi || LQ_GEST.moved)) return;
+  const all = lqMarkers();
+  const own = all.find(m => m.getElement() && m.getElement().contains(ev.target));
+  if (!own) return;
+  const drag = own.dragging && own.dragging.enabled() ? own.dragging : map.dragging;
+  if (drag && drag.moved()) return;       /* la fin d'un glisser : Leaflet n'en fait pas un clic non plus */
+  const type = ev.pointerType || (fresh ? LQ_GEST.type : ''), finger = type === 'touch' || type === 'pen';
+  const x = fresh ? LQ_GEST.x : ev.clientX, y = fresh ? LQ_GEST.y : ev.clientY;
+  const here = all.filter(m => lqHit(m, x, y, finger));
+  if (own.lqObj.kind === 'cf' && own.lqObj.ref.type === 'symbol' && here.indexOf(own) < 0) return;       /* touché à côté du symbole, dans son icône : c'est son nom */
+  if (here.length < 2) return;
+  ev.stopPropagation();
+  ev.preventDefault();
+  lqOpen(here, x, y);
+}
+
+/* Le contenu d'une ligne : le symbole tel qu'à la carte, le nom, et à droite l'heure (un point) ou la nature */
+function lqFill(row, m, tm) {
+  const o = m.lqObj, p = o.ref;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const ico = el('span', 'lq-ico'), nm = el('span', 'lq-nm'), right = el('span', 'lq-r');
+  if (o.kind === 'wp') {
+    const i = S.points.indexOf(p);
+    ico.appendChild(el('span', 'wp-dot' + (i === sel ? ' sel' : ''), i));
+    nm.textContent = hasText(p.name) ? p.name : t('lq.pt', { n: i });
+    right.className = 'lq-r lq-time' + (timeRed(tm, i) ? ' red' : timeAmb(tm, i) ? ' amb' : '');
+    right.innerHTML = wpTimeInner(tm, i);
+  } else if (o.kind === 'rf') {
+    const i = S.refs.indexOf(p), dot = el('span', 'rf-dot' + (i === selR ? ' sel' : ''));
+    dot.appendChild(el('span', '', refLetter(i)));
+    ico.appendChild(dot);
+    nm.textContent = hasText(p.name) ? p.name : t('lq.ref') + ' ' + refLetter(i);
+    right.textContent = t('lq.ref');
+  } else if (o.kind === 'af') {
+    const heli = p[3] === 'h', dot = el('span', 'af-icon ' + (heli ? 'af-h' : 'af-a'));
+    if (heli) dot.appendChild(el('b', '', 'H'));
+    ico.appendChild(dot);
+    nm.textContent = p[0];
+    right.textContent = t('lq.af');
+  } else {
+    const kind = p.type === 'symbol' ? symLabel(p.sidc) : drKindLabel(p.kind);
+    if (p.type === 'symbol') ico.innerHTML = lqBare(p).svg;
+    else ico.appendChild(m.getElement().querySelector('svg').cloneNode(true));
+    nm.textContent = hasText(p.name) ? p.name : kind;
+    right.className = 'lq-r lq-kind';
+    right.textContent = hasText(p.name) ? kind : '';
+  }
+  row.appendChild(ico); row.appendChild(nm); row.appendChild(right);
+}
+
+function lqOpen(markers, x, y) {
+  lqClose();
+  /* une seule chose à la fois : la bulle, la fiche d'un objet, la recherche, les crédits et les menus se ferment */
+  coClose(); map.closePopup(); srClose(); creditsOpen(false); mnClose(false); dspClose(false); if (TBM.cur) tbmClose(false);
+  const tm = timing(), title = t('lq.title', { n: markers.length });
+  const panel = document.createElement('div');
+  panel.className = 'tbm-panel lq-panel';
+  panel.id = 'lq-panel';
+  const head = document.createElement('div');
+  head.className = 'lq-head';
+  const h = document.createElement('span');
+  h.className = 'lq-title';
+  h.textContent = title;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'lq-x';
+  close.setAttribute('aria-label', t('ui.close'));
+  close.title = t('ui.close');
+  close.textContent = '\u00d7';
+  head.appendChild(h); head.appendChild(close);
+  const rows = document.createElement('div');
+  rows.className = 'lq-rows';
+  rows.setAttribute('role', 'menu');
+  rows.setAttribute('aria-label', title);
+  rows.tabIndex = -1;
+  markers.forEach((m, k) => {
+    const row = document.createElement('div');
+    row.className = 'tbm-opt lq-opt';
+    row.setAttribute('role', 'menuitem');
+    row.tabIndex = -1;
+    row.setAttribute('data-k', k);
+    lqFill(row, m, tm);
+    rows.appendChild(row);
+  });
+  panel.appendChild(head); panel.appendChild(rows);
+  const ring = document.createElement('div');
+  ring.className = 'lq-ring';
+  map.getContainer().appendChild(ring);
+  document.body.appendChild(panel);       /* en fin de <body>, comme les menus : le geste retour du téléphone la ferme par son Échap */
+  const at = map.getContainer().getBoundingClientRect();
+  LQ.cur = { panel: panel, head: head, rows: rows, ring: ring, objs: markers.map(m => m.lqObj), x: x, y: y, at: [at.left, at.top] };
+  close.addEventListener('click', () => lqClose());
+  rows.addEventListener('click', e => { const row = e.target.closest('.lq-opt'); if (row) lqPick(+row.getAttribute('data-k')); });
+  panel.addEventListener('keydown', lqKey);
+  lqPlace();
+  rows.focus({ preventScroll: true });
+}
+
+/* Sous le point touché, sinon au-dessus (sous les boutons de mode d'abord) ; toujours entière dans la carte. Six lignes au plus sans défiler ; une carte trop basse : elle couvre le point et défile */
+function lqPlace() {
+  const c = LQ.cur, p = c.panel, mr = map.getContainer().getBoundingClientRect(), bar = $('tapmode');
+  const left0 = Math.max(0, mr.left) + 4, right0 = Math.min(document.documentElement.clientWidth, mr.right) - 4;
+  const top0 = Math.max(0, mr.top) + 4, bot = Math.min(window.innerHeight, mr.bottom) - 4;
+  const topBar = bar && bar.getClientRects().length ? Math.max(top0, bar.getBoundingClientRect().bottom + 4) : top0;
+  const w = Math.min(300, right0 - left0);
+  p.style.width = w + 'px';
+  const list = c.rows.children, frame = p.offsetHeight - c.rows.offsetHeight;
+  const cap = list.length > LQ_ROWS ? list[LQ_ROWS].offsetTop - list[0].offsetTop : c.rows.offsetHeight;
+  let h = frame + cap, top, side = '';
+  const gap = LQ_RING + LQ_TIP;
+  if (c.y + gap + h <= bot) { top = c.y + gap; side = 'lq-below'; }
+  else if (c.y - gap - h >= topBar) { top = c.y - gap - h; side = 'lq-above'; }
+  else if (c.y - gap - h >= top0) { top = c.y - gap - h; side = 'lq-above'; }
+  else {
+    h = Math.min(h, bot - top0);
+    top = Math.max(bot - h >= topBar ? topBar : top0, Math.min(c.y + gap, bot - h));
+  }
+  c.rows.style.maxHeight = (h - frame) + 'px';
+  const left = Math.max(left0, Math.min(c.x - w / 2, right0 - w));
+  p.style.left = left + 'px';
+  p.style.top = top + 'px';
+  if (side) p.classList.add(side);
+  p.style.setProperty('--lq-tip', Math.max(14, Math.min(w - 14, c.x - left)) + 'px');
+  Object.assign(c.ring.style, { left: (c.x - mr.left - LQ_RING) + 'px', top: (c.y - mr.top - LQ_RING) + 'px', width: 2 * LQ_RING + 'px', height: 2 * LQ_RING + 'px' });
+}
+
+function lqClose() {
+  const c = LQ.cur;
+  if (!c) return;
+  LQ.cur = null;
+  const had = c.panel.contains(document.activeElement);
+  c.panel.remove();
+  c.ring.remove();
+  if (had) map.getContainer().focus({ preventScroll: true });       /* le focus revient à la carte */
+}
+
+/* Choisir une ligne : le toucher de l'objet seul, par les écouteurs de son marqueur d'aujourd'hui (un objet disparu entre-temps : rien) */
+function lqPick(k) {
+  const o = LQ.cur.objs[k];
+  lqClose();
+  const m = lqMarkers().find(x => x.lqObj.ref === o.ref);
+  if (m) m.fire('click', { latlng: m.getLatLng() });
+}
+
+function lqKey(e) {
+  const c = LQ.cur;
+  if (!c) return;
+  const rows = Array.prototype.slice.call(c.rows.children), cur = rows.indexOf(document.activeElement);
+  const go = k => { rows[k].focus({ preventScroll: true }); rows[k].scrollIntoView({ block: 'nearest' }); };
+  const k = e.key;
+  if (k === 'ArrowDown') { e.preventDefault(); go(cur < 0 ? 0 : Math.min(rows.length - 1, cur + 1)); }
+  else if (k === 'ArrowUp') { e.preventDefault(); go(cur < 0 ? rows.length - 1 : Math.max(0, cur - 1)); }
+  else if (k === 'Home') { e.preventDefault(); go(0); }
+  else if (k === 'End') { e.preventDefault(); go(rows.length - 1); }
+  else if ((k === 'Enter' || k === ' ') && cur >= 0) { e.preventDefault(); lqPick(cur); }
+  else if (k === 'Tab') lqClose();
+}
+
+/* Un toucher ou un clic hors de la liste la ferme. Sur la carte, il ne fait rien d'autre (comme la bulle des coordonnées) ; un mode, un onglet ou un bouton touché agit */
+function lqOutside(e) {
+  const c = LQ.cur;
+  if (!c || c.panel.contains(e.target)) return;
+  const onMap = map.getContainer().contains(e.target) && coOnMap(e);
+  lqClose();
+  if (onMap) tbmSwallowNext();
+}
+
+function lqBind() {
+  const mc = map.getContainer();
+  mc.addEventListener('pointerdown', ev => {
+    if (ev.isPrimary) Object.assign(LQ_GEST, { type: ev.pointerType, x: ev.clientX, y: ev.clientY, multi: false, moved: false, fresh: true });
+    else LQ_GEST.multi = true;       /* un second doigt : un pincement */
+  }, true);
+  mc.addEventListener('pointerup', ev => { if (ev.isPrimary && Math.hypot(ev.clientX - LQ_GEST.x, ev.clientY - LQ_GEST.y) > LQ_SLOP) LQ_GEST.moved = true; }, true);
+  mc.addEventListener('click', lqClick, true);
+  document.addEventListener('pointerdown', lqOutside, true);
+  /* Échap ferme la liste avant tout le reste : elle prend la touche (en capture) */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || !LQ.cur) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    lqClose();
+  }, true);
+  map.on('movestart zoomstart resize', lqClose);
+  window.addEventListener('resize', lqClose);
+  window.addEventListener('blur', lqClose);
+  window.addEventListener('scroll', () => {       /* la page défile et emporte la carte (un autre défilement ne la déplace pas) */
+    if (!LQ.cur) return;
+    const r = mc.getBoundingClientRect();
+    if (Math.abs(r.left - LQ.cur.at[0]) > 0.5 || Math.abs(r.top - LQ.cur.at[1]) > 0.5) lqClose();
+  }, true);
 }
 
 /* ============= CALQUES : GÉOMÉTRIE ET DESSIN ============= */
@@ -8573,6 +8857,7 @@ function cfDrawPoint(it) {
     icon: L.divIcon({ className: 'cf-pt-icon', iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -11], html: cfSymbolSvg(it.kind, it.color) }) });
   if (tapMode === 'read') cfBindPopup(mk, it, true);   /* un point garde sa fiche en mode Lire, avec ou sans Relief */
   else mk.on('click', ev => { L.DomEvent.stop(ev); addFromAirfield(it.lat, it.lon, it.name); });   /* une cible agit comme un aérodrome */
+  mk.lqObj = { kind: 'cf', ref: it };
   mk.addTo(cfGroup);
   cfTagEl(mk, it);
   cfPointMarks.push({ mk: mk, name: it.name });
@@ -8590,6 +8875,7 @@ function cfDrawSymbol(it) {
     icon: L.divIcon({ className: r.labels ? 'ms-ic sil-ic' : 'ms-ic', iconSize: [r.w, r.h], iconAnchor: [r.ax, r.ay], popupAnchor: [0, -Math.round(r.ay)], html: r.svg + symLabelsHtml(r.labels) }) });
   if (tapMode === 'read') cfBindPopup(mk, it, true);   /* un point garde sa fiche en mode Lire, avec ou sans Relief */
   else mk.on('click', ev => { L.DomEvent.stop(ev); addFromAirfield(it.lat, it.lon, hasText(it.name) ? it.name : symLabel(it.sidc)); });   /* comme un aérodrome */
+  mk.lqObj = { kind: 'cf', ref: it };
   mk.addTo(cfGroup);
   cfTagEl(mk, it);
 }
@@ -10719,6 +11005,7 @@ function rpSetTab(id) {
   if (id === 'map' && !phone) id = SP.tab;
   const was = document.body.dataset.activeTab, changed = was !== id;
   if (changed && phone && was === 'map' && spSized() && !pendingView) SP.view = { c: map.getCenter(), z: map.getZoom() };       /* la vue qu'on quitte */
+  if (changed) lqClose();
   document.body.dataset.activeTab = id;
   if (id !== 'map') SP.tab = id;
   uiTabsMark(id);
@@ -11589,6 +11876,7 @@ function createTapControl() {
 /* keep : le mode revient sans rendre ce que le menu « Affichage » masque (la fin du mode cadre) */
 function setTapMode(m, keep) {
   if (EXP.on && m !== 'read') return;      /* le mode cadre garde la carte en lecture : un toucher ne pose rien */
+  lqClose();
   const was = tapMode;
   tapMode = m === 'ref' ? 'ref' : m === 'read' ? 'read' : m === 'draw' ? 'draw' : m === 'ruler' ? 'ruler' : 'wp';
   if (map) { if (tapMode === 'read') map.doubleClickZoom.enable(); else map.doubleClickZoom.disable(); }       /* en mode Point, un double clic pose un point, comme aujourd'hui */
@@ -15864,6 +16152,7 @@ function setLang(lang) {
   expSyncTexts();
   if (DSP.open) dspBuild();
   mnClose(false);
+  lqClose();
   map.closePopup();
   if (drOn()) { DR.sheetKey = ''; drRlab(); drSyncUi(); }
 }
@@ -15980,6 +16269,7 @@ function bindEvents() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (uiModalsOpen().length || RT_MODALS.some(rtVisible) || MN.cur || DSP.open || TBM.cur) return;
+      lqClose();       /* une fenêtre s'ouvre */
       workSave();
     }
   });

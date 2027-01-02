@@ -31,13 +31,16 @@ Between two releases, the hosted version shows its build number at the bottom of
 - On a phone, a *Map* tab gives the whole screen to the map; the other tabs give it to the panel.
 - Tapping a point’s number in the panel opens the map on it.
 
+**Several objects in the same place**
+- Route Planner: touching several objects in the same place opens a short list to pick from.
+
 ### Recon Station
 - The tabs at the bottom are those of the other tools.
 
 ### All tools
 
 **Build number on the hosted version**
-- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+3` for this one; a downloaded release shows none.
+- Between two releases, the bottom of the home screen shows the build number, `MP-V2.9.0+4` for this one; a downloaded release shows none.
 
 ## MP-V2.9.0 — 2027-01-01
 
